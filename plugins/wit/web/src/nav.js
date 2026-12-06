@@ -1,0 +1,376 @@
+// The dashboard's information architecture and disclosure model: five views plus Improvements and
+// the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
+// only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
+import { hbars, histogram, ring, stackedBars } from "./charts.js";
+import { esc, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill } from "./format.js";
+
+/** The views, in nav order, each with the question it answers and the tools it reads. */
+export const VIEWS = [
+  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements"] },
+  { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
+  { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
+  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements"] },
+  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens"] },
+  { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements"] },
+  { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
+];
+const VIEW_KEYS = VIEWS.map((v) => v.key);
+/** Old tab names (bookmarks from before the five views) and the view that absorbed each. */
+export const LEGACY_TABS = { status: "overview", health: "overview", delivery: "flow", tests: "quality", tokens: "cost", ai: "cost", resources: "setup", process: "setup", live: "setup" };
+export const RANGES = ["1h", "today", "7d", "30d", "all"];
+export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", all: "Everything recorded" };
+export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, metric: null, details: false };
+
+// ---------- URL state ----------
+/** Page state from a URL hash: `#flow?range=30d&branch=main&metric=ci.criticalPath&details=1`. */
+export function parseHash(hash) {
+  const raw = String(hash ?? "").replace(/^#/, "");
+  const [path, query = ""] = raw.split("?");
+  const head = path.split("/")[0];
+  const view = VIEW_KEYS.includes(head) ? head : LEGACY_TABS[head] ?? DEFAULTS.view;
+  const q = new URLSearchParams(query);
+  const range = q.get("range");
+  return {
+    view,
+    range: RANGES.includes(range) ? range : DEFAULTS.range,
+    branch: q.get("branch") || null,
+    session: q.get("session") || null,
+    project: q.get("project") || null,
+    metric: q.get("metric") || null,
+    details: q.get("details") === "1",
+  };
+}
+
+/** The hash for a page state, leaving out defaults so links stay short. */
+export function toHash(s) {
+  const q = new URLSearchParams();
+  if (s.range && s.range !== DEFAULTS.range) q.set("range", s.range);
+  for (const k of ["project", "branch", "session", "metric"]) if (s[k]) q.set(k, s[k]);
+  if (s.details) q.set("details", "1");
+  const qs = q.toString();
+  return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
+}
+
+/** The disclosure level a state is at: 2 key numbers (default), 3 a "Why?" open, 4 details shown. */
+export const levelOf = (s) => (s.details ? 4 : s.metric ? 3 : 2);
+
+/** The breadcrumb: view › metric › details, each but the last a link back up. */
+export function crumbs(s, defs = []) {
+  const view = VIEWS.find((v) => v.key === s.view) ?? VIEWS[0];
+  const parts = [{ label: view.label, hash: toHash({ ...s, metric: null, details: false }) }];
+  if (s.metric) parts.push({ label: byId(defs, s.metric)?.name ?? s.metric, hash: toHash({ ...s, details: false }) });
+  if (s.details) parts.push({ label: "Details", hash: toHash(s) });
+  return `<nav class="crumbs" aria-label="Breadcrumb"><ol>${parts
+    .map((p, i) => (i === parts.length - 1 ? `<li><span aria-current="location">${esc(p.label)}</span></li>` : `<li><a href="${esc(p.hash)}">${esc(p.label)}</a></li>`))
+    .join("")}</ol></nav>`;
+}
+
+// ---------- registry helpers ----------
+export const byId = (defs, id) => (defs ?? []).find((d) => d.id === id) ?? null;
+
+/** good / warn / bad from the registry's bands for a value, in the metric's direction. */
+export function bandOf(def, v) {
+  if (typeof v === "boolean") return v ? "good" : "bad";
+  if (v == null || !Number.isFinite(v) || !def?.bands) return "unknown";
+  const b = def.bands;
+  const ok = (t) => (def.direction === "lower" ? v <= t : v >= t);
+  if ("elite" in b) return ok(b.elite) || ok(b.high) ? "good" : ok(b.medium) ? "warn" : "bad";
+  return ok(b.good) ? "good" : ok(b.ok) ? "warn" : "bad";
+}
+
+/** The trend of a series: the mean of its later half against its earlier half, ±5% counts as flat. */
+export function trendOf(values, direction = "neutral") {
+  const xs = (values ?? []).filter((v) => v != null && Number.isFinite(v));
+  if (xs.length < 2) return null;
+  const mean = (a) => a.reduce((x, y) => x + y, 0) / a.length;
+  const k = Math.floor(xs.length / 2);
+  const prev = mean(xs.slice(0, k));
+  const last = mean(xs.slice(k));
+  const pct = prev === 0 ? (last === 0 ? 0 : 1) : (last - prev) / Math.abs(prev);
+  const dir = Math.abs(pct) < 0.05 ? "flat" : pct > 0 ? "up" : "down";
+  const status = dir === "flat" || direction === "neutral" ? "unknown" : (dir === "up") === (direction === "higher") ? "good" : "bad";
+  return { dir, pct, status, arrow: dir === "up" ? "↑" : dir === "down" ? "↓" : "→" };
+}
+
+const fmtBy = { percent: (v) => fmtPct(v), ms: fmtMs, usd: fmtMoney, hours: (v) => (v == null ? "–" : `${fmtNum(v)} h`), minutes: (v) => (v == null ? "–" : `${fmtNum(v)} min`), score: (v) => (v == null ? "–" : String(Math.round(v))), status: (v) => (v == null ? "–" : v ? "Holding" : "Broken") };
+/** A value in its registry unit. */
+export const fmtMetric = (def, v) => (fmtBy[def?.unit] ?? fmtNum)(v);
+
+// ---------- key numbers per view ----------
+/** One-series bars for a driver chart: one colour (identity is the label), value beside each label. */
+const bars = (rows, fmt = fmtNum) => (rows.length ? hbars(rows.map((r) => ({ ...r, sub: r.sub ? `${fmt(r.value)} · ${r.sub}` : fmt(r.value) })), { colorIndex: 0, fmt }) : "");
+
+const sum = (xs) => xs.reduce((a, b) => a + (b ?? 0), 0);
+const pyr = (d) => d.wit_tests?.pyramid ?? d.wit_health?.pyramid ?? null;
+const kids = (d) => pyr(d)?.children ?? [];
+
+/**
+ * Each view's 3–4 key numbers: registry id, value from the views' tool data, a series for the
+ * trend arrow, an optional display override and the driver chart shown under "Why?".
+ */
+export const KEY_NUMBERS = {
+  overview: [
+    { id: "status.waiting", get: (d) => d.wit_status?.waiting.length, driver: (d) => listOf((d.wit_status?.waiting ?? []).map((w) => `${esc(w.label ?? w.kind)} <span class="meta">${esc(w.title ?? "")}</span>`), "Nothing waits on you.") },
+    { id: "status.running", get: (d) => d.wit_status?.inFlight.length, driver: (d) => listOf((d.wit_status?.inFlight ?? []).map((r) => `${esc(r.label)} <span class="meta">${esc(r.kind)} · ${esc(fmtMs(r.p50))} usual</span>`), "Nothing is running.") },
+    { id: "health.score", get: (d) => d.wit_health?.score, driver: (d) => (d.wit_health ? `<div class="why-ring">${ring(d.wit_health.score, { label: "SDLC health" })}${bars(d.wit_health.stages.map((s) => ({ label: s.label, value: s.status === "good" ? 1 : s.status === "warn" ? 0.5 : s.status === "bad" ? 0.05 : 0 })), (v) => (v >= 1 ? "good" : v >= 0.5 ? "needs a look" : v > 0 ? "bad" : "no data"))}</div>` : "") },
+    { id: "dora.deployFrequency", get: (d) => d.wit_health?.dora.frequency.perDay, show: (d) => (d.wit_health?.dora.deploys ? fmtUnit(d.wit_health.dora.frequency.perWeek, "perWeek") : "–"), series: (d) => d.wit_health?.dora.weeks?.map((w) => w.deploys), driver: (d) => deployBars(d.wit_health?.dora) },
+  ],
+  flow: [
+    { id: "dora.deployFrequency", get: (d) => d.wit_dora?.frequency.perDay, show: (d) => (d.wit_dora?.deploys ? fmtUnit(d.wit_dora.frequency.perWeek, "perWeek") : "–"), series: (d) => d.wit_dora?.weeks.map((w) => w.deploys), driver: (d) => deployBars(d.wit_dora) },
+    { id: "dora.leadTime", get: (d) => d.wit_dora?.leadTime.p50, series: (d) => d.wit_dora?.weeks.map((w) => w.leadP50), driver: (d) => (d.wit_dora?.leadHistogram ? histogram(d.wit_dora.leadHistogram, { label: "Lead time of each deploy" }) : "") },
+    { id: "dora.changeFailureRate", get: (d) => d.wit_dora?.failureRate.rate, series: (d) => d.wit_dora?.weeks.map((w) => (w.deploys ? w.failed / w.deploys : null)), driver: (d) => deployBars(d.wit_dora) },
+    { id: "ci.criticalPath", get: (d) => d.wit_ci?.medianPathMs, driver: (d) => (d.wit_ci?.bottlenecks?.length ? bars(d.wit_ci.bottlenecks.slice(0, 6).map((b) => ({ label: b.stage, value: b.shareOfCriticalPath, sub: `${b.minutesPerWeek} min/wk · ${b.trend}` })), fmtPct) : ""), empty: 'No CI jobs read yet. Turn on <code>"gh": true</code> in <code>.claude/wit.json</code> to read GitHub Actions runs with the <code>gh</code> CLI.' },
+  ],
+  quality: [
+    { id: "tests.failingShare", get: (d) => (pyr(d)?.tests ? pyr(d).failed / pyr(d).tests : null), driver: (d) => bars(kids(d).map((c) => ({ label: c.label ?? c.key, value: c.failed, sub: `${fmtNum(c.tests)} tests` })), fmtNum), empty: "No test results yet. Have your test runner write JUnit XML (and lcov for coverage) where Wit can read it." },
+    { id: "coverage.lines", get: (d) => pyr(d)?.coverage?.lines ?? null, driver: (d) => bars(kids(d).filter((c) => c.coverage).map((c) => ({ label: c.label ?? c.key, value: c.coverage.lines })), fmtPct), empty: "No coverage report found. Write lcov (e.g. coverage/lcov.info) from your test run." },
+    { id: "tests.flaky", get: (d) => pyr(d)?.flaky ?? null, driver: (d) => listOf((d.wit_tests?.flaky ?? []).slice(0, 8).map((f) => `<code>${esc(f.name ?? f.test ?? f.id ?? "")}</code>`), "No flaky tests in recent runs.") },
+    { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => listOf((d.wit_improvements?.guardrails.results ?? []).map((r) => `${pill(r.ok ? "good" : "bad", r.ok ? "holds" : "broken")} <code>${esc(r.rule)}</code> <span class="meta">${esc(r.detail)}</span>`), "No guardrail checked yet.") },
+  ],
+  cost: [
+    { id: "cost.estimated", get: (d) => d.wit_tasks?.totals.cost, series: (d) => d.wit_tasks?.days.map((x) => sum(Object.entries(x).filter(([k]) => k !== "day").map(([, v]) => v))), driver: (d) => bars((d.wit_tasks?.byCategory ?? []).map((c) => ({ label: c.category, value: c.cost, sub: `${fmtNum(c.tasks)} tasks` })), fmtMoney), empty: "No Claude Code replies in this range yet; tokens come from the session transcripts." },
+    { id: "tokens.cacheHitRate", get: (d) => d.wit_tasks?.totals.cacheHit, driver: (d) => (d.wit_tasks ? bars([{ label: "Read from cache", value: d.wit_tasks.totals.tokensCached }, { label: "New input and output", value: d.wit_tasks.totals.tokensNew }], fmtNum) : "") },
+    { id: "cost.perTask", get: (d) => d.wit_tasks?.totals.costPerTask, driver: (d) => bars((d.wit_tasks?.byModel ?? []).map((m) => ({ label: m.model, value: m.cost, sub: `${fmtNum(m.tokensNew)} new tokens` })), fmtMoney) },
+    { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => { const s = d.wit_improvements?.savings; return s ? bars([{ label: "Tokens saved, 30 days", value: s.tokens?.last_30d ?? 0 }, { label: "Developer hours, all time", value: s.developerHours?.allTime ?? 0 }], fmtNum) : ""; }, empty: "Savings appear once an experiment in <code>.claude/wit.json</code> has a verdict." },
+  ],
+  setup: [
+    { id: "hooks.runs", get: (d) => d.wit_overview?.kpis.hookRuns, series: (d) => d.wit_overview?.days.map((x) => x.hookMs), driver: (d) => setupDays(d), empty: "No hook runs recorded. Run <code>wit init</code> to time every hook." },
+    { id: "hooks.p95", get: (d) => d.wit_overview?.kpis.hookP95, driver: (d) => setupDays(d) },
+    { id: "hints.followed", get: (d) => (d.wit_overview?.kpis.hints ? d.wit_overview.kpis.hintsConverted / d.wit_overview.kpis.hints : null), driver: (d) => (d.wit_overview ? bars([{ label: "Hints given", value: d.wit_overview.kpis.hints }, { label: "Hints followed", value: d.wit_overview.kpis.hintsConverted }, { label: "Skill loads", value: d.wit_overview.kpis.skillLoads }], fmtNum) : "") },
+    { id: "agents.runs", get: (d) => d.wit_overview?.kpis.agentRuns, series: (d) => d.wit_overview?.days.map((x) => x.agentMs), driver: (d) => bars((d.wit_tokens?.agents ?? []).map((a) => ({ label: a.type, value: a.runs })), fmtNum) },
+  ],
+  improvements: [
+    { id: "improvements.score", get: (d) => d.wit_improvements?.backlog.ranked[0]?.score ?? null, driver: (d) => bars((d.wit_improvements?.backlog.ranked ?? []).slice(0, 6).map((i) => ({ label: i.title, value: i.score })), (v) => String(Math.round(v))), empty: "No improvements suggested yet." },
+    { id: "improvements.minutesPerWeek", get: (d) => (d.wit_improvements ? sum(d.wit_improvements.backlog.ranked.map((i) => i.minutesPerWeek)) : null), driver: (d) => bars((d.wit_improvements?.backlog.ranked ?? []).filter((i) => i.minutesPerWeek).map((i) => ({ label: i.title, value: i.minutesPerWeek })), (v) => `${fmtNum(v)} min`) },
+    { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => KEY_NUMBERS.quality[3].driver(d) },
+    { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => KEY_NUMBERS.cost[3].driver(d) },
+  ],
+  glossary: [],
+};
+
+function deployBars(dora) {
+  if (!dora?.weeks?.length) return "";
+  return stackedBars(dora.weeks.map((w) => ({ label: new Date(w.week).toISOString().slice(5, 10), values: { ok: w.deploys - w.failed, failed: w.failed } })), ["ok", "failed"], { keyLabel: (k) => (k === "ok" ? "Deploys" : "Needed a fix"), color: (k) => (k === "ok" ? "var(--s1)" : "var(--s2)"), label: "Deploys per week" });
+}
+function setupDays(d) {
+  const days = d.wit_overview?.days ?? [];
+  return days.length ? stackedBars(days.map((x) => ({ label: x.day.slice(5), values: { hookMs: x.hookMs, agentMs: x.agentMs } })), ["hookMs", "agentMs"], { keyLabel: (k) => (k === "hookMs" ? "Hooks" : "Agents"), fmt: fmtMs, label: "Time in hooks and agents per day" }) : "";
+}
+const listOf = (items, none) => (items.length ? `<ul class="plain">${items.map((i) => `<li>${i}</li>`).join("")}</ul>` : `<p class="meta">${esc(none)}</p>`);
+
+/** A view's key numbers, worked out: value, display, band, trend and definition. */
+export function keyNumbers(view, data, defs) {
+  return (KEY_NUMBERS[view] ?? []).map((k) => {
+    const def = byId(defs, k.id);
+    const raw = k.get(data);
+    const value = raw === undefined ? null : raw;
+    const trend = k.series ? trendOf(k.series(data), def?.direction) : null;
+    return { id: k.id, def, name: def?.name ?? k.id, value, display: k.show ? k.show(data) : fmtMetric(def, value), status: bandOf(def, value), trend };
+  });
+}
+
+const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", cost: "Spend", setup: "Your setup", improvements: "The backlog" };
+const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attention" };
+const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
+/** One plain sentence about a view, generated from its key numbers. */
+export function headline(view, nums, data = {}) {
+  const known = nums.filter((n) => n.value != null);
+  if (!known.length) return `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
+  const worst = known.find((n) => n.status === "bad") ?? known.find((n) => n.status === "warn");
+  const moved = known.filter((n) => n.trend && n.trend.dir !== "flat").sort((a, b) => Math.abs(b.trend.pct) - Math.abs(a.trend.pct))[0];
+  let s;
+  if (view === "overview") {
+    const w = data.wit_status?.waiting.length ?? 0;
+    const r = data.wit_status?.inFlight.length ?? 0;
+    s = `${w ? `${w} thing${w === 1 ? "" : "s"} wait${w === 1 ? "s" : ""} on you` : "Nothing waits on you"}, ${r ? `${r} running now` : "nothing running"}`;
+    s += worst ? `; ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} (${worst.display}).` : ".";
+  } else if (view === "improvements" && data.wit_improvements?.backlog.ranked.length) {
+    const r = data.wit_improvements.backlog.ranked;
+    s = `${r.length} improvement${r.length === 1 ? "" : "s"} ranked; start with “${r[0].title}”${data.wit_improvements.guardrails.ok === false ? ", but a quality guardrail broke" : ""}.`;
+  } else {
+    s = worst ? `${NOUN[view]}: ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} at ${worst.display}` : `${NOUN[view]} ${view === "setup" ? "looks" : "is"} healthy`;
+    if (moved) s += `; ${moved.name.toLowerCase()} ${moved.trend.dir === "up" ? "rose" : "fell"} ${pctWord(moved.trend.pct)} lately`;
+    s += ".";
+  }
+  return s;
+}
+
+// ---------- rendering: levels 1–3 ----------
+const NUM_TEXT = { good: "Good", warn: "Needs a look", bad: "Bad" };
+const NUM_ICON = { good: "✓", warn: "!", bad: "✕", unknown: "" };
+
+/** One key number as a button (opens "Why?") with its ⓘ popover trigger beside it. */
+export function numberTile(n, open = false) {
+  const t = n.trend;
+  const trend = t ? `<span class="trend t-${t.status}" title="${esc(`Trend: ${t.dir} ${pctWord(t.pct)}`)}"><span aria-hidden="true">${t.arrow}</span><span class="sr">${esc(`trend ${t.dir} ${pctWord(t.pct)}`)}</span></span>` : "";
+  return `<div class="num s-${n.status}${open ? " open" : ""}" data-metric="${esc(n.id)}" id="m-${esc(n.id.replace(/\./g, "-"))}">
+    <button type="button" class="num-main" data-act="why" data-metric="${esc(n.id)}" aria-expanded="${open}" aria-controls="why-panel">
+      <span class="num-label">${esc(n.name)}</span>
+      <span class="num-val">${esc(n.display)}${trend}</span>
+      <span class="num-band">${n.status === "unknown" ? "" : `<span aria-hidden="true">${NUM_ICON[n.status]}</span> `}${esc(n.value == null ? "No data yet" : n.status === "unknown" ? "" : NUM_TEXT[n.status])}</span>
+    </button>
+    <button type="button" class="info" data-act="info" data-metric="${esc(n.id)}" aria-haspopup="dialog" aria-label="${esc(`What is ${n.name}?`)}">ⓘ</button>
+  </div>`;
+}
+
+/** The "what is this?" popover body for a metric. */
+export function infoPopover(def) {
+  if (!def) return "";
+  return `<div class="pop" role="dialog" aria-modal="false" aria-labelledby="pop-t" id="pop">
+    <h3 id="pop-t">${esc(def.name)}</h3><p>${esc(def.definition)}</p>
+    <dl><dt>Formula</dt><dd><code>${esc(def.formula)}</code></dd><dt>Source</dt><dd>${esc(def.source)}</dd><dt>Better</dt><dd>${esc(def.direction === "neutral" ? "read in context" : def.direction)}</dd></dl>
+    <a href="#glossary?metric=${esc(def.id)}" data-act="close-pop">Open in glossary</a>
+  </div>`;
+}
+
+/** Level 3: the driver chart for one metric and chips for its related metrics. */
+export function whyPanel(view, id, data, defs) {
+  const k = (KEY_NUMBERS[view] ?? []).find((x) => x.id === id);
+  const def = byId(defs, id);
+  if (!def) return "";
+  const chart = k ? k.driver(data) || `<p class="meta">${k.empty ?? "Not enough data to show what drives this yet."}</p>` : `<p class="meta">${esc(def.definition)} Its chart and table are under “Show details”.</p>`;
+  const chips = def.related
+    .map((r) => byId(defs, r))
+    .filter(Boolean)
+    .map((r) => `<a class="chip" href="${esc(toHash({ view: r.view, metric: r.id }))}" data-act="related">${esc(r.name)} <span class="meta">${esc(viewLabel(r.view))}</span></a>`)
+    .join("");
+  return `<section class="why" id="why-panel" aria-labelledby="why-t"><div class="why-head"><h2 id="why-t">Why? ${esc(def.name)}</h2><button type="button" class="btn ghost" data-act="close-why">Close</button></div>
+    <p class="meta">${esc(def.short)}</p><div class="why-chart">${chart}</div>
+    ${chips ? `<div class="related"><span class="meta">Related</span>${chips}</div>` : ""}</section>`;
+}
+const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
+
+/** Levels 1–3 of a view: headline, key numbers, the open "Why?" and the details toggle. */
+export function renderSummary(view, data, defs, s = {}) {
+  const nums = keyNumbers(view, data, defs);
+  const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
+  if (loading) return skeleton();
+  const extra = view === "overview" ? topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? []) : "";
+  return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>
+  <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
+  ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs) : ""}
+  ${extra}
+  <button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`;
+}
+
+function topImprovements(list) {
+  if (!list.length) return "";
+  return `<section class="top-imps" aria-labelledby="ti-h"><h2 id="ti-h">Top improvements</h2><ol>${list
+    .slice(0, 3)
+    .map((i) => `<li><b>${esc(i.title)}</b> <span class="meta">score ${esc(Math.round(i.score))}${i.minutesPerWeek ? ` · saves ~${esc(i.minutesPerWeek)} min/wk` : ""}</span></li>`)
+    .join("")}</ol><a href="#improvements">See the whole backlog</a></section>`;
+}
+
+/** Placeholder blocks while a view's first numbers load. */
+export const skeleton = () =>
+  `<div class="skel" aria-busy="true" aria-label="Loading"><span class="sk sk-line"></span><div class="nums">${'<span class="sk sk-num"></span>'.repeat(4)}</div></div>`;
+
+/** An empty state that says how to get the data. */
+export const emptyState = (title, how) => `<div class="empty" role="status"><b>${esc(title)}</b><p>${how}</p></div>`;
+
+// ---------- Improvements (details) ----------
+export function renderImprovements(d) {
+  if (!d) return skeleton();
+  const ranked = d.backlog.ranked;
+  const rows = ranked
+    .map((i, n) => `<tr><td class="num">${n + 1}</td><td><b>${esc(i.title)}</b><br><span class="meta">${esc(i.evidence)}</span><br><span class="meta">${esc(i.how)}</span></td><td>${esc(i.area)}</td><td class="num">${esc(Math.round(i.score))}</td><td class="num">${esc(fmtNum(i.minutesPerWeek))}</td><td class="num">${esc(fmtNum(i.effortHours))} h</td><td class="num">${esc(fmtPct(i.risk))}</td></tr>`)
+    .join("");
+  const held = d.backlog.held.map((h) => `<li><b>${esc(h.title ?? h.item?.title ?? "")}</b> <span class="meta">${esc(h.why ?? h.reason ?? "")}</span></li>`).join("");
+  const exps = d.experiments
+    .map((e) => `<tr><td>${esc(e.name)}</td><td>${pill(e.verdict === "adopt" ? "good" : e.verdict === "reject" ? "bad" : "unknown", e.verdict)}</td><td>${esc(e.summary ?? e.detail ?? "")}</td></tr>`)
+    .join("");
+  const g = d.guardrails;
+  return `<section><h2>Ranked backlog</h2><p class="note">Score = minutes saved a week × confidence ÷ (effort × (1 + change risk)).</p>
+    ${rows ? `<div class="ltbl"><table><caption class="sr">Improvements ranked by score</caption><thead><tr><th scope="col" class="num">#</th><th scope="col">Improvement</th><th scope="col">Area</th><th scope="col" class="num">Score</th><th scope="col" class="num">Min/wk</th><th scope="col" class="num">Effort</th><th scope="col" class="num">Risk</th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState("Nothing to improve right now", "Suggestions appear as Wit sees slow hooks, unused skills, costly agents or CI bottlenecks.")}
+    ${held ? `<h3>Held back (too big for one small change)</h3><ul class="plain">${held}</ul>` : ""}</section>
+  <section><h2>Guardrails</h2><p>${pill(g.ok ? "good" : "bad", g.ok ? "All holding" : "A guardrail broke")}</p>${listOf(g.results.map((r) => `${pill(r.ok ? "good" : "bad", r.ok ? "holds" : "broken")} <code>${esc(r.rule)}</code> <span class="meta">${esc(r.detail)}</span>`), "No guardrail checked yet.")}</section>
+  <section><h2>Experiments</h2>${exps ? `<div class="ltbl"><table><thead><tr><th scope="col">Experiment</th><th scope="col">Verdict</th><th scope="col">What changed</th></tr></thead><tbody>${exps}</tbody></table></div>` : emptyState("No experiments yet", 'Add one under <code>"experiments"</code> in <code>.claude/wit.json</code> (a name and the commit or date of the change) to compare before and after.')}</section>`;
+}
+
+// ---------- Glossary ----------
+/** Definitions matching a filter (name, id, short or definition), all when it is empty. */
+export function filterDefs(defs, q) {
+  const s = String(q ?? "").trim().toLowerCase();
+  return s ? defs.filter((d) => `${d.id} ${d.name} ${d.short} ${d.definition}`.toLowerCase().includes(s)) : defs;
+}
+
+export function renderGlossary(defs, q = "", focus = null) {
+  if (!defs) return skeleton();
+  const list = filterDefs(defs, q);
+  if (!list.length) return emptyState("No metric matches", "Try a shorter word, such as “cache” or “lead”.");
+  return VIEWS.filter((v) => list.some((d) => d.view === v.key))
+    .map((v) => `<section aria-labelledby="g-${v.key}"><h2 id="g-${v.key}">${esc(v.label)}</h2><dl class="gloss">${list
+      .filter((d) => d.view === v.key)
+      .map((d) => `<div class="g-item${d.id === focus ? " hl" : ""}" id="g-${esc(d.id.replace(/\./g, "-"))}"><dt>${esc(d.name)} <code class="meta">${esc(d.id)}</code></dt><dd><p>${esc(d.definition)}</p><p class="meta">Formula: <code>${esc(d.formula)}</code> · Source: ${esc(d.source)} · Better: ${esc(d.direction)}</p>${d.related.length ? `<p class="related">${d.related.map((r) => `<a class="chip" href="#glossary?metric=${esc(r)}">${esc(byId(defs, r)?.name ?? r)}</a>`).join("")}</p>` : ""}<a href="${esc(toHash({ view: d.view, metric: d.id }))}">Show in ${esc(viewLabel(d.view))}</a></dd></div>`)
+      .join("")}</dl></section>`)
+    .join("");
+}
+
+// ---------- ⌘K palette ----------
+/** Questions people ask, and where each one leads. */
+export const INTENTS = [
+  { label: "Why is CI slow?", terms: "why ci slow slower pipeline build bottleneck critical path github actions", target: { view: "flow", metric: "ci.criticalPath" } },
+  { label: "What costs the most?", terms: "what costs most expensive cost spend money price dollars bill", target: { view: "cost", metric: "cost.estimated" } },
+  { label: "Flaky tests", terms: "flaky flake unstable intermittent tests", target: { view: "quality", metric: "tests.flaky" } },
+  { label: "What waits on me?", terms: "what waits waiting on me blocked needs me approve question", target: { view: "overview", metric: "status.waiting" } },
+  { label: "How fast do we ship?", terms: "how fast ship deploy release speed lead time dora", target: { view: "flow", metric: "dora.leadTime" } },
+  { label: "Is coverage dropping?", terms: "coverage dropping lines tested untested", target: { view: "quality", metric: "coverage.lines" } },
+  { label: "Which hooks are slow?", terms: "which hooks slow hook latency p95 wait", target: { view: "setup", metric: "hooks.p95" } },
+  { label: "Cost per deploy", terms: "cost per deploy claude spend deploy", target: { view: "flow", metric: "dora.deployFrequency" } },
+  { label: "What should I improve next?", terms: "what should improve next backlog fix todo recommendations", target: { view: "improvements" } },
+  { label: "Is caching working?", terms: "cache caching hit rate prompt cache context", target: { view: "cost", metric: "tokens.cacheHitRate" } },
+];
+const SYNONYMS = { ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
+
+/** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
+export function searchIndex(defs = [], items = []) {
+  return [
+    ...INTENTS.map((i) => ({ kind: "intent", label: i.label, hint: `${viewLabel(i.target.view)}${i.target.metric ? ` › ${byId(defs, i.target.metric)?.name ?? i.target.metric}` : ""}`, terms: i.terms, target: i.target })),
+    ...VIEWS.map((v) => ({ kind: "view", label: v.label, hint: v.question, terms: `${v.key} ${v.question}`, target: { view: v.key } })),
+    ...defs.map((d) => ({ kind: "metric", label: d.name, hint: `${viewLabel(d.view)} · ${d.short}`, terms: `${d.id} ${d.short} ${d.group} ${SYNONYMS[d.id.split(".")[0]] ?? ""}`, target: { view: d.view, metric: d.id } })),
+    ...items.map((i) => ({ kind: "item", label: i.name, hint: i.kind, terms: i.kind, target: { item: i } })),
+  ];
+}
+
+const words = (s) => String(s).toLowerCase().split(/[^a-z0-9.]+/).filter(Boolean);
+const subseq = (q, s) => { let i = 0; for (const c of s) if (c === q[i]) i++; return i === q.length; };
+const KIND_RANK = { intent: 0, view: 1, metric: 2, item: 3 };
+/**
+ * Ranks index entries for a query: a word in the label beats one in the terms; prefixes beat
+ * letters in order (fuzzy). Every query word must match something, except filler words.
+ */
+export function search(index, query, limit = 12) {
+  const STOP = new Set(["the", "a", "is", "are", "do", "does", "my", "me", "of", "to", "in", "how", "what", "why", "which"]);
+  const all = words(query);
+  const qs = all.filter((w) => !STOP.has(w));
+  const use = qs.length ? qs : all;
+  if (!use.length) return index.filter((e) => e.kind === "view" || e.kind === "intent").slice(0, limit);
+  const scored = [];
+  for (const e of index) {
+    const lw = words(e.label), tw = words(e.terms);
+    let score = 0, ok = true;
+    for (const q of use) {
+      const best = Math.max(
+        ...lw.map((w) => (w === q ? 6 : w.startsWith(q) ? 4 : q.length > 2 && subseq(q, w) ? 1.5 : 0)),
+        ...tw.map((w) => (w === q ? 3 : w.startsWith(q) ? 2 : 0)),
+        0,
+      );
+      if (!best) { ok = false; break; }
+      score += best;
+    }
+    if (ok) scored.push({ e, score: score + (e.kind === "intent" && all.length > 1 ? 1 : 0) });
+  }
+  return scored.sort((a, b) => b.score - a.score || KIND_RANK[a.e.kind] - KIND_RANK[b.e.kind]).slice(0, limit).map((x) => x.e);
+}
+
+/** The palette's result list (a listbox; the active row is aria-selected). */
+export function renderResults(results, active = 0) {
+  if (!results.length) return `<p class="meta pal-none" role="status">No match. Try a view name, a metric, or a question like “why is CI slow”.</p>`;
+  return `<ul role="listbox" id="pal-list" aria-label="Results">${results
+    .map((r, i) => `<li role="option" id="pal-${i}" data-i="${i}" aria-selected="${i === active}"><span class="k k-${r.kind}">${esc(r.kind)}</span><b>${esc(r.label)}</b><span class="meta">${esc(r.hint)}</span></li>`)
+    .join("")}</ul>`;
+}
+
+/** The scope bar's state as words, for the eyebrow and screen readers. */
+export const scopeText = (s) => [RANGE_LABEL[s.range] ?? RANGE_LABEL["7d"], s.branch ? `branch ${s.branch}` : "all branches", s.session ? `session ${String(s.session).slice(0, 8)}` : null].filter(Boolean).join(" · ");
+

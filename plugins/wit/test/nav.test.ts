@@ -1,0 +1,276 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DEFINITIONS } from "../src/core/definitions.ts";
+import {
+  bandOf, byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, LEGACY_TABS, levelOf,
+  numberTile, parseHash, RANGE_LABEL, renderGlossary, renderImprovements, renderResults, renderSummary, scopeText, search, searchIndex, skeleton,
+  toHash, trendOf, VIEWS, whyPanel,
+} from "../web/src/nav.js";
+
+const defs = DEFINITIONS as any[];
+const has = (html: string, ...parts: string[]) => {
+  for (const p of parts) assert.ok(html.includes(p), `expected ${JSON.stringify(p)} in output`);
+};
+const NOW = Date.UTC(2026, 11, 1);
+
+/** Tool answers shaped like the API's, enough for every view's key numbers and drivers. */
+function data(over: Record<string, any> = {}): any {
+  return {
+    wit_status: { waiting: [{ kind: "question", label: "Pick a plan", title: "s1" }, { kind: "approve", title: null }], inFlight: [{ kind: "agent", label: "review", p50: 60_000 }] },
+    wit_health: {
+      score: 62, stages: [{ label: "Plan", status: "good" }, { label: "Test", status: "warn" }, { label: "Build", status: "bad" }, { label: "Ops", status: "unknown" }],
+      dora: { deploys: 4, frequency: { perDay: 0.5, perWeek: 3.5 }, weeks: [{ week: NOW, deploys: 2, failed: 1, leadP50: 1000 }, { week: NOW + 6e8, deploys: 4, failed: 0, leadP50: 2000 }] },
+      pyramid: { tests: 10, failed: 0, flaky: 0, coverage: null, children: [] },
+      improvements: [{ title: "Old style", score: 3, minutesPerWeek: 0 }],
+    },
+    wit_dora: {
+      deploys: 4, frequency: { perDay: 0.5, perWeek: 3.5 }, leadTime: { p50: 3 * 86_400_000 }, failureRate: { rate: 0.2 },
+      weeks: [{ week: NOW, deploys: 2, failed: 1, leadP50: 1000 }, { week: NOW + 6e8, deploys: 0, failed: 0, leadP50: null }, { week: NOW + 12e8, deploys: 4, failed: 0, leadP50: 4000 }],
+      leadHistogram: [{ label: "<1d", count: 2 }, { label: "1–7d", count: 1 }],
+    },
+    wit_ci: { medianPathMs: 600_000, bottlenecks: [{ stage: "test", shareOfCriticalPath: 0.6, minutesPerWeek: 40, trend: "rising" }] },
+    wit_tests: { pyramid: { tests: 20, failed: 1, flaky: 2, coverage: { lines: 0.7 }, children: [{ key: "unit", label: "Unit", tests: 15, failed: 1, coverage: { lines: 0.8 } }, { key: "e2e", tests: 5, failed: 0, coverage: null }] }, flaky: [{ name: "a.test" }, { test: "b" }, { id: "c" }, {}] },
+    wit_improvements: {
+      backlog: { ranked: [{ title: "Trim agent", evidence: "e", how: "h", area: "agent", score: 9.4, minutesPerWeek: 18, effortHours: 1, risk: 0 }, { title: "Time hooks", evidence: "e2", how: "h2", area: "setup", score: 4, minutesPerWeek: 0, effortHours: 0.25, risk: 1 }], held: [{ title: "Big one", why: "too big" }, { item: { title: "Bigger" }, reason: "risky" }, {}] },
+      guardrails: { ok: false, results: [{ rule: "coverage.lines", ok: true, detail: "90% -> 90%" }, { rule: "tests", ok: false, detail: "fewer" }] },
+      experiments: [{ name: "cache", verdict: "adopt", summary: "faster" }, { name: "b", verdict: "reject", detail: "slower" }, { name: "c", verdict: "inconclusive" }],
+      savings: { tokens: { last_30d: 5000 }, developerHours: { perWeek: 1.5, allTime: 12 } },
+    },
+    wit_tasks: { totals: { cost: 12.5, cacheHit: 0.45, costPerTask: 0.4, tokensCached: 100, tokensNew: 50 }, days: [{ day: "a", x: 10 }, { day: "b" }, { day: "c", x: 30, y: 5 }], byCategory: [{ category: "feature", cost: 10, tasks: 3 }], byModel: [{ model: "m", cost: 12.5, tokensNew: 50 }] },
+    wit_quality: {},
+    wit_tokens: { agents: [{ type: "reviewer", runs: 3 }] },
+    wit_overview: { kpis: { hookRuns: 30, hookP95: 400, hints: 4, hintsConverted: 1, skillLoads: 5, agentRuns: 3 }, days: [{ day: "2026-12-01", hookMs: 100, agentMs: 1000 }, { day: "2026-12-02", hookMs: 300, agentMs: 500 }] },
+    wit_resources: {},
+    wit_definitions: { definitions: defs },
+    ...over,
+  };
+}
+
+// @req UI-8
+test("five views plus Improvements and the Glossary, each answering one question, absorb every old tab", () => {
+  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "cost", "setup", "improvements", "glossary"]);
+  for (const v of VIEWS) assert.ok(v.question.endsWith("?") && v.tools.length, v.key);
+  assert.deepEqual(Object.keys(LEGACY_TABS).sort(), ["ai", "delivery", "health", "live", "process", "resources", "status", "tests", "tokens"]);
+  for (const target of Object.values(LEGACY_TABS)) assert.ok(VIEWS.some((v) => v.key === target));
+  // Every key number is a registry metric, and every view but the glossary has 3–4 of them.
+  for (const [view, list] of Object.entries(KEY_NUMBERS) as [string, any[]][]) {
+    if (view !== "glossary") assert.ok(list.length >= 3 && list.length <= 4, view);
+    for (const k of list) assert.ok(byId(defs, k.id), k.id);
+  }
+  // Every tool the old tabs read is read by some view.
+  const read = new Set(VIEWS.flatMap((v) => v.tools));
+  for (const t of ["wit_status", "wit_health", "wit_dora", "wit_ci", "wit_tests", "wit_tasks", "wit_quality", "wit_resources", "wit_overview", "wit_tokens", "wit_improvements", "wit_definitions"]) assert.ok(read.has(t), t);
+});
+
+// @req UI-11
+test("the scope and disclosure state round-trip through the URL hash, defaults left out", () => {
+  assert.deepEqual(parseHash(""), DEFAULTS);
+  assert.deepEqual(parseHash(undefined), DEFAULTS);
+  assert.equal(parseHash("#nope").view, "overview");
+  assert.equal(parseHash("#tests/unit").view, "quality", "old tab links land on the view that absorbed them");
+  assert.equal(parseHash("#live").view, "setup");
+  const s = parseHash("#flow?range=30d&branch=main&session=abc&project=%2Fx&metric=dora.leadTime&details=1");
+  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", metric: "dora.leadTime", details: true });
+  assert.equal(toHash(s), "#flow?range=30d&project=%2Fx&branch=main&session=abc&metric=dora.leadTime&details=1");
+  assert.deepEqual(parseHash(toHash(s)), s);
+  assert.equal(parseHash("#cost?range=forever").range, "7d", "an unknown range falls back to 7 days");
+  assert.equal(toHash({ view: "cost", range: "7d" }), "#cost");
+  assert.equal(toHash({}), "#overview");
+  assert.deepEqual([levelOf({}), levelOf({ metric: "x" }), levelOf({ metric: "x", details: true })], [2, 3, 4]);
+  assert.equal(scopeText({ range: "30d", branch: "main", session: "abcdefghijk" }), "Last 30 days · branch main · session abcdefgh");
+  assert.equal(scopeText({ range: "zzz" }), `${RANGE_LABEL["7d"]} · all branches`);
+});
+
+// @req UI-9
+test("the breadcrumb shows the disclosure depth, each level above a link back up", () => {
+  const c = crumbs({ view: "flow", metric: "dora.leadTime", details: true }, defs);
+  has(c, 'aria-label="Breadcrumb"', '<a href="#flow">Flow</a>', `href="#flow?metric=dora.leadTime">${byId(defs, "dora.leadTime").name}</a>`, 'aria-current="location">Details');
+  has(crumbs({ view: "x", metric: "un.known" }), "Overview", 'aria-current="location">un.known');
+  assert.ok(!crumbs({ view: "cost" }, defs).includes("<a "), "the top level is not a link to itself");
+});
+
+// @req UI-9
+test("bands come from the registry in the metric's direction, DORA bands included; trends say which way is better", () => {
+  const d = (id: string) => byId(defs, id);
+  assert.deepEqual([0.8, 0.6, 0.3].map((v) => bandOf(d("tokens.cacheHitRate"), v)), ["good", "warn", "bad"]);
+  assert.deepEqual([0.02, 0.12, 0.5].map((v) => bandOf(d("dora.changeFailureRate"), v)), ["good", "warn", "bad"]);
+  assert.deepEqual([2, 0.05, 0.001].map((v) => bandOf(d("dora.deployFrequency"), v)), ["good", "warn", "bad"]);
+  assert.equal(bandOf(d("pipeline.failRate"), 0.1), "warn");
+  assert.deepEqual([bandOf(d("status.waiting"), 3), bandOf(d("tokens.cacheHitRate"), null), bandOf(d("tokens.cacheHitRate"), NaN), bandOf(null, 1)], ["unknown", "unknown", "unknown", "unknown"]);
+  assert.deepEqual([bandOf(d("guardrails.ok"), true), bandOf(d("guardrails.ok"), false)], ["good", "bad"]);
+  assert.equal(trendOf([1]), null);
+  assert.equal(trendOf(null as any), null);
+  assert.deepEqual(trendOf([10, 10, 20], "lower"), { dir: "up", pct: 0.5, status: "bad", arrow: "↑" });
+  assert.equal(trendOf([10, null, 5], "lower")!.status, "good");
+  assert.equal(trendOf([10, 5], "higher")!.arrow, "↓");
+  assert.equal(trendOf([10, 10.2], "higher")!.dir, "flat");
+  assert.equal(trendOf([0, 0])!.pct, 0);
+  assert.equal(trendOf([0, 3])!.pct, 1);
+  assert.equal(trendOf([1, 3])!.status, "unknown", "neutral metrics get no good/bad trend");
+  assert.deepEqual([fmtMetric(d("dora.leadTime"), 60_000), fmtMetric(d("cost.estimated"), 3.456), fmtMetric(d("tokens.cacheHitRate"), 0.5), fmtMetric(d("savings.developerHours"), 2), fmtMetric(d("savings.developerHours"), null), fmtMetric(d("improvements.minutesPerWeek"), 5), fmtMetric(d("improvements.minutesPerWeek"), null), fmtMetric(d("health.score"), 61.6), fmtMetric(d("health.score"), null), fmtMetric(d("guardrails.ok"), true), fmtMetric(d("guardrails.ok"), false), fmtMetric(d("guardrails.ok"), null), fmtMetric(d("tokens.new"), 12_000), fmtMetric(null, 3)],
+    ["1 min", "$3.46", "50%", "2 h", "–", "5 min", "–", "62", "–", "Holding", "Broken", "–", "12k", "3"]);
+});
+
+// @req UI-9
+test("each view's key numbers carry value, band, trend and definition; headlines are one plain sentence from the data", () => {
+  const all = data();
+  for (const v of VIEWS) {
+    const nums = keyNumbers(v.key, all, defs);
+    for (const n of nums) assert.ok(n.def && n.name && typeof n.display === "string", `${v.key} ${n.id}`);
+    const h = headline(v.key, nums, all);
+    assert.ok(h.endsWith(".") && !h.includes("\n"), `${v.key}: ${h}`);
+  }
+  const flow = keyNumbers("flow", all, defs);
+  assert.equal(flow.find((n: any) => n.id === "dora.changeFailureRate")!.status, "bad");
+  assert.equal(flow[0].display, "3.5/wk");
+  assert.equal(flow[0].trend!.dir, "flat");
+  assert.equal(flow[1].trend!.dir, "up");
+  assert.equal(headline("flow", flow, all), `Delivery: change failure rate needs attention at 20%; ${flow[1].name.toLowerCase()} rose 300% lately.`);
+  assert.equal(headline("overview", keyNumbers("overview", all, defs), all), `2 things wait on you, 1 running now; ${byId(defs, "health.score").name.toLowerCase()} worth a look (62).`);
+  const one = data({ wit_status: { waiting: [{ kind: "q" }], inFlight: [] }, wit_health: { ...data().wit_health, score: 95 } });
+  assert.equal(headline("overview", keyNumbers("overview", one, defs), one), "1 thing waits on you, nothing running.");
+  const calm = data({ wit_status: { waiting: [], inFlight: [] } });
+  assert.match(headline("overview", keyNumbers("overview", calm, defs), calm), /^Nothing waits on you, nothing running/);
+  assert.equal(headline("overview", keyNumbers("overview", calm, defs)), headline("overview", keyNumbers("overview", calm, defs), {}));
+  const healthy = [{ name: "X", value: 1, status: "good", display: "1", trend: { dir: "flat", pct: 0 } }];
+  assert.equal(headline("setup", healthy as any), "Your setup looks healthy.");
+  assert.equal(headline("cost", healthy as any), "Spend is healthy.");
+  assert.match(headline("flow", []), /No numbers here yet\. Deploys come from git/);
+  assert.match(headline("cost", []), /No numbers here yet\. They appear/);
+  // With nothing loaded every number says so instead of inventing one.
+  for (const v of VIEWS) for (const n of keyNumbers(v.key, {}, defs)) assert.equal(n.value, null, `${v.key} ${n.id}`);
+  assert.deepEqual(keyNumbers("nope", all, defs), []);
+  assert.equal(keyNumbers("overview", data({ wit_health: { ...data().wit_health, dora: { ...data().wit_health.dora, deploys: 0 } } }), defs)[3].display, "–");
+  assert.equal(keyNumbers("flow", data({ wit_dora: { ...data().wit_dora, deploys: 0 } }), defs)[0].display, "–");
+  assert.equal(keyNumbers("quality", data({ wit_tests: undefined, wit_health: { pyramid: { tests: 0 } } }), defs)[0].value, null);
+  assert.equal(keyNumbers("setup", data({ wit_overview: { kpis: { hints: 0 }, days: [] } }), defs)[2].value, null);
+  assert.equal(keyNumbers("improvements", data({ wit_improvements: { ...data().wit_improvements, backlog: { ranked: [], held: [] } } }), defs)[0].value, null);
+  assert.equal(keyNumbers("cost", data({ wit_improvements: { ...data().wit_improvements, savings: { developerHours: null } } }), defs)[3].value, null);
+});
+
+// @req UI-9 UI-13
+test("a key number is a button that opens Why?, with an ⓘ that names it, a trend and a band in words", () => {
+  const n = keyNumbers("flow", data(), defs)[1];
+  const t = numberTile({ ...n, status: "good" }, true);
+  has(t, 'data-act="why"', 'aria-expanded="true"', 'class="num s-good open"', "↑", "trend up", 'data-act="info"', `aria-label="What is ${n.name}?"`, "✓", "Good");
+  has(numberTile({ ...n, status: "unknown", value: null, trend: null, display: "–" }), "No data yet", 'aria-expanded="false"');
+  assert.ok(!numberTile({ ...n, status: "unknown", value: 3, trend: null, display: "3" }).includes("No data yet"));
+  has(numberTile({ ...n, status: "bad" }), "✕", "Bad");
+  const pop = infoPopover(byId(defs, "tokens.cacheHitRate"));
+  has(pop, 'role="dialog"', "Formula", "Source", 'href="#glossary?metric=tokens.cacheHitRate"', ">higher<");
+  has(infoPopover(byId(defs, "status.running")), "read in context");
+  assert.equal(infoPopover(null), "");
+});
+
+// @req UI-9
+test("Why? shows the driver chart and Related chips that link to each metric's own view", () => {
+  const all = data();
+  for (const v of VIEWS) for (const k of KEY_NUMBERS[v.key as keyof typeof KEY_NUMBERS]) {
+    const html = whyPanel(v.key, k.id, all, defs);
+    has(html, 'id="why-panel"', "Why?", 'data-act="close-why"');
+    const empty = whyPanel(v.key, k.id, {}, defs);
+    has(empty, 'class="why-chart"');
+  }
+  const why = whyPanel("flow", "ci.criticalPath", all, defs);
+  has(why, "test", "60%", "40 min/wk · rising", 'href="#flow?metric=ci.bottleneckShare"', 'data-act="related"');
+  has(whyPanel("flow", "ci.criticalPath", data({ wit_ci: { medianPathMs: null, bottlenecks: [] } }), defs), "gh");
+  has(whyPanel("overview", "health.score", all, defs), "ring", "needs a look", "no data", ">bad<", ">good<");
+  has(whyPanel("quality", "tests.flaky", all, defs), "a.test", "<code>b</code>", "<code>c</code>");
+  has(whyPanel("quality", "tests.flaky", data({ wit_tests: { pyramid: {}, flaky: [] } }), defs), "No flaky tests");
+  has(whyPanel("overview", "status.waiting", all, defs), "Pick a plan", "approve");
+  has(whyPanel("overview", "status.waiting", data({ wit_status: { waiting: [], inFlight: [] } }), defs), "Nothing waits on you.");
+  has(whyPanel("cost", "savings.developerHours", data({ wit_improvements: { savings: {} } }), defs), "Tokens saved");
+  has(whyPanel("glossary", "tokens.cacheHitRate", all, defs), "Show details");
+  has(whyPanel("cost", "cost.perTask", {}, defs), "Not enough data");
+  assert.equal(whyPanel("flow", "no.such", all, defs), "");
+  // A related metric with no registry entry is left out rather than shown blank.
+  const fake = [{ ...byId(defs, "ci.runs"), related: ["missing.one", "ci.passRate"] }, byId(defs, "ci.passRate")];
+  assert.equal((whyPanel("flow", "ci.runs", all, fake).match(/class="chip"/g) ?? []).length, 1);
+  has(whyPanel("flow", "ci.runs", all, [{ ...byId(defs, "ci.runs"), related: [] }]), "Why?");
+});
+
+// @req UI-9 UI-12
+test("a summary shows levels 1–2 only; Why? and details appear when asked; skeleton while loading", () => {
+  const all = data();
+  const s = renderSummary("flow", all, defs);
+  has(s, 'class="headline"', 'class="nums"', "Show details", 'aria-expanded="false"');
+  assert.ok(!s.includes('id="why-panel"'), "no Why? by default");
+  has(renderSummary("flow", all, defs, { metric: "dora.leadTime", details: true }), 'id="why-panel"', "Hide details", 'aria-expanded="true"');
+  assert.ok(!renderSummary("flow", all, defs, { metric: "tokens.new" }).includes('id="why-panel"'), "a metric from another view opens nothing here");
+  has(renderSummary("flow", all, defs, { metric: "ci.medianRun" }), 'id="why-panel"', "under “Show details”");
+  has(renderSummary("overview", all, defs), "Top improvements", "Trim agent", "saves ~18 min/wk", 'href="#improvements"');
+  has(renderSummary("overview", data({ wit_improvements: undefined }), defs), "Old style");
+  assert.ok(!renderSummary("overview", data({ wit_improvements: undefined, wit_health: { ...data().wit_health, improvements: undefined } }), defs).includes("Top improvements"));
+  has(renderSummary("cost", {}, defs), 'aria-busy="true"');
+  assert.equal(skeleton().match(/sk-num/g)!.length, 4);
+  has(renderSummary("glossary", {}, defs), "Show details");
+  has(emptyState("None", "do <code>x</code>"), 'role="status"', "<b>None</b>", "<code>x</code>");
+});
+
+// @req IMPR-1 UI-12
+test("Improvements lists the ranked backlog, held items, guardrails and experiments with verdicts, with empty states", () => {
+  const d = data().wit_improvements;
+  has(renderImprovements(d), "Ranked backlog", "Trim agent", ">9<", "Held back", "Big one", "too big", "Bigger", "risky", "A guardrail broke", "Experiments", "adopt", "p-good", "reject", "p-bad", "inconclusive", "faster", "slower");
+  const none = renderImprovements({ backlog: { ranked: [], held: [] }, guardrails: { ok: true, results: [] }, experiments: [], savings: {} });
+  has(none, "Nothing to improve right now", "All holding", "No guardrail checked yet", "No experiments yet", "wit.json");
+  assert.ok(!none.includes("Held back"));
+  has(renderImprovements(null), "aria-busy");
+});
+
+// @req UI-14
+test("the glossary lists every metric by view, filters by words, highlights one and links to its view", () => {
+  const all = renderGlossary(defs);
+  for (const d of defs) assert.ok(all.includes(`id="g-${d.id.replace(/\./g, "-")}"`), d.id);
+  has(all, "Formula:", "Source:", 'href="#glossary?metric=', "Show in Flow");
+  has(renderGlossary(defs, "", "tokens.cacheHitRate" as any), 'g-item hl" id="g-tokens-cacheHitRate"');
+  assert.ok(filterDefs(defs, "cache").every((d: any) => `${d.id} ${d.name} ${d.short} ${d.definition}`.toLowerCase().includes("cache")));
+  assert.equal(filterDefs(defs, "  ").length, defs.length);
+  assert.equal(filterDefs(defs, null).length, defs.length);
+  has(renderGlossary(defs, "zzzzqqq"), "No metric matches");
+  has(renderGlossary(null), "aria-busy");
+  has(renderGlossary([{ ...defs[0], related: ["gone"] }]), ">gone<");
+  has(renderGlossary([{ ...defs[0], related: [] }]), defs[0].name);
+});
+
+// @req UI-10 UI-13
+test("⌘K matches questions, views, metrics (by name, id and synonyms) and items, intents first", () => {
+  const idx = searchIndex(defs, [{ kind: "hook", name: "route-prompt" }, { kind: "session", name: "b5f0c0e2" }]);
+  const top = (q: string) => search(idx, q)[0];
+  assert.deepEqual(top("why is CI slow")!.target, { view: "flow", metric: "ci.criticalPath" });
+  assert.deepEqual(top("what costs the most")!.target, { view: "cost", metric: "cost.estimated" });
+  assert.deepEqual(top("flaky tests")!.target, { view: "quality", metric: "tests.flaky" });
+  assert.equal(top("quality")!.kind, "view");
+  assert.equal(top("cache hit")!.target.metric, "tokens.cacheHitRate");
+  assert.equal(top("money")!.target.view, "cost", "synonyms find metrics");
+  assert.equal(top("route-prompt")!.kind, "item");
+  assert.equal(top("b5f0")!.target.item.kind, "session");
+  assert.equal(top("lead tme")!.target.metric, "dora.leadTime", "letters in order match fuzzily");
+  assert.deepEqual(search(idx, "qqqzzz"), []);
+  assert.equal(search(idx, "").every((e: any) => e.kind === "view" || e.kind === "intent"), true);
+  assert.ok(search(idx, "how").length > 0, "a query of only filler words still searches");
+  assert.equal(search(idx, "a", 3).length, 3);
+  assert.ok(INTENTS.every((i) => VIEWS.some((v) => v.key === i.target.view)));
+  assert.ok(searchIndex().length > 0, "works before the registry has loaded");
+  assert.ok(searchIndex([], []).some((e: any) => e.hint.includes("ci.criticalPath")), "an intent names its metric id until definitions load");
+  const html = renderResults(search(idx, "flaky"), 1);
+  has(html, 'role="listbox"', 'role="option"', 'id="pal-0"', 'aria-selected="false"', 'id="pal-1" data-i="1" aria-selected="true"');
+  has(renderResults([]), "No match", 'role="status"');
+});
+
+// @req UI-9
+test("view logic copes with missing pieces: no registry, unlabeled rows, unknown views", () => {
+  assert.equal(byId(undefined, "x"), null);
+  assert.equal(keyNumbers("flow", data(), [])[0].name, "dora.deployFrequency", "falls back to the id before definitions load");
+  const d = data({ wit_tests: { pyramid: { tests: 1, failed: 0, coverage: { lines: 1 }, children: [{ key: "k", coverage: { lines: 0.5 } }] } } });
+  has(whyPanel("quality", "coverage.lines", d, defs), ">k<");
+  const imp = data({ wit_improvements: { ...data().wit_improvements, backlog: { ranked: [{ title: "t", score: 1 }], held: [] } } });
+  assert.equal(keyNumbers("improvements", imp, defs)[1].value, 0);
+  assert.match(headline("cost", [{ name: "X", value: 1, status: "good", display: "1", trend: { dir: "down", pct: -0.5 } }] as any), /fell 50%/);
+  assert.match(headline("cost", [{ name: "X", value: 1, status: "good", display: "1", trend: { dir: "up", pct: 29 } }] as any), /rose sharply/);
+  assert.equal(headline("improvements", keyNumbers("improvements", data(), defs), data()), "2 improvements ranked; start with “Trim agent”, but a quality guardrail broke.");
+  const one = data({ wit_improvements: { ...data().wit_improvements, guardrails: { ok: true, results: [] }, backlog: { ranked: [{ title: "t", score: 1 }], held: [] } } });
+  assert.equal(headline("improvements", keyNumbers("improvements", one, defs), one), "1 improvement ranked; start with “t”.");
+  has(whyPanel("nope", "ci.runs", data(), defs), "Show details");
+  has(whyPanel("flow", "ci.runs", data(), [{ ...byId(defs, "ci.runs"), related: ["odd"] }, { ...byId(defs, "ci.runs"), id: "odd", view: "elsewhere" }]), "elsewhere");
+  has(renderSummary("nope", {}, defs), "aria-busy");
+});

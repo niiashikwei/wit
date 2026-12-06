@@ -2,7 +2,7 @@
  * Inlines the dashboard's ES modules (web/src/*.js) into its page as one classic script that
  * defines `W`, the modules' exports. Imports between the modules are dropped: they share a scope.
  */
-export const MODULES = ["format.js", "charts.js", "views.js"];
+export const MODULES = ["format.js", "charts.js", "views.js", "nav.js"];
 
 export function bundle(read: (file: string) => string, modules = MODULES): string {
   const names: string[] = [];

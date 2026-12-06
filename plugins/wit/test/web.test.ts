@@ -8,7 +8,7 @@ import {
   bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill,
 } from "../web/src/format.js";
 import {
-  categoryColor, renderAI, renderDelivery, renderHealth, renderQuality, renderResources, renderTests, renderTokens, tabFromHash, TABS, TASK_PAGE,
+  categoryColor, renderAI, renderDelivery, renderHealth, renderQuality, renderResources, renderTests, renderTokens, TASK_PAGE,
 } from "../web/src/views.js";
 
 const WEB = join(import.meta.dirname, "..", "web");
@@ -105,15 +105,7 @@ test("the score ring and horizontal bars show state in words and numbers, not co
 });
 
 // @req UI-3
-test("tabs come from the URL hash, with the old #live link opening the hooks and agents tab", () => {
-  assert.deepEqual(TABS.map((t) => t.key), ["status", "health", "delivery", "tests", "tokens", "ai", "quality", "resources", "process"]);
-  assert.equal(tabFromHash("#tests"), "tests");
-  assert.equal(tabFromHash("#tests/unit"), "tests");
-  assert.equal(tabFromHash("#live"), "process");
-  assert.equal(tabFromHash(""), "status", "Status opens first");
-  assert.equal(tabFromHash(undefined), "status");
-  assert.equal(tabFromHash("#nope"), "status");
-  assert.equal(tabFromHash("#health"), "health");
+test("task categories keep a fixed colour order", () => {
   assert.equal(categoryColor("feature"), "var(--s1)");
   assert.equal(categoryColor("chore"), "var(--muted)");
   assert.equal(categoryColor("unheard-of"), "var(--muted)");
@@ -360,11 +352,12 @@ test("the page is built from its modules into one file, with each module's expor
   const page = inlinePage("<p>x</p><!-- @inline lib -->", () => 'export const s = "</script>";');
   assert.ok(page.includes("<\\/script>"));
   assert.throws(() => inlinePage("<p>no marker</p>", () => ""), /marker/);
-  assert.deepEqual(MODULES, ["format.js", "charts.js", "views.js"]);
+  assert.deepEqual(MODULES, ["format.js", "charts.js", "views.js", "nav.js"]);
   // The committed page is what the build makes from web/src.
   const built = inlinePage(readFileSync(join(WEB, "src", "shell.html"), "utf8"), (f) => readFileSync(join(WEB, "src", f), "utf8"));
   assert.equal(readFileSync(join(WEB, "dashboard.html"), "utf8"), built, "run npm run build");
-  for (const t of TABS) assert.ok(built.includes(`data-tab="${t.key}"`), t.key);
+  for (const v of ["overview", "flow", "quality", "cost", "setup", "improvements", "glossary"]) assert.ok(built.includes(`data-view="${v}"`), v);
+  assert.ok(!/fonts\.googleapis|https:\/\/cdn/.test(built), "no CDN dependency");
 });
 
 // @req QUAL-4

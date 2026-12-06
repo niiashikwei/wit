@@ -1,0 +1,207 @@
+/**
+ * Headless browser smoke and accessibility test for the dashboard. Starts Wit's web server on a
+ * temporary store seeded with fixture transcripts and a small git repository, loads every view
+ * (and the "Why?", details and ⌘K levels) in the system's Chrome, and checks that key elements
+ * render, nothing logs a console error, nothing scrolls sideways at 360 px, and axe-core finds no
+ * serious or critical accessibility violation. Skips with a message when no Chrome is installed.
+ *
+ * Run: npm run test:ui (WIT_UI_SHOTS=<dir> also saves a screenshot of each view).
+ */
+import assert from "node:assert/strict";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+
+const CHROME = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+].find((p) => p && existsSync(p));
+
+const VIEWS = ["overview", "flow", "quality", "cost", "setup", "improvements", "glossary"];
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-ui-")));
+const shots = process.env.WIT_UI_SHOTS;
+let server: import("node:http").Server | undefined;
+let browser: import("puppeteer-core").Browser | undefined;
+let base = "";
+
+/** A git project with a few commits and a tag, and two Claude Code sessions that used skills and agents. */
+async function seed() {
+  const root = join(tmp, "proj");
+  mkdirSync(join(root, ".claude", "wit"), { recursive: true });
+  mkdirSync(join(root, ".claude", "agents"), { recursive: true });
+  writeFileSync(join(root, ".claude", "agents", "reviewer.md"), "---\nname: reviewer\ndescription: reviews\n---\nReview.\n");
+  const git = (...a: string[]) => execFileSync("git", a, { cwd: root, env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" } });
+  git("init", "-q", "-b", "main");
+  for (let i = 0; i < 4; i++) {
+    writeFileSync(join(root, `f${i}.ts`), `export const v${i} = ${i};\n`);
+    git("add", ".");
+    git("commit", "-q", "-m", `feat: change ${i}`);
+  }
+  git("tag", "v1.0.0");
+  const { slug } = await import("../../src/core/paths.ts");
+  const dir = join(tmp, "claude", "projects", slug(root));
+  mkdirSync(dir, { recursive: true });
+  const now = Date.now();
+  for (const s of ["s1", "s2"]) {
+    const lines: string[] = [];
+    let t = now - 3_600_000;
+    const at = () => new Date((t += 20_000)).toISOString();
+    const base = { sessionId: s, cwd: root, gitBranch: s === "s1" ? "main" : "feature/x" };
+    for (let i = 0; i < 6; i++) {
+      lines.push(JSON.stringify({ ...base, type: "user", timestamp: at(), uuid: `${s}-u${i}`, message: { role: "user", content: i % 2 ? "fix the failing test" : "add a feature to the parser" } }));
+      lines.push(JSON.stringify({ ...base, type: "assistant", timestamp: at(), uuid: `${s}-a${i}`, message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 1200, output_tokens: 400, cache_read_input_tokens: 30_000, cache_creation_input_tokens: 2000 }, content: [{ type: "tool_use", id: `${s}-t${i}`, name: i % 3 ? "Skill" : "Task", input: i % 3 ? { skill: "ship" } : { subagent_type: "reviewer", prompt: "review", description: "review" } }] } }));
+      lines.push(JSON.stringify({ ...base, type: "user", timestamp: at(), uuid: `${s}-r${i}`, message: { role: "user", content: [{ type: "tool_result", tool_use_id: `${s}-t${i}`, content: "ok" }] } }));
+    }
+    writeFileSync(join(dir, `${s}.jsonl`), lines.join("\n") + "\n");
+  }
+  return root;
+}
+const req = createRequire(import.meta.url);
+
+before(async () => {
+  if (!CHROME) return;
+  process.env.WIT_HOME = join(tmp, "data");
+  process.env.WIT_DB = ":memory:";
+  process.env.CLAUDE_CONFIG_DIR = join(tmp, "claude");
+  process.env.WIT_UPDATE_CHECK = "off";
+  delete process.env.WIT_PROJECT;
+  const root = await seed();
+  const { serveWeb } = await import("../../src/surfaces/server.ts");
+  server = await serveWeb({ root, port: 0, pollMs: 60_000, beatMs: 60_000 });
+  base = `http://localhost:${(server.address() as { port: number }).port}/`;
+  const puppeteer = (await import("puppeteer-core")).default;
+  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run", "--no-default-browser-check"] });
+  if (shots) mkdirSync(shots, { recursive: true });
+});
+
+after(async () => {
+  await browser?.close();
+  server?.closeAllConnections?.();
+  server?.close();
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+const AXE = CHROME ? readFileSync(req.resolve("axe-core/axe.min.js"), "utf8") : "";
+
+/** Opens a hash, waits for the view's summary (or glossary) to fill, returns page and errors. */
+async function open(hash: string, opts: { width?: number; dark?: boolean } = {}) {
+  const page = await browser!.newPage();
+  const errors: string[] = [];
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.setViewport({ width: opts.width ?? 1280, height: 900 });
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: opts.dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
+  await page.goto(base + hash, { waitUntil: "domcontentloaded" });
+  const view = hash.replace(/^#/, "").split("?")[0] || "overview";
+  await page.waitForFunction(
+    (v: string) => (v === "glossary" ? !!document.querySelector("#v-glossary .g-item") : !!document.querySelector(`#sum-${v} .headline`) && !!document.querySelector(`#sum-${v} .info`)),
+    { timeout: 20_000 },
+    view,
+  );
+  await new Promise((r) => setTimeout(r, 400));
+  return { page, errors };
+}
+
+async function axe(page: import("puppeteer-core").Page) {
+  await page.evaluate(AXE);
+  const res = await page.evaluate(async () => {
+    // @ts-expect-error axe is injected above
+    const r = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] });
+    return r.violations.filter((v: { impact: string }) => v.impact === "serious" || v.impact === "critical").map((v: { id: string; impact: string; nodes: { target: string[] }[] }) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`);
+  });
+  return res as string[];
+}
+
+const skip = CHROME ? false : "no Chrome found (set CHROME_PATH to run the browser smoke test)";
+if (!CHROME) console.log("# UI smoke test skipped: no Chrome or Chromium found. Set CHROME_PATH to run it.");
+
+// @req UI-8 UI-9 UI-13
+test("every view renders its headline, key numbers and ⓘ with no console error and no serious a11y violation", { skip }, async () => {
+  const problems: string[] = [];
+  for (const v of VIEWS) {
+    for (const dark of [false, true]) {
+      const { page, errors } = await open(`#${v}`, { dark });
+      assert.equal(await page.$eval(`#tab-${v}`, (a) => a.getAttribute("aria-selected")), "true", `${v} tab selected`);
+      if (v !== "glossary") {
+        const n = await page.$$eval(`#sum-${v} .num`, (els) => els.length);
+        assert.ok(n >= 3 && n <= 4, `${v} shows 3–4 key numbers (got ${n})`);
+        assert.equal(await page.$eval(`#det-${v}`, (d) => (d as HTMLElement).hidden), true, `${v} details hidden by default`);
+      }
+      for (const b of await axe(page)) problems.push(`${v} ${dark ? "dark" : "light"} (summary): ${b}`);
+      // Details too: every chart and table is checked, not just the top levels.
+      if (v !== "glossary") {
+        await page.click(`#sum-${v} [data-act=details]`);
+        await page.waitForFunction((x: string) => !(document.getElementById(`det-${x}`) as HTMLElement).hidden, {}, v);
+        await new Promise((r) => setTimeout(r, 600));
+        for (const b of await axe(page)) problems.push(`${v} ${dark ? "dark" : "light"} (details): ${b}`);
+      }
+      for (const e of errors) problems.push(`${v}: console ${e}`);
+      if (shots) await page.screenshot({ path: join(shots, `${v}${dark ? "-dark" : ""}.png`), fullPage: true });
+      await page.close();
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+// @req UI-9 UI-11
+test("Why? and details levels open from the URL, with a breadcrumb, and pass axe", { skip }, async () => {
+  const { page, errors } = await open("#flow?metric=dora.leadTime&details=1");
+  assert.ok(await page.$("#why-panel"), "Why? panel open");
+  assert.equal(await page.$eval("#det-flow", (d) => (d as HTMLElement).hidden), false, "details shown");
+  const crumbs = await page.$$eval(".crumbs li", (l) => l.map((x) => x.textContent));
+  assert.deepEqual(crumbs, ["Flow", "Lead time for changes", "Details"].map((s, i) => (i === 1 ? crumbs[1] : s)));
+  assert.equal(crumbs.length, 3);
+  assert.deepEqual(await axe(page), []);
+  if (shots) await page.screenshot({ path: join(shots, "flow-why-details.png"), fullPage: true });
+  // A related chip navigates to its metric's view.
+  const chip = await page.$("#why-panel .chip");
+  assert.ok(chip);
+  await chip!.click();
+  await page.waitForFunction(() => /metric=/.test(location.hash) && !location.hash.includes("dora.leadTime") && !!document.querySelector("#why-panel"), { timeout: 15_000 });
+  // Back returns to the previous level.
+  await page.goBack();
+  await page.waitForFunction(() => location.hash.includes("dora.leadTime"));
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req UI-10 UI-13
+test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows the definition", { skip }, async () => {
+  const { page, errors } = await open("#overview");
+  await page.keyboard.down("Control");
+  await page.keyboard.press("k");
+  await page.keyboard.up("Control");
+  await page.waitForSelector("#pal:not([hidden])");
+  await page.keyboard.type("why is ci slow");
+  await page.waitForFunction(() => document.querySelector("#pal li[aria-selected=true]")?.textContent?.includes("CI"));
+  assert.deepEqual(await axe(page), [], "palette a11y");
+  if (shots) await page.screenshot({ path: join(shots, "palette.png") });
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => location.hash.startsWith("#flow") && location.hash.includes("ci.criticalPath"));
+  await page.waitForSelector("#sum-flow .info");
+  await page.click("#sum-flow .info");
+  await page.waitForSelector("#pop-wrap:not([hidden]) .pop dl");
+  assert.match(await page.$eval("#pop-wrap .pop", (p) => p.textContent ?? ""), /Formula/);
+  await page.keyboard.press("Escape");
+  assert.equal(await page.$eval("#pop-wrap", (p) => (p as HTMLElement).hidden), true);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req UI-13
+test("no horizontal page scroll at 360 px on any view", { skip }, async () => {
+  for (const v of VIEWS) {
+    const { page, errors } = await open(`#${v}?details=1`, { width: 360 });
+    const [sw, w] = (await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])) as [number, number];
+    assert.ok(sw <= w, `${v}: page is ${sw}px wide in a ${w}px window`);
+    if (shots) await page.screenshot({ path: join(shots, `${v}-360.png`), fullPage: true });
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});

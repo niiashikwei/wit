@@ -129,7 +129,7 @@ export function pyramid(layers, opts = {}) {
   const total = rows.reduce((s, r) => s + r.tests, 0);
   const H = rows.length * (bandH + gap) + 4;
   const names = { e2e: "End-to-end", integration: "Integration", unit: "Unit" };
-  let out = `<svg class="pyr" viewBox="0 0 ${W} ${H}" role="img" aria-label="Testing pyramid by layer">`;
+  let out = `<svg class="pyr" viewBox="0 0 ${W} ${H}" role="group" aria-label="Testing pyramid by layer">`;
   rows.forEach((r, i) => {
     const share = total ? r.tests / total : 0;
     // Wide enough for its label (about 34 monospace characters), then wider by its share of tests.
@@ -191,7 +191,7 @@ export function treemap(items, opts = {}) {
   const W = opts.width ?? 720;
   const H = opts.height ?? 300;
   const cells = squarify(items, 0, 0, W, H);
-  let out = `<svg class="tree" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label ?? "Treemap")}">`;
+  let out = `<svg class="tree" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(opts.label ?? "Treemap")}">`;
   for (const c of cells) {
     const it = c.item;
     out += `<g class="cell b-${esc(it.status ?? "unknown")}" tabindex="0" role="button" data-action="drill" data-path="${esc(it.key)}" data-tip="${esc(it.tip ?? `${it.label}: ${it.value}`)}">`;
@@ -222,7 +222,7 @@ export function hbars(rows, opts = {}) {
   return `<ul class="hbars">${rows
     .map(
       (r, i) =>
-        `<li${r.action ? ` data-action="${esc(r.action)}" data-path="${esc(r.path ?? r.label)}" tabindex="0" role="button"` : ""}><div class="hb-top"><span class="hb-l">${esc(r.label)}</span><span class="stamp">${esc(r.sub ?? fmt(r.value))}</span></div><div class="hb"><i style="width:${((100 * r.value) / max).toFixed(1)}%;background:${r.color ?? seriesVar(opts.colorIndex ?? i)}"></i></div></li>`,
+        `<li><div class="hb-row"${r.action ? ` data-action="${esc(r.action)}" data-path="${esc(r.path ?? r.label)}" tabindex="0" role="button"` : ""}><div class="hb-top"><span class="hb-l">${esc(r.label)}</span><span class="stamp">${esc(r.sub ?? fmt(r.value))}</span></div><div class="hb"><i style="width:${((100 * r.value) / max).toFixed(1)}%;background:${r.color ?? seriesVar(opts.colorIndex ?? i)}"></i></div></div></li>`,
     )
     .join("")}</ul>`;
 }

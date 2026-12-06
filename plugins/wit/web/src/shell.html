@@ -1,8 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}body{margin:0}[hidden]{display:none!important}</style></head><body>
+<!doctype html><html lang="en"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{box-sizing:border-box}*,*::before,*::after{box-sizing:inherit}body{margin:0}[hidden]{display:none!important}</style><link rel="icon" href="data:,"></head><body>
 <title>Wit Dashboard</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Wit: tokens (colours, type) for light and dark, and the base layout. */
 :root{
@@ -12,10 +10,10 @@
   --agent:#6d3fc0; --agent-bg:#efe8fb;
   --code:#475569; --code-bg:#eceff3;
   --new:#d9480f; --new-bg:#fff1ea;
-  --ok:#2f7d32; --ok-bg:#e6f3e6; --part:#a36500; --part-bg:#fdf1d8; --miss:#b42318; --miss-bg:#fde7e4;
-  --display:"Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
-  --body:"Public Sans", "Helvetica Neue", system-ui, sans-serif;
-  --mono:"JetBrains Mono", ui-monospace, Menlo, monospace;
+  --ok:#246b28; --ok-bg:#e6f3e6; --part:#8a5300; --part-bg:#fdf1d8; --miss:#b42318; --miss-bg:#fde7e4;
+  --display:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --body:ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --mono:ui-monospace, "SF Mono", Menlo, Consolas, monospace;
 }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
   --bg:#12171d; --surface:#1a2129; --ink:#e7ecef; --muted:#9aa6b2; --line:#2c3640;
@@ -61,7 +59,7 @@ tr:last-child td{border-bottom:0}
 
 <style>
 /* The dashboard: a control bar, the next improvements, what is running, numbers, tables, a drill-down drawer. */
-:root{ --ink-2:#2b3642; --run:#1d6fd8; --run-bg:#e4effc; --shadow:0 10px 30px rgba(24,33,43,.16) }
+:root{ --ink-2:#2b3642; --run:#1659b0; --run-bg:#e4effc; --shadow:0 10px 30px rgba(24,33,43,.16) }
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){ --ink-2:#c9d2da; --run:#7fb0ff; --run-bg:#1b2a40; --shadow:0 10px 30px rgba(0,0,0,.45) }}
 :root[data-theme="dark"]{ --ink-2:#c9d2da; --run:#7fb0ff; --run-bg:#1b2a40; --shadow:0 10px 30px rgba(0,0,0,.45) }
 
@@ -231,9 +229,9 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 <style>
 /* Wit SDLC tabs: series palette (validated categorical order), tab panels, stages, pyramid, treemap. */
-:root{--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5:#e87ba4;--s6:#008300;--s7:#6250d6;--s8:#e34948}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300;--s7:#9085e9;--s8:#e66767}}
-:root[data-theme="dark"]{--s1:#3987e5;--s2:#d95926;--s3:#199e70;--s4:#c98500;--s5:#d55181;--s6:#008300;--s7:#9085e9;--s8:#e66767}
+:root{--s1:#257de0;--s2:#f47230;--s3:#00b894;--s4:#f2a600;--s5:#ee7fac;--s6:#008a17;--s7:#6a4ce2;--s8:#ec4647}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}}
+:root[data-theme="dark"]{--s1:#338ced;--s2:#e76624;--s3:#00a888;--s4:#d28e05;--s5:#e24d8b;--s6:#0aac23;--s7:#9887ef;--s8:#eb6263}
 .tabs-in{overflow-x:auto;scrollbar-width:none}
 .tabs-in::-webkit-scrollbar{display:none}
 .tabs a{white-space:nowrap}
@@ -269,8 +267,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .imps{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:8px;font-size:14px}
 h3.sub{font-size:14px;font-weight:600;color:var(--muted);margin:20px 0 10px}
 .hbars{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
-.hbars li{display:flex;flex-direction:column;gap:4px;min-width:0}
-.hbars li[data-action]{cursor:pointer}
+.hbars li{min-width:0}.hb-row{display:flex;flex-direction:column;gap:4px;min-width:0}
+.hbars [data-action]{cursor:pointer}
 .hb-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline;min-width:0}
 .hb-l{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13.5px}
 .hb{height:10px;border-radius:3px;background:var(--code-bg);overflow:hidden}
@@ -303,18 +301,114 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
 .tip{position:fixed;z-index:60;pointer-events:none;background:var(--ink);color:var(--bg);font:12.5px var(--body);padding:6px 9px;border-radius:6px;max-width:320px;box-shadow:var(--shadow)}
 .ltbl .mono{font-family:var(--mono);font-size:12.5px;overflow-wrap:anywhere}
 </style>
-<nav class="tabs" aria-label="Dashboard"><div class="tabs-in" id="tabbar">
-  <span class="dot" id="live-dot" title="Live"></span>
-  <a href="#status" data-tab="status">Status</a><a href="#health" data-tab="health">Health</a><a href="#delivery" data-tab="delivery">Delivery</a><a href="#tests" data-tab="tests">Tests</a><a href="#tokens" data-tab="tokens">Tokens &amp; cost</a><a href="#ai" data-tab="ai">AI effectiveness</a><a href="#quality" data-tab="quality">Quality</a><a href="#resources" data-tab="resources">Resources</a><a href="#process" data-tab="process">Hooks &amp; agents</a>
-  <label class="proj">Project <select id="project" aria-label="Project to show"></select></label>
-</div></nav>
+<style>
+/* Five views: header, scope bar, disclosure levels, popovers, the ⌘K palette. */
+.sr{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.skip{position:absolute;left:8px;top:-60px;z-index:100;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:6px}
+.skip:focus{top:8px}
+:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+html,body{overflow-x:hidden}
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
+.top-in{max-width:1180px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;min-width:0}
+.brand{font:750 17px var(--display);display:flex;gap:8px;align-items:center;flex:none}
+.top nav{flex:1;min-width:0}
+.views{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.views::-webkit-scrollbar{display:none}
+.views a{font:600 14px var(--body);color:var(--muted);text-decoration:none;padding:14px 10px 11px;border-bottom:2.5px solid transparent;white-space:nowrap}
+.views a[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
+.views a:hover{color:var(--ink)}
+.views a:focus-visible{outline-offset:-2px}
+.cmdk{display:flex;gap:10px;align-items:center;color:var(--muted);flex:none}
+kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--surface);color:var(--muted)}
+.vhead{display:flex;flex-direction:column;gap:12px}
+.crumbs ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;font:12.5px var(--mono);color:var(--muted)}
+.crumbs li+li::before{content:"›";margin-right:6px}
+.crumbs a{color:var(--muted)} .crumbs [aria-current]{color:var(--ink)}
+.scopebar{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.scopebar select{font:500 14px var(--body);padding:6px 8px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);max-width:min(260px,70vw)}
+.viewpanel{display:flex;flex-direction:column;gap:28px}
+.summary{display:flex;flex-direction:column;gap:20px}
+.headline{font:600 clamp(18px,2.4vw,22px)/1.4 var(--display);max-width:70ch}
+.nums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,210px),1fr));gap:12px}
+.num{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.num.open{border-color:var(--ink);box-shadow:0 0 0 1px var(--ink)}
+.num.hl{animation:hl 1.6s ease-out}
+@keyframes hl{from{box-shadow:0 0 0 4px var(--new)}to{box-shadow:0 0 0 0 transparent}}
+.num-main{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:4px;width:100%;padding:14px 40px 14px 16px;cursor:pointer;border-radius:12px}
+.num-main:hover{background:var(--bg)}
+.num-main:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.num-label{font-size:13.5px;color:var(--muted)}
+.num-val{font:750 28px/1.1 var(--display);font-variant-numeric:tabular-nums;display:flex;gap:8px;align-items:baseline;overflow-wrap:anywhere}
+.num-band{font-size:12.5px;color:var(--muted)}
+.num.s-good .num-band{color:var(--ok)} .num.s-warn .num-band{color:var(--part)} .num.s-bad .num-band{color:var(--miss)}
+.num.s-good{border-left:4px solid var(--ok)} .num.s-warn{border-left:4px solid var(--part)} .num.s-bad{border-left:4px solid var(--miss)}
+.trend{font-size:16px;color:var(--muted)} .trend.t-good{color:var(--ok)} .trend.t-bad{color:var(--miss)}
+.info{position:absolute;top:8px;right:8px;width:28px;height:28px;border-radius:50%;border:1px solid transparent;background:transparent;color:var(--muted);font-size:16px;cursor:pointer}
+.info:hover{border-color:var(--line);color:var(--ink)}
+.why{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px;gap:14px}
+.why-head{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.why h2{font-size:19px}
+.why-ring{display:grid;grid-template-columns:110px 1fr;gap:18px;align-items:center}
+.why-chart{min-width:0;overflow-x:auto}
+.related{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{display:inline-flex;gap:6px;align-items:center;font:600 13px var(--body);padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);text-decoration:none;background:var(--bg)}
+.chip:hover{border-color:var(--ink)}
+.btn.ghost{background:transparent}
+.btn.more{align-self:flex-start}
+.top-imps{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;gap:10px}
+.top-imps h2{font-size:18px}
+.top-imps ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.details{display:flex;flex-direction:column;gap:40px;border-top:1px dashed var(--line);padding-top:28px}
+.legacy{display:flex;flex-direction:column;gap:40px}
+.empty{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
+.skel{display:flex;flex-direction:column;gap:18px}
+.sk{display:block;border-radius:10px;background:linear-gradient(90deg,var(--code-bg),var(--line),var(--code-bg));background-size:200% 100%;animation:sk 1.4s linear infinite}
+.sk-line{height:26px;width:min(560px,90%)} .sk-num{height:96px}
+@keyframes sk{to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){.sk,.num.hl{animation:none}*{scroll-behavior:auto!important;transition:none!important}}
+.pop-wrap{position:fixed;inset:0;z-index:70;pointer-events:none}
+.pop{position:fixed;pointer-events:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}
+.pop h3{font-size:16px}
+.pop dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;font-size:13.5px}
+.pop dt{color:var(--muted)} .pop dd{margin:0;overflow-wrap:anywhere}
+.pal-scrim{position:fixed;inset:0;background:rgba(10,14,20,.45);z-index:80}
+.pal{position:fixed;z-index:81;top:12vh;left:50%;transform:translateX(-50%);width:min(640px,calc(100vw - 24px));background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 20px 60px rgba(0,0,0,.3);display:flex;flex-direction:column;overflow:hidden}
+.pal input{font:500 17px var(--body);padding:16px 18px;border:0;border-bottom:1px solid var(--line);background:transparent;color:var(--ink)}
+.pal input:focus-visible{outline:none;box-shadow:inset 0 -2px 0 var(--new)}
+#pal-res{max-height:52vh;overflow:auto}
+.pal ul{list-style:none;margin:0;padding:6px}
+.pal li{display:grid;grid-template-columns:62px auto 1fr;gap:10px;align-items:baseline;padding:9px 10px;border-radius:8px;cursor:pointer;min-width:0}
+.pal li .meta{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pal li[aria-selected="true"]{background:var(--code-bg);box-shadow:inset 3px 0 0 var(--new)}
+.pal .k{font:600 10.5px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.pal-none,.pal-help{padding:12px 18px}
+.pal-help{border-top:1px solid var(--line);display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.gsearch{display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--muted);max-width:420px}
+.gsearch input{font:500 15px var(--body);padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.gloss{display:flex;flex-direction:column;gap:14px;margin:0}
+.g-item{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
+.g-item.hl{border-color:var(--new);box-shadow:0 0 0 1px var(--new)}
+.g-item dt{font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
+.g-item dd{margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
+.ltbl{overflow-x:auto;max-width:100%}
+@media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
+</style>
+<a class="skip" href="#main">Skip to content</a>
+<header class="top"><div class="top-in">
+  <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
+  <nav aria-label="Views"><div class="views" role="tablist" aria-label="Dashboard views" id="tabbar"><!-- views --></div></nav>
+  <button type="button" class="btn cmdk" id="open-pal" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span>Search or ask…</span><kbd>⌘K</kbd></button>
+</div></header>
 
 <main class="wrap live" id="main">
-  <header style="display:flex;flex-direction:column;gap:14px">
-    <div class="eyebrow" id="proj-name">Wit · live from this machine</div>
-    <h1 id="tab-title">Status</h1>
-    <p class="lede" id="tab-lede">How this project's delivery, tests, tokens and Claude Code setup are doing, live and over time.</p>
-    <div class="bar">
+  <header class="vhead">
+    <div id="crumbs"></div>
+    <h1 id="tab-title" tabindex="-1">Overview</h1>
+    <p class="lede" id="tab-lede">How are things going, and what needs me?</p>
+    <div class="bar scopebar" role="group" aria-label="Scope">
+      <label class="proj">Project <select id="project"></select></label>
+      <label class="proj">Branch <select id="branch"><option value="">All branches</option></select></label>
+      <div class="scope" id="scope" role="group" aria-label="Narrowed to"></div>
       <div class="seg" role="group" aria-label="Time range" id="ranges">
         <button type="button" data-r="1h" aria-pressed="false">1 h</button>
         <button type="button" data-r="today" aria-pressed="false">Today</button>
@@ -322,8 +416,7 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
         <button type="button" data-r="30d" aria-pressed="false">30 days</button>
         <button type="button" data-r="all" aria-pressed="false">All</button>
       </div>
-      <div class="scope" id="scope" aria-label="Narrowed to"></div>
-      <button class="btn" type="button" id="refresh">Refresh now</button>
+      <button class="btn" type="button" id="refresh">Refresh</button>
       <span class="stamp" id="stamp" aria-live="polite">Not connected yet</span>
     </div>
   </header>
@@ -343,7 +436,25 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
     <div><button class="btn" type="button" id="allow">Allow and load</button></div>
   </div>
 
-  <div class="tabpanel" data-tab="process" hidden>
+  <section class="viewpanel" data-view="overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
+    <div class="summary" id="sum-overview"></div><div class="err" id="err-sum-overview" role="alert" hidden></div>
+    <div class="details" id="det-overview" hidden><div class="view" id="v-status"></div><div class="err" id="err-status" role="alert" hidden></div><div class="view" id="v-health"></div><div class="err" id="err-health" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="flow" role="tabpanel" aria-labelledby="tab-flow" hidden>
+    <div class="summary" id="sum-flow"></div><div class="err" id="err-sum-flow" role="alert" hidden></div>
+    <div class="details" id="det-flow" hidden><div class="view" id="v-delivery"></div><div class="err" id="err-delivery" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
+    <div class="summary" id="sum-quality"></div><div class="err" id="err-sum-quality" role="alert" hidden></div>
+    <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
+    <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
+    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
+    <div class="summary" id="sum-setup"></div><div class="err" id="err-sum-setup" role="alert" hidden></div>
+    <div class="details" id="det-setup" hidden><div class="legacy">
   <section id="s-next" aria-labelledby="h-next">
     <div class="eyebrow">Ranked by minutes saved a week plus risk, per hour of work · last 7 days</div>
     <h2 id="h-next">Next improvements</h2>
@@ -369,7 +480,7 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
         <button type="button" data-r="today" aria-pressed="false">Today</button>
       </div>
     </div>
-    <div class="tl" id="tl" aria-label="Hooks, skills and agents over time, one lane each"><p class="meta">Waiting for the first numbers…</p></div>
+    <div class="tl" id="tl" role="group" aria-label="Hooks, skills and agents over time, one lane each"><p class="meta">Waiting for the first numbers…</p></div>
     <p class="tl-tip" id="tl-tip" aria-live="polite"></p>
     <details><summary class="meta">The same runs as a list, newest last</summary><ul class="seq" id="tl-list"></ul></details>
     <div class="err" id="err-tl" hidden></div>
@@ -389,7 +500,7 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
     <h2 id="h-nums">Usage, speed and effect</h2>
     <div class="kpis" id="kpis"></div>
     <div class="err" id="err-overview" hidden></div>
-    <div class="chart" id="chart" aria-label="Time spent in hooks and agents per day"></div>
+    <div class="chart" id="chart" role="group" aria-label="Time spent in hooks and agents per day"></div>
   </section>
 
   <section aria-labelledby="h-tok">
@@ -406,7 +517,7 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
       <div class="panel"><h3>Context added by hooks <span class="stamp">estimate · output ÷ 4</span></h3><ul class="tok-est" id="tok-hooks"></ul></div>
       <div class="panel"><h3>Context added by skills <span class="stamp">estimate · loads × SKILL.md ÷ 4</span></h3><ul class="tok-est" id="tok-skills"></ul></div>
     </div>
-    <div class="chart" id="tok-chart" aria-label="New tokens per day: work, orchestration and replies"></div>
+    <div class="chart" id="tok-chart" role="group" aria-label="New tokens per day: work, orchestration and replies"></div>
     <div class="err" id="err-tok" hidden></div>
   </section>
 
@@ -424,17 +535,27 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
     <div class="ltbl"><table id="tbl"><thead></thead><tbody></tbody></table></div>
     <div class="err" id="err-table" hidden></div>
   </section>
-</div>
-  <div class="tabpanel" data-tab="status" hidden><div class="view" id="v-status"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-status" hidden></div></div>
-  <div class="tabpanel" data-tab="health" hidden><div class="view" id="v-health"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-health" hidden></div></div>
-  <div class="tabpanel" data-tab="delivery" hidden><div class="view" id="v-delivery"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-delivery" hidden></div></div>
-  <div class="tabpanel" data-tab="tests" hidden><div class="view" id="v-tests"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-tests" hidden></div></div>
-  <div class="tabpanel" data-tab="tokens" hidden><div class="view" id="v-tokens"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-tokens" hidden></div></div>
-  <div class="tabpanel" data-tab="ai" hidden><div class="view" id="v-ai"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-ai" hidden></div></div>
-  <div class="tabpanel" data-tab="quality" hidden><div class="view" id="v-quality"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-quality" hidden></div></div>
-  <div class="tabpanel" data-tab="resources" hidden><div class="view" id="v-resources"><p class="meta">Waiting for the first numbers…</p></div><div class="err" id="err-resources" hidden></div></div>
+
+</div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="improvements" role="tabpanel" aria-labelledby="tab-improvements" hidden>
+    <div class="summary" id="sum-improvements"></div><div class="err" id="err-sum-improvements" role="alert" hidden></div>
+    <div class="details" id="det-improvements" hidden><div class="view" id="v-improvements"></div><div class="err" id="err-improvements" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="glossary" role="tabpanel" aria-labelledby="tab-glossary" hidden>
+    <label class="gsearch">Filter metrics <input type="search" id="g-filter" autocomplete="off"></label>
+    <div class="view" id="v-glossary"></div><div class="err" id="err-glossary" role="alert" hidden></div>
+  </section>
 </main>
 <div class="tip" id="tip" hidden></div>
+<div class="pop-wrap" id="pop-wrap" hidden></div>
+<div class="pal-scrim" id="pal-scrim" hidden></div>
+<div class="pal" id="pal" role="dialog" aria-modal="true" aria-labelledby="pal-t" hidden>
+  <h2 id="pal-t" class="sr">Search views, metrics and questions</h2>
+  <input id="pal-q" type="text" role="combobox" aria-expanded="true" aria-controls="pal-list" aria-autocomplete="list" autocomplete="off" spellcheck="false" placeholder="Try “why is CI slow”, “flaky tests”, a hook or a metric" aria-label="Search">
+  <div id="pal-res"></div>
+  <p class="meta pal-help"><kbd>↑</kbd><kbd>↓</kbd> to move · <kbd>Enter</kbd> to open · <kbd>Esc</kbd> to close</p>
+</div>
 
 <div class="scrim" id="scrim" hidden></div>
 <aside class="drawer" id="drawer" hidden aria-labelledby="d-title" role="dialog" aria-modal="true"></aside>
@@ -446,7 +567,7 @@ const SERVER = "host:wit";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 // Settings saved under the old "morpheus-" keys are read once as a fallback (one release). @legacy
-const store = { get(k, d) { try { return localStorage.getItem(k) ?? localStorage.getItem(k.replace(/^wit-/, "morpheus-")) ?? d; } catch { return d; } }, // @legacy set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? localStorage.getItem(k.replace(/^wit-/, "morpheus-")) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } }; // @legacy: morpheus- fallback
 
 const state = {
   range: store.get("wit-range", "7d"),
@@ -457,7 +578,7 @@ const state = {
   tl: null, tlSession: null, tlRange: store.get("wit-tl-range", "1h"),
   cov: null, covFilter: store.get("wit-cov", "all"),
   project: store.get("wit-project", "") || null, standalone: false,
-  tab: W.tabFromHash(location.hash),
+  view: "overview", metric: null, details: false, defs: null,
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
   sdlc: {},
@@ -484,7 +605,7 @@ const scopeArgs = () => ({ range: state.range, ...(state.session ? { session: st
 function renderScope() {
   const el = $("#scope");
   el.innerHTML = "";
-  for (const [k, label] of [["session", "session"], ["branch", "branch"]]) {
+  for (const [k, label] of [["session", "session"]]) {
     if (!state[k]) continue;
     const b = document.createElement("button");
     b.type = "button";
@@ -494,8 +615,11 @@ function renderScope() {
     el.appendChild(b);
   }
   for (const btn of document.querySelectorAll("#ranges button")) btn.setAttribute("aria-pressed", btn.dataset.r === state.range);
+  const branches = [...new Set([...(state.sdlc.wit_tasks?.byBranch ?? []).map((b) => b.branch), ...(state.tok?.sessions ?? []).map((x) => x.branch), state.branch].filter(Boolean))].sort();
+  $("#branch").innerHTML = `<option value="">All branches</option>${branches.map((b) => `<option value="${esc(b)}"${b === state.branch ? " selected" : ""}>${esc(b)}</option>`).join("")}`;
   $("#nums-range").textContent = RANGE_LABEL[state.range] + (state.session ? ` · session ${shortSession(state.session)}` : "") + (state.branch ? ` · ${state.branch}` : "");
 }
+$("#branch").addEventListener("change", (e) => { state.branch = e.target.value || null; changed(); });
 function narrow(k, v) { state[k] = v; closeDrawer(); changed(); }
 document.getElementById("ranges").addEventListener("click", (e) => {
   const r = e.target.closest("button")?.dataset.r;
@@ -543,53 +667,90 @@ function watch(tool, input, onData, section) {
     } else handleError(ev.error, section);
   }, { refetchInterval: 30_000, cache: { staleTime: 25_000, gcTime: 600_000 } });
 }
-// ---------- tabs ----------
-const LEDE = {
-  status: ["Status", "Where things stand right now, without asking: what waits on you, what is running and when it should finish, and what finished lately."],
-  health: ["SDLC health", "How this project's delivery, tests, tokens and Claude Code setup are doing, live and over time."],
-  delivery: ["Delivery", "The four DORA metrics: how often you ship, how fast a change gets out, how often a deploy needs fixing and how fast it is fixed."],
-  tests: ["Testing pyramid", "Every test by layer, module, file and class, or by feature, with results and coverage at each level. Click a layer or a box to zoom in; use the trail to zoom out."],
-  tokens: ["Tokens & cost", "Tokens and estimated cost in total, by kind of task and for each task you gave Claude."],
-  ai: ["AI effectiveness", "Is Claude's help paying off: how much it writes, how much of that sticks, what it costs per change, and how often you have to step in."],
-  quality: ["Code quality", "Coverage of the code that changed, how much test code comes with each change, and the files that churn most."],
-  resources: ["Resources", "CPU, memory and disk used by Claude Code, its MCP servers, hooks and commands, the machine and this project."],
-  process: ["Hooks, skills and agents", "Every hook, skill and agent run across this project's Claude Code sessions: how long each took, what it was working on, whether it helped, and where the tokens went."],
+// ---------- views ----------
+// The view, its "Why?" metric and whether details are open all live in the URL hash with the
+// scope, so links work and back/forward walk the disclosure levels.
+const DETAIL_RENDER = {
+  overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
+  flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
+  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
+  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
+  setup: { resources: () => W.renderResources(state.sdlc.wit_resources) },
+  improvements: { improvements: () => W.renderImprovements(state.sdlc.wit_improvements) },
+  glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
-function showTab(tab) {
-  state.tab = tab;
-  for (const a of document.querySelectorAll("#tabbar a")) if (a.dataset.tab === tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-  for (const p of document.querySelectorAll(".tabpanel")) p.hidden = p.dataset.tab !== tab;
-  $("#tab-title").textContent = LEDE[tab][0];
-  $("#tab-lede").textContent = LEDE[tab][1];
-  subscribe();
+$("#tabbar").innerHTML = W.VIEWS.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
+for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, metric: state.metric, details: state.details });
+function go(patch, replace = false) {
+  const h = W.toHash({ ...hashState(), ...patch });
+  if (h === location.hash) return applyHash();
+  if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
 }
-window.addEventListener("hashchange", () => showTab(W.tabFromHash(location.hash)));
+let lastKey = null;
+function applyHash() {
+  Object.assign(state, W.parseHash(location.hash));
+  store.set("wit-range", state.range);
+  store.set("wit-project", state.project ?? "");
+  // Data is read again only when the view or the scope changed, not for "Why?" or details.
+  const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project]);
+  const moved = key !== lastKey;
+  lastKey = key;
+  showView(moved || !state.unsub.length);
+}
+window.addEventListener("hashchange", applyHash);
+function showView(resubscribe) {
+  const v = W.VIEWS.find((x) => x.key === state.view);
+  for (const a of document.querySelectorAll("#tabbar a")) { const on = a.dataset.view === state.view; a.setAttribute("aria-selected", on); a.tabIndex = on ? 0 : -1; if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+  for (const p of document.querySelectorAll(".viewpanel")) p.hidden = p.dataset.view !== state.view;
+  $("#tab-title").textContent = v.label;
+  $("#tab-lede").textContent = v.question;
+  $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs);
+  const det = document.getElementById(`det-${state.view}`);
+  if (det) det.hidden = !state.details;
+  document.title = `${v.label} · Wit`;
+  renderScope();
+  if (resubscribe) subscribe(); else renderSdlc();
+}
+// Arrow keys move between view tabs (the ARIA tabs pattern); Home/End jump to the ends.
+$("#tabbar").addEventListener("keydown", (e) => {
+  const tabs = [...document.querySelectorAll("#tabbar a")];
+  const i = tabs.indexOf(document.activeElement);
+  const j = e.key === "ArrowRight" ? i + 1 : e.key === "ArrowLeft" ? i - 1 : e.key === "Home" ? 0 : e.key === "End" ? tabs.length - 1 : null;
+  if (j == null || i < 0) return;
+  e.preventDefault();
+  const t = tabs[(j + tabs.length) % tabs.length];
+  t.focus();
+  t.click();
+});
+function renderSummary() {
+  const el = document.getElementById(`sum-${state.view}`);
+  if (!el || state.view === "glossary") return;
+  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details });
+}
 function renderSdlc() {
-  const d = state.sdlc;
-  const views = {
-    status: () => W.renderStatus(d.wit_status),
-    health: () => W.renderHealth(d.wit_health),
-    delivery: () => W.renderDelivery(d.wit_dora, d.wit_ci),
-    tests: () => W.renderTests(d.wit_tests, state.tests),
-    tokens: () => W.renderTokens(d.wit_tasks, state.tasks),
-    ai: () => W.renderAI(d.wit_quality, d.wit_tasks),
-    quality: () => W.renderQuality(d.wit_quality),
-    resources: () => W.renderResources(d.wit_resources),
-  };
-  const el = document.getElementById(`v-${state.tab}`);
-  if (el && views[state.tab]) {
+  renderSummary();
+  if (state.view !== "glossary" && !state.details) return;
+  for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
+    const el = document.getElementById(`v-${key}`);
     const open = [...el.querySelectorAll("details[open]")].map((x) => x.querySelector("summary")?.textContent);
-    el.innerHTML = views[state.tab]();
+    el.innerHTML = fn();
     for (const x of el.querySelectorAll("details")) if (open.includes(x.querySelector("summary")?.textContent)) x.open = true;
   }
+  if (state.view === "glossary" && state.metric) document.getElementById(`g-${state.metric.replace(/\./g, "-")}`)?.scrollIntoView({ block: "center" });
 }
+$("#g-filter").addEventListener("input", () => renderSdlc());
 /** The input each SDLC tool gets from the page's state. */
 function sdlcArgs(tool) {
   if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path };
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
+  if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
+  if (tool === "wit_status" || tool === "wit_definitions") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
+  const act2 = e.target.closest("[data-act]");
+  if (act2) return onAct(act2, e);
   const el = e.target.closest("[data-action]");
   if (!el || !el.closest(".view")) return;
   const v = el.dataset.path ?? "";
@@ -599,65 +760,136 @@ document.getElementById("main").addEventListener("click", (e) => {
   else if (act === "sort") { state.tasks.sort = v; state.tasks.show = null; store.set("wit-tasks-sort", v); }
   else if (act === "category") { state.tasks.category = v || null; state.tasks.show = null; }
   else if (act === "more-tasks") { state.tasks.show = (state.tasks.show ?? W.TASK_PAGE) + W.TASK_PAGE; renderSdlc(); return; }
-  else if (act === "tab") { location.hash = v; return; }
+  else if (act === "tab") { go({ view: W.parseHash(v).view, metric: null, details: true }); return; }
   subscribe();
 });
+// Levels 2→3→4: a key number opens "Why?", ⓘ opens its definition, "Show details" the rest.
+function onAct(el, e) {
+  const act = el.dataset.act;
+  const id = el.dataset.metric;
+  if (act === "why") go({ metric: state.metric === id ? null : id });
+  else if (act === "close-why") go({ metric: null });
+  else if (act === "details") go({ details: !state.details });
+  else if (act === "info") { e.stopPropagation(); openPop(el, id); }
+  else if (act === "related" || act === "close-pop") { closePop(); }
+}
+// The "what is this?" popover: next to its ⓘ, closes on Escape or a click outside, focus returns.
+let popFrom = null;
+function openPop(btn, id) {
+  const wrap = $("#pop-wrap");
+  if (!wrap.hidden && popFrom === btn) return closePop();
+  wrap.innerHTML = W.infoPopover(W.byId(state.defs, id)) || `<div class="pop" role="dialog" aria-label="Definition"><p class="meta">Definitions are still loading.</p></div>`;
+  wrap.hidden = false;
+  popFrom = btn;
+  btn.setAttribute("aria-expanded", "true");
+  const r = btn.getBoundingClientRect(), pop = wrap.firstElementChild, w = Math.min(360, innerWidth - 16);
+  pop.style.width = `${w}px`;
+  pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
+  pop.style.top = `${r.bottom + 6}px`;
+  pop.tabIndex = -1;
+  pop.focus();
+}
+function closePop() {
+  const wrap = $("#pop-wrap");
+  if (wrap.hidden) return;
+  wrap.hidden = true;
+  popFrom?.setAttribute("aria-expanded", "false");
+  popFrom?.focus();
+  popFrom = null;
+}
+$("#pop-wrap").addEventListener("click", (e) => { if (e.target.closest("a")) closePop(); });
+document.addEventListener("click", (e) => { if (!e.target.closest("#pop-wrap, [data-act=info]")) closePop(); });
 document.getElementById("main").addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-action][role=button], tr[data-action], li[data-action]")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
 });
 // The hover layer: any mark with data-tip shows it beside the pointer, or beside the focused mark.
 const tip = $("#tip");
-const showTip = (el, x, y) => { tip.textContent = el.dataset.tip; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = `${Math.min(window.innerWidth - r.width - 8, x + 12)}px`; tip.style.top = `${Math.max(8, y - r.height - 10)}px`; };
+const showTip = (el, x, y) => { tip.textContent = el.dataset.tip; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = `${Math.max(8, Math.min(window.innerWidth - r.width - 8, x + 12))}px`; tip.style.top = `${Math.max(8, y - r.height - 10)}px`; };
 document.addEventListener("pointermove", (e) => { const el = e.target.closest?.("[data-tip]"); if (el) showTip(el, e.clientX, e.clientY); else tip.hidden = true; });
 document.addEventListener("focusin", (e) => { const el = e.target.closest?.("[data-tip]"); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); } else tip.hidden = true; });
+
+// ---------- ⌘K palette ----------
+const pal = { results: [], active: 0, from: null };
+function palIndex() {
+  const items = [];
+  const inv = state.inventory ?? {};
+  for (const [k, list] of [["hook", inv.hooks], ["skill", inv.skills], ["agent", inv.agents]]) for (const name of list ?? []) items.push({ kind: k, name });
+  for (const s of state.tok?.sessions ?? []) items.push({ kind: "session", name: s.session });
+  return W.searchIndex(state.defs ?? [], items);
+}
+function openPal() {
+  pal.from = document.activeElement;
+  $("#pal").hidden = false; $("#pal-scrim").hidden = false;
+  $("#pal-q").value = "";
+  palSearch();
+  $("#pal-q").focus();
+}
+function closePal() { $("#pal").hidden = true; $("#pal-scrim").hidden = true; pal.from?.focus?.(); }
+function palSearch() {
+  pal.results = W.search(palIndex(), $("#pal-q").value);
+  pal.active = 0;
+  palDraw();
+}
+function palDraw() {
+  $("#pal-res").innerHTML = W.renderResults(pal.results, pal.active);
+  $("#pal-q").setAttribute("aria-activedescendant", pal.results.length ? `pal-${pal.active}` : "");
+  document.getElementById(`pal-${pal.active}`)?.scrollIntoView({ block: "nearest" });
+}
+function palPick(i) {
+  const r = pal.results[i];
+  if (!r) return;
+  closePal();
+  if (r.target.item) {
+    const it = r.target.item;
+    if (it.kind === "session") go({ view: "setup", session: it.name, metric: null, details: true });
+    else { go({ view: "setup", details: true }); openItem(it.kind, it.name); }
+    return;
+  }
+  go({ view: r.target.view, metric: r.target.metric ?? null, details: false });
+  if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
+}
+$("#open-pal").onclick = openPal;
+$("#pal-scrim").onclick = closePal;
+$("#pal-q").addEventListener("input", palSearch);
+$("#pal-res").addEventListener("click", (e) => { const li = e.target.closest("[data-i]"); if (li) palPick(Number(li.dataset.i)); });
+$("#pal").addEventListener("keydown", (e) => {
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const n = pal.results.length; if (n) { pal.active = (pal.active + (e.key === "ArrowDown" ? 1 : -1) + n) % n; palDraw(); } }
+  else if (e.key === "Enter") { e.preventDefault(); palPick(pal.active); }
+  else if (e.key === "Escape") { e.preventDefault(); closePal(); }
+  else if (e.key === "Tab") { e.preventDefault(); $("#pal-q").focus(); }
+});
+addEventListener("keydown", (e) => {
+  if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if ($("#pal").hidden) openPal(); else closePal(); }
+  else if (e.key === "Escape" && !$("#pop-wrap").hidden) closePop();
+});
 
 function subscribe() {
   if (!state.mcp) return;
   for (const u of state.unsub) u();
-  if (state.tab !== "process") {
-    const tab = W.TABS.find((t) => t.key === state.tab);
-    state.unsub = tab.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; renderSdlc(); }, `err-${state.tab}`));
-    // Status moves with the work: read it again every ten seconds while the tab is open.
-    if (state.tab === "status") {
-      const timer = setInterval(() => call("wit_status", {}).then((d) => { state.sdlc.wit_status = d; if (state.tab === "status") renderSdlc(); }).catch(() => {}), 10_000);
-      state.unsub.push(() => clearInterval(timer));
-    }
-    // Resource use changes by the second: sample every five seconds while the tab is open.
-    if (state.tab === "resources") {
-      const timer = setInterval(() => call("wit_resources", sdlcArgs("wit_resources")).then((d) => { state.sdlc.wit_resources = d; if (state.tab === "resources") renderSdlc(); }).catch(() => {}), 5000);
-      state.unsub.push(() => clearInterval(timer));
-    }
-    renderSdlc();
-    return;
+  const view = W.VIEWS.find((v) => v.key === state.view);
+  state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; renderSdlc(); }, `err-sum-${state.view}`));
+  // Status moves with the work: read it again every ten seconds while Overview is open.
+  if (state.view === "overview") {
+    const timer = setInterval(() => call("wit_status", {}).then((d) => { state.sdlc.wit_status = d; if (state.view === "overview") renderSdlc(); }).catch(() => {}), 10_000);
+    state.unsub.push(() => clearInterval(timer));
   }
-  state.unsub = [
-    watch("wit_live", { ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }, (d) => { state.live = d; renderLive(); }),
-    watch("wit_overview", scopeArgs(), (d) => { state.overview = d; renderOverview(); syncProject(); }, "err-overview"),
-    watch("wit_timeline", tlArgs(), (d) => { state.tl = d; renderTimeline(); }, "err-tl"),
-    watch("wit_coverage", { range: "7d" }, (d) => { state.cov = d; renderCoverage(); }, "err-cov"),
-    watch("wit_tokens", scopeArgs(), (d) => { state.tok = d; renderTokens(); }, "err-tok"),
-    watch("wit_items", { kind: state.table, ...scopeArgs() }, (d) => { state.rows = d; renderTable(); }, "err-table"),
-  ];
+  if (state.view === "setup") {
+    // Resource use changes by the second: sample every five seconds while Setup's details are open.
+    const timer = setInterval(() => { if (state.details) call("wit_resources", sdlcArgs("wit_resources")).then((d) => { state.sdlc.wit_resources = d; if (state.view === "setup") renderSdlc(); }).catch(() => {}); }, 5000);
+    state.unsub.push(() => clearInterval(timer));
+    state.unsub.push(
+      watch("wit_live", { ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }, (d) => { state.live = d; renderLive(); }),
+      watch("wit_overview", scopeArgs(), (d) => { state.overview = d; renderOverview(); syncProject(); }, "err-overview"),
+      watch("wit_timeline", tlArgs(), (d) => { state.tl = d; renderTimeline(); }, "err-tl"),
+      watch("wit_coverage", { range: "7d" }, (d) => { state.cov = d; renderCoverage(); }, "err-cov"),
+      watch("wit_tokens", scopeArgs(), (d) => { state.tok = d; renderTokens(); }, "err-tok"),
+      watch("wit_items", { kind: state.table, ...scopeArgs() }, (d) => { state.rows = d; renderTable(); }, "err-table"),
+    );
+  }
+  renderSdlc();
 }
-function changed() { renderScope(); subscribe(); }
-$("#refresh").onclick = async () => {
-  if (!state.mcp) return;
-  if (state.tab !== "process") { subscribe(); return; }
-  $("#stamp").textContent = "Refreshing…";
-  try {
-    await Promise.all([
-      call("wit_live", {}).then((d) => { state.live = d; renderLive(); }),
-      call("wit_overview", scopeArgs()).then((d) => { state.overview = d; renderOverview(); syncProject(); }),
-      call("wit_timeline", tlArgs()).then((d) => { state.tl = d; renderTimeline(); }),
-      call("wit_coverage", { range: "7d" }).then((d) => { state.cov = d; renderCoverage(); }),
-      call("wit_tokens", scopeArgs()).then((d) => { state.tok = d; renderTokens(); }),
-      call("wit_items", { kind: state.table, ...scopeArgs() }).then((d) => { state.rows = d; renderTable(); }),
-    ]);
-    connection("ok");
-    state.updatedAt = Date.now();
-  } catch (e) { handleError(e, "err-overview"); $("#stamp").textContent = state.updatedAt ? `Couldn't refresh · last good read ${ago(state.updatedAt)}` : "Couldn't reach Wit"; return; }
-  tick();
-};
+function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project }); }
+$("#refresh").onclick = () => { if (state.mcp) { $("#stamp").textContent = "Refreshing…"; subscribe(); } };
 $("#allow").onclick = async () => { try { state.live = await call("wit_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
 function tick() { if (state.updatedAt) $("#stamp").textContent = `Updated ${ago(state.updatedAt)}`; }
 setInterval(tick, 5000);
@@ -1053,11 +1285,13 @@ async function openItem(kind, name) {
 }
 
 // ---------- start ----------
-renderScope();
-for (const p of document.querySelectorAll(".tabpanel")) p.hidden = p.dataset.tab !== state.tab;
-for (const a of document.querySelectorAll("#tabbar a")) if (a.dataset.tab === state.tab) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current");
-$("#tab-title").textContent = LEDE[state.tab][0];
-$("#tab-lede").textContent = LEDE[state.tab][1];
+// Defaults for a bare URL come from the last visit (range, project); the hash wins when present.
+if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceState(null, "", W.toHash({ ...W.parseHash(location.hash), range: state.range }));
+const stored = state.project;
+Object.assign(state, W.parseHash(location.hash));
+if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
+lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project]);
+showView(false);
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);
 renderTable();
 // Wit's own server: the same tools over /api, and a stream that says when Claude wrote
@@ -1110,6 +1344,9 @@ function syncProject() {
 }
 
 // The project picker: every project with Claude Code transcripts.
+async function loadDefs() {
+  try { state.defs = (await call("wit_definitions", {})).definitions; state.sdlc.wit_definitions = { definitions: state.defs }; showView(false); } catch (e) { handleError(e, `err-sum-${state.view}`); }
+}
 async function loadProjects() {
   try {
     const list = await call("wit_projects", {});
@@ -1119,7 +1356,7 @@ async function loadProjects() {
     if (current && !list.some((p) => p.root === current)) sel.insertAdjacentHTML("afterbegin", `<option value="${esc(current)}" selected>${esc(current.split("/").slice(-2).join("/"))}</option>`);
     syncProject();
     // Tabs other than Hooks & agents never load the overview: ask the server which project it reads.
-    if (!state.project && !state.overview) call("wit_inventory", {}).then((d) => { state.serverRoot = d.root; syncProject(); }).catch(() => {});
+    call("wit_inventory", {}).then((d) => { state.inventory = d; state.serverRoot = d.root; syncProject(); }).catch(() => {});
   } catch { $("#project").closest("label").hidden = true; }
 }
 $("#project").addEventListener("change", (e) => {
@@ -1138,6 +1375,7 @@ $("#project").addEventListener("change", (e) => {
     state.mcp = state.http;
     state.http.stream();
     subscribe();
+    loadDefs();
     loadProjects();
     return;
   }
@@ -1147,6 +1385,7 @@ $("#project").addEventListener("change", (e) => {
   if (!mcp) { connection("nohost", "This view can't reach servers on your machine here. Open the page in the Claude desktop app, or run Wit and open its own page."); return; }
   state.mcp = mcp;
   subscribe();
+  loadDefs();
   loadProjects();
 })();
 })();

@@ -395,22 +395,3 @@ export function renderResources(d) {
     ${section("Commands Claude ran", "Test and build runs", `<div class="kpis">${cmdTile("Test runs (median)", cmd.test)}${cmdTile("Builds (median)", cmd.build)}</div>${cmd.recent.length ? `<ul class="plain">${cmd.recent.slice(0, 12).map((r) => `<li>${pill(r.outcome === "error" ? "bad" : "good", r.kind)} <code>${esc(r.command)}</code> <span class="meta">${esc(fmtMs(r.durationMs))}${r.peakRss ? ` · peak ${esc(fmtBytes(r.peakRss))}` : ""} · ${esc(fmtAgo(r.at))}</span></li>`).join("")}</ul>` : ""}`)}
   </div>`;
 }
-
-/** The dashboard's tabs, in order, with the tools each one reads. */
-export const TABS = [
-  { key: "status", label: "Status", tools: ["wit_status"] },
-  { key: "health", label: "Health", tools: ["wit_health"] },
-  { key: "delivery", label: "Delivery", tools: ["wit_dora", "wit_ci"] },
-  { key: "tests", label: "Tests", tools: ["wit_tests"] },
-  { key: "tokens", label: "Tokens & cost", tools: ["wit_tasks"] },
-  { key: "ai", label: "AI effectiveness", tools: ["wit_quality", "wit_tasks"] },
-  { key: "quality", label: "Quality", tools: ["wit_quality"] },
-  { key: "resources", label: "Resources", tools: ["wit_resources"] },
-  { key: "process", label: "Hooks & agents", tools: [] },
-];
-
-/** The tab a URL hash names, else the first. */
-export function tabFromHash(hash) {
-  const k = String(hash ?? "").replace(/^#/, "").split("/")[0];
-  return TABS.some((t) => t.key === k) ? k : k === "live" ? "process" : "status";
-}
