@@ -102,7 +102,7 @@ async function stop(s: Server) {
   await new Promise((r) => s.close(r));
 }
 
-// @req R31
+// @req PRIV-5
 test("the web server refuses requests not addressed to localhost and anything but GET", async () => {
   const { root } = repo("guard");
   const s = await serveWeb({ root, port: 0 });
@@ -119,7 +119,7 @@ test("the web server refuses requests not addressed to localhost and anything bu
   await stop(s);
 });
 
-// @req R31 R34
+// @req PRIV-5 PKG-2
 test("the web server serves the page, the tools under /api, and 404s the rest", async () => {
   const { root } = repo("pages");
   const s = await serveWeb({ root, port: 0 });
@@ -147,7 +147,7 @@ test("the web server serves the page, the tools under /api, and 404s the rest", 
   await stop(s);
 });
 
-// @req R31
+// @req PRIV-5
 test("the page is found next to src/ or dist/, and a missing page is an error", () => {
   assert.match(pagePath(), /web[/\\]dashboard\.html$/);
   const deep = join(tmp, "pkg", "dist", "sub");
@@ -174,7 +174,7 @@ function grow(file: string, ms: number) {
   return () => clearInterval(t);
 }
 
-// @req R23 R31
+// @req DATA-1 PRIV-5
 test("the live stream says hello, then pushes a changed event when a transcript grows", async () => {
   const a = repo("live-a");
   const b = repo("live-b");
@@ -210,7 +210,7 @@ test("the live stream says hello, then pushes a changed event when a transcript 
   await stop(quick);
 });
 
-// @req R23 R31
+// @req DATA-1 PRIV-5
 test("a project that can't be read answers 500, and its stream stays quiet instead of failing", async () => {
   const c = repo("broken");
   // A transcript folder that vanished: watching it fails, and so does reading it.
@@ -231,7 +231,7 @@ test("a project that can't be read answers 500, and its stream stays quiet inste
   await live.close();
 });
 
-// @req R31
+// @req PRIV-5
 test("a request that arrives as the server closes is still checked against its port", async () => {
   const { root } = repo("closing");
   const s = await serveWeb({ root, port: 0 });

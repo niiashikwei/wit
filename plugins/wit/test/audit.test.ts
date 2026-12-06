@@ -1,4 +1,4 @@
-// `wit audit` and `wit tokens` (R15, R16).
+// `wit audit` and `wit tokens` (IMPR-7, COST-1).
 import assert from "node:assert/strict";
 import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -11,12 +11,12 @@ const write = (path: string, text: string) => {
   writeFileSync(path, text);
 };
 
-// @req R16
+// @req COST-1
 test("the token report says so when there's no data", () => {
   assert.match(new Wit().tokens(), /No metrics yet/);
 });
 
-// @req R16
+// @req COST-1
 test("the token report's fields", () => {
   const w = new Wit();
   w.appendEvents(
@@ -35,14 +35,14 @@ test("the token report's fields", () => {
   assert.deepEqual(rep.recent_tuning_changes, [{ change: "x", reason: "y" }]);
 });
 
-// @req R15
+// @req IMPR-7
 test("a clean project has no findings", () => {
   const w = new Wit();
   rmSync(w.big);
   assert.deepEqual(w.audit(), []);
 });
 
-// @req R15
+// @req IMPR-7
 test("an oversized CLAUDE.md counts its imports", () => {
   const w = new Wit();
   w.makeFile("CLAUDE.md", 10, "@docs.md\n");
@@ -52,14 +52,14 @@ test("an oversized CLAUDE.md counts its imports", () => {
   assert.equal(f.severity, "high");
 });
 
-// @req R15
+// @req IMPR-7
 test("many MCP servers are a finding", () => {
   const w = new Wit();
   writeFileSync(join(w.work, ".mcp.json"), JSON.stringify({ mcpServers: Object.fromEntries([0, 1, 2, 3, 4, 5, 6].map((i) => [`s${i}`, {}])) }));
   assert.ok(areas(w).has("mcp"));
 });
 
-// @req R15
+// @req IMPR-7
 test("an agent without a model and a long skill description are findings", () => {
   const w = new Wit();
   write(join(w.work, ".claude", "agents", "a.md"), "---\nname: a\ndescription: d\n---\nbody\n");
@@ -69,7 +69,7 @@ test("an agent without a model and a long skill description are findings", () =>
   assert.match(msgs, /description is 500 chars/);
 });
 
-// @req R15
+// @req IMPR-7
 test("generated files are a finding unless denied", () => {
   const w = new Wit();
   w.makeFile("package-lock.json", 10);
@@ -78,7 +78,7 @@ test("generated files are a finding unless denied", () => {
   assert.ok(!areas(w).has("files"));
 });
 
-// @req R15
+// @req IMPR-7
 test("MCP servers from the user config for this project count", () => {
   const w = new Wit();
   const p = { mcpServers: { p1: {}, p2: {}, p3: {} } };
@@ -89,7 +89,7 @@ test("MCP servers from the user config for this project count", () => {
   assert.match(w.audit().find((f) => f.area === "mcp")!.message, /6 MCP servers/);
 });
 
-// @req R15
+// @req IMPR-7
 test("inline code blocks and a long skill file are findings", () => {
   const w = new Wit();
   w.makeFile("CLAUDE.md", 6, "```\ncode\n```\n");
@@ -99,7 +99,7 @@ test("inline code blocks and a long skill file are findings", () => {
   assert.match(msgs, /SKILL.md: 604 lines/);
 });
 
-// @req R15 R17
+// @req IMPR-7 HOOK-6
 test("malformed configs don't crash the audit", () => {
   const w = new Wit();
   writeFileSync(join(w.work, ".mcp.json"), "{bad");
@@ -107,7 +107,7 @@ test("malformed configs don't crash the audit", () => {
   assert.ok(Array.isArray(w.audit()));
 });
 
-// @req R15
+// @req IMPR-7
 test("findings are ranked by severity", () => {
   const w = new Wit();
   w.makeFile("CLAUDE.md", 3000, "lots of reference text here\n");

@@ -1,4 +1,4 @@
-// Self-tuning loop (R9–R12, R18, R22).
+// Self-tuning loop (TUNE-1, TUNE-2, TUNE-3, TUNE-5, PERF-1, TUNE-4).
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,7 +34,7 @@ const tips = (w: Wit) => {
   return w.tuning().tips.join(" | ");
 };
 
-// @req R9
+// @req TUNE-1
 test("warn is promoted to nudge on persistent big reads", () => {
   const w = new Wit();
   for (let i = 0; i < 5; i++) w.appendEvents({ e: "session", s: `s${i}` }, ...Array(2).fill({ e: "read", s: `s${i}`, big: true }));
@@ -43,7 +43,7 @@ test("warn is promoted to nudge on persistent big reads", () => {
   assert.match(w.tuning().history[0].reason, /2\.0 large full-file reads per session/);
 });
 
-// @req R9
+// @req TUNE-1
 test("no promotion without enough sessions", () => {
   const w = new Wit();
   for (let i = 0; i < 4; i++) w.appendEvents({ e: "session", s: `s${i}` }, ...Array(5).fill({ e: "read", s: `s${i}`, big: true }));
@@ -51,7 +51,7 @@ test("no promotion without enough sessions", () => {
   assert.equal(w.tuning().read_guard.mode, "warn");
 });
 
-// @req R9
+// @req TUNE-1
 test("the guard loosens when overridden 40 to 60 percent of the time", () => {
   const w = new Wit();
   nudges(w, 10, 2); // 50%
@@ -59,7 +59,7 @@ test("the guard loosens when overridden 40 to 60 percent of the time", () => {
   assert.equal(w.tuning().read_guard.max_lines, 1000);
 });
 
-// @req R9
+// @req TUNE-1
 test("the guard falls back to warn above 60 percent overrides", () => {
   const w = new Wit();
   nudges(w, 10, 1); // 100%
@@ -67,7 +67,7 @@ test("the guard falls back to warn above 60 percent overrides", () => {
   assert.equal(w.tuning().read_guard.mode, "warn");
 });
 
-// @req R9
+// @req TUNE-1
 test("the guard tightens when rarely overridden", () => {
   const w = new Wit();
   nudges(w, 20);
@@ -75,7 +75,7 @@ test("the guard tightens when rarely overridden", () => {
   assert.equal(w.tuning().read_guard.max_lines, 720);
 });
 
-// @req R9
+// @req TUNE-1
 test("tuning bounds are respected", () => {
   const w = new Wit();
   nudges(w, 20, 0, 420);
@@ -87,7 +87,7 @@ test("tuning bounds are respected", () => {
   assert.equal(w.tuning().read_guard.max_lines, 4000);
 });
 
-// @req R9
+// @req TUNE-1
 test("tuning needs a minimum of evidence", () => {
   const w = new Wit();
   nudges(w, 7, 1);
@@ -95,7 +95,7 @@ test("tuning needs a minimum of evidence", () => {
   assert.deepEqual(w.tuning().read_guard, { mode: "nudge", max_lines: 800 });
 });
 
-// @req R9
+// @req TUNE-1
 test("events older than the window are ignored", () => {
   const w = new Wit();
   w.setTuning({ read_guard: { mode: "nudge", max_lines: 800 } });
@@ -108,7 +108,7 @@ test("events older than the window are ignored", () => {
   assert.equal(w.tuning().read_guard.mode, "nudge");
 });
 
-// @req R10
+// @req TUNE-2
 test("noisy bash families are learned and forgotten", () => {
   const w = new Wit();
   for (let i = 0; i < 3; i++) {
@@ -125,7 +125,7 @@ test("noisy bash families are learned and forgotten", () => {
   assert.ok(!("pytest" in w.tuning().bash.noisy_families));
 });
 
-// @req R10
+// @req TUNE-2
 test("a noisy family needs three samples", () => {
   const w = new Wit();
   for (let i = 0; i < 2; i++) w.post("Bash", { command: "pytest" }, { stdout: ".".repeat(50000) });
@@ -133,7 +133,7 @@ test("a noisy family needs three samples", () => {
   assert.deepEqual(w.tuning().bash.noisy_families, {});
 });
 
-// @req R11
+// @req TUNE-3
 test("changes are logged with their reason", () => {
   const w = new Wit();
   overrides(w);
@@ -143,7 +143,7 @@ test("changes are logged with their reason", () => {
   assert.match(h.reason, /overridden/);
 });
 
-// @req R11
+// @req TUNE-3
 test("tuning history is capped at 50", () => {
   const w = new Wit();
   overrides(w);
@@ -152,7 +152,7 @@ test("tuning history is capped at 50", () => {
   assert.equal(w.tuning().history.length, 50);
 });
 
-// @req R11
+// @req TUNE-3
 test("pinned freezes the settings but updates savings", () => {
   const w = new Wit();
   overrides(w);
@@ -165,7 +165,7 @@ test("pinned freezes the settings but updates savings", () => {
   assert.equal(after.savings.last_30d, 500);
 });
 
-// @req R11
+// @req TUNE-3
 test("a dry run writes nothing", () => {
   const w = new Wit();
   overrides(w);
@@ -175,7 +175,7 @@ test("a dry run writes nothing", () => {
   assert.equal(readFileSync(join(w.home, "tuning.json"), "utf8"), before);
 });
 
-// @req R12
+// @req TUNE-5
 test("the transcript summary counts each reply once", () => {
   const w = new Wit();
   const p = transcript(w, [
@@ -192,14 +192,14 @@ test("the transcript summary counts each reply once", () => {
   assert.ok(!w.rawMetrics().includes("SECRET"));
 });
 
-// @req R12 R17
+// @req TUNE-5 HOOK-6
 test("a missing transcript is harmless", () => {
   const w = new Wit();
   w.tuner("--session", "x", "--transcript", "/nonexistent.jsonl");
   assert.deepEqual(w.events().filter((e) => e.e === "session"), []);
 });
 
-// @req R12
+// @req TUNE-5
 test("the session end hook runs the tuner in the background", async () => {
   const w = new Wit();
   const p = transcript(w, [msg("a", { input_tokens: 1, output_tokens: 1 })]);
@@ -207,12 +207,12 @@ test("the session end hook runs the tuner in the background", async () => {
   assert.ok(await waitFor(() => existsSync(join(w.home, "tuning.json")), 5000));
 });
 
-// @req R22
+// @req TUNE-4
 test("no tips without signal", () => {
   assert.equal(tips(new Wit()), "");
 });
 
-// @req R22
+// @req TUNE-4
 test("tips for a dominant tool and a heavy MCP tool", () => {
   const w = new Wit();
   for (let i = 0; i < 3; i++) w.appendEvents({ e: "tool", s: "a", t: "mcp__docs__search", b: 30000 }, { e: "tool", s: "a", t: "Read", b: 1000 });
@@ -221,7 +221,7 @@ test("tips for a dominant tool and a heavy MCP tool", () => {
   assert.match(t, /averages 30KB per call/);
 });
 
-// @req R22
+// @req TUNE-4
 test("tips for a low cache rate, Opus-heavy output and frequent compaction", () => {
   const w = new Wit();
   for (let i = 0; i < 3; i++)
@@ -233,14 +233,14 @@ test("tips for a low cache rate, Opus-heavy output and frequent compaction", () 
   assert.ok(w.tuning().tips.length <= 4);
 });
 
-// @req R22
+// @req TUNE-4
 test("healthy sessions produce no tips", () => {
   const w = new Wit();
   for (let i = 0; i < 3; i++) w.appendEvents({ e: "session", s: `s${i}`, in: 10, cr: 900, cc: 90, out: 10, models: { "claude-sonnet-5-5": 100 } });
   assert.equal(tips(w), "");
 });
 
-// @req R18
+// @req PERF-1
 test("the metrics file is trimmed", () => {
   const w = new Wit();
   const line = JSON.stringify({ e: "tool", t: "Read", b: 1, s: "s", ts: Math.floor(Date.now() / 1000) }) + "\n";
@@ -249,7 +249,7 @@ test("the metrics file is trimmed", () => {
   assert.ok(readFileSync(join(w.home, "metrics.jsonl"), "utf8").split("\n").filter(Boolean).length <= 20000);
 });
 
-// @req R18
+// @req PERF-1
 test("old state files are removed", () => {
   const w = new Wit();
   const state = join(w.home, "state");

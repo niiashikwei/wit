@@ -78,7 +78,7 @@ const put = (db: DatabaseSync, ...runs: Run[]) =>
 
 // ---------------------------------------------------------------- parse
 
-// @req R23
+// @req DATA-1
 test("transcript lines that can't hold a record are skipped: not objects, no time, no session, a stray agent line", () => {
   for (const l of ["null", "5", "{", line({ timestamp: "never" }), line({ timestamp: undefined }), line({ sessionId: "" })])
     assert.equal(parseTranscriptLine(l).at, null, l);
@@ -89,7 +89,7 @@ test("transcript lines that can't hold a record are skipped: not objects, no tim
   assert.deepEqual(compact.marks, [{ session: "s", at: NOW - 1000, type: "compact" }]);
 });
 
-// @req R23 R28
+// @req DATA-1 COST-2
 test("tool calls without names or inputs still become runs, and a reply without ids keys its tokens by time", () => {
   const p = parseTranscriptLine(
     line({
@@ -122,7 +122,7 @@ test("tool calls without names or inputs still become runs, and a reply without 
   assert.equal(describeInput("Glob"), "Glob");
 });
 
-// @req R23
+// @req DATA-1
 test("a prompt is what the person typed: not a meta line, a harness tag or a compaction's summary; an interrupt is marked", () => {
   assert.deepEqual(parseTranscriptLine(line({ type: "user", isMeta: true, message: { content: "skill text" } })).prompts, []);
   assert.deepEqual(parseTranscriptLine(line({ type: "user", isCompactSummary: true, message: { content: "This session is being continued from a previous conversation" } })).prompts, []);
@@ -132,7 +132,7 @@ test("a prompt is what the person typed: not a meta line, a harness tag or a com
   assert.deepEqual(stop.marks, [{ session: "s", at: NOW - 1000, type: "interrupt" }]);
 });
 
-// @req R24
+// @req DATA-2
 test("hook log lines without a time, script, duration, hook or type are skipped; the rest fill in defaults", () => {
   const ts = iso(NOW);
   for (const l of ["{", "null", JSON.stringify({ ts: "x", hook: "h", type: "block" }), JSON.stringify({ ts, type: "block" }), JSON.stringify({ ts, hook: "h" })])
@@ -155,7 +155,7 @@ test("hook log lines without a time, script, duration, hook or type are skipped;
 
 // ---------------------------------------------------------------- ingest
 
-// @req R23
+// @req DATA-1
 test("a file cut short while it's being read stops the read where the file ends", () => {
   const db = openStore(":memory:");
   const f = join(dir("cut"), "t.jsonl");
@@ -169,7 +169,7 @@ test("a file cut short while it's being read stops the read where the file ends"
   assert.equal(n, 1);
 });
 
-// @req R23
+// @req DATA-1
 test("an agent's plain lines still time it; an agent without its meta file is read without one", () => {
   const root = dir("agents-repo");
   const projects = dir("agents-projects");
@@ -195,7 +195,7 @@ test("an agent's plain lines still time it; an agent without its meta file is re
   assert.equal(a2.agent_type, null, "no meta: the agent is known by its transcript alone");
 });
 
-// @req R23
+// @req DATA-1
 test("apply stores marks when a line has them and a reply's cache writes default to none", () => {
   const db = openStore(":memory:");
   apply(db, {
@@ -213,7 +213,7 @@ test("apply stores marks when a line has them and a reply's cache writes default
 
 // ---------------------------------------------------------------- paths and store
 
-// @req R23 R30
+// @req DATA-1 PRIV-4
 test("paths: WIT_PROJECT wins (the old name too), a missing transcripts folder has no dirs, and hook logs live in Wit's home", () => {
   process.env.WIT_PROJECT = "relative/proj";
   assert.equal(projectRoot("/anywhere"), join(process.cwd(), "relative", "proj"));
@@ -233,7 +233,7 @@ test("paths: WIT_PROJECT wins (the old name too), a missing transcripts folder h
   delete process.env.WIT_LOG_DIR;
 });
 
-// @req R30
+// @req PRIV-4
 test("the store lives in Wit's home (WIT_HOME, else ~/.claude/wit) under db/, one file per project", () => {
   assert.equal(dataDir(), join(tmp, "data", "db"));
   delete process.env.WIT_HOME;
@@ -253,7 +253,7 @@ test("the store lives in Wit's home (WIT_HOME, else ~/.claude/wit) under db/, on
   }
 });
 
-// @req R30
+// @req PRIV-4
 test("old data is copied into Wit's home once, never over what's there, and the old folders stay", () => {
   const old = OLD.toLowerCase();
   assert.equal(oldDataDir("darwin"), join(homedir(), "Library", "Application Support", old));
@@ -300,7 +300,7 @@ test("old data is copied into Wit's home once, never over what's there, and the 
   assert.equal(existsSync(join(tmp, "mig-plain-logs")), false);
 });
 
-// @req R26 R33
+// @req UI-2 UI-6
 test("projects come from each transcript folder's cwd; folders without one, and plain files, are skipped", () => {
   assert.deepEqual(listProjects(join(tmp, "no-such")), []);
   const base = dir("list-base");
@@ -319,7 +319,7 @@ test("projects come from each transcript folder's cwd; folders without one, and 
   assert.equal(list[0]!.sessions, 3, "a worktree's sessions count as its repo's");
 });
 
-// @req R30
+// @req PRIV-4
 test("a store file is private, kept across opens, and rebuilt when its tables are from another version", () => {
   const f = join(tmp, "store", "p.db");
   let db = openStore(f);
@@ -348,7 +348,7 @@ test("a store file is private, kept across opens, and rebuilt when its tables ar
 
 // ---------------------------------------------------------------- inventory and init
 
-// @req R26
+// @req UI-2
 test("installed plugins come from installed_plugins.json, once per name; rules from process.json", () => {
   const root = dir("inv-root");
   const h = dir("inv-home");
@@ -387,7 +387,7 @@ test("installed plugins come from installed_plugins.json, once per name; rules f
   assert.deepEqual(inventory(root, h2).agents, ["tools:helper"]);
 });
 
-// @req R32
+// @req UI-7
 test("init leaves already-timed commands, substitutions and the timer itself alone, and says when there's nothing to do", () => {
   assert.equal(wrappable('bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/wit-time.sh x.sh'), false);
   assert.equal(wrappable("bash x.sh $(date)"), false);
@@ -414,7 +414,7 @@ test("init leaves already-timed commands, substitutions and the timer itself alo
   assert.equal(existsSync(join(root, ".claude", "settings.local.json.wit-bak")), false);
 });
 
-// @req R29
+// @req UI-5
 test("MCP: a ping, and requests with a null id get answers with a null id", () => {
   const call = () => ({});
   assert.deepEqual(handle({ jsonrpc: "2.0", id: 3, method: "ping" }, { call }), { jsonrpc: "2.0", id: 3, result: {} });
@@ -471,7 +471,7 @@ function store() {
   return db;
 }
 
-// @req R25
+// @req UI-1
 test("the helpers: today starts at local midnight; no hint text names no skill; an override without a name keeps its rule's", () => {
   const d = new Date(NOW);
   d.setHours(0, 0, 0, 0);
@@ -481,7 +481,7 @@ test("the helpers: today starts at local midnight; no hint text names no skill; 
   assert.equal(overrideName(null, "rule"), "rule");
 });
 
-// @req R25
+// @req UI-1
 test("live: each active session with its prompt and what it's running, or none", () => {
   const l = live(store(), NOW);
   const by = Object.fromEntries(l.sessions.map((s) => [s.session, s]));
@@ -493,7 +493,7 @@ test("live: each active session with its prompt and what it's running, or none",
   assert.equal(by.s1!.agents.length, 1, "the running reviewer");
 });
 
-// @req R25
+// @req UI-1
 test("agents: a running agent's time runs to now, one without a transcript has no time or tokens", () => {
   const db = store();
   const o = overview(db, { range: "7d" }, NOW);
@@ -511,7 +511,7 @@ test("agents: a running agent's time runs to now, one without a transcript has n
   assert.deepEqual(one.bySession.map((s) => s.session), ["s1", "s2"]);
 });
 
-// @req R25
+// @req UI-1
 test("tables: a hook's budget event is the one it runs on most; a skill's runs by session", () => {
   const db = store();
   const guard = (items(db, "hook", { range: "7d" }, NOW) as any[]).find((r) => r.name === "guard")!;
@@ -520,7 +520,7 @@ test("tables: a hook's budget event is the one it runs on most; a skill's runs b
   assert.deepEqual(ship.bySession.map((s) => s.session).sort(), ["s1", "s2"]);
 });
 
-// @req R24 R25
+// @req DATA-2 UI-1
 test("a rule's detail reads blocks and overrides from the hooks' log, narrowed to a branch", () => {
   const db = store();
   const all = item(db, "rule", "branch-guard", { range: "7d" }, NOW);
@@ -530,7 +530,7 @@ test("a rule's detail reads blocks and overrides from the hooks' log, narrowed t
   assert.deepEqual(item(db, "rule", "SKIP_X", { range: "7d", branch: "main" }, NOW).recent, []);
 });
 
-// @req R26
+// @req UI-2
 test("the timeline ends each agent at its last line, its duration, now while it runs, or where it started", () => {
   const db = store();
   assert.deepEqual(timeline(openStore(":memory:"), NOW), { now: NOW, from: NOW - 3_600_000, session: null, sessions: [], events: [] });
@@ -548,7 +548,7 @@ test("the timeline ends each agent at its last line, its duration, now while it 
   assert.equal(timeline(db, NOW, { session: "s2", range: "all" }).events.find((e) => e.id === "k2")!.what, null);
 });
 
-// @req R28
+// @req COST-2
 test("tokens: an agent without a type is unknown, a skill without a size adds nothing, quiet days show as zero", () => {
   const db = store();
   const t = tokens(db, { range: "7d" }, NOW, { hooks: [], rules: {}, skills: [], agents: [], skillChars: { ship: 400 } });
@@ -585,7 +585,7 @@ const quiet: Inputs = {
   timingSince: null,
 };
 
-// @req R27
+// @req IMPR-1
 test("improvements read long times in seconds, big token counts in millions, and agents without verdicts as silent", () => {
   const r = rank({
     ...quiet,
@@ -636,14 +636,14 @@ function repo(name: string) {
   return { root, file: join(p, "s.jsonl") };
 }
 
-// @req R25
+// @req UI-1
 test("scopeOf keeps known ranges and short text, and drops the rest", () => {
   assert.deepEqual(scopeOf(), { range: "7d", session: null, branch: null });
   assert.deepEqual(scopeOf({ range: "nope", session: "", branch: "b".repeat(200) }), { range: "7d", session: null, branch: null });
   assert.deepEqual(scopeOf({ range: "30d", session: 5, branch: "main" }), { range: "30d", session: null, branch: "main" });
 });
 
-// @req R29 R33
+// @req UI-5 UI-6
 test("project() opens the default project once, with its store in a file or in memory", () => {
   const def = dir("default-proj");
   process.env.WIT_PROJECT = def;
@@ -661,7 +661,7 @@ test("project() opens the default project once, with its store in a file or in m
   assert.ok(existsSync(f));
 });
 
-// @req R23 R26
+// @req DATA-1 UI-2
 test("refresh reads at most every couple of seconds and looks at the setup again after a minute", () => {
   const { root, file } = repo("refreshed");
   const p = project(root);
@@ -676,7 +676,7 @@ test("refresh reads at most every couple of seconds and looks at the setup again
   assert.deepEqual(p.def.agents, ["fresh"]);
 });
 
-// @req R25 R26 R28 R29
+// @req UI-1 UI-2 COST-2 UI-5
 test("answer runs each original tool for the project asked for", () => {
   const { root } = repo("answered");
   const ask = (name: string, input: Record<string, unknown> = {}) => answer(name, { project: root, ...input }) as any;

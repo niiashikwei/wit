@@ -1,4 +1,4 @@
-// Savings accounting and display (R13, R14, R16).
+// Savings accounting and display (SAVE-1, SAVE-2, COST-1).
 import assert from "node:assert/strict";
 import { rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +21,7 @@ function withSavings() {
 }
 const statusline = (w: Wit, payload: Json) => w.run(STATUSLINE, [], { stdin: JSON.stringify(payload) }).stdout.trim();
 
-// @req R13
+// @req SAVE-1
 test("an accepted nudge counts the full read minus the ranged one", () => {
   const w = nudging();
   w.read(w.big);
@@ -33,7 +33,7 @@ test("an accepted nudge counts the full read minus the ranged one", () => {
   );
 });
 
-// @req R13
+// @req SAVE-1
 test("a saving is counted once per nudge", () => {
   const w = nudging();
   w.read(w.big);
@@ -41,7 +41,7 @@ test("a saving is counted once per nudge", () => {
   assert.equal(saved(w).length, 1);
 });
 
-// @req R13
+// @req SAVE-1
 test("an overridden nudge counts zero", () => {
   const w = nudging();
   w.read(w.big);
@@ -50,14 +50,14 @@ test("an overridden nudge counts zero", () => {
   assert.deepEqual(saved(w), []);
 });
 
-// @req R13
+// @req SAVE-1
 test("a ranged read without a prior nudge counts zero", () => {
   const w = nudging();
   w.post("Read", { file_path: w.big, offset: 1, limit: 10 }, "y");
   assert.deepEqual(saved(w), []);
 });
 
-// @req R13
+// @req SAVE-1
 test("a heeded bash hint counts the difference", () => {
   const w = nudging();
   w.setTuning({ bash: { noisy_families: { pytest: 40000 } } });
@@ -69,7 +69,7 @@ test("a heeded bash hint counts the difference", () => {
   );
 });
 
-// @req R13
+// @req SAVE-1
 test("bigger than usual output counts zero", () => {
   const w = nudging();
   w.setTuning({ bash: { noisy_families: { pytest: 40000 } } });
@@ -78,7 +78,7 @@ test("bigger than usual output counts zero", () => {
   assert.deepEqual(saved(w), []);
 });
 
-// @req R13
+// @req SAVE-1
 test("a subagent offload is logged separately, not as savings", () => {
   const w = nudging();
   w.post("Agent", { subagent_type: "wit:scout", prompt: "p" }, "x".repeat(100));
@@ -90,7 +90,7 @@ test("a subagent offload is logged separately, not as savings", () => {
   assert.deepEqual(saved(w), []);
 });
 
-// @req R14
+// @req SAVE-2
 test("session start shows last session's and the 30-day savings", () => {
   const w = withSavings();
   w.appendEvents({ e: "saved", s: "older", k: "read", tok: 100000 });
@@ -100,7 +100,7 @@ test("session start shows last session's and the 30-day savings", () => {
   assert.match(out.systemMessage, /saved ~2\.5k tokens last session, ~\d+\.\dk over the last 30 days/);
 });
 
-// @req R14
+// @req SAVE-2
 test("no savings message before any savings", () => {
   const w = withSavings();
   rmSync(join(w.home, "metrics.jsonl"));
@@ -109,7 +109,7 @@ test("no savings message before any savings", () => {
   assert.ok(!("systemMessage" in out));
 });
 
-// @req R14
+// @req SAVE-2
 test("the statusline shows live savings, context and cost", () => {
   const w = withSavings();
   const tr = join(w.work, "t.jsonl");
@@ -118,14 +118,14 @@ test("the statusline shows live savings, context and cost", () => {
   assert.match(line, /^Opus · ctx 50% · cache 99% · saved ~\d+\.\dk · \$1\.23$/);
 });
 
-// @req R14 R17
+// @req SAVE-2 HOOK-6
 test("the statusline degrades gracefully", () => {
   const w = withSavings();
   assert.equal(statusline(w, {}), "?");
   assert.equal(w.run(STATUSLINE, [], { stdin: "garbage" }).stdout.trim(), "?");
 });
 
-// @req R14 R16
+// @req SAVE-2 COST-1
 test("the token report includes savings", () => {
   const w = withSavings();
   const rep = JSON.parse(w.tokens());

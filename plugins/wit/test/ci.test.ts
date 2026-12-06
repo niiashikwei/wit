@@ -1,4 +1,4 @@
-// CI delivery analysis, backlog scoring, guardrails and experiments (R75–R88).
+// CI delivery analysis, backlog scoring, guardrails and experiments (CI-1, CI-2, CI-3, CI-4, CI-5, QUAL-5, IMPR-2, IMPR-3, QUAL-6, QUAL-7, IMPR-4, IMPR-5, SAVE-3, CI-6).
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -41,7 +41,7 @@ const apiJob = (id: number, name: string, start: number, end: number | null, cre
   id, name, created_at: new Date(created).toISOString(), started_at: new Date(start).toISOString(), completed_at: end == null ? null : new Date(end).toISOString(), conclusion: "success",
 });
 
-// @req R75
+// @req CI-1
 test("each finished run attempt's jobs are fetched once, paged, unfinished jobs left out, failures retried", () => {
   const db = openStore(":memory:");
   putRun(db, "1", T0, 60_000, { attempt: 2 });
@@ -76,7 +76,7 @@ test("each finished run attempt's jobs are fetched once, paged, unfinished jobs 
   assert.equal((db2.prepare("select attempt from ci_runs").get() as any).attempt, 3);
 });
 
-// @req R76
+// @req CI-2
 test("job names map to standard stages, and the project's ciStages win", () => {
   assert.deepEqual(["Playwright e2e", "integration tests", "eslint", "typecheck", "unit tests", "docker build", "install deps", "release", "codeql", "misc"].map((n) => stageOf(n)),
     ["e2e", "integration", "lint", "typecheck", "unit", "build", "install", "deploy", "security", "other"]);
@@ -88,7 +88,7 @@ test("job names map to standard stages, and the project's ciStages win", () => {
     [{ name: "cache", at: "abc", workflow: "CI", metric: "tokens" }, { name: "b", at: "2026-01-01" }]);
 });
 
-// @req R77
+// @req CI-3
 test("the critical path follows the chain a developer waited on, with queue waits", () => {
   const jobs = [
     job({ job: "install", startedAt: T0 + sec(20), completedAt: T0 + sec(80) }),
@@ -115,7 +115,7 @@ const path = (startedAt: number, segs: [string, number][]): RunPath => ({
   totalMs: segs.reduce((a, [, s]) => a + sec(s), 0), segments: segs.map(([stage, s]) => ({ stage, job: stage, ms: sec(s) })),
 });
 
-// @req R78
+// @req CI-4
 test("bottlenecks rank by minutes per week with share and trend", () => {
   const to = T0 + 14 * DAY;
   const ranked = rankBottlenecks([
@@ -129,7 +129,7 @@ test("bottlenecks rank by minutes per week with share and trend", () => {
   assert.equal(rankBottlenecks([path(T0, [["unit", 0]])], T0, to)[0]?.shareOfCriticalPath, 0);
 });
 
-// @req R79
+// @req CI-5
 test("the heat map has a row per stage, hottest first, and a column per day or week", () => {
   assert.equal(periodKey(Date.parse("2026-11-08T23:00:00Z"), "week"), "2026-11-02");
   assert.equal(periodKey(Date.parse("2026-11-08T23:00:00Z"), "day"), "2026-11-08");
@@ -138,7 +138,7 @@ test("the heat map has a row per stage, hottest first, and a column per day or w
   assert.deepEqual(heatMap([path(T0, [["unit", 60]])], "day").periods, ["2026-11-02"]);
 });
 
-// @req R80
+// @req QUAL-5
 test("a test that passed and failed on the same commit is flaky; without a commit, any two outcomes", () => {
   const r = (key: string, sha: string | null, status: string) => ({ key, sha, status });
   const flaky = flakyTests([
@@ -155,7 +155,7 @@ const imp = (over: Partial<Improvement> = {}): Improvement => ({
   id: "a", title: "t", evidence: "e", how: "do it", area: "setup", minutesPerWeek: 10, risk: 0, effortHours: 1, roi: 10, score: 5, link: null, ...over,
 });
 
-// @req R81
+// @req IMPR-2
 test("the backlog score is minutes × confidence ÷ (effort × (1 + risk)); bad inputs throw; every improvement is scored", () => {
   const base = { minutesPerWeek: 60, confidence: 0.5, effortHours: 2, risk: 0 };
   assert.equal(score(base), 15);
@@ -181,7 +181,7 @@ test("the backlog score is minutes × confidence ÷ (effort × (1 + risk)); bad 
   assert.deepEqual(ranked.map((i) => [i.id, typeof i.score]), [["ci-unit", "number"]]);
 });
 
-// @req R82
+// @req IMPR-3
 test("items breaking the small-batch rule are held with why; the rest rank by score, ties by id", () => {
   assert.deepEqual(checkSmallBatch({ changedLines: MAX_CHANGED_LINES + 1, hypothesis: " ", targetMetric: "" }), [
     "estimated 201 changed lines exceeds 200; split it", "missing hypothesis", "missing target metric",
@@ -193,7 +193,7 @@ test("items breaking the small-batch rule are held with why; the rest rank by sc
 
 const snap = (lines: number | null, branches: number | null, testCount: number | null) => ({ lines, branches, testCount });
 
-// @req R83
+// @req QUAL-6
 test("coverage may not drop over 0.1 points and tests may not be lost, from the report history", () => {
   assert.deepEqual(coverageHolds(snap(90, 80, 10), snap(89.95, 80.5, 10)).map((r) => r.ok), [true, true]);
   const r = coverageHolds(snap(90, 80, 10), snap(89.8, 79, 10));
@@ -221,7 +221,7 @@ test("coverage may not drop over 0.1 points and tests may not be lost, from the 
   assert.deepEqual(snapshotAt({ runs: [], coverage: [] }, T0), snap(null, null, null));
 });
 
-// @req R84
+// @req QUAL-7
 test("skipped tests and removed assertions in test files fail, line by line", () => {
   const diff = [
     "--- a/src/cart.test.ts", "+++ b/src/cart.test.ts", '+  it.skip("totals", () => {', '+  xit("other", () => {});', "-    expect(total).toBe(3);", "+  // a comment",
@@ -239,7 +239,7 @@ test("skipped tests and removed assertions in test files fail, line by line", ()
 const fast = Array.from({ length: 12 }, (_, i) => 100 + i);
 const slow = Array.from({ length: 12 }, (_, i) => 300 + i);
 
-// @req R85
+// @req IMPR-4
 test("experiments adopt only significant, large-enough gains over 10+ runs a side; worse or a broken guardrail rejects", () => {
   assert.equal(decide(slow.slice(0, MIN_RUNS - 1), fast).kind, "inconclusive");
   assert.deepEqual(decide([], []), { kind: "inconclusive", reasons: ["need at least 10 runs per side (have 0 and 0)"], before: 0, after: 0, pValue: 1 });
@@ -274,7 +274,7 @@ test("experiments adopt only significant, large-enough gains over 10+ runs a sid
   assert.deepEqual([tok.metric, tok.verdict.kind, samples(db, T0, { metric: "tokens" }, now).before], ["tokens", "inconclusive", [15]]);
 });
 
-// @req R86
+// @req IMPR-5
 test("Mann–Whitney U and its tie-corrected p match known results; the median handles odd and even counts", () => {
   assert.deepEqual([median([3, 1, 2]), median([4, 1, 3, 2])], [2, 2.5]);
   assert.throws(() => median([]), /empty/);
@@ -288,7 +288,7 @@ test("Mann–Whitney U and its tie-corrected p match known results; the median h
   assert.ok(Math.abs(normalCdf(-1.96) - 0.025) < 1e-3);
 });
 
-// @req R87
+// @req SAVE-3
 test("developer hours saved count only adopted CI experiments: seconds per run × runs a week since the change", () => {
   const e = (kind: "adopt" | "reject", metric = "ci", t: number | null = T0) => ({ name: "x", at: "x", metric, t, runsPerWeek: 36, verdict: { kind, reasons: [], before: 300, after: 200, pValue: 0.01 } }) as any;
   assert.equal(hoursPerWeek(e("adopt")), 1);
@@ -300,7 +300,7 @@ test("developer hours saved count only adopted CI experiments: seconds per run �
   assert.deepEqual(hoursSaved([e("adopt"), e("reject")], T0 + 7 * DAY), { perWeek: 1, allTime: 1 });
 });
 
-// @req R88
+// @req CI-6
 test("wit_ci and wit_improvements answer through the API, and the Delivery tab shows the CI critical path", () => {
   const root = tmp();
   mkdirSync(join(root, ".claude"));

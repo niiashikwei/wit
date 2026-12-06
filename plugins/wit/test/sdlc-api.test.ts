@@ -26,7 +26,7 @@ function fixture() {
   return { r, p, calls };
 }
 
-// @req R35 R37 R38
+// @req DATA-3 DATA-4 DATA-5
 test("the SDLC sources are read with the transcripts, at most every 15 seconds, with wit.json re-read each time", () => {
   const { p, calls } = fixture();
   const n = refreshSdlc(p, NOW);
@@ -37,7 +37,7 @@ test("the SDLC sources are read with the transcripts, at most every 15 seconds, 
   assert.equal(refreshSdlc(p, NOW + 20_000), 0, "nothing new");
 });
 
-// @req R39
+// @req QUAL-1
 test("tests in the source are found again at most once a minute", () => {
   const { r, p } = fixture();
   const first = tests(p, NOW);
@@ -47,7 +47,7 @@ test("tests in the source are found again at most once a minute", () => {
   assert.equal(tests(p, NOW + 61_000).length, 4);
 });
 
-// @req R39 R44 R80
+// @req QUAL-1 UI-3 QUAL-5
 test("the tests tool gives the pyramid, a drilled node, history, slowest, failing and the reports read", () => {
   const { p } = fixture();
   refreshSdlc(p, NOW);
@@ -77,7 +77,7 @@ test("the tests tool gives the pyramid, a drilled node, history, slowest, failin
   assert.deepEqual(flaky.flaky.map((t: any) => t.name), ["test_add"]);
 });
 
-// @req R29 R36 R40 R41 R42 R43 R55
+// @req UI-5 FLOW-1 COST-3 DATA-6 QUAL-2 QUAL-3 FLOW-4
 test("the SDLC tools answer through the API and are listed read-only over MCP", () => {
   const { p } = fixture();
   refreshSdlc(p, NOW);

@@ -16,7 +16,7 @@ const has = (html: string, ...parts: string[]) => {
   for (const p of parts) assert.ok(html.includes(p), `expected ${JSON.stringify(p)} in output`);
 };
 
-// @req R44
+// @req UI-3
 test("numbers, times, sizes, money and dates are formatted for people; HTML is escaped", () => {
   assert.equal(esc(`<a href="x">&</a>`), "&lt;a href=&quot;x&quot;&gt;&amp;&lt;/a&gt;");
   assert.equal(esc(null), "");
@@ -38,7 +38,7 @@ test("numbers, times, sizes, money and dates are formatted for people; HTML is e
   has(pill("weird"), "weird");
 });
 
-// @req R44
+// @req UI-3
 test("charts are SVG strings with themed colours, axes, tooltips and empty states", () => {
   assert.equal(seriesVar(0), "var(--s1)");
   assert.equal(seriesVar(20), "var(--s8)", "never cycles past eight");
@@ -63,7 +63,7 @@ test("charts are SVG strings with themed colours, axes, tooltips and empty state
   has(histogram([]), "Histogram");
 });
 
-// @req R39 R44
+// @req QUAL-1 UI-3
 test("the pyramid draws layers sized by their share and coloured by coverage, each one clickable", () => {
   const svg = pyramid([{ key: "unit", tests: 80, coverage: 0.9, status: "good" }, { key: "integration", tests: 15, coverage: null, status: "unknown" }, { key: "custom", tests: 5 }], { width: 500 });
   has(svg, 'data-path="unit"', "b-good", "Unit", "80 tests · 84% · 90% covered", "no coverage data", 'data-path="e2e"', "End-to-end", "0 tests · 0%");
@@ -75,7 +75,7 @@ test("the pyramid draws layers sized by their share and coloured by coverage, ea
   has(pyramid([{ key: "e2e", label: "E", tests: 0 }]), 'data-path="e2e"');
 });
 
-// @req R39 R44
+// @req QUAL-1 UI-3
 test("a squarified treemap tiles the area by value; small cells drop their labels", () => {
   const cells = squarify([{ value: 6 }, { value: 6 }, { value: 4 }, { value: 3 }, { value: 2 }, { value: 2 }, { value: 1 }, { value: 0 }], 0, 0, 600, 400);
   assert.equal(cells.length, 7);
@@ -90,7 +90,7 @@ test("a squarified treemap tiles the area by value; small cells drop their label
   has(treemap([{ key: "k", label: "short", value: 5 }], { width: 300, height: 200 }), ">short<", ">5<");
 });
 
-// @req R43 R44
+// @req QUAL-3 UI-3
 test("the score ring and horizontal bars show state in words and numbers, not colour alone", () => {
   has(ring(92, { label: "Health" }), "r-good", ">92<", "Health 92 of 100");
   has(ring(60), "r-warn");
@@ -104,7 +104,7 @@ test("the score ring and horizontal bars show state in words and numbers, not co
   has(hbars([{ label: "self", value: 3, action: "category" }]), 'data-path="self"');
 });
 
-// @req R44
+// @req UI-3
 test("tabs come from the URL hash, with the old #live link opening the hooks and agents tab", () => {
   assert.deepEqual(TABS.map((t) => t.key), ["status", "health", "delivery", "tests", "tokens", "ai", "quality", "resources", "process"]);
   assert.equal(tabFromHash("#tests"), "tests");
@@ -138,7 +138,7 @@ const doraData = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// @req R36 R44
+// @req FLOW-1 UI-3
 test("the delivery tab shows the four DORA metrics, weekly deploys, lead times, CI and recent deploys", () => {
   const html = renderDelivery(doraData());
   has(html, "Deployment frequency", "0.7/wk", "High · 3 deploys", "Lead time for changes", "Change failure rate", "33%", "Time to restore", "rule <code>main</code>", "Deploys per week", "Lead time distribution", "Runs passing", "95%", "tests", "Recent deploys", "abcdef1234", "Add &lt;x&gt;", "t-ai", "revert · fixed in 5.0 s", "pending", "incident");
@@ -167,7 +167,7 @@ const testsData = (over: Record<string, unknown> = {}) => {
   };
 };
 
-// @req R39 R44
+// @req QUAL-1 UI-3
 test("the tests tab draws the pyramid, then treemaps and tables as you zoom in, down to single tests", () => {
   const top = renderTests(testsData());
   has(top, "By layer", 'aria-pressed="true"', "Pyramid", "Testing pyramid by layer", "8 passed", "Shape", "Pyramid", "80% unit tests", "Line coverage", "Tests and failures", "slow", "broken", "wobbly", "junit.xml", "integration layer", "50% branches");
@@ -212,7 +212,7 @@ const tasksData = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// @req R40 R44
+// @req COST-3 UI-3
 test("the tokens tab shows totals, tokens per day by category, by category and model, and each task", () => {
   const html = renderTokens(tasksData(), { sort: "cost", category: "bugfix" });
   has(html, "New tokens", "3.0k", "Cached reads", "$1.50", "New tokens per day by category", "bugfix", "claude-opus-5-5", 'data-path="cost" aria-pressed="true"', "in bugfix", 'data-action="category" data-path=""', "fix &lt;it&gt;", "skills: tdd", "<code>a.ts</code>", "corrected next", "skills: none");
@@ -247,7 +247,7 @@ const qualityData = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// @req R42 R44
+// @req QUAL-2 UI-3
 test("the AI effectiveness tab shows how much Claude writes, what sticks, what it costs and how often you step in", () => {
   const html = renderAI(qualityData(), tasksData());
   has(html, "AI co-authored commits", "60%", "5.0%", "others: 10.0%", "Tokens per AI commit", "160k", "Cache hit rate", "Corrections", "Interrupts", "Permission denials", "Pull requests", "Commits per week", "Co-Authored-By", "By task category", "bugfix", "kpi good");
@@ -268,7 +268,7 @@ test("the AI effectiveness tab shows how much Claude writes, what sticks, what i
   has(renderAI(null), "Waiting");
 });
 
-// @req R48
+// @req COST-4
 test("the AI tab shows context carried per reply, what re-reading it costs, the heaviest sessions, API errors and quiet turns", () => {
   const html = renderAI(qualityData(), tasksData());
   has(html, "Context per reply", "120k", "Re-reading context", "$5.00", "25% of the bill", "Compactions", "they shrink the context", "API errors", "Gone quiet");
@@ -282,7 +282,7 @@ test("the AI tab shows context carried per reply, what re-reading it costs, the 
   has(mid, "kpi warn", "no cost yet");
 });
 
-// @req R42 R44
+// @req QUAL-2 UI-3
 test("the quality tab shows coverage of changed code, test-to-code ratio, tool errors and hotspots", () => {
   const html = renderQuality(qualityData());
   has(html, "Changed code covered", "75%", "3 of 5 changed files", "Test lines per code line", "0.67", "0.60", "Hotspots", "src/a.ts", "a.ts", "var(--miss)", "var(--part)", "var(--ok)");
@@ -309,7 +309,7 @@ const resData = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// @req R41 R44
+// @req DATA-6 UI-3
 test("the resources tab shows each process group, the machine, memory and CPU over time, disk and command runs", () => {
   const html = renderResources(resData());
   has(html, "Claude Code", "300 MB", "Commands it ran", "not running", "Machine", "42% load", "Free disk", "kpi bad", "Memory", "CPU", "Whole machine", "Disk footprint", "project", "Test runs (median)", "kpi warn", "npm test", "peak 1.0 KB");
@@ -335,7 +335,7 @@ const healthData = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// @req R43 R44
+// @req QUAL-3 UI-3
 test("the health tab shows the score, DORA tiles with trends, each stage with its targets, and next improvements", () => {
   const html = renderHealth(healthData());
   has(html, "SDLC health", "Healthy", "7 of 2 stages", "2.0/day", "DORA Elite", "spark", "no data yet", "Plan", "target ≤ 10%", "Turn on &lt;gh&gt;", "Next improvements", "Time your hooks", "90% lines covered", "kpi good");
@@ -348,7 +348,7 @@ test("the health tab shows the score, DORA tiles with trends, each stage with it
   has(renderHealth(null), "Waiting");
 });
 
-// @req R44
+// @req UI-3
 test("the page is built from its modules into one file, with each module's exports on W", () => {
   const files: Record<string, string> = { "a.js": 'import { y } from "./b.js";\nexport function f() { return y; }\nexport const g = 1;\nexport async function h() {}\nexport class K {}', "b.js": "export let y = 2;\nconst hidden = 3;" };
   const js = bundle((f) => files[f]!, ["a.js", "b.js"]);
@@ -367,14 +367,14 @@ test("the page is built from its modules into one file, with each module's expor
   for (const t of TABS) assert.ok(built.includes(`data-tab="${t.key}"`), t.key);
 });
 
-// @req R45
+// @req QUAL-4
 test("the test script fails below 99% line, branch and function coverage", () => {
   const pkg = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "..", "package.json"), "utf8"));
   for (const k of ["lines", "branches", "functions"]) assert.ok(pkg.scripts.test.includes(`--test-coverage-${k}=99`), k);
   assert.ok(pkg.scripts.test.includes("web/src/**"));
 });
 
-// @req R52
+// @req COST-6
 test("the tokens tab costs each git branch whole, and says when a reply had no branch", () => {
   const html = renderTokens(tasksData({ byBranch: [
     { branch: "feat/dance-calendar", replies: 1974, tokensNew: 2_400_000, tokensCached: 600_000_000, cost: 180.5, sessions: 3, lastAt: Date.UTC(2026, 10, 12, 12) },
@@ -384,13 +384,13 @@ test("the tokens tab costs each git branch whole, and says when a reply had no b
   assert.ok(!renderTokens(tasksData()).includes("By branch"), "no branches, no table");
 });
 
-// @req R49
+// @req FLOW-2
 test("the delivery tab says when the deploy rule was picked automatically, and how to choose one", () => {
   has(renderDelivery(doraData({ rule: "tag:v*", ruleDetected: true })), "tag:v*", "picked from this project's tags and branches", ".claude/wit.json");
   assert.ok(!renderDelivery(doraData()).includes("picked from"));
 });
 
-// @req R53
+// @req FLOW-3
 test("the AI tab shows how long hooks hold each prompt, graded against 10 and 30 seconds", () => {
   has(renderAI(qualityData(), null), "Hooks hold each prompt", "4.0 s", "40 s waiting in all");
   const at = (ms: number | null) => renderAI(qualityData({ process: { ...qualityData().process, hookWaitPerPrompt: ms } }), null);

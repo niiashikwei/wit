@@ -31,3 +31,8 @@ console.log(`Built ${n} files into dist/`);
 const web = join(root, "web");
 writeFileSync(join(web, "dashboard.html"), inlinePage(readFileSync(join(web, "src", "shell.html"), "utf8"), (f) => readFileSync(join(web, "src", f), "utf8")));
 console.log("Built web/dashboard.html");
+
+// docs/glossary.md: every metric's definition, from the registry (`npm run check` fails when stale).
+const { glossary } = await import("../src/core/definitions.ts");
+writeFileSync(join(root, "..", "..", "docs", "glossary.md"), glossary());
+console.log("Built docs/glossary.md");

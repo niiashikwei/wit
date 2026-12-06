@@ -1,4 +1,4 @@
-// Hooks never break a session (R17).
+// Hooks never break a session (HOOK-6).
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -15,13 +15,13 @@ function assertSilentSuccess(w: Wit, stdin: string, env: Json = {}, event?: stri
   }
 }
 
-// @req R17
+// @req HOOK-6
 test("malformed and empty input exit 0 silently", () => {
   const w = new Wit();
   for (const stdin of ["", "not json", "[]", "null", '{"tool_input": "string"}', '{"tool_input": null}']) assertSilentSuccess(w, stdin);
 });
 
-// @req R17
+// @req HOOK-6
 test("an unknown event exits 0 silently", () => {
   const w = new Wit();
   assertSilentSuccess(w, "{}", {}, "bogus_event");
@@ -29,7 +29,7 @@ test("an unknown event exits 0 silently", () => {
   assert.equal(w.run(HOOK, [], { stdin: "{}" }).stdout, "");
 });
 
-// @req R17
+// @req HOOK-6
 test("an unwritable data folder exits 0 silently", () => {
   const w = new Wit();
   const blocker = join(w.work, "afile");
@@ -38,7 +38,7 @@ test("an unwritable data folder exits 0 silently", () => {
   assertSilentSuccess(w, stdin, { WIT_HOME: join(blocker, "wit"), WIT_GUARD: "nudge" });
 });
 
-// @req R17
+// @req HOOK-6
 test("corrupt tuning and state exit 0 silently", () => {
   const w = new Wit();
   writeFileSync(join(w.home, "tuning.json"), "{corrupt");
@@ -52,7 +52,7 @@ test("corrupt tuning and state exit 0 silently", () => {
   assertSilentSuccess(w, "{}");
 });
 
-// @req R17
+// @req HOOK-6
 test("an unreadable file exits 0 silently", () => {
   const w = new Wit();
   const p = w.makeFile("locked.py", 3000);

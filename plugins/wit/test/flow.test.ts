@@ -19,7 +19,7 @@ const has = (html: string, ...parts: string[]) => {
 };
 const quiet: Inputs = { weeks: 1, now: NOW, hooks: [], rules: [], skills: [], agents: [], tools: [], kpis: { hints: 0, hintsConverted: 0, overrides: 0 }, defined: { hooks: [], skills: [], agents: [] }, lastActivity: null, timingSince: null };
 
-// @req R56
+// @req FLOW-5
 test("the time sessions sat stopped waiting on the person is measured from each blocking ask to its answer", () => {
   const db = openStore(":memory:");
   const ask = db.prepare("insert into asks (tool_use_id, session, at, kind, text, blocked, answered_at) values (?, ?, ?, ?, 'x', ?, ?)");
@@ -50,7 +50,7 @@ test("the time sessions sat stopped waiting on the person is measured from each 
   assert.deepEqual(rank({ ...quiet, waiting: { blocking: 9, answered: 8, totalMs: 5 * HOUR, p90: null, slow: 3 } }), []);
 });
 
-// @req R57
+// @req FLOW-6
 test("the steps a command runs are named by its script or tool and subcommand, and waiting commands are not steps", () => {
   assert.equal(stepOf("bash scripts/ship.sh branch --device"), "ship.sh branch");
   assert.equal(stepOf("cd /repo && export PATH=/x:$PATH && npm run test:e2e -- --ci 2>&1 | tail -40"), "npm run test:e2e");
@@ -76,7 +76,7 @@ test("the steps a command runs are named by its script or tool and subcommand, a
   assert.equal(parseTranscriptLine(JSON.stringify(mon)).bg![0]!.command, null, "only background shell commands keep their command");
 });
 
-// @req R57
+// @req FLOW-6
 test("the local pipeline counts background runs by step, with failures, runs stopped by hand and the time failed runs took", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into bg (tool_use_id, session, kind, label, command, started_at, ended_at, status) values (?, 's', ?, ?, ?, ?, ?, ?)");
@@ -116,7 +116,7 @@ test("the local pipeline counts background runs by step, with failures, runs sto
   has(items.find((i) => i.id === "pipeline:a")!.title, "Run a");
 });
 
-// @req R58
+// @req COST-7
 test("each session's main thread is costed next to the agents it started", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into usage (session, message_id, agent_id, at, model, tokens_in, tokens_out, tokens_cached, tokens_write) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
@@ -142,7 +142,7 @@ test("each session's main thread is costed next to the agents it started", () =>
   assert.deepEqual([none.main, none.agents, none.mainShare, none.sessions], [0, 0, null, []]);
 });
 
-// @req R59
+// @req QUAL-8
 test("each review agent's catch rate is its change requests among its verdicts, next to what its runs cost", () => {
   assert.deepEqual(["changes-required", "request-changes", "block", "approve", "approved", "lgtm", "pass", "shrug", null, ""].map(verdictKind), ["changes", "changes", "changes", "approve", "approve", "approve", "approve", null, null, null]);
   const db = openStore(":memory:");
@@ -172,7 +172,7 @@ test("each review agent's catch rate is its change requests among its verdicts, 
   assert.deepEqual(items[0]!.link, { kind: "agent", name: "lenient" });
 });
 
-// @req R60
+// @req FLOW-7
 test("Delivery gives what Claude cost per deploy, and the local pipeline, over the DORA range", () => {
   const db = openStore(":memory:");
   db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, tokens_write) values ('s', 'm1', ?, 'claude-opus-4-1', 10000, 20000, 0, 0), ('s', 'm2', ?, 'claude-opus-4-1', 1, 1, 0, 0)").run(NOW - DAYS(2), NOW - DAYS(60));
@@ -188,7 +188,7 @@ test("Delivery gives what Claude cost per deploy, and the local pipeline, over t
 
 const DAYS = (n: number) => n * 86_400_000;
 
-// @req R56 R58 R59
+// @req FLOW-5 COST-7 QUAL-8
 test("the AI tab shows time waited on you, the main session's share and the reviewers' catch rates", () => {
   const db = openStore(":memory:");
   const q = quality(db, tmp(), "7d", NOW);
@@ -214,7 +214,7 @@ test("the AI tab shows time waited on you, the main session's share and the revi
   assert.equal(renderAI({ ...q, waiting: undefined }, null).includes("Sessions waited on you"), false, "older numbers without the flow section still render");
 });
 
-// @req R57 R60
+// @req FLOW-6 FLOW-7
 test("the Delivery tab shows the local pipeline by step and Claude's cost per deploy", () => {
   const db = openStore(":memory:");
   const cfg = { ...DEFAULTS, deploy: "merge-to-main" };
@@ -239,7 +239,7 @@ test("the Delivery tab shows the local pipeline by step and Claude's cost per de
   has(renderDelivery({ ...d, pipeline, cost: undefined }), "$0 over");
 });
 
-// @req R57
+// @req FLOW-6
 test("background commands keep their command in the store", () => {
   const db = openStore(":memory:");
   const p = parseTranscriptLine(JSON.stringify({ type: "assistant", sessionId: "s1", timestamp: new Date(NOW).toISOString(), uuid: "u", message: { id: "m", content: [{ type: "tool_use", id: "t1", name: "Bash", input: { command: "npm test", run_in_background: true } }] } }));

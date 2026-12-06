@@ -27,7 +27,7 @@ function store() {
   return { db, reply, tool, hook };
 }
 
-// @req R65
+// @req COST-9
 test("the main session's replies are banded by the context they carried, with the cache reads above 200k priced", () => {
   const { db, reply } = store();
   reply("s", NOW - 50 * MIN, 50_000);
@@ -53,7 +53,7 @@ test("the main session's replies are banded by the context they carried, with th
   assert.deepEqual([none.replies, none.heavyShare, none.overCapShare, none.overCap], [0, null, null, 0]);
 });
 
-// @req R66
+// @req COST-10
 test("calls that watch CI and PRs are told apart from work", () => {
   assert.equal(watchKind("Bash", "sleep 60 && gh run view 1"), "poll loop");
   assert.equal(watchKind("Bash", "until gh pr checks 4; do sleep 30; done"), "poll loop");
@@ -70,7 +70,7 @@ test("calls that watch CI and PRs are told apart from work", () => {
   assert.equal(watchKind("Edit", null), null);
 });
 
-// @req R66
+// @req COST-10
 test("each check on CI from the main session costs the reply that read its result", () => {
   const { db, reply, tool } = store();
   tool("s", NOW - 30 * MIN, "Bash", "gh pr checks 3");
@@ -95,7 +95,7 @@ test("each check on CI from the main session costs the reply that read its resul
   assert.deepEqual([none.calls, none.share, none.perCall, none.contextPerCall], [0, null, null, null]);
 });
 
-// @req R67
+// @req IMPR-6
 test("hooks that run on every call are ranked by the time they add above a fast hook", () => {
   const { db, hook } = store();
   for (let i = 0; i < 120; i++) hook("guard", "PreToolUse:Bash", 600);
@@ -122,7 +122,7 @@ const lev = (o: Partial<NonNullable<Inputs["levers"]>> = {}): NonNullable<Inputs
   ...o,
 });
 
-// @req R65 R66 R67
+// @req COST-9 COST-10 IMPR-6
 test("the cost levers raise improvements with what each costs", () => {
   const hookStat = { name: "guard", event: "PreToolUse", runs: 20_000, p50: 600, p95: 3000, totalMs: 1, outcomes: {}, lastAt: null };
   const imps = rank({ ...quiet, hooks: [hookStat], levers: lev(), sessions: [{ session: "abcdef123", replies: 1000, contextPerReply: 500_000, cacheReadCost: 250 }] });
@@ -153,7 +153,7 @@ test("the cost levers raise improvements with what each costs", () => {
   assert.equal(u.minutesPerWeek, 0);
 });
 
-// @req R65 R66 R67
+// @req COST-9 COST-10 IMPR-6
 test("the AI tab shows the cost levers: context bands, CI checks by kind and hooks by time added", () => {
   const { db, reply, tool, hook } = store();
   reply("s", NOW - 30 * MIN, 150_000);

@@ -89,7 +89,7 @@ function repo(name: string, tokens: number, hooks = true) {
   return root;
 }
 
-// @req R33
+// @req UI-6
 test("the CLI prints its version and help, and refuses an unknown command with exit code 2", async () => {
   const c = io();
   await main(["--version"], c.io);
@@ -108,7 +108,7 @@ test("the CLI prints its version and help, and refuses an unknown command with e
   process.exitCode = before;
 });
 
-// @req R33
+// @req UI-6
 test("wit report sums up the numbers and the next improvements, or says none are needed", async () => {
   const busy = repo("busy", 2_000_000);
   const c = io();
@@ -135,7 +135,7 @@ test("wit report sums up the numbers and the next improvements, or says none are
   assert.match(q, /of 0 new/);
 });
 
-// @req R33
+// @req UI-6
 test("wit ingest reads new transcripts; projects lists them, newest first", async () => {
   const root = repo("ingested", 100);
   const c = io();
@@ -154,7 +154,7 @@ test("wit ingest reads new transcripts; projects lists them, newest first", asyn
   assert.ok(p.out.some((l) => l === `${today}      1 sessions  ${root}`), p.out.join("\n"));
 });
 
-// @req R32 R33
+// @req UI-7 UI-6
 test("wit init times the project's hooks; --dry-run only says so and --undo restores them", async () => {
   const root = join(tmp, "timed");
   mkdirSync(join(root, ".claude"), { recursive: true });
@@ -177,7 +177,7 @@ test("wit init times the project's hooks; --dry-run only says so and --undo rest
   assert.deepEqual(JSON.parse(readFileSync(join(root, ".claude", "settings.json"), "utf8")), settings);
 });
 
-// @req R29 R33
+// @req UI-5 UI-6
 test("wit mcp answers JSON-RPC lines on the streams it's given", async () => {
   const root = repo("mcp", 10);
   const input = new PassThrough();
@@ -205,7 +205,7 @@ test("wit mcp answers JSON-RPC lines on the streams it's given", async () => {
   assert.equal(replies[1].result.structuredContent.root, root);
 });
 
-// @req R31 R33
+// @req PRIV-5 UI-6
 test("wit serve reads the transcripts, listens, and opens the browser with --open", async () => {
   const root = repo("served", 10);
   const c = io();

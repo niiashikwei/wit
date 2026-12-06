@@ -43,7 +43,9 @@ export function handle(
       return reply({
         tools: TOOLS.map((t) => ({
           name: t.name,
-          description: t.description,
+          description: t.metrics
+            ? `${t.description} Metric ids (see wit_definitions): ${[...new Set(Object.values(t.metrics))].join(", ")}.`
+            : t.description,
           inputSchema: t.inputSchema,
           annotations: { readOnlyHint: true, openWorldHint: false },
         })),

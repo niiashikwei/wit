@@ -9,7 +9,7 @@ const repo = join(import.meta.dirname, "..", "..", "..");
 const walk = (dir: string): string[] =>
   readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
 
-// @req R73
+// @req PKG-3
 test("no shipped file names a retired product, outside lines marked @legacy", () => {
   const retired = new RegExp(["mor", "pheus|retro", "spect"].join(""), "i");
   const files = [...walk(join(repo, "plugins", "wit")), join(repo, "README.md")].filter(

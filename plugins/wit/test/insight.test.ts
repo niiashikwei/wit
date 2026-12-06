@@ -16,7 +16,7 @@ import { DAY, HOUR, Repo, tmp } from "./sdlc-helpers.ts";
 
 const NOW = Date.UTC(2026, 10, 12, 12);
 
-// @req R40
+// @req COST-3
 test("cost uses each model's list price, with cache writes and reads priced apart", () => {
   assert.deepEqual(priceOf("claude-opus-5-5"), { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWrite1h: 8 });
   assert.equal(priceOf("claude-sonnet-4-6-20260101")!.input, 3);
@@ -34,7 +34,7 @@ test("cost uses each model's list price, with cache writes and reads priced apar
   assert.equal(costOf("gpt-x", { tokensIn: 1e6, tokensOut: 0, tokensCached: 0 }), 0);
 });
 
-// @req R51
+// @req COST-5
 test("status requests and go-aheads have their own categories; a go-ahead that edited files is categorised by the edits", () => {
   const none = { edits: [], reads: 0, bash: [] };
   for (const p of ["status report with projected times", "Status update please", "what's left for you and me?", "where are we on the release"]) assert.equal(categorise(p, none), "status", p);
@@ -43,7 +43,7 @@ test("status requests and go-aheads have their own categories; a go-ahead that e
   assert.ok(CATEGORIES.includes("status") && CATEGORIES.includes("approve"));
 });
 
-// @req R40
+// @req COST-3
 test("tasks are categorised by their prompt first, then by what they touched", () => {
   const none = { edits: [], reads: 0, bash: [] };
   const cases: [string, string][] = [
@@ -91,7 +91,7 @@ function taskDb() {
   return db;
 }
 
-// @req R40
+// @req COST-3
 test("a task runs from a prompt to the next, with its agents' tokens, its cost, tools, files and correction", () => {
   const db = taskDb();
   const tasks = buildTasks(db, { range: "7d" }, NOW);
@@ -119,7 +119,7 @@ test("a task runs from a prompt to the next, with its agents' tokens, its cost, 
   assert.deepEqual(buildTasks(openStore(":memory:"), { range: "7d" }, NOW), []);
 });
 
-// @req R40
+// @req COST-3
 test("the task report totals tokens and cost by category, model and day, and sorts or filters the list", () => {
   const db = taskDb();
   const r = tasksReport(db, { range: "7d" }, NOW);
@@ -144,7 +144,7 @@ test("the task report totals tokens and cost by category, model and day, and sor
   assert.equal(empty.days.length, 1);
 });
 
-// @req R41
+// @req DATA-6
 test("ps output is parsed and processes are sorted into Claude Code, MCP servers, hooks, commands and Wit", () => {
   const ps = parsePs([
     "  1     0  0.0   100 /sbin/launchd",
@@ -170,7 +170,7 @@ test("ps output is parsed and processes are sorted into Claude Code, MCP servers
   assert.ok(isClaude("claude") && isClaude("/opt/bin/claude --resume") && !isClaude("grep claude") && !isClaude("claudette"));
 });
 
-// @req R41
+// @req DATA-6
 test("a sample stores every scope and the machine; without ps only the machine is sampled", () => {
   const db = openStore(":memory:");
   const root = tmp();
@@ -193,7 +193,7 @@ test("a sample stores every scope and the machine; without ps only the machine i
   }
 });
 
-// @req R41
+// @req DATA-6
 test("samples older than a week are averaged to one an hour, and dropped after 90 days", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into resource_samples (at, scope, cpu, rss, procs) values (?, ?, ?, ?, ?)");
@@ -212,7 +212,7 @@ test("samples older than a week are averaged to one an hour, and dropped after 9
   assert.equal((db.prepare("select count(*) as n from resource_samples").get() as any).n, 3, "at most once an hour");
 });
 
-// @req R41
+// @req DATA-6
 test("the disk footprint is measured at most every ten minutes, by folder group", () => {
   const r = new Repo();
   r.commit("init", { "a.txt": "a" }, NOW);
@@ -251,7 +251,7 @@ test("the disk footprint is measured at most every ten minutes, by folder group"
   assert.equal(duRunner([join(tmp(), "missing")]).size, 0);
 });
 
-// @req R41
+// @req DATA-6
 test("resources: latest per scope, chart series, peaks, disk footprint and timed test and build commands", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into resource_samples (at, scope, cpu, rss, procs) values (?, ?, ?, ?, ?)");
@@ -291,7 +291,7 @@ test("resources: latest per scope, chart series, peaks, disk footprint and timed
   assert.ok(TEST_CMD.test("python -m pytest") && BUILD_CMD.test("cargo build") && !BUILD_CMD.test("make test"));
 });
 
-// @req R42
+// @req QUAL-2
 test("rework counts AI and other lines removed again within 14 days, at most the lines added", () => {
   const r = rework([
     { sha: "a", path: "src/x.ts", added: 10, deleted: 0, at: 0, ai: 1 },
@@ -308,7 +308,7 @@ test("rework counts AI and other lines removed again within 14 days, at most the
   assert.ok(isTestPath("tests/test_a.py") && isTestPath("src/a.test.ts") && isTestPath("pkg/a_test.go") && isTestPath("FooTest.java") && !isTestPath("src/a.ts"));
 });
 
-// @req R42
+// @req QUAL-2
 test("quality: AI share, rework, efficiency, process signals, test ratio, hotspots and changed-code coverage", () => {
   const r = new Repo();
   const ai = "\n\nCo-Authored-By: Claude <noreply@anthropic.com>";
@@ -355,12 +355,12 @@ test("quality: AI share, rework, efficiency, process signals, test ratio, hotspo
   assert.equal(empty.process.corrections, null);
 });
 
-// @req R43
+// @req QUAL-3
 test("grades, bands and the worst metric decide each stage", () => {
   assert.deepEqual([grade(0.9, 0.8, 0.6, true), grade(0.7, 0.8, 0.6, true), grade(0.1, 0.8, 0.6, true), grade(null, 1, 1, true), grade(NaN, 1, 1, true)], ["good", "warn", "bad", "unknown", "unknown"]);
   assert.deepEqual([grade(0.05, 0.1, 0.2, false), grade(0.15, 0.1, 0.2, false), grade(0.5, 0.1, 0.2, false)], ["good", "warn", "bad"]);
   assert.deepEqual(["elite", "high", "medium", "low", null].map((b) => bandStatus(b as never)), ["good", "good", "warn", "bad", "unknown"]);
-  const m = (status: string) => ({ label: "", value: 1, unit: "pct" as const, target: "", status: status as never });
+  const m = (status: string) => ({ id: "", label: "", value: 1, unit: "pct" as const, target: "", status: status as never });
   assert.equal(worst([m("good"), m("bad"), m("warn")]), "bad");
   assert.equal(worst([m("unknown"), m("good")]), "good");
   assert.equal(worst([m("unknown")]), "unknown");
@@ -375,7 +375,7 @@ const inputs = (over: Partial<HealthInputs> = {}): HealthInputs => ({
   ...over,
 });
 
-// @req R43
+// @req QUAL-3
 test("the health scorecard grades every stage, scores the measured ones and explains missing data", () => {
   const db = openStore(":memory:");
   db.prepare("insert into commits (sha, at, authored_at, landed, is_merge) values ('a', ?, ?, 1, 1), ('b', ?, ?, 1, 0)").run(NOW - DAY, NOW - DAY, NOW - DAY, NOW - DAY);
@@ -404,7 +404,7 @@ test("the health scorecard grades every stage, scores the measured ones and expl
   assert.ok(noRuns.stages.find((s) => s.key === "build")!.hint!.includes("No CI runs"));
 });
 
-// @req R61
+// @req FLOW-8
 test("changes landed by squash-merged PRs or approved by a review agent count as reviewed", () => {
   const db = openStore(":memory:");
   const c = db.prepare("insert into commits (sha, at, authored_at, landed, is_merge, subject) values (?, ?, ?, ?, 0, ?)");
@@ -433,11 +433,11 @@ test("changes landed by squash-merged PRs or approved by a review agent count as
   noReviews.prepare("insert into commits (sha, at, authored_at, landed, is_merge, subject) values ('z', ?, ?, 1, 0, 'chore')").run(NOW - DAY, NOW - DAY);
   assert.equal(landings(noReviews, NOW - 30 * DAY).reviewedShare, null, "no agent reviews: no second metric");
   assert.equal(health(noReviews, "30d", NOW, inputs()).stages.find((s) => s.key === "review")!.metrics.length, 1);
-  const m = (status: string) => ({ label: "", value: 1, unit: "pct" as const, target: "", status: status as never });
+  const m = (status: string) => ({ id: "", label: "", value: 1, unit: "pct" as const, target: "", status: status as never });
   assert.deepEqual([best([m("bad"), m("good")]), best([m("unknown"), m("warn")]), best([m("unknown")])], ["good", "warn", "unknown"]);
 });
 
-// @req R62
+// @req DATA-12
 test("generated files are left out of rework, hotspots and changed coverage", () => {
   assert.deepEqual(
     ["package-lock.json", "packages/data/src/database.types.ts", "web/a.min.js", "src/__snapshots__/a.snap", "src/generated/x.ts", "x_pb2.py", "api.gen.go", "src/app.ts", "src/builder.ts"].map((p) => GENERATED.test(p)),

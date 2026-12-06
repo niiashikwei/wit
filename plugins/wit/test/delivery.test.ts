@@ -12,7 +12,7 @@ import { DAY, HOUR, lines, Repo, tmp } from "./sdlc-helpers.ts";
 const T0 = Date.UTC(2026, 9, 1, 12);
 const cfg = (over: Partial<typeof DEFAULTS> = {}) => ({ ...DEFAULTS, ...over });
 
-// @req R35
+// @req DATA-3
 test("wit.json settings are validated: good values kept, bad shapes fall back to defaults", () => {
   assert.deepEqual(normalise(null), DEFAULTS);
   assert.deepEqual(normalise([1]), DEFAULTS);
@@ -37,7 +37,7 @@ test("wit.json settings are validated: good values kept, bad shapes fall back to
   for (const d of ["main", "gh-deployments", "gh-workflow:deploy"]) assert.equal(normalise({ deploy: d }).deploy, d);
 });
 
-// @req R35
+// @req DATA-3
 test("wit.json is read from the project's .claude folder; a broken file means defaults", () => {
   const root = tmp();
   assert.deepEqual(loadConfig(root), DEFAULTS);
@@ -48,7 +48,7 @@ test("wit.json is read from the project's .claude folder; a broken file means de
   assert.deepEqual(loadConfig(root), DEFAULTS);
 });
 
-// @req R35
+// @req DATA-3
 test("globs match paths: ** folders, * one segment, ? a character, {a,b} either, bare names anywhere", () => {
   assert.ok(globRe("src/**/*.ts").test("src/a/b/c.ts"));
   assert.ok(globRe("src/**/*.ts").test("src/c.ts"));
@@ -62,7 +62,7 @@ test("globs match paths: ** folders, * one segment, ? a character, {a,b} either,
   assert.ok(!matches("src/x.ts", []));
 });
 
-// @req R35
+// @req DATA-3
 test("git log output becomes commits with files, renames, binaries, AI co-authorship and reverts", () => {
   const RS = "\x1e";
   const US = "\x1f";
@@ -96,7 +96,7 @@ test("git log output becomes commits with files, renames, binaries, AI co-author
   assert.equal(renamed("x/{a => }/c.ts"), "x/c.ts");
 });
 
-// @req R35
+// @req DATA-3
 test("a merge's lead time starts at the earliest commit it brought in, stopping at the main line", () => {
   const mk = (sha: string, parents: string[], authoredAt: number): Commit => ({ sha, parents, at: authoredAt, authoredAt, author: "", subject: "", body: "", files: [] });
   const base = mk("base", [], 100);
@@ -108,7 +108,7 @@ test("a merge's lead time starts at the earliest commit it brought in, stopping 
   assert.equal(leadFrom(f1, by, new Set()), 50);
 });
 
-// @req R35
+// @req DATA-3
 test("git outside a repository answers null, and the main branch is found or configured", () => {
   assert.equal(git(tmp(), ["rev-parse", "HEAD"]), null);
   assert.equal(gitOut(tmp(), ["rev-parse", "HEAD"]), "");
@@ -121,7 +121,7 @@ test("git outside a repository answers null, and the main branch is found or con
   assert.equal(ingestGit(db, tmp(), cfg()), 0);
 });
 
-// @req R35 R36
+// @req DATA-3 FLOW-1
 test("git history is read incrementally into commits and main-branch deploys, and re-read after a rewrite", () => {
   const r = new Repo();
   const db = openStore(":memory:");
@@ -151,7 +151,7 @@ test("git history is read incrementally into commits and main-branch deploys, an
   assert.equal((db.prepare("select count(*) as n from commits").get() as any).n, 2);
 });
 
-// @req R36
+// @req FLOW-1
 test("tag deploys: matching tags are deploys, each with the median lead time of what it shipped", () => {
   const r = new Repo();
   const db = openStore(":memory:");
@@ -177,7 +177,7 @@ test("tag deploys: matching tags are deploys, each with the median lead time of 
   assert.equal((db.prepare("select lead_ms from deploys").get() as any).lead_ms, null);
 });
 
-// @req R35
+// @req DATA-3
 test("a failure while storing commits rolls back and is reported", () => {
   const r = new Repo();
   r.commit("one", { "a.txt": "1" }, T0);
@@ -187,7 +187,7 @@ test("a failure while storing commits rolls back and is reported", () => {
   assert.equal(getMeta(db, "git:head"), null);
 });
 
-// @req R36
+// @req FLOW-1
 test("DORA bands follow the State of DevOps thresholds", () => {
   assert.deepEqual([2, 0.5, 0.1, 0.01, null].map(bandOf.frequency), ["elite", "high", "medium", "low", null]);
   assert.deepEqual([HOUR, 2 * DAY, 10 * DAY, 40 * DAY, null].map(bandOf.leadTime), ["elite", "high", "medium", "low", null]);
@@ -223,7 +223,7 @@ function seed(db: ReturnType<typeof openStore>) {
   db.prepare("insert into incidents (id, opened_at, resolved_at, source) values (?, ?, ?, 'gh')").run("i0", T0 - DAY, null);
 }
 
-// @req R36
+// @req FLOW-1
 test("deploy failures: reverts, hotfixes, failed statuses and incidents, each with its time to restore", () => {
   const db = openStore(":memory:");
   seed(db);
@@ -248,7 +248,7 @@ test("deploy failures: reverts, hotfixes, failed statuses and incidents, each wi
   assert.equal(failures(db, all, 1).size, 1);
 });
 
-// @req R36
+// @req FLOW-1
 test("DORA metrics over a range: frequency, lead time, failure rate, restore time, weeks and recent deploys", () => {
   const db = openStore(":memory:");
   seed(db);
@@ -278,7 +278,7 @@ test("DORA metrics over a range: frequency, lead time, failure rate, restore tim
   assert.equal(gh.failureRate.rate, null);
 });
 
-// @req R36 R37
+// @req FLOW-1 DATA-4
 test("CI summary: pass rate, median time and the workflows that fail most", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into ci_runs (id, workflow, at, duration_ms, conclusion) values (?, ?, ?, ?, ?)");
@@ -305,7 +305,7 @@ function fakeGh(responses: Record<string, unknown>, calls: string[][] = []) {
   };
 }
 
-// @req R37
+// @req DATA-4
 test("GitHub is read only when opted in, at most every ten minutes, through gh in the project folder", () => {
   const db = openStore(":memory:");
   const calls: string[][] = [];
@@ -320,7 +320,7 @@ test("GitHub is read only when opted in, at most every ten minutes, through gh i
   assert.equal(getMeta(db, "gh:at"), String(T0));
 });
 
-// @req R37
+// @req DATA-4
 test("GitHub CI runs, deployments with their status, workflow deploys and incident issues are stored", () => {
   const db = openStore(":memory:");
   db.prepare("insert into commits (sha, at, authored_at, landed) values ('s1', ?, ?, 1)").run(T0 - HOUR, T0 - 2 * HOUR);
@@ -367,7 +367,7 @@ test("GitHub CI runs, deployments with their status, workflow deploys and incide
   assert.equal(ingestGh(db3, "/p", cfg({ gh: true }), T0, fakeGh({ "run list": "not json", "issue list": '{"a":1}' })), 0);
 });
 
-// @req R37
+// @req DATA-4
 test("GitHub statuses map to success, failure or pending, and a missing gh answers null", () => {
   assert.deepEqual(["success", "inactive", "failure", "error", "timed_out", "in_progress", undefined].map(normaliseStatus), ["success", "success", "failure", "failure", "failure", "pending", "pending"]);
   const old = process.env.PATH;
@@ -379,7 +379,7 @@ test("GitHub statuses map to success, failure or pending, and a missing gh answe
   }
 });
 
-// @req R35
+// @req DATA-3
 test("store notes are kept by key and replaced on write", () => {
   const db = openStore(":memory:");
   assert.equal(getMeta(db, "k"), null);
@@ -388,7 +388,7 @@ test("store notes are kept by key and replaced on write", () => {
   assert.equal(getMeta(db, "k"), "2");
 });
 
-// @req R49
+// @req FLOW-2
 test("the main branch is the remote's default branch, read from whichever copy is ahead", () => {
   const r = new Repo("main");
   const a = r.commit("one", { "a.txt": "1" }, T0);
@@ -412,7 +412,7 @@ test("the main branch is the remote's default branch, read from whichever copy i
   assert.equal(mainBranch(r.root, { mainBranch: null }), "refs/remotes/origin/trunk");
 });
 
-// @req R49
+// @req FLOW-2
 test("the deploy rule defaults to auto: release tags when there are two or more, else each change on main", () => {
   assert.equal(DEFAULTS.deploy, "auto");
   assert.equal(normalise({ deploy: "auto" }).deploy, "auto");

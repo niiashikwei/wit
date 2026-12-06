@@ -1,0 +1,1027 @@
+# Wit glossary
+
+<!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
+
+Every number Wit shows, by dashboard view. 92 metrics. Ask for one with the `wit_definitions` tool.
+
+## Overview
+
+### Health score (`health.score`)
+
+One number for how well every delivery stage is doing. Each delivery stage (plan, code, review, test, build, deploy, operate, AI efficiency) is graded good, needs a look or bad by its worst metric. The score averages the graded stages.
+
+- **Formula:** 100 × (good stages + 0.5 × needs-a-look stages) ÷ graded stages
+- **Source:** every other metric on the scorecard
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 80, needs a look ≥ 50, else bad
+- **Group:** Health
+- **Related:** `dora.deployFrequency`, `coverage.lines`, `tokens.cacheHitRate`
+
+### Improvement score (`improvements.score`)
+
+How worthwhile a suggested fix is, for the effort. Ranks the improvement backlog. Time it saves each week, weighted by how sure Wit is, divided by the effort and how risky the change is.
+
+- **Formula:** minutes saved a week × confidence ÷ (effort hours × (1 + change risk))
+- **Source:** Wit's improvement rules over the last 7 days
+- **Unit:** score · **Better:** higher
+- **Bands:** –
+- **Group:** Health
+- **Related:** `improvements.minutesPerWeek`, `experiments.verdict`
+
+### Minutes saved a week (`improvements.minutesPerWeek`)
+
+Time a suggested fix would give back each week. An estimate of the time an improvement would save once made, with 30 minutes added for each point of risk it removes.
+
+- **Formula:** rule-specific estimate + 30 × risk removed
+- **Source:** Wit's improvement rules
+- **Unit:** minutes · **Better:** higher
+- **Bands:** –
+- **Group:** Health
+- **Related:** `improvements.score`
+
+### Waiting on you (`status.waiting`)
+
+Questions, plans and go-aheads sessions need you to answer. The newest unanswered ask in each session, plus sessions whose API calls are failing. Work in those sessions is stopped until you respond.
+
+- **Formula:** count of open asks
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Right now
+- **Related:** `wait.total`, `status.running`
+
+### Running now (`status.running`)
+
+Background commands, agents, monitors and CI still in progress. Work started to run on its own that hasn't finished. Each is overdue once it passes the 90th percentile of earlier runs of the same kind.
+
+- **Formula:** count of unfinished background tasks
+- **Source:** Claude Code's session transcripts and GitHub Actions through the gh CLI (when turned on)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Right now
+- **Related:** `status.finished`, `pipeline.failRate`
+
+### Sessions working (`status.sessionsWorking`)
+
+Sessions active in the last day that are busy now. Sessions seen in the last day whose state is working, as opposed to waiting on you or idle.
+
+- **Formula:** count of sessions in the working state
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Right now
+- **Related:** `status.waiting`
+
+### Finished lately (`status.finished`)
+
+Background work that finished in the last six hours. Background work that completed, failed or was stopped in the last six hours.
+
+- **Formula:** count of tasks ended in the last 6 hours
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Right now
+- **Related:** `status.running`
+
+## Flow
+
+### Deploy frequency (`dora.deployFrequency`)
+
+How often changes reach production. Deploys per week over the range. DORA (DevOps Research and Assessment) rates it elite at daily or more. A deploy is each change landing on main, a release tag, a GitHub deployment or workflow, as configured.
+
+- **Formula:** deploys ÷ days in range (shown per week)
+- **Source:** the project's git history, or GitHub Actions through the gh CLI (when turned on)
+- **Unit:** per week · **Better:** higher
+- **Bands:** elite ≥ 7/week, high ≥ 1/week, medium ≥ 0.23/week, else low
+- **Group:** Delivery (DORA)
+- **Related:** `dora.leadTime`, `dora.deploys`, `cost.perDeploy`
+
+### Lead time for changes (`dora.leadTime`)
+
+How long a commit takes to reach a deploy. The median time from a commit being written to the deploy that shipped it. Shorter means work reaches users sooner.
+
+- **Formula:** median(deploy time − commit author time)
+- **Source:** the project's git history
+- **Unit:** ms · **Better:** lower
+- **Bands:** elite ≤ 1 d, high ≤ 7 d, medium ≤ 30 d, else low
+- **Group:** Delivery (DORA)
+- **Related:** `ci.medianRun`, `review.prShare`, `wait.total`
+
+### Change failure rate (`dora.changeFailureRate`)
+
+Share of deploys that needed a fix afterwards. A deploy fails when a revert, hotfix or rollback, a failed status, or an incident follows it within the failure window.
+
+- **Formula:** failed deploys ÷ deploys
+- **Source:** the project's git history, or GitHub Actions through the gh CLI (when turned on)
+- **Unit:** percent · **Better:** lower
+- **Bands:** elite ≤ 5%, high ≤ 10%, medium ≤ 15%, else low
+- **Group:** Delivery (DORA)
+- **Related:** `dora.timeToRestore`, `tests.failingShare`, `coverage.changedCode`
+
+### Time to restore (`dora.timeToRestore`)
+
+How long a broken deploy takes to fix. The median time from a failed deploy to the deploy that fixed it.
+
+- **Formula:** median(fixing deploy time − failed deploy time)
+- **Source:** the project's git history, or GitHub Actions through the gh CLI (when turned on)
+- **Unit:** ms · **Better:** lower
+- **Bands:** elite ≤ 1 h, high ≤ 1 d, medium ≤ 7 d, else low
+- **Group:** Delivery (DORA)
+- **Related:** `dora.changeFailureRate`, `ci.medianRun`
+
+### Deploys (`dora.deploys`)
+
+Number of deploys in the range. How many deploys the configured deploy rule found in the range.
+
+- **Formula:** count of deploys
+- **Source:** the project's git history, or GitHub Actions through the gh CLI (when turned on)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Delivery (DORA)
+- **Related:** `dora.deployFrequency`
+
+### Claude cost per deploy (`cost.perDeploy`)
+
+What Claude cost for each deploy shipped. All estimated Claude usage in the range divided by its deploys; none when there were no deploys.
+
+- **Formula:** estimated cost in range ÷ deploys
+- **Source:** Claude Code's session transcripts and the project's git history
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** Delivery (DORA)
+- **Related:** `cost.estimated`, `dora.deployFrequency`
+
+### Changes landed by merge or PR (`review.prShare`)
+
+Share of changes that reached main through a merge or pull request. Landings on main that came through a merge commit or a squash-merged pull request. Commits landed within ten minutes of each other count as one landing.
+
+- **Formula:** landings via merge or PR ÷ landings
+- **Source:** the project's git history
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 80%, needs a look ≥ 40%, else bad
+- **Group:** Delivery (DORA)
+- **Related:** `review.agentApproval`, `dora.leadTime`
+
+### Landings approved by a review agent (`review.agentApproval`)
+
+Share of landings a review agent approved. Approvals from review agents (agent types with "review" in the name) over landings on main, capped at all of them.
+
+- **Formula:** min(1, review-agent approvals ÷ landings)
+- **Source:** Claude Code's session transcripts and the project's git history
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 80%, needs a look ≥ 40%, else bad
+- **Group:** Delivery (DORA)
+- **Related:** `review.prShare`, `reviewers.catchRate`
+
+### CI runs passing (`ci.passRate`)
+
+Share of CI runs that succeeded. Finished GitHub Actions runs that passed, out of all finished runs in the range.
+
+- **Formula:** successful runs ÷ finished runs
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 90%, needs a look ≥ 75%, else bad
+- **Group:** CI
+- **Related:** `ci.medianRun`, `tests.flaky`
+
+### Median CI run (`ci.medianRun`)
+
+Typical time a CI run takes from start to finish. The median wall-clock time of finished CI runs in the range.
+
+- **Formula:** median(run end − run start)
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** CI
+- **Related:** `ci.criticalPath`, `ci.bottleneckShare`
+
+### CI runs (`ci.runs`)
+
+Number of finished CI runs (with their jobs read). Finished GitHub Actions run attempts in the range; on the critical-path panel, those whose jobs Wit has read.
+
+- **Formula:** count of finished run attempts
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** CI
+- **Related:** `ci.passRate`
+
+### Median critical path (`ci.criticalPath`)
+
+Typical time someone actually waited on CI. A run's critical path is the chain of jobs someone waited on: from the last job to finish, back through the job that finished just before each one started. Waits for a runner count as queue time.
+
+- **Formula:** median critical-path length over run attempts
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** CI
+- **Related:** `ci.bottleneckShare`, `ci.stageMinutes`
+
+### Bottleneck share (`ci.bottleneckShare`)
+
+How much of the CI wait one stage takes. Each CI stage (install, build, lint, unit tests and so on) ranked by critical-path minutes a week, with its share of the critical path and whether it is rising or falling.
+
+- **Formula:** stage critical-path minutes ÷ all critical-path minutes
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** percent · **Better:** lower
+- **Bands:** –
+- **Group:** CI
+- **Related:** `tests.slowest`, `ci.stageMinutes`, `improvements.score`
+
+### Stage minutes (heat map) (`ci.stageMinutes`)
+
+Critical-path minutes each CI stage took per day or week. A grid of CI stages by day (or week), each cell the minutes that stage spent on the critical path.
+
+- **Formula:** sum of stage critical-path time per period
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** minutes · **Better:** lower
+- **Bands:** –
+- **Group:** CI
+- **Related:** `ci.bottleneckShare`
+
+### Background runs (`pipeline.runs`)
+
+Commands Claude ran on its own in the background. Background shell commands in the range that run a step (a script or tool), not ones that only wait or look.
+
+- **Formula:** count of background step runs
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Local pipeline and waiting
+- **Related:** `pipeline.failRate`
+
+### Runs failing (`pipeline.failRate`)
+
+Share of background runs that failed. Background runs that failed, out of those that finished. Runs stopped by hand count as neither.
+
+- **Formula:** failed runs ÷ (runs − stopped)
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 5%, needs a look ≤ 15%, else bad
+- **Group:** Local pipeline and waiting
+- **Related:** `pipeline.lostTime`, `tests.flaky`
+
+### Time in failed runs (`pipeline.lostTime`)
+
+Time spent on background runs that had to be redone. The total time failed background runs took.
+
+- **Formula:** sum of failed run durations
+- **Source:** Claude Code's session transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Local pipeline and waiting
+- **Related:** `pipeline.failRate`
+
+### Sessions waited on you (`wait.total`)
+
+Total time sessions sat stopped waiting for your answer. Each blocking ask (a question or plan until answered, a go-ahead until your next prompt) adds the time the session waited.
+
+- **Formula:** sum of blocking-ask waits
+- **Source:** Claude Code's session transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Local pipeline and waiting
+- **Related:** `wait.p50`, `status.waiting`
+
+### Usual time to answer (`wait.p50`)
+
+Median time you took to answer a blocking ask. The median wait over blocking asks; the 90th percentile shows the slowest tenth.
+
+- **Formula:** median(blocking-ask wait)
+- **Source:** Claude Code's session transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** good ≤ 15 min, needs a look ≤ 15 min, else bad
+- **Group:** Local pipeline and waiting
+- **Related:** `wait.total`
+
+### Hooks hold each prompt (`hooks.waitPerPrompt`)
+
+Time hooks make you wait, per prompt. Time spent in hooks that block work (before prompts, before tool calls, permission requests and turn ends), divided by prompts.
+
+- **Formula:** blocking hook time ÷ prompts
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** good ≤ 10 s, needs a look ≤ 30 s, else bad
+- **Group:** Local pipeline and waiting
+- **Related:** `hooks.p95`, `levers.hotHooks`
+
+## Quality
+
+### Tests (`tests.count`)
+
+Tests found in the source code. Every test Wit finds in the project's source, joined with its latest result where a report has one.
+
+- **Formula:** count of discovered tests
+- **Source:** the project's source and test and coverage reports your test runs leave
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Tests
+- **Related:** `tests.failingShare`, `coverage.lines`, `tests.pyramidShape`
+
+### Failing tests (`tests.failingShare`)
+
+Share of run tests whose latest result is a failure. Tests that failed out of tests that ran (passed or failed). Tests that never ran don't count.
+
+- **Formula:** failed ÷ (passed + failed)
+- **Source:** test and coverage reports your test runs leave
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 0%, needs a look ≤ 5%, else bad
+- **Group:** Tests
+- **Related:** `tests.flaky`, `ci.passRate`
+
+### Flaky tests (`tests.flaky`)
+
+Tests that both passed and failed on the same code. A test is flaky when it passed and failed on the same commit; without commit information, when it had more than one outcome. Skips don't count.
+
+- **Formula:** count of tests with mixed outcomes on one commit
+- **Source:** test and coverage reports your test runs leave
+- **Unit:** count · **Better:** lower
+- **Bands:** good ≤ 0, needs a look ≤ 3, else bad
+- **Group:** Tests
+- **Related:** `tests.failingShare`, `ci.passRate`, `pipeline.failRate`
+
+### Slowest tests (`tests.slowest`)
+
+The tests that take longest to run. The ten tests with the longest latest run time. They are usually what to speed up first when the test stage is a CI bottleneck.
+
+- **Formula:** top 10 by duration
+- **Source:** test and coverage reports your test runs leave
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Tests
+- **Related:** `tests.flaky`, `tests.duration`, `ci.bottleneckShare`
+
+### Test time (`tests.duration`)
+
+Total time the latest test results took. The sum of the latest run time of every test at this level of the pyramid.
+
+- **Formula:** sum of test durations
+- **Source:** test and coverage reports your test runs leave
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Tests
+- **Related:** `tests.slowest`
+
+### Pyramid shape (`tests.pyramidShape`)
+
+Whether unit tests outnumber slower integration and end-to-end tests. A healthy testing pyramid has many fast unit tests and fewer integration and end-to-end tests. Inverted means the slow layers dominate.
+
+- **Formula:** unit tests ≥ integration + end-to-end tests
+- **Source:** the project's source
+- **Unit:** status · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Tests
+- **Related:** `tests.count`, `tests.duration`
+
+### Test lines per code line (`tests.ratio`)
+
+Test code added for each line of product code. Lines added to test files divided by lines added to other source files, generated files left out; also shown for AI co-authored commits alone.
+
+- **Formula:** test lines added ÷ source lines added
+- **Source:** the project's git history
+- **Unit:** ratio · **Better:** higher
+- **Bands:** –
+- **Group:** Tests
+- **Related:** `coverage.changedCode`, `ai.commitShare`
+
+### Guardrails (`guardrails.ok`)
+
+Whether coverage and test count held, and no test was weakened. Fails when line or branch coverage drops more than 0.1 points, the test count falls (beyond declared duplicates), or a diff skips a test or removes an assertion.
+
+- **Formula:** all guardrail checks pass
+- **Source:** test and coverage reports your test runs leave history and the diff given
+- **Unit:** status · **Better:** higher
+- **Bands:** –
+- **Group:** Tests
+- **Related:** `coverage.lines`, `tests.count`, `experiments.verdict`
+
+### Test coverage (lines) (`coverage.lines`)
+
+Share of code lines your tests run. Lines executed by the test suite out of all measurable lines, from the newest coverage report. This is test coverage, not setup coverage.
+
+- **Formula:** lines hit ÷ lines measured
+- **Source:** test and coverage reports your test runs leave
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 80%, needs a look ≥ 60%, else bad
+- **Group:** Test coverage
+- **Related:** `coverage.branches`, `coverage.changedCode`, `tests.count`
+
+### Test coverage (branches) (`coverage.branches`)
+
+Share of code branches (if/else paths) your tests take. Decision branches taken by the tests out of all branches measured.
+
+- **Formula:** branches hit ÷ branches measured
+- **Source:** test and coverage reports your test runs leave
+- **Unit:** percent · **Better:** higher
+- **Bands:** –
+- **Group:** Test coverage
+- **Related:** `coverage.lines`
+
+### Changed code covered (`coverage.changedCode`)
+
+Test coverage of the files changed recently. Line coverage over the files changed in the range (generated files left out), so new work is judged on its own.
+
+- **Formula:** lines hit ÷ lines measured, over changed files
+- **Source:** the project's git history and test and coverage reports your test runs leave
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 80%, needs a look ≥ 60%, else bad
+- **Group:** Test coverage
+- **Related:** `coverage.lines`, `ai.rework`
+
+### AI co-authored commits (`ai.commitShare`)
+
+Share of commits Claude helped write. Commits with a Claude Co-Authored-By trailer or Claude Code footer, out of all commits on main; the share of added lines is shown beside it.
+
+- **Formula:** AI co-authored commits ÷ commits
+- **Source:** the project's git history
+- **Unit:** percent · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `ai.rework`, `cost.perCommit`
+
+### AI lines redone within 14 days (`ai.rework`)
+
+Share of Claude-written lines changed again within two weeks. Lines added in AI co-authored commits that were rewritten or deleted within 14 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.
+
+- **Formula:** AI lines reworked within 14 days ÷ AI lines added
+- **Source:** the project's git history
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 10%, needs a look ≤ 20%, else bad
+- **Group:** AI effectiveness
+- **Related:** `ai.commitShare`, `quality.hotspots`, `process.corrections`
+
+### Churn hotspots (`quality.hotspots`)
+
+Files changed most often. Files with the most changes in the range, generated files left out. Frequently changed files are where bugs and rework gather.
+
+- **Formula:** files ranked by changes
+- **Source:** the project's git history
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `ai.rework`, `coverage.changedCode`
+
+### Reviewers' catch rate (`reviewers.catchRate`)
+
+Share of review verdicts that asked for changes. For agents with "review" in their name: change requests out of all verdicts. A reviewer that approves everything may not be catching anything.
+
+- **Formula:** change requests ÷ (approvals + change requests)
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `review.agentApproval`, `agents.runs`
+
+### Corrections (`process.corrections`)
+
+Share of prompts that pushed back on Claude's last answer. Tasks whose next prompt corrected or interrupted Claude, out of all tasks. A task is one prompt and everything it set off.
+
+- **Formula:** corrected tasks ÷ tasks
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 10%, needs a look ≤ 25%, else bad
+- **Group:** AI effectiveness
+- **Related:** `process.interrupts`, `ai.rework`
+
+### Interrupts (`process.interrupts`)
+
+Times you stopped Claude mid-task. How often you interrupted Claude while it was working.
+
+- **Formula:** count of interrupts
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `process.corrections`
+
+### Permission denials (`process.denials`)
+
+Tool calls you turned down. Tool calls Claude asked to make that you refused at the permission prompt.
+
+- **Formula:** count of denied tool calls
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `process.toolErrorRate`
+
+### Tool calls failing (`process.toolErrorRate`)
+
+Share of edits, commands and reads that errored. Tool calls that returned an error, out of all tool calls.
+
+- **Formula:** failed tool calls ÷ tool calls
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
+- **Group:** AI effectiveness
+- **Related:** `process.denials`, `context.size`
+
+## Cost
+
+### New tokens (`tokens.new`)
+
+Input and output tokens not served from the prompt cache. Tokens Claude processed fresh: uncached input, cache writes and output. They cost more than cached reads.
+
+- **Formula:** input + cache writes + output tokens
+- **Source:** Claude Code's session transcripts
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `tokens.cached`, `cost.estimated`
+
+### Cached reads (`tokens.cached`)
+
+Input tokens read back from the prompt cache. The prompt cache stores the conversation so far; each reply reads it back at a tenth of the input price.
+
+- **Formula:** sum of cache-read tokens
+- **Source:** Claude Code's session transcripts
+- **Unit:** tokens · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `tokens.cacheHitRate`, `context.size`
+
+### Cache hit rate (`tokens.cacheHitRate`)
+
+Share of input read from the cheaper prompt cache. Cached reads out of all input tokens. Higher is cheaper; a low rate means context keeps changing or the cache expires between replies.
+
+- **Formula:** cache reads ÷ (input + cache writes + cache reads)
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 70%, needs a look ≥ 50%, else bad
+- **Group:** Tokens and cost
+- **Related:** `context.size`, `cost.perTask`
+
+### Estimated cost (`cost.estimated`)
+
+What the tokens would cost at API list prices. Tokens priced at each model's list price, cache writes and reads priced apart (1-hour cache writes at twice the input rate, 5-minute writes at 1.25 times). An estimate, not a bill.
+
+- **Formula:** Σ tokens × list price per token type and model
+- **Source:** Claude Code's session transcripts
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `cost.perTask`, `cost.byBranch`, `cost.reported`
+
+### Cost per task (`cost.perTask`)
+
+Estimated cost of one prompt and everything it set off. A task is one prompt and all the work until the next prompt, its agents included. This is the estimated cost divided by tasks.
+
+- **Formula:** estimated cost ÷ tasks
+- **Source:** Claude Code's session transcripts
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `tokens.cacheHitRate`, `tokens.perTask`, `context.size`
+
+### New tokens per task (`tokens.perTask`)
+
+Fresh tokens spent on each task. New (uncached) tokens divided by tasks.
+
+- **Formula:** new tokens ÷ tasks
+- **Source:** Claude Code's session transcripts
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `cost.perTask`
+
+### Tasks (`tasks.count`)
+
+Prompts you gave, each with the work it set off. One task per prompt; each gets a category such as feature, bugfix, test or review.
+
+- **Formula:** count of prompts
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `cost.perTask`, `cost.byCategory`
+
+### Cost by task category (`cost.byCategory`)
+
+Where cost went by kind of work. Estimated cost grouped by task category (feature, bugfix, test, refactor, docs, review, explore, ops, chore, status, approve, interrupt), and by model and day.
+
+- **Formula:** Σ task cost per category
+- **Source:** Claude Code's session transcripts
+- **Unit:** usd · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `cost.perTask`
+
+### Cost by branch (`cost.byBranch`)
+
+Estimated cost per git branch, across sessions. Each reply records its git branch; this sums cost by branch across sessions and the agents they started.
+
+- **Formula:** Σ reply cost per branch
+- **Source:** Claude Code's session transcripts
+- **Unit:** usd · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `cost.estimated`
+
+### Tokens and cost per AI commit (`cost.perCommit`)
+
+Fresh tokens (and cost) behind each AI co-authored commit. New tokens and estimated cost in the range divided by AI co-authored commits; per added line too.
+
+- **Formula:** new tokens ÷ AI commits; ÷ AI lines added
+- **Source:** Claude Code's session transcripts and the project's git history
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `ai.commitShare`, `cost.estimated`
+
+### Cost Claude Code reports (`cost.reported`)
+
+Claude Code's own running cost total for sessions. The highest cost total Claude Code recorded for each session active in the range, over its whole life, beside Wit's estimate for the same sessions' main threads.
+
+- **Formula:** Σ max reported cost per session
+- **Source:** Claude Code's session transcripts
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `cost.estimated`, `cost.session`
+
+### Session cost (statusline) (`cost.session`)
+
+This session's cost so far, in the statusline. The running cost Claude Code passes to the statusline for the current session.
+
+- **Formula:** cost.total_cost_usd from Claude Code
+- **Source:** the statusline input Claude Code sends
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `cost.reported`, `context.windowUsed`
+
+### Main session's share (`cost.mainShare`)
+
+Share of cost spent by the main thread, not its agents. For sessions that started agents: the main conversation's estimated cost out of the session's total including agents.
+
+- **Formula:** main-thread cost ÷ (main + agents)
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 60%, needs a look ≤ 60%, else bad
+- **Group:** Tokens and cost
+- **Related:** `agents.tokens`, `context.size`
+
+### Work, orchestration and replies (`tokens.split`)
+
+How tokens divide between doing, coordinating and talking. Work is tool calls that change or build things; orchestration is coordination tools and commands that only look or wait; replies are Claude's text. Shown as tokens and shares.
+
+- **Formula:** tokens per category ÷ all tokens
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `levers.ciWatching`, `cost.mainShare`
+
+### Hook context (estimate) (`tokens.hookContext`)
+
+Tokens hooks add to the conversation. Text hooks print goes into Claude's context. Estimated as characters of hook output ÷ 4.
+
+- **Formula:** hook output chars ÷ 4
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `tokens.skillContext`, `context.size`
+
+### Skill context (estimate) (`tokens.skillContext`)
+
+Tokens loaded skills add to the conversation. Each skill load puts its SKILL.md into context. Estimated as loads × SKILL.md size ÷ 4.
+
+- **Formula:** loads × SKILL.md chars ÷ 4
+- **Source:** Claude Code's session transcripts and the skills' files
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Tokens and cost
+- **Related:** `tokens.hookContext`, `skills.loads`
+
+### Context per reply (`context.size`)
+
+Tokens of conversation Claude re-reads on every reply. Every reply re-reads the whole conversation so far. This is the average context carried per reply in main sessions; compacting or starting fresh brings it down.
+
+- **Formula:** Σ (input + cache reads + cache writes) ÷ replies
+- **Source:** Claude Code's session transcripts
+- **Unit:** tokens · **Better:** lower
+- **Bands:** good ≤ 150000, needs a look ≤ 300000, else bad
+- **Group:** Context and cost levers
+- **Related:** `context.rereadCost`, `context.over200k`, `process.compactions`
+
+### Re-reading context (`context.rereadCost`)
+
+What re-reading the conversation on each reply cost. The estimated cost of cached reads, with its share of the bill.
+
+- **Formula:** cache-read tokens × cache-read price; ÷ estimated cost
+- **Source:** Claude Code's session transcripts
+- **Unit:** usd · **Better:** lower
+- **Bands:** good ≤ 0.5, needs a look ≤ 0.5, else bad
+- **Group:** Context and cost levers
+- **Related:** `context.size`
+
+### Context over 200k (`context.over200k`)
+
+Cost of carrying more than 200k tokens of context. Main-session replies banded by context size; cache reads spent above 200k tokens are what starting fresh or compacting sooner would have saved, with their share of the main sessions' cost.
+
+- **Formula:** Σ cache reads above 200k × price; ÷ main-session cost
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 15%, needs a look ≤ 35%, else bad
+- **Group:** Context and cost levers
+- **Related:** `context.size`, `improvements.score`
+
+### Context used (statusline) (`context.windowUsed`)
+
+How full the model's context window is right now. The latest reply's input, cache reads and cache writes as a share of the model's context window.
+
+- **Formula:** latest reply context ÷ context window
+- **Source:** the session transcript, read by the statusline
+- **Unit:** percent · **Better:** lower
+- **Bands:** –
+- **Group:** Context and cost levers
+- **Related:** `context.size`, `tokens.cacheHitRate`
+
+### Watching CI and PRs (`levers.ciWatching`)
+
+Cost of the main session checking CI and pull requests. Calls that only watch CI or a pull request (gh run watch, poll loops, monitors), each costed as the main-session reply after it. A background command or cheap agent can watch instead.
+
+- **Formula:** Σ cost of the reply after each watch call
+- **Source:** Claude Code's session transcripts
+- **Unit:** usd · **Better:** lower
+- **Bands:** good ≤ 5, needs a look ≤ 50, else bad
+- **Group:** Context and cost levers
+- **Related:** `tokens.split`, `ci.medianRun`
+
+### Hooks on every call (`levers.hotHooks`)
+
+Time slow hooks add to every tool call or prompt. For hooks that ran 100 times or more: the time their runs took above 100 ms, what a fast hook takes.
+
+- **Formula:** Σ max(0, run time − 100 ms)
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Context and cost levers
+- **Related:** `hooks.p95`, `hooks.waitPerPrompt`
+
+### Compactions (`process.compactions`)
+
+Times a session summarised its history to shrink context. Compaction replaces the conversation with a summary, shrinking the context each reply carries.
+
+- **Formula:** count of compactions
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Context and cost levers
+- **Related:** `context.size`
+
+### API errors (`process.apiErrors`)
+
+API calls that failed and were retried. Failed calls to the model that the session retried; the session stalled meanwhile.
+
+- **Formula:** count of retried API errors
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Context and cost levers
+- **Related:** `status.waiting`
+
+### Gone quiet (`process.silentTurns`)
+
+Turns where Claude worked long without saying anything. Turns where Claude worked too long without a word to you.
+
+- **Formula:** count of quiet turns
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Context and cost levers
+- **Related:** `process.interrupts`
+
+### Tokens saved (`savings.tokens`)
+
+Tokens Wit's hooks saved when you heeded a nudge or hint. Counted only for heeded interventions: an accepted read nudge (full file minus the ranged read done) and a heeded Bash hint (usual output minus actual). Shown at session start, in the statusline and in the audit.
+
+- **Formula:** Σ max(0, expected − actual) over heeded interventions
+- **Source:** the token optimizer's local metrics
+- **Unit:** tokens · **Better:** higher
+- **Bands:** –
+- **Group:** Savings
+- **Related:** `savings.developerHours`, `context.size`
+
+### Developer hours saved (`savings.developerHours`)
+
+Time adopted CI changes save developers. Only experiments Wit judged adopted count: seconds saved per CI run × runs a week since the change, per week and all told.
+
+- **Formula:** Σ seconds saved per run × runs per week ÷ 3600
+- **Source:** GitHub Actions through the gh CLI (when turned on) and experiment results
+- **Unit:** hours · **Better:** higher
+- **Bands:** –
+- **Group:** Savings
+- **Related:** `experiments.verdict`, `savings.tokens`
+
+### Experiment verdict (`experiments.verdict`)
+
+Whether a change made CI (or tokens) measurably better. Compares runs before and after a change. Adopt needs a significant (Mann–Whitney p < 0.05) median gain of at least 30 s and 5%; worse or a failed guardrail rejects; fewer than 10 runs a side is inconclusive.
+
+- **Formula:** Mann–Whitney U on before/after run times
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** status · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Savings
+- **Related:** `savings.developerHours`, `guardrails.ok`
+
+## Setup
+
+### Hook runs (`hooks.runs`)
+
+How many times hooks ran. Runs of every hook script in the range, by script name.
+
+- **Formula:** count of hook runs
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Hooks
+- **Related:** `hooks.time`, `hooks.p95`
+
+### Hook time (`hooks.time`)
+
+Total time spent running hooks. The summed time of all hook runs in the range.
+
+- **Formula:** Σ hook run durations
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Hooks
+- **Related:** `hooks.p95`, `hooks.waitPerPrompt`
+
+### Hook p95 time (`hooks.p95`)
+
+Time 95% of hook runs finish within. The 95th percentile of hook run time; p50 and max are shown beside it. Slow hooks hold up every event they run on.
+
+- **Formula:** 95th percentile of run durations
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Hooks
+- **Related:** `levers.hotHooks`, `hooks.time`
+
+### Blocks (`hooks.blocks`)
+
+Times a hook stopped an action. Hook verdicts that denied or blocked a tool call or prompt.
+
+- **Formula:** count of blocking verdicts
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Hooks
+- **Related:** `hooks.overrides`
+
+### Worked around (`hooks.overrides`)
+
+Blocks that were retried and allowed anyway. A block followed by the same action going ahead, so the hook didn't change the outcome.
+
+- **Formula:** count of overridden blocks
+- **Source:** Wit's hook timing and decision logs, else the transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Hooks
+- **Related:** `hooks.blocks`
+
+### Hints followed (`hints.followed`)
+
+Hook hints that Claude acted on. A hint naming a skill counts as followed when that skill was loaded later in the session.
+
+- **Formula:** hints followed ÷ hints
+- **Source:** Wit's hook timing and decision logs, else the transcripts and Claude Code's session transcripts
+- **Unit:** percent · **Better:** higher
+- **Bands:** –
+- **Group:** Hooks
+- **Related:** `skills.loads`, `setup.coverage`
+
+### Skill loads (`skills.loads`)
+
+Times a skill was loaded into a session. Each time Claude loaded a skill's instructions.
+
+- **Formula:** count of skill loads
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Skills, agents and sessions
+- **Related:** `tokens.skillContext`, `setup.coverage`
+
+### Agent runs (`agents.runs`)
+
+Times a subagent was started. Subagent runs by agent type, nested agents under the type that started them.
+
+- **Formula:** count of agent runs
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Skills, agents and sessions
+- **Related:** `agents.tokens`, `reviewers.catchRate`
+
+### Agent tokens (`agents.tokens`)
+
+Tokens subagents used, new and cached. New and cached tokens spent inside subagents.
+
+- **Formula:** Σ agent reply tokens
+- **Source:** Claude Code's session transcripts
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Skills, agents and sessions
+- **Related:** `cost.mainShare`, `agents.runs`
+
+### Sessions (`sessions.count`)
+
+Claude Code sessions in the range. Distinct Claude Code sessions with activity in the range.
+
+- **Formula:** count of sessions
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Skills, agents and sessions
+- **Related:** `tasks.count`
+
+### Setup coverage (`setup.coverage`)
+
+Which hooks, skills and agents you set up actually get used. Every hook, rule, skill and agent defined for the project, your user folder or plugins, marked active (used), missed (its work came up without it), idle (not needed) or off. Not to be confused with test coverage.
+
+- **Formula:** count per status: active, missed, idle, off
+- **Source:** the .claude/ setup and Claude Code's session transcripts
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Skills, agents and sessions
+- **Related:** `hints.followed`, `skills.loads`, `improvements.score`
+
+### Memory in use (`resources.memory`)
+
+Memory used by Claude Code, MCP servers, hooks, tools and Wit. Resident memory of each group of processes, with its peak over the range.
+
+- **Formula:** Σ resident memory per process group
+- **Source:** process samples from ps and the operating system
+- **Unit:** bytes · **Better:** lower
+- **Bands:** –
+- **Group:** Resources
+- **Related:** `resources.cpu`
+
+### CPU use (`resources.cpu`)
+
+Processor time used by each group of processes. CPU percentage of Claude Code, its MCP servers, hooks, other commands and Wit, sampled over time.
+
+- **Formula:** Σ CPU % per process group
+- **Source:** process samples from ps and the operating system
+- **Unit:** percent · **Better:** lower
+- **Bands:** –
+- **Group:** Resources
+- **Related:** `resources.machineLoad`, `resources.memory`
+
+### Machine load (`resources.machineLoad`)
+
+How busy the whole computer is. The machine's load and memory in use, beside Claude Code's share.
+
+- **Formula:** load average ÷ cores
+- **Source:** process samples from ps and the operating system
+- **Unit:** percent · **Better:** lower
+- **Bands:** –
+- **Group:** Resources
+- **Related:** `resources.cpu`
+
+### Free disk (`resources.freeDisk`)
+
+Disk space left on the machine. Free space on the disk; under 20% needs a look, under 10% is bad.
+
+- **Formula:** free bytes ÷ total bytes
+- **Source:** process samples from ps and the operating system
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 20%, needs a look ≥ 10%, else bad
+- **Group:** Resources
+- **Related:** `resources.diskFootprint`
+
+### Disk footprint (`resources.diskFootprint`)
+
+Space the project, its dependencies, build output and transcripts take. Measured at most every ten minutes; a folder that couldn't be sized in time is shown as unsized, not zero.
+
+- **Formula:** Σ bytes per folder group
+- **Source:** the project's folders
+- **Unit:** bytes · **Better:** lower
+- **Bands:** –
+- **Group:** Resources
+- **Related:** `resources.freeDisk`
+
+### Test command time (`commands.testTime`)
+
+Typical time the test commands Claude ran took. Median (and p95) time of Bash commands that ran tests, with how many failed.
+
+- **Formula:** median test command duration
+- **Source:** Claude Code's session transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Resources
+- **Related:** `tests.duration`, `commands.buildTime`
+
+### Build command time (`commands.buildTime`)
+
+Typical time the build commands Claude ran took. Median (and p95) time of Bash commands that ran builds, with how many failed.
+
+- **Formula:** median build command duration
+- **Source:** Claude Code's session transcripts
+- **Unit:** ms · **Better:** lower
+- **Bands:** –
+- **Group:** Resources
+- **Related:** `commands.testTime`, `ci.medianRun`

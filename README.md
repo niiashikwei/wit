@@ -167,7 +167,7 @@ Optional settings in `.claude/wit.json` (every key optional):
 
 ### Use it from Claude
 
-The plugin's `wit` MCP server exposes read-only tools: `wit_overview`, `wit_live`, `wit_items`, `wit_item`, `wit_timeline`, `wit_coverage`, `wit_tokens`, `wit_inventory`, `wit_projects`, and for the SDLC tabs `wit_status`, `wit_health`, `wit_dora`, `wit_tests`, `wit_tasks`, `wit_resources`, `wit_quality`, `wit_ci` (CI critical path, bottlenecks, heat map) and `wit_improvements` (scored backlog, guardrails, experiments, savings). To add it without the plugin:
+The plugin's `wit` MCP server exposes read-only tools: `wit_overview`, `wit_live`, `wit_items`, `wit_item`, `wit_timeline`, `wit_coverage`, `wit_tokens`, `wit_inventory`, `wit_projects`, and for the SDLC tabs `wit_status`, `wit_health`, `wit_dora`, `wit_tests`, `wit_tasks`, `wit_resources`, `wit_quality`, `wit_ci` (CI critical path, bottlenecks, heat map), `wit_improvements` (scored backlog, guardrails, experiments, savings) and `wit_definitions` (what every metric means; also in [docs/glossary.md](docs/glossary.md)). To add it without the plugin:
 
 ```bash
 claude mcp add wit -- npx -y github:niiashikwei/wit mcp

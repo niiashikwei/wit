@@ -23,7 +23,7 @@
     "build": "node --no-warnings plugins/wit/build/build.ts",
     "typecheck": "tsc --noEmit",
     "trace": "node plugins/wit/build/trace.ts",
-    "check": "npm run typecheck && npm test && npm run build && git diff --exit-code plugins/wit/dist plugins/wit/web/dashboard.html"
+    "check": "npm run typecheck && npm test && npm run build && git diff --exit-code plugins/wit/dist plugins/wit/web/dashboard.html docs/glossary.md"
   },
   "repository": { "type": "git", "url": "https://github.com/niiashikwei/wit.git" },
   "devDependencies": { "@types/node": "^24.0.0", "typescript": "^5.9.0" }

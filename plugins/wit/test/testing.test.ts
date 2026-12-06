@@ -33,7 +33,7 @@ const JUNIT = `<?xml version="1.0"?>
   <testcase name="orphan"/>
 </testsuites>`;
 
-// @req R38
+// @req DATA-5
 test("JUnit XML becomes test cases with results, times, classes, files and unique ids", () => {
   const t = parseJUnit(JUNIT);
   assert.equal(t.length, 7);
@@ -53,7 +53,7 @@ test("JUnit XML becomes test cases with results, times, classes, files and uniqu
   assert.equal(unxml("&bogus; &apos;"), "&bogus; '");
 });
 
-// @req R38
+// @req DATA-5
 test("lcov gives lines and branches per file, from totals or counted from DA and BRDA lines", () => {
   const f = parseLcov(["TN:", "DA:1,1", "SF:src/a.ts", "LF:10", "LH:7", "BRF:4", "BRH:3", "end_of_record", "SF:src/b.ts", "DA:1,2", "DA:2,0", "DA:3", "BRDA:1,0,0,1", "BRDA:1,0,1,-", "BRDA:1,0,2,0", "BRDA:1,0,3", "end_of_record"].join("\n"));
   assert.deepEqual(f, [
@@ -62,7 +62,7 @@ test("lcov gives lines and branches per file, from totals or counted from DA and
   ]);
 });
 
-// @req R38
+// @req DATA-5
 test("Cobertura merges a file's classes; JaCoCo reads LINE and BRANCH counters per source file", () => {
   const cob = parseCobertura(`<coverage><packages><package><classes>
     <class filename="src/a.py"><lines><line number="1" hits="1"/><line number="2" hits="0" branch="true" condition-coverage="50% (1/2)"/></lines></class>
@@ -81,7 +81,7 @@ test("Cobertura merges a file's classes; JaCoCo reads LINE and BRANCH counters p
   ]);
 });
 
-// @req R38
+// @req DATA-5
 test("coverage.py JSON, Istanbul summary and final JSON, and Go profiles are read", () => {
   const py = parseCoverageJson(JSON.stringify({ meta: { version: "7" }, files: { "a.py": { summary: { num_statements: 10, covered_lines: 9, num_branches: 4, covered_branches: 2 } }, "b.py": {} } }));
   assert.deepEqual(py, [{ file: "a.py", linesTotal: 10, linesHit: 9, branchesTotal: 4, branchesHit: 2 }, { file: "b.py", linesTotal: 0, linesHit: 0, branchesTotal: 0, branchesHit: 0 }]);
@@ -100,7 +100,7 @@ test("coverage.py JSON, Istanbul summary and final JSON, and Go profiles are rea
   assert.equal(parseGoCover("x/a.go:1.1,1.2 1 1")[0]!.file, "x/a.go");
 });
 
-// @req R38
+// @req DATA-5
 test("a report's kind is sniffed from its name and first bytes", () => {
   assert.equal(sniff("cover.out", "mode: atomic\n"), "go");
   assert.equal(sniff("coverage/lcov.info", "TN:\nSF:a"), "lcov");
@@ -113,7 +113,7 @@ test("a report's kind is sniffed from its name and first bytes", () => {
   assert.equal(rel("/r", "./src/a.ts"), "src/a.ts");
 });
 
-// @req R38
+// @req DATA-5
 test("report files are found in the usual places, skipping dependency folders", () => {
   const root = tmp();
   write(root, "coverage/lcov.info", "SF:a\nend_of_record\n");
@@ -134,7 +134,7 @@ test("report files are found in the usual places, skipping dependency folders", 
   assert.ok(findFiles(root, ["test-results/**/*.xml", "cov/*.xml"]).includes("test-results/unit/junit.xml"));
 });
 
-// @req R38
+// @req DATA-5
 test("each new report version is stored once with its cases or coverage; history is bounded", () => {
   const root = tmp();
   const db = openStore(":memory:");
@@ -176,7 +176,7 @@ test("each new report version is stored once with its cases or coverage; history
   assert.throws(() => ingestReports(db, root, cfg()));
 });
 
-// @req R39
+// @req QUAL-1
 test("tests are found in Python, JS/TS, Go, Java, Ruby, Rust and C# files with their classes and tags", () => {
   const py = findTests("tests/test_x.py", 'class TestX:\n    @req("R1", "R2")\n    def test_a(self):\n        pass\n    async def test_b(self): pass\ndef helper(): pass');
   assert.deepEqual(py.map((t) => [t.suite, t.name, t.line, t.tags]), [["TestX", "test_a", 3, ["R1", "R2"]], ["TestX", "test_b", 5, []]]);
@@ -191,7 +191,7 @@ test("tests are found in Python, JS/TS, Go, Java, Ruby, Rust and C# files with t
   assert.ok(TEST_FILE.test("pkg/a_test.go") && TEST_FILE.test("x.spec.tsx") && !TEST_FILE.test("src/app.ts"));
 });
 
-// @req R39
+// @req QUAL-1
 test("test files are found across the project, skipping dependencies, build output and hidden folders", () => {
   const root = tmp();
   write(root, "tests/test_a.py", "def test_a(): pass\n");
@@ -215,7 +215,7 @@ test("test files are found across the project, skipping dependencies, build outp
   assert.ok(!discover(root).some((t) => t.name === "locked"));
 });
 
-// @req R39
+// @req QUAL-1
 test("layers come from configured globs, then folder and file conventions; subjects and modules from names", () => {
   const c = { layers: { e2e: ["qa/**"], smoke: ["smoke/**"] } };
   assert.equal(layerOf("qa/login.test.ts", c), "e2e");
@@ -236,7 +236,7 @@ test("layers come from configured globs, then folder and file conventions; subje
   assert.equal(moduleOf("src/api/a.test.ts"), "src/api");
 });
 
-// @req R39
+// @req QUAL-1
 test("requirement IDs map to the section they're listed under in a requirements file", () => {
   const root = tmp();
   assert.equal(requirementSections(root).size, 0);
@@ -287,7 +287,7 @@ function pyramidFixture() {
   return { root, db, found };
 }
 
-// @req R39
+// @req QUAL-1
 test("all tests: source tests joined with latest results, flaky across runs, plus results with no source", () => {
   const { root, db, found } = pyramidFixture();
   const tests = allTests(db, root, cfg({ features: { accounts: ["src/api/**"] } }), found);
@@ -307,7 +307,7 @@ test("all tests: source tests joined with latest results, flaky across runs, plu
   assert.deepEqual(by("test_find").features, ["search"]);
 });
 
-// @req R39
+// @req QUAL-1
 test("the pyramid zooms from layers to modules, files, classes and tests, each with coverage and its source", () => {
   const { root, db, found } = pyramidFixture();
   const tests = allTests(db, root, cfg(), found);
@@ -349,7 +349,7 @@ test("the pyramid zooms from layers to modules, files, classes and tests, each w
   assert.equal(pyramidNode([], cov, "layer", []).node.children!.length, 3);
 });
 
-// @req R39
+// @req QUAL-1
 test("test history sums every report's newest version into one point per run of the suite", () => {
   const db = openStore(":memory:");
   const T = Date.UTC(2026, 9, 1);
@@ -385,7 +385,7 @@ test("test history sums every report's newest version into one point per run of 
   assert.deepEqual([testHistory(lone).coverage[0]!.lines, testHistory(lone).coverage[0]!.branches], [null, null]);
 });
 
-// @req R50
+// @req DATA-9
 test("Jest and Vitest JSON results are read: each test with its file, suite, time and status", () => {
   const json = JSON.stringify({
     numTotalTests: 4,
@@ -414,7 +414,7 @@ test("Jest and Vitest JSON results are read: each test with its file, suite, tim
   assert.deepEqual(parseJestJson("{}"), []);
 });
 
-// @req R50
+// @req DATA-9
 test("reports are found in a monorepo's packages and in worktrees, newest copy first, with paths mapped to the project", () => {
   const root = tmp();
   const put = (p: string, text: string, at: number) => {

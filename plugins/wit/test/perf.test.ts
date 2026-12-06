@@ -1,4 +1,4 @@
-// Performance budgets (R19, R20), measured on the built dist/ runner as Claude Code starts it.
+// Performance budgets (PERF-2, PERF-3), measured on the built dist/ runner as Claude Code starts it.
 // Hook p95 budget: WIT_PERF_BUDGET_MS (default 60). Prints a latency table.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -52,7 +52,7 @@ function payloads(w: Wit): Record<string, Json> {
   };
 }
 
-// @req R19
+// @req PERF-2
 test("hook latency p95 stays within budget", { skip }, () => {
   const w = new Wit();
   w.setTuning({ bash: { noisy_families: { pytest: 40000 } }, tips: ["a", "b", "c"] });
@@ -62,7 +62,7 @@ test("hook latency p95 stays within budget", { skip }, () => {
   }
 });
 
-// @req R19
+// @req PERF-2
 test("hooks stay fast with a large metrics history", { skip }, () => {
   const w = new Wit();
   const line = JSON.stringify({ e: "tool", t: "Read", b: 10, s: "s", ts: Math.floor(Date.now() / 1000) }) + "\n";
@@ -71,7 +71,7 @@ test("hooks stay fast with a large metrics history", { skip }, () => {
   assert.ok(worst <= BUDGET, `p95 ${worst.toFixed(0)} ms`);
 });
 
-// @req R20
+// @req PERF-3
 test("the guard stays fast on a huge file", { skip }, () => {
   const w = new Wit();
   const huge = w.makeFile("huge.log", 1_500_000); // ~50 MB
@@ -79,7 +79,7 @@ test("the guard stays fast on a huge file", { skip }, () => {
   assert.ok(worst <= 300, `p95 ${worst.toFixed(0)} ms`);
 });
 
-// @req R20
+// @req PERF-3
 test("the tuner handles a full metrics file quickly", { skip }, () => {
   const w = new Wit();
   const ts = Math.floor(Date.now() / 1000);

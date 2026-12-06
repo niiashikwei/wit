@@ -233,7 +233,7 @@ function fixture() {
   return { root, projects, proj, state, at, now: Date.parse(at(300)) };
 }
 
-// @req R30
+// @req PRIV-4
 test("redact masks secrets and cuts to an excerpt", () => {
   assert.equal(
     redact("SUPABASE_SERVICE_ROLE_KEY=abc123 ok"),
@@ -249,7 +249,7 @@ test("redact masks secrets and cuts to an excerpt", () => {
   assert.equal(redact(""), null);
 });
 
-// @req R24
+// @req DATA-2
 test("names hooks by their script and reads verdicts and timing lines", () => {
   assert.equal(
     hookScript('bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/after-edit.sh', "x"),
@@ -279,7 +279,7 @@ test("names hooks by their script and reads verdicts and timing lines", () => {
   assert.equal(parseHookRunLine("{"), null);
 });
 
-// @req R23
+// @req DATA-1
 test("a transcript line becomes runs, results and prompts; harness notices aren't prompts", () => {
   const p = parseTranscriptLine(
     JSON.stringify({
@@ -303,7 +303,7 @@ test("a transcript line becomes runs, results and prompts; harness notices aren'
   assert.deepEqual(parseTranscriptLine("not json").runs, []);
 });
 
-// @req R23 R24
+// @req DATA-1 DATA-2
 test("ingests a session, its agent, the hooks' timing and logs, and merges the hook's two records", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -334,7 +334,7 @@ test("ingests a session, its agent, the hooks' timing and logs, and merges the h
   assert.equal(ingest(db, { root: f.root, projectsDir: f.projects }), 1);
 });
 
-// @req R25
+// @req UI-1
 test("the overview counts sessions, hints, blocks and agent time", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -366,7 +366,7 @@ test("the overview counts sessions, hints, blocks and agent time", () => {
   assert.ok(now.feed.some((r: any) => r.kind === "agent"));
 });
 
-// @req R25
+// @req UI-1
 test("percentiles, ranges and the helpers", () => {
   assert.equal(percentile([], 50), null);
   assert.equal(percentile([5, 1, 3, 2, 4], 50), 3);
@@ -419,12 +419,12 @@ const quiet: Inputs = {
   timingSince: null,
 };
 
-// @req R27
+// @req IMPR-1
 test("with nothing wrong, there's nothing to improve", () => {
   assert.deepEqual(rank(quiet), []);
 });
 
-// @req R27
+// @req IMPR-1
 test("hooks wired without timing get the setup improvement first", () => {
   const r = rank({ ...quiet, defined: { hooks: ["guard"], skills: [], agents: [] } });
   assert.deepEqual(
@@ -434,7 +434,7 @@ test("hooks wired without timing get the setup improvement first", () => {
   assert.equal(rank({ ...quiet, timingSince: 1, defined: { hooks: ["guard"], skills: [], agents: [] } }).length, 0);
 });
 
-// @req R27
+// @req IMPR-1
 test("token rules: agents that mostly coordinate, chatty hooks and heavy skills", () => {
   const split = (work: number, orchestration: number) => ({ work, orchestration, replies: 0, cached: 0 });
   const r = rank({
@@ -456,7 +456,7 @@ test("token rules: agents that mostly coordinate, chatty hooks and heavy skills"
   assert.ok(ids.includes("heavy-skill-big"));
 });
 
-// @req R27
+// @req IMPR-1
 test("a hook is slow against its event's budget; a tool that often fails is flagged", () => {
   const r = rank({
     ...quiet,
@@ -472,7 +472,7 @@ test("a hook is slow against its event's budget; a tool that often fails is flag
   assert.ok(ids.includes("failing-tool-Bash"));
 });
 
-// @req R27
+// @req IMPR-1
 test("unused skills and agents count only the project's own", () => {
   const r = rank({
     ...quiet,
@@ -486,7 +486,7 @@ test("unused skills and agents count only the project's own", () => {
   assert.match(r.find((i) => i.id === "unused-skills")?.evidence ?? "", /mine\./);
 });
 
-// @req R27
+// @req IMPR-1
 test("work done without its skill or agent, and reviews without verdicts, become improvements", () => {
   const r = rank({
     ...quiet,
@@ -624,7 +624,7 @@ function nested() {
   return { ...f, db };
 }
 
-// @req R26 R30
+// @req UI-2 PRIV-4
 test("a hand-back's verdict is recorded, and a nested agent links to the call that started it", () => {
   const { db, now } = nested();
   const agents = items(db, "agent", { range: "all" }, now) as any[];
@@ -638,7 +638,7 @@ test("a hand-back's verdict is recorded, and a nested agent links to the call th
   assert.equal(row.parent_id, "a1");
 });
 
-// @req R26
+// @req UI-2
 test("the timeline lists a session's runs in order, nested agents one level deeper", () => {
   const { db, now } = nested();
   const t = timeline(db, now, { range: "all" });
@@ -660,7 +660,7 @@ test("the timeline lists a session's runs in order, nested agents one level deep
   assert.equal(timeline(db, now, { range: "all", session: "nobody" }).events.length, 0);
 });
 
-// @req R26
+// @req UI-2
 test("coverage marks each item active, missed, idle or off", () => {
   const { db, now } = nested();
   const c = coverage(
@@ -697,7 +697,7 @@ test("coverage marks each item active, missed, idle or off", () => {
   assert.equal(gateTarget("nonsense"), null);
 });
 
-// @req R26
+// @req UI-2
 test("a skill loaded after its gate counts as active again", () => {
   const { db, now, at } = nested();
   apply(db, {
@@ -730,7 +730,7 @@ test("a skill loaded after its gate counts as active again", () => {
   assert.equal(row.missed, 2, "the gate events still count");
 });
 
-// @req R26
+// @req UI-2
 test("depth comes from the meta's spawnDepth, and from the parent chain without it", () => {
   const { db, now, proj } = nested();
   const sub = join(proj, "s1", "subagents");
@@ -768,7 +768,7 @@ test("depth comes from the meta's spawnDepth, and from the parent chain without 
   );
 });
 
-// @req R27
+// @req IMPR-1
 test("each rule fires on its evidence, and the list is ranked by ROI", () => {
   const r = rank({
     ...quiet,
@@ -820,13 +820,13 @@ test("each rule fires on its evidence, and the list is ranked by ROI", () => {
   assert.ok(r.every((i) => i.evidence && i.how));
 });
 
-// @req R27
+// @req IMPR-1
 test("no silent-hook alarm before the hooks time every run", () => {
   const r = rank({ ...quiet, lastActivity: quiet.now - 1000 });
   assert.ok(!r.some((i) => i.id.startsWith("silent-")));
 });
 
-// @req R29
+// @req UI-5
 test("the MCP server answers initialize, lists read-only tools and calls them", () => {
   const calls: string[] = [];
   const ctx = { call: (name: string) => (calls.push(name), { ok: name }) };
@@ -866,7 +866,7 @@ test("the MCP server answers initialize, lists read-only tools and calls them", 
   assert.equal((handle({ jsonrpc: "2.0", id: 5, method: "nope" }, ctx) as any).error.code, -32601);
 });
 
-// @req R30
+// @req PRIV-4
 test("redact masks the secret shapes commands carry", () => {
   const cases: [string, RegExp][] = [
     [
@@ -903,7 +903,7 @@ test("redact masks the secret shapes commands carry", () => {
   );
 });
 
-// @req R30
+// @req PRIV-4
 test("an agent's own words never reach the store, only its verdict", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -917,7 +917,7 @@ test("an agent's own words never reach the store, only its verdict", () => {
   assert.deepEqual(agents[0].verdicts, { approve: 1 });
 });
 
-// @req R23
+// @req DATA-1
 test("reading again changes nothing; a half-written line waits; a shorter file starts over", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -957,7 +957,7 @@ test("reading again changes nothing; a half-written line waits; a shorter file s
   assert.equal(count("select count(*) as n from events where type = 'override'"), 1);
 });
 
-// @req R23
+// @req DATA-1
 test("a character split across two reads isn't lost", () => {
   const dir = mkdtempSync(join(tmpdir(), "pt-"));
   const file = join(dir, "x.jsonl");
@@ -977,7 +977,7 @@ test("a character split across two reads isn't lost", () => {
   assert.deepEqual(seen, ["next"]);
 });
 
-// @req R23
+// @req DATA-1
 test("a finished run stays finished when its line is read again", () => {
   const db = openStore(":memory:");
   const run = {
@@ -1006,7 +1006,7 @@ test("a finished run stays finished when its line is read again", () => {
   assert.equal((db.prepare("select outcome from runs").get() as any).outcome, "ok");
 });
 
-// @req R29
+// @req UI-5
 test("tables answer as text: MCP's structured result must be an object, not a list", () => {
   const list = handle(
     {
@@ -1031,7 +1031,7 @@ test("tables answer as text: MCP's structured result must be an object, not a li
   assert.deepEqual(obj.result.structuredContent, { ok: 1 });
 });
 
-// @req R24 R25 R28
+// @req DATA-2 UI-1 COST-2
 test("an agent's time is its active time; tokens split into new and cached; blocks come from the hooks' log", () => {
   const f = fixture();
   // The agent's transcript gets one more line two days later (a follow-up message): idle, not work.
@@ -1067,7 +1067,7 @@ test("an agent's time is its active time; tokens split into new and cached; bloc
   );
 });
 
-// @req R24
+// @req DATA-2
 test("an override is named by what it overrode", () => {
   const f = fixture();
   appendFileSync(
@@ -1085,7 +1085,7 @@ test("an override is named by what it overrode", () => {
   assert.match(String(detail.recent[0]?.output), /npx supabase stop/);
 });
 
-// @req R24
+// @req DATA-2
 test("without an events log, blocks and rules come from the transcripts", () => {
   const f = fixture();
   rmSync(join(f.state, "events.jsonl"));
@@ -1097,7 +1097,7 @@ test("without an events log, blocks and rules come from the transcripts", () => 
   assert.equal(rules.find((r) => r.name === "branch-guard")?.outcomes.block, 1);
 });
 
-// @req R24
+// @req DATA-2
 test("one hook's timing log doesn't hide another hook's transcript records", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -1132,7 +1132,7 @@ test("one hook's timing log doesn't hide another hook's transcript records", () 
   assert.equal(hooks.find((h) => h.name === "bash-guard")?.event, "PreToolUse");
 });
 
-// @req R25
+// @req UI-1
 test("tools are tabled with MCP tools grouped by server", () => {
   const { db, now } = tokenFixture();
   const t = toolsTable(db, { range: "all" }, now);
@@ -1162,7 +1162,7 @@ test("tools are tabled with MCP tools grouped by server", () => {
   assert.equal(toolsTable(db, { range: "all" }, now).find((r) => r.name === "mcp__github__*")?.runs, 2);
 });
 
-// @req R25
+// @req UI-1
 test("a hint counts when its skill was loaded earlier in the session, not after the next prompt", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -1219,7 +1219,7 @@ test("a hint counts when its skill was loaded earlier in the session, not after 
   );
 });
 
-// @req R24 R25
+// @req DATA-2 UI-1
 test("a session's rule table counts only that session's blocks", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -1329,7 +1329,7 @@ function tokenFixture() {
   return { db, read, mainFile, agentFile, now: Date.parse(at(300)), def };
 }
 
-// @req R28
+// @req COST-2
 test("isOrchestration: coordination tools and commands that only look or wait; everything else is work", () => {
   assert.equal(isOrchestration("Agent", {}), true);
   assert.equal(isOrchestration("SendMessage", {}), true);
@@ -1400,7 +1400,7 @@ test("isOrchestration: coordination tools and commands that only look or wait; e
   assert.equal(isOrchestration("mcp__Claude_Browser__navigate", {}), false);
 });
 
-// @req R23 R28
+// @req DATA-1 COST-2
 test("a main-session line keeps its reply's usage with the message id and its block counts", () => {
   const p = parseTranscriptLine(
     JSON.stringify({
@@ -1442,7 +1442,7 @@ test("a main-session line keeps its reply's usage with the message id and its bl
   ]);
 });
 
-// @req R23
+// @req DATA-1
 test("a reply written over three lines counts once, with all its blocks", () => {
   const { db } = tokenFixture();
   const rows = db.prepare("select * from usage where message_id = 'm1'").all() as any[];
@@ -1454,7 +1454,7 @@ test("a reply written over three lines counts once, with all its blocks", () => 
   assert.equal(rows[0].orchestration, 1);
 });
 
-// @req R23 R28
+// @req DATA-1 COST-2
 test("an agent's totals count each reply once, not once per line", () => {
   const { db } = tokenFixture();
   const a = db.prepare("select * from agents where agent_id = 'a9'").get() as any;
@@ -1462,7 +1462,7 @@ test("an agent's totals count each reply once, not once per line", () => {
   assert.equal(a.tokens_out, 100);
 });
 
-// @req R23
+// @req DATA-1
 test("reading a transcript again from the top doesn't double its tokens", () => {
   const { db, read, mainFile, agentFile, now, def } = tokenFixture();
   const before = tokens(db, { range: "all" }, now, def).totals;
@@ -1478,7 +1478,7 @@ test("reading a transcript again from the top doesn't double its tokens", () => 
   assert.equal(a.tokens_in, 200);
 });
 
-// @req R28
+// @req COST-2
 test("tokens splits a mixed reply by its tool blocks; a text-only reply counts as replies", () => {
   const { db, now, def } = tokenFixture();
   const t = tokens(db, { range: "all" }, now, def);
@@ -1490,7 +1490,7 @@ test("tokens splits a mixed reply by its tool blocks; a text-only reply counts a
   assert.equal(t.days[0]!.work, 375);
 });
 
-// @req R28
+// @req COST-2
 test("tokens by session keeps a session's own tokens apart from its agents'; by agent type through the agent's meta", () => {
   const { db, now, def } = tokenFixture();
   const t = tokens(db, { range: "all" }, now, def);
@@ -1504,7 +1504,7 @@ test("tokens by session keeps a session's own tokens apart from its agents'; by 
   assert.deepEqual(t.agents[0]!.own, { work: 300, orchestration: 0, replies: 0, cached: 0 });
 });
 
-// @req R28
+// @req COST-2
 test("hooks' context is their output's chars / 4; skills' is loads × SKILL.md size / 4, both estimates", () => {
   const { db, now, def } = tokenFixture();
   const hook = db.prepare("select chars from runs where kind = 'hook'").get() as any;
@@ -1515,7 +1515,7 @@ test("hooks' context is their output's chars / 4; skills' is loads × SKILL.md s
   assert.equal(t.estimated.hooks + t.estimated.skills, 300);
 });
 
-// @req R25 R28
+// @req UI-1 COST-2
 test("tokens counts a nested agent under the type that started it, and narrows by session and branch", () => {
   const { db, now, def } = tokenFixture();
   db.prepare(
@@ -1539,7 +1539,7 @@ test("tokens counts a nested agent under the type that started it, and narrows b
   assert.equal(other.totals.work.new, 0);
 });
 
-// @req R28 R29
+// @req COST-2 UI-5
 test("wit_tokens answers with the project's skill sizes", () => {
   const { db, now } = tokenFixture();
   const root = mkdtempSync(join(tmpdir(), "pt-root-"));
@@ -1551,7 +1551,7 @@ test("wit_tokens answers with the project's skill sizes", () => {
   assert.deepEqual(t.skills, [{ name: "ship", loads: 1, chars: 800, tokens: 200 }]);
 });
 
-// @req R26
+// @req UI-2
 test("the inventory finds hooks, skills and agents in the project, the user's folder and plugins", () => {
   const root = mkdtempSync(join(tmpdir(), "pt-inv-"));
   const home = mkdtempSync(join(tmpdir(), "pt-home-"));
@@ -1585,7 +1585,7 @@ test("the inventory finds hooks, skills and agents in the project, the user's fo
   assert.equal(d.where?.["skill:tools:lint"], "plugin");
 });
 
-// @req R32
+// @req UI-7
 test("init routes simple hook commands through the timer and undo restores them", () => {
   const settings = {
     hooks: {
@@ -1603,7 +1603,7 @@ test("init routes simple hook commands through the timer and undo restores them"
   assert.equal(wrappable('bash "$CLAUDE_PROJECT_DIR"/x.sh'), true, "quoted variables are fine");
 });
 
-// @req R31
+// @req PRIV-5
 test("the web server answers only localhost and turns query strings into tool input", () => {
   assert.equal(localHost("localhost:4673", 4673), true);
   assert.equal(localHost("127.0.0.1:4673", 4673), true);
@@ -1615,14 +1615,14 @@ test("the web server answers only localhost and turns query strings into tool in
   });
 });
 
-// @req R33
+// @req UI-6
 test("the CLI reads its flags", () => {
   assert.deepEqual(parseArgs([]), { cmd: "serve", args: [], flags: {} });
   assert.deepEqual(parseArgs(["report", "--range", "30d"]), { cmd: "report", args: [], flags: { range: "30d" } });
   assert.deepEqual(parseArgs(["--port=5000", "--open"]), { cmd: "serve", args: [], flags: { port: "5000", open: true } });
 });
 
-// @req R30
+// @req PRIV-4
 test("only mysql-style commands have a -p password masked; other -p flags stay readable", () => {
   for (const command of ["mysql -phunter22 -u root", "mysql -u root -p'a b' db", "mysql -h x -pFirst -pSecond"])
     assert.doesNotMatch(String(redact(command)), /hunter22|a b|Second/, command);
@@ -1631,7 +1631,7 @@ test("only mysql-style commands have a -p password masked; other -p flags stay r
   assert.equal(redact("sshpass -pS3cret ssh -p2222 host"), "sshpass -p[masked] ssh -p2222 host");
 });
 
-// @req R31
+// @req PRIV-5
 test("Wit makes no outbound calls: no network client imported, no fetch, and the server binds to 127.0.0.1", () => {
   const dir = join(import.meta.dirname, "..", "src");
   for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"))) {
@@ -1642,7 +1642,7 @@ test("Wit makes no outbound calls: no network client imported, no fetch, and the
   assert.match(readFileSync(join(dir, "surfaces", "server.ts"), "utf8"), /\.listen\([^)]*"127\.0\.0\.1"/);
 });
 
-// @req R32
+// @req UI-7
 test("the hook timer passes the hook's stdin, output and exit code through and logs one line", () => {
   const root = mkdtempSync(join(tmpdir(), "wit-timer-"));
   const hook = join(root, "guard.sh");
@@ -1667,7 +1667,7 @@ test("the hook timer passes the hook's stdin, output and exit code through and l
   rmSync(root, { recursive: true, force: true });
 });
 
-// @req R33
+// @req UI-6
 test("the project is the git repository's main checkout, so a worktree counts as its repo", () => {
   const repo = realpathSync(mkdtempSync(join(tmpdir(), "wit-repo-")));
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...args], { stdio: "ignore" });
@@ -1680,7 +1680,7 @@ test("the project is the git repository's main checkout, so a worktree counts as
   rmSync(repo, { recursive: true, force: true });
 });
 
-// @req R64
+// @req UI-4
 test("a prompt hook in a Stop summary is named as one, not after the event", () => {
   assert.equal(stopHookName('bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/stop-checks.sh', "Stop"), "stop-checks");
   assert.equal(stopHookName("get all layers of unit testing as close to 100% as possible", "Stop"), "prompt hook");

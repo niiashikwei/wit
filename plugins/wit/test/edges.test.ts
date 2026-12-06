@@ -24,7 +24,7 @@ function nudges(w: Wit, denies: number, overrides: number, maxLines = 800) {
   );
 }
 
-// @req R2 R20
+// @req HOOK-2 PERF-3
 test("line counting stops at the 20 MB cap", () => {
   const w = new Wit();
   const p = join(w.work, "huge.log");
@@ -34,7 +34,7 @@ test("line counting stops at the 20 MB cap", () => {
   rmSync(p);
 });
 
-// @req R14
+// @req SAVE-2
 test("the statusline uses the last assistant usage only", () => {
   const w = new Wit();
   const tr = transcript(
@@ -46,14 +46,14 @@ test("the statusline uses the last assistant usage only", () => {
   assert.equal(statusline(w, { model: { display_name: "M" }, transcript_path: tr }), "M · ctx 50% · cache 0%");
 });
 
-// @req R14
+// @req SAVE-2
 test("the statusline skips the cache rate at zero context", () => {
   const w = new Wit();
   const tr = transcript(w, { type: "assistant", message: { usage: { input_tokens: 0, output_tokens: 3 } } });
   assert.equal(statusline(w, { model: { display_name: "M" }, transcript_path: tr }), "M · ctx 0%");
 });
 
-// @req R14 R17
+// @req SAVE-2 HOOK-6
 test("an unwritable data folder drops only the statusline's savings", () => {
   const w = new Wit();
   const blocker = join(w.work, "afile");
@@ -62,7 +62,7 @@ test("an unwritable data folder drops only the statusline's savings", () => {
   assert.equal(line, "M · $0.00");
 });
 
-// @req R9
+// @req TUNE-1
 test("a moderate override rate changes nothing", () => {
   const w = new Wit();
   nudges(w, 10, 2); // 20%: between the tighten (10%) and loosen (40%) bands
@@ -72,7 +72,7 @@ test("a moderate override rate changes nothing", () => {
   assert.deepEqual(t.history, []);
 });
 
-// @req R9
+// @req TUNE-1
 test("tightening at the lower bound logs nothing", () => {
   const w = new Wit();
   nudges(w, 20, 0, 400);
@@ -82,7 +82,7 @@ test("tightening at the lower bound logs nothing", () => {
   assert.deepEqual(t.history, []);
 });
 
-// @req R12
+// @req TUNE-5
 test("a transcript without assistant usage logs no session", () => {
   const w = new Wit();
   const tr = transcript(w, { type: "user", message: { content: "hi" } });
@@ -90,7 +90,7 @@ test("a transcript without assistant usage logs no session", () => {
   assert.deepEqual(w.events().filter((e) => e.e === "session"), []);
 });
 
-// @req R12 R17
+// @req TUNE-5 HOOK-6
 test("an unreadable transcript still retunes", () => {
   const w = new Wit();
   const binary = join(w.work, "bin.jsonl");
@@ -102,7 +102,7 @@ test("an unreadable transcript still retunes", () => {
   }
 });
 
-// @req R14 R17
+// @req SAVE-2 HOOK-6
 test("corrupt metrics lines are skipped by the savings summary", () => {
   const w = new Wit();
   w.appendEvents({ e: "saved", s: "a", k: "read", tok: 100 }, { e: "saved", s: "a", k: "bash", tok: 50 }, { e: "saved", s: "b", k: "read", tok: 7 });
@@ -111,7 +111,7 @@ test("corrupt metrics lines are skipped by the savings summary", () => {
   assert.deepEqual(w.tuning().savings, { last_session: 7, last_30d: 157, sessions: 2 });
 });
 
-// @req R22
+// @req TUNE-4
 test("no dominant-tool tip when output is spread", () => {
   const w = new Wit();
   w.appendEvents(...["Read", "Bash", "Grep"].map((t) => ({ e: "tool", s: "s", t, b: 1000 })));
@@ -119,7 +119,7 @@ test("no dominant-tool tip when output is spread", () => {
   assert.deepEqual(w.tuning().tips, []);
 });
 
-// @req R11
+// @req TUNE-3
 test("the tuner prints applied changes when run in a terminal", () => {
   const w = new Wit();
   nudges(w, 10, 10); // forces a mode change
@@ -133,7 +133,7 @@ test("the tuner prints applied changes when run in a terminal", () => {
   assert.equal(parsed.applied[0].change, "read_guard.mode: nudge -> warn");
 });
 
-// @req R15
+// @req IMPR-7
 test("non-markdown files in .claude are ignored by the audit", () => {
   const w = new Wit();
   rmSync(w.big);
@@ -142,7 +142,7 @@ test("non-markdown files in .claude are ignored by the audit", () => {
   assert.deepEqual(w.audit(), []);
 });
 
-// @req R15 R17
+// @req IMPR-7 HOOK-6
 test("a broken symlink is skipped by the audit", () => {
   const w = new Wit();
   rmSync(w.big);
@@ -152,7 +152,7 @@ test("a broken symlink is skipped by the audit", () => {
   assert.deepEqual(w.audit(), []);
 });
 
-// @req R15 R17
+// @req IMPR-7 HOOK-6
 test("a failing audit check is reported as info", () => {
   const w = new Wit();
   rmSync(w.big);
@@ -165,7 +165,7 @@ test("a failing audit check is reported as info", () => {
   assert.match(findings[0]!.message, /check failed/);
 });
 
-// @req R16 R17
+// @req COST-1 HOOK-6
 test("corrupt metrics lines are skipped by the token report", () => {
   const w = new Wit();
   w.appendEvents({ e: "session", s: "a", in: 1, turns: 1 });
@@ -173,7 +173,7 @@ test("corrupt metrics lines are skipped by the token report", () => {
   assert.equal(JSON.parse(w.run(CLI, ["tokens"]).stdout).sessions, 1);
 });
 
-// @req R1 R4 R17
+// @req HOOK-1 HOOK-4 HOOK-6
 test("tuning values of the wrong shape never break a hook", () => {
   const w = new Wit();
   w.setTuning({ tips: "abcd" }); // a string's characters, as Python sliced it
@@ -187,7 +187,7 @@ test("tuning values of the wrong shape never break a hook", () => {
   assert.equal(w.hook("session_end", { session_id: 5 }), null);
 });
 
-// @req R15
+// @req IMPR-7
 test("the audit follows absolute imports and odd server lists", () => {
   const w = new Wit();
   rmSync(w.big);

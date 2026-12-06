@@ -7,10 +7,13 @@ import type { DatabaseSync } from "node:sqlite";
 import type { Band } from "./dora.ts";
 import { since, type Range } from "./metrics.ts";
 import { verdictKind } from "./flow.ts";
+import { bandsOf, definition } from "../core/definitions.ts";
 
 export type Status = "good" | "warn" | "bad" | "unknown";
 export type Unit = "pct" | "ms" | "perWeek" | "count" | "band" | "ratio";
 export interface Metric {
+  /** The metric's id in the definitions registry. */
+  id: string;
   label: string;
   value: number | string | null;
   unit: Unit;
@@ -87,7 +90,12 @@ export interface HealthInputs {
 }
 
 export function health(db: DatabaseSync, range: Range, now: number, x: HealthInputs) {
-  const m = (label: string, value: number | string | null, unit: Unit, target: string, status: Status): Metric => ({ label, value, unit, target, status });
+  const m = (id: string, label: string, value: number | string | null, unit: Unit, target: string, status: Status): Metric => ({ id, label, value, unit, target, status });
+  /** Graded by the registry's bands for `id`. */
+  const g = (id: string, v: number | null | undefined) => {
+    const b = bandsOf(id);
+    return grade(v, b.good, b.ok, definition(id)!.direction === "higher");
+  };
   const from = since(range === "1h" || range === "today" ? "7d" : range, now);
   const land = landings(db, from);
   const correction = x.tasks.totals.tasks ? x.tasks.totals.corrected / x.tasks.totals.tasks : null;
@@ -98,61 +106,61 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
   const stages: Stage[] = [
     {
       key: "plan", label: "Plan", question: "Does Claude understand what you ask the first time?",
-      metrics: [m("Prompts corrected or interrupted", correction, "pct", "≤ 10%", grade(correction, 0.1, 0.25, false))],
+      metrics: [m("process.corrections", "Prompts corrected or interrupted", correction, "pct", "≤ 10%", g("process.corrections", correction))],
       hint: correction == null ? "No prompts recorded in this range yet." : null, status: "unknown",
     },
     {
       key: "code", label: "Code", question: "Does AI-written code stick?",
-      metrics: [m("AI lines redone within 14 days", x.quality.rework.ai.rate, "pct", "≤ 10%", grade(x.quality.rework.ai.rate, 0.1, 0.2, false))],
+      metrics: [m("ai.rework", "AI lines redone within 14 days", x.quality.rework.ai.rate, "pct", "≤ 10%", g("ai.rework", x.quality.rework.ai.rate))],
       hint: x.quality.rework.ai.rate == null ? "No Claude co-authored commits yet: Claude Code adds a Co-Authored-By trailer when it commits." : null, status: "unknown",
     },
     {
       key: "review", label: "Review", question: "Do changes land through review?",
       metrics: [
-        m("Changes landed by merge or PR", land.prShare, "pct", "≥ 80%", grade(land.prShare, 0.8, 0.4, true)),
-        ...(land.reviewedShare == null ? [] : [m("Landings approved by a review agent", land.reviewedShare, "pct", "≥ 80%", grade(land.reviewedShare, 0.8, 0.4, true))]),
+        m("review.prShare", "Changes landed by merge or PR", land.prShare, "pct", "≥ 80%", g("review.prShare", land.prShare)),
+        ...(land.reviewedShare == null ? [] : [m("review.agentApproval", "Landings approved by a review agent", land.reviewedShare, "pct", "≥ 80%", g("review.agentApproval", land.reviewedShare))]),
       ],
       hint: land.prShare == null ? "No changes landed on the main branch in this range." : null, status: "unknown",
     },
     {
       key: "test", label: "Test", question: "Is the code tested, and do the tests pass?",
       metrics: [
-        m("Line coverage", t.coverage?.lines ?? null, "pct", "≥ 80%", grade(t.coverage?.lines, 0.8, 0.6, true)),
-        m("Changed code covered", x.quality.changedCoverage.lines, "pct", "≥ 80%", grade(x.quality.changedCoverage.lines, 0.8, 0.6, true)),
-        m("Failing tests", failShare, "pct", "0%", grade(failShare, 0, 0.05, false)),
-        m("Flaky tests", ran ? t.flaky : null, "count", "0", ran ? grade(t.flaky, 0, 3, false) : "unknown"),
+        m("coverage.lines", "Line coverage", t.coverage?.lines ?? null, "pct", "≥ 80%", g("coverage.lines", t.coverage?.lines)),
+        m("coverage.changedCode", "Changed code covered", x.quality.changedCoverage.lines, "pct", "≥ 80%", g("coverage.changedCode", x.quality.changedCoverage.lines)),
+        m("tests.failingShare", "Failing tests", failShare, "pct", "0%", g("tests.failingShare", failShare)),
+        m("tests.flaky", "Flaky tests", ran ? t.flaky : null, "count", "0", ran ? g("tests.flaky", t.flaky) : "unknown"),
       ],
       hint: t.coverage == null ? "No coverage report found: run your tests with coverage (lcov, Cobertura, coverage.py JSON, JaCoCo, Go profile) or list it in .claude/wit.json." : null, status: "unknown",
     },
     {
       key: "build", label: "Build & CI", question: "Does CI stay green?",
-      metrics: [m("CI runs passing", x.dora.ci.passRate, "pct", "≥ 90%", grade(x.dora.ci.passRate, 0.9, 0.75, true))],
+      metrics: [m("ci.passRate", "CI runs passing", x.dora.ci.passRate, "pct", "≥ 90%", g("ci.passRate", x.dora.ci.passRate))],
       hint: x.ghOn ? (x.dora.ci.runs ? null : "No CI runs found on GitHub for this range.") : 'Turn on GitHub data with "gh": true in .claude/wit.json (uses the gh CLI).', status: "unknown",
     },
     {
       key: "deploy", label: "Deploy", question: "How often and how fast do changes ship?",
       metrics: [
-        m("Deploys a week", x.dora.frequency.perWeek, "perWeek", "daily or more", bandStatus(x.dora.frequency.band)),
-        m("Lead time for changes", x.dora.leadTime.p50, "ms", "< 1 day", bandStatus(x.dora.leadTime.band)),
+        m("dora.deployFrequency", "Deploys a week", x.dora.frequency.perWeek, "perWeek", "daily or more", bandStatus(x.dora.frequency.band)),
+        m("dora.leadTime", "Lead time for changes", x.dora.leadTime.p50, "ms", "< 1 day", bandStatus(x.dora.leadTime.band)),
       ],
       hint: x.dora.deploys ? null : "No deploys in this range. Set what counts as a deploy with \"deploy\" in .claude/wit.json.", status: "unknown",
     },
     {
       key: "operate", label: "Operate", question: "How often do deploys break, and how fast are they fixed?",
       metrics: [
-        m("Change failure rate", x.dora.failureRate.rate, "pct", "≤ 5%", bandStatus(x.dora.failureRate.band)),
-        m("Time to restore", x.dora.restore.p50, "ms", "< 1 hour", bandStatus(x.dora.restore.band)),
+        m("dora.changeFailureRate", "Change failure rate", x.dora.failureRate.rate, "pct", "≤ 5%", bandStatus(x.dora.failureRate.band)),
+        m("dora.timeToRestore", "Time to restore", x.dora.restore.p50, "ms", "< 1 hour", bandStatus(x.dora.restore.band)),
       ],
       hint: x.dora.deploys ? null : "Needs deploys first.", status: "unknown",
     },
     {
       key: "ai", label: "AI efficiency", question: "Are tokens well spent?",
       metrics: [
-        m("Cache hit rate", x.tasks.totals.cacheHit, "pct", "≥ 70%", grade(x.tasks.totals.cacheHit, 0.7, 0.5, true)),
-        m("Tool calls failing", x.quality.process.toolErrorRate, "pct", "≤ 5%", grade(x.quality.process.toolErrorRate, 0.05, 0.1, false)),
+        m("tokens.cacheHitRate", "Cache hit rate", x.tasks.totals.cacheHit, "pct", "≥ 70%", g("tokens.cacheHitRate", x.tasks.totals.cacheHit)),
+        m("process.toolErrorRate", "Tool calls failing", x.quality.process.toolErrorRate, "pct", "≤ 5%", g("process.toolErrorRate", x.quality.process.toolErrorRate)),
         // Each reply re-reads the conversation: a long session pays for its history on every turn,
         // however well the cache serves it. Compacting or starting fresh is what brings this down.
-        m("Context carried per reply", x.quality.efficiency.contextPerReply, "count", "≤ 150k tokens", grade(x.quality.efficiency.contextPerReply, 150_000, 300_000, false)),
+        m("context.size", "Context carried per reply", x.quality.efficiency.contextPerReply, "count", "≤ 150k tokens", g("context.size", x.quality.efficiency.contextPerReply)),
       ],
       hint: null, status: "unknown",
     },

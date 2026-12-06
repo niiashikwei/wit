@@ -1,7 +1,7 @@
 /**
  * Wit updates: is a newer version out, and install it.
  *
- * Wit itself makes no network calls (R8). At most once a day, in the background, the check asks
+ * Wit itself makes no network calls (PRIV-3). At most once a day, in the background, the check asks
  * Claude Code to refresh the marketplace Wit was installed from (`claude plugin marketplace update
  * <marketplace>`), then reads the plugin's version from that local copy. Updating runs Claude Code's
  * own `claude plugin update wit@<marketplace>`.

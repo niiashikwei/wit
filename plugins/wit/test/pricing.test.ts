@@ -10,7 +10,7 @@ import { openStore } from "../src/core/store.ts";
 
 const NOW = Date.UTC(2026, 10, 17, 18, 0);
 
-// @req R68
+// @req COST-11
 test("writes to the 1-hour cache are priced at twice the input rate, the 5-minute ones at 1.25 times", () => {
   assert.deepEqual(priceOf("claude-opus-5-5"), { input: 4, output: 20, cacheRead: 0.2, cacheWrite: 5, cacheWrite1h: 8 });
   const base = { tokensIn: 1_000_000, tokensOut: 0, tokensCached: 0, tokensWrite: 1_000_000 };
@@ -20,7 +20,7 @@ test("writes to the 1-hour cache are priced at twice the input rate, the 5-minut
   assert.equal(costOf("claude-opus-5-5", { ...base, tokensWrite: 100, tokensWrite1h: 999 }), (999_900 * 4 + 100 * 8) / 1e6, "1-hour writes can't exceed writes");
 });
 
-// @req R68
+// @req COST-11
 test("the 1-hour share of each reply's cache writes is read from the transcript and costed", () => {
   const line = (id: string, cc: unknown) =>
     JSON.stringify({ type: "assistant", sessionId: "s", timestamp: new Date(NOW - 60_000).toISOString(), message: { id, model: "claude-opus-5-5", usage: { input_tokens: 0, output_tokens: 0, cache_read_input_tokens: 0, cache_creation_input_tokens: 1_000_000, cache_creation: cc }, content: [] } });
@@ -35,7 +35,7 @@ test("the 1-hour share of each reply's cache writes is read from the transcript 
   assert.equal(contextBands(db, NOW - 3600_000, NOW).cost, 8 + 5);
 });
 
-// @req R69
+// @req DATA-11
 test("a command counts as a test or build run only when one of its commands runs one", () => {
   assert.equal(commandKind("sed -i '' 's#await expect(page).toBe(1)#x#' a.spec.ts"), null);
   assert.equal(commandKind("grep -n jest.mock src/a.test.tsx | head -3"), null);
@@ -51,7 +51,7 @@ test("a command counts as a test or build run only when one of its commands runs
   assert.equal(commandKind(""), null);
 });
 
-// @req R69
+// @req DATA-11
 test("Resources counts only real test and build runs", () => {
   const db = openStore(":memory:");
   const run = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger) values (?, 'tool', 'Bash', 's', ?, 1000, 'ok', ?)");
@@ -63,7 +63,7 @@ test("Resources counts only real test and build runs", () => {
   assert.deepEqual([r.commands.test.runs, r.commands.build.runs], [1, 1]);
 });
 
-// @req R63
+// @req COST-8
 test("Claude Code's own session cost is set beside the main thread's estimate, without the agents", () => {
   const db = openStore(":memory:");
   db.prepare("insert into session_costs (session, cost) values ('s', 3)").run();

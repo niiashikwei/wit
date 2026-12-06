@@ -5,6 +5,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import type { WitConfig } from "../core/config.ts";
+import { doraBands } from "../core/definitions.ts";
 import { localPipeline, spend } from "./flow.ts";
 import { isHotfix } from "../collect/git.ts";
 import { percentile, type Range, since } from "./metrics.ts";
@@ -14,16 +15,16 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 
-/** DORA bands (State of DevOps): deploys per day, lead time, failure rate, time to restore. */
+/** DORA bands (State of DevOps), thresholds from the definitions registry. */
+const up = (v: number | null, b: { elite: number; high: number; medium: number }): Band =>
+  v == null ? null : v >= b.elite ? "elite" : v >= b.high ? "high" : v >= b.medium ? "medium" : "low";
+const under = (v: number | null, b: { elite: number; high: number; medium: number }, strict: boolean): Band =>
+  v == null ? null : (strict ? v < b.elite : v <= b.elite) ? "elite" : (strict ? v < b.high : v <= b.high) ? "high" : (strict ? v < b.medium : v <= b.medium) ? "medium" : "low";
 export const bandOf = {
-  frequency: (perDay: number | null): Band =>
-    perDay == null ? null : perDay >= 1 ? "elite" : perDay >= 1 / 7 ? "high" : perDay >= 1 / 30 ? "medium" : "low",
-  leadTime: (ms: number | null): Band =>
-    ms == null ? null : ms < DAY ? "elite" : ms < WEEK ? "high" : ms < 30 * DAY ? "medium" : "low",
-  failureRate: (rate: number | null): Band =>
-    rate == null ? null : rate <= 0.05 ? "elite" : rate <= 0.1 ? "high" : rate <= 0.15 ? "medium" : "low",
-  restore: (ms: number | null): Band =>
-    ms == null ? null : ms < HOUR ? "elite" : ms < DAY ? "high" : ms < WEEK ? "medium" : "low",
+  frequency: (perDay: number | null): Band => up(perDay, doraBands("dora.deployFrequency")),
+  leadTime: (ms: number | null): Band => under(ms, doraBands("dora.leadTime"), true),
+  failureRate: (rate: number | null): Band => under(rate, doraBands("dora.changeFailureRate"), false),
+  restore: (ms: number | null): Band => under(ms, doraBands("dora.timeToRestore"), true),
 };
 
 interface DeployRow {

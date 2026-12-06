@@ -1,4 +1,4 @@
-// Privacy contract (R6–R8).
+// Privacy contract (PRIV-1, PRIV-2, PRIV-3).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
@@ -24,7 +24,7 @@ const files = (dir: string): string[] =>
     .map((f) => join(dir, f))
     .filter((p) => statSync(p).isFile());
 
-// @req R6
+// @req PRIV-1
 test("no sensitive strings reach anything in the data folder", () => {
   const w = new Wit();
   exerciseEverything(w);
@@ -34,7 +34,7 @@ test("no sensitive strings reach anything in the data folder", () => {
   }
 });
 
-// @req R6
+// @req PRIV-1
 test("metric fields are allowlisted", () => {
   const w = new Wit();
   exerciseEverything(w);
@@ -42,7 +42,7 @@ test("metric fields are allowlisted", () => {
   for (const ev of w.events()) for (const k of Object.keys(ev)) assert.ok(allowed.has(k), JSON.stringify(ev));
 });
 
-// @req R6
+// @req PRIV-1
 test("tool names are recorded but not their inputs", () => {
   const w = new Wit();
   w.post("mcp__docs__search", { q: "hunter2" }, { result: "acme" });
@@ -51,7 +51,7 @@ test("tool names are recorded but not their inputs", () => {
   assert.ok(!w.rawMetrics().includes("hunter2"));
 });
 
-// @req R6
+// @req PRIV-1
 test("unknown commands are recorded as other", () => {
   const w = new Wit();
   w.post("Bash", { command: "./deploy_acme_prod.sh" }, "x");
@@ -64,7 +64,7 @@ test("unknown commands are recorded as other", () => {
   );
 });
 
-// @req R6
+// @req PRIV-1
 test("hashes are salted per machine", () => {
   const w = new Wit();
   w.read(w.big);
@@ -76,14 +76,14 @@ test("hashes are salted per machine", () => {
   assert.equal(ph1.length, 12);
 });
 
-// @req R6
+// @req PRIV-1
 test("the salt file is private", () => {
   const w = new Wit();
   w.read(w.big);
   assert.equal(statSync(join(w.home, ".salt")).mode & 0o777, 0o600);
 });
 
-// @req R7
+// @req PRIV-2
 test("WIT_METRICS=off records nothing", () => {
   const w = new Wit();
   w.env.WIT_METRICS = "off";
@@ -91,7 +91,7 @@ test("WIT_METRICS=off records nothing", () => {
   assert.equal(w.rawMetrics(), "");
 });
 
-// @req R8
+// @req PRIV-3
 test("no network modules are imported by the hooks", () => {
   const NETWORK = /^(node:)?(net|dgram|dns|http|https|http2|tls|inspector|worker_threads|undici)(\/|$)/;
   const SLIM = new Set(["node:fs", "node:path", "node:crypto", "node:child_process"]);

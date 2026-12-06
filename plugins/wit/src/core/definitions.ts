@@ -1,0 +1,708 @@
+/**
+ * The metric definitions registry: one entry for every number Wit shows (dashboard tiles and
+ * charts, API and MCP tool outputs, the statusline and savings). The dashboard's tooltips, the
+ * glossary (docs/glossary.md, generated), the `wit_definitions` tool and the health scorecard's
+ * thresholds all read from here, so a metric's meaning and bands are written down once.
+ */
+
+/** Which way is better: more, less, or neither (a count to read in context). */
+export type Direction = "higher" | "lower" | "neutral";
+/** The dashboard view a metric lives in. */
+export type View = "overview" | "flow" | "quality" | "cost" | "setup";
+export type Unit = "percent" | "ms" | "count" | "tokens" | "usd" | "per week" | "bytes" | "ratio" | "minutes" | "hours" | "score" | "status";
+
+/**
+ * Bands: `good`/`ok` thresholds (good when at or past `good`, needs a look up to `ok`, bad beyond,
+ * in the metric's direction), or the four DORA bands (elite/high/medium thresholds).
+ */
+export type Bands = { good: number; ok: number } | { elite: number; high: number; medium: number };
+
+export interface Definition {
+  id: string;
+  name: string;
+  /** At most 12 words, plain language. */
+  short: string;
+  /** One to three sentences, any jargon explained. */
+  definition: string;
+  formula: string;
+  /** The data it comes from. */
+  source: string;
+  unit: Unit;
+  direction: Direction;
+  bands?: Bands;
+  /** Other metrics worth looking at next (the relationship map). */
+  related: string[];
+  view: View;
+  group: string;
+}
+
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+const WEEK = 7 * DAY;
+
+const TRANSCRIPTS = "Claude Code's session transcripts";
+const GIT = "the project's git history";
+const REPORTS = "test and coverage reports your test runs leave";
+const GH = "GitHub Actions through the gh CLI (when turned on)";
+const HOOKLOG = "Wit's hook timing and decision logs, else the transcripts";
+const PS = "process samples from ps and the operating system";
+
+type Entry = Omit<Definition, "id" | "view" | "group">;
+const group = (view: View, name: string, entries: Record<string, Entry>): Definition[] =>
+  Object.entries(entries).map(([id, e]) => ({ id, ...e, view, group: name }));
+
+export const DEFINITIONS: Definition[] = [
+  ...group("overview", "Health", {
+    "health.score": {
+      name: "Health score", short: "One number for how well every delivery stage is doing.",
+      definition: "Each delivery stage (plan, code, review, test, build, deploy, operate, AI efficiency) is graded good, needs a look or bad by its worst metric. The score averages the graded stages.",
+      formula: "100 × (good stages + 0.5 × needs-a-look stages) ÷ graded stages", source: "every other metric on the scorecard",
+      unit: "score", direction: "higher", bands: { good: 80, ok: 50 }, related: ["dora.deployFrequency", "coverage.lines", "tokens.cacheHitRate"],
+    },
+    "improvements.score": {
+      name: "Improvement score", short: "How worthwhile a suggested fix is, for the effort.",
+      definition: "Ranks the improvement backlog. Time it saves each week, weighted by how sure Wit is, divided by the effort and how risky the change is.",
+      formula: "minutes saved a week × confidence ÷ (effort hours × (1 + change risk))", source: "Wit's improvement rules over the last 7 days",
+      unit: "score", direction: "higher", related: ["improvements.minutesPerWeek", "experiments.verdict"],
+    },
+    "improvements.minutesPerWeek": {
+      name: "Minutes saved a week", short: "Time a suggested fix would give back each week.",
+      definition: "An estimate of the time an improvement would save once made, with 30 minutes added for each point of risk it removes.",
+      formula: "rule-specific estimate + 30 × risk removed", source: "Wit's improvement rules",
+      unit: "minutes", direction: "higher", related: ["improvements.score"],
+    },
+  }),
+  ...group("overview", "Right now", {
+    "status.waiting": {
+      name: "Waiting on you", short: "Questions, plans and go-aheads sessions need you to answer.",
+      definition: "The newest unanswered ask in each session, plus sessions whose API calls are failing. Work in those sessions is stopped until you respond.",
+      formula: "count of open asks", source: TRANSCRIPTS,
+      unit: "count", direction: "lower", related: ["wait.total", "status.running"],
+    },
+    "status.running": {
+      name: "Running now", short: "Background commands, agents, monitors and CI still in progress.",
+      definition: "Work started to run on its own that hasn't finished. Each is overdue once it passes the 90th percentile of earlier runs of the same kind.",
+      formula: "count of unfinished background tasks", source: `${TRANSCRIPTS} and ${GH}`,
+      unit: "count", direction: "neutral", related: ["status.finished", "pipeline.failRate"],
+    },
+    "status.sessionsWorking": {
+      name: "Sessions working", short: "Sessions active in the last day that are busy now.",
+      definition: "Sessions seen in the last day whose state is working, as opposed to waiting on you or idle.",
+      formula: "count of sessions in the working state", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["status.waiting"],
+    },
+    "status.finished": {
+      name: "Finished lately", short: "Background work that finished in the last six hours.",
+      definition: "Background work that completed, failed or was stopped in the last six hours.",
+      formula: "count of tasks ended in the last 6 hours", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["status.running"],
+    },
+  }),
+  ...group("flow", "Delivery (DORA)", {
+    "dora.deployFrequency": {
+      name: "Deploy frequency", short: "How often changes reach production.",
+      definition: "Deploys per week over the range. DORA (DevOps Research and Assessment) rates it elite at daily or more. A deploy is each change landing on main, a release tag, a GitHub deployment or workflow, as configured.",
+      formula: "deploys ÷ days in range (shown per week)", source: `${GIT}, or ${GH}`,
+      unit: "per week", direction: "higher", bands: { elite: 1, high: 1 / 7, medium: 1 / 30 }, related: ["dora.leadTime", "dora.deploys", "cost.perDeploy"],
+    },
+    "dora.leadTime": {
+      name: "Lead time for changes", short: "How long a commit takes to reach a deploy.",
+      definition: "The median time from a commit being written to the deploy that shipped it. Shorter means work reaches users sooner.",
+      formula: "median(deploy time − commit author time)", source: GIT,
+      unit: "ms", direction: "lower", bands: { elite: DAY, high: WEEK, medium: 30 * DAY }, related: ["ci.medianRun", "review.prShare", "wait.total"],
+    },
+    "dora.changeFailureRate": {
+      name: "Change failure rate", short: "Share of deploys that needed a fix afterwards.",
+      definition: "A deploy fails when a revert, hotfix or rollback, a failed status, or an incident follows it within the failure window.",
+      formula: "failed deploys ÷ deploys", source: `${GIT}, or ${GH}`,
+      unit: "percent", direction: "lower", bands: { elite: 0.05, high: 0.1, medium: 0.15 }, related: ["dora.timeToRestore", "tests.failingShare", "coverage.changedCode"],
+    },
+    "dora.timeToRestore": {
+      name: "Time to restore", short: "How long a broken deploy takes to fix.",
+      definition: "The median time from a failed deploy to the deploy that fixed it.",
+      formula: "median(fixing deploy time − failed deploy time)", source: `${GIT}, or ${GH}`,
+      unit: "ms", direction: "lower", bands: { elite: HOUR, high: DAY, medium: WEEK }, related: ["dora.changeFailureRate", "ci.medianRun"],
+    },
+    "dora.deploys": {
+      name: "Deploys", short: "Number of deploys in the range.",
+      definition: "How many deploys the configured deploy rule found in the range.",
+      formula: "count of deploys", source: `${GIT}, or ${GH}`,
+      unit: "count", direction: "neutral", related: ["dora.deployFrequency"],
+    },
+    "cost.perDeploy": {
+      name: "Claude cost per deploy", short: "What Claude cost for each deploy shipped.",
+      definition: "All estimated Claude usage in the range divided by its deploys; none when there were no deploys.",
+      formula: "estimated cost in range ÷ deploys", source: `${TRANSCRIPTS} and ${GIT}`,
+      unit: "usd", direction: "lower", related: ["cost.estimated", "dora.deployFrequency"],
+    },
+    "review.prShare": {
+      name: "Changes landed by merge or PR", short: "Share of changes that reached main through a merge or pull request.",
+      definition: "Landings on main that came through a merge commit or a squash-merged pull request. Commits landed within ten minutes of each other count as one landing.",
+      formula: "landings via merge or PR ÷ landings", source: GIT,
+      unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.4 }, related: ["review.agentApproval", "dora.leadTime"],
+    },
+    "review.agentApproval": {
+      name: "Landings approved by a review agent", short: "Share of landings a review agent approved.",
+      definition: "Approvals from review agents (agent types with \"review\" in the name) over landings on main, capped at all of them.",
+      formula: "min(1, review-agent approvals ÷ landings)", source: `${TRANSCRIPTS} and ${GIT}`,
+      unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.4 }, related: ["review.prShare", "reviewers.catchRate"],
+    },
+  }),
+  ...group("flow", "CI", {
+    "ci.passRate": {
+      name: "CI runs passing", short: "Share of CI runs that succeeded.",
+      definition: "Finished GitHub Actions runs that passed, out of all finished runs in the range.",
+      formula: "successful runs ÷ finished runs", source: GH,
+      unit: "percent", direction: "higher", bands: { good: 0.9, ok: 0.75 }, related: ["ci.medianRun", "tests.flaky"],
+    },
+    "ci.medianRun": {
+      name: "Median CI run", short: "Typical time a CI run takes from start to finish.",
+      definition: "The median wall-clock time of finished CI runs in the range.",
+      formula: "median(run end − run start)", source: GH,
+      unit: "ms", direction: "lower", related: ["ci.criticalPath", "ci.bottleneckShare"],
+    },
+    "ci.runs": {
+      name: "CI runs", short: "Number of finished CI runs (with their jobs read).",
+      definition: "Finished GitHub Actions run attempts in the range; on the critical-path panel, those whose jobs Wit has read.",
+      formula: "count of finished run attempts", source: GH,
+      unit: "count", direction: "neutral", related: ["ci.passRate"],
+    },
+    "ci.criticalPath": {
+      name: "Median critical path", short: "Typical time someone actually waited on CI.",
+      definition: "A run's critical path is the chain of jobs someone waited on: from the last job to finish, back through the job that finished just before each one started. Waits for a runner count as queue time.",
+      formula: "median critical-path length over run attempts", source: GH,
+      unit: "ms", direction: "lower", related: ["ci.bottleneckShare", "ci.stageMinutes"],
+    },
+    "ci.bottleneckShare": {
+      name: "Bottleneck share", short: "How much of the CI wait one stage takes.",
+      definition: "Each CI stage (install, build, lint, unit tests and so on) ranked by critical-path minutes a week, with its share of the critical path and whether it is rising or falling.",
+      formula: "stage critical-path minutes ÷ all critical-path minutes", source: GH,
+      unit: "percent", direction: "lower", related: ["tests.slowest", "ci.stageMinutes", "improvements.score"],
+    },
+    "ci.stageMinutes": {
+      name: "Stage minutes (heat map)", short: "Critical-path minutes each CI stage took per day or week.",
+      definition: "A grid of CI stages by day (or week), each cell the minutes that stage spent on the critical path.",
+      formula: "sum of stage critical-path time per period", source: GH,
+      unit: "minutes", direction: "lower", related: ["ci.bottleneckShare"],
+    },
+  }),
+  ...group("flow", "Local pipeline and waiting", {
+    "pipeline.runs": {
+      name: "Background runs", short: "Commands Claude ran on its own in the background.",
+      definition: "Background shell commands in the range that run a step (a script or tool), not ones that only wait or look.",
+      formula: "count of background step runs", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["pipeline.failRate"],
+    },
+    "pipeline.failRate": {
+      name: "Runs failing", short: "Share of background runs that failed.",
+      definition: "Background runs that failed, out of those that finished. Runs stopped by hand count as neither.",
+      formula: "failed runs ÷ (runs − stopped)", source: TRANSCRIPTS,
+      unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.15 }, related: ["pipeline.lostTime", "tests.flaky"],
+    },
+    "pipeline.lostTime": {
+      name: "Time in failed runs", short: "Time spent on background runs that had to be redone.",
+      definition: "The total time failed background runs took.",
+      formula: "sum of failed run durations", source: TRANSCRIPTS,
+      unit: "ms", direction: "lower", related: ["pipeline.failRate"],
+    },
+    "wait.total": {
+      name: "Sessions waited on you", short: "Total time sessions sat stopped waiting for your answer.",
+      definition: "Each blocking ask (a question or plan until answered, a go-ahead until your next prompt) adds the time the session waited.",
+      formula: "sum of blocking-ask waits", source: TRANSCRIPTS,
+      unit: "ms", direction: "lower", related: ["wait.p50", "status.waiting"],
+    },
+    "wait.p50": {
+      name: "Usual time to answer", short: "Median time you took to answer a blocking ask.",
+      definition: "The median wait over blocking asks; the 90th percentile shows the slowest tenth.",
+      formula: "median(blocking-ask wait)", source: TRANSCRIPTS,
+      unit: "ms", direction: "lower", bands: { good: 15 * 60_000, ok: 15 * 60_000 }, related: ["wait.total"],
+    },
+    "hooks.waitPerPrompt": {
+      name: "Hooks hold each prompt", short: "Time hooks make you wait, per prompt.",
+      definition: "Time spent in hooks that block work (before prompts, before tool calls, permission requests and turn ends), divided by prompts.",
+      formula: "blocking hook time ÷ prompts", source: HOOKLOG,
+      unit: "ms", direction: "lower", bands: { good: 10_000, ok: 30_000 }, related: ["hooks.p95", "levers.hotHooks"],
+    },
+  }),
+  ...group("quality", "Tests", {
+    "tests.count": {
+      name: "Tests", short: "Tests found in the source code.",
+      definition: "Every test Wit finds in the project's source, joined with its latest result where a report has one.",
+      formula: "count of discovered tests", source: `the project's source and ${REPORTS}`,
+      unit: "count", direction: "neutral", related: ["tests.failingShare", "coverage.lines", "tests.pyramidShape"],
+    },
+    "tests.failingShare": {
+      name: "Failing tests", short: "Share of run tests whose latest result is a failure.",
+      definition: "Tests that failed out of tests that ran (passed or failed). Tests that never ran don't count.",
+      formula: "failed ÷ (passed + failed)", source: REPORTS,
+      unit: "percent", direction: "lower", bands: { good: 0, ok: 0.05 }, related: ["tests.flaky", "ci.passRate"],
+    },
+    "tests.flaky": {
+      name: "Flaky tests", short: "Tests that both passed and failed on the same code.",
+      definition: "A test is flaky when it passed and failed on the same commit; without commit information, when it had more than one outcome. Skips don't count.",
+      formula: "count of tests with mixed outcomes on one commit", source: REPORTS,
+      unit: "count", direction: "lower", bands: { good: 0, ok: 3 }, related: ["tests.failingShare", "ci.passRate", "pipeline.failRate"],
+    },
+    "tests.slowest": {
+      name: "Slowest tests", short: "The tests that take longest to run.",
+      definition: "The ten tests with the longest latest run time. They are usually what to speed up first when the test stage is a CI bottleneck.",
+      formula: "top 10 by duration", source: REPORTS,
+      unit: "ms", direction: "lower", related: ["tests.flaky", "tests.duration", "ci.bottleneckShare"],
+    },
+    "tests.duration": {
+      name: "Test time", short: "Total time the latest test results took.",
+      definition: "The sum of the latest run time of every test at this level of the pyramid.",
+      formula: "sum of test durations", source: REPORTS,
+      unit: "ms", direction: "lower", related: ["tests.slowest"],
+    },
+    "tests.pyramidShape": {
+      name: "Pyramid shape", short: "Whether unit tests outnumber slower integration and end-to-end tests.",
+      definition: "A healthy testing pyramid has many fast unit tests and fewer integration and end-to-end tests. Inverted means the slow layers dominate.",
+      formula: "unit tests ≥ integration + end-to-end tests", source: "the project's source",
+      unit: "status", direction: "neutral", related: ["tests.count", "tests.duration"],
+    },
+    "tests.ratio": {
+      name: "Test lines per code line", short: "Test code added for each line of product code.",
+      definition: "Lines added to test files divided by lines added to other source files, generated files left out; also shown for AI co-authored commits alone.",
+      formula: "test lines added ÷ source lines added", source: GIT,
+      unit: "ratio", direction: "higher", related: ["coverage.changedCode", "ai.commitShare"],
+    },
+    "guardrails.ok": {
+      name: "Guardrails", short: "Whether coverage and test count held, and no test was weakened.",
+      definition: "Fails when line or branch coverage drops more than 0.1 points, the test count falls (beyond declared duplicates), or a diff skips a test or removes an assertion.",
+      formula: "all guardrail checks pass", source: `${REPORTS} history and the diff given`,
+      unit: "status", direction: "higher", related: ["coverage.lines", "tests.count", "experiments.verdict"],
+    },
+  }),
+  ...group("quality", "Test coverage", {
+    "coverage.lines": {
+      name: "Test coverage (lines)", short: "Share of code lines your tests run.",
+      definition: "Lines executed by the test suite out of all measurable lines, from the newest coverage report. This is test coverage, not setup coverage.",
+      formula: "lines hit ÷ lines measured", source: REPORTS,
+      unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.6 }, related: ["coverage.branches", "coverage.changedCode", "tests.count"],
+    },
+    "coverage.branches": {
+      name: "Test coverage (branches)", short: "Share of code branches (if/else paths) your tests take.",
+      definition: "Decision branches taken by the tests out of all branches measured.",
+      formula: "branches hit ÷ branches measured", source: REPORTS,
+      unit: "percent", direction: "higher", related: ["coverage.lines"],
+    },
+    "coverage.changedCode": {
+      name: "Changed code covered", short: "Test coverage of the files changed recently.",
+      definition: "Line coverage over the files changed in the range (generated files left out), so new work is judged on its own.",
+      formula: "lines hit ÷ lines measured, over changed files", source: `${GIT} and ${REPORTS}`,
+      unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.6 }, related: ["coverage.lines", "ai.rework"],
+    },
+  }),
+  ...group("quality", "AI effectiveness", {
+    "ai.commitShare": {
+      name: "AI co-authored commits", short: "Share of commits Claude helped write.",
+      definition: "Commits with a Claude Co-Authored-By trailer or Claude Code footer, out of all commits on main; the share of added lines is shown beside it.",
+      formula: "AI co-authored commits ÷ commits", source: GIT,
+      unit: "percent", direction: "neutral", related: ["ai.rework", "cost.perCommit"],
+    },
+    "ai.rework": {
+      name: "AI lines redone within 14 days", short: "Share of Claude-written lines changed again within two weeks.",
+      definition: "Lines added in AI co-authored commits that were rewritten or deleted within 14 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.",
+      formula: "AI lines reworked within 14 days ÷ AI lines added", source: GIT,
+      unit: "percent", direction: "lower", bands: { good: 0.1, ok: 0.2 }, related: ["ai.commitShare", "quality.hotspots", "process.corrections"],
+    },
+    "quality.hotspots": {
+      name: "Churn hotspots", short: "Files changed most often.",
+      definition: "Files with the most changes in the range, generated files left out. Frequently changed files are where bugs and rework gather.",
+      formula: "files ranked by changes", source: GIT,
+      unit: "count", direction: "lower", related: ["ai.rework", "coverage.changedCode"],
+    },
+    "reviewers.catchRate": {
+      name: "Reviewers' catch rate", short: "Share of review verdicts that asked for changes.",
+      definition: "For agents with \"review\" in their name: change requests out of all verdicts. A reviewer that approves everything may not be catching anything.",
+      formula: "change requests ÷ (approvals + change requests)", source: TRANSCRIPTS,
+      unit: "percent", direction: "neutral", related: ["review.agentApproval", "agents.runs"],
+    },
+    "process.corrections": {
+      name: "Corrections", short: "Share of prompts that pushed back on Claude's last answer.",
+      definition: "Tasks whose next prompt corrected or interrupted Claude, out of all tasks. A task is one prompt and everything it set off.",
+      formula: "corrected tasks ÷ tasks", source: TRANSCRIPTS,
+      unit: "percent", direction: "lower", bands: { good: 0.1, ok: 0.25 }, related: ["process.interrupts", "ai.rework"],
+    },
+    "process.interrupts": {
+      name: "Interrupts", short: "Times you stopped Claude mid-task.",
+      definition: "How often you interrupted Claude while it was working.",
+      formula: "count of interrupts", source: TRANSCRIPTS,
+      unit: "count", direction: "lower", related: ["process.corrections"],
+    },
+    "process.denials": {
+      name: "Permission denials", short: "Tool calls you turned down.",
+      definition: "Tool calls Claude asked to make that you refused at the permission prompt.",
+      formula: "count of denied tool calls", source: TRANSCRIPTS,
+      unit: "count", direction: "lower", related: ["process.toolErrorRate"],
+    },
+    "process.toolErrorRate": {
+      name: "Tool calls failing", short: "Share of edits, commands and reads that errored.",
+      definition: "Tool calls that returned an error, out of all tool calls.",
+      formula: "failed tool calls ÷ tool calls", source: TRANSCRIPTS,
+      unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.1 }, related: ["process.denials", "context.size"],
+    },
+  }),
+  ...group("cost", "Tokens and cost", {
+    "tokens.new": {
+      name: "New tokens", short: "Input and output tokens not served from the prompt cache.",
+      definition: "Tokens Claude processed fresh: uncached input, cache writes and output. They cost more than cached reads.",
+      formula: "input + cache writes + output tokens", source: TRANSCRIPTS,
+      unit: "tokens", direction: "lower", related: ["tokens.cached", "cost.estimated"],
+    },
+    "tokens.cached": {
+      name: "Cached reads", short: "Input tokens read back from the prompt cache.",
+      definition: "The prompt cache stores the conversation so far; each reply reads it back at a tenth of the input price.",
+      formula: "sum of cache-read tokens", source: TRANSCRIPTS,
+      unit: "tokens", direction: "neutral", related: ["tokens.cacheHitRate", "context.size"],
+    },
+    "tokens.cacheHitRate": {
+      name: "Cache hit rate", short: "Share of input read from the cheaper prompt cache.",
+      definition: "Cached reads out of all input tokens. Higher is cheaper; a low rate means context keeps changing or the cache expires between replies.",
+      formula: "cache reads ÷ (input + cache writes + cache reads)", source: TRANSCRIPTS,
+      unit: "percent", direction: "higher", bands: { good: 0.7, ok: 0.5 }, related: ["context.size", "cost.perTask"],
+    },
+    "cost.estimated": {
+      name: "Estimated cost", short: "What the tokens would cost at API list prices.",
+      definition: "Tokens priced at each model's list price, cache writes and reads priced apart (1-hour cache writes at twice the input rate, 5-minute writes at 1.25 times). An estimate, not a bill.",
+      formula: "Σ tokens × list price per token type and model", source: TRANSCRIPTS,
+      unit: "usd", direction: "lower", related: ["cost.perTask", "cost.byBranch", "cost.reported"],
+    },
+    "cost.perTask": {
+      name: "Cost per task", short: "Estimated cost of one prompt and everything it set off.",
+      definition: "A task is one prompt and all the work until the next prompt, its agents included. This is the estimated cost divided by tasks.",
+      formula: "estimated cost ÷ tasks", source: TRANSCRIPTS,
+      unit: "usd", direction: "lower", related: ["tokens.cacheHitRate", "tokens.perTask", "context.size"],
+    },
+    "tokens.perTask": {
+      name: "New tokens per task", short: "Fresh tokens spent on each task.",
+      definition: "New (uncached) tokens divided by tasks.",
+      formula: "new tokens ÷ tasks", source: TRANSCRIPTS,
+      unit: "tokens", direction: "lower", related: ["cost.perTask"],
+    },
+    "tasks.count": {
+      name: "Tasks", short: "Prompts you gave, each with the work it set off.",
+      definition: "One task per prompt; each gets a category such as feature, bugfix, test or review.",
+      formula: "count of prompts", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["cost.perTask", "cost.byCategory"],
+    },
+    "cost.byCategory": {
+      name: "Cost by task category", short: "Where cost went by kind of work.",
+      definition: "Estimated cost grouped by task category (feature, bugfix, test, refactor, docs, review, explore, ops, chore, status, approve, interrupt), and by model and day.",
+      formula: "Σ task cost per category", source: TRANSCRIPTS,
+      unit: "usd", direction: "neutral", related: ["cost.perTask"],
+    },
+    "cost.byBranch": {
+      name: "Cost by branch", short: "Estimated cost per git branch, across sessions.",
+      definition: "Each reply records its git branch; this sums cost by branch across sessions and the agents they started.",
+      formula: "Σ reply cost per branch", source: TRANSCRIPTS,
+      unit: "usd", direction: "neutral", related: ["cost.estimated"],
+    },
+    "cost.perCommit": {
+      name: "Tokens and cost per AI commit", short: "Fresh tokens (and cost) behind each AI co-authored commit.",
+      definition: "New tokens and estimated cost in the range divided by AI co-authored commits; per added line too.",
+      formula: "new tokens ÷ AI commits; ÷ AI lines added", source: `${TRANSCRIPTS} and ${GIT}`,
+      unit: "tokens", direction: "lower", related: ["ai.commitShare", "cost.estimated"],
+    },
+    "cost.reported": {
+      name: "Cost Claude Code reports", short: "Claude Code's own running cost total for sessions.",
+      definition: "The highest cost total Claude Code recorded for each session active in the range, over its whole life, beside Wit's estimate for the same sessions' main threads.",
+      formula: "Σ max reported cost per session", source: TRANSCRIPTS,
+      unit: "usd", direction: "lower", related: ["cost.estimated", "cost.session"],
+    },
+    "cost.session": {
+      name: "Session cost (statusline)", short: "This session's cost so far, in the statusline.",
+      definition: "The running cost Claude Code passes to the statusline for the current session.",
+      formula: "cost.total_cost_usd from Claude Code", source: "the statusline input Claude Code sends",
+      unit: "usd", direction: "lower", related: ["cost.reported", "context.windowUsed"],
+    },
+    "cost.mainShare": {
+      name: "Main session's share", short: "Share of cost spent by the main thread, not its agents.",
+      definition: "For sessions that started agents: the main conversation's estimated cost out of the session's total including agents.",
+      formula: "main-thread cost ÷ (main + agents)", source: TRANSCRIPTS,
+      unit: "percent", direction: "lower", bands: { good: 0.6, ok: 0.6 }, related: ["agents.tokens", "context.size"],
+    },
+    "tokens.split": {
+      name: "Work, orchestration and replies", short: "How tokens divide between doing, coordinating and talking.",
+      definition: "Work is tool calls that change or build things; orchestration is coordination tools and commands that only look or wait; replies are Claude's text. Shown as tokens and shares.",
+      formula: "tokens per category ÷ all tokens", source: TRANSCRIPTS,
+      unit: "percent", direction: "neutral", related: ["levers.ciWatching", "cost.mainShare"],
+    },
+    "tokens.hookContext": {
+      name: "Hook context (estimate)", short: "Tokens hooks add to the conversation.",
+      definition: "Text hooks print goes into Claude's context. Estimated as characters of hook output ÷ 4.",
+      formula: "hook output chars ÷ 4", source: HOOKLOG,
+      unit: "tokens", direction: "lower", related: ["tokens.skillContext", "context.size"],
+    },
+    "tokens.skillContext": {
+      name: "Skill context (estimate)", short: "Tokens loaded skills add to the conversation.",
+      definition: "Each skill load puts its SKILL.md into context. Estimated as loads × SKILL.md size ÷ 4.",
+      formula: "loads × SKILL.md chars ÷ 4", source: `${TRANSCRIPTS} and the skills' files`,
+      unit: "tokens", direction: "lower", related: ["tokens.hookContext", "skills.loads"],
+    },
+  }),
+  ...group("cost", "Context and cost levers", {
+    "context.size": {
+      name: "Context per reply", short: "Tokens of conversation Claude re-reads on every reply.",
+      definition: "Every reply re-reads the whole conversation so far. This is the average context carried per reply in main sessions; compacting or starting fresh brings it down.",
+      formula: "Σ (input + cache reads + cache writes) ÷ replies", source: TRANSCRIPTS,
+      unit: "tokens", direction: "lower", bands: { good: 150_000, ok: 300_000 }, related: ["context.rereadCost", "context.over200k", "process.compactions"],
+    },
+    "context.rereadCost": {
+      name: "Re-reading context", short: "What re-reading the conversation on each reply cost.",
+      definition: "The estimated cost of cached reads, with its share of the bill.",
+      formula: "cache-read tokens × cache-read price; ÷ estimated cost", source: TRANSCRIPTS,
+      unit: "usd", direction: "lower", bands: { good: 0.5, ok: 0.5 }, related: ["context.size"],
+    },
+    "context.over200k": {
+      name: "Context over 200k", short: "Cost of carrying more than 200k tokens of context.",
+      definition: "Main-session replies banded by context size; cache reads spent above 200k tokens are what starting fresh or compacting sooner would have saved, with their share of the main sessions' cost.",
+      formula: "Σ cache reads above 200k × price; ÷ main-session cost", source: TRANSCRIPTS,
+      unit: "percent", direction: "lower", bands: { good: 0.15, ok: 0.35 }, related: ["context.size", "improvements.score"],
+    },
+    "context.windowUsed": {
+      name: "Context used (statusline)", short: "How full the model's context window is right now.",
+      definition: "The latest reply's input, cache reads and cache writes as a share of the model's context window.",
+      formula: "latest reply context ÷ context window", source: "the session transcript, read by the statusline",
+      unit: "percent", direction: "lower", related: ["context.size", "tokens.cacheHitRate"],
+    },
+    "levers.ciWatching": {
+      name: "Watching CI and PRs", short: "Cost of the main session checking CI and pull requests.",
+      definition: "Calls that only watch CI or a pull request (gh run watch, poll loops, monitors), each costed as the main-session reply after it. A background command or cheap agent can watch instead.",
+      formula: "Σ cost of the reply after each watch call", source: TRANSCRIPTS,
+      unit: "usd", direction: "lower", bands: { good: 5, ok: 50 }, related: ["tokens.split", "ci.medianRun"],
+    },
+    "levers.hotHooks": {
+      name: "Hooks on every call", short: "Time slow hooks add to every tool call or prompt.",
+      definition: "For hooks that ran 100 times or more: the time their runs took above 100 ms, what a fast hook takes.",
+      formula: "Σ max(0, run time − 100 ms)", source: HOOKLOG,
+      unit: "ms", direction: "lower", related: ["hooks.p95", "hooks.waitPerPrompt"],
+    },
+    "process.compactions": {
+      name: "Compactions", short: "Times a session summarised its history to shrink context.",
+      definition: "Compaction replaces the conversation with a summary, shrinking the context each reply carries.",
+      formula: "count of compactions", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["context.size"],
+    },
+    "process.apiErrors": {
+      name: "API errors", short: "API calls that failed and were retried.",
+      definition: "Failed calls to the model that the session retried; the session stalled meanwhile.",
+      formula: "count of retried API errors", source: TRANSCRIPTS,
+      unit: "count", direction: "lower", related: ["status.waiting"],
+    },
+    "process.silentTurns": {
+      name: "Gone quiet", short: "Turns where Claude worked long without saying anything.",
+      definition: "Turns where Claude worked too long without a word to you.",
+      formula: "count of quiet turns", source: TRANSCRIPTS,
+      unit: "count", direction: "lower", related: ["process.interrupts"],
+    },
+  }),
+  ...group("cost", "Savings", {
+    "savings.tokens": {
+      name: "Tokens saved", short: "Tokens Wit's hooks saved when you heeded a nudge or hint.",
+      definition: "Counted only for heeded interventions: an accepted read nudge (full file minus the ranged read done) and a heeded Bash hint (usual output minus actual). Shown at session start, in the statusline and in the audit.",
+      formula: "Σ max(0, expected − actual) over heeded interventions", source: "the token optimizer's local metrics",
+      unit: "tokens", direction: "higher", related: ["savings.developerHours", "context.size"],
+    },
+    "savings.developerHours": {
+      name: "Developer hours saved", short: "Time adopted CI changes save developers.",
+      definition: "Only experiments Wit judged adopted count: seconds saved per CI run × runs a week since the change, per week and all told.",
+      formula: "Σ seconds saved per run × runs per week ÷ 3600", source: `${GH} and experiment results`,
+      unit: "hours", direction: "higher", related: ["experiments.verdict", "savings.tokens"],
+    },
+    "experiments.verdict": {
+      name: "Experiment verdict", short: "Whether a change made CI (or tokens) measurably better.",
+      definition: "Compares runs before and after a change. Adopt needs a significant (Mann–Whitney p < 0.05) median gain of at least 30 s and 5%; worse or a failed guardrail rejects; fewer than 10 runs a side is inconclusive.",
+      formula: "Mann–Whitney U on before/after run times", source: GH,
+      unit: "status", direction: "neutral", related: ["savings.developerHours", "guardrails.ok"],
+    },
+  }),
+  ...group("setup", "Hooks", {
+    "hooks.runs": {
+      name: "Hook runs", short: "How many times hooks ran.",
+      definition: "Runs of every hook script in the range, by script name.",
+      formula: "count of hook runs", source: HOOKLOG,
+      unit: "count", direction: "neutral", related: ["hooks.time", "hooks.p95"],
+    },
+    "hooks.time": {
+      name: "Hook time", short: "Total time spent running hooks.",
+      definition: "The summed time of all hook runs in the range.",
+      formula: "Σ hook run durations", source: HOOKLOG,
+      unit: "ms", direction: "lower", related: ["hooks.p95", "hooks.waitPerPrompt"],
+    },
+    "hooks.p95": {
+      name: "Hook p95 time", short: "Time 95% of hook runs finish within.",
+      definition: "The 95th percentile of hook run time; p50 and max are shown beside it. Slow hooks hold up every event they run on.",
+      formula: "95th percentile of run durations", source: HOOKLOG,
+      unit: "ms", direction: "lower", related: ["levers.hotHooks", "hooks.time"],
+    },
+    "hooks.blocks": {
+      name: "Blocks", short: "Times a hook stopped an action.",
+      definition: "Hook verdicts that denied or blocked a tool call or prompt.",
+      formula: "count of blocking verdicts", source: HOOKLOG,
+      unit: "count", direction: "neutral", related: ["hooks.overrides"],
+    },
+    "hooks.overrides": {
+      name: "Worked around", short: "Blocks that were retried and allowed anyway.",
+      definition: "A block followed by the same action going ahead, so the hook didn't change the outcome.",
+      formula: "count of overridden blocks", source: HOOKLOG,
+      unit: "count", direction: "lower", related: ["hooks.blocks"],
+    },
+    "hints.followed": {
+      name: "Hints followed", short: "Hook hints that Claude acted on.",
+      definition: "A hint naming a skill counts as followed when that skill was loaded later in the session.",
+      formula: "hints followed ÷ hints", source: `${HOOKLOG} and ${TRANSCRIPTS}`,
+      unit: "percent", direction: "higher", related: ["skills.loads", "setup.coverage"],
+    },
+  }),
+  ...group("setup", "Skills, agents and sessions", {
+    "skills.loads": {
+      name: "Skill loads", short: "Times a skill was loaded into a session.",
+      definition: "Each time Claude loaded a skill's instructions.",
+      formula: "count of skill loads", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["tokens.skillContext", "setup.coverage"],
+    },
+    "agents.runs": {
+      name: "Agent runs", short: "Times a subagent was started.",
+      definition: "Subagent runs by agent type, nested agents under the type that started them.",
+      formula: "count of agent runs", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["agents.tokens", "reviewers.catchRate"],
+    },
+    "agents.tokens": {
+      name: "Agent tokens", short: "Tokens subagents used, new and cached.",
+      definition: "New and cached tokens spent inside subagents.",
+      formula: "Σ agent reply tokens", source: TRANSCRIPTS,
+      unit: "tokens", direction: "lower", related: ["cost.mainShare", "agents.runs"],
+    },
+    "sessions.count": {
+      name: "Sessions", short: "Claude Code sessions in the range.",
+      definition: "Distinct Claude Code sessions with activity in the range.",
+      formula: "count of sessions", source: TRANSCRIPTS,
+      unit: "count", direction: "neutral", related: ["tasks.count"],
+    },
+    "setup.coverage": {
+      name: "Setup coverage", short: "Which hooks, skills and agents you set up actually get used.",
+      definition: "Every hook, rule, skill and agent defined for the project, your user folder or plugins, marked active (used), missed (its work came up without it), idle (not needed) or off. Not to be confused with test coverage.",
+      formula: "count per status: active, missed, idle, off", source: `the .claude/ setup and ${TRANSCRIPTS}`,
+      unit: "count", direction: "neutral", related: ["hints.followed", "skills.loads", "improvements.score"],
+    },
+  }),
+  ...group("setup", "Resources", {
+    "resources.memory": {
+      name: "Memory in use", short: "Memory used by Claude Code, MCP servers, hooks, tools and Wit.",
+      definition: "Resident memory of each group of processes, with its peak over the range.",
+      formula: "Σ resident memory per process group", source: PS,
+      unit: "bytes", direction: "lower", related: ["resources.cpu"],
+    },
+    "resources.cpu": {
+      name: "CPU use", short: "Processor time used by each group of processes.",
+      definition: "CPU percentage of Claude Code, its MCP servers, hooks, other commands and Wit, sampled over time.",
+      formula: "Σ CPU % per process group", source: PS,
+      unit: "percent", direction: "lower", related: ["resources.machineLoad", "resources.memory"],
+    },
+    "resources.machineLoad": {
+      name: "Machine load", short: "How busy the whole computer is.",
+      definition: "The machine's load and memory in use, beside Claude Code's share.",
+      formula: "load average ÷ cores", source: PS,
+      unit: "percent", direction: "lower", related: ["resources.cpu"],
+    },
+    "resources.freeDisk": {
+      name: "Free disk", short: "Disk space left on the machine.",
+      definition: "Free space on the disk; under 20% needs a look, under 10% is bad.",
+      formula: "free bytes ÷ total bytes", source: PS,
+      unit: "percent", direction: "higher", bands: { good: 0.2, ok: 0.1 }, related: ["resources.diskFootprint"],
+    },
+    "resources.diskFootprint": {
+      name: "Disk footprint", short: "Space the project, its dependencies, build output and transcripts take.",
+      definition: "Measured at most every ten minutes; a folder that couldn't be sized in time is shown as unsized, not zero.",
+      formula: "Σ bytes per folder group", source: "the project's folders",
+      unit: "bytes", direction: "lower", related: ["resources.freeDisk"],
+    },
+    "commands.testTime": {
+      name: "Test command time", short: "Typical time the test commands Claude ran took.",
+      definition: "Median (and p95) time of Bash commands that ran tests, with how many failed.",
+      formula: "median test command duration", source: TRANSCRIPTS,
+      unit: "ms", direction: "lower", related: ["tests.duration", "commands.buildTime"],
+    },
+    "commands.buildTime": {
+      name: "Build command time", short: "Typical time the build commands Claude ran took.",
+      definition: "Median (and p95) time of Bash commands that ran builds, with how many failed.",
+      formula: "median build command duration", source: TRANSCRIPTS,
+      unit: "ms", direction: "lower", related: ["commands.testTime", "ci.medianRun"],
+    },
+  }),
+];
+
+const BY_ID = new Map(DEFINITIONS.map((d) => [d.id, d]));
+
+/** One definition by id. */
+export function definition(id: string): Definition | undefined {
+  return BY_ID.get(id);
+}
+
+/** A metric's bands as `good`/`ok` thresholds; throws for a metric without them (a programming error). */
+export function bandsOf(id: string): { good: number; ok: number } {
+  const b = BY_ID.get(id)?.bands;
+  if (!b || !("good" in b)) throw new Error(`No good/ok bands for ${id}`);
+  return b;
+}
+
+/** A metric's DORA band thresholds. */
+export function doraBands(id: string): { elite: number; high: number; medium: number } {
+  const b = BY_ID.get(id)?.bands;
+  if (!b || !("elite" in b)) throw new Error(`No DORA bands for ${id}`);
+  return b;
+}
+
+/** The registry for the `wit_definitions` tool: everything, one id, or one view. */
+export function definitionsView(input: Record<string, unknown> = {}) {
+  if (typeof input.id === "string" && input.id) {
+    const d = BY_ID.get(input.id);
+    if (!d) throw new Error(`No metric ${input.id}`);
+    return { definition: d, related: d.related.map((r) => BY_ID.get(r)!) };
+  }
+  const view = typeof input.view === "string" ? input.view : null;
+  return { definitions: view ? DEFINITIONS.filter((d) => d.view === view) : DEFINITIONS };
+}
+
+const fmtBand = (d: Definition) => {
+  if (!d.bands) return "–";
+  const u = (v: number) =>
+    d.unit === "percent" ? `${Math.round(v * 1000) / 10}%` : d.unit === "ms" ? (v >= DAY ? `${v / DAY} d` : v >= HOUR ? `${v / HOUR} h` : v >= 60_000 ? `${v / 60_000} min` : `${v / 1000} s`) : d.unit === "per week" ? `${Math.round(v * 7 * 100) / 100}/week` : String(v);
+  const cmp = d.direction === "higher" ? "≥" : "≤";
+  if ("elite" in d.bands) return `elite ${cmp} ${u(d.bands.elite)}, high ${cmp} ${u(d.bands.high)}, medium ${cmp} ${u(d.bands.medium)}, else low`;
+  return `good ${cmp} ${u(d.bands.good)}, needs a look ${cmp} ${u(d.bands.ok)}, else bad`;
+};
+
+/** docs/glossary.md, generated from the registry. */
+export function glossary(): string {
+  const views: View[] = ["overview", "flow", "quality", "cost", "setup"];
+  const out = [
+    "# Wit glossary",
+    "",
+    "<!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->",
+    "",
+    `Every number Wit shows, by dashboard view. ${DEFINITIONS.length} metrics. Ask for one with the \`wit_definitions\` tool.`,
+    "",
+  ];
+  for (const v of views) {
+    out.push(`## ${v[0]!.toUpperCase()}${v.slice(1)}`, "");
+    for (const d of DEFINITIONS.filter((x) => x.view === v)) {
+      out.push(
+        `### ${d.name} (\`${d.id}\`)`,
+        "",
+        `${d.short} ${d.definition}`,
+        "",
+        `- **Formula:** ${d.formula}`,
+        `- **Source:** ${d.source}`,
+        `- **Unit:** ${d.unit} · **Better:** ${d.direction === "neutral" ? "neither (read in context)" : d.direction}`,
+        `- **Bands:** ${fmtBand(d)}`,
+        `- **Group:** ${d.group}`,
+        `- **Related:** ${d.related.map((r) => `\`${r}\``).join(", ")}`,
+        "",
+      );
+    }
+  }
+  return out.join("\n");
+}

@@ -1,4 +1,4 @@
-// Plugin packaging (R21, R34) and the built hook runner.
+// Plugin packaging (PKG-1, PKG-2) and the built hook runner.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
@@ -22,7 +22,7 @@ function frontmatter(path: string): Record<string, string> {
 
 const md = (dir: string) => readdirSync(dir).filter((f) => f.endsWith(".md")).map((f) => join(dir, f));
 
-// @req R21
+// @req PKG-1
 test("the manifests are valid and consistent", () => {
   const market = load(REPO, ".claude-plugin", "marketplace.json");
   const plugin = load(PLUGIN, ".claude-plugin", "plugin.json");
@@ -32,7 +32,7 @@ test("the manifests are valid and consistent", () => {
   assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
 });
 
-// @req R21 R19
+// @req PKG-1 PERF-2
 test("every hook command runs the slim built runner with a known handler", () => {
   const hooks = load(PLUGIN, "hooks", "hooks.json").hooks;
   let seen = 0;
@@ -50,7 +50,7 @@ test("every hook command runs the slim built runner with a known handler", () =>
   assert.equal(seen, 6);
 });
 
-// @req R21
+// @req PKG-1
 test("agents have frontmatter and cheaper models", () => {
   const agents = md(join(PLUGIN, "agents"));
   assert.equal(agents.length, 3);
@@ -62,7 +62,7 @@ test("agents have frontmatter and cheaper models", () => {
   assert.equal(frontmatter(join(PLUGIN, "agents", "scout.md")).model!.trim(), "haiku");
 });
 
-// @req R21
+// @req PKG-1
 test("skills and commands have frontmatter", () => {
   for (const d of readdirSync(join(PLUGIN, "skills"))) {
     const p = join(PLUGIN, "skills", d, "SKILL.md");
@@ -74,7 +74,7 @@ test("skills and commands have frontmatter", () => {
   for (const p of md(join(PLUGIN, "commands"))) assert.ok("description" in frontmatter(p));
 });
 
-// @req R34
+// @req PKG-2
 test("the MCP server, dashboard and commands point at shipped files", () => {
   const server = load(PLUGIN, ".mcp.json").mcpServers.wit;
   assert.equal(server.command, "node");
@@ -95,7 +95,7 @@ test("the MCP server, dashboard and commands point at shipped files", () => {
   assert.ok(readFileSync(join(PLUGIN, "skills", "token-audit", "SKILL.md"), "utf8").includes("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js audit"));
 });
 
-// @req R1 R34
+// @req HOOK-1 PKG-2
 test("the built runner answers like the sources it's built from", () => {
   const w = new Wit();
   const stdin = JSON.stringify({ session_id: "s1", cwd: w.work });

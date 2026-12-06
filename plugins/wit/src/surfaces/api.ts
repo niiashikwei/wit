@@ -42,6 +42,7 @@ import { backlog } from "../improve/backlog.ts";
 import { guardrails } from "../improve/guardrails.ts";
 import { experiment, hoursSaved } from "../improve/experiments.ts";
 import { loadTuning } from "../hooks/store.ts";
+import { definitionsView } from "../core/definitions.ts";
 
 const RANGES: Range[] = ["1h", "today", "7d", "30d", "all"];
 const SORTS: TaskSort[] = ["tokens", "cost", "duration", "recent"];
@@ -230,6 +231,12 @@ export interface Tool {
   name: string;
   description: string;
   inputSchema: Record<string, unknown>;
+  /**
+   * The metrics shown from this tool's answer: a dotted path into it (an array's first row with
+   * `[]`) → its id in the definitions registry. A test checks each path is in the answer and each id
+   * is defined.
+   */
+  metrics?: Record<string, string>;
   run: (p: Project, input: Record<string, unknown>, now: number) => unknown;
 }
 
@@ -268,6 +275,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_overview",
+    metrics: { "kpis.sessions": "sessions.count", "kpis.hookRuns": "hooks.runs", "kpis.processMs": "hooks.time", "kpis.hookP95": "hooks.p95", "kpis.blocks": "hooks.blocks", "kpis.overrides": "hooks.overrides", "kpis.hintsConverted": "hints.followed", "kpis.skillLoads": "skills.loads", "kpis.agentRuns": "agents.runs", "kpis.agentTokens": "agents.tokens", "improvements[].score": "improvements.score", "improvements[].minutesPerWeek": "improvements.minutesPerWeek" },
     description:
       "Headline numbers for a range and scope (hook runs and time, blocks, hints followed, skill loads, agent runs and tokens), time per day, and the next improvements ranked by ROI.",
     inputSchema: { type: "object", properties: scopeProps },
@@ -336,6 +344,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_coverage",
+    metrics: { "totals": "setup.coverage" },
     description:
       "Every hook, rule, skill and agent defined for the project (and any that ran without being defined there): how often it ran, how often its work came up without it, and active, missed, idle or off.",
     inputSchema: {
@@ -346,6 +355,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_tokens",
+    metrics: { "totals": "tokens.new", "shares": "tokens.split", "estimated.hooks": "tokens.hookContext", "estimated.skills": "tokens.skillContext" },
     description:
       "Where the tokens went: new tokens and cached reads for work, orchestration and replies; by session (its own apart from its agents'), by agent type, per day; and the context hooks and skill loads add (estimates).",
     inputSchema: { type: "object", properties: scopeProps },
@@ -353,6 +363,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_health",
+    metrics: { "score": "health.score", "dora.frequency": "dora.deployFrequency", "dora.leadTime": "dora.leadTime", "dora.failureRate": "dora.changeFailureRate", "dora.restore": "dora.timeToRestore", "tokens.tasks": "tasks.count", "tokens.cost": "cost.estimated", "tokens.costPerTask": "cost.perTask", "tokens.cacheHit": "tokens.cacheHitRate", "ai.share": "ai.commitShare", "pyramid.tests": "tests.count", "improvements[].score": "improvements.score" },
     description:
       "One SDLC scorecard: plan, code, review, test, build, deploy, operate and AI efficiency, each good, warn, bad or unknown with the numbers and thresholds behind it, plus headline DORA, token and test numbers.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -360,6 +371,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_dora",
+    metrics: { "frequency": "dora.deployFrequency", "leadTime": "dora.leadTime", "failureRate": "dora.changeFailureRate", "restore": "dora.timeToRestore", "deploys": "dora.deploys", "ci.passRate": "ci.passRate", "ci.p50": "ci.medianRun", "ci.runs": "ci.runs", "pipeline.runs": "pipeline.runs", "pipeline.failRate": "pipeline.failRate", "pipeline.lostMs": "pipeline.lostTime", "cost.perDeploy": "cost.perDeploy" },
     description:
       "The four DORA metrics (deploy frequency, lead time for changes, change failure rate, time to restore) with their performance bands, weekly trend, recent deploys and CI pass rate. From git, or GitHub when opted in.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -367,6 +379,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_tests",
+    metrics: { "node.tests": "tests.count", "node.failed": "tests.failingShare", "node.flaky": "tests.flaky", "node.durationMs": "tests.duration", "node.coverage": "coverage.lines", "pyramid": "tests.pyramidShape", "slowest": "tests.slowest", "flaky": "tests.flaky" },
     description:
       "The testing pyramid: tests by layer (unit, integration, e2e) → module → file → class → test, or by feature, with counts, results, time and coverage at each level; plus history, slowest, flaky and failing tests.",
     inputSchema: {
@@ -381,6 +394,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_tasks",
+    metrics: { "totals.tasks": "tasks.count", "totals.tokensNew": "tokens.new", "totals.tokensCached": "tokens.cached", "totals.cost": "cost.estimated", "totals.perTask": "tokens.perTask", "totals.costPerTask": "cost.perTask", "totals.cacheHit": "tokens.cacheHitRate", "totals.corrected": "process.corrections", "byCategory": "cost.byCategory", "byBranch": "cost.byBranch" },
     description:
       "Tokens and estimated cost per task (one prompt and everything it set off), by task category, by model and per day, with the task list sorted by tokens, cost, duration or recency.",
     inputSchema: {
@@ -399,6 +413,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_resources",
+    metrics: { "now": "resources.memory", "cpu": "resources.cpu", "machine.now": "resources.machineLoad", "machine.diskFree": "resources.freeDisk", "disk.latest": "resources.diskFootprint", "commands.test": "commands.testTime", "commands.build": "commands.buildTime" },
     description:
       "CPU and memory of Claude Code, its MCP servers, hooks and commands, and Wit itself; the machine's load, memory and free disk; the project's disk footprint; and the time test and build commands take.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -411,6 +426,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_quality",
+    metrics: { "ai.share": "ai.commitShare", "rework.ai.rate": "ai.rework", "efficiency.tokensPerCommit": "cost.perCommit", "efficiency.cacheHit": "tokens.cacheHitRate", "efficiency.contextPerReply": "context.size", "efficiency.cacheReadCost": "context.rereadCost", "efficiency.reported": "cost.reported", "process.compactions": "process.compactions", "process.denials": "process.denials", "process.interrupts": "process.interrupts", "process.correctionRate": "process.corrections", "process.toolErrorRate": "process.toolErrorRate", "process.hookWaitPerPrompt": "hooks.waitPerPrompt", "process.apiErrors": "process.apiErrors", "process.silentTurns": "process.silentTurns", "waiting.totalMs": "wait.total", "waiting.p50": "wait.p50", "levers.context.overCapShare": "context.over200k", "levers.ci.cost": "levers.ciWatching", "levers.hooks": "levers.hotHooks", "orchestration.mainShare": "cost.mainShare", "reviewers": "reviewers.catchRate", "tests.all.ratio": "tests.ratio", "hotspots": "quality.hotspots", "changedCoverage.lines": "coverage.changedCode" },
     description:
       "Whether AI help pays off and code stays healthy: AI co-authored share, AI lines redone within 14 days, tokens and cost per commit and line, cache hits, cost levers (context size bands, CI watching, hooks on every call), corrections, denials, compactions, tool errors, test-to-code ratio, churn hotspots and coverage of changed code.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -421,6 +437,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_status",
+    metrics: { "waiting": "status.waiting", "inFlight": "status.running", "sessions": "status.sessionsWorking", "recent": "status.finished" },
     description:
       "Where things stand right now: sessions at work and their state, what each waits on the person for (questions, plans, go-aheads, failing sign-in), background commands, agents, monitors and CI still running with when each should finish (median and 90th percentile of the same kind of work before), and what finished in the last six hours.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
@@ -428,6 +445,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_ci",
+    metrics: { "runs": "ci.runs", "medianPathMs": "ci.criticalPath", "bottlenecks": "ci.bottleneckShare", "heatmap.minutes": "ci.stageMinutes" },
     description:
       "Where CI time goes, from GitHub Actions jobs read with gh: each run's critical path (jobs and runner waits someone waited on), stages ranked by critical-path minutes a week with share and trend, a stage × day heat map, and recent runs.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -435,6 +453,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_improvements",
+    metrics: { "backlog.ranked[].score": "improvements.score", "guardrails.ok": "guardrails.ok", "experiments": "experiments.verdict", "savings.tokens": "savings.tokens", "savings.developerHours": "savings.developerHours" },
     description:
       "The improvement backlog, each scored as minutes saved a week × confidence ÷ (effort × (1 + change risk)) and ranked, CI bottlenecks included, items breaking the small-batch rule held with why; quality guardrails (coverage and test count hold, tests not weakened in a diff); before/after experiments with adopt, reject or inconclusive; and savings in tokens and developer hours.",
     inputSchema: {
@@ -449,6 +468,19 @@ export const TOOLS: Tool[] = [
       },
     },
     run: (p, input, now) => improvementsView(p, input, now),
+  },
+  {
+    name: "wit_definitions",
+    description:
+      "What every number Wit shows means: name, plain-language definition, formula, data source, unit, which way is better, good/bad bands, related metrics and dashboard view. Give an id (e.g. tokens.cacheHitRate) for one metric and its related ones, or a view (overview, flow, quality, cost, setup).",
+    inputSchema: {
+      type: "object",
+      properties: {
+        id: { type: "string", description: "One metric id, e.g. ci.medianRun." },
+        view: { type: "string", enum: ["overview", "flow", "quality", "cost", "setup"], description: "Only this view's metrics." },
+      },
+    },
+    run: (_p, input) => definitionsView(input),
   },
   {
     name: "wit_inventory",
@@ -468,6 +500,7 @@ export function answer(
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) throw new Error(`No tool ${name}`);
   const root = typeof input.project === "string" && input.project ? input.project : opts.root;
+  if (name === "wit_definitions") return tool.run(null as never, input, Date.now());
   if (name === "wit_projects") return tool.run(null as never, input, Date.now());
   const p = project(root);
   refresh(p);

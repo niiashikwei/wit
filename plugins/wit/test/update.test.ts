@@ -1,4 +1,4 @@
-// Updates: telling the person a newer Wit is out, and installing it (R70–R72).
+// Updates: telling the person a newer Wit is out, and installing it (UPD-1, UPD-2, UPD-3).
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -81,7 +81,7 @@ class Up extends Wit {
 
 const now = () => Date.now() / 1000;
 
-// @req R70
+// @req UPD-1
 test("the check refreshes the marketplace through Claude Code, then reads its version", () => {
   const u = new Up();
   const s = u.update(["check"], { FAKE_LATEST: NEXT });
@@ -95,7 +95,7 @@ test("the check refreshes the marketplace through Claude Code, then reads its ve
   assert.equal(u.calls().length, 2);
 });
 
-// @req R70
+// @req UPD-1
 test("the check without the claude command reads the local copy", () => {
   const u = new Up();
   u.setRemote(NEXT);
@@ -105,7 +105,7 @@ test("the check without the claude command reads the local copy", () => {
   assert.ok(!("error" in s));
 });
 
-// @req R70
+// @req UPD-1
 test("update failures are recorded and never raised", () => {
   const u = new Up();
   let s = u.update(["check"], { FAKE_FAIL: "marketplace" });
@@ -121,7 +121,7 @@ test("update failures are recorded and never raised", () => {
   assert.equal(s.error, "Wit's marketplace wasn't found");
 });
 
-// @req R70
+// @req UPD-1
 test("versions compare by number and odd ones are never newer", () => {
   const u = new Up();
   for (const [latest, newer] of [
@@ -137,7 +137,7 @@ test("versions compare by number and odd ones are never newer", () => {
   }
 });
 
-// @req R70
+// @req UPD-1
 test("update status and its off switches", () => {
   const u = new Up();
   const s = u.update(["status"]);
@@ -147,7 +147,7 @@ test("update status and its off switches", () => {
   assert.deepEqual(u.update(["status"]).settings, { check: false, auto: false }, "no check, no automatic update");
 });
 
-// @req R71
+// @req UPD-2
 test("session start tells the person and Claude about a newer Wit", () => {
   const u = new Up();
   u.writeState({ checked_at: now(), latest: NEXT });
@@ -158,7 +158,7 @@ test("session start tells the person and Claude about a newer Wit", () => {
   assert.deepEqual(u.calls(), [], "a fresh check isn't repeated");
 });
 
-// @req R71
+// @req UPD-2
 test("nothing is said when up to date or switched off", () => {
   const u = new Up();
   u.writeState({ checked_at: now(), latest: INSTALLED });
@@ -170,7 +170,7 @@ test("nothing is said when up to date or switched off", () => {
   assert.doesNotMatch(msg, /Wit/);
 });
 
-// @req R71
+// @req UPD-2
 test("a stale check runs in the background without holding up the session", async () => {
   const u = new Up();
   u.env.FAKE_LATEST = NEXT;
@@ -181,7 +181,7 @@ test("a stale check runs in the background without holding up the session", asyn
   assert.ok(msg.includes(`Wit ${NEXT} is out`));
 });
 
-// @req R71
+// @req UPD-2
 test("the update notice joins the savings message", () => {
   const u = new Up();
   u.writeState({ checked_at: now(), latest: NEXT });
@@ -190,7 +190,7 @@ test("the update notice joins the savings message", () => {
   assert.equal(msg.split("\n").length, 2);
 });
 
-// @req R72
+// @req UPD-3
 test("apply updates through Claude Code and asks for a restart", () => {
   const u = new Up();
   const s = u.update(["apply"], { FAKE_LATEST: NEXT });
@@ -201,7 +201,7 @@ test("apply updates through Claude Code and asks for a restart", () => {
   assert.doesNotMatch(ctx, /newer Wit/);
 });
 
-// @req R72
+// @req UPD-3
 test("a failed update is reported with how to retry", () => {
   const u = new Up();
   const s = u.update(["apply"], { FAKE_LATEST: NEXT, FAKE_FAIL: "plugin update" });
@@ -212,7 +212,7 @@ test("a failed update is reported with how to retry", () => {
   assert.match(ctx, /\/wit:update/);
 });
 
-// @req R72
+// @req UPD-3
 test("apply does nothing when up to date or without claude", () => {
   const u = new Up();
   let s = u.update(["apply"]);
@@ -224,7 +224,7 @@ test("apply does nothing when up to date or without claude", () => {
   assert.equal(s.applied.error, "the claude command isn't on PATH");
 });
 
-// @req R72
+// @req UPD-3
 test("automatic updates run in the background at session start", async () => {
   const u = new Up();
   assert.deepEqual(u.update(["auto", "on"]), { check: true, auto: true });

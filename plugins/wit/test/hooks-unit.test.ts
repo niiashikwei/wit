@@ -1,5 +1,5 @@
 // The hooks' Python-compatible edges, run in-process: the formats and rounding existing users' data
-// was written with, and inputs of the wrong shape (R6, R11, R12, R15–R17, R70).
+// was written with, and inputs of the wrong shape (PRIV-1, TUNE-3, TUNE-5, IMPR-7, COST-1, HOOK-6, UPD-1).
 import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -23,7 +23,7 @@ function isolated() {
   return { w, restore };
 }
 
-// @req R6
+// @req PRIV-1
 test("Python's JSON spacing, ASCII escaping, str() and repr() are reproduced", () => {
   assert.equal(py.pyDumps({ a: [1, 2.5, "é😀", null, true], b: { c: undefined, d: {} } }), '{"a": [1, 2.5, "\\u00e9\\ud83d\\ude00", null, true], "b": {"d": {}}}');
   assert.equal(py.pyDumps(undefined), "null");
@@ -37,7 +37,7 @@ test("Python's JSON spacing, ASCII escaping, str() and repr() are reproduced", (
   assert.equal(py.pyText(Buffer.from("a\r\nb\rc")), "a\nb\nc");
 });
 
-// @req R6 R17
+// @req PRIV-1 HOOK-6
 test("Python's types, truthiness and numbers are reproduced", () => {
   assert.deepEqual([undefined, [], "s", true, 1, 1.5, {}].map(py.pyType), ["NoneType", "list", "str", "bool", "int", "float", "dict"]);
   assert.throws(() => py.get([], "k"), /'list' object has no attribute 'get'/);
@@ -50,7 +50,7 @@ test("Python's types, truthiness and numbers are reproduced", () => {
   assert.equal(py.floorDiv(-1, 4), -1);
 });
 
-// @req R14
+// @req SAVE-2
 test("rounding ties go to even, as Python formats them", () => {
   assert.deepEqual([2.25, 2.35, 2.15, 0.125, -2.25].map((x) => py.pyFixed(x, 1)), ["2.2", "2.4", "2.1", "0.1", "-2.2"]);
   assert.deepEqual([0.5, 1.5, 2.5].map((x) => py.pyFixed(x, 0)), ["0", "2", "2"]);
@@ -59,7 +59,7 @@ test("rounding ties go to even, as Python formats them", () => {
   assert.deepEqual([999, 2250, 12350].map(fmtTokens), ["999", "2.2k", "12.3k"]);
 });
 
-// @req R6
+// @req PRIV-1
 test("the data home expands ~ and command families need a string", () => {
   const { restore } = isolated();
   try {
@@ -78,7 +78,7 @@ test("the data home expands ~ and command families need a string", () => {
   }
 });
 
-// @req R12 R17
+// @req TUNE-5 HOOK-6
 test("transcript records of the wrong shape stop the summary, as before", () => {
   const { w, restore } = isolated();
   try {
@@ -106,7 +106,7 @@ test("transcript records of the wrong shape stop the summary, as before", () => 
   }
 });
 
-// @req R11 R22
+// @req TUNE-3 TUNE-4
 test("retuning and tips over unusual events", () => {
   const { w, restore } = isolated();
   try {
@@ -126,7 +126,7 @@ test("retuning and tips over unusual events", () => {
   }
 });
 
-// @req R70
+// @req UPD-1
 test("version numbers and update settings of the wrong shape", () => {
   const { w, restore } = isolated();
   try {
@@ -158,7 +158,7 @@ test("version numbers and update settings of the wrong shape", () => {
   }
 });
 
-// @req R16
+// @req COST-1
 test("the token report keys and history of unusual shapes", () => {
   const { w, restore } = isolated();
   try {

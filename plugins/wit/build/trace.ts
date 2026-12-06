@@ -1,5 +1,5 @@
 /**
- * Requirement ↔ test traceability: REQUIREMENTS.md's `| Rn | … |` rows against the `// @req Rn …`
+ * Requirement ↔ test traceability: REQUIREMENTS.md's `| PREFIX-n | … |` rows against the `// @req PREFIX-n …`
  * line above each `test(` in plugins/wit/test. `npm run trace` prints the matrix;
  * test/traceability.test.ts fails the build on a gap.
  */
@@ -12,7 +12,7 @@ const testDir = join(root, "plugins", "wit", "test");
 /** Requirement ID → its text. */
 export function requirements(): Map<string, string> {
   const text = readFileSync(join(root, "REQUIREMENTS.md"), "utf8");
-  return new Map([...text.matchAll(/^\| (R\d+) \| (.+?) \|$/gm)].map((m) => [m[1]!, m[2]!]));
+  return new Map([...text.matchAll(/^\| ([A-Z]+-\d+) \| (.+?) \|$/gm)].map((m) => [m[1]!, m[2]!]));
 }
 
 /** Every test as [file, name, requirement IDs]; an untagged test has none. */
@@ -23,7 +23,7 @@ export function tests(): [string, string, string[]][] {
     lines.forEach((line, i) => {
       const m = line.match(/^test\("(.*?)",/);
       if (!m) return;
-      const tag = i ? lines[i - 1]!.match(/^\/\/ @req ((?:R\d+ ?)+)$/) : null;
+      const tag = i ? lines[i - 1]!.match(/^\/\/ @req ((?:[A-Z]+-\d+ ?)+)$/) : null;
       found.push([f, m[1]!, tag ? tag[1]!.trim().split(" ") : []]);
     });
   }
@@ -40,10 +40,10 @@ export function testsByRequirement(): Map<string, string[]> {
 if (import.meta.main) {
   const reqs = requirements();
   const by = testsByRequirement();
-  for (const [id, text] of [...reqs].sort((a, b) => Number(a[0].slice(1)) - Number(b[0].slice(1)))) {
+  for (const [id, text] of reqs) {
     const names = by.get(id) ?? [];
-    console.log(`${id.padEnd(4)} ${String(names.length).padStart(3)} tests  ${text.slice(0, 90)}`);
-    for (const n of names) console.log(`            - ${n}`);
+    console.log(`${id.padEnd(7)} ${String(names.length).padStart(3)} tests  ${text.slice(0, 90)}`);
+    for (const n of names) console.log(`               - ${n}`);
   }
   const all = tests();
   console.log(`\n${reqs.size} requirements, ${all.length} tests, ${[...reqs.keys()].filter((r) => !by.has(r)).length} untested`);

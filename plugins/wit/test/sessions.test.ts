@@ -20,7 +20,7 @@ const reply = (s: string, at: number, id: string, extra: Record<string, unknown>
   message: { id, model: "claude-opus-5-5", content: [], usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 1000 } },
 });
 
-// @req R46
+// @req DATA-7
 test("a session copied into several worktree folders is read once, from its largest copy", () => {
   const root = tmp();
   const projects = tmp();
@@ -53,7 +53,7 @@ test("a session copied into several worktree folders is read once, from its larg
   assert.equal((db.prepare("select count(*) as n from usage").get() as { n: number }).n, 4);
 });
 
-// @req R47
+// @req DATA-8
 test("Stop hook summaries, API errors, PR links and silent-turn reminders are read from transcripts", () => {
   const base = { sessionId: "s1", timestamp: iso(NOW - 1000), uuid: "u1", cwd: "/r", gitBranch: "trunk" };
   const stop = parseTranscriptLine(JSON.stringify({
@@ -97,7 +97,7 @@ test("Stop hook summaries, API errors, PR links and silent-turn reminders are re
   assert.equal((db.prepare("select duration_ms from runs where name = 'stop'").get() as { duration_ms: number }).duration_ms, 30);
 });
 
-// @req R48
+// @req COST-4
 test("context carried per reply is measured by session, with agents counted under their session and its cache-read cost", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, tokens_write) values (?, ?, ?, ?, ?, ?, ?, ?)");
@@ -126,7 +126,7 @@ test("context carried per reply is measured by session, with agents counted unde
   assert.deepEqual([empty.efficiency.contextPerReply, empty.efficiency.cacheReadShare, empty.efficiency.heavySessions], [null, null, []]);
 });
 
-// @req R48
+// @req COST-4
 test("sessions over 200k tokens of context a reply raise one improvement, led by the heaviest", () => {
   const quiet: Inputs = { weeks: 1, now: NOW, hooks: [], rules: [], skills: [], agents: [], tools: [], kpis: { hints: 0, hintsConverted: 0, overrides: 0 }, defined: { hooks: [], skills: [], agents: [] }, lastActivity: null, timingSince: null };
   const s = (session: string, replies: number, contextPerReply: number, cacheReadCost: number) => ({ session, replies, contextPerReply, cacheReadCost });
@@ -140,7 +140,7 @@ test("sessions over 200k tokens of context a reply raise one improvement, led by
   assert.equal(two[0]!.title, "Start fresh sessions sooner (2 sessions over 200k a reply)");
 });
 
-// @req R52
+// @req COST-6
 test("cost is summed by git branch across sessions and their agents, most expensive first", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into usage (session, message_id, at, branch, model, tokens_in, tokens_out, tokens_cached, tokens_write) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
@@ -159,7 +159,7 @@ test("cost is summed by git branch across sessions and their agents, most expens
   assert.ok(r.byBranch[0]!.cost > r.byBranch[1]!.cost);
 });
 
-// @req R53
+// @req FLOW-3
 test("hook time that holds the work up is totalled per prompt: before prompts, tool calls and turn ends", () => {
   const db = openStore(":memory:");
   const hook = db.prepare("insert into runs (id, kind, name, detail, session, started_at, duration_ms, outcome) values (?, 'hook', ?, ?, 's', ?, ?, 'ok')");

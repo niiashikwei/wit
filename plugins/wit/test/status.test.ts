@@ -27,7 +27,7 @@ const call = (ms: number, id: string, name: string, input: Record<string, unknow
 const result = (ms: number, id: string, text: string) => at(ms, { type: "user", message: { content: [{ type: "tool_result", tool_use_id: id, content: text }] } });
 const notice = (ms: number, body: string) => at(ms, { type: "attachment", attachment: { type: "queued_command", prompt: `<task-notification>\n${body}\n</task-notification>` } });
 
-// @req R54
+// @req DATA-10
 test("session titles, background work, its notices and the questions Claude asks are read from transcripts", () => {
   const title = parseTranscriptLine(JSON.stringify({ type: "custom-title", customTitle: "  Ship the batch  ", sessionId: "s1" }));
   assert.deepEqual(title.titles, [{ session: "s1", title: "Ship the batch" }], "a title has no timestamp and is still read");
@@ -71,7 +71,7 @@ test("session titles, background work, its notices and the questions Claude asks
   assert.deepEqual(wrap({}), [], "a recap with nothing to ask");
 });
 
-// @req R54
+// @req DATA-10
 test("through ingest: titles kept, background work ended by its notice, questions answered by their result", () => {
   const root = tmp();
   const projects = tmp();
@@ -101,7 +101,7 @@ test("through ingest: titles kept, background work ended by its notice, question
   assert.equal((db.prepare("select count(*) as n from notices").get() as { n: number }).n, 3);
 });
 
-// @req R55
+// @req FLOW-4
 test("work kinds and finish times: the same kind of work, its median and 90th percentile, overdue past it", () => {
   assert.equal(family("bash scripts/ship.sh merge fix/a-b 5ead1958b333"), "bash scripts ship.sh merge");
   assert.equal(family("node /usr/local/lib/tool.js run"), "node tool.js run", "a long path is its last part");
@@ -187,7 +187,7 @@ function fixture() {
   return db;
 }
 
-// @req R55
+// @req FLOW-4
 test("the status lists what waits on you, what runs with when it should finish, the sessions and what finished", () => {
   const s = status(fixture(), NOW);
   assert.deepEqual(s.waiting.filter((w) => w.session !== "s5").map((w) => [w.session, w.kind, w.text, w.blocked, w.title]), [
@@ -238,7 +238,7 @@ test("the status lists what waits on you, what runs with when it should finish, 
   assert.deepEqual(status(openStore(":memory:"), NOW), { now: NOW, waiting: [], inFlight: [], unreported: 0, sessions: [], recent: [], updates: [] });
 });
 
-// @req R55
+// @req FLOW-4
 test("the Status tab shows what waits on you, what runs and when it should finish, the sessions and what finished", () => {
   const d = status(fixture(), NOW);
   const html = renderStatus(d);
@@ -266,7 +266,7 @@ test("the Status tab shows what waits on you, what runs and when it should finis
   assert.ok(renderStatus({ ...d, now: undefined } as never).includes("Running now"), "without a time from the tool, the page's clock");
 });
 
-// @req R55
+// @req FLOW-4
 test("times of day and time until a moment read naturally", () => {
   assert.equal(fmtClock(new Date(2026, 10, 16, 9, 5).getTime()), "09:05");
   assert.equal(fmtUntil(NOW + 30_000, NOW), "in 30 s");
@@ -275,7 +275,7 @@ test("times of day and time until a moment read naturally", () => {
   assert.equal(fmtUntil(NOW - 5 * MIN, NOW), "5 min ago");
 });
 
-// @req R63
+// @req COST-8
 test("Claude Code's own cost for a session is kept and shown beside Wit's estimate", () => {
   const cs = (cost: unknown) => JSON.stringify({ type: "cost-state", sessionId: "s1", totalCostUSD: cost, startTime: 1 });
   assert.deepEqual(parseTranscriptLine(cs(12.5)).costs, [{ session: "s1", cost: 12.5 }]);

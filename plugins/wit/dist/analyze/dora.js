@@ -5,6 +5,7 @@
  */
                                                 
                                                    
+import { doraBands } from "../core/definitions.js";
 import { localPipeline, spend } from "./flow.js";
 import { isHotfix } from "../collect/git.js";
 import { percentile,             since } from "./metrics.js";
@@ -14,16 +15,16 @@ const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
 const WEEK = 7 * DAY;
 
-/** DORA bands (State of DevOps): deploys per day, lead time, failure rate, time to restore. */
+/** DORA bands (State of DevOps), thresholds from the definitions registry. */
+const up = (v               , b                                                 )       =>
+  v == null ? null : v >= b.elite ? "elite" : v >= b.high ? "high" : v >= b.medium ? "medium" : "low";
+const under = (v               , b                                                 , strict         )       =>
+  v == null ? null : (strict ? v < b.elite : v <= b.elite) ? "elite" : (strict ? v < b.high : v <= b.high) ? "high" : (strict ? v < b.medium : v <= b.medium) ? "medium" : "low";
 export const bandOf = {
-  frequency: (perDay               )       =>
-    perDay == null ? null : perDay >= 1 ? "elite" : perDay >= 1 / 7 ? "high" : perDay >= 1 / 30 ? "medium" : "low",
-  leadTime: (ms               )       =>
-    ms == null ? null : ms < DAY ? "elite" : ms < WEEK ? "high" : ms < 30 * DAY ? "medium" : "low",
-  failureRate: (rate               )       =>
-    rate == null ? null : rate <= 0.05 ? "elite" : rate <= 0.1 ? "high" : rate <= 0.15 ? "medium" : "low",
-  restore: (ms               )       =>
-    ms == null ? null : ms < HOUR ? "elite" : ms < DAY ? "high" : ms < WEEK ? "medium" : "low",
+  frequency: (perDay               )       => up(perDay, doraBands("dora.deployFrequency")),
+  leadTime: (ms               )       => under(ms, doraBands("dora.leadTime"), true),
+  failureRate: (rate               )       => under(rate, doraBands("dora.changeFailureRate"), false),
+  restore: (ms               )       => under(ms, doraBands("dora.timeToRestore"), true),
 };
 
                      

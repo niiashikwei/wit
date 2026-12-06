@@ -73,13 +73,13 @@ export function findTests(file        , text        )              {
   return out;
 }
 
-/** Requirement IDs (R12) or @tags in the lines just above a test: `// @req R23`, `@req("R1")`. */
+/** Requirement IDs (R12, HOOK-3) or @tags in the lines just above a test: `// @req R23`, `@req("R1")`. */
 function tagsAbove(lines          , i        )           {
   const tags = new Set        ();
   for (let j = i - 1; j >= Math.max(0, i - 3); j--) {
     const l = lines[j] ;
     if (!/@req|@tag|@feature|@pytest\.mark/.test(l)) break;
-    for (const m of l.matchAll(/\bR\d{1,4}\b/g)) tags.add(m[0]);
+    for (const m of l.matchAll(/\b(?:R\d{1,4}|[A-Z]{2,6}-\d{1,4})\b/g)) tags.add(m[0]);
     for (const m of l.matchAll(/@(?:feature|tag)\(?\s*["']?([\w-]+)/g)) tags.add(m[1] );
   }
   return [...tags];
@@ -134,7 +134,7 @@ export function subjectOf(file        )         {
   return b;
 }
 
-/** Feature sections from a requirements file: `## Heading` above `| R12 | … |` rows. */
+/** Feature sections from a requirements file: `## Heading` above `| TUNE-5 | … |` rows. */
 export function requirementSections(root        )                      {
   const out = new Map                ();
   for (const f of ["REQUIREMENTS.md", "docs/REQUIREMENTS.md", "docs/requirements.md", "requirements.md"]) {
@@ -148,7 +148,7 @@ export function requirementSections(root        )                      {
     for (const line of text.split("\n")) {
       const h = line.match(/^#{2,3}\s+(.+)$/);
       if (h) section = h[1] .trim();
-      const r = line.match(/^\|\s*(R\d+)\s*\|/);
+      const r = line.match(/^\|\s*(R\d+|[A-Z]{2,6}-\d+)\s*\|/);
       if (r && section) out.set(r[1] , section);
     }
     break;
