@@ -33,7 +33,7 @@ def tests_by_requirement():
     return mapping
 
 
-NODE_TESTS = os.path.join(os.path.dirname(TESTS), "plugins", "wit", "morpheus", "test")
+NODE_TESTS = os.path.join(os.path.dirname(TESTS), "plugins", "wit", "test")
 
 
 def node_tests():

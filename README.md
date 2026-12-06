@@ -115,7 +115,7 @@ npx github:niiashikwei/wit init
 | `wit ingest` | Read new transcripts now |
 | `wit projects` | Every project Claude Code has history for |
 
-`wit` is `npx github:niiashikwei/wit`, or `node plugins/wit/morpheus/dist/cli.js` in a clone. `--project <dir>` picks the project; the default is the git repository you're in (its main checkout, so worktrees count as one project), else the current folder.
+`wit` is `npx github:niiashikwei/wit`, or `node plugins/wit/dist/surfaces/cli.js` in a clone. `--project <dir>` picks the project; the default is the git repository you're in (its main checkout, so worktrees count as one project), else the current folder.
 
 ### Tabs
 
@@ -225,7 +225,7 @@ Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md) (R1–R72). Every test i
 | `test_performance.py` | Hook latency p50/p95, huge files, full-history tuning (R19–R20) |
 | `test_packaging.py` | Manifests, hook wiring, agent/skill frontmatter, Wit MCP wiring (R21, R34) |
 | `test_update.py` | The daily update check, the session-start notice, `/wit:update` and automatic updates (R70–R72) |
-| `plugins/wit/morpheus/test/` | Wit ingest, metrics, improvements, tokens, MCP, privacy, init, CLI, server (R23–R34), and the SDLC collectors, metrics and dashboard views (R35–R45), long-running and orchestrating sessions, the Status tab, how work flows and what the DFH audit corrected (R46–R69), tagged `// @req` |
+| `plugins/wit/test/` | Wit ingest, metrics, improvements, tokens, MCP, privacy, init, CLI, server (R23–R34), and the SDLC collectors, metrics and dashboard views (R35–R45), long-running and orchestrating sessions, the Status tab, how work flows and what the DFH audit corrected (R46–R69), tagged `// @req` |
 | `test_traceability.py` | Every requirement has a test; every Wit test is tagged |
 
 The Python tests run the scripts exactly as Claude Code does (a fresh process with JSON on stdin) against an isolated data directory.
@@ -242,7 +242,7 @@ python3 tests/traceability.py
 npm install && npm run check
 ```
 
-`npm run check` typechecks Wit, runs its tests (`node --test`, no network) with a **99% line, branch and function coverage gate** over the server, collectors, metrics and the dashboard's modules, and checks that the committed `plugins/wit/morpheus/dist/` and `web/dashboard.html` match their sources. The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Tests tab shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
+`npm run check` typechecks Wit, runs its tests (`node --test`, no network) with a **99% line, branch and function coverage gate** over the server, collectors, metrics and the dashboard's modules, and checks that the committed `plugins/wit/dist/` and `web/dashboard.html` match their sources. The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Tests tab shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
 
 Coverage for the Python side, lines and branches (needs `pip install coverage`; CI fails under 99%):
 ```bash

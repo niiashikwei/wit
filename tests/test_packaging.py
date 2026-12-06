@@ -76,15 +76,19 @@ class DashboardPackagingTest(unittest.TestCase):
         self.assertEqual(server["args"][1], "mcp")
         script = server["args"][0].replace("${CLAUDE_PLUGIN_ROOT}", PLUGIN)
         self.assertTrue(os.path.isfile(script), script)
-        morpheus = os.path.join(PLUGIN, "morpheus")
-        self.assertTrue(os.path.isfile(os.path.join(morpheus, "web", "dashboard.html")))
-        self.assertTrue(os.path.isfile(os.path.join(morpheus, "hooks", "wit-time.sh")))
-        built = {f[:-3] for f in os.listdir(os.path.join(morpheus, "dist"))}
-        sources = {f[:-3] for f in os.listdir(os.path.join(morpheus, "src")) if f.endswith(".ts")}
-        self.assertEqual(built, sources, "dist/ has one built file per source")
+        self.assertTrue(os.path.isfile(os.path.join(PLUGIN, "web", "dashboard.html")))
+        self.assertTrue(os.path.isfile(os.path.join(PLUGIN, "hooks", "wit-time.sh")))
+
+        def tree(top, ext):
+            return {os.path.relpath(os.path.join(d, f), top)[: -len(ext)]
+                    for d, _, fs in os.walk(top) for f in fs if f.endswith(ext)}
+
+        built = tree(os.path.join(PLUGIN, "dist"), ".js")
+        sources = tree(os.path.join(PLUGIN, "src"), ".ts")
+        self.assertEqual(built, sources, "dist/ has one built file per source, in the same folders")
         for name in ("dashboard.md", "process-report.md"):
             with open(os.path.join(PLUGIN, "commands", name)) as f:
-                self.assertIn("${CLAUDE_PLUGIN_ROOT}/morpheus/dist/cli.js", f.read())
+                self.assertIn("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js", f.read())
 
 
 if __name__ == "__main__":

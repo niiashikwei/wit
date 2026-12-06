@@ -12,4 +12,4 @@ Wit's MCP tools (server `wit`) answer from the project's own Claude Code transcr
 3. To check whether things fire when they should, `wit_coverage`. To dig into one item, `wit_item` with its kind and name.
 4. For one session's sequence of hooks, skills and agents, `wit_timeline`.
 
-Answer with the two or three findings that matter most, each with its number and the change you'd make. Quote numbers as Wit gives them; say "estimate" for hook and skill context. If hook timing is off (an improvement says so), suggest running `node "${CLAUDE_PLUGIN_ROOT}/morpheus/dist/cli.js" init` in the project (or `npx github:niiashikwei/wit init`).
+Answer with the two or three findings that matter most, each with its number and the change you'd make. Quote numbers as Wit gives them; say "estimate" for hook and skill context. If hook timing is off (an improvement says so), suggest running `node "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js" init` in the project (or `npx github:niiashikwei/wit init`).

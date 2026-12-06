@@ -58,4 +58,4 @@ jobs:
       - name: Dashboard tests (R23–R69, 99% coverage gate)
         run: npm test
       - name: dist/ matches src/
-        run: npm run build && git diff --exit-code plugins/wit/morpheus/dist
+        run: npm run build && git diff --exit-code plugins/wit/dist

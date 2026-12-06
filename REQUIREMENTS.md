@@ -2,7 +2,7 @@
 
 Wit is one plugin with two parts: the **token optimizer** (Python hooks and scripts, R1–R22) and the **dashboard**, a live view of the process (Node, R23–R34).
 
-Every requirement has an ID. Python tests declare which IDs they verify with `@req("R…")`; the dashboard's tests (`plugins/wit/morpheus/test/*.test.ts`) carry a `// @req R…` line above each `test(`. `tests/test_traceability.py` fails the build if any requirement has no test, a test cites an unknown ID, or a dashboard test has no tag, and `tests/test_traceability.py` fails the build if any requirement has no test or a test cites an unknown ID. Print the full matrix with `python3 tests/traceability.py`.
+Every requirement has an ID. Python tests declare which IDs they verify with `@req("R…")`; the dashboard's tests (`plugins/wit/test/*.test.ts`) carry a `// @req R…` line above each `test(`. `tests/test_traceability.py` fails the build if any requirement has no test, a test cites an unknown ID, or a dashboard test has no tag, and `tests/test_traceability.py` fails the build if any requirement has no test or a test cites an unknown ID. Print the full matrix with `python3 tests/traceability.py`.
 
 ## Context shaping
 
@@ -78,7 +78,7 @@ R6–R8 cover the token optimizer. Wit reads Claude Code's transcripts and keeps
 | R31 | Wit makes no outbound network calls of its own; the only network access is through the `gh` CLI, and only when the project opts in (R37). Its web server binds to 127.0.0.1 and refuses requests not addressed to localhost (DNS rebinding). |
 | R32 | `wit init` routes each simple hook command in `.claude/settings.json` and `settings.local.json` through the hook timer, leaves commands with shell operators alone, never wraps twice, and `--undo` restores them. The timer passes the hook's stdin, stdout, stderr and exit code through untouched and logs one JSON line per run. |
 | R33 | The CLI (`serve`, `report`, `mcp`, `init`, `ingest`, `projects`) reads its flags (`--port`, `--range`, `--project`, `--open`, `--port=…`); the project defaults to the git repository's main checkout, so worktrees count as one project. |
-| R34 | The plugin wires the `wit` MCP server to `morpheus/dist/cli.js`, which is committed and built from `morpheus/src` (CI fails if `dist/` differs); the dashboard page and hook timer ship with it; `/wit:dashboard` and `/wit:process-report` call the same CLI. |
+| R34 | The plugin wires the `wit` MCP server to `dist/surfaces/cli.js`, which is committed and built from `src` (CI fails if `dist/` differs); the dashboard page and hook timer ship with it; `/wit:dashboard` and `/wit:process-report` call the same CLI. |
 
 ## SDLC dashboard
 

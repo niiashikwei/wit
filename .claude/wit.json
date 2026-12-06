@@ -3,9 +3,9 @@
   "layers": {
     "integration": [
       "tests/test_*.py",
-      "plugins/wit/morpheus/test/server.test.ts",
-      "plugins/wit/morpheus/test/cli.test.ts",
-      "plugins/wit/morpheus/test/sdlc-api.test.ts"
+      "plugins/wit/test/server.test.ts",
+      "plugins/wit/test/cli.test.ts",
+      "plugins/wit/test/sdlc-api.test.ts"
     ]
   },
   "coverageReports": ["coverage/python.json"]
