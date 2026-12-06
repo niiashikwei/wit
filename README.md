@@ -1,266 +1,229 @@
 # Wit
 
-**Wit** is a Claude Code plugin with two parts, for any project in any language:
+**Wit** is a Claude Code plugin that cuts the tokens Claude spends without slowing you down, and shows you, in a live local dashboard, how your project is delivered and what it costs. It works in any project, in any language, and keeps everything on your machine.
 
-- **Token optimizer.** It cuts token usage without slowing delivery. It **measures privately, learns from every session, tunes itself**, and tells you how many tokens it saved.
-- **SDLC dashboard.** A live, local, tabbed dashboard you open beside any Claude Code project: SDLC health, DORA metrics, the testing pyramid with coverage, tokens and cost per task, AI effectiveness, code quality, resource use, and how your hooks, skills and agents are running.
+Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 
-Requires Claude Code and Node 24 (or 23.6+), with no dependencies: the token optimizer's hooks and the Wit dashboard and its MCP tools are both TypeScript on Node. Each part works without the other.
+- [Install](#install)
+- [Your first 5 minutes](#your-first-5-minutes)
+- [The token optimizer](#the-token-optimizer)
+- [CI and delivery analysis](#ci-and-delivery-analysis)
+- [Improvements, guardrails and experiments](#improvements-guardrails-and-experiments)
+- [Privacy](#privacy)
+- [Reference](#reference): commands, CLI, MCP tools, configuration, data location
+- [Testing and contributing](#testing-and-contributing)
 
-## Install (once, works in every project)
+Metric definitions: [docs/glossary.md](docs/glossary.md). Requirements: [REQUIREMENTS.md](REQUIREMENTS.md). Release notes: [CHANGELOG.md](CHANGELOG.md).
+
+## Install
 
 ```bash
 claude plugin marketplace add niiashikwei/wit
-```
-
-```bash
 claude plugin install wit@wit
 ```
 
-Restart Claude Code afterwards.
+Restart Claude Code. That's it: Wit is active in every project.
 
-**Updates.** Once a day Wit checks for a newer version, and the next session tells you when one is out. Run `/wit:update` to install it (then restart), or `/wit:update auto` to have Wit update itself in the background whenever a new version is out. Wit has no network code of its own: the check asks Claude Code to refresh Wit's marketplace (`claude plugin marketplace update wit`) and reads the version from that copy. Turn checking off with `"update": {"check": false}` in `~/.claude/wit/tuning.json` or `WIT_UPDATE_CHECK=off`.
+For a team, add the marketplace and plugin to the project's `.claude/settings.json` (`extraKnownMarketplaces` and `enabledPlugins`) so everyone who opens the project is offered it.
 
-For a team, you can add the marketplace and plugin to a project's `.claude/settings.json` (`extraKnownMarketplaces` + `enabledPlugins`) so everyone who opens the project is offered it.
+**Updates.** Once a day Wit asks Claude Code to refresh its marketplace (`claude plugin marketplace update wit`) and tells you at the next session start when a newer version is out. Run `/wit:update` to install it, or `/wit:update auto` to update in the background. Wit has no network code of its own.
 
-Optional statusline (model · context % · cache hit % · tokens saved · cost): clone this repo, then add to `~/.claude/settings.json`:
+## Your first 5 minutes
+
+**What happens automatically.** As soon as Wit is installed, its hooks start working in every session:
+- each session starts with a short token-etiquette brief and tips learned from your past sessions;
+- full reads of very large files and noisy shell commands get a hint (never a hard block);
+- privacy-safe metrics are recorded, and at the end of each session Wit re-tunes itself and tells you next time how many tokens it saved.
+
+**Open the dashboard.** Run `/wit:dashboard` (or ask Claude "how are my hooks doing?"). It opens http://localhost:4673. The first load reads the project's Claude Code history (a few seconds per GB); after that it updates live. Without the plugin: `npx github:niiashikwei/wit`.
+
+**The views**, each answering one question:
+
+| View | The question it answers |
+|---|---|
+| **Overview** | How are things going, and what needs me? |
+| **Flow** | How fast does work get from idea to production, and where does it wait? |
+| **Quality** | Is quality holding? |
+| **Cost** | Where do tokens and money go, and what did Wit save? |
+| **Setup** | Are my hooks, skills and agents helping? |
+| **Improvements** | What should I change next, and did past changes work? |
+| **Glossary** | What does each number mean? |
+
+Each view leads with a few headline numbers; click one to see what drives it, and open **Details** for the full tables. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?".
+
+**Optional: time every hook run.** Claude Code only records hooks that print something. To time every run, in the project run `npx github:niiashikwei/wit init` (`--dry-run` to preview, `--undo` to revert). It copies a small bash timer into `.claude/hooks/`, routes simple hook commands through it, and keeps a `.wit-bak` backup of each settings file. Restart your sessions afterwards.
+
+## The token optimizer
+
+| Piece | What it does | Can it slow you down? |
+|---|---|---|
+| Session start | ~120-token brief, up to 3 learned tips, a warning when CLAUDE.md is too long, and last session's savings | No |
+| Read guard | Large full-file reads get a warning (`warn`, default) or are denied once per file (`nudge`); a second attempt is always allowed | At most one retry per file |
+| Bash hint | Warns only for command families observed to produce large output | No |
+| Metrics and tuner | Recorded in the background; the tuner runs at session end | No |
+| `scout` (Haiku), `implementer` (Sonnet) agents | Cheap subagents keep the main context lean | No |
+| `/wit:token-audit`, `token-steward` agent | Static audit plus your metrics, as ranked fixes | On demand |
+| `api-cost-review` skill | Prompt caching, batching, model routing and output limits for Claude API code | On demand |
+
+Hook overhead is about 30 ms per call.
+
+**Self-tuning.** At the end of each session the tuner looks at the last 14 days: it moves the read guard from `warn` to `nudge` when large reads persist, loosens it when nudges are often overridden and tightens it when they aren't (400–4000 lines); it learns which shell command families are noisy; and it regenerates tips (top token sink, heavy MCP tools, low cache hits, Opus-heavy output, frequent compaction). Every change is logged with its reason in `~/.claude/wit/tuning.json` under `history`. Set `"pinned": true` there to freeze it.
+
+**Savings** are shown at session start, in `/wit:token-audit`, in the Cost view and (optionally) in the statusline. Only heeded interventions count: a nudged read followed by a ranged read (full size minus what was read), and a heeded bash hint (learned average minus actual output). These are conservative estimates at ~4 bytes per token.
+
+Optional statusline (model, context %, cache hit %, tokens saved, cost): in `~/.claude/settings.json`, with a clone of this repo:
+
 ```json
 "statusLine": { "type": "command", "command": "node /path/to/wit/plugins/wit/dist/surfaces/statusline.js" }
 ```
 
-## What's inside
+## CI and delivery analysis
 
-| Piece | Strategy | Can it slow you down? |
-|---|---|---|
-| `SessionStart` hook | ~120-token etiquette brief + **learned tips** + CLAUDE.md size warning | No |
-| `PreToolUse:Read` guard | Large full-file reads → warn (default) or **nudge** (deny once per file, the 2nd attempt is always allowed) | At most one retry per file |
-| `PreToolUse:Bash` hint | Warns only for command families **observed** to produce large output | No (context only) |
-| `PostToolUse` / `PreCompact` (async) | Privacy-safe metrics | No (runs in background) |
-| `SessionEnd` → the tuner (background) | Summarizes usage, re-tunes, regenerates tips | No |
-| `scout` (Haiku), `implementer` (Sonnet) | Cheap subagents keep the main context lean | No |
-| `token-steward` agent + `/token-audit` skill | Static audit + metrics → ranked fixes | On demand |
-| `api-cost-review` skill | Caching / batch / routing / output review for Claude API code | On demand |
-| `wit` MCP server | Read-only tools over this project's hooks, skills, agents and tokens | On demand |
-| `/wit:dashboard`, `/wit:process-report` | The Wit dashboard in your browser; a text summary with top improvements | On demand |
-| `/wit:update` | Check for a newer Wit and install it; `/wit:update auto` keeps it up to date on its own | On demand; checked daily |
-| `process-review` skill | Answers "how is my Claude Code setup working?" from Wit's tools | On demand |
-
-Hook overhead is about 30ms per call, measured.
-
-## Self-optimization loop
-
-At the end of each session the tuner looks at the last 14 days of metrics and:
-
-- **Read guard:** in `warn` mode, if large full-file reads persist (≥2/session over ≥5 sessions), it promotes to `nudge`. In `nudge` mode, if more than 40% of nudges are overridden it raises `max_lines` ×1.25, and above 60% it falls back to `warn`. If under 10% are overridden it tightens ×0.9 (bounds 400–4000).
-- **Bash:** learns which command families average more than 20KB of output and hints only for those.
-- **Tips:** top token sink, heavy MCP tools, low cache-hit rate, Opus-heavy output, frequent compaction.
-
-Every change is logged with its reason in `~/.claude/wit/tuning.json` → `history`. Preview the next pass with `node plugins/wit/dist/hooks/tuner.js --dry-run`.
-
-## Tokens saved
-
-The plugin shows its savings in three places:
-- **Each new session:** a one-line message, e.g. `Wit: saved ~12.4k tokens last session, ~210.0k over the last 30 days (14 sessions).`
-- **Live in the statusline:** `… · saved ~4.2k · …` (needs the statusline setting above).
-- **`/token-audit`:** totals broken down by source, plus how much work was offloaded to subagents.
-
-What counts as a saving:
-- A **nudged large read** that was followed by a ranged read: full file size minus what was actually read. Overridden nudges count 0.
-- A **bash hint** that was heeded: the family's learned average output minus the actual output.
-
-These are **conservative estimates** (~4 bytes/token, each counted once). In reality, avoided output would also have been re-sent on every later turn. Warn-only hints and subagent delegation aren't counted as savings: subagent work is reported separately, because it moves tokens to cheaper models rather than removing them.
-
-## The process dashboard
-
-Wit reads the files Claude Code already writes (session transcripts, subagent transcripts, your `.claude/` setup), so it needs **nothing installed in the project**. Everything stays on your machine.
-
-- **Real time:** the page updates within a second of Claude writing something, through a live stream from the local server.
-- **History:** 1 hour, today, 7 days, 30 days, or everything. It keeps what it has read even after Claude Code deletes old transcripts.
-- **Drill down and scope down:** click any hook, rule, skill, agent or session to see its runs, time histogram, what each run was doing and which sessions it ran in. Narrow the whole page to one session, branch or project.
-- **How well it's working, not just how much:** blocks that were worked around; skills that were hinted but not loaded; skills and agents defined but never used; review agents that never give a verdict; hooks over their time budget; and the **work vs orchestration** token split per session and agent type.
-
-### Open it
-
-With the plugin installed, run `/wit:dashboard`, or ask Claude "how are my hooks doing?". Without the plugin, from any project folder:
-
-```bash
-npx github:niiashikwei/wit
-```
-
-Then open http://localhost:4673. Wit reads the project's Claude Code history once (a few seconds per GB), then keeps up live. Pick another project from the menu at the top right.
-
-### Time every hook run (optional, one command)
-
-Claude Code's transcripts only record hooks that printed something, so quiet hook runs and their time are invisible. To record every run, in the project:
-
-```bash
-npx github:niiashikwei/wit init
-```
-
-`init` does three things:
-- It copies `wit-time.sh` into `.claude/hooks/`. The timer is plain bash and perl, so it needs no Node, jq or project dependencies.
-- It routes each simple hook command in `.claude/settings.json` and `settings.local.json` through the timer, and keeps a `.wit-bak` backup of each file.
-- It leaves hooks that use pipes or `&&` as they are, and says so.
-
-`--dry-run` shows what it would change; `--undo` puts the hook commands back. Restart your Claude Code sessions afterwards, because hooks load when a session starts.
-
-### Commands
-
-| Command | What it does |
-|---|---|
-| `wit` / `wit serve [--port 4673] [--open]` | The dashboard at http://localhost:4673 |
-| `wit report [--range 7d]` | A text summary and the top improvements |
-| `wit mcp` | The MCP server (stdio), for Claude and the Claude desktop app |
-| `wit init [--dry-run \| --undo]` | Time every hook run |
-| `wit ingest` | Read new transcripts now |
-| `wit projects` | Every project Claude Code has history for |
-| `wit init --pre-push [--undo]` | Opt-in git pre-push hook that runs `npm run verify` |
-| `wit guard` | Exit 1 if the staged diff skips tests or removes assertions |
-
-`wit` is `npx github:niiashikwei/wit`, or `node plugins/wit/dist/surfaces/cli.js` in a clone. `--project <dir>` picks the project; the default is the git repository you're in (its main checkout, so worktrees count as one project), else the current folder.
-
-### Tabs
-
-| Tab | What it answers |
-|---|---|
-| **Status** | Where things stand right now, without asking Claude: what waits on you (questions, plans to approve, go-aheads, a failing sign-in), the background commands, agents, monitors and CI still running with when each should finish (the usual time for the same kind of work, flagged when it runs past it), the sessions at work with their branch and worktree, and what finished in the last six hours. It refreshes every ten seconds. |
-| **Health** | One scorecard for the whole cycle: plan, code, review, test, build & CI, deploy, operate and AI efficiency, each good / needs a look / bad / no data, with the numbers and targets behind it and how to turn on a stage with no data. |
-| **Delivery** | The four DORA metrics (deploy frequency, lead time for changes, change failure rate, time to restore) with their State of DevOps bands, deploys per week, the lead-time distribution, CI pass rate per workflow, recent deploys with what failed and how fast it was fixed, Claude's cost per deploy, and the local pipeline: the tests, checks and builds Claude ran in the background, by step, with how often each failed and the time those failures cost. |
-| **Tests** | The testing pyramid by layer (unit, integration, end-to-end), sized by share so an inverted suite shows. Click a layer for a treemap of its modules, then files, classes and single tests; use the trail to zoom out, or group by feature instead. Every level shows test count, pass/fail/not run, flaky tests, time and line and branch coverage, plus coverage and failures over time and the slowest tests. |
-| **Tokens & cost** | New and cached tokens and estimated cost in total, per day by task category (feature, bugfix, test, refactor, docs, review, explore, ops, status, approve), by model, by git branch (feature work costed whole, across prompts, sessions and agents), and for every task: one prompt and everything it set off, with its tools, agents, skills, files and whether you had to correct it. |
-| **AI effectiveness** | How much Claude co-writes, how much of that is redone within 14 days compared with everyone else's code, tokens and cost per commit and per line, cache hit rate, the context carried on every reply and what re-reading it costs, the heaviest sessions, how long hooks hold each prompt, corrections, interrupts, permission denials, API errors, quiet turns, compactions, pull requests and tool errors, by task category; how long sessions waited on you and how fast you usually answer; what the main session costs next to its agents; and how often each review agent asks for changes, against its cost. |
-| **Quality** | Coverage of the code that changed, test lines per code line (all commits and Claude's), churn hotspots and tool errors. |
-| **Resources** | CPU and memory of Claude Code, its MCP servers, hooks and the commands it runs, and Wit itself; the machine's load, memory and free disk; the project's disk footprint (repo, `.git`, dependencies, build output, transcripts, Wit's store); and how long test and build runs take. |
-| **Hooks & agents** | The dashboard's original view, below. |
-
-Where the SDLC data comes from, all local unless you opt in:
-- **git** (DORA, AI share, rework, hotspots): commits on the main branch, read with `git`. Claude's commits are those with a `Co-Authored-By: Claude` trailer or Claude Code's footer.
-- **Test reports** (pyramid, coverage): tests are found in the source (Python, JS/TS, Go, Java/Kotlin, Ruby, Rust, C#) and joined with the reports your test runs already write: JUnit XML, Jest or Vitest JSON, lcov, Cobertura, JaCoCo, coverage.py JSON, Istanbul JSON or Go cover profiles, in their usual paths, in each package of a monorepo, and in the project's worktrees (the newest copy wins). Each new version is kept, so history builds up as you test.
-- **Claude Code transcripts** (tasks, tokens, corrections, compactions) and **`ps`** (resources).
-- **GitHub, only if you opt in**: CI runs, deployments and `incident` issues through your `gh` CLI, at most every ten minutes.
-
-Optional settings in `.claude/wit.json` (every key optional):
+Wit reads git, your test reports and Claude Code's transcripts locally with no setup. For CI and deploy data from GitHub, opt in per project in `.claude/wit.json`:
 
 ```json
-{
-  "deploy": "tag:v*",
-  "gh": false,
-  "failureWindowHours": 72,
-  "layers": { "integration": ["tests/integration/**"], "e2e": ["e2e/**"] },
-  "features": { "checkout": ["src/checkout/**", "tests/checkout/**"] },
-  "coverageReports": ["coverage/lcov.info", { "path": "coverage/int.xml", "layer": "integration" }],
-  "testReports": ["build/junit/*.xml"]
-}
+{ "gh": true }
 ```
 
-`deploy` is `auto` (the default: release tags such as `v1.2.0` when the project has two or more, else `main`), `main` (each change landing on the main branch, read from the remote's default branch or the local one, whichever is ahead), `tag:v*` (matching tags), `gh-deployments` or `gh-workflow:<name>`. A deploy fails when a revert of what it shipped, a hotfix or rollback, a failed status or an incident follows within `failureWindowHours`.
+Wit then reads CI runs, deployments and `incident` issues through your own `gh` CLI, at most every ten minutes. You get, in the Flow view and `wit_ci` / `wit_dora`:
+- the four **DORA** metrics (deploy frequency, lead time, change failure rate, time to restore) with their bands;
+- each CI run's **critical path**, the stages that cost the most waiting time, a heat map and trends;
+- CI pass rate per workflow and recent deploys with what failed and how fast it was fixed.
 
-### Hooks & agents tab
+What counts as a deploy is set with `deploy` (see [Configuration](#configuration)).
 
-| Section | What it answers |
-|---|---|
-| **Next improvements** | What to change first: each with its evidence, the fix, minutes saved a week, risk and effort, and a link to the data. |
-| **Running now** | Sessions active in the last 10 minutes, what each is running, and the newest hook, skill and agent runs. |
-| **Timeline** | One session's hooks, prompt hints, skills and agents in the order they fired, with nested agents under the one that started them. |
-| **Coverage** | Every hook, rule, skill and agent defined in the project, your user folder and installed plugins: active, missed, idle or off. |
-| **Usage, speed and effect** | Active time in hooks and agents, hook runs and p95, blocks, hints followed, agent runs and tokens, per day. |
-| **Work vs orchestration** | Where the tokens went: work, orchestration (agents, messages, skill loads, plans, waiting) and replies, by session, agent type and day, plus the context hooks and skills add (estimates). |
-| **Tables** | Hooks, rules, skills, agents and tools, sortable, each with p50, p95, max, outcomes and a drill-down. |
+## Improvements, guardrails and experiments
 
-### Use it from Claude
-
-The plugin's `wit` MCP server exposes read-only tools: `wit_overview`, `wit_live`, `wit_items`, `wit_item`, `wit_timeline`, `wit_coverage`, `wit_tokens`, `wit_inventory`, `wit_projects`, and for the SDLC tabs `wit_status`, `wit_health`, `wit_dora`, `wit_tests`, `wit_tasks`, `wit_resources`, `wit_quality`, `wit_ci` (CI critical path, bottlenecks, heat map), `wit_improvements` (scored backlog, guardrails, experiments, savings) and `wit_definitions` (what every metric means; also in [docs/glossary.md](docs/glossary.md)). To add it without the plugin:
-
-```bash
-claude mcp add wit -- npx -y github:niiashikwei/wit mcp
-```
-
-The same `web/dashboard.html` also runs as a claude.ai artifact in the Claude desktop app, beside your Claude Code session, where it talks to the `wit` MCP server (as `host:wit`) instead of the local web server. Every tab works there too.
-
-### Optional: richer hook data
-
-Hooks can append one JSON line per decision to `~/.claude/wit/logs/<project>/events.jsonl` (`<project>` is the main checkout's path with every other character a dash; `WIT_LOG_DIR` overrides it):
-
-```json
-{"ts":"2026-11-03T10:00:00Z","hook":"no-force-push","type":"block","branch":"main","detail":"git push --force"}
-```
-
-That turns on per-rule tables (blocks, warnings, overrides, worked-around rate). A gate that notices work done without its skill or agent can write `"detail": "skill deploy: …"` (or `agent reviewer: …`), and Coverage marks that skill or agent as missed. See [docs/wit-data.md](docs/wit-data.md).
+- **Improvements** ranks what to change next, scored as minutes saved a week × confidence ÷ (effort × (1 + risk)), each with its evidence and fix, including CI bottlenecks.
+- **Guardrails** check that a change doesn't weaken tests. `wit guard` reads the staged diff and exits 1, listing file and line, when a test was skipped or disabled (`it.skip`, `xit`, `@Disabled`, `{ skip: true }`, …) or an assertion was removed. Add `npx wit guard` to `.git/hooks/pre-commit` to run it on every commit.
+- **Experiments** measure a change: list them in `.claude/wit.json` (`"experiments": [{ "name": "cache deps", "at": "2026-11-20", "workflow": "ci" }]`) and Wit compares CI run time (or tokens per session, with `"metric": "tokens"`) before and after, with a verdict.
 
 ## Privacy
 
-**Token optimizer** (R6–R8):
-- Metrics are **local only** (`~/.claude/wit/`) and nothing is sent over the network. The daily update check sends nothing about you: it asks Claude Code to refresh Wit's marketplace, as `claude plugin marketplace update` does.
-- What's recorded: counts, byte sizes, token totals, tool names, file extensions, and command families from a fixed allowlist (`pytest`, `npm test`… anything else is `other`).
-- Paths, sessions and projects are stored as **salted hashes**. The salt is random per machine, so hashes can't be matched elsewhere.
-- **Never recorded:** prompts, file contents, paths, full commands, tool outputs.
+Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI.
 
-**The dashboard** (R30–R31) shows what happened in your sessions, so it keeps more, still only on your machine:
-- It reads `~/.claude/projects/<your project>*` and your `.claude/` folders, and writes one SQLite file per project to `~/.claude/wit/db/` and keeps hook logs in `~/.claude/wit/logs/`. Data from earlier releases (their app-data folder, `<git dir>` and `.claude/` log folders) is copied there once, the first time it's needed; the old folders are left for you to delete.
-- Commands and hook output are cut to short excerpts, with anything that looks like a secret masked. Prompt text is kept only as a short excerpt, for the Running now panel. Agents' message bodies are never stored, only their verdicts.
-- Resource sampling reads `ps` command lines only to tell Claude Code's processes apart; only the process group's totals are stored.
-- The web server listens on 127.0.0.1 only and refuses requests not addressed to localhost. Nothing is sent anywhere, unless you set `"gh": true`, and then only through your own `gh` CLI (R37). Delete the `.db` file to forget a project; the next run rebuilds it from the transcripts still on disk.
+| | Recorded | Never recorded |
+|---|---|---|
+| Token optimizer metrics (`~/.claude/wit/`) | counts, byte sizes, token totals, tool names, file extensions, command families from a fixed allowlist; paths, sessions and projects only as hashes salted per machine | prompts, file contents, paths, full commands, tool output |
+| Dashboard store (`~/.claude/wit/db/`) | what happened in your sessions: short excerpts of commands and hook output with secrets masked, short prompt excerpts, agent verdicts | agents' message bodies |
 
-## Controls
+The web server listens on 127.0.0.1 only and refuses requests not addressed to localhost. `WIT_METRICS=off` records nothing; delete a project's `.db` file to forget it, or `rm -rf ~/.claude/wit` to forget everything.
 
-| Setting | Effect |
+## Reference
+
+### Slash commands, skills and agents
+
+| Name | Kind | What it does |
+|---|---|---|
+| `/wit:dashboard` | command | Open the dashboard for this project |
+| `/wit:process-report [1h\|today\|7d\|30d\|all]` | command | Text summary of hooks, skills, agents and tokens, with top improvements |
+| `/wit:token-audit` | command and skill | Audit setup and metrics for token waste; propose fixes |
+| `/wit:update [auto [off]]` | command | Install a newer Wit, or turn automatic updates on or off |
+| `process-review` | skill | Answers "how is my Claude Code setup working?" from Wit's MCP tools |
+| `api-cost-review` | skill | Cost review of code that calls the Claude API |
+| `scout`, `implementer`, `token-steward` | agents | Cheap exploration, routine implementation, audit-to-fixes |
+
+### CLI
+
+`wit` is `npx github:niiashikwei/wit`, or `node plugins/wit/dist/surfaces/cli.js` in a clone. `--project <dir>` picks the project; by default it is the git repository you're in (its main checkout, so worktrees count as one), else the current folder.
+
+| Command | What it does |
 |---|---|
-| `WIT_GUARD=off\|warn\|nudge` (env) | Override the guard mode for a shell |
-| `WIT_METRICS=off` (env) | Record nothing |
-| `WIT_UPDATE_CHECK=off` (env), `"update": {"check": false}` in `tuning.json` | No daily update check |
-| `WIT_AUTO_UPDATE=on\|off` (env), `/wit:update auto` | Update Wit on its own when a new version is out |
-| `"pinned": true` in `tuning.json` | Freeze auto-tuning; the tuner only proposes |
-| `rm -rf ~/.claude/wit` | Forget all of Wit's data |
-| `WIT_HOME`, `WIT_DB`, `WIT_LOG_DIR`, `WIT_PROJECT`, `WIT_PORT` (env) | Wit's data home (default `~/.claude/wit`); one store file; the hook log folder; which project it watches; the dashboard's port. The variables' names from earlier releases still work for one release. |
+| `wit` / `wit serve [--port 4673] [--open]` | Serve the dashboard |
+| `wit report [--range 1h\|today\|7d\|30d\|all]` | Text summary and top improvements |
+| `wit mcp` | The MCP server (stdio) |
+| `wit init [--dry-run \| --undo]` | Time every hook run |
+| `wit init --pre-push [--undo]` | Opt-in git pre-push hook that runs `npm run verify` |
+| `wit ingest` | Read new transcripts now |
+| `wit projects` | Every project Claude Code has history for |
+| `wit audit [dir]` | Static token audit of a project |
+| `wit tokens` | Token optimizer metrics and savings |
+| `wit guard` | Exit 1 if the staged diff skips tests or removes assertions |
 
-## Testing
+### MCP tools
 
-Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md), by domain with stable IDs (`HOOK-*`, `QUAL-*`, `UI-*`, `PKG-*`, …). Every test is tagged with the requirements it verifies, and the build fails if any requirement is untested.
+The plugin's `wit` MCP server is read-only. Without the plugin: `claude mcp add wit -- npx -y github:niiashikwei/wit mcp`. The dashboard page also runs as an artifact in the Claude desktop app, reading these tools.
 
-| Suite (`plugins/wit/test/`) | Covers |
+| Tool | Answers |
 |---|---|
-| `hooks.test.ts` | Session brief, read guard, nudge escape hatch, guard modes, bash hints (R1–R5) |
-| `privacy.test.ts` | No paths/contents/commands/prompts recorded, salted hashes, opt-out, no network imports in the hooks (R6–R8) |
-| `tuner.test.ts` | Self-tuning rules and bounds, history, pinning, dry-run, transcript summary, learned tips, storage limits (R9–R12, R18, R22) |
-| `savings.test.ts`, `audit.test.ts` | Savings accounting and display, `wit tokens`, `wit audit` (R13–R16) |
-| `robustness.test.ts`, `edges.test.ts` | Malformed input, unwritable or corrupt data, unreadable files, boundaries (R17 and others) |
-| `perf.test.ts` | Hook latency p50/p95 of the built runner, huge files, full-history tuning (R19–R20) |
-| `packaging.test.ts` | Manifests, hook wiring, agent/skill frontmatter, Wit MCP wiring, dist/ parity (R21, R34) |
-| `update.test.ts` | The daily update check, the session-start notice, `/wit:update` and automatic updates (R70–R72) |
-| the other `*.test.ts` | Wit ingest, metrics, improvements, tokens, MCP, privacy, init, CLI, server (R23–R34), and the SDLC collectors, metrics and dashboard views (R35–R45), long-running and orchestrating sessions, the Status tab, how work flows and what the DFH audit corrected (R46–R69) |
-| `traceability.test.ts` | Every requirement has a test; every test is tagged `// @req` with known IDs (R74) |
+| `wit_status` | What's running now and what waits on you |
+| `wit_health` | One scorecard across plan, code, review, test, build, deploy, operate and AI efficiency |
+| `wit_dora` | The four DORA metrics, trend and recent deploys |
+| `wit_ci` | CI critical path, bottlenecks, heat map |
+| `wit_tests` | The testing pyramid by layer or feature, with results and coverage |
+| `wit_quality` | AI share, rework, cost per commit and line, coverage of changed code, hotspots |
+| `wit_tasks` | Tokens and cost per task, category, model and day |
+| `wit_tokens` | Work vs orchestration vs replies, by session and agent type |
+| `wit_resources` | CPU, memory and disk of Claude Code, its tools and Wit |
+| `wit_improvements` | Scored backlog, guardrails, experiments and savings |
+| `wit_definitions` | What every metric means (same as the Glossary) |
+| `wit_overview` | Headline hook, skill and agent numbers and the next improvement |
+| `wit_live` | Sessions active in the last 10 minutes and the newest runs |
+| `wit_items`, `wit_item` | Every hook, rule, skill, agent or tool as a table; one in detail |
+| `wit_timeline` | One session's hooks, skills and agents in order |
+| `wit_coverage` | Which defined hooks, skills and agents run, are missed or idle |
+| `wit_inventory` | What the project has set up and where |
+| `wit_projects` | Every project with Claude Code history |
 
-The hook tests run the hooks exactly as Claude Code does (a fresh `node` process with JSON on stdin) against an isolated data directory.
+### Configuration
 
-### Verify locally (there is no CI)
+**`.claude/wit.json`** (per project, every key optional):
 
-Wit has no hosted CI: every check runs on your machine, and an opt-in git hook can run them before each push.
+| Key | Default | Meaning |
+|---|---|---|
+| `deploy` | `auto` | What counts as a deploy: `auto` (release tags if there are two or more, else `main`), `main`, `tag:<glob>`, `gh-deployments`, `gh-workflow:<name>` |
+| `mainBranch` | first of main, master, trunk | The main branch |
+| `gh` | `false` | Read CI, deployments and incidents through `gh` |
+| `incidentLabel` | `incident` | The GitHub label that marks an incident |
+| `failureWindowHours` | `72` | A deploy fails if a revert, hotfix or incident follows within this window |
+| `layers` | built-in conventions | Globs that put test files in a layer, e.g. `{ "e2e": ["e2e/**"] }` |
+| `features` | none | Feature name → globs over test and source files |
+| `coverageReports`, `testReports` | usual output paths | Extra coverage reports (optionally `{ "path", "layer" }`) and JUnit XML globs |
+| `sampleSeconds` | `5` | Seconds between resource samples |
+| `ciStages` | built-in naming rules | CI job name → pipeline stage |
+| `experiments` | none | `{ name, at, workflow?, metric? }` changes to measure |
+
+**`~/.claude/wit/tuning.json`** (written by the tuner; safe to edit): `read_guard.mode` (`off`/`warn`/`nudge`), `read_guard.max_lines`, `bash.noisy_bytes`, `claude_md_max_lines`, `pinned`, `update.check`, and the `history` of changes.
+
+**Environment variables:**
+
+| Variable | Effect |
+|---|---|
+| `WIT_GUARD=off\|warn\|nudge` | Override the read guard mode |
+| `WIT_METRICS=off` | Record no token metrics |
+| `WIT_UPDATE_CHECK=off` | No daily update check |
+| `WIT_AUTO_UPDATE=on\|off` | Update automatically when a new version is out |
+| `WIT_HOME` | Wit's data home (default `~/.claude/wit`) |
+| `WIT_DB` | Use this one store file |
+| `WIT_LOG_DIR` | The hook log folder |
+| `WIT_PROJECT` | The project to watch |
+| `WIT_PORT` | The dashboard's port |
+| `WIT_CLAUDE_BIN` | The `claude` binary used for update checks |
+
+### Data location and upgrading
+
+All of Wit's data lives in `~/.claude/wit/`: `tuning.json` and metrics for the token optimizer, `db/<project>.db` (one SQLite file per project) for the dashboard, and `logs/<project>/` for hook logs (`runs.jsonl`, `events.jsonl`; format in [docs/wit-data.md](docs/wit-data.md)).
+
+Upgrading from a release before 1.0.0: data from the old app-data folder and the old per-repository log folders is copied into `~/.claude/wit/` once, the first time it's needed; the old folders are left for you to delete. Environment variables from earlier releases still work for this release; switch to the `WIT_*` names. See [CHANGELOG.md](CHANGELOG.md).
+
+## Testing and contributing
+
+There is no hosted CI; every check runs on your machine.
 
 ```bash
 npm install
-npm run verify          # everything below; must pass before you push
-npm run hooks:install   # opt-in: a git pre-push hook that runs `npm run verify` (same as `wit init --pre-push`)
-npm run hooks:uninstall # removes only Wit's part of the pre-push hook (`wit init --pre-push --undo`)
-npm run trace           # the requirement ↔ test matrix
+npm run verify          # must pass before you push
+npm run hooks:install   # opt-in pre-push hook that runs `npm run verify`
+npm run trace           # requirement ↔ test matrix
 ```
 
-`npm run verify` (an alias of `npm run check`) typechecks Wit; runs its tests (`node --test`, no network) with a **100% line, branch and function coverage gate** over the hooks, server, collectors, metrics and the dashboard's modules; runs the performance budgets again on their own, uninstrumented; checks every requirement has a test; rebuilds and checks that the committed `plugins/wit/dist/`, `web/dashboard.html` and `docs/glossary.md` match their sources; and runs the headless Chrome smoke and axe-core accessibility tests (skipped with a message when no Chrome is installed; set `CHROME_PATH`). The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Quality view shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
+`npm run verify` typechecks; runs the tests with a 100% line, branch and function coverage gate; re-runs the performance budgets (every hook p95 under 60 ms; `WIT_PERF_BUDGET_MS` relaxes it); checks every requirement in [REQUIREMENTS.md](REQUIREMENTS.md) has a tagged test; rebuilds and checks that the committed `plugins/wit/dist/`, `web/dashboard.html` and `docs/glossary.md` match their sources; and runs headless Chrome smoke and accessibility tests (skipped when no Chrome is found; set `CHROME_PATH`). After changing `src/` or `web/src/`, run `npm run build`.
 
-The pre-push hook is a marked block in `.git/hooks/pre-push` (or `core.hooksPath`): installing twice changes nothing, it sits beside any hook already there, and `git push --no-verify` skips it once.
+Every test carries a `// @req ID` line naming the requirements it verifies. Metric definitions live in `plugins/wit/src/core/definitions.ts`; `docs/glossary.md` is generated from it.
 
-**Guard against weakened tests (opt-in).** `wit guard` (or `npm run guard`) reads the staged diff (`git diff --cached`) and exits 1, listing each file and line, when a test was skipped or disabled (`it.skip`, `xit`, `@Disabled`, `{ skip: true }`, …) or an assertion was removed from a test file; it exits 0 otherwise. To run it on every commit, add `npx wit guard` (or `node plugins/wit/dist/surfaces/cli.js guard`) to `.git/hooks/pre-commit`.
+More: [docs/wit-data.md](docs/wit-data.md) (data sources and formats), [docs/wit-analysis.md](docs/wit-analysis.md) (how Wit works and what was fixed), [docs/wit-competitors.md](docs/wit-competitors.md) (where Wit fits).
 
-Measured on an Apple Silicon Mac: every hook p95 ≤ ~40 ms (p50 ~30 ms, mostly Node startup), also with a full 20k-event history; under 50 ms to guard a 50 MB file; the tuner takes ~70 ms over a full 20k-line metrics file. The budget is 60 ms (`WIT_PERF_BUDGET_MS` relaxes it on slow machines). Each measurement runs the built runner alone after warm-up runs, nets out machine-wide slowdowns against a paired bare `node` start (time the hook itself adds still counts in full), and one over budget is measured once more before failing, so a busy machine doesn't fail a fast hook but a slow one still fails. Only when the machine is overloaded (1-minute load above twice the core count) is a result still over budget reported as a skip with its numbers, never a pass; rerun `npm run test:perf` when it is quieter.
-
-## Docs
-
-- [docs/wit-analysis.md](docs/wit-analysis.md): how Wit works, the audit of the version it grew from, and what was fixed
-- [docs/wit-competitors.md](docs/wit-competitors.md): other tools in this space and where Wit fits
-- [docs/wit-data.md](docs/wit-data.md): data sources, formats, what counts as orchestration, and the metrics' definitions
-
-## Contributing
-
-Issues and PRs welcome. Run both test suites before opening a PR. Keep the token optimizer's privacy contract intact (new metrics may record numbers, tool names and salted hashes only), and keep Wit local and read-only.
+Issues and PRs welcome. Keep the privacy contract intact (new metrics record numbers, tool names and salted hashes only) and keep Wit local and read-only.
 
 ## License
 

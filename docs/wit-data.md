@@ -7,10 +7,10 @@
 | Session transcripts | `~/.claude/projects/<project path with dashes>*/<session>.jsonl` (the project and its worktrees) | yes (Claude Code writes them) | tool calls and results, skill loads, agent starts, prompts, each reply's tokens and content blocks, hook runs that printed something |
 | Subagent transcripts | `…/<session>/subagents/agent-<id>.jsonl` and `.meta.json` | yes | each agent's own calls, tokens, active time, last words (verdict), type, parent agent, depth |
 | Setup | `.claude/settings.json`, `settings.local.json`, `skills/*/SKILL.md`, `agents/*.md` in the project and `~/.claude/`; installed plugins under `~/.claude/plugins/` | read if present | what's defined and where; hook events; skill sizes |
-| Hook timing log | `<git dir>/morpheus/runs.jsonl` (outside git: `.claude/morpheus/runs.jsonl`) | optional (`morpheus init`) | every hook run's time and exit code |
-| Hook events log | `<git dir>/morpheus/events.jsonl` | optional (your hooks write it) | per-rule blocks, warnings and overrides; gates that saw work done without a skill or agent |
+| Hook timing log | `~/.claude/wit/logs/<project>/runs.jsonl` (`WIT_LOG_DIR` overrides) | optional (`wit init`) | every hook run's time and exit code |
+| Hook events log | `~/.claude/wit/logs/<project>/events.jsonl` | optional (your hooks write it) | per-rule blocks, warnings and overrides; gates that saw work done without a skill or agent |
 
-`<git dir>` is the repository's common git folder, shared by all worktrees. The older layout `<git dir>/claude-process/` is read too.
+`<project>` is the main checkout's path with every non-alphanumeric character turned into a dash, so all worktrees share one folder. Logs from earlier releases (in the git folder or `.claude/`) are copied here once, the first time they are needed.
 
 ### runs.jsonl (one line per hook run)
 
@@ -52,14 +52,14 @@ For an override, start `detail` with the variable's name (`SKIP_CHECKS: …`): t
 
 ### Tokens
 
-- **Each reply is counted once.** Claude Code writes one transcript line per content block and repeats the reply's full `usage` on each, so Morpheus keys a reply by its message id. Summing per line overcounts about 2–3×.
+- **Each reply is counted once.** Claude Code writes one transcript line per content block and repeats the reply's full `usage` on each, so Wit keys a reply by its message id. Summing per line overcounts about 2–3×.
 - **New tokens** are input, plus cache writes, plus output. **Cached reads** (the same context read again each turn) are kept apart.
 - **Work, orchestration and replies:**
   - A reply with tool calls splits its tokens between work and orchestration in proportion to its tool calls of each kind.
   - A reply with no tool calls counts as **replies** (text to you or to a parent agent).
 - **Orchestration tools:**
   - the coordination tools: Agent, Task*, SendMessage, ListAgents, ReadNotifications, ScheduleWakeup, ToolSearch, Skill, TodoWrite, AskUserQuestion, Enter/ExitPlanMode, Enter/ExitWorktree, SubagentHandback, Monitor, Cron*, PushNotification, SendUserFile;
-  - any `mcp__ccd_*`, `mcp__scheduled-tasks__*` or Morpheus tool;
+  - any `mcp__ccd_*`, `mcp__scheduled-tasks__*` or Wit tool;
   - Bash commands that only look or wait: `git fetch|log|status|show|diff|rev-parse|ls-remote|worktree list|branch --show-current`, `gh run|pr list|view|watch|checks`, read-only `gh api`, `date`, `sleep`.
 
   The Bash commands may have `cd`, `echo` and `timeout N` around them, and may be piped through read-only filters (`head`, `tail`, `grep`, `jq`, `wc`, `sort` without `-o`, `uniq`, `cut`, `tr`, `column`, `sed -n` without `w`). A redirect, `$(…)`, backticks or a background `&` outside quotes makes the command **work**.
@@ -93,7 +93,7 @@ Risk runs from 0 to 3: how much the problem lets slip through. The rules cover t
 |---|---|---|
 | git | the project's repository, read with `git log --numstat` from the main branch (main, master or trunk, or `mainBranch`) | commits, files and lines, landings on main, Claude co-authorship, reverts, tags |
 | Test reports | JUnit XML, Jest/Vitest JSON, lcov, Cobertura, JaCoCo, coverage.py JSON, Istanbul JSON, Go profiles in their usual output paths, in monorepo packages (`workspaces`, else apps/packages/libs/services/modules/crates) and in `.claude/worktrees/*` (newest copy wins), plus `coverageReports` / `testReports` | test results and times, line and branch coverage per file, kept per version (by content hash, newest 60) |
-| Test source | test files by language convention | every test, its class or `describe`, and tags above it (`// @req R12`, `@req("R1")`, `@feature(x)`) |
+| Test source | test files by language convention | every test, its class or `describe`, and tags above it (`// @req HOOK-2`, `@req("HOOK-1")`, `@feature(x)`) |
 | `ps`, the OS | sampled every 5 s while the Resources tab is open; `du` every 10 min | CPU and memory per process group, machine load, memory and free disk, disk footprint |
 | GitHub (opt-in) | `gh run list`, `gh api …/deployments`, `gh issue list --label incident` | CI runs, deployments and their status, incidents |
 

@@ -1,12 +1,12 @@
 # Analysis and audit
 
-Morpheus started as the process view of one project, a monorepo whose Claude Code setup has about ten hook scripts, twenty skills and a dozen agents. That version answered real questions:
+Wit started as the process view of one project, a monorepo whose Claude Code setup has about ten hook scripts, twenty skills and a dozen agents. That version answered real questions:
 - Which hooks are slow?
 - Which rules get worked around?
 - Did the review run before the merge?
 - Where do the tokens go?
 
-But it only worked for that project, and only inside the Claude desktop app. This document records what it was, what an audit found, and what Morpheus changed.
+But it only worked for that project, and only inside the Claude desktop app. This document records what it was, what an audit found, and what Wit changed.
 
 ## What there was
 
@@ -19,12 +19,12 @@ It was well tested: 37 unit tests, and a token total checked against a manual `j
 
 ## Audit findings
 
-Severity: **major** means wrong numbers, or it can't run elsewhere; **minor** means misleading or awkward. All are fixed in Morpheus unless marked.
+Severity: **major** means wrong numbers, or it can't run elsewhere; **minor** means misleading or awkward. All are fixed in Wit unless marked.
 
-| # | Finding | Severity | Fix in Morpheus |
+| # | Finding | Severity | Fix in Wit |
 |---|---|---|---|
 | 1 | **Tied to one project.** It had the repo path, the store location, a `ship.sh merge` parser, review stamps, suite steps, hard-coded hook names and time budgets, and a backlog of that project's to-dos. | major | Removed. Hooks, skills and agents come from the project's, user's and installed plugins' `.claude/` (`inventory.ts`). Budgets go by hook *event*. The improvement rules are generic, and the backlog is gone. |
-| 2 | **Only ran inside the Claude desktop app.** It needed a hand-written MCP entry and an app restart for every new tool. | major | `morpheus serve` serves the same page at localhost, with a JSON API. The page detects where it runs: the local server (fetch and a live stream) or the app (MCP). It also ships as a Claude Code plugin. |
+| 2 | **Only ran inside the Claude desktop app.** It needed a hand-written MCP entry and an app restart for every new tool. | major | `wit serve` serves the same page at localhost, with a JSON API. The page detects where it runs: the local server (fetch and a live stream) or the app (MCP). It also ships as a Claude Code plugin. |
 | 3 | **"Live" was a 30-second poll.** Every poll ran a full ingest on the request path. | major | Server-Sent Events push a change notice within about 1 s of Claude writing (`fs.watch` on the transcript folders, debounced), with a 15 s poll as a fallback. Ingest is throttled to once every 2 s per project. |
 | 4 | **Timing one hook hid the others.** Once *any* hook timed itself, transcript records of *every* hook after that moment were dropped, so a hook without timing vanished. | major | Per-hook: a hook's transcript records count until *that hook's* first timed run. Tested. |
 | 5 | **Without the project's events log, blocks and rules read zero.** Blocks were counted only from the log. | major | Without an events log, blocks, warnings and rule tables come from the transcripts. Tested. |
@@ -36,14 +36,13 @@ Severity: **major** means wrong numbers, or it can't run elsewhere; **minor** me
 | 11 | **One "verdict missing" item per review agent** crowded the improvements list (five near-identical items). | minor | One grouped item. |
 | 12 | **Statements prepared per row** during backfill (hundreds of thousands of times). | minor (speed) | Cached per database. A 1.2 GB backfill reads 307k lines in about 12 s. |
 | 13 | **A running agent showed wall time since it first started** ("14 h so far" for an agent resumed yesterday). | minor | Shows active time. |
-| 14 | **No setup path for full hook timing** outside that project's own hook library. | major (for other projects) | `morpheus init` installs a language-agnostic timer (bash and perl, no jq or Node) and routes hook commands through it, with backup and `--undo`. |
+| 14 | **No setup path for full hook timing** outside that project's own hook library. | major (for other projects) | `wit init` installs a language-agnostic timer (bash and perl, no jq or Node) and routes hook commands through it, with backup and `--undo`. |
 | 15 | **Web security:** the new local server could be read by any web page through DNS rebinding. | major (new surface) | It binds to 127.0.0.1, refuses any `Host` that isn't localhost, accepts GET only, sends no CORS headers, and sends `nosniff` and `no-referrer`. Tested. |
 | 16 | **The hook context estimate counts all output**, though Claude Code passes only some events' output to the model. | minor | Labelled an upper-bound estimate (not fixed: the exact rule depends on the event and the output format). |
 
 ## Gaps that remain
 
-The roadmap in [COMPETITORS.md](morpheus-competitors.md) covers these:
-- dollar cost;
+The roadmap in [wit-competitors.md](wit-competitors.md) covers these (dollar cost has since shipped):
 - other agents (Codex, Cursor, Gemini CLI);
 - OpenTelemetry export;
 - skill activation evals.
@@ -56,8 +55,8 @@ Also open:
 
 ```
 ~/.claude/projects/<project>*/*.jsonl ─┐   (transcripts, subagents, meta)
-<git dir>/morpheus/runs.jsonl ─────────┤   (optional: every hook run, from morpheus-time.sh)
-<git dir>/morpheus/events.jsonl ───────┤   (optional: rule decisions from your hooks)
+~/.claude/wit/logs/<p>/runs.jsonl ─────┤   (optional: every hook run, from wit-time.sh)
+~/.claude/wit/logs/<p>/events.jsonl ───┤   (optional: rule decisions from your hooks)
 .claude/, ~/.claude/, plugins ─────────┘   (what's defined)
               │
           ingest.ts ── parse.ts (pure)                 one SQLite file per project

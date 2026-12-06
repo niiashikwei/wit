@@ -1,6 +1,6 @@
 # Competitors and prior art (November 2026)
 
-Research done for Morpheus's first release, from public READMEs, docs and comparison articles. Feature lists come from each project's own description and weren't all verified by running them.
+Research done for Wit's first release, from public READMEs, docs and comparison articles. Feature lists come from each project's own description and weren't all verified by running them.
 
 ## The landscape
 
@@ -53,11 +53,11 @@ Tools that watch Claude Code fall into four groups.
 - They're org- or app-level and need infrastructure: a collector, a backend, accounts.
 - Nothing in them understands project hooks, rules, or skill and agent coverage.
 
-## Where Morpheus fits
+## Where Wit fits
 
-Morpheus is a **process** dashboard: how well the machinery you added to Claude Code (hooks, rules, skills, agents) is working, and what to change.
+Wit is a **process** dashboard: how well the machinery you added to Claude Code (hooks, rules, skills, agents) is working, and what to change.
 
-| | Usage trackers | Live monitors | Skill tools | OTel / enterprise | **Morpheus** |
+| | Usage trackers | Live monitors | Skill tools | OTel / enterprise | **Wit** |
 |---|---|---|---|---|---|
 | Zero setup, backfills history | ✔ | ✘ (hooks first) | some | ✘ | **✔** |
 | Live updates | some | ✔ | ✘ | ✔ (with a stack) | **✔** (SSE, ~1 s) |
@@ -70,12 +70,11 @@ Morpheus is a **process** dashboard: how well the machinery you added to Claude 
 | Usable from Claude (MCP) and as a plugin | ✘ | some | some | ✘ | **✔** |
 | Runtime dependencies | npm | Node/Python stacks | varies | collector + backend | **none (Node 24 built-ins)** |
 
-## What Morpheus doesn't do yet (roadmap)
+## What Wit doesn't do yet (roadmap)
 
-- **Dollar cost.** ccusage and others price tokens by model. Morpheus shows tokens (new against cached) but not dollars yet. A model price table would be easy to add, but prices change.
-- **Other agents.** Several monitors also read Codex, Cursor or Gemini CLI sessions. Morpheus reads Claude Code only.
-- **OpenTelemetry export.** Teams that already run Grafana would want Morpheus's process metrics there too.
-- **Evaluations.** Skill tools can test whether a skill activates on the prompts it should. Morpheus only observes real use.
+- **Other agents.** Several monitors also read Codex, Cursor or Gemini CLI sessions. Wit reads Claude Code only.
+- **OpenTelemetry export.** Teams that already run Grafana would want Wit's process metrics there too.
+- **Evaluations.** Skill tools can test whether a skill activates on the prompts it should. Wit only observes real use.
 
 ## Sources
 

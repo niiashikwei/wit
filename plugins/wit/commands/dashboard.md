@@ -1,5 +1,5 @@
 ---
-description: Open Wit's live SDLC dashboard (health, DORA, tests, tokens, AI effectiveness, quality, resources, hooks and agents) for this project
+description: Open Wit's live local dashboard for this project: Overview, Flow, Quality, Cost and Setup, plus Improvements and a Glossary (⌘K to search)
 ---
 Start the Wit dashboard for this project and give me its address.
 
