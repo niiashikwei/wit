@@ -9,16 +9,16 @@ import { type Io, main, report } from "../src/cli.ts";
 import { VERSION } from "../src/mcp.ts";
 import { slug } from "../src/paths.ts";
 
-const ENV = ["MORPHEUS_HOME", "MORPHEUS_DB", "MORPHEUS_PROJECT", "CLAUDE_CONFIG_DIR", "MORPHEUS_PORT", "CLAUDE_PROJECT_DIR"] as const;
+const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "CLAUDE_CONFIG_DIR", "WIT_PORT", "CLAUDE_PROJECT_DIR"] as const;
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
-const tmp = realpathSync(mkdtempSync(join(tmpdir(), "morpheus-cli-")));
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-cli-")));
 const home = join(tmp, "claude");
 
 before(() => {
-  process.env.MORPHEUS_HOME = join(tmp, "data");
-  process.env.MORPHEUS_DB = ":memory:";
+  process.env.WIT_HOME = join(tmp, "data");
+  process.env.WIT_DB = ":memory:";
   process.env.CLAUDE_CONFIG_DIR = home;
-  for (const k of ["MORPHEUS_PROJECT", "MORPHEUS_PORT", "CLAUDE_PROJECT_DIR"]) delete process.env[k];
+  for (const k of ["WIT_PROJECT", "WIT_PORT", "CLAUDE_PROJECT_DIR"]) delete process.env[k];
 });
 
 after(() => {
@@ -96,11 +96,11 @@ test("the CLI prints its version and help, and refuses an unknown command with e
   await main(["help"], c.io);
   await main(["--help"], c.io);
   assert.equal(c.out[0], VERSION);
-  assert.match(c.out[1]!, /^morpheus .*\n\nUsage:/);
+  assert.match(c.out[1]!, /^wit .*\n\nUsage:/);
   assert.equal(c.out[2], c.out[1]);
   await main(["bogus", "--project", tmp], c.io);
   assert.deepEqual(c.codes, [2]);
-  assert.match(c.err[0]!, /^Unknown command bogus\n\nmorpheus/);
+  assert.match(c.err[0]!, /^Unknown command bogus\n\nwit/);
   // By default the exit code is the process's.
   const before = process.exitCode;
   await main(["bogus", "--project", tmp], { error: () => {} });
@@ -109,12 +109,12 @@ test("the CLI prints its version and help, and refuses an unknown command with e
 });
 
 // @req R33
-test("morpheus report sums up the numbers and the next improvements, or says none are needed", async () => {
+test("wit report sums up the numbers and the next improvements, or says none are needed", async () => {
   const busy = repo("busy", 2_000_000);
   const c = io();
   await main(["report", "--project", busy, "--range", "all"], c.io);
   const text = c.out.join("\n");
-  assert.match(text, new RegExp(`^Morpheus: ${busy} \\(all\\)`));
+  assert.match(text, new RegExp(`^Wit: ${busy} \\(all\\)`));
   assert.match(text, /hook runs 1 \(p95 40 ms\)/);
   assert.match(text, /Hints followed 0% \(0\/1\)/);
   assert.match(text, /of 2\.0M new/);
@@ -136,7 +136,7 @@ test("morpheus report sums up the numbers and the next improvements, or says non
 });
 
 // @req R33
-test("morpheus ingest reads new transcripts; projects lists them, newest first", async () => {
+test("wit ingest reads new transcripts; projects lists them, newest first", async () => {
   const root = repo("ingested", 100);
   const c = io();
   await main(["ingest", "--project", root], c.io);
@@ -155,7 +155,7 @@ test("morpheus ingest reads new transcripts; projects lists them, newest first",
 });
 
 // @req R32 R33
-test("morpheus init times the project's hooks; --dry-run only says so and --undo restores them", async () => {
+test("wit init times the project's hooks; --dry-run only says so and --undo restores them", async () => {
   const root = join(tmp, "timed");
   mkdirSync(join(root, ".claude"), { recursive: true });
   const settings = { hooks: { Stop: [{ hooks: [{ type: "command", command: "bash .claude/hooks/x.sh" }] }] } };
@@ -166,8 +166,8 @@ test("morpheus init times the project's hooks; --dry-run only says so and --undo
   assert.equal(existsSync(join(root, ".claude", "hooks")), false, "a dry run writes nothing");
   const on = io();
   await main(["init", "--project", root], on.io);
-  assert.match(on.out[0]!, /^Copied the hook timer to .*morpheus-time\.sh$/);
-  assert.match(readFileSync(join(root, ".claude", "settings.json"), "utf8"), /morpheus-time\.sh bash/);
+  assert.match(on.out[0]!, /^Copied the hook timer to .*wit-time\.sh$/);
+  assert.match(readFileSync(join(root, ".claude", "settings.json"), "utf8"), /wit-time\.sh bash/);
   const off = io();
   await main(["init", "--undo", "--project", root], off.io);
   assert.deepEqual(off.out, [
@@ -178,7 +178,7 @@ test("morpheus init times the project's hooks; --dry-run only says so and --undo
 });
 
 // @req R29 R33
-test("morpheus mcp answers JSON-RPC lines on the streams it's given", async () => {
+test("wit mcp answers JSON-RPC lines on the streams it's given", async () => {
   const root = repo("mcp", 10);
   const input = new PassThrough();
   const output = new PassThrough();
@@ -196,7 +196,7 @@ test("morpheus mcp answers JSON-RPC lines on the streams it's given", async () =
   input.write("\n");
   input.write("not json\n");
   input.write(`${JSON.stringify({ jsonrpc: "2.0", method: "notifications/initialized" })}\n`);
-  input.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "morpheus_inventory" } })}\n`);
+  input.write(`${JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "wit_inventory" } })}\n`);
   for (let i = 0; i < 100 && replies.length < 2; i++) await new Promise((r) => setTimeout(r, 10));
   rl.close();
   assert.equal(replies.length, 2, "blank lines and notifications get no answer");
@@ -206,22 +206,22 @@ test("morpheus mcp answers JSON-RPC lines on the streams it's given", async () =
 });
 
 // @req R31 R33
-test("morpheus serve reads the transcripts, listens, and opens the browser with --open", async () => {
+test("wit serve reads the transcripts, listens, and opens the browser with --open", async () => {
   const root = repo("served", 10);
   const c = io();
   const s = (await main(["serve", "--project", root, "--port", "0", "--open"], c.io)) as Server;
   assert.match(c.err.join(""), /Reading .*'s transcripts…\nRead 4 lines in \d+ ms\n/);
-  assert.deepEqual(c.out, ["Morpheus is live at http://localhost:0/ (Ctrl+C to stop)"]);
+  assert.deepEqual(c.out, ["Wit is live at http://localhost:0/ (Ctrl+C to stop)"]);
   assert.deepEqual(c.opened, ["http://localhost:0/"]);
   s.close();
-  // The port comes from MORPHEUS_PORT too; without --open no browser starts.
-  process.env.MORPHEUS_PORT = "0";
+  // The port comes from WIT_PORT too; without --open no browser starts.
+  process.env.WIT_PORT = "0";
   const d = io();
   const t = (await main(["--project", root], d.io)) as Server;
-  delete process.env.MORPHEUS_PORT;
+  delete process.env.WIT_PORT;
   assert.deepEqual(d.opened, []);
   t.close();
-  // And defaults to 4673, which may be taken by a running Morpheus.
+  // And defaults to 4673, which may be taken by a running Wit.
   const e = io();
   try {
     const u = (await main(["serve", "--project", root], e.io)) as Server;

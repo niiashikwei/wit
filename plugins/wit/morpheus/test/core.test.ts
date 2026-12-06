@@ -23,19 +23,20 @@ import {
   tokens,
 } from "../src/metrics.ts";
 import { describeInput, parseEventLine, parseHookRunLine, parseTranscriptLine, type Run } from "../src/parse.ts";
-import { dataDir, dbPath, listProjects, logDirs, projectDirs, projectRoot, slug } from "../src/paths.ts";
+import { dataDir, dbPath, env, listProjects, logDir, logDirs, migrateData, migrateLogs, oldDataDir, oldLogDirs, projectDirs, projectRoot, slug, witHome } from "../src/paths.ts";
 import { openStore } from "../src/store.ts";
 
-const ENV = ["MORPHEUS_HOME", "MORPHEUS_DB", "MORPHEUS_PROJECT", "CLAUDE_CONFIG_DIR", "XDG_DATA_HOME"] as const;
+const OLD = "MORPHEUS"; // @legacy: the retired variables, still read for one release
+const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "WIT_LOG_DIR", "CLAUDE_CONFIG_DIR", "XDG_DATA_HOME", `${OLD}_HOME`, `${OLD}_DB`, `${OLD}_PROJECT`] as const;
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
-const tmp = realpathSync(mkdtempSync(join(tmpdir(), "morpheus-core-")));
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-core-")));
 const home = join(tmp, "claude");
 
 before(() => {
-  process.env.MORPHEUS_HOME = join(tmp, "data");
-  process.env.MORPHEUS_DB = ":memory:";
+  process.env.WIT_HOME = join(tmp, "data");
+  process.env.WIT_DB = ":memory:";
   process.env.CLAUDE_CONFIG_DIR = home;
-  delete process.env.MORPHEUS_PROJECT;
+  delete process.env.WIT_PROJECT;
 });
 
 after(() => {
@@ -213,34 +214,90 @@ test("apply stores marks when a line has them and a reply's cache writes default
 // ---------------------------------------------------------------- paths and store
 
 // @req R23 R30
-test("paths: MORPHEUS_PROJECT wins, a missing transcripts folder has no dirs, and git keeps hook logs in its own folder", () => {
-  process.env.MORPHEUS_PROJECT = "relative/proj";
+test("paths: WIT_PROJECT wins (the old name too), a missing transcripts folder has no dirs, and hook logs live in Wit's home", () => {
+  process.env.WIT_PROJECT = "relative/proj";
   assert.equal(projectRoot("/anywhere"), join(process.cwd(), "relative", "proj"));
-  delete process.env.MORPHEUS_PROJECT;
+  delete process.env.WIT_PROJECT;
+  process.env[`${OLD}_PROJECT`] = "/old/proj";
+  assert.equal(projectRoot("/anywhere"), "/old/proj");
+  assert.equal(env("PROJECT"), "/old/proj");
+  delete process.env[`${OLD}_PROJECT`];
   assert.deepEqual(projectDirs("/x", join(tmp, "no-such")), []);
   const repo = dir("git-logs");
   execFileSync("git", ["init", "-q", repo]);
   assert.deepEqual(logDirs(repo), []);
-  mkdirSync(join(repo, ".git", "morpheus"));
-  assert.deepEqual(logDirs(repo), [join(repo, ".git", "morpheus")]);
+  mkdirSync(logDir(repo), { recursive: true });
+  assert.deepEqual(logDirs(repo), [join(tmp, "data", "logs", slug(repo))]);
+  process.env.WIT_LOG_DIR = join(tmp, "own-logs");
+  assert.equal(logDir(repo), join(tmp, "own-logs"));
+  delete process.env.WIT_LOG_DIR;
 });
 
 // @req R30
-test("the store lives in MORPHEUS_HOME, else the platform's app-data folder, one file per project", () => {
-  assert.equal(dataDir(), join(tmp, "data"));
-  delete process.env.MORPHEUS_HOME;
+test("the store lives in Wit's home (WIT_HOME, else ~/.claude/wit) under db/, one file per project", () => {
+  assert.equal(dataDir(), join(tmp, "data", "db"));
+  delete process.env.WIT_HOME;
   try {
-    assert.equal(dataDir("darwin"), join(homedir(), "Library", "Application Support", "morpheus"));
-    process.env.XDG_DATA_HOME = "/xdg";
-    assert.equal(dataDir("linux"), join("/xdg", "morpheus"));
-    delete process.env.XDG_DATA_HOME;
-    assert.equal(dataDir("linux"), join(homedir(), ".local", "share", "morpheus"));
-    delete process.env.MORPHEUS_DB;
-    assert.equal(dbPath("/a/b"), join(dataDir(), "-a-b.db"));
+    assert.equal(witHome(), join(homedir(), ".claude", "wit"));
+    process.env.WIT_HOME = join(tmp, "fresh-home");
+    delete process.env.WIT_DB;
+    process.env[`${OLD}_HOME`] = join(tmp, "nothing-old");
+    assert.equal(dbPath("/a/b"), join(tmp, "fresh-home", "db", "-a-b.db"));
+    process.env[`${OLD}_DB`] = "/old.db";
+    assert.equal(dbPath("/a/b"), "/old.db", "the old variable still picks the file");
   } finally {
-    process.env.MORPHEUS_HOME = join(tmp, "data");
-    process.env.MORPHEUS_DB = ":memory:";
+    delete process.env[`${OLD}_HOME`];
+    delete process.env[`${OLD}_DB`];
+    process.env.WIT_HOME = join(tmp, "data");
+    process.env.WIT_DB = ":memory:";
   }
+});
+
+// @req R30
+test("old data is copied into Wit's home once, never over what's there, and the old folders stay", () => {
+  const old = OLD.toLowerCase();
+  assert.equal(oldDataDir("darwin"), join(homedir(), "Library", "Application Support", old));
+  process.env.XDG_DATA_HOME = "/xdg";
+  assert.equal(oldDataDir("linux"), join("/xdg", old));
+  delete process.env.XDG_DATA_HOME;
+  assert.equal(oldDataDir("linux"), join(homedir(), ".local", "share", old));
+  process.env[`${OLD}_HOME`] = "/set";
+  assert.equal(oldDataDir(), "/set");
+  delete process.env[`${OLD}_HOME`];
+
+  // The stores: copied while the new folder is missing, then left alone.
+  const from = dir("mig-old-data");
+  writeFileSync(join(from, "-p.db"), "old");
+  const to = join(tmp, "mig-home", "db");
+  assert.equal(migrateData(to, join(tmp, "no-such")), false);
+  assert.equal(migrateData(to, from), true);
+  assert.equal(readFileSync(join(to, "-p.db"), "utf8"), "old");
+  writeFileSync(join(from, "-p.db"), "changed");
+  assert.equal(migrateData(to, from), false, "a second run does nothing");
+  assert.equal(readFileSync(join(to, "-p.db"), "utf8"), "old");
+  assert.equal(existsSync(join(from, "-p.db")), true, "the old folder is kept");
+
+  // The hook logs: git's two old folders, joined oldest layout first; outside git, .claude's.
+  const repo = dir("mig-repo");
+  execFileSync("git", ["init", "-q", repo]);
+  const [newer, earlier] = oldLogDirs(repo) as [string, string];
+  assert.deepEqual([newer, earlier], [join(repo, ".git", old), join(repo, ".git", "claude-process")]);
+  mkdirSync(join(newer, "sub"), { recursive: true });
+  mkdirSync(earlier);
+  writeFileSync(join(earlier, "runs.jsonl"), "a\n");
+  writeFileSync(join(newer, "runs.jsonl"), "b\n");
+  writeFileSync(join(newer, "events.jsonl"), "e\n");
+  const logs = logDir(repo);
+  assert.deepEqual(logDirs(repo), [logs], "logDirs migrates on first use");
+  assert.equal(readFileSync(join(logs, "runs.jsonl"), "utf8"), "a\nb\n");
+  assert.equal(readFileSync(join(logs, "events.jsonl"), "utf8"), "e\n");
+  assert.equal(migrateLogs(repo, logs), false, "a second run does nothing");
+  assert.equal(readFileSync(join(logs, "runs.jsonl"), "utf8"), "a\nb\n");
+  assert.equal(existsSync(join(newer, "runs.jsonl")), true, "the old logs are kept");
+  const plain = dir("mig-plain");
+  assert.deepEqual(oldLogDirs(plain), [join(plain, ".claude", old)]);
+  assert.equal(migrateLogs(plain, join(tmp, "mig-plain-logs")), false, "nothing old, nothing made");
+  assert.equal(existsSync(join(tmp, "mig-plain-logs")), false);
 });
 
 // @req R26 R33
@@ -281,9 +338,9 @@ test("a store file is private, kept across opens, and rebuilt when its tables ar
   const cwd = process.cwd();
   process.chdir(dir("uri"));
   try {
-    const mem = openStore("file:morpheus?mode=memory");
+    const mem = openStore("file:wit?mode=memory");
     assert.equal(mem.prepare("pragma user_version").get()!.user_version, 7);
-    assert.equal(existsSync("file:morpheus?mode=memory"), false);
+    assert.equal(existsSync("file:wit?mode=memory"), false);
   } finally {
     process.chdir(cwd);
   }
@@ -332,16 +389,20 @@ test("installed plugins come from installed_plugins.json, once per name; rules f
 
 // @req R32
 test("init leaves already-timed commands, substitutions and the timer itself alone, and says when there's nothing to do", () => {
-  assert.equal(wrappable('bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/morpheus-time.sh x.sh'), false);
+  assert.equal(wrappable('bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/wit-time.sh x.sh'), false);
   assert.equal(wrappable("bash x.sh $(date)"), false);
-  assert.equal(wrappable("bash hooks/morpheus-time.sh"), false);
+  assert.equal(wrappable("bash hooks/wit-time.sh"), false);
+  const legacy = 'bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/' + OLD.toLowerCase() + "-time.sh x.sh";
+  assert.equal(wrappable(legacy), false, "an old release's timer isn't wrapped again");
+  const undone = rewrite({ hooks: { Stop: [{ hooks: [{ command: legacy }] }] } }, true);
+  assert.equal(undone.settings.hooks.Stop[0].hooks[0].command, "x.sh", "--undo removes an old release's timer too");
   assert.equal(wrappable("bash 'a|b' x.sh"), true);
   assert.equal(rewrite({ hooks: { Stop: "x", Pre: [null, { hooks: "y" }, { hooks: [null, { command: 1 }] }] } }).changed, 0);
   assert.equal(rewrite({}).changed, 0);
   const root = dir("init-root");
   mkdirSync(join(root, ".claude"));
   writeFileSync(join(root, ".claude", "settings.local.json"), JSON.stringify({ hooks: { Stop: [{ hooks: [{ command: "a | b" }] }] } }));
-  const timer = join(import.meta.dirname, "..", "hooks", "morpheus-time.sh");
+  const timer = join(import.meta.dirname, "..", "hooks", "wit-time.sh");
   assert.deepEqual(init(root, { undo: true, timer }), [
     "settings.local.json: nothing to restore",
     "Restart Claude Code sessions in this project: hooks load when a session starts.",
@@ -350,7 +411,7 @@ test("init leaves already-timed commands, substitutions and the timer itself alo
     "Left as is (shell operators): a | b",
     "settings.local.json: nothing to wrap",
   ]);
-  assert.equal(existsSync(join(root, ".claude", "settings.local.json.morpheus-bak")), false);
+  assert.equal(existsSync(join(root, ".claude", "settings.local.json.wit-bak")), false);
 });
 
 // @req R29
@@ -585,14 +646,14 @@ test("scopeOf keeps known ranges and short text, and drops the rest", () => {
 // @req R29 R33
 test("project() opens the default project once, with its store in a file or in memory", () => {
   const def = dir("default-proj");
-  process.env.MORPHEUS_PROJECT = def;
+  process.env.WIT_PROJECT = def;
   try {
     const p = project();
     assert.equal(p.root, def);
     assert.equal(p.dbFile, null);
     assert.equal(project(def), p, "opened once");
   } finally {
-    delete process.env.MORPHEUS_PROJECT;
+    delete process.env.WIT_PROJECT;
   }
   const f = join(tmp, "dbs", "file.db");
   const q = project(dir("file-proj"), { db: f });
@@ -619,24 +680,24 @@ test("refresh reads at most every couple of seconds and looks at the setup again
 test("answer runs each original tool for the project asked for", () => {
   const { root } = repo("answered");
   const ask = (name: string, input: Record<string, unknown> = {}) => answer(name, { project: root, ...input }) as any;
-  assert.throws(() => answer("morpheus_nope"), /No tool morpheus_nope/);
-  assert.equal(ask("morpheus_live").sessions[0].session, "s");
-  assert.equal(ask("morpheus_overview").project, root);
-  assert.deepEqual(ask("morpheus_items", { kind: "tool" }).map((r: any) => r.name), ["Bash"]);
-  assert.deepEqual(ask("morpheus_items", { kind: "nope" }), [], "an unknown kind is a hook");
-  assert.equal(ask("morpheus_item", { kind: "skill", name: "ship" }).summary.runs, 1);
-  assert.equal(ask("morpheus_item", { kind: "tool" }).kind, "hook");
-  assert.equal(ask("morpheus_timeline").session, "s");
-  assert.equal(ask("morpheus_coverage").totals.active, 1);
-  assert.equal(ask("morpheus_tokens").range, "7d");
-  assert.equal(ask("morpheus_inventory").root, root);
-  assert.equal((answer("morpheus_inventory", { project: "" }, { root }) as any).root, root, "an empty project is the default");
+  assert.throws(() => answer("wit_nope"), /No tool wit_nope/);
+  assert.equal(ask("wit_live").sessions[0].session, "s");
+  assert.equal(ask("wit_overview").project, root);
+  assert.deepEqual(ask("wit_items", { kind: "tool" }).map((r: any) => r.name), ["Bash"]);
+  assert.deepEqual(ask("wit_items", { kind: "nope" }), [], "an unknown kind is a hook");
+  assert.equal(ask("wit_item", { kind: "skill", name: "ship" }).summary.runs, 1);
+  assert.equal(ask("wit_item", { kind: "tool" }).kind, "hook");
+  assert.equal(ask("wit_timeline").session, "s");
+  assert.equal(ask("wit_coverage").totals.active, 1);
+  assert.equal(ask("wit_tokens").range, "7d");
+  assert.equal(ask("wit_inventory").root, root);
+  assert.equal((answer("wit_inventory", { project: "" }, { root }) as any).root, root, "an empty project is the default");
   assert.equal(TOOLS.length > 9, true);
   // Projects: those with transcripts whose folder still exists.
   const gone = join(home, "projects", "-gone");
   mkdirSync(gone, { recursive: true });
   writeFileSync(join(gone, "s.jsonl"), `${JSON.stringify({ cwd: join(tmp, "deleted") })}\n`);
-  const roots = (answer("morpheus_projects") as { root: string }[]).map((p) => p.root);
+  const roots = (answer("wit_projects") as { root: string }[]).map((p) => p.root);
   assert.ok(roots.includes(root));
   assert.ok(!roots.includes(join(tmp, "deleted")));
   assert.equal(readFileSync(join(home, "projects", slug(root), "s.jsonl"), "utf8").length > 0, true);

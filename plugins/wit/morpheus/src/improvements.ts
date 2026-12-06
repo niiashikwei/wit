@@ -510,7 +510,7 @@ export function rank(x: Inputs): Improvement[] {
         id: "setup-timing",
         title: "Time every hook run",
         evidence: `${x.defined.hooks.length} hooks are wired, but transcripts only keep runs that printed something, so quiet runs and their time are missing.`,
-        how: "Run `npx github:niiashikwei/wit init` in the project (or `morpheus init`): it routes each hook through hooks/morpheus-time.sh, which logs every run's time and exit code.",
+        how: "Run `npx github:niiashikwei/wit init` in the project (or `wit init`): it routes each hook through hooks/wit-time.sh, which logs every run's time and exit code.",
         area: "setup",
         minutesPerWeek: 0,
         risk: 1,

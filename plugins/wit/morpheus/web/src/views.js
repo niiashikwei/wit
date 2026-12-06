@@ -1,4 +1,4 @@
-// One renderer per dashboard tab: data from Morpheus's tools in, HTML out. No DOM access here, so
+// One renderer per dashboard tab: data from Wit's tools in, HTML out. No DOM access here, so
 // every view can be tested with plain data. Interactive bits carry data-action attributes that
 // the page wires up: drill, crumb, group, sort, category, tab.
 import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedBars, treemap } from "./charts.js";
@@ -388,14 +388,14 @@ export function renderResources(d) {
 
 /** The dashboard's tabs, in order, with the tools each one reads. */
 export const TABS = [
-  { key: "status", label: "Status", tools: ["morpheus_status"] },
-  { key: "health", label: "Health", tools: ["morpheus_health"] },
-  { key: "delivery", label: "Delivery", tools: ["morpheus_dora"] },
-  { key: "tests", label: "Tests", tools: ["morpheus_tests"] },
-  { key: "tokens", label: "Tokens & cost", tools: ["morpheus_tasks"] },
-  { key: "ai", label: "AI effectiveness", tools: ["morpheus_quality", "morpheus_tasks"] },
-  { key: "quality", label: "Quality", tools: ["morpheus_quality"] },
-  { key: "resources", label: "Resources", tools: ["morpheus_resources"] },
+  { key: "status", label: "Status", tools: ["wit_status"] },
+  { key: "health", label: "Health", tools: ["wit_health"] },
+  { key: "delivery", label: "Delivery", tools: ["wit_dora"] },
+  { key: "tests", label: "Tests", tools: ["wit_tests"] },
+  { key: "tokens", label: "Tokens & cost", tools: ["wit_tasks"] },
+  { key: "ai", label: "AI effectiveness", tools: ["wit_quality", "wit_tasks"] },
+  { key: "quality", label: "Quality", tools: ["wit_quality"] },
+  { key: "resources", label: "Resources", tools: ["wit_resources"] },
   { key: "process", label: "Hooks & agents", tools: [] },
 ];
 

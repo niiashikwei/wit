@@ -49,7 +49,7 @@ export function classify(procs        , selfPid        )                        
     for (let q = byPid.get(p.ppid), n = 0; q && n < 64; q = byPid.get(q.ppid), n++)
       if (isClaude(q.args)) {
         if (/\bmcp\b|mcp-server|modelcontextprotocol|\bserve-mcp\b/i.test(p.args)) return "mcp";
-        if (/\/hooks?\/|[-_]hook\.(sh|py|js|ts)\b|morpheus-time\.sh/.test(p.args)) return "hook";
+        if (/\/hooks?\/|[-_]hook\.(sh|py|js|ts)\b|(wit|morpheus)-time\.sh/.test(p.args)) return "hook"; // @legacy: timers installed by old releases
         return "tools";
       }
     return null;

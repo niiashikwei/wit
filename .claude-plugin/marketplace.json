@@ -6,7 +6,7 @@
     {
       "name": "wit",
       "source": "./plugins/wit",
-      "description": "Self-tuning token optimization for Claude Code (privacy-safe local metrics, adaptive guards, cheap subagents, audit skills) plus Morpheus, a live dashboard of hooks, skills, agents and tokens."
+      "description": "Self-tuning token optimization for Claude Code (privacy-safe local metrics, adaptive guards, cheap subagents, audit skills) plus a live dashboard of hooks, skills, agents and tokens."
     }
   ]
 }

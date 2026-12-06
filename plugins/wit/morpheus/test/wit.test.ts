@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { type Inputs, rank } from "../src/improvements.ts";
 import { apply, ingest, readNew } from "../src/ingest.ts";
-import { projectDirs, projectRoot } from "../src/paths.ts";
+import { logDir, projectDirs, projectRoot } from "../src/paths.ts";
 import { handle } from "../src/mcp.ts";
 import { project, TOOLS } from "../src/api.ts";
 import { parseArgs } from "../src/cli.ts";
@@ -40,13 +40,16 @@ import {
 } from "../src/parse.ts";
 import { openStore } from "../src/store.ts";
 
+// Hook logs go to Wit's home; keep this suite's in a folder of its own.
+process.env.WIT_HOME = mkdtempSync(join(tmpdir(), "wit-home-"));
+
 /** A repo with one session's transcript, a subagent, the hooks' logs and a review stamp. */
 function fixture() {
   const dir = mkdtempSync(join(tmpdir(), "pt-"));
   const root = join(dir, "repo");
   const projects = join(dir, "projects");
   const proj = join(projects, root.replace(/[^A-Za-z0-9]/g, "-"));
-  const state = join(root, ".claude", "morpheus");
+  const state = logDir(root);
   mkdirSync(join(proj, "s1", "subagents"), { recursive: true });
   mkdirSync(join(state, "reviews"), { recursive: true });
   const at = (s: number) => new Date(Date.UTC(2026, 10, 1, 12, 0, s)).toISOString();
@@ -836,7 +839,7 @@ test("the MCP server answers initialize, lists read-only tools and calls them", 
     },
     ctx,
   ) as any;
-  assert.equal(init.result.serverInfo.name, "morpheus");
+  assert.equal(init.result.serverInfo.name, "wit");
   assert.equal(handle({ jsonrpc: "2.0", method: "notifications/initialized" }, ctx), null);
   const list = handle({ jsonrpc: "2.0", id: 2, method: "tools/list" }, ctx) as any;
   assert.ok(list.result.tools.length >= 5);
@@ -846,11 +849,11 @@ test("the MCP server answers initialize, lists read-only tools and calls them", 
       jsonrpc: "2.0",
       id: 3,
       method: "tools/call",
-      params: { name: "morpheus_live", arguments: {} },
+      params: { name: "wit_live", arguments: {} },
     },
     ctx,
   ) as any;
-  assert.deepEqual(call.result.structuredContent, { ok: "morpheus_live" });
+  assert.deepEqual(call.result.structuredContent, { ok: "wit_live" });
   const bad = handle(
     { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "x" } },
     {
@@ -1384,7 +1387,7 @@ test("isOrchestration: coordination tools and commands that only look or wait; e
   );
   for (const command of ["git status | sort -o out.txt", "git log | sed -n 'w out.txt'"])
     assert.equal(isOrchestration("Bash", { command }), false, command);
-  assert.equal(isOrchestration("mcp__morpheus__morpheus_live", {}), true);
+  assert.equal(isOrchestration("mcp__wit__wit_live", {}), true);
   assert.equal(isOrchestration("Bash", { command: "npm test" }), false);
   assert.equal(
     isOrchestration("Bash", { command: "git status && npm test" }),
@@ -1537,13 +1540,13 @@ test("tokens counts a nested agent under the type that started it, and narrows b
 });
 
 // @req R28 R29
-test("morpheus_tokens answers with the project's skill sizes", () => {
+test("wit_tokens answers with the project's skill sizes", () => {
   const { db, now } = tokenFixture();
   const root = mkdtempSync(join(tmpdir(), "pt-root-"));
   mkdirSync(join(root, ".claude", "skills", "ship"), { recursive: true });
   writeFileSync(join(root, ".claude", "skills", "ship", "SKILL.md"), "y".repeat(800));
   const p = { ...project(root, { db: ":memory:" }), db };
-  const tool = TOOLS.find((t) => t.name === "morpheus_tokens");
+  const tool = TOOLS.find((t) => t.name === "wit_tokens");
   const t = tool?.run(p, { range: "all" }, now) as ReturnType<typeof tokens>;
   assert.deepEqual(t.skills, [{ name: "ship", loads: 1, chars: 800, tokens: 200 }]);
 });
@@ -1593,7 +1596,7 @@ test("init routes simple hook commands through the timer and undo restores them"
   const on = rewrite(structuredClone(settings));
   assert.equal(on.changed, 1);
   assert.deepEqual(on.skipped, ["npm test | tail -1"], "a pipeline is left alone");
-  assert.match(on.settings.hooks.PreToolUse[0].hooks[0].command, /morpheus-time\.sh bash \.claude/);
+  assert.match(on.settings.hooks.PreToolUse[0].hooks[0].command, /wit-time\.sh bash \.claude/);
   assert.equal(rewrite(structuredClone(on.settings)).changed, 0, "wrapping twice does nothing");
   const off = rewrite(on.settings, true);
   assert.deepEqual(off.settings, settings);
@@ -1629,7 +1632,7 @@ test("only mysql-style commands have a -p password masked; other -p flags stay r
 });
 
 // @req R31
-test("Morpheus makes no outbound calls: no network client imported, no fetch, and the server binds to 127.0.0.1", () => {
+test("Wit makes no outbound calls: no network client imported, no fetch, and the server binds to 127.0.0.1", () => {
   const dir = join(import.meta.dirname, "..", "src");
   for (const f of readdirSync(dir).filter((f) => f.endsWith(".ts"))) {
     const src = readFileSync(join(dir, f), "utf8");
@@ -1641,15 +1644,15 @@ test("Morpheus makes no outbound calls: no network client imported, no fetch, an
 
 // @req R32
 test("the hook timer passes the hook's stdin, output and exit code through and logs one line", () => {
-  const root = mkdtempSync(join(tmpdir(), "morpheus-timer-"));
+  const root = mkdtempSync(join(tmpdir(), "wit-timer-"));
   const hook = join(root, "guard.sh");
   writeFileSync(hook, 'read -r line; echo "out:$line"; echo err >&2; exit 2\n');
-  const timer = join(import.meta.dirname, "..", "hooks", "morpheus-time.sh");
+  const timer = join(import.meta.dirname, "..", "hooks", "wit-time.sh");
   const input = '{"session_id":"s","hook_event_name":"PreToolUse","tool_name":"Bash","tool_use_id":"t"}';
   const r = spawnSync("bash", [timer, "bash", hook], {
     input: `${input}\n`,
     encoding: "utf8",
-    env: { ...process.env, CLAUDE_PROJECT_DIR: root, MORPHEUS_LOG_DIR: join(root, "log") },
+    env: { ...process.env, CLAUDE_PROJECT_DIR: root, WIT_LOG_DIR: join(root, "log") },
   });
   assert.equal(r.status, 2);
   assert.equal(r.stdout, `out:${input}\n`);
@@ -1666,7 +1669,7 @@ test("the hook timer passes the hook's stdin, output and exit code through and l
 
 // @req R33
 test("the project is the git repository's main checkout, so a worktree counts as its repo", () => {
-  const repo = realpathSync(mkdtempSync(join(tmpdir(), "morpheus-repo-")));
+  const repo = realpathSync(mkdtempSync(join(tmpdir(), "wit-repo-")));
   const git = (...args: string[]) => execFileSync("git", ["-C", repo, ...args], { stdio: "ignore" });
   git("init", "-q");
   git("-c", "user.email=t@example.test", "-c", "user.name=t", "commit", "-q", "--allow-empty", "-m", "x");

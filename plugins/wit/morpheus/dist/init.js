@@ -1,18 +1,21 @@
 /**
- * `morpheus init`: turns on full hook timing in a project, whatever its language. It copies
- * hooks/morpheus-time.sh into the project's .claude/hooks/ and routes each hook command in
+ * `wit init`: turns on full hook timing in a project, whatever its language. It copies
+ * hooks/wit-time.sh into the project's .claude/hooks/ and routes each hook command in
  * .claude/settings.json (and settings.local.json) through it. A backup of each settings file is
  * kept, and `--undo` puts the commands back. Nothing outside .claude/ changes.
  */
 import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
-const WRAP = 'bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/morpheus-time.sh ';
+const WRAP = 'bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/wit-time.sh ';
+/** The prefix earlier releases wrote; `--undo` still removes it and nothing wraps it again. */
+const OLD_WRAP = WRAP.replace("wit-", "morpheus-"); // @legacy
+const wrapped = (command        ) => [WRAP, OLD_WRAP].find((w) => command.startsWith(w));
 
 /** Whether a hook command can be wrapped: one simple command, no shell operators of its own. */
 export function wrappable(command        )          {
   const bare = command.replace(/'[^']*'|"[^"]*"/g, "''");
-  return !command.startsWith(WRAP) && !/[|;&<>()`]|\$\(/.test(bare) && !/morpheus-time\.sh/.test(command);
+  return !/[|;&<>()`]|\$\(/.test(bare) && !/(wit|morpheus)-time\.sh/.test(command); // @legacy
 }
 
 /** A settings object with every wrappable hook command routed through the timer (or back, with undo). */
@@ -24,14 +27,15 @@ export function rewrite(settings                     , undo = false) {
       for (const h of Array.isArray(g?.hooks) ? g.hooks : []) {
         if (typeof h?.command !== "string") continue;
         if (undo) {
-          if (h.command.startsWith(WRAP)) {
-            h.command = h.command.slice(WRAP.length);
+          const w = wrapped(h.command);
+          if (w) {
+            h.command = h.command.slice(w.length);
             changed++;
           }
         } else if (wrappable(h.command)) {
           h.command = WRAP + h.command;
           changed++;
-        } else if (!h.command.startsWith(WRAP)) skipped.push(h.command);
+        } else if (!wrapped(h.command)) skipped.push(h.command);
       }
   return { settings, changed, skipped };
 }
@@ -41,7 +45,7 @@ export function init(root        , opts                                         
   const claude = join(root, ".claude");
   if (!opts.undo && !opts.dryRun) {
     mkdirSync(join(claude, "hooks"), { recursive: true });
-    const dest = join(claude, "hooks", "morpheus-time.sh");
+    const dest = join(claude, "hooks", "wit-time.sh");
     copyFileSync(opts.timer, dest);
     chmodSync(dest, 0o755);
     lines.push(`Copied the hook timer to ${dest}`);
@@ -58,7 +62,7 @@ export function init(root        , opts                                         
     }
     lines.push(`${name}: ${opts.undo ? "restored" : "timing"} ${changed} hook command(s)`);
     if (opts.dryRun) continue;
-    writeFileSync(`${file}.morpheus-bak`, text);
+    writeFileSync(`${file}.wit-bak`, text);
     writeFileSync(file, `${JSON.stringify(settings, null, 2)}\n`);
   }
   if (!opts.dryRun)

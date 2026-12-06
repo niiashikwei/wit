@@ -3,9 +3,9 @@
 **Wit** is a Claude Code plugin with two parts, for any project in any language:
 
 - **Token optimizer.** It cuts token usage without slowing delivery. It **measures privately, learns from every session, tunes itself**, and tells you how many tokens it saved.
-- **SDLC dashboard (Morpheus).** A live, local, tabbed dashboard you open beside any Claude Code project: SDLC health, DORA metrics, the testing pyramid with coverage, tokens and cost per task, AI effectiveness, code quality, resource use, and how your hooks, skills and agents are running.
+- **SDLC dashboard.** A live, local, tabbed dashboard you open beside any Claude Code project: SDLC health, DORA metrics, the testing pyramid with coverage, tokens and cost per task, AI effectiveness, code quality, resource use, and how your hooks, skills and agents are running.
 
-Requires Claude Code and Python 3 (standard library only) for the token optimizer, and Node 24 (or 23.6+) for the Morpheus dashboard and its MCP tools. Each part works without the other.
+Requires Claude Code and Python 3 (standard library only) for the token optimizer, and Node 24 (or 23.6+) for the Wit dashboard and its MCP tools. Each part works without the other.
 
 ## Install (once, works in every project)
 
@@ -40,10 +40,10 @@ Optional statusline (model · context % · cache hit % · tokens saved · cost):
 | `scout` (Haiku), `implementer` (Sonnet) | Cheap subagents keep the main context lean | No |
 | `token-steward` agent + `/token-audit` skill | Static audit + metrics → ranked fixes | On demand |
 | `api-cost-review` skill | Caching / batch / routing / output review for Claude API code | On demand |
-| `morpheus` MCP server | Read-only tools over this project's hooks, skills, agents and tokens | On demand |
-| `/wit:dashboard`, `/wit:process-report` | The Morpheus dashboard in your browser; a text summary with top improvements | On demand |
+| `wit` MCP server | Read-only tools over this project's hooks, skills, agents and tokens | On demand |
+| `/wit:dashboard`, `/wit:process-report` | The Wit dashboard in your browser; a text summary with top improvements | On demand |
 | `/wit:update` | Check for a newer Wit and install it; `/wit:update auto` keeps it up to date on its own | On demand; checked daily |
-| `process-review` skill | Answers "how is my Claude Code setup working?" from Morpheus's tools | On demand |
+| `process-review` skill | Answers "how is my Claude Code setup working?" from Wit's tools | On demand |
 
 Hook overhead is about 30ms per call, measured.
 
@@ -70,9 +70,9 @@ What counts as a saving:
 
 These are **conservative estimates** (~4 bytes/token, each counted once). In reality, avoided output would also have been re-sent on every later turn. Warn-only hints and subagent delegation aren't counted as savings: subagent work is reported separately, because it moves tokens to cheaper models rather than removing them.
 
-## Morpheus: the process dashboard
+## The process dashboard
 
-Morpheus reads the files Claude Code already writes (session transcripts, subagent transcripts, your `.claude/` setup), so it needs **nothing installed in the project**. Everything stays on your machine.
+Wit reads the files Claude Code already writes (session transcripts, subagent transcripts, your `.claude/` setup), so it needs **nothing installed in the project**. Everything stays on your machine.
 
 - **Real time:** the page updates within a second of Claude writing something, through a live stream from the local server.
 - **History:** 1 hour, today, 7 days, 30 days, or everything. It keeps what it has read even after Claude Code deletes old transcripts.
@@ -87,7 +87,7 @@ With the plugin installed, run `/wit:dashboard`, or ask Claude "how are my hooks
 npx github:niiashikwei/wit
 ```
 
-Then open http://localhost:4673. Morpheus reads the project's Claude Code history once (a few seconds per GB), then keeps up live. Pick another project from the menu at the top right.
+Then open http://localhost:4673. Wit reads the project's Claude Code history once (a few seconds per GB), then keeps up live. Pick another project from the menu at the top right.
 
 ### Time every hook run (optional, one command)
 
@@ -98,8 +98,8 @@ npx github:niiashikwei/wit init
 ```
 
 `init` does three things:
-- It copies `morpheus-time.sh` into `.claude/hooks/`. The timer is plain bash and perl, so it needs no Node, jq or project dependencies.
-- It routes each simple hook command in `.claude/settings.json` and `settings.local.json` through the timer, and keeps a `.morpheus-bak` backup of each file.
+- It copies `wit-time.sh` into `.claude/hooks/`. The timer is plain bash and perl, so it needs no Node, jq or project dependencies.
+- It routes each simple hook command in `.claude/settings.json` and `settings.local.json` through the timer, and keeps a `.wit-bak` backup of each file.
 - It leaves hooks that use pipes or `&&` as they are, and says so.
 
 `--dry-run` shows what it would change; `--undo` puts the hook commands back. Restart your Claude Code sessions afterwards, because hooks load when a session starts.
@@ -108,14 +108,14 @@ npx github:niiashikwei/wit init
 
 | Command | What it does |
 |---|---|
-| `morpheus` / `morpheus serve [--port 4673] [--open]` | The dashboard at http://localhost:4673 |
-| `morpheus report [--range 7d]` | A text summary and the top improvements |
-| `morpheus mcp` | The MCP server (stdio), for Claude and the Claude desktop app |
-| `morpheus init [--dry-run \| --undo]` | Time every hook run |
-| `morpheus ingest` | Read new transcripts now |
-| `morpheus projects` | Every project Claude Code has history for |
+| `wit` / `wit serve [--port 4673] [--open]` | The dashboard at http://localhost:4673 |
+| `wit report [--range 7d]` | A text summary and the top improvements |
+| `wit mcp` | The MCP server (stdio), for Claude and the Claude desktop app |
+| `wit init [--dry-run \| --undo]` | Time every hook run |
+| `wit ingest` | Read new transcripts now |
+| `wit projects` | Every project Claude Code has history for |
 
-`morpheus` is `npx github:niiashikwei/wit`, or `node plugins/wit/morpheus/dist/cli.js` in a clone. `--project <dir>` picks the project; the default is the git repository you're in (its main checkout, so worktrees count as one project), else the current folder.
+`wit` is `npx github:niiashikwei/wit`, or `node plugins/wit/morpheus/dist/cli.js` in a clone. `--project <dir>` picks the project; the default is the git repository you're in (its main checkout, so worktrees count as one project), else the current folder.
 
 ### Tabs
 
@@ -129,7 +129,7 @@ npx github:niiashikwei/wit init
 | **AI effectiveness** | How much Claude co-writes, how much of that is redone within 14 days compared with everyone else's code, tokens and cost per commit and per line, cache hit rate, the context carried on every reply and what re-reading it costs, the heaviest sessions, how long hooks hold each prompt, corrections, interrupts, permission denials, API errors, quiet turns, compactions, pull requests and tool errors, by task category; how long sessions waited on you and how fast you usually answer; what the main session costs next to its agents; and how often each review agent asks for changes, against its cost. |
 | **Quality** | Coverage of the code that changed, test lines per code line (all commits and Claude's), churn hotspots and tool errors. |
 | **Resources** | CPU and memory of Claude Code, its MCP servers, hooks and the commands it runs, and Wit itself; the machine's load, memory and free disk; the project's disk footprint (repo, `.git`, dependencies, build output, transcripts, Wit's store); and how long test and build runs take. |
-| **Hooks & agents** | Morpheus's original view, below. |
+| **Hooks & agents** | The dashboard's original view, below. |
 
 Where the SDLC data comes from, all local unless you opt in:
 - **git** (DORA, AI share, rework, hotspots): commits on the main branch, read with `git`. Claude's commits are those with a `Co-Authored-By: Claude` trailer or Claude Code's footer.
@@ -167,23 +167,23 @@ Optional settings in `.claude/wit.json` (every key optional):
 
 ### Use it from Claude
 
-The plugin's `morpheus` MCP server exposes read-only tools: `morpheus_overview`, `morpheus_live`, `morpheus_items`, `morpheus_item`, `morpheus_timeline`, `morpheus_coverage`, `morpheus_tokens`, `morpheus_inventory`, `morpheus_projects`, and for the SDLC tabs `morpheus_status`, `morpheus_health`, `morpheus_dora`, `morpheus_tests`, `morpheus_tasks`, `morpheus_resources` and `morpheus_quality`. To add it without the plugin:
+The plugin's `wit` MCP server exposes read-only tools: `wit_overview`, `wit_live`, `wit_items`, `wit_item`, `wit_timeline`, `wit_coverage`, `wit_tokens`, `wit_inventory`, `wit_projects`, and for the SDLC tabs `wit_status`, `wit_health`, `wit_dora`, `wit_tests`, `wit_tasks`, `wit_resources` and `wit_quality`. To add it without the plugin:
 
 ```bash
-claude mcp add morpheus -- npx -y github:niiashikwei/wit mcp
+claude mcp add wit -- npx -y github:niiashikwei/wit mcp
 ```
 
-The same `web/dashboard.html` also runs as a claude.ai artifact in the Claude desktop app, beside your Claude Code session, where it talks to the `morpheus` MCP server (as `host:morpheus`) instead of the local web server. Every tab works there too.
+The same `web/dashboard.html` also runs as a claude.ai artifact in the Claude desktop app, beside your Claude Code session, where it talks to the `wit` MCP server (as `host:wit`) instead of the local web server. Every tab works there too.
 
 ### Optional: richer hook data
 
-Hooks can append one JSON line per decision to `<git dir>/morpheus/events.jsonl`:
+Hooks can append one JSON line per decision to `~/.claude/wit/logs/<project>/events.jsonl` (`<project>` is the main checkout's path with every other character a dash; `WIT_LOG_DIR` overrides it):
 
 ```json
 {"ts":"2026-11-03T10:00:00Z","hook":"no-force-push","type":"block","branch":"main","detail":"git push --force"}
 ```
 
-That turns on per-rule tables (blocks, warnings, overrides, worked-around rate). A gate that notices work done without its skill or agent can write `"detail": "skill deploy: …"` (or `agent reviewer: …`), and Coverage marks that skill or agent as missed. See [docs/morpheus-data.md](docs/morpheus-data.md).
+That turns on per-rule tables (blocks, warnings, overrides, worked-around rate). A gate that notices work done without its skill or agent can write `"detail": "skill deploy: …"` (or `agent reviewer: …`), and Coverage marks that skill or agent as missed. See [docs/wit-data.md](docs/wit-data.md).
 
 ## Privacy
 
@@ -193,8 +193,8 @@ That turns on per-rule tables (blocks, warnings, overrides, worked-around rate).
 - Paths, sessions and projects are stored as **salted hashes**. The salt is random per machine, so hashes can't be matched elsewhere.
 - **Never recorded:** prompts, file contents, paths, full commands, tool outputs.
 
-**Morpheus** (R30–R31) shows what happened in your sessions, so it keeps more, still only on your machine:
-- It reads `~/.claude/projects/<your project>*` and your `.claude/` folders, and writes one SQLite file per project to `~/Library/Application Support/morpheus/` (macOS) or `~/.local/share/morpheus/`.
+**The dashboard** (R30–R31) shows what happened in your sessions, so it keeps more, still only on your machine:
+- It reads `~/.claude/projects/<your project>*` and your `.claude/` folders, and writes one SQLite file per project to `~/.claude/wit/db/` and keeps hook logs in `~/.claude/wit/logs/`. Data from earlier releases (their app-data folder, `<git dir>` and `.claude/` log folders) is copied there once, the first time it's needed; the old folders are left for you to delete.
 - Commands and hook output are cut to short excerpts, with anything that looks like a secret masked. Prompt text is kept only as a short excerpt, for the Running now panel. Agents' message bodies are never stored, only their verdicts.
 - Resource sampling reads `ps` command lines only to tell Claude Code's processes apart; only the process group's totals are stored.
 - The web server listens on 127.0.0.1 only and refuses requests not addressed to localhost. Nothing is sent anywhere, unless you set `"gh": true`, and then only through your own `gh` CLI (R37). Delete the `.db` file to forget a project; the next run rebuilds it from the transcripts still on disk.
@@ -208,8 +208,8 @@ That turns on per-rule tables (blocks, warnings, overrides, worked-around rate).
 | `WIT_UPDATE_CHECK=off` (env), `"update": {"check": false}` in `tuning.json` | No daily update check |
 | `WIT_AUTO_UPDATE=on\|off` (env), `/wit:update auto` | Update Wit on its own when a new version is out |
 | `"pinned": true` in `tuning.json` | Freeze auto-tuning; the tuner only proposes |
-| `rm -rf ~/.claude/wit` | Forget the token optimizer's data |
-| `MORPHEUS_HOME`, `MORPHEUS_PROJECT` (env) | Where Morpheus keeps its store; which project it watches |
+| `rm -rf ~/.claude/wit` | Forget all of Wit's data |
+| `WIT_HOME`, `WIT_DB`, `WIT_LOG_DIR`, `WIT_PROJECT`, `WIT_PORT` (env) | Wit's data home (default `~/.claude/wit`); one store file; the hook log folder; which project it watches; the dashboard's port. The variables' names from earlier releases still work for one release. |
 
 ## Testing
 
@@ -223,10 +223,10 @@ Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md) (R1–R72). Every test i
 | `test_savings.py` | Savings accounting and display, report, audit (R13–R16) |
 | `test_robustness.py` | Malformed input, unwritable or corrupt data, unreadable files (R17) |
 | `test_performance.py` | Hook latency p50/p95, huge files, full-history tuning (R19–R20) |
-| `test_packaging.py` | Manifests, hook wiring, agent/skill frontmatter, Morpheus MCP wiring (R21, R34) |
+| `test_packaging.py` | Manifests, hook wiring, agent/skill frontmatter, Wit MCP wiring (R21, R34) |
 | `test_update.py` | The daily update check, the session-start notice, `/wit:update` and automatic updates (R70–R72) |
-| `plugins/wit/morpheus/test/` | Morpheus ingest, metrics, improvements, tokens, MCP, privacy, init, CLI, server (R23–R34), and the SDLC collectors, metrics and dashboard views (R35–R45), long-running and orchestrating sessions, the Status tab, how work flows and what the DFH audit corrected (R46–R69), tagged `// @req` |
-| `test_traceability.py` | Every requirement has a test; every Morpheus test is tagged |
+| `plugins/wit/morpheus/test/` | Wit ingest, metrics, improvements, tokens, MCP, privacy, init, CLI, server (R23–R34), and the SDLC collectors, metrics and dashboard views (R35–R45), long-running and orchestrating sessions, the Status tab, how work flows and what the DFH audit corrected (R46–R69), tagged `// @req` |
+| `test_traceability.py` | Every requirement has a test; every Wit test is tagged |
 
 The Python tests run the scripts exactly as Claude Code does (a fresh process with JSON on stdin) against an isolated data directory.
 
@@ -242,24 +242,24 @@ python3 tests/traceability.py
 npm install && npm run check
 ```
 
-`npm run check` typechecks Morpheus, runs its tests (`node --test`, no network) with a **99% line, branch and function coverage gate** over the server, collectors, metrics and the dashboard's modules, and checks that the committed `plugins/wit/morpheus/dist/` and `web/dashboard.html` match their sources. The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Tests tab shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
+`npm run check` typechecks Wit, runs its tests (`node --test`, no network) with a **99% line, branch and function coverage gate** over the server, collectors, metrics and the dashboard's modules, and checks that the committed `plugins/wit/morpheus/dist/` and `web/dashboard.html` match their sources. The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Tests tab shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
 
 Coverage for the Python side, lines and branches (needs `pip install coverage`; CI fails under 99%):
 ```bash
 WIT_COVERAGE=1 python3 -m unittest discover -s tests && python3 -m coverage combine && python3 -m coverage report
 ```
 
-Measured on an Apple Silicon Mac: every hook p95 ≤ ~55 ms (p50 ~30 ms, mostly Python startup); about 100 ms when session start has a full 20k-event history; 35 ms to guard a 50 MB file; the tuner takes ~110 ms over a full 20k-line metrics file. CI runs the Python suite on Linux and macOS with Python 3.10–3.13, and Morpheus on Linux and macOS with Node 24.
+Measured on an Apple Silicon Mac: every hook p95 ≤ ~55 ms (p50 ~30 ms, mostly Python startup); about 100 ms when session start has a full 20k-event history; 35 ms to guard a 50 MB file; the tuner takes ~110 ms over a full 20k-line metrics file. CI runs the Python suite on Linux and macOS with Python 3.10–3.13, and Wit on Linux and macOS with Node 24.
 
 ## Docs
 
-- [docs/morpheus-analysis.md](docs/morpheus-analysis.md): how Morpheus works, the audit of the version it grew from, and what was fixed
-- [docs/morpheus-competitors.md](docs/morpheus-competitors.md): other tools in this space and where Morpheus fits
-- [docs/morpheus-data.md](docs/morpheus-data.md): data sources, formats, what counts as orchestration, and the metrics' definitions
+- [docs/wit-analysis.md](docs/wit-analysis.md): how Wit works, the audit of the version it grew from, and what was fixed
+- [docs/wit-competitors.md](docs/wit-competitors.md): other tools in this space and where Wit fits
+- [docs/wit-data.md](docs/wit-data.md): data sources, formats, what counts as orchestration, and the metrics' definitions
 
 ## Contributing
 
-Issues and PRs welcome. Run both test suites before opening a PR. Keep the token optimizer's privacy contract intact (new metrics may record numbers, tool names and salted hashes only), and keep Morpheus local and read-only.
+Issues and PRs welcome. Run both test suites before opening a PR. Keep the token optimizer's privacy contract intact (new metrics may record numbers, tool names and salted hashes only), and keep Wit local and read-only.
 
 ## License
 

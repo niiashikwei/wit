@@ -27,22 +27,22 @@ def tests_by_requirement():
                 for r in getattr(fn, "_reqs", ()):
                     mapping.setdefault(r, []).append(t.id())
     walk(suite)
-    for name, reqs in morpheus_tests():
+    for name, reqs in node_tests():
         for r in reqs:
-            mapping.setdefault(r, []).append(f"morpheus.{name}")
+            mapping.setdefault(r, []).append(f"node.{name}")
     return mapping
 
 
-MORPHEUS_TESTS = os.path.join(os.path.dirname(TESTS), "plugins", "wit", "morpheus", "test")
+NODE_TESTS = os.path.join(os.path.dirname(TESTS), "plugins", "wit", "morpheus", "test")
 
 
-def morpheus_tests():
-    """(test name, [requirement IDs]) for each Morpheus Node test; untagged tests get []."""
+def node_tests():
+    """(test name, [requirement IDs]) for each dashboard Node test; untagged tests get []."""
     found = []
-    for fname in sorted(os.listdir(MORPHEUS_TESTS)):
+    for fname in sorted(os.listdir(NODE_TESTS)):
         if not fname.endswith(".test.ts"):
             continue
-        with open(os.path.join(MORPHEUS_TESTS, fname)) as f:
+        with open(os.path.join(NODE_TESTS, fname)) as f:
             lines = f.read().split("\n")
         for i, line in enumerate(lines):
             m = re.match(r'^test\("(.*?)",', line)

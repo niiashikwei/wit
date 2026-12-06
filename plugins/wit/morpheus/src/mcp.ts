@@ -1,5 +1,5 @@
 /**
- * Morpheus as an MCP server: MCP's stdio transport (newline-delimited JSON-RPC) with read-only
+ * Wit as an MCP server: MCP's stdio transport (newline-delimited JSON-RPC) with read-only
  * tools, so Claude, the Claude desktop app and claude.ai artifacts can ask it questions. Nothing
  * leaves your machine.
  */
@@ -33,7 +33,7 @@ export function handle(
       return reply({
         protocolVersion: msg.params?.protocolVersion ?? PROTOCOL,
         capabilities: { tools: { listChanged: false } },
-        serverInfo: { name: "morpheus", version: VERSION },
+        serverInfo: { name: "wit", version: VERSION },
         instructions:
           "Read-only numbers about how a project's Claude Code hooks, skills, agents and tokens are running.",
       });

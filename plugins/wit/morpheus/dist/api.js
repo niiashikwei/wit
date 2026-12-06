@@ -1,5 +1,5 @@
 /**
- * Morpheus's questions, shared by the MCP server and the web server: each brings the project's
+ * Wit's questions, shared by the MCP server and the web server: each brings the project's
  * store up to date (at most every couple of seconds), then answers. Read-only.
  */
 import { existsSync } from "node:fs";
@@ -213,7 +213,7 @@ const scopeProps = {
   branch: { type: "string", description: "Only this git branch." },
   project: {
     type: "string",
-    description: "The project's folder; default the one Morpheus was started in.",
+    description: "The project's folder; default the one Wit was started in.",
   },
 };
 
@@ -221,13 +221,13 @@ const kindOf = (v         )       => (KINDS.includes(v        ) ? (v        ) : 
 
 export const TOOLS         = [
   {
-    name: "morpheus_projects",
+    name: "wit_projects",
     description: "Every project Claude Code has transcripts for, newest first.",
     inputSchema: { type: "object", properties: {} },
     run: () => listProjects().filter((x) => existsSync(x.root)),
   },
   {
-    name: "morpheus_live",
+    name: "wit_live",
     description:
       "Sessions active in the last 10 minutes with what each is running, and the newest 50 hook, skill and agent runs.",
     inputSchema: {
@@ -241,7 +241,7 @@ export const TOOLS         = [
     run: (p, input, now) => live(p.db, now, scopeOf(input)),
   },
   {
-    name: "morpheus_overview",
+    name: "wit_overview",
     description:
       "Headline numbers for a range and scope (hook runs and time, blocks, hints followed, skill loads, agent runs and tokens), time per day, and the next improvements ranked by ROI.",
     inputSchema: { type: "object", properties: scopeProps },
@@ -252,7 +252,7 @@ export const TOOLS         = [
     }),
   },
   {
-    name: "morpheus_items",
+    name: "wit_items",
     description:
       "One table: every hook script, hook rule, skill, agent type or tool, with runs, p50/p95/max time and outcomes.",
     inputSchema: {
@@ -268,7 +268,7 @@ export const TOOLS         = [
     },
   },
   {
-    name: "morpheus_item",
+    name: "wit_item",
     description:
       "One hook, rule, skill or agent in detail: time histogram, runs per day, recent runs with what each was doing, and by session.",
     inputSchema: {
@@ -292,7 +292,7 @@ export const TOOLS         = [
     },
   },
   {
-    name: "morpheus_timeline",
+    name: "wit_timeline",
     description:
       "One session's hooks, hints, skills and agents in the order they fired, nested agents under the one that started them. Without a session, the most recently active one.",
     inputSchema: {
@@ -309,7 +309,7 @@ export const TOOLS         = [
     },
   },
   {
-    name: "morpheus_coverage",
+    name: "wit_coverage",
     description:
       "Every hook, rule, skill and agent defined for the project (and any that ran without being defined there): how often it ran, how often its work came up without it, and active, missed, idle or off.",
     inputSchema: {
@@ -319,28 +319,28 @@ export const TOOLS         = [
     run: (p, input, now) => coverage(p.db, now, p.def, scopeOf(input).range),
   },
   {
-    name: "morpheus_tokens",
+    name: "wit_tokens",
     description:
       "Where the tokens went: new tokens and cached reads for work, orchestration and replies; by session (its own apart from its agents'), by agent type, per day; and the context hooks and skill loads add (estimates).",
     inputSchema: { type: "object", properties: scopeProps },
     run: (p, input, now) => tokens(p.db, scopeOf(input), now, p.def),
   },
   {
-    name: "morpheus_health",
+    name: "wit_health",
     description:
       "One SDLC scorecard: plan, code, review, test, build, deploy, operate and AI efficiency, each good, warn, bad or unknown with the numbers and thresholds behind it, plus headline DORA, token and test numbers.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
     run: (p, input, now) => healthView(p, input, now),
   },
   {
-    name: "morpheus_dora",
+    name: "wit_dora",
     description:
       "The four DORA metrics (deploy frequency, lead time for changes, change failure rate, time to restore) with their performance bands, weekly trend, recent deploys and CI pass rate. From git, or GitHub when opted in.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
     run: (p, input, now) => dora(p.db, scopeOf(input).range, now, p.cfg),
   },
   {
-    name: "morpheus_tests",
+    name: "wit_tests",
     description:
       "The testing pyramid: tests by layer (unit, integration, e2e) → module → file → class → test, or by feature, with counts, results, time and coverage at each level; plus history, slowest, flaky and failing tests.",
     inputSchema: {
@@ -354,7 +354,7 @@ export const TOOLS         = [
     run: (p, input, now) => testsView(p, input, now),
   },
   {
-    name: "morpheus_tasks",
+    name: "wit_tasks",
     description:
       "Tokens and estimated cost per task (one prompt and everything it set off), by task category, by model and per day, with the task list sorted by tokens, cost, duration or recency.",
     inputSchema: {
@@ -372,7 +372,7 @@ export const TOOLS         = [
       }),
   },
   {
-    name: "morpheus_resources",
+    name: "wit_resources",
     description:
       "CPU and memory of Claude Code, its MCP servers, hooks and commands, and Wit itself; the machine's load, memory and free disk; the project's disk footprint; and the time test and build commands take.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -384,7 +384,7 @@ export const TOOLS         = [
     },
   },
   {
-    name: "morpheus_quality",
+    name: "wit_quality",
     description:
       "Whether AI help pays off and code stays healthy: AI co-authored share, AI lines redone within 14 days, tokens and cost per commit and line, cache hits, cost levers (context size bands, CI watching, hooks on every call), corrections, denials, compactions, tool errors, test-to-code ratio, churn hotspots and coverage of changed code.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -394,14 +394,14 @@ export const TOOLS         = [
     },
   },
   {
-    name: "morpheus_status",
+    name: "wit_status",
     description:
       "Where things stand right now: sessions at work and their state, what each waits on the person for (questions, plans, go-aheads, failing sign-in), background commands, agents, monitors and CI still running with when each should finish (median and 90th percentile of the same kind of work before), and what finished in the last six hours.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
     run: (p, _input, now) => status(p.db, now),
   },
   {
-    name: "morpheus_inventory",
+    name: "wit_inventory",
     description:
       "What the project has set up: hook scripts and their events, rules, skills with their sizes, agents, and where each is defined (project, user, plugin).",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
@@ -418,7 +418,7 @@ export function answer(
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) throw new Error(`No tool ${name}`);
   const root = typeof input.project === "string" && input.project ? input.project : opts.root;
-  if (name === "morpheus_projects") return tool.run(null         , input, Date.now());
+  if (name === "wit_projects") return tool.run(null         , input, Date.now());
   const p = project(root);
   refresh(p);
   refreshSdlc(p);

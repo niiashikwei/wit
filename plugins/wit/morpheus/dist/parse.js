@@ -204,10 +204,10 @@ const ORCHESTRATION = new Set([
 ]);
 /**
  * Tool families that coordinate: task lists and background tasks, schedules, the desktop app's
- * session tools, scheduled tasks, and Morpheus's own MCP tools.
+ * session tools, scheduled tasks, and Wit's own MCP tools.
  */
 const ORCHESTRATION_PREFIX =
-  /^(Task|Cron|mcp__ccd_|mcp__scheduled-tasks__|mcp__morpheus__|mcp__plugin_morpheus_)/;
+  /^(Task|Cron|mcp__ccd_|mcp__scheduled-tasks__|mcp__wit__|mcp__plugin_wit_wit__|mcp__plugin_wit_morpheus__|mcp__morpheus__)/; // @legacy: old tool names in old transcripts
 /** A shell step that only looks or waits: a fetch, a status, CI, the clock. */
 const LOOK =
   /^(git\s+(fetch|log|status|show|diff|rev-parse|ls-remote|worktree\s+list|branch\s+--show-current)|gh\s+(run|pr)\s+(list|view|watch|checks)|gh\s+api(?!.*\s(-X|--method|-f|-F|--field|--raw-field|--input))|date|sleep)(\s|$)/;
@@ -578,7 +578,7 @@ export function verdictOf(text               )                {
 
 /**
  * One line of a hook timing log (`<git dir>/morpheus/runs.jsonl`, written by
- * hooks/morpheus-time.sh): `{"ts", "script", "ms", "exit", "event", "tool", "tool_use_id",
+ * hooks/wit-time.sh): `{"ts", "script", "ms", "exit", "event", "tool", "tool_use_id",
  * "session", "rule"?}`. Transcripts only keep hooks that printed something; this log has every
  * run. Its id matches the transcript's record of the same run, so the two merge.
  */

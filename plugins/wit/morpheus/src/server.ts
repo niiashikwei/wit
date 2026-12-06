@@ -129,7 +129,7 @@ export function serveWeb(opts: ServeOptions) {
     }
     const m = url.pathname.match(/^\/api\/([a-z_]+)$/);
     if (m) {
-      const name = m[1]!.startsWith("morpheus_") ? m[1]! : `morpheus_${m[1]}`;
+      const name = m[1]!.startsWith("wit_") ? m[1]! : `wit_${m[1]}`;
       if (!TOOLS.some((t) => t.name === name)) return send(res, 404, '{"error":"no such tool"}');
       try {
         return send(res, 200, JSON.stringify(answer(name, inputOf(url), { root: opts.root })));

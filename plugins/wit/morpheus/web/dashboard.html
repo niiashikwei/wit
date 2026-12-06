@@ -4,7 +4,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,750&family=Public+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-/* Morpheus: tokens (colours, type) for light and dark, and the base layout. */
+/* Wit: tokens (colours, type) for light and dark, and the base layout. */
 :root{
   --bg:#f5f6f4; --surface:#ffffff; --ink:#18212b; --muted:#5b6672; --line:#d9dedf;
   --hook:#b4690e; --hook-bg:#fbf0e1;
@@ -329,16 +329,16 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
   </header>
 
   <div class="notice" id="nohost" hidden>
-    <h3>This view reads Morpheus on your machine</h3>
-    <p id="nohost-why">Start Morpheus in your project and open the address it prints.</p>
+    <h3>This view reads Wit on your machine</h3>
+    <p id="nohost-why">Start Wit in your project and open the address it prints.</p>
     <ol>
       <li>In any project folder: <code>npx github:niiashikwei/wit</code> (Node 24). It reads your Claude Code history once, then keeps up.</li>
       <li>Open <a href="http://localhost:4673/">http://localhost:4673</a>.</li>
-      <li>Or, in the Claude desktop app, add the <code>morpheus</code> MCP server (<code>npx github:niiashikwei/wit mcp</code>) and open this page there.</li>
+      <li>Or, in the Claude desktop app, add the <code>wit</code> MCP server (<code>npx github:niiashikwei/wit mcp</code>) and open this page there.</li>
     </ol>
   </div>
   <div class="notice" id="needs-ok" hidden>
-    <h3>Allow this page to read Morpheus</h3>
+    <h3>Allow this page to read Wit</h3>
     <p>The page asks once. Nothing leaves your machine: it reads counts and short excerpts from your Claude Code transcripts and hook logs.</p>
     <div><button class="btn" type="button" id="allow">Allow and load</button></div>
   </div>
@@ -766,7 +766,7 @@ function hbars(rows, opts = {}) {
 }
 
 // views.js
-// One renderer per dashboard tab: data from Morpheus's tools in, HTML out. No DOM access here, so
+// One renderer per dashboard tab: data from Wit's tools in, HTML out. No DOM access here, so
 // every view can be tested with plain data. Interactive bits carry data-action attributes that
 // the page wires up: drill, crumb, group, sort, category, tab.
 
@@ -1153,14 +1153,14 @@ function renderResources(d) {
 
 /** The dashboard's tabs, in order, with the tools each one reads. */
 const TABS = [
-  { key: "status", label: "Status", tools: ["morpheus_status"] },
-  { key: "health", label: "Health", tools: ["morpheus_health"] },
-  { key: "delivery", label: "Delivery", tools: ["morpheus_dora"] },
-  { key: "tests", label: "Tests", tools: ["morpheus_tests"] },
-  { key: "tokens", label: "Tokens & cost", tools: ["morpheus_tasks"] },
-  { key: "ai", label: "AI effectiveness", tools: ["morpheus_quality", "morpheus_tasks"] },
-  { key: "quality", label: "Quality", tools: ["morpheus_quality"] },
-  { key: "resources", label: "Resources", tools: ["morpheus_resources"] },
+  { key: "status", label: "Status", tools: ["wit_status"] },
+  { key: "health", label: "Health", tools: ["wit_health"] },
+  { key: "delivery", label: "Delivery", tools: ["wit_dora"] },
+  { key: "tests", label: "Tests", tools: ["wit_tests"] },
+  { key: "tokens", label: "Tokens & cost", tools: ["wit_tasks"] },
+  { key: "ai", label: "AI effectiveness", tools: ["wit_quality", "wit_tasks"] },
+  { key: "quality", label: "Quality", tools: ["wit_quality"] },
+  { key: "resources", label: "Resources", tools: ["wit_resources"] },
   { key: "process", label: "Hooks & agents", tools: [] },
 ];
 
@@ -1175,20 +1175,21 @@ return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUn
 </script>
 <script>
 (() => {
-const SERVER = "host:morpheus";
+const SERVER = "host:wit";
 const $ = (s, el = document) => el.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
-const store = { get(k, d) { try { return localStorage.getItem(k) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+// Settings saved under the old "morpheus-" keys are read once as a fallback (one release). @legacy
+const store = { get(k, d) { try { return localStorage.getItem(k) ?? localStorage.getItem(k.replace(/^wit-/, "morpheus-")) ?? d; } catch { return d; } }, // @legacy set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
 
 const state = {
-  range: store.get("morpheus-range", "7d"),
-  table: store.get("morpheus-table", "hook"),
+  range: store.get("wit-range", "7d"),
+  table: store.get("wit-table", "hook"),
   session: null, branch: null,
   sort: { key: "runs", dir: -1 },
   overview: null, live: null, rows: [], updatedAt: null, mcp: null, unsub: [], sample: undefined,
-  tl: null, tlSession: null, tlRange: store.get("morpheus-tl-range", "1h"),
-  cov: null, covFilter: store.get("morpheus-cov", "all"),
-  project: store.get("morpheus-project", "") || null, standalone: false,
+  tl: null, tlSession: null, tlRange: store.get("wit-tl-range", "1h"),
+  cov: null, covFilter: store.get("wit-cov", "all"),
+  project: store.get("wit-project", "") || null, standalone: false,
   tab: W.tabFromHash(location.hash),
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
@@ -1231,7 +1232,7 @@ function renderScope() {
 function narrow(k, v) { state[k] = v; closeDrawer(); changed(); }
 document.getElementById("ranges").addEventListener("click", (e) => {
   const r = e.target.closest("button")?.dataset.r;
-  if (r) { state.range = r; store.set("morpheus-range", r); changed(); }
+  if (r) { state.range = r; store.set("wit-range", r); changed(); }
 });
 
 // ---------- errors ----------
@@ -1245,12 +1246,12 @@ function handleError(err, section) {
   const code = err?.code;
   if (code === "server_not_connected" || code === "not_granted" || code === "capability_disabled" || code === "capability_removed") {
     connection("nohost", code === "server_not_connected"
-      ? "The morpheus server isn't reachable from here. Start it in your project (npx github:niiashikwei/wit) and open the address it prints, or add it to the Claude desktop app."
+      ? "The wit server isn't reachable from here. Start it in your project (npx github:niiashikwei/wit) and open the address it prints, or add it to the Claude desktop app."
       : "This view can't reach servers on your Mac here. Open the page in the Claude desktop app.");
     return;
   }
   if (code === "approval_required") { connection("approval"); return; }
-  if (code === "not_in_manifest") { connection("nohost", "The morpheus server is turned off for this page. Turn it back on in the page's permissions."); return; }
+  if (code === "not_in_manifest") { connection("nohost", "The wit server is turned off for this page. Turn it back on in the page's permissions."); return; }
   if (code === "blocked_by_policy") { connection("nohost", "Your organization's policy blocks this server for you."); return; }
   const box = section && document.getElementById(section);
   if (box) { box.hidden = false; box.textContent = code === "tool_error" ? `The server answered with an error: ${err.message}` : "The server didn't answer this time. The numbers above are from the last good read; it tries again in 30 seconds."; }
@@ -1299,14 +1300,14 @@ window.addEventListener("hashchange", () => showTab(W.tabFromHash(location.hash)
 function renderSdlc() {
   const d = state.sdlc;
   const views = {
-    status: () => W.renderStatus(d.morpheus_status),
-    health: () => W.renderHealth(d.morpheus_health),
-    delivery: () => W.renderDelivery(d.morpheus_dora),
-    tests: () => W.renderTests(d.morpheus_tests, state.tests),
-    tokens: () => W.renderTokens(d.morpheus_tasks, state.tasks),
-    ai: () => W.renderAI(d.morpheus_quality, d.morpheus_tasks),
-    quality: () => W.renderQuality(d.morpheus_quality),
-    resources: () => W.renderResources(d.morpheus_resources),
+    status: () => W.renderStatus(d.wit_status),
+    health: () => W.renderHealth(d.wit_health),
+    delivery: () => W.renderDelivery(d.wit_dora),
+    tests: () => W.renderTests(d.wit_tests, state.tests),
+    tokens: () => W.renderTokens(d.wit_tasks, state.tasks),
+    ai: () => W.renderAI(d.wit_quality, d.wit_tasks),
+    quality: () => W.renderQuality(d.wit_quality),
+    resources: () => W.renderResources(d.wit_resources),
   };
   const el = document.getElementById(`v-${state.tab}`);
   if (el && views[state.tab]) {
@@ -1317,8 +1318,8 @@ function renderSdlc() {
 }
 /** The input each SDLC tool gets from the page's state. */
 function sdlcArgs(tool) {
-  if (tool === "morpheus_tests") return { grouping: state.tests.grouping, path: state.tests.path };
-  if (tool === "morpheus_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
+  if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path };
+  if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -1351,24 +1352,24 @@ function subscribe() {
     state.unsub = tab.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; renderSdlc(); }, `err-${state.tab}`));
     // Status moves with the work: read it again every ten seconds while the tab is open.
     if (state.tab === "status") {
-      const timer = setInterval(() => call("morpheus_status", {}).then((d) => { state.sdlc.morpheus_status = d; if (state.tab === "status") renderSdlc(); }).catch(() => {}), 10_000);
+      const timer = setInterval(() => call("wit_status", {}).then((d) => { state.sdlc.wit_status = d; if (state.tab === "status") renderSdlc(); }).catch(() => {}), 10_000);
       state.unsub.push(() => clearInterval(timer));
     }
     // Resource use changes by the second: sample every five seconds while the tab is open.
     if (state.tab === "resources") {
-      const timer = setInterval(() => call("morpheus_resources", sdlcArgs("morpheus_resources")).then((d) => { state.sdlc.morpheus_resources = d; if (state.tab === "resources") renderSdlc(); }).catch(() => {}), 5000);
+      const timer = setInterval(() => call("wit_resources", sdlcArgs("wit_resources")).then((d) => { state.sdlc.wit_resources = d; if (state.tab === "resources") renderSdlc(); }).catch(() => {}), 5000);
       state.unsub.push(() => clearInterval(timer));
     }
     renderSdlc();
     return;
   }
   state.unsub = [
-    watch("morpheus_live", { ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }, (d) => { state.live = d; renderLive(); }),
-    watch("morpheus_overview", scopeArgs(), (d) => { state.overview = d; renderOverview(); syncProject(); }, "err-overview"),
-    watch("morpheus_timeline", tlArgs(), (d) => { state.tl = d; renderTimeline(); }, "err-tl"),
-    watch("morpheus_coverage", { range: "7d" }, (d) => { state.cov = d; renderCoverage(); }, "err-cov"),
-    watch("morpheus_tokens", scopeArgs(), (d) => { state.tok = d; renderTokens(); }, "err-tok"),
-    watch("morpheus_items", { kind: state.table, ...scopeArgs() }, (d) => { state.rows = d; renderTable(); }, "err-table"),
+    watch("wit_live", { ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }, (d) => { state.live = d; renderLive(); }),
+    watch("wit_overview", scopeArgs(), (d) => { state.overview = d; renderOverview(); syncProject(); }, "err-overview"),
+    watch("wit_timeline", tlArgs(), (d) => { state.tl = d; renderTimeline(); }, "err-tl"),
+    watch("wit_coverage", { range: "7d" }, (d) => { state.cov = d; renderCoverage(); }, "err-cov"),
+    watch("wit_tokens", scopeArgs(), (d) => { state.tok = d; renderTokens(); }, "err-tok"),
+    watch("wit_items", { kind: state.table, ...scopeArgs() }, (d) => { state.rows = d; renderTable(); }, "err-table"),
   ];
 }
 function changed() { renderScope(); subscribe(); }
@@ -1378,19 +1379,19 @@ $("#refresh").onclick = async () => {
   $("#stamp").textContent = "Refreshing…";
   try {
     await Promise.all([
-      call("morpheus_live", {}).then((d) => { state.live = d; renderLive(); }),
-      call("morpheus_overview", scopeArgs()).then((d) => { state.overview = d; renderOverview(); syncProject(); }),
-      call("morpheus_timeline", tlArgs()).then((d) => { state.tl = d; renderTimeline(); }),
-      call("morpheus_coverage", { range: "7d" }).then((d) => { state.cov = d; renderCoverage(); }),
-      call("morpheus_tokens", scopeArgs()).then((d) => { state.tok = d; renderTokens(); }),
-      call("morpheus_items", { kind: state.table, ...scopeArgs() }).then((d) => { state.rows = d; renderTable(); }),
+      call("wit_live", {}).then((d) => { state.live = d; renderLive(); }),
+      call("wit_overview", scopeArgs()).then((d) => { state.overview = d; renderOverview(); syncProject(); }),
+      call("wit_timeline", tlArgs()).then((d) => { state.tl = d; renderTimeline(); }),
+      call("wit_coverage", { range: "7d" }).then((d) => { state.cov = d; renderCoverage(); }),
+      call("wit_tokens", scopeArgs()).then((d) => { state.tok = d; renderTokens(); }),
+      call("wit_items", { kind: state.table, ...scopeArgs() }).then((d) => { state.rows = d; renderTable(); }),
     ]);
     connection("ok");
     state.updatedAt = Date.now();
-  } catch (e) { handleError(e, "err-overview"); $("#stamp").textContent = state.updatedAt ? `Couldn't refresh · last good read ${ago(state.updatedAt)}` : "Couldn't reach Morpheus"; return; }
+  } catch (e) { handleError(e, "err-overview"); $("#stamp").textContent = state.updatedAt ? `Couldn't refresh · last good read ${ago(state.updatedAt)}` : "Couldn't reach Wit"; return; }
   tick();
 };
-$("#allow").onclick = async () => { try { state.live = await call("morpheus_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
+$("#allow").onclick = async () => { try { state.live = await call("wit_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
 function tick() { if (state.updatedAt) $("#stamp").textContent = `Updated ${ago(state.updatedAt)}`; }
 setInterval(tick, 5000);
 
@@ -1461,7 +1462,7 @@ function renderTimeline() {
 $("#tl-session").addEventListener("change", (e) => { state.tlSession = e.target.value || null; subscribe(); });
 $("#tl-ranges").addEventListener("click", (e) => {
   const r = e.target.closest("button")?.dataset.r;
-  if (r) { state.tlRange = r; store.set("morpheus-tl-range", r); subscribe(); }
+  if (r) { state.tlRange = r; store.set("wit-tl-range", r); subscribe(); }
 });
 
 // ---------- render: coverage ----------
@@ -1484,7 +1485,7 @@ function renderCoverage() {
 }
 $("#cov-sum").addEventListener("click", (e) => {
   const k = e.target.closest("button")?.dataset.f;
-  if (k) { state.covFilter = k; store.set("morpheus-cov", k); renderCoverage(); }
+  if (k) { state.covFilter = k; store.set("wit-cov", k); renderCoverage(); }
 });
 
 // ---------- render: work vs orchestration ----------
@@ -1685,7 +1686,7 @@ function renderChart(days) {
 // ---------- render: tables ----------
 const BUDGET = { PreToolUse: 1000, PermissionRequest: 1000, UserPromptSubmit: 2000, PostToolUse: 10000, SubagentStop: 30000, Stop: 60000, SessionStart: 15000, PreCompact: 15000 };
 const NOTES = {
-  hook: "Each hook script: how often it ran and how long it took. Red p95 is over the budget for its event (PreToolUse < 1 s, PostToolUse < 10 s, Stop < 60 s). Without hook timing (morpheus init), only runs that printed are counted.",
+  hook: "Each hook script: how often it ran and how long it took. Red p95 is over the budget for its event (PreToolUse < 1 s, PostToolUse < 10 s, Stop < 60 s). Without hook timing (wit init), only runs that printed are counted.",
   rule: "The rules inside the hooks that refused or warned. 'Worked around' counts blocks followed within 3 minutes by a command that passed.",
   skill: "Loads, and how often a hint named the skill but it wasn't loaded. Time is how long the turn ran after the load.",
   agent: "Each agent type: runs, wall time from its first line to its last, tokens and verdicts.",
@@ -1740,7 +1741,7 @@ $("#ttabs").addEventListener("click", (e) => {
   const k = e.target.closest("button")?.dataset.k;
   if (!k) return;
   state.table = k;
-  store.set("morpheus-table", k);
+  store.set("wit-table", k);
   for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === k);
   state.rows = [];
   renderTable();
@@ -1761,7 +1762,7 @@ async function openItem(kind, name) {
   $("#d-close").onclick = closeDrawer;
   $("#d-close").focus();
   try {
-    const x = await call("morpheus_item", { kind, name, ...scopeArgs() });
+    const x = await call("wit_item", { kind, name, ...scopeArgs() });
     const s = x.summary;
     const hmax = Math.max(1, ...x.histogram.map((h) => h.runs));
     const hist = x.histogram.map((h, i) => {
@@ -1780,7 +1781,7 @@ async function openItem(kind, name) {
     for (const b of d.querySelectorAll("[data-session]")) b.onclick = () => narrow("session", b.dataset.session);
     for (const b of d.querySelectorAll("[data-branch]")) b.onclick = () => narrow("branch", b.dataset.branch);
   } catch (e) {
-    d.querySelector(".meta").textContent = e?.code === "tool_error" ? `The server answered with an error: ${e.message}` : "Couldn't load this item. Check the page is open in the Claude desktop app, or that Morpheus is running.";
+    d.querySelector(".meta").textContent = e?.code === "tool_error" ? `The server answered with an error: ${e.message}` : "Couldn't load this item. Check the page is open in the Claude desktop app, or that Wit is running.";
   }
 }
 
@@ -1792,7 +1793,7 @@ $("#tab-title").textContent = LEDE[state.tab][0];
 $("#tab-lede").textContent = LEDE[state.tab][1];
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);
 renderTable();
-// Morpheus's own server: the same tools over /api, and a stream that says when Claude wrote
+// Wit's own server: the same tools over /api, and a stream that says when Claude wrote
 // something new, so every watched view reloads within a second of it.
 function httpTransport() {
   const watchers = new Set();
@@ -1844,19 +1845,19 @@ function syncProject() {
 // The project picker: every project with Claude Code transcripts.
 async function loadProjects() {
   try {
-    const list = await call("morpheus_projects", {});
+    const list = await call("wit_projects", {});
     const sel = $("#project");
     const current = state.project ?? state.overview?.project ?? "";
     sel.innerHTML = list.map((p) => `<option value="${esc(p.root)}"${p.root === current ? " selected" : ""}>${esc(p.root.split("/").slice(-2).join("/"))} · ${p.sessions} sessions</option>`).join("");
     if (current && !list.some((p) => p.root === current)) sel.insertAdjacentHTML("afterbegin", `<option value="${esc(current)}" selected>${esc(current.split("/").slice(-2).join("/"))}</option>`);
     syncProject();
     // Tabs other than Hooks & agents never load the overview: ask the server which project it reads.
-    if (!state.project && !state.overview) call("morpheus_inventory", {}).then((d) => { state.serverRoot = d.root; syncProject(); }).catch(() => {});
+    if (!state.project && !state.overview) call("wit_inventory", {}).then((d) => { state.serverRoot = d.root; syncProject(); }).catch(() => {});
   } catch { $("#project").closest("label").hidden = true; }
 }
 $("#project").addEventListener("change", (e) => {
   state.project = e.target.value || null;
-  store.set("morpheus-project", state.project ?? "");
+  store.set("wit-project", state.project ?? "");
   state.session = null; state.branch = null; state.tlSession = null;
   state.http?.stream();
   changed();
@@ -1876,7 +1877,7 @@ $("#project").addEventListener("change", (e) => {
   if (!claude?.use) { connection("nohost"); return; }
   const [mcp, sample] = await Promise.all([claude.use("mcp"), claude.use("sample").catch(() => null)]);
   state.sample = sample;
-  if (!mcp) { connection("nohost", "This view can't reach servers on your machine here. Open the page in the Claude desktop app, or run Morpheus and open its own page."); return; }
+  if (!mcp) { connection("nohost", "This view can't reach servers on your machine here. Open the page in the Claude desktop app, or run Wit and open its own page."); return; }
   state.mcp = mcp;
   subscribe();
   loadProjects();

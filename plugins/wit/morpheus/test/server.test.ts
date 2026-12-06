@@ -7,18 +7,18 @@ import { after, before, test } from "node:test";
 import { pagePath, serveWeb } from "../src/server.ts";
 import { slug } from "../src/paths.ts";
 
-const ENV = ["MORPHEUS_HOME", "MORPHEUS_DB", "MORPHEUS_PROJECT", "CLAUDE_CONFIG_DIR", "MORPHEUS_PORT"] as const;
+const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "CLAUDE_CONFIG_DIR", "WIT_PORT"] as const;
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
-const tmp = realpathSync(mkdtempSync(join(tmpdir(), "morpheus-server-")));
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-server-")));
 const home = join(tmp, "claude");
 const projects = join(home, "projects");
 
 before(() => {
-  process.env.MORPHEUS_HOME = join(tmp, "data");
-  process.env.MORPHEUS_DB = ":memory:";
+  process.env.WIT_HOME = join(tmp, "data");
+  process.env.WIT_DB = ":memory:";
   process.env.CLAUDE_CONFIG_DIR = home;
-  delete process.env.MORPHEUS_PROJECT;
-  delete process.env.MORPHEUS_PORT;
+  delete process.env.WIT_PROJECT;
+  delete process.env.WIT_PORT;
 });
 
 after(() => {
@@ -40,7 +40,7 @@ const line = (session: string, s: number, extra: Record<string, unknown>) =>
 /** A project with one session that ran a skill. */
 function repo(name: string) {
   const root = join(tmp, name);
-  mkdirSync(join(root, ".claude", "morpheus"), { recursive: true });
+  mkdirSync(join(root, ".claude", "wit"), { recursive: true });
   const dir = join(projects, slug(root));
   mkdirSync(dir, { recursive: true });
   const file = join(dir, "s1.jsonl");
@@ -133,7 +133,7 @@ test("the web server serves the page, the tools under /api, and 404s the rest", 
   const short = await fetch(`${base}/api/inventory`);
   assert.equal(short.status, 200);
   assert.equal((await short.json()).root, root);
-  const long = await fetch(`${base}/api/morpheus_items?kind=skill&range=all`);
+  const long = await fetch(`${base}/api/wit_items?kind=skill&range=all`);
   assert.deepEqual(
     (await long.json()).map((r: { name: string }) => r.name),
     ["ship"],

@@ -1,32 +1,32 @@
 #!/usr/bin/env node
 /**
- * morpheus: a live dashboard of how a project's Claude Code hooks, skills, agents and tokens are
+ * wit: a live dashboard of how a project's Claude Code hooks, skills, agents and tokens are
  * running. Works for any project in any language: it reads Claude Code's own files.
  *
- *   morpheus [serve] [--port 4673] [--project <dir>] [--open]   the dashboard at http://localhost:4673
- *   morpheus mcp [--project <dir>]                               the MCP server (stdio)
- *   morpheus report [--range 7d] [--project <dir>]               a text summary
- *   morpheus init [--dry-run | --undo] [--project <dir>]         time every hook run
- *   morpheus ingest [--project <dir>]                            read new transcripts now
- *   morpheus projects                                            projects with transcripts
+ *   wit [serve] [--port 4673] [--project <dir>] [--open]   the dashboard at http://localhost:4673
+ *   wit mcp [--project <dir>]                               the MCP server (stdio)
+ *   wit report [--range 7d] [--project <dir>]               a text summary
+ *   wit init [--dry-run | --undo] [--project <dir>]         time every hook run
+ *   wit ingest [--project <dir>]                            read new transcripts now
+ *   wit projects                                            projects with transcripts
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { answer, project, refresh } from "./api.js";
 import { init } from "./init.js";
 import { serveMcp, VERSION } from "./mcp.js";
-import { listProjects, projectRoot } from "./paths.js";
+import { env, listProjects, projectRoot } from "./paths.js";
 import { serveWeb } from "./server.js";
 
-const HELP = `morpheus ${VERSION}: a live dashboard of your Claude Code hooks, skills, agents and tokens
+const HELP = `wit ${VERSION}: a live dashboard of your Claude Code hooks, skills, agents and tokens
 
 Usage:
-  morpheus [serve] [--port 4673] [--project <dir>] [--open]
-  morpheus mcp [--project <dir>]
-  morpheus report [--range 1h|today|7d|30d|all] [--project <dir>]
-  morpheus init [--dry-run | --undo] [--project <dir>]
-  morpheus ingest [--project <dir>]
-  morpheus projects
+  wit [serve] [--port 4673] [--project <dir>] [--open]
+  wit mcp [--project <dir>]
+  wit report [--range 1h|today|7d|30d|all] [--project <dir>]
+  wit init [--dry-run | --undo] [--project <dir>]
+  wit ingest [--project <dir>]
+  wit projects
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -54,11 +54,11 @@ const num = (n        ) =>
 
 /** A plain-text summary: the headline numbers, where the tokens went, the top improvements. */
 export function report(root        , range = "7d")         {
-  const o = answer("morpheus_overview", { range }, { root })       ;
-  const t = answer("morpheus_tokens", { range }, { root })       ;
+  const o = answer("wit_overview", { range }, { root })       ;
+  const t = answer("wit_tokens", { range }, { root })       ;
   const k = o.kpis;
   const lines = [
-    `Morpheus: ${root} (${range})`,
+    `Wit: ${root} (${range})`,
     "",
     `Sessions ${k.sessions} · hook runs ${num(k.hookRuns)} (p95 ${k.hookP95 ?? "–"} ms) · blocks ${k.blocks} · skill loads ${k.skillLoads} · agent runs ${k.agentRuns}`,
     `Hints followed ${k.hints ? pct(k.hintsConverted / k.hints) : "–"} (${k.hintsConverted}/${k.hints})`,
@@ -116,7 +116,7 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
   );
   switch (cmd) {
     case "serve": {
-      const port = Number(flags.port ?? process.env.MORPHEUS_PORT ?? 4673);
+      const port = Number(flags.port ?? env("PORT") ?? 4673);
       const p = project(root);
       const t = Date.now();
       status(`Reading ${root}'s transcripts…\n`);
@@ -124,7 +124,7 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       status(`Read ${n} lines in ${Date.now() - t} ms\n`);
       const server = await serveWeb({ root, port });
       const url = `http://localhost:${port}/`;
-      log(`Morpheus is live at ${url} (Ctrl+C to stop)`);
+      log(`Wit is live at ${url} (Ctrl+C to stop)`);
       if (flags.open) open(url);
       return server;
     }
@@ -145,7 +145,7 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       for (const line of init(root, {
         undo: !!flags.undo,
         dryRun: !!flags["dry-run"],
-        timer: join(import.meta.dirname, "..", "hooks", "morpheus-time.sh"),
+        timer: join(import.meta.dirname, "..", "hooks", "wit-time.sh"),
       }))
         log(line);
       return;

@@ -11,4 +11,4 @@ node "${CLAUDE_PLUGIN_ROOT}/morpheus/dist/cli.js" serve --open
 
 If port 4673 is taken, add `--port 4674`. Don't wait on the command: it serves until stopped. Needs Node 24 (or 23.6+).
 
-In the Claude desktop app the same page also opens as an artifact beside the session, reading the `morpheus` MCP server this plugin installs.
+In the Claude desktop app the same page also opens as an artifact beside the session, reading the `wit` MCP server this plugin installs.

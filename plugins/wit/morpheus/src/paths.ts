@@ -1,11 +1,17 @@
 /**
  * Where things live: the project being watched, Claude Code's transcript folders for it, the
- * optional hook logs, and Morpheus's own store. Nothing here is specific to one project.
+ * optional hook logs, and Wit's own data home. Nothing here is specific to one project.
  */
 import { execFileSync } from "node:child_process";
-import { closeSync, existsSync, openSync, readdirSync, readSync, statSync } from "node:fs";
+import { closeSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir, platform } from "node:os";
 import { dirname, join, resolve } from "node:path";
+
+/** The retired name, read only to carry old settings and data over for one release. */
+const OLD = "MORPHEUS"; // @legacy
+
+/** A setting from WIT_<name>, else its old name for one release. */
+export const env = (name: string): string | undefined => process.env[`WIT_${name}`] ?? process.env[`${OLD}_${name}`];
 
 /** Claude Code's home: ~/.claude, or CLAUDE_CONFIG_DIR when set. */
 export const claudeHome = () => process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
@@ -30,11 +36,12 @@ export function gitCommonDir(from: string): string | null {
 }
 
 /**
- * The project to watch: MORPHEUS_PROJECT, else the main checkout of the git repo `from` is in (so a
+ * The project to watch: WIT_PROJECT, else the main checkout of the git repo `from` is in (so a
  * worktree counts as its repo), else `from` itself.
  */
 export function projectRoot(from = process.cwd()): string {
-  if (process.env.MORPHEUS_PROJECT) return resolve(process.env.MORPHEUS_PROJECT);
+  const set = env("PROJECT");
+  if (set) return resolve(set);
   const common = gitCommonDir(from);
   if (common && common.endsWith(".git")) return dirname(common);
   return resolve(from);
@@ -49,28 +56,79 @@ export function projectDirs(root: string, base = projectsBase()): string[] {
     .map((d) => join(base, d));
 }
 
+/** Wit's one data home, shared with the Python hooks: WIT_HOME, else ~/.claude/wit. */
+export const witHome = () => process.env.WIT_HOME ?? join(homedir(), ".claude", "wit");
+
 /**
- * Folders that may hold hook logs (runs.jsonl, events.jsonl): `<git dir>/morpheus` (written by
- * hooks/morpheus-time.sh) and `<git dir>/claude-process` (an earlier layout), both shared by
- * every worktree. Outside git, `<project>/.claude/morpheus`.
+ * Where a project's hook logs (runs.jsonl, events.jsonl) live: WIT_LOG_DIR, else
+ * ~/.claude/wit/logs/<project key>, written by hooks/wit-time.sh. Every worktree shares it.
  */
+export const logDir = (root: string) => env("LOG_DIR") ?? join(witHome(), "logs", slug(root));
+
+/** The folders holding a project's hook logs: its log folder once it exists (after migrating the old ones). */
 export function logDirs(root: string): string[] {
-  const common = gitCommonDir(root);
-  const dirs = common
-    ? [join(common, "morpheus"), join(common, "claude-process")]
-    : [join(root, ".claude", "morpheus")];
-  return dirs.filter((d) => existsSync(d));
+  const dir = logDir(root);
+  migrateLogs(root, dir);
+  return existsSync(dir) ? [dir] : [];
 }
 
-/** Morpheus's own data: MORPHEUS_HOME, else the platform's app-data folder. */
-export function dataDir(os: string = platform()): string {
-  if (process.env.MORPHEUS_HOME) return process.env.MORPHEUS_HOME;
-  if (os === "darwin") return join(homedir(), "Library", "Application Support", "morpheus");
-  return join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), "morpheus");
-}
+/** The folder of per-project SQLite stores: ~/.claude/wit/db. */
+export const dataDir = () => join(witHome(), "db");
 
 /** One store per project, so projects never mix and each can be deleted on its own. */
-export const dbPath = (root: string) => process.env.MORPHEUS_DB ?? join(dataDir(), `${slug(root)}.db`);
+export function dbPath(root: string): string {
+  const set = env("DB");
+  if (set) return set;
+  migrateData(dataDir());
+  return join(dataDir(), `${slug(root)}.db`);
+}
+
+// ---------------------------------------------------------------- one-time migration
+
+const old = OLD.toLowerCase();
+
+/** Where earlier releases kept the stores: the old home variable, else the platform's app-data folder. */
+export function oldDataDir(os: string = platform()): string {
+  const set = process.env[`${OLD}_HOME`];
+  if (set) return set;
+  if (os === "darwin") return join(homedir(), "Library", "Application Support", old);
+  return join(process.env.XDG_DATA_HOME ?? join(homedir(), ".local", "share"), old);
+}
+
+/** Where earlier releases kept a project's hook logs: in git's folder, else in .claude. */
+export function oldLogDirs(root: string): string[] {
+  const common = gitCommonDir(root);
+  return common ? [join(common, old), join(common, "claude-process")] : [join(root, ".claude", old)];
+}
+
+/**
+ * Copies the old stores into `to` once: only while `to` doesn't exist, so it never overwrites
+ * and running it again does nothing. The old folder is left in place (copied, not moved).
+ */
+export function migrateData(to: string, from = oldDataDir()) {
+  if (existsSync(to) || !existsSync(from)) return false;
+  cpSync(from, to, { recursive: true });
+  return true;
+}
+
+/**
+ * Copies a project's old hook logs into `to` once, while `to` doesn't exist. Logs found in more
+ * than one old folder are joined, oldest layout first. The old folders are left in place.
+ */
+export function migrateLogs(root: string, to: string, from = oldLogDirs(root)) {
+  if (existsSync(to)) return false;
+  const found = from.filter((d) => existsSync(d)).reverse();
+  if (!found.length) return false;
+  mkdirSync(to, { recursive: true });
+  for (const d of found)
+    for (const f of readdirSync(d)) {
+      if (!statSync(join(d, f)).isFile()) continue;
+      const dest = join(to, f);
+      const text = readFileSync(join(d, f));
+      writeFileSync(dest, existsSync(dest) ? Buffer.concat([readFileSync(dest), text]) : text);
+    }
+  return true;
+}
 
 /** The first `cwd` written in a transcript folder's newest file: the real path its slug came from. */
 function cwdOf(dir: string): { cwd: string; at: number } | null {

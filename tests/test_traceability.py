@@ -1,7 +1,7 @@
 """Every requirement is tested; every test cites a real requirement."""
 import unittest
 
-from traceability import morpheus_tests, requirements, tests_by_requirement
+from traceability import node_tests, requirements, tests_by_requirement
 
 
 class TraceabilityTest(unittest.TestCase):
@@ -13,10 +13,10 @@ class TraceabilityTest(unittest.TestCase):
     def test_no_test_cites_unknown_requirement(self):
         self.assertEqual(sorted(set(tests_by_requirement()) - set(requirements())), [])
 
-    def test_every_morpheus_test_is_tagged(self):
-        found = morpheus_tests()
+    def test_every_node_test_is_tagged(self):
+        found = node_tests()
         self.assertGreaterEqual(len(found), 40)
-        self.assertEqual([name for name, reqs in found if not reqs], [], "Morpheus tests without // @req")
+        self.assertEqual([name for name, reqs in found if not reqs], [], "Node tests without // @req")
 
 
 if __name__ == "__main__":

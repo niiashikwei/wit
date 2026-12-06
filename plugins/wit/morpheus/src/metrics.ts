@@ -111,7 +111,7 @@ function where(scope: Scope, now: number, extra = ""): { sql: string; args: (str
 }
 
 /**
- * Hook runs: each hook's own timing once it has one (hooks/morpheus-time.sh), the transcript's
+ * Hook runs: each hook's own timing once it has one (hooks/wit-time.sh), the transcript's
  * records before it and for hooks without it (those only keep the runs that printed something).
  * Per hook, so timing one hook doesn't hide another's transcript records.
  */
@@ -754,7 +754,7 @@ export function coverage(db: DatabaseSync, now: number, def: Defined, range: Ran
     ...def.skills.map((name) => used("skill", name, loads)),
     ...def.agents.map((name) => used("agent", name, agentRuns)),
   ];
-  // What ran without being defined where Morpheus looks: built-in agents, other plugins' skills.
+  // What ran without being defined where Wit looks: built-in agents, other plugins' skills.
   const defSkills = new Set(def.skills);
   const defAgents = new Set(def.agents);
   for (const name of loads.keys()) if (!defSkills.has(name)) rows.push(used("skill", name, loads));

@@ -1,5 +1,5 @@
 /**
- * Morpheus's store: SQLite through Node's built-in node:sqlite, one file per project outside the
+ * Wit's store: SQLite through Node's built-in node:sqlite, one file per project outside the
  * project (paths.ts, dbPath; ":memory:" in tests). It can always be rebuilt from the transcripts:
  * delete it and the next read backfills. It keeps what it has read even after Claude Code deletes
  * old transcripts (cleanupPeriodDays), so history outlives them.
