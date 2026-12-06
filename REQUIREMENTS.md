@@ -1,8 +1,8 @@
 # Wit requirements
 
-Wit is one plugin with two parts: the **token optimizer** (Python hooks and scripts, R1–R22) and the **dashboard**, a live view of the process (Node, R23–R34).
+Wit is one plugin with two parts: the **token optimizer** (hooks, tuner, statusline and audit, R1–R22) and the **dashboard**, a live view of the process (Node, R23–R34).
 
-Every requirement has an ID. Python tests declare which IDs they verify with `@req("R…")`; the dashboard's tests (`plugins/wit/test/*.test.ts`) carry a `// @req R…` line above each `test(`. `tests/test_traceability.py` fails the build if any requirement has no test, a test cites an unknown ID, or a dashboard test has no tag, and `tests/test_traceability.py` fails the build if any requirement has no test or a test cites an unknown ID. Print the full matrix with `python3 tests/traceability.py`.
+Every requirement has an ID. Every test (`plugins/wit/test/*.test.ts`) carries a `// @req R…` line above its `test(`. `traceability.test.ts` fails the build if any requirement has no test, a test cites an unknown ID, or a test has no tag. Print the full matrix with `npm run trace`.
 
 ## Context shaping
 
@@ -20,7 +20,7 @@ Every requirement has an ID. Python tests declare which IDs they verify with `@r
 |---|---|
 | R6 | The token optimizer's metrics never contain file paths, file contents, prompts, full commands or tool output. Paths/sessions/projects are stored as salted hashes. The salt is random per machine and stored with `0600` permissions. Command families come from a fixed allowlist; everything else is recorded as `other`. Tool names (built-in and MCP, e.g. `mcp__server__tool`) are recorded so tips can name heavy tools, but never their inputs. |
 | R7 | `WIT_METRICS=off` records nothing. |
-| R8 | The token optimizer makes no network calls: no networking modules are imported by any shipped Python script. |
+| R8 | The token optimizer makes no network calls: no networking modules are imported by any hooks module (`src/hooks/`); `child_process` only starts the background tuner and Claude Code's own `claude plugin` commands. |
 
 R6–R8 cover the token optimizer. Wit reads Claude Code's transcripts and keeps short, masked excerpts for its drill-downs; its privacy rules are R30–R31.
 
@@ -45,8 +45,8 @@ R6–R8 cover the token optimizer. Wit reads Claude Code's transcripts and keeps
 
 | ID | Requirement |
 |---|---|
-| R15 | `audit.py` reports an oversized CLAUDE.md (including `@imports`), > 5 MCP servers, agents without `model:`, over-long skill descriptions, and large/generated files not denied in settings, as JSON ranked by severity. |
-| R16 | `report.py` summarizes sessions, cache hit rate, tool output sizes, guard outcomes, savings and tuning history, and handles having no data. |
+| R15 | `wit audit [dir]` reports an oversized CLAUDE.md (including `@imports`), > 5 MCP servers, agents without `model:`, over-long skill descriptions, and large/generated files not denied in settings, as JSON ranked by severity. |
+| R16 | `wit tokens` summarizes sessions, cache hit rate, tool output sizes, guard outcomes, savings and tuning history, and handles having no data. |
 
 ## Reliability and performance
 
@@ -54,7 +54,7 @@ R6–R8 cover the token optimizer. Wit reads Claude Code's transcripts and keeps
 |---|---|
 | R17 | Hooks never break a session: on malformed input, missing files, or an unwritable data directory they exit 0 with no output. |
 | R18 | Storage is bounded: metrics are trimmed to the most recent 20,000 lines, and per-session state older than 2 days is deleted. |
-| R19 | Hook latency: p95 per invocation ≤ 150 ms (typically ~30 ms; shared CI runners use a 250 ms budget via `WIT_PERF_BUDGET_MS`); `session_end` returns in ≤ 150 ms by handing tuning to a background process. |
+| R19 | Hook latency: p95 per invocation of the built runner (`dist/hooks/run.js`, which loads only Node built-ins and `src/hooks`) ≤ 60 ms (typically ~30 ms; slower machines relax it via `WIT_PERF_BUDGET_MS`); `session_end` returns within the same budget by handing tuning to a background process. |
 | R20 | The guard stays fast on huge files (line counting capped at 20 MB, ≤ 300 ms on a 50 MB file), and the tuner processes a full 20,000-line metrics file in ≤ 2 s. |
 
 ## Packaging
@@ -126,8 +126,8 @@ Learned from a 13-day session that ran agents across 30 worktrees: what Wit must
 | R67 | Wit ranks hooks that ran 100 times or more by the time their runs took above 100 ms (what a fast hook takes), with event, runs and median; a hook on every tool call or prompt (PreToolUse, PostToolUse, PermissionRequest, UserPromptSubmit) with a median of 250 ms or more raises an improvement valued at that whole added time, in place of the slow-hook one. The AI tab shows all three levers. |
 | R68 | Wit reads how many of each reply's cache writes went to the 1-hour cache and prices those at twice the input rate (5-minute writes at 1.25 times), never more than the reply's writes; a reply without the split is priced as 5-minute writes. |
 | R69 | A Bash command counts as a test or build run only when one of its commands runs one: heredoc bodies and quoted text are set aside (text quoted after `-c` is kept), and so are commands that read, search or edit text (sed, cat, grep, echo, git and the like). |
-| R70 | Wit checks for a newer version of itself at most once a day (or on demand with `update.py check --force`) without any network code of its own: it asks Claude Code to refresh the marketplace Wit was installed from (`claude plugin marketplace update <marketplace>`), then reads Wit's version from that local copy (still read when the `claude` command is missing). Versions compare by number; anything unreadable is never newer. Failures are recorded, never raised. `"update": {"check": false}` in `tuning.json` or `WIT_UPDATE_CHECK=off` turns checking (and automatic updates) off. |
+| R70 | Wit checks for a newer version of itself at most once a day (or on demand with `update.js check --force`) without any network code of its own: it asks Claude Code to refresh the marketplace Wit was installed from (`claude plugin marketplace update <marketplace>`), then reads Wit's version from that local copy (still read when the `claude` command is missing). Versions compare by number; anything unreadable is never newer. Failures are recorded, never raised. `"update": {"check": false}` in `tuning.json` or `WIT_UPDATE_CHECK=off` turns checking (and automatic updates) off. |
 | R71 | At session start, when a newer Wit is known, the person is told (installed and new version, and `/wit:update`) and Claude is asked to offer the update once; nothing is said when up to date or switched off. A check older than a day runs detached in the background, so the session never waits on it. |
-| R72 | `/wit:update` (and `update.py apply`) refreshes the marketplace and runs `claude plugin update wit@<marketplace>`, records the outcome, and the next session start asks for a restart, or reports the error with how to retry. With automatic updates on (`/wit:update auto`, `update.py auto on`, or `WIT_AUTO_UPDATE=on`), session start runs the update in the background as soon as a newer Wit is known and says so. |
+| R72 | `/wit:update` (and `update.js apply`) refreshes the marketplace and runs `claude plugin update wit@<marketplace>`, records the outcome, and the next session start asks for a restart, or reports the error with how to retry. With automatic updates on (`/wit:update auto`, `update.js auto on`, or `WIT_AUTO_UPDATE=on`), session start runs the update in the background as soon as a newer Wit is known and says so. |
 | R73 | No retired product names in shipped files: nothing under `plugins/wit/` or in the README names the old dashboard or CI products, except lines marked `@legacy` that read old settings, data or tool names for one release, and the plugin's dashboard folder name until the source layout moves. |
-
+| R74 | Every requirement has at least one test, every test is tagged `// @req` with known requirement IDs, and `npm run trace` prints the requirement ↔ test matrix. |

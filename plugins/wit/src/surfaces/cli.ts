@@ -9,10 +9,13 @@
  *   wit init [--dry-run | --undo] [--project <dir>]         time every hook run
  *   wit ingest [--project <dir>]                            read new transcripts now
  *   wit projects                                            projects with transcripts
+ *   wit audit [dir]                                         token-waste audit of a project (JSON)
+ *   wit tokens                                              the token optimizer's usage metrics (JSON)
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { answer, project, refresh } from "./api.ts";
+import { audit, tokenReport } from "./audit.ts";
 import { init } from "./init.ts";
 import { serveMcp, VERSION } from "./mcp.ts";
 import { env, listProjects, projectRoot } from "../core/paths.ts";
@@ -27,6 +30,8 @@ Usage:
   wit init [--dry-run | --undo] [--project <dir>]
   wit ingest [--project <dir>]
   wit projects
+  wit audit [dir]
+  wit tokens
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -45,7 +50,7 @@ export function parseArgs(argv: string[]) {
       flags[k] = argv[++i]!;
     else flags[k] = true;
   }
-  return { cmd: rest[0] ?? "serve", flags };
+  return { cmd: rest[0] ?? "serve", args: rest.slice(1), flags };
 }
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
@@ -108,7 +113,7 @@ const defaultIo = (): Io => ({
 /** Runs one command. `serve` resolves to the web server, once it's listening. */
 export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
   const { log, error, status, open, exit, input, output } = { ...defaultIo(), ...io };
-  const { cmd, flags } = parseArgs(argv);
+  const { cmd, args, flags } = parseArgs(argv);
   if (flags.version) return log(VERSION);
   if (flags.help || cmd === "help") return log(HELP);
   const root = projectRoot(
@@ -137,6 +142,10 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
       const n = refresh(project(root), 0);
       return log(`Read ${n} new lines in ${Date.now() - t} ms`);
     }
+    case "audit":
+      return log(audit(args[0]));
+    case "tokens":
+      return log(tokenReport());
     case "projects":
       for (const p of listProjects())
         log(`${new Date(p.lastAt).toISOString().slice(0, 10)}  ${String(p.sessions).padStart(5)} sessions  ${p.root}`);

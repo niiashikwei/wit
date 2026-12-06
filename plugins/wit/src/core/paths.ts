@@ -56,7 +56,7 @@ export function projectDirs(root: string, base = projectsBase()): string[] {
     .map((d) => join(base, d));
 }
 
-/** Wit's one data home, shared with the Python hooks: WIT_HOME, else ~/.claude/wit. */
+/** Wit's one data home, shared with the token optimizer's hooks: WIT_HOME, else ~/.claude/wit. */
 export const witHome = () => process.env.WIT_HOME ?? join(homedir(), ".claude", "wit");
 
 /**

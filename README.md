@@ -5,7 +5,7 @@
 - **Token optimizer.** It cuts token usage without slowing delivery. It **measures privately, learns from every session, tunes itself**, and tells you how many tokens it saved.
 - **SDLC dashboard.** A live, local, tabbed dashboard you open beside any Claude Code project: SDLC health, DORA metrics, the testing pyramid with coverage, tokens and cost per task, AI effectiveness, code quality, resource use, and how your hooks, skills and agents are running.
 
-Requires Claude Code and Python 3 (standard library only) for the token optimizer, and Node 24 (or 23.6+) for the Wit dashboard and its MCP tools. Each part works without the other.
+Requires Claude Code and Node 24 (or 23.6+), with no dependencies: the token optimizer's hooks and the Wit dashboard and its MCP tools are both TypeScript on Node. Each part works without the other.
 
 ## Install (once, works in every project)
 
@@ -25,7 +25,7 @@ For a team, you can add the marketplace and plugin to a project's `.claude/setti
 
 Optional statusline (model · context % · cache hit % · tokens saved · cost): clone this repo, then add to `~/.claude/settings.json`:
 ```json
-"statusLine": { "type": "command", "command": "python3 /path/to/wit/plugins/wit/scripts/statusline.py" }
+"statusLine": { "type": "command", "command": "node /path/to/wit/plugins/wit/dist/surfaces/statusline.js" }
 ```
 
 ## What's inside
@@ -36,7 +36,7 @@ Optional statusline (model · context % · cache hit % · tokens saved · cost):
 | `PreToolUse:Read` guard | Large full-file reads → warn (default) or **nudge** (deny once per file, the 2nd attempt is always allowed) | At most one retry per file |
 | `PreToolUse:Bash` hint | Warns only for command families **observed** to produce large output | No (context only) |
 | `PostToolUse` / `PreCompact` (async) | Privacy-safe metrics | No (runs in background) |
-| `SessionEnd` → `tuner.py` (background) | Summarizes usage, re-tunes, regenerates tips | No |
+| `SessionEnd` → the tuner (background) | Summarizes usage, re-tunes, regenerates tips | No |
 | `scout` (Haiku), `implementer` (Sonnet) | Cheap subagents keep the main context lean | No |
 | `token-steward` agent + `/token-audit` skill | Static audit + metrics → ranked fixes | On demand |
 | `api-cost-review` skill | Caching / batch / routing / output review for Claude API code | On demand |
@@ -55,7 +55,7 @@ At the end of each session the tuner looks at the last 14 days of metrics and:
 - **Bash:** learns which command families average more than 20KB of output and hints only for those.
 - **Tips:** top token sink, heavy MCP tools, low cache-hit rate, Opus-heavy output, frequent compaction.
 
-Every change is logged with its reason in `~/.claude/wit/tuning.json` → `history`. Preview the next pass with `python3 plugins/wit/scripts/tuner.py --dry-run`.
+Every change is logged with its reason in `~/.claude/wit/tuning.json` → `history`. Preview the next pass with `node plugins/wit/dist/hooks/tuner.js --dry-run`.
 
 ## Tokens saved
 
@@ -213,43 +213,31 @@ That turns on per-rule tables (blocks, warnings, overrides, worked-around rate).
 
 ## Testing
 
-Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md) (R1–R72). Every test is tagged with the requirements it verifies, and the build fails if any requirement is untested.
+Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md) (R1–R74). Every test is tagged with the requirements it verifies, and the build fails if any requirement is untested.
 
-| Suite | Covers |
+| Suite (`plugins/wit/test/`) | Covers |
 |---|---|
-| `test_guards.py` | Session brief, read guard, nudge escape hatch, guard modes, bash hints (R1–R5) |
-| `test_privacy.py` | No paths/contents/commands/prompts recorded, salted hashes, opt-out, no network imports (R6–R8) |
-| `test_tuner.py` | Self-tuning rules and bounds, history, pinning, dry-run, transcript summary, learned tips, storage limits (R9–R12, R18, R22) |
-| `test_savings.py` | Savings accounting and display, report, audit (R13–R16) |
-| `test_robustness.py` | Malformed input, unwritable or corrupt data, unreadable files (R17) |
-| `test_performance.py` | Hook latency p50/p95, huge files, full-history tuning (R19–R20) |
-| `test_packaging.py` | Manifests, hook wiring, agent/skill frontmatter, Wit MCP wiring (R21, R34) |
-| `test_update.py` | The daily update check, the session-start notice, `/wit:update` and automatic updates (R70–R72) |
-| `plugins/wit/test/` | Wit ingest, metrics, improvements, tokens, MCP, privacy, init, CLI, server (R23–R34), and the SDLC collectors, metrics and dashboard views (R35–R45), long-running and orchestrating sessions, the Status tab, how work flows and what the DFH audit corrected (R46–R69), tagged `// @req` |
-| `test_traceability.py` | Every requirement has a test; every Wit test is tagged |
+| `hooks.test.ts` | Session brief, read guard, nudge escape hatch, guard modes, bash hints (R1–R5) |
+| `privacy.test.ts` | No paths/contents/commands/prompts recorded, salted hashes, opt-out, no network imports in the hooks (R6–R8) |
+| `tuner.test.ts` | Self-tuning rules and bounds, history, pinning, dry-run, transcript summary, learned tips, storage limits (R9–R12, R18, R22) |
+| `savings.test.ts`, `audit.test.ts` | Savings accounting and display, `wit tokens`, `wit audit` (R13–R16) |
+| `robustness.test.ts`, `edges.test.ts` | Malformed input, unwritable or corrupt data, unreadable files, boundaries (R17 and others) |
+| `perf.test.ts` | Hook latency p50/p95 of the built runner, huge files, full-history tuning (R19–R20) |
+| `packaging.test.ts` | Manifests, hook wiring, agent/skill frontmatter, Wit MCP wiring, dist/ parity (R21, R34) |
+| `update.test.ts` | The daily update check, the session-start notice, `/wit:update` and automatic updates (R70–R72) |
+| the other `*.test.ts` | Wit ingest, metrics, improvements, tokens, MCP, privacy, init, CLI, server (R23–R34), and the SDLC collectors, metrics and dashboard views (R35–R45), long-running and orchestrating sessions, the Status tab, how work flows and what the DFH audit corrected (R46–R69) |
+| `traceability.test.ts` | Every requirement has a test; every test is tagged `// @req` with known IDs (R74) |
 
-The Python tests run the scripts exactly as Claude Code does (a fresh process with JSON on stdin) against an isolated data directory.
-
-```bash
-python3 -m unittest discover -s tests -v
-```
-
-```bash
-python3 tests/traceability.py
-```
+The hook tests run the hooks exactly as Claude Code does (a fresh `node` process with JSON on stdin) against an isolated data directory.
 
 ```bash
 npm install && npm run check
+npm run trace   # the requirement ↔ test matrix
 ```
 
-`npm run check` typechecks Wit, runs its tests (`node --test`, no network) with a **99% line, branch and function coverage gate** over the server, collectors, metrics and the dashboard's modules, and checks that the committed `plugins/wit/dist/` and `web/dashboard.html` match their sources. The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Tests tab shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
+`npm run check` typechecks Wit, runs its tests (`node --test`, no network) with a **99% line, branch and function coverage gate** over the hooks, server, collectors, metrics and the dashboard's modules, and checks that the committed `plugins/wit/dist/` and `web/dashboard.html` match their sources. The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Tests tab shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
 
-Coverage for the Python side, lines and branches (needs `pip install coverage`; CI fails under 99%):
-```bash
-WIT_COVERAGE=1 python3 -m unittest discover -s tests && python3 -m coverage combine && python3 -m coverage report
-```
-
-Measured on an Apple Silicon Mac: every hook p95 ≤ ~55 ms (p50 ~30 ms, mostly Python startup); about 100 ms when session start has a full 20k-event history; 35 ms to guard a 50 MB file; the tuner takes ~110 ms over a full 20k-line metrics file. CI runs the Python suite on Linux and macOS with Python 3.10–3.13, and Wit on Linux and macOS with Node 24.
+Measured on an Apple Silicon Mac: every hook p95 ≤ ~40 ms (p50 ~30 ms, mostly Node startup), also with a full 20k-event history; under 50 ms to guard a 50 MB file; the tuner takes ~70 ms over a full 20k-line metrics file. The budget is 60 ms (`WIT_PERF_BUDGET_MS` relaxes it on slow machines).
 
 ## Docs
 

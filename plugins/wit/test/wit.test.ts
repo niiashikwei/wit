@@ -1617,9 +1617,9 @@ test("the web server answers only localhost and turns query strings into tool in
 
 // @req R33
 test("the CLI reads its flags", () => {
-  assert.deepEqual(parseArgs([]), { cmd: "serve", flags: {} });
-  assert.deepEqual(parseArgs(["report", "--range", "30d"]), { cmd: "report", flags: { range: "30d" } });
-  assert.deepEqual(parseArgs(["--port=5000", "--open"]), { cmd: "serve", flags: { port: "5000", open: true } });
+  assert.deepEqual(parseArgs([]), { cmd: "serve", args: [], flags: {} });
+  assert.deepEqual(parseArgs(["report", "--range", "30d"]), { cmd: "report", args: [], flags: { range: "30d" } });
+  assert.deepEqual(parseArgs(["--port=5000", "--open"]), { cmd: "serve", args: [], flags: { port: "5000", open: true } });
 });
 
 // @req R30
