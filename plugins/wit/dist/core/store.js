@@ -86,9 +86,15 @@ create table if not exists deploys (
 create index if not exists deploys_at on deploys (at);
 create table if not exists ci_runs (
   id text primary key, workflow text, at integer not null, duration_ms integer,
-  conclusion text, sha text, branch text, event text
+  conclusion text, sha text, branch text, event text, attempt integer not null default 1
 );
 create index if not exists ci_runs_at on ci_runs (at);
+create table if not exists ci_jobs (
+  run_id text not null, attempt integer not null, job_id text not null, name text not null,
+  created_at integer not null, started_at integer not null, completed_at integer not null, conclusion text,
+  primary key (run_id, attempt, job_id)
+);
+create table if not exists ci_jobs_read (run_id text not null, attempt integer not null, primary key (run_id, attempt));
 create table if not exists incidents (
   id text primary key, opened_at integer not null, resolved_at integer, source text not null
 );
@@ -98,7 +104,7 @@ create table if not exists test_reports (
 );
 create table if not exists test_cases (
   report text not null, id text not null, name text not null, suite text, file text,
-  duration_ms real, status text not null, at integer not null, primary key (report, id)
+  duration_ms real, status text not null, at integer not null, sha text, primary key (report, id)
 );
 create index if not exists test_cases_id on test_cases (id, at);
 create table if not exists coverage_files (
@@ -117,10 +123,10 @@ create table if not exists disk_samples (
 `;
 
 /** Raise when the tables change: an older store is dropped and read again from the transcripts. */
-const VERSION = 7;
+const VERSION = 8;
 const TABLES = [
   "runs", "agents", "usage", "prompts", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
-  "commit_files", "deploys", "ci_runs", "incidents", "test_reports", "test_cases",
+  "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",
   "coverage_files", "resource_samples", "disk_samples",
 ];
 

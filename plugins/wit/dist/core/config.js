@@ -40,6 +40,18 @@ import { join } from "node:path";
                         
                                                                       
                         
+                                                                      
+                                   
+                                                                                                   
+                                
+ 
+
+                                 
+               
+                                     
+             
+                    
+                           
  
 
 export const DEFAULTS            = {
@@ -53,6 +65,8 @@ export const DEFAULTS            = {
   coverageReports: [],
   testReports: [],
   sampleSeconds: 5,
+  ciStages: {},
+  experiments: [],
 };
 
 const isGlobMap = (v         )                                =>
@@ -84,6 +98,14 @@ export function normalise(raw         )            {
     );
   if (Array.isArray(c.testReports)) out.testReports = c.testReports.filter((r) => typeof r === "string");
   if (typeof c.sampleSeconds === "number" && c.sampleSeconds >= 1) out.sampleSeconds = c.sampleSeconds;
+  if (c.ciStages && typeof c.ciStages === "object" && !Array.isArray(c.ciStages))
+    out.ciStages = Object.fromEntries(Object.entries(c.ciStages).filter(([, v]) => typeof v === "string" && v));
+  if (Array.isArray(c.experiments))
+    out.experiments = c.experiments.flatMap((e)                   =>
+      e && typeof e === "object" && typeof e.name === "string" && typeof e.at === "string" && e.name && e.at
+        ? [{ name: e.name, at: e.at, ...(typeof e.workflow === "string" ? { workflow: e.workflow } : {}), ...(e.metric === "tokens" ? { metric: "tokens"          } : {}) }]
+        : [],
+    );
   return out;
 }
 

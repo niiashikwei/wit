@@ -569,7 +569,7 @@ function renderSdlc() {
   const views = {
     status: () => W.renderStatus(d.wit_status),
     health: () => W.renderHealth(d.wit_health),
-    delivery: () => W.renderDelivery(d.wit_dora),
+    delivery: () => W.renderDelivery(d.wit_dora, d.wit_ci),
     tests: () => W.renderTests(d.wit_tests, state.tests),
     tokens: () => W.renderTokens(d.wit_tasks, state.tasks),
     ai: () => W.renderAI(d.wit_quality, d.wit_tasks),

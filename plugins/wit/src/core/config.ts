@@ -40,6 +40,18 @@ export interface WitConfig {
   testReports: string[];
   /** Seconds between resource samples while the dashboard is open. */
   sampleSeconds: number;
+  /** CI job name → pipeline stage, over the built-in naming rules. */
+  ciStages: Record<string, string>;
+  /** Changes to measure: CI run time (or tokens per session) before and after a commit or date. */
+  experiments: ExperimentSpec[];
+}
+
+export interface ExperimentSpec {
+  name: string;
+  /** An ISO date or a commit sha. */
+  at: string;
+  workflow?: string;
+  metric?: "ci" | "tokens";
 }
 
 export const DEFAULTS: WitConfig = {
@@ -53,6 +65,8 @@ export const DEFAULTS: WitConfig = {
   coverageReports: [],
   testReports: [],
   sampleSeconds: 5,
+  ciStages: {},
+  experiments: [],
 };
 
 const isGlobMap = (v: unknown): v is Record<string, string[]> =>
@@ -84,6 +98,14 @@ export function normalise(raw: unknown): WitConfig {
     );
   if (Array.isArray(c.testReports)) out.testReports = c.testReports.filter((r) => typeof r === "string");
   if (typeof c.sampleSeconds === "number" && c.sampleSeconds >= 1) out.sampleSeconds = c.sampleSeconds;
+  if (c.ciStages && typeof c.ciStages === "object" && !Array.isArray(c.ciStages))
+    out.ciStages = Object.fromEntries(Object.entries(c.ciStages).filter(([, v]) => typeof v === "string" && v));
+  if (Array.isArray(c.experiments))
+    out.experiments = c.experiments.flatMap((e): ExperimentSpec[] =>
+      e && typeof e === "object" && typeof e.name === "string" && typeof e.at === "string" && e.name && e.at
+        ? [{ name: e.name, at: e.at, ...(typeof e.workflow === "string" ? { workflow: e.workflow } : {}), ...(e.metric === "tokens" ? { metric: "tokens" as const } : {}) }]
+        : [],
+    );
   return out;
 }
 

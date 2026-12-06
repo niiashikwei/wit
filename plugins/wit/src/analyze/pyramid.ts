@@ -204,18 +204,14 @@ export function allTests(db: DatabaseSync, root: string, cfg: WitConfig, found: 
   const sections = requirementSections(root);
   const results = db
     .prepare(
-      `select t.id, t.name, t.suite, t.file, t.status, t.duration_ms, t.at from test_cases t
+      `select t.id, t.name, t.suite, t.file, t.status, t.duration_ms, t.at, t.sha from test_cases t
         where t.at >= (select coalesce(max(at), 0) - 30 * 86400000 from test_cases) order by t.at`,
     )
-    .all() as { id: string; name: string; suite: string | null; file: string | null; status: string; duration_ms: number | null; at: number }[];
+    .all() as { id: string; name: string; suite: string | null; file: string | null; status: string; duration_ms: number | null; at: number; sha: string | null }[];
   const latest = new Map<string, (typeof results)[number]>();
-  const statuses = new Map<string, Set<string>>();
   const keyOf = (name: string) => name.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
-  for (const r of results) {
-    const k = keyOf(r.name);
-    latest.set(k, r);
-    if (r.status !== "skipped") (statuses.get(k) ?? statuses.set(k, new Set()).get(k)!).add(r.status);
-  }
+  for (const r of results) latest.set(keyOf(r.name), r);
+  const flakyKeys = flakyTests(results.map((r) => ({ key: keyOf(r.name), sha: r.sha, status: r.status })));
   const used = new Set<string>();
   const featuresOf = (file: string, tags: string[]) => {
     const f = Object.entries(cfg.features).filter(([, g]) => matches(file, g)).map(([n]) => n);
@@ -235,7 +231,7 @@ export function allTests(db: DatabaseSync, root: string, cfg: WitConfig, found: 
       features: featuresOf(t.file, t.tags),
       status: (r?.status as Test["status"]) ?? null,
       durationMs: r?.duration_ms ?? null,
-      flaky: (statuses.get(k)?.size ?? 0) > 1,
+      flaky: flakyKeys.has(k),
     };
   });
   // Results with no test found in the source (a language without a pattern, a generated test).
@@ -245,10 +241,26 @@ export function allTests(db: DatabaseSync, root: string, cfg: WitConfig, found: 
     tests.push({
       file, suite: r.suite, name: r.name, line: 0, tags: [], id: r.id,
       layer: layerOf(file, cfg), module: moduleOf(file), features: featuresOf(file, []),
-      status: r.status as Test["status"], durationMs: r.duration_ms, flaky: (statuses.get(k)?.size ?? 0) > 1,
+      status: r.status as Test["status"], durationMs: r.duration_ms, flaky: flakyKeys.has(k),
     });
   }
   return tests;
+}
+
+/**
+ * Which tests are flaky: one that both passed and failed on the same commit, where the commit is
+ * known; results without a commit fall back to having had more than one outcome. Skips don't count.
+ */
+export function flakyTests(results: { key: string; sha: string | null; status: string }[]): Set<string> {
+  const outcomes = new Map<string, Set<string>>();
+  for (const r of results) {
+    if (r.status === "skipped") continue;
+    const k = `${r.key}\u0000${r.sha ?? ""}`;
+    (outcomes.get(k) ?? outcomes.set(k, new Set()).get(k)!).add(r.status);
+  }
+  const out = new Set<string>();
+  for (const [k, s] of outcomes) if (s.size > 1) out.add(k.slice(0, k.indexOf("\u0000")));
+  return out;
 }
 
 /** A test's module: its folder, or the project's top when it sits at the root. */

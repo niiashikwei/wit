@@ -37,6 +37,11 @@ import { levers } from "../analyze/levers.js";
 import { status } from "../analyze/status.js";
 import { localPipeline, reviewers, waitedOnYou } from "../analyze/flow.js";
 import { health } from "../analyze/health.js";
+import { ciView } from "../analyze/ci.js";
+import { backlog } from "../improve/backlog.js";
+import { guardrails } from "../improve/guardrails.js";
+import { experiment, hoursSaved } from "../improve/experiments.js";
+import { loadTuning } from "../hooks/store.js";
 
 const RANGES          = ["1h", "today", "7d", "30d", "all"];
 const SORTS             = ["tokens", "cost", "duration", "recent"];
@@ -195,9 +200,30 @@ export function improvements(p         , now        ) {
     pipeline: localPipeline(db, since("7d", now), now),
     reviewers: reviewers(db, since("7d", now), now),
     levers: levers(db, since("7d", now), now),
+    ci: ciView(db, "7d", now, p.cfg.ciStages).bottlenecks,
     lastActivity: last,
     timingSince: o.kpis.timingSince,
   });
+}
+
+/**
+ * The ranked backlog with the quality guardrails and the before/after experiments: those set in
+ * .claude/wit.json, plus one around `around` (a commit or date) when asked. Savings put the token
+ * optimizer's tokens beside the developer hours adopted CI changes save.
+ */
+export function improvementsView(p         , input                         , now        ) {
+  const text = (v         ) => (typeof v === "string" && v ? v : undefined);
+  const g = guardrails(p.db, { diff: text(input.diff), declaredDuplicates: typeof input.declaredDuplicates === "number" ? input.declaredDuplicates : 0 });
+  const specs = [...p.cfg.experiments];
+  const around = text(input.around);
+  if (around) specs.push({ name: `around ${around}`, at: around, ...(text(input.workflow) ? { workflow: text(input.workflow) } : {}), ...(input.metric === "tokens" ? { metric: "tokens"          } : {}) });
+  const experiments = specs.map((s) => experiment(p.db, s, now, (t) => guardrails(p.db, { before: t }).results));
+  return {
+    backlog: backlog(improvements(p, now)),
+    guardrails: g,
+    experiments,
+    savings: { tokens: loadTuning().savings ?? null, developerHours: hoursSaved(experiments, now) },
+  };
 }
 
                        
@@ -399,6 +425,30 @@ export const TOOLS         = [
       "Where things stand right now: sessions at work and their state, what each waits on the person for (questions, plans, go-aheads, failing sign-in), background commands, agents, monitors and CI still running with when each should finish (median and 90th percentile of the same kind of work before), and what finished in the last six hours.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
     run: (p, _input, now) => status(p.db, now),
+  },
+  {
+    name: "wit_ci",
+    description:
+      "Where CI time goes, from GitHub Actions jobs read with gh: each run's critical path (jobs and runner waits someone waited on), stages ranked by critical-path minutes a week with share and trend, a stage × day heat map, and recent runs.",
+    inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
+    run: (p, input, now) => ciView(p.db, scopeOf(input).range, now, p.cfg.ciStages),
+  },
+  {
+    name: "wit_improvements",
+    description:
+      "The improvement backlog, each scored as minutes saved a week × confidence ÷ (effort × (1 + change risk)) and ranked, CI bottlenecks included, items breaking the small-batch rule held with why; quality guardrails (coverage and test count hold, tests not weakened in a diff); before/after experiments with adopt, reject or inconclusive; and savings in tokens and developer hours.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        around: { type: "string", description: "A commit sha or ISO date to compare CI run times (or tokens) before and after." },
+        workflow: { type: "string", description: "Only this workflow's runs for the comparison." },
+        metric: { type: "string", enum: ["ci", "tokens"], description: "What to compare; default ci." },
+        diff: { type: "string", description: "A unified diff to check for skipped tests or removed assertions." },
+        declaredDuplicates: { type: "number", description: "Exact duplicate tests the change removes on purpose." },
+        project: scopeProps.project,
+      },
+    },
+    run: (p, input, now) => improvementsView(p, input, now),
   },
   {
     name: "wit_inventory",

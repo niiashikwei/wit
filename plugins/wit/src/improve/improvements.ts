@@ -2,9 +2,13 @@
  * The next improvements to a project's Claude Code setup, ranked by return on the effort. Each rule
  * reads the measured numbers and proposes a change with its evidence:
  *   ROI = (minutes saved a week + 30 × risk) / hours of work
- * where risk (0–3) is how much a problem lets slip through. Rules know nothing about any one
+ * where risk (0–3) is how much a problem lets slip through. Each also gets the backlog score
+ * (backlog.ts), which the list is ranked by, and CI bottlenecks join as candidates. Rules know nothing about any one
  * project: they look at hooks, rules, skills, agents, tools and tokens as Claude Code defines them.
  */
+
+import type { Bottleneck } from "../analyze/ci.ts";
+import { ciCandidates, scoreOf } from "./backlog.ts";
 
 /** How many the dashboard shows. */
 export const SHOWN = 10;
@@ -23,6 +27,14 @@ export interface Improvement {
   risk: number;
   effortHours: number;
   roi: number;
+  /** The backlog score (backlog.ts): minutes a week × confidence ÷ (effort × (1 + change risk)). */
+  score: number;
+  /** How sure the saving is, 0–1 (0.5 when unknown). */
+  confidence?: number;
+  /** Risk of making the change: 0 configuration, 0.5 workflow, 1 test code. */
+  changeRisk?: number;
+  /** Rough size of the change, for the small-batch rule. */
+  changedLines?: number;
   /** The table row it's about, for the drill-down. */
   link: { kind: "hook" | "rule" | "skill" | "agent"; name: string } | null;
 }
@@ -80,6 +92,8 @@ export interface Inputs {
     ci: { calls: number; cost: number; perCall: number | null; contextPerCall: number | null; kinds: { kind: string; calls: number; cost: number }[] };
     hooks: { name: string; event: string | null; runs: number; p50: number; lostMs: number; hot: boolean }[];
   };
+  /** CI stages on the critical path (analyze/ci.ts), raised as candidates too. */
+  ci?: Bottleneck[];
   /** When the last session was active, to tell a silent hook from a quiet day. */
   lastActivity: number | null;
   /** When any hook began timing every run; before it, quiet hooks may just not have printed. */
@@ -98,10 +112,11 @@ export const HOOK_BUDGET_MS: Record<string, number> = {
   PreCompact: 15_000,
 };
 
-const make = (i: Omit<Improvement, "roi">): Improvement => ({
+const make = (i: Omit<Improvement, "roi" | "score">): Improvement => ({
   ...i,
   minutesPerWeek: Math.round(i.minutesPerWeek),
   roi: Math.round(((i.minutesPerWeek + 30 * i.risk) / Math.max(0.25, i.effortHours)) * 10) / 10,
+  score: scoreOf(i),
 });
 
 const secs = (ms: number | null) =>
@@ -519,5 +534,6 @@ export function rank(x: Inputs): Improvement[] {
       }),
     );
 
-  return out.sort((a, b) => b.roi - a.roi);
+  out.push(...ciCandidates(x.ci ?? []));
+  return out.sort((a, b) => b.score - a.score);
 }

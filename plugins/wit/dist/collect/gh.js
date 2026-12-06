@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
                                                    
 import { stmt } from "./ingest.js";
 import { getMeta, setMeta } from "../core/store.js";
+import { ingestCiJobs } from "./ci.js";
 
                                                                     
 
@@ -43,14 +44,14 @@ export function ingestGh(db              , root        , cfg           , now    
   setMeta(db, "gh:at", String(now));
   const gh = (args          ) => run(args, root);
   let n = 0;
-  const runs = parse(gh(["run", "list", "--limit", "300", "--json", "databaseId,workflowName,createdAt,updatedAt,conclusion,headSha,headBranch,event,status"]));
-  const putRun = stmt(db, "insert or replace into ci_runs (id, workflow, at, duration_ms, conclusion, sha, branch, event) values (?, ?, ?, ?, ?, ?, ?, ?)");
+  const runs = parse(gh(["run", "list", "--limit", "300", "--json", "databaseId,workflowName,createdAt,updatedAt,conclusion,headSha,headBranch,event,status,attempt"]));
+  const putRun = stmt(db, "insert or replace into ci_runs (id, workflow, at, duration_ms, conclusion, sha, branch, event, attempt) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
   for (const r of runs) {
     const at = time(r.createdAt);
     if (at == null || r.databaseId == null) continue;
     const end = time(r.updatedAt);
     putRun.run(String(r.databaseId), String(r.workflowName ?? ""), at, end != null && r.status === "completed" ? Math.max(0, end - at) : null,
-      r.status === "completed" ? String(r.conclusion ?? "") : String(r.status ?? "running"), r.headSha ?? null, r.headBranch ?? null, r.event ?? null);
+      r.status === "completed" ? String(r.conclusion ?? "") : String(r.status ?? "running"), r.headSha ?? null, r.headBranch ?? null, r.event ?? null, Number(r.attempt) > 0 ? Number(r.attempt) : 1);
     n++;
   }
   const putDeploy = stmt(db, "insert or replace into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'gh', ?, ?, ?)");
@@ -80,7 +81,7 @@ export function ingestGh(db              , root        , cfg           , now    
     putIncident.run(`gh:${i.number}`, opened, time(i.closedAt));
     n++;
   }
-  return n;
+  return n + ingestCiJobs(db, gh);
 }
 
 /** GitHub's many words for how a deploy went, as success, failure or pending. */

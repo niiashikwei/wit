@@ -84,7 +84,16 @@ function renderPipeline(d) {
   );
 }
 
-export function renderDelivery(d) {
+// Where CI time goes: the critical path of recent runs and the stages that take most of it.
+export function renderCi(c) {
+  if (!c) return "";
+  if (!c.runs) return section("GitHub Actions jobs", "CI critical path", empty('No CI jobs read yet. With <code>"gh": true</code> in <code>.claude/wit.json</code>, each finished run\'s jobs are read once with the <code>gh</code> CLI.'));
+  const bars = hbars(c.bottlenecks.slice(0, 8).map((b) => ({ label: b.stage, value: b.shareOfCriticalPath, sub: `${b.minutesPerWeek} min/wk · ${b.trend}`, color: b.trend === "rising" ? "var(--s8)" : "var(--s1)" })), { fmt: fmtPct });
+  const paths = c.paths.slice(0, 5).map((p) => `<li><span class="meta">${esc(fmtDate(p.startedAt))} · ${esc(p.workflow)} · ${esc(fmtMs(p.totalMs))}</span><br>${p.segments.map((s) => `<span class="tag${s.stage === "queue" ? " t-warn" : ""}">${esc(s.job)} ${esc(fmtMs(s.ms))}</span>`).join(" › ")}</li>`).join("");
+  return section("GitHub Actions jobs", "CI critical path", `<div class="kpis">${tile("Runs with jobs", fmtNum(c.runs))}${tile("Median critical path", fmtMs(c.medianPathMs))}</div><div class="grid2"><div>${bars}</div><ul class="plain">${paths}</ul></div>`, "Stages ranked by their share of the time someone waited on CI; waits for a runner count as queue.");
+}
+
+export function renderDelivery(d, jobs = null) {
   if (!d) return empty("Waiting for the first numbers…");
   const weeks = d.weeks.map((w) => ({ label: fmtDay(fmtDate(w.week)), values: { ok: w.deploys - w.failed, failed: w.failed } }));
   const ci = d.ci;
@@ -107,6 +116,7 @@ export function renderDelivery(d) {
     ${section("Distribution", "Lead time for changes", `<div class="chart">${histogram(d.leadHistogram, { label: "Lead time distribution" })}</div>`)}
     ${section("GitHub Actions", "CI", ci.runs ? `<div class="kpis">${tile("Runs passing", fmtPct(ci.passRate), `${ci.runs} runs`, ci.passRate >= 0.9 ? "good" : ci.passRate >= 0.75 ? "warn" : "bad")}${tile("Median run", fmtMs(ci.p50))}</div>${hbars(ci.workflows.slice(0, 6).map((w) => ({ label: w.workflow, value: w.runs ? w.failed / w.runs : 0, sub: `${w.failed}/${w.runs} failed · p50 ${fmtMs(w.p50)}`, color: "var(--s8)" })), { fmt: fmtPct })}` : empty('No CI runs read. Add <code>"gh": true</code> to <code>.claude/wit.json</code> to read GitHub Actions with the <code>gh</code> CLI.'))}
   </div>
+  ${renderCi(jobs)}
   ${renderPipeline(d)}
   ${section("Newest first", "Recent deploys", d.recent.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Change</th><th>What</th><th class="num">Lead time</th><th>Result</th></tr></thead><tbody>${recent}</tbody></table></div>` : empty("No deploys in this range."))}`;
 }
@@ -390,7 +400,7 @@ export function renderResources(d) {
 export const TABS = [
   { key: "status", label: "Status", tools: ["wit_status"] },
   { key: "health", label: "Health", tools: ["wit_health"] },
-  { key: "delivery", label: "Delivery", tools: ["wit_dora"] },
+  { key: "delivery", label: "Delivery", tools: ["wit_dora", "wit_ci"] },
   { key: "tests", label: "Tests", tools: ["wit_tests"] },
   { key: "tokens", label: "Tokens & cost", tools: ["wit_tasks"] },
   { key: "ai", label: "AI effectiveness", tools: ["wit_quality", "wit_tasks"] },

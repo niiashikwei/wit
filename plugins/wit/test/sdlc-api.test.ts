@@ -47,7 +47,7 @@ test("tests in the source are found again at most once a minute", () => {
   assert.equal(tests(p, NOW + 61_000).length, 4);
 });
 
-// @req R39 R44
+// @req R39 R44 R80
 test("the tests tool gives the pyramid, a drilled node, history, slowest, failing and the reports read", () => {
   const { p } = fixture();
   refreshSdlc(p, NOW);
@@ -65,9 +65,14 @@ test("the tests tool gives the pyramid, a drilled node, history, slowest, failin
   assert.equal(drilled.node.coverage.lines, 0.8);
   const feature = testsView(p, { grouping: "feature" }, NOW) as any;
   assert.equal(feature.grouping, "feature");
-  // A test that passed in one run and failed in the next is listed as flaky.
+  // Reports are tagged with the commit they were read at; a test that failed on another commit is not flaky.
+  const sha = (p.db.prepare("select sha from test_cases where name = 'test_add'").get() as any).sha;
+  assert.match(sha, /^[0-9a-f]{40}$/);
   p.db.prepare("insert into test_reports (path, hash, at, kind) values ('older.xml', 'ffffffffffffffff', ?, 'tests')").run(NOW - DAY);
-  p.db.prepare("insert into test_cases (report, id, name, status, at) values ('older.xml@ffffffffffff', 'x', 'test_add', 'failed', ?)").run(NOW - DAY);
+  p.db.prepare("insert into test_cases (report, id, name, status, at, sha) values ('older.xml@ffffffffffff', 'x', 'test_add', 'failed', ?, 'other')").run(NOW - DAY);
+  assert.deepEqual((testsView(p, {}, NOW) as any).flaky, []);
+  // One that passed and failed on the same commit is listed as flaky.
+  p.db.prepare("update test_cases set sha = ? where report = 'older.xml@ffffffffffff'").run(sha);
   const flaky = testsView(p, {}, NOW) as any;
   assert.deepEqual(flaky.flaky.map((t: any) => t.name), ["test_add"]);
 });
