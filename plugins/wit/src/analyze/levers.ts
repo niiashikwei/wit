@@ -154,7 +154,7 @@ export function hotHooks(db: DatabaseSync, from: number, now: number) {
   return [...by.values()]
     .filter((h) => h.ms.length >= HOT_RUNS)
     .map((h) => {
-      const p50 = percentile(h.ms, 50) ?? 0;
+      const p50 = percentile(h.ms, 50)!; // never null: at least HOT_RUNS samples
       const totalMs = h.ms.reduce((s, x) => s + x, 0);
       const lostMs = h.ms.reduce((s, x) => s + Math.max(0, x - FAST_HOOK_MS), 0);
       return { name: h.name, event: h.event, runs: h.ms.length, p50, totalMs, lostMs, hot: PER_CALL.has(h.event ?? "") && p50 >= 2.5 * FAST_HOOK_MS };

@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bundle, inlinePage, MODULES } from "../build/inline.ts";
@@ -360,11 +360,17 @@ test("the page is built from its modules into one file, with each module's expor
   assert.ok(!/fonts\.googleapis|https:\/\/cdn/.test(built), "no CDN dependency");
 });
 
-// @req QUAL-4
-test("the test script fails below 99% line, branch and function coverage", () => {
-  const pkg = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", "..", "package.json"), "utf8"));
-  for (const k of ["lines", "branches", "functions"]) assert.ok(pkg.scripts.test.includes(`--test-coverage-${k}=99`), k);
-  assert.ok(pkg.scripts.test.includes("web/src/**"));
+// @req QUAL-4 PKG-5
+test("the test script fails below 100% line, branch and function coverage, and verify runs everything locally", () => {
+  const root = join(import.meta.dirname, "..", "..", "..");
+  const pkg = JSON.parse(readFileSync(join(root, "package.json"), "utf8"));
+  for (const k of ["lines", "branches", "functions"]) assert.ok(pkg.scripts.test.includes(`--test-coverage-${k}=100`), k);
+  assert.ok(pkg.scripts.test.includes("src/**") && pkg.scripts.test.includes("web/src/**"));
+  assert.equal(pkg.scripts.verify, "npm run check");
+  for (const step of ["typecheck", "npm test", "trace", "build", "test:ui", "git diff --exit-code"]) assert.ok(pkg.scripts.check.includes(step), step);
+  assert.match(pkg.scripts["hooks:install"], /init --pre-push$/);
+  assert.match(pkg.scripts["hooks:uninstall"], /init --pre-push --undo$/);
+  assert.equal(existsSync(join(root, ".github", "workflows")), false, "no CI workflows: verification is local");
 });
 
 // @req COST-6

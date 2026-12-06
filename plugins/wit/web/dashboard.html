@@ -318,6 +318,7 @@ html,body{overflow-x:hidden}
 .views a[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .views a:hover{color:var(--ink)}
 .views a:focus-visible{outline-offset:-2px}
+.theme{flex:none;font:500 13px var(--body)}
 .cmdk{display:flex;gap:10px;align-items:center;color:var(--muted);flex:none}
 kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--surface);color:var(--muted)}
 .vhead{display:flex;flex-direction:column;gap:12px}
@@ -397,6 +398,7 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 <header class="top"><div class="top-in">
   <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
   <nav aria-label="Views"><div class="views" role="tablist" aria-label="Dashboard views" id="tabbar"><!-- views --></div></nav>
+  <button type="button" class="btn theme" id="theme-btn" aria-live="polite">Theme: System</button>
   <button type="button" class="btn cmdk" id="open-pal" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span>Search or ask…</span><kbd>⌘K</kbd></button>
 </div></header>
 
@@ -1462,18 +1464,21 @@ function headline(view, nums, data = {}) {
   if (!known.length) return `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
   const worst = known.find((n) => n.status === "bad") ?? known.find((n) => n.status === "warn");
   const moved = known.filter((n) => n.trend && n.trend.dir !== "flat").sort((a, b) => Math.abs(b.trend.pct) - Math.abs(a.trend.pct))[0];
+  // A number with no bands can't be "healthy" while it moves the wrong way (spend rising, say).
+  const worsening = worst ? null : known.find((n) => n.status === "unknown" && n.trend?.status === "bad");
+  const drift = (n) => `${n.name.toLowerCase()} is ${n.trend.dir === "up" ? "rising" : "falling"} (${n.display})`;
   let s;
   if (view === "overview") {
     const w = data.wit_status?.waiting.length ?? 0;
     const r = data.wit_status?.inFlight.length ?? 0;
     s = `${w ? `${w} thing${w === 1 ? "" : "s"} wait${w === 1 ? "s" : ""} on you` : "Nothing waits on you"}, ${r ? `${r} running now` : "nothing running"}`;
-    s += worst ? `; ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} (${worst.display}).` : ".";
+    s += worst ? `; ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} (${worst.display}).` : worsening ? `; ${drift(worsening)}.` : ".";
   } else if (view === "improvements" && data.wit_improvements?.backlog.ranked.length) {
     const r = data.wit_improvements.backlog.ranked;
     s = `${r.length} improvement${r.length === 1 ? "" : "s"} ranked; start with “${r[0].title}”${data.wit_improvements.guardrails.ok === false ? ", but a quality guardrail broke" : ""}.`;
   } else {
-    s = worst ? `${NOUN[view]}: ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} at ${worst.display}` : `${NOUN[view]} ${view === "setup" ? "looks" : "is"} healthy`;
-    if (moved) s += `; ${moved.name.toLowerCase()} ${moved.trend.dir === "up" ? "rose" : "fell"} ${pctWord(moved.trend.pct)} lately`;
+    s = worst ? `${NOUN[view]}: ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} at ${worst.display}` : worsening ? `${NOUN[view]}: ${drift(worsening)}` : `${NOUN[view]} ${view === "setup" ? "looks" : "is"} healthy`;
+    if (moved && moved !== worsening) s += `; ${moved.name.toLowerCase()} ${moved.trend.dir === "up" ? "rose" : "fell"} ${pctWord(moved.trend.pct)} lately`;
     s += ".";
   }
   return s;
@@ -1659,7 +1664,33 @@ function renderResults(results, active = 0) {
 const scopeText = (s) => [RANGE_LABEL[s.range] ?? RANGE_LABEL["7d"], s.branch ? `branch ${s.branch}` : "all branches", s.session ? `session ${String(s.session).slice(0, 8)}` : null].filter(Boolean).join(" · ");
 
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText };
+// ---------- project picker and theme ----------
+const shortRoot = (root) => String(root).split("/").slice(-2).join("/");
+/**
+ * The project picker's options. It opens on the project in the link or saved earlier, else on the
+ * project the server itself reads (never on whichever project happens to be listed first); a chosen
+ * project with no transcripts yet is listed first so the picker never shows another one.
+ */
+function projectOptions(list, chosen, serverRoot) {
+  const current = chosen || serverRoot || "";
+  const opts = (list ?? []).map((p) => ({ root: p.root, label: `${shortRoot(p.root)} · ${p.sessions} sessions`, selected: p.root === current }));
+  if (current && !opts.some((o) => o.selected)) opts.unshift({ root: current, label: shortRoot(current), selected: true });
+  return opts;
+}
+const renderProjectOptions = (opts) => opts.map((o) => `<option value="${esc(o.root)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`).join("");
+
+const THEMES = ["system", "light", "dark"];
+const THEME_LABEL = { system: "System", light: "Light", dark: "Dark" };
+/** A saved theme, or "system" when nothing (or something unknown) was saved. */
+const themeOf = (saved) => (THEMES.includes(saved) ? saved : "system");
+/** The theme the toggle moves to next: system → light → dark → system. */
+const nextTheme = (t) => THEMES[(THEMES.indexOf(themeOf(t)) + 1) % THEMES.length];
+/** The value for <html data-theme>: none for "system", so prefers-color-scheme decides. */
+const themeAttr = (t) => (themeOf(t) === "system" ? null : themeOf(t));
+/** The toggle button's text and accessible name. */
+const themeLabel = (t) => ({ text: `Theme: ${THEME_LABEL[themeOf(t)]}`, aria: `Colour theme: ${THEME_LABEL[themeOf(t)]}. Activate to switch to ${THEME_LABEL[nextTheme(t)]}.` });
+
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel };
 })();
 </script>
 <script>
@@ -2450,16 +2481,29 @@ async function loadDefs() {
 }
 async function loadProjects() {
   try {
-    const list = await call("wit_projects", {});
-    const sel = $("#project");
-    const current = state.project ?? state.overview?.project ?? "";
-    sel.innerHTML = list.map((p) => `<option value="${esc(p.root)}"${p.root === current ? " selected" : ""}>${esc(p.root.split("/").slice(-2).join("/"))} · ${p.sessions} sessions</option>`).join("");
-    if (current && !list.some((p) => p.root === current)) sel.insertAdjacentHTML("afterbegin", `<option value="${esc(current)}" selected>${esc(current.split("/").slice(-2).join("/"))}</option>`);
+    // Ask the server which project it reads first: with nothing saved, the picker opens on that one.
+    const [list, inv] = await Promise.all([call("wit_projects", {}), call("wit_inventory", {}).catch(() => null)]);
+    if (inv) { state.inventory = inv; state.serverRoot = inv.root; }
+    $("#project").innerHTML = W.renderProjectOptions(W.projectOptions(list, state.project, state.serverRoot ?? state.overview?.project));
     syncProject();
-    // Tabs other than Hooks & agents never load the overview: ask the server which project it reads.
-    call("wit_inventory", {}).then((d) => { state.inventory = d; state.serverRoot = d.root; syncProject(); }).catch(() => {});
   } catch { $("#project").closest("label").hidden = true; }
 }
+// The light/dark/system toggle: saved in wit-theme; "system" follows prefers-color-scheme.
+function applyTheme(t) {
+  const attr = W.themeAttr(t);
+  if (attr) document.documentElement.dataset.theme = attr; else delete document.documentElement.dataset.theme;
+  const l = W.themeLabel(t);
+  const btn = $("#theme-btn");
+  btn.textContent = l.text;
+  btn.setAttribute("aria-label", l.aria);
+  btn.dataset.theme = W.themeOf(t);
+}
+applyTheme(store.get("wit-theme", "system"));
+$("#theme-btn").addEventListener("click", () => {
+  const t = W.nextTheme($("#theme-btn").dataset.theme);
+  store.set("wit-theme", t);
+  applyTheme(t);
+});
 $("#project").addEventListener("change", (e) => {
   state.project = e.target.value || null;
   store.set("wit-project", state.project ?? "");

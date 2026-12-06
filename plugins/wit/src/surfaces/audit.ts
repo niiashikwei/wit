@@ -188,7 +188,7 @@ function auditFiles(root: string, out: Finding[]) {
         if (!settings.includes(rel)) hits.push([size, rel]);
       }
     }
-  hits.sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? 1 : a[1] > b[1] ? -1 : 0));
+  hits.sort((a, b) => b[0] - a[0] || (a[1] < b[1] ? 1 : -1)); // paths are unique, so never equal
   if (hits.length)
     out.push(
       finding(

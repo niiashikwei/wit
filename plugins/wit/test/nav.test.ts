@@ -4,7 +4,7 @@ import { DEFINITIONS } from "../src/core/definitions.ts";
 import {
   bandOf, byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, LEGACY_TABS, levelOf,
   numberTile, parseHash, RANGE_LABEL, renderGlossary, renderImprovements, renderResults, renderSummary, scopeText, search, searchIndex, skeleton,
-  toHash, trendOf, VIEWS, whyPanel,
+  toHash, trendOf, VIEWS, whyPanel, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel,
 } from "../web/src/nav.js";
 
 const defs = DEFINITIONS as any[];
@@ -109,6 +109,21 @@ test("bands come from the registry in the metric's direction, DORA bands include
   assert.equal(trendOf([1, 3])!.status, "unknown", "neutral metrics get no good/bad trend");
   assert.deepEqual([fmtMetric(d("dora.leadTime"), 60_000), fmtMetric(d("cost.estimated"), 3.456), fmtMetric(d("tokens.cacheHitRate"), 0.5), fmtMetric(d("savings.developerHours"), 2), fmtMetric(d("savings.developerHours"), null), fmtMetric(d("improvements.minutesPerWeek"), 5), fmtMetric(d("improvements.minutesPerWeek"), null), fmtMetric(d("health.score"), 61.6), fmtMetric(d("health.score"), null), fmtMetric(d("guardrails.ok"), true), fmtMetric(d("guardrails.ok"), false), fmtMetric(d("guardrails.ok"), null), fmtMetric(d("tokens.new"), 12_000), fmtMetric(null, 3)],
     ["1 min", "$3.46", "50%", "2 h", "–", "5 min", "–", "62", "–", "Holding", "Broken", "–", "12k", "3"]);
+});
+
+// @req UI-9 COST-1
+test("a headline never calls a band-less number healthy while it moves the wrong way (spend rising)", () => {
+  const rising = { name: "Estimated cost", value: 40, status: "unknown", display: "$40", trend: { dir: "up", pct: 0.5, status: "bad" } };
+  const falling = { name: "Cache hit rate", value: 0.4, status: "unknown", display: "40%", trend: { dir: "down", pct: -0.5, status: "bad" } };
+  const good = { name: "Other", value: 1, status: "unknown", display: "1", trend: { dir: "down", pct: -0.9, status: "good" } };
+  assert.equal(headline("cost", [rising] as any), "Spend: estimated cost is rising ($40).");
+  assert.equal(headline("cost", [rising, good] as any), "Spend: estimated cost is rising ($40); other fell 90% lately.");
+  assert.equal(headline("quality", [falling] as any), "Quality: cache hit rate is falling (40%).");
+  assert.equal(headline("overview", [rising] as any, { wit_status: { waiting: [], inFlight: [] } }), "Nothing waits on you, nothing running; estimated cost is rising ($40).");
+  // A real band still wins, and spend that is falling is still fine.
+  assert.equal(headline("cost", [{ ...rising, trend: { dir: "down", pct: -0.5, status: "good" } }] as any), "Spend is healthy; estimated cost fell 50% lately.");
+  const cost = keyNumbers("cost", data({ wit_tasks: { ...data().wit_tasks, totals: { ...data().wit_tasks.totals, cacheHit: 0.95 }, days: [{ day: "a", x: 1 }, { day: "b", x: 1 }, { day: "c", x: 9 }, { day: "d", x: 9 }] } }), defs);
+  assert.match(headline("cost", cost), /^Spend: estimated cost is rising/);
 });
 
 // @req UI-9
@@ -273,4 +288,27 @@ test("view logic copes with missing pieces: no registry, unlabeled rows, unknown
   has(whyPanel("nope", "ci.runs", data(), defs), "Show details");
   has(whyPanel("flow", "ci.runs", data(), [{ ...byId(defs, "ci.runs"), related: ["odd"] }, { ...byId(defs, "ci.runs"), id: "odd", view: "elsewhere" }]), "elsewhere");
   has(renderSummary("nope", {}, defs), "aria-busy");
+});
+
+// @req UI-11
+test("the project picker opens on the served project when nothing is saved, never on the first listed", () => {
+  const list = [{ root: "/w/busy", sessions: 40 }, { root: "/w/served", sessions: 2 }];
+  const sel = (o: any[]) => o.filter((x) => x.selected).map((x) => x.root);
+  assert.deepEqual(sel(projectOptions(list, null, "/w/served")), ["/w/served"]);
+  assert.deepEqual(sel(projectOptions(list, "/w/busy", "/w/served")), ["/w/busy"], "a saved or linked choice wins");
+  const fresh = projectOptions(list, null, "/w/new/proj");
+  assert.deepEqual(fresh[0], { root: "/w/new/proj", label: "new/proj", selected: true }, "a served project with no transcripts is listed first");
+  assert.equal(fresh.length, 3);
+  assert.deepEqual(sel(projectOptions(list, null, undefined)), [], "nothing known: nothing forced");
+  assert.deepEqual(projectOptions(null, null, null), []);
+  assert.equal(renderProjectOptions(projectOptions([{ root: "/a/<b>", sessions: 1 }, { root: "/c/d", sessions: 2 }], null, "/a/<b>")), '<option value="/a/&lt;b&gt;" selected>a/&lt;b&gt; · 1 sessions</option><option value="/c/d">c/d · 2 sessions</option>');
+});
+
+// @req UI-13
+test("the theme toggle cycles system, light and dark and only forces a theme off system", () => {
+  assert.deepEqual(THEMES, ["system", "light", "dark"]);
+  assert.deepEqual([undefined, null, "", "neon", "light", "dark", "system"].map(themeOf), ["system", "system", "system", "system", "light", "dark", "system"]);
+  assert.deepEqual(["system", "light", "dark", "bogus"].map(nextTheme), ["light", "dark", "system", "light"]);
+  assert.deepEqual(["system", "light", "dark", null].map(themeAttr), [null, "light", "dark", null]);
+  assert.deepEqual(themeLabel("dark"), { text: "Theme: Dark", aria: "Colour theme: Dark. Activate to switch to System." });
 });

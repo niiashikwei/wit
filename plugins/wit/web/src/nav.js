@@ -178,18 +178,21 @@ export function headline(view, nums, data = {}) {
   if (!known.length) return `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
   const worst = known.find((n) => n.status === "bad") ?? known.find((n) => n.status === "warn");
   const moved = known.filter((n) => n.trend && n.trend.dir !== "flat").sort((a, b) => Math.abs(b.trend.pct) - Math.abs(a.trend.pct))[0];
+  // A number with no bands can't be "healthy" while it moves the wrong way (spend rising, say).
+  const worsening = worst ? null : known.find((n) => n.status === "unknown" && n.trend?.status === "bad");
+  const drift = (n) => `${n.name.toLowerCase()} is ${n.trend.dir === "up" ? "rising" : "falling"} (${n.display})`;
   let s;
   if (view === "overview") {
     const w = data.wit_status?.waiting.length ?? 0;
     const r = data.wit_status?.inFlight.length ?? 0;
     s = `${w ? `${w} thing${w === 1 ? "" : "s"} wait${w === 1 ? "s" : ""} on you` : "Nothing waits on you"}, ${r ? `${r} running now` : "nothing running"}`;
-    s += worst ? `; ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} (${worst.display}).` : ".";
+    s += worst ? `; ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} (${worst.display}).` : worsening ? `; ${drift(worsening)}.` : ".";
   } else if (view === "improvements" && data.wit_improvements?.backlog.ranked.length) {
     const r = data.wit_improvements.backlog.ranked;
     s = `${r.length} improvement${r.length === 1 ? "" : "s"} ranked; start with “${r[0].title}”${data.wit_improvements.guardrails.ok === false ? ", but a quality guardrail broke" : ""}.`;
   } else {
-    s = worst ? `${NOUN[view]}: ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} at ${worst.display}` : `${NOUN[view]} ${view === "setup" ? "looks" : "is"} healthy`;
-    if (moved) s += `; ${moved.name.toLowerCase()} ${moved.trend.dir === "up" ? "rose" : "fell"} ${pctWord(moved.trend.pct)} lately`;
+    s = worst ? `${NOUN[view]}: ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} at ${worst.display}` : worsening ? `${NOUN[view]}: ${drift(worsening)}` : `${NOUN[view]} ${view === "setup" ? "looks" : "is"} healthy`;
+    if (moved && moved !== worsening) s += `; ${moved.name.toLowerCase()} ${moved.trend.dir === "up" ? "rose" : "fell"} ${pctWord(moved.trend.pct)} lately`;
     s += ".";
   }
   return s;
@@ -374,3 +377,29 @@ export function renderResults(results, active = 0) {
 /** The scope bar's state as words, for the eyebrow and screen readers. */
 export const scopeText = (s) => [RANGE_LABEL[s.range] ?? RANGE_LABEL["7d"], s.branch ? `branch ${s.branch}` : "all branches", s.session ? `session ${String(s.session).slice(0, 8)}` : null].filter(Boolean).join(" · ");
 
+
+// ---------- project picker and theme ----------
+const shortRoot = (root) => String(root).split("/").slice(-2).join("/");
+/**
+ * The project picker's options. It opens on the project in the link or saved earlier, else on the
+ * project the server itself reads (never on whichever project happens to be listed first); a chosen
+ * project with no transcripts yet is listed first so the picker never shows another one.
+ */
+export function projectOptions(list, chosen, serverRoot) {
+  const current = chosen || serverRoot || "";
+  const opts = (list ?? []).map((p) => ({ root: p.root, label: `${shortRoot(p.root)} · ${p.sessions} sessions`, selected: p.root === current }));
+  if (current && !opts.some((o) => o.selected)) opts.unshift({ root: current, label: shortRoot(current), selected: true });
+  return opts;
+}
+export const renderProjectOptions = (opts) => opts.map((o) => `<option value="${esc(o.root)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`).join("");
+
+export const THEMES = ["system", "light", "dark"];
+const THEME_LABEL = { system: "System", light: "Light", dark: "Dark" };
+/** A saved theme, or "system" when nothing (or something unknown) was saved. */
+export const themeOf = (saved) => (THEMES.includes(saved) ? saved : "system");
+/** The theme the toggle moves to next: system → light → dark → system. */
+export const nextTheme = (t) => THEMES[(THEMES.indexOf(themeOf(t)) + 1) % THEMES.length];
+/** The value for <html data-theme>: none for "system", so prefers-color-scheme decides. */
+export const themeAttr = (t) => (themeOf(t) === "system" ? null : themeOf(t));
+/** The toggle button's text and accessible name. */
+export const themeLabel = (t) => ({ text: `Theme: ${THEME_LABEL[themeOf(t)]}`, aria: `Colour theme: ${THEME_LABEL[themeOf(t)]}. Activate to switch to ${THEME_LABEL[nextTheme(t)]}.` });

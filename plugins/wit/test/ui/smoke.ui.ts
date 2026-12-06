@@ -60,8 +60,20 @@ async function seed() {
     }
     writeFileSync(join(dir, `${s}.jsonl`), lines.join("\n") + "\n");
   }
+  // A second, busier and newer project listed before this one: the picker must not open on it.
+  const other = join(tmp, "other");
+  mkdirSync(other, { recursive: true });
+  const odir = join(tmp, "claude", "projects", slug(other));
+  mkdirSync(odir, { recursive: true });
+  const ob = { sessionId: "o1", cwd: other, gitBranch: "main" };
+  writeFileSync(join(odir, "o1.jsonl"), [
+    JSON.stringify({ ...ob, type: "user", timestamp: new Date(now).toISOString(), uuid: "o-u", message: { role: "user", content: "hi" } }),
+    JSON.stringify({ ...ob, type: "assistant", timestamp: new Date(now + 1000).toISOString(), uuid: "o-a", message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: "text", text: "hello" }] } }),
+  ].join("\n") + "\n");
+  served = root;
   return root;
 }
+let served = "";
 const req = createRequire(import.meta.url);
 
 before(async () => {
@@ -204,4 +216,37 @@ test("no horizontal page scroll at 360 px on any view", { skip }, async () => {
     assert.deepEqual(errors, []);
     await page.close();
   }
+});
+
+// @req UI-11
+test("with nothing saved, the project picker opens on the project the server reads", { skip }, async () => {
+  const { page, errors } = await open("#overview");
+  await page.waitForFunction(() => (document.getElementById("project") as HTMLSelectElement).options.length >= 2, { timeout: 15_000 });
+  assert.equal(await page.$eval("#project", (s) => (s as HTMLSelectElement).value), served);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req UI-13
+test("the theme toggle cycles system, light and dark by keyboard, persists in wit-theme and passes axe", { skip }, async () => {
+  const { page, errors } = await open("#cost");
+  const theme = () => page.evaluate(() => [document.documentElement.dataset.theme ?? null, localStorage.getItem("wit-theme"), document.getElementById("theme-btn")!.textContent]);
+  assert.deepEqual(await theme(), [null, null, "Theme: System"]);
+  await page.focus("#theme-btn");
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await theme(), ["light", "light", "Theme: Light"]);
+  await page.keyboard.press("Space");
+  assert.deepEqual(await theme(), ["dark", "dark", "Theme: Dark"]);
+  assert.deepEqual(await axe(page), [], "forced dark theme a11y");
+  // A reload keeps the choice, even when the system prefers light.
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sum-cost .headline");
+  assert.deepEqual(await theme(), ["dark", "dark", "Theme: Dark"]);
+  await page.focus("#theme-btn");
+  await page.keyboard.press("Enter");
+  assert.deepEqual(await theme(), [null, "system", "Theme: System"]);
+  assert.match(await page.$eval("#theme-btn", (b) => b.getAttribute("aria-label") ?? ""), /switch to Light/);
+  await page.evaluate(() => localStorage.removeItem("wit-theme"));
+  assert.deepEqual(errors, []);
+  await page.close();
 });

@@ -7,16 +7,20 @@
  *   wit mcp [--project <dir>]                               the MCP server (stdio)
  *   wit report [--range 7d] [--project <dir>]               a text summary
  *   wit init [--dry-run | --undo] [--project <dir>]         time every hook run
+ *   wit init --pre-push [--undo]                            run `npm run verify` before each git push
  *   wit ingest [--project <dir>]                            read new transcripts now
  *   wit projects                                            projects with transcripts
  *   wit audit [dir]                                         token-waste audit of a project (JSON)
  *   wit tokens                                              the token optimizer's usage metrics (JSON)
+ *   wit guard [--project <dir>]                             fail if the staged diff weakens tests
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { answer, project, refresh } from "./api.js";
 import { audit, tokenReport } from "./audit.js";
+import { guard } from "./guard.js";
 import { init } from "./init.js";
+import { prePush } from "./prepush.js";
 import { serveMcp, VERSION } from "./mcp.js";
 import { env, listProjects, projectRoot } from "../core/paths.js";
 import { serveWeb } from "./server.js";
@@ -32,6 +36,8 @@ Usage:
   wit projects
   wit audit [dir]
   wit tokens
+  wit guard [--project <dir>]         exit 1 if the staged diff skips tests or removes assertions
+  wit init --pre-push [--undo]        run \`npm run verify\` before every git push (opt-in)
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -146,11 +152,23 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       return log(audit(args[0]));
     case "tokens":
       return log(tokenReport());
+    case "guard": {
+      const g = guard(root);
+      for (const line of g.lines) (g.code ? error : log)(line);
+      if (g.code) exit(g.code);
+      return;
+    }
     case "projects":
       for (const p of listProjects())
         log(`${new Date(p.lastAt).toISOString().slice(0, 10)}  ${String(p.sessions).padStart(5)} sessions  ${p.root}`);
       return;
     case "init":
+      if (flags["pre-push"]) {
+        const r = prePush(root, { undo: !!flags.undo, dryRun: !!flags["dry-run"] });
+        for (const line of r.lines) (r.code ? error : log)(line);
+        if (r.code) exit(r.code);
+        return;
+      }
       for (const line of init(root, {
         undo: !!flags.undo,
         dryRun: !!flags["dry-run"],

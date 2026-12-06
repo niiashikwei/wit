@@ -318,6 +318,7 @@ html,body{overflow-x:hidden}
 .views a[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .views a:hover{color:var(--ink)}
 .views a:focus-visible{outline-offset:-2px}
+.theme{flex:none;font:500 13px var(--body)}
 .cmdk{display:flex;gap:10px;align-items:center;color:var(--muted);flex:none}
 kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--surface);color:var(--muted)}
 .vhead{display:flex;flex-direction:column;gap:12px}
@@ -397,6 +398,7 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 <header class="top"><div class="top-in">
   <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
   <nav aria-label="Views"><div class="views" role="tablist" aria-label="Dashboard views" id="tabbar"><!-- views --></div></nav>
+  <button type="button" class="btn theme" id="theme-btn" aria-live="polite">Theme: System</button>
   <button type="button" class="btn cmdk" id="open-pal" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span>Search or ask…</span><kbd>⌘K</kbd></button>
 </div></header>
 
@@ -1349,16 +1351,29 @@ async function loadDefs() {
 }
 async function loadProjects() {
   try {
-    const list = await call("wit_projects", {});
-    const sel = $("#project");
-    const current = state.project ?? state.overview?.project ?? "";
-    sel.innerHTML = list.map((p) => `<option value="${esc(p.root)}"${p.root === current ? " selected" : ""}>${esc(p.root.split("/").slice(-2).join("/"))} · ${p.sessions} sessions</option>`).join("");
-    if (current && !list.some((p) => p.root === current)) sel.insertAdjacentHTML("afterbegin", `<option value="${esc(current)}" selected>${esc(current.split("/").slice(-2).join("/"))}</option>`);
+    // Ask the server which project it reads first: with nothing saved, the picker opens on that one.
+    const [list, inv] = await Promise.all([call("wit_projects", {}), call("wit_inventory", {}).catch(() => null)]);
+    if (inv) { state.inventory = inv; state.serverRoot = inv.root; }
+    $("#project").innerHTML = W.renderProjectOptions(W.projectOptions(list, state.project, state.serverRoot ?? state.overview?.project));
     syncProject();
-    // Tabs other than Hooks & agents never load the overview: ask the server which project it reads.
-    call("wit_inventory", {}).then((d) => { state.inventory = d; state.serverRoot = d.root; syncProject(); }).catch(() => {});
   } catch { $("#project").closest("label").hidden = true; }
 }
+// The light/dark/system toggle: saved in wit-theme; "system" follows prefers-color-scheme.
+function applyTheme(t) {
+  const attr = W.themeAttr(t);
+  if (attr) document.documentElement.dataset.theme = attr; else delete document.documentElement.dataset.theme;
+  const l = W.themeLabel(t);
+  const btn = $("#theme-btn");
+  btn.textContent = l.text;
+  btn.setAttribute("aria-label", l.aria);
+  btn.dataset.theme = W.themeOf(t);
+}
+applyTheme(store.get("wit-theme", "system"));
+$("#theme-btn").addEventListener("click", () => {
+  const t = W.nextTheme($("#theme-btn").dataset.theme);
+  store.set("wit-theme", t);
+  applyTheme(t);
+});
 $("#project").addEventListener("change", (e) => {
   state.project = e.target.value || null;
   store.set("wit-project", state.project ?? "");

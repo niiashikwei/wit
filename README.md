@@ -114,6 +114,8 @@ npx github:niiashikwei/wit init
 | `wit init [--dry-run \| --undo]` | Time every hook run |
 | `wit ingest` | Read new transcripts now |
 | `wit projects` | Every project Claude Code has history for |
+| `wit init --pre-push [--undo]` | Opt-in git pre-push hook that runs `npm run verify` |
+| `wit guard` | Exit 1 if the staged diff skips tests or removes assertions |
 
 `wit` is `npx github:niiashikwei/wit`, or `node plugins/wit/dist/surfaces/cli.js` in a clone. `--project <dir>` picks the project; the default is the git repository you're in (its main checkout, so worktrees count as one project), else the current folder.
 
@@ -213,7 +215,7 @@ That turns on per-rule tables (blocks, warnings, overrides, worked-around rate).
 
 ## Testing
 
-Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md) (R1–R74). Every test is tagged with the requirements it verifies, and the build fails if any requirement is untested.
+Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md), by domain with stable IDs (`HOOK-*`, `QUAL-*`, `UI-*`, `PKG-*`, …). Every test is tagged with the requirements it verifies, and the build fails if any requirement is untested.
 
 | Suite (`plugins/wit/test/`) | Covers |
 |---|---|
@@ -230,14 +232,25 @@ Requirements live in [REQUIREMENTS.md](REQUIREMENTS.md) (R1–R74). Every test i
 
 The hook tests run the hooks exactly as Claude Code does (a fresh `node` process with JSON on stdin) against an isolated data directory.
 
+### Verify locally (there is no CI)
+
+Wit has no hosted CI: every check runs on your machine, and an opt-in git hook can run them before each push.
+
 ```bash
-npm install && npm run check
-npm run trace   # the requirement ↔ test matrix
+npm install
+npm run verify          # everything below; must pass before you push
+npm run hooks:install   # opt-in: a git pre-push hook that runs `npm run verify` (same as `wit init --pre-push`)
+npm run hooks:uninstall # removes only Wit's part of the pre-push hook (`wit init --pre-push --undo`)
+npm run trace           # the requirement ↔ test matrix
 ```
 
-`npm run check` typechecks Wit, runs its tests (`node --test`, no network) with a **99% line, branch and function coverage gate** over the hooks, server, collectors, metrics and the dashboard's modules, and checks that the committed `plugins/wit/dist/` and `web/dashboard.html` match their sources. The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Tests tab shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
+`npm run verify` (an alias of `npm run check`) typechecks Wit; runs its tests (`node --test`, no network) with a **100% line, branch and function coverage gate** over the hooks, server, collectors, metrics and the dashboard's modules; runs the performance budgets again on their own, uninstrumented; checks every requirement has a test; rebuilds and checks that the committed `plugins/wit/dist/`, `web/dashboard.html` and `docs/glossary.md` match their sources; and runs the headless Chrome smoke and axe-core accessibility tests (skipped with a message when no Chrome is installed; set `CHROME_PATH`). The test run also writes `coverage/lcov.info` and `coverage/junit.xml`, so Wit's own Quality view shows its pyramid. `dist/` and the page are committed so `npx` and the plugin run without a build; after changing `src/` or `web/src/`, run `npm run build`.
 
-Measured on an Apple Silicon Mac: every hook p95 ≤ ~40 ms (p50 ~30 ms, mostly Node startup), also with a full 20k-event history; under 50 ms to guard a 50 MB file; the tuner takes ~70 ms over a full 20k-line metrics file. The budget is 60 ms (`WIT_PERF_BUDGET_MS` relaxes it on slow machines).
+The pre-push hook is a marked block in `.git/hooks/pre-push` (or `core.hooksPath`): installing twice changes nothing, it sits beside any hook already there, and `git push --no-verify` skips it once.
+
+**Guard against weakened tests (opt-in).** `wit guard` (or `npm run guard`) reads the staged diff (`git diff --cached`) and exits 1, listing each file and line, when a test was skipped or disabled (`it.skip`, `xit`, `@Disabled`, `{ skip: true }`, …) or an assertion was removed from a test file; it exits 0 otherwise. To run it on every commit, add `npx wit guard` (or `node plugins/wit/dist/surfaces/cli.js guard`) to `.git/hooks/pre-commit`.
+
+Measured on an Apple Silicon Mac: every hook p95 ≤ ~40 ms (p50 ~30 ms, mostly Node startup), also with a full 20k-event history; under 50 ms to guard a 50 MB file; the tuner takes ~70 ms over a full 20k-line metrics file. The budget is 60 ms (`WIT_PERF_BUDGET_MS` relaxes it on slow machines). Each measurement runs the built runner alone after warm-up runs, nets out machine-wide slowdowns against a paired bare `node` start (time the hook itself adds still counts in full), and one over budget is measured once more before failing, so a busy machine doesn't fail a fast hook but a slow one still fails. Only when the machine is overloaded (1-minute load above twice the core count) is a result still over budget reported as a skip with its numbers, never a pass; rerun `npm run test:perf` when it is quieter.
 
 ## Docs
 

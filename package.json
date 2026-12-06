@@ -19,14 +19,18 @@
   "scripts": {
     "start": "node plugins/wit/src/surfaces/cli.ts serve --open",
     "pretest": "node -e \"require('node:fs').mkdirSync('coverage', { recursive: true })\"",
-    "test": "node --test --experimental-test-coverage --test-coverage-lines=99 --test-coverage-branches=99 --test-coverage-functions=99 --test-coverage-include='plugins/wit/src/**' --test-coverage-include='plugins/wit/web/src/**' --test-coverage-include='plugins/wit/build/inline.ts' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test-reporter=junit --test-reporter-destination=coverage/junit.xml plugins/wit/test/*.test.ts && node --test --test-reporter=dot plugins/wit/test/perf.test.ts",
+    "test": "node --test --experimental-test-coverage --test-coverage-lines=100 --test-coverage-branches=100 --test-coverage-functions=100 --test-coverage-include='plugins/wit/src/**' --test-coverage-include='plugins/wit/web/src/**' --test-coverage-include='plugins/wit/build/inline.ts' --test-reporter=spec --test-reporter-destination=stdout --test-reporter=lcov --test-reporter-destination=coverage/lcov.info --test-reporter=junit --test-reporter-destination=coverage/junit.xml plugins/wit/test/*.test.ts && node --test --test-reporter=dot plugins/wit/test/perf.test.ts",
     "test:perf": "node --test plugins/wit/test/perf.test.ts",
     "test:fast": "node --test plugins/wit/test/*.test.ts",
     "build": "node --no-warnings plugins/wit/build/build.ts",
     "typecheck": "tsc --noEmit",
     "trace": "node plugins/wit/build/trace.ts",
-    "check": "npm run typecheck && npm test && npm run build && npm run test:ui && git diff --exit-code plugins/wit/dist plugins/wit/web/dashboard.html docs/glossary.md",
-    "test:ui": "node --test --test-concurrency=1 plugins/wit/test/ui/*.ui.ts"
+    "check": "npm run typecheck && npm test && npm run trace && npm run build && npm run test:ui && git diff --exit-code plugins/wit/dist plugins/wit/web/dashboard.html docs/glossary.md",
+    "test:ui": "node --test --test-concurrency=1 plugins/wit/test/ui/*.ui.ts",
+    "verify": "npm run check",
+    "hooks:install": "node plugins/wit/src/surfaces/cli.ts init --pre-push",
+    "hooks:uninstall": "node plugins/wit/src/surfaces/cli.ts init --pre-push --undo",
+    "guard": "node plugins/wit/src/surfaces/cli.ts guard"
   },
   "repository": {
     "type": "git",

@@ -86,7 +86,7 @@ const ERRORS                         = {
 function runClaude(claude        , args          )                {
   const what = args.slice(0, 3).join(" ");
   const r = spawnSync(claude, args, { encoding: "utf8", timeout: 180_000, stdio: ["ignore", "pipe", "pipe"] });
-  if (r.error) return `${what}: ${ERRORS[(r.error                         ).code ?? ""] ?? "OSError"}`;
+  if (r.error) return `${what}: ${ERRORS[String((r.error                         ).code)] ?? "OSError"}`;
   if (r.status !== 0) return `${what} failed: ${[...(r.stderr || r.stdout).trim()].slice(0, 200).join("")}`;
   return null;
 }
