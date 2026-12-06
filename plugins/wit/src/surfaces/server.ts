@@ -33,6 +33,25 @@ export function inputOf(url: URL): Record<string, unknown> {
   return input;
 }
 
+/** A POST's JSON body as an object (at most 64 KB); anything else is an empty one. */
+export function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
+  return new Promise((ok) => {
+    let data = "";
+    req.on("data", (c) => {
+      data += c;
+      if (data.length > 65_536) req.destroy();
+    });
+    req.on("end", () => {
+      try {
+        const v = JSON.parse(data);
+        ok(v && typeof v === "object" && !Array.isArray(v) ? v : {});
+      } catch {
+        ok({});
+      }
+    });
+  });
+}
+
 type Client = { res: ServerResponse; root: string };
 
 export interface ServeOptions {
@@ -88,10 +107,10 @@ export function serveWeb(opts: ServeOptions) {
   // A slow poll as well: fs.watch can miss events (network drives, some Linux setups).
   const poll = setInterval(() => {
     for (const root of new Set([...clients].map((c) => c.root))) push(root);
-  }, opts.pollMs ?? 15_000);
+  }, opts.pollMs ?? 15_000).unref();
   const beat = setInterval(() => {
     for (const c of clients) c.res.write(": keep-alive\n\n");
-  }, opts.beatMs ?? 25_000);
+  }, opts.beatMs ?? 25_000).unref();
 
   const send = (res: ServerResponse, status: number, body: string, type = "application/json") => {
     res.writeHead(status, {
@@ -106,8 +125,23 @@ export function serveWeb(opts: ServeOptions) {
   const server = createServer((req: IncomingMessage, res: ServerResponse) => {
     const port = (server.address() as { port: number } | null)?.port ?? opts.port;
     if (!localHost(req.headers.host, port)) return send(res, 403, '{"error":"localhost only"}');
-    if (req.method !== "GET") return send(res, 405, '{"error":"GET only"}');
     const url = new URL(req.url!, `http://${req.headers.host}`);
+    const write = TOOLS.find((t) => t.write && url.pathname === `/api/${t.name}`);
+    if (write) {
+      // A change or token spend: only a POST from the page itself. Other sites can't add the header
+      // without a CORS preflight, which this server never grants.
+      if (req.method !== "POST") return send(res, 405, '{"error":"POST only"}');
+      if (req.headers["x-wit"] !== "1" || (req.headers.origin && !localHost(req.headers.origin.replace(/^https?:\/\//, ""), port)))
+        return send(res, 403, '{"error":"same-origin requests only"}');
+      return readBody(req).then((body) => {
+        try {
+          return send(res, 200, JSON.stringify(answer(write.name, { ...inputOf(url), ...body }, { root: opts.root })));
+        } catch (e) {
+          return send(res, 500, JSON.stringify({ error: (e as Error).message }));
+        }
+      });
+    }
+    if (req.method !== "GET") return send(res, 405, '{"error":"GET only"}');
     if (url.pathname === "/" || url.pathname === "/index.html")
       return send(res, 200, readFileSync(pagePath(), "utf8"), "text/html");
     if (url.pathname === "/api/stream") {

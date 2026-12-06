@@ -242,3 +242,29 @@ test("a request that arrives as the server closes is still checked against its p
   assert.equal(r.status, 403);
   s.closeAllConnections();
 });
+
+// @req COACH-8 PRIV-5
+test("changes (judge, feedback, reset) are taken only as a same-origin POST with Wit's header", async () => {
+  const { root } = repo("writes");
+  const s = await serveWeb({ root, port: 0 });
+  const port = portOf(s);
+  const url = `http://127.0.0.1:${port}/api/wit_prompts_reset`;
+  const hdr = { "content-type": "application/json", "x-wit": "1" };
+  const asGet = await fetch(url);
+  assert.equal(asGet.status, 405, "a link or an image can't reset anything");
+  assert.deepEqual(await asGet.json(), { error: "POST only" });
+  assert.equal((await fetch(url, { method: "POST", body: "{}" })).status, 403, "no header: another site's form");
+  assert.equal((await fetch(url, { method: "POST", headers: { ...hdr, origin: "https://evil.example" }, body: "{}" })).status, 403);
+  const ok = await fetch(url, { method: "POST", headers: { ...hdr, origin: `http://localhost:${port}` }, body: JSON.stringify({ forget: false }) });
+  assert.equal(ok.status, 200);
+  assert.equal((await ok.json()).forget, false);
+  for (const body of ["not json", "[1]"]) {
+    const r = await fetch(url, { method: "POST", headers: hdr, body });
+    assert.equal((await r.json()).forget, true, "a body that isn't an object is ignored");
+  }
+  const bad = await fetch(`http://127.0.0.1:${port}/api/wit_prompt_feedback`, { method: "POST", headers: hdr, body: JSON.stringify({ session: "s", at: 1, skill: "vibes" }) });
+  assert.equal(bad.status, 500);
+  assert.deepEqual(await bad.json(), { error: "No skill vibes" });
+  await assert.rejects(fetch(url, { method: "POST", headers: hdr, body: "x".repeat(70_000) }), "an oversized body is cut off");
+  await stop(s);
+});

@@ -8,7 +8,7 @@
 /** Which way is better: more, less, or neither (a count to read in context). */
                                                        
 /** The dashboard view a metric lives in. */
-                                                                      
+                                                                                
                                                                                                                                              
 
 /**
@@ -46,6 +46,7 @@ const REPORTS = "test and coverage reports your test runs leave";
 const GH = "GitHub Actions through the gh CLI (when turned on)";
 const HOOKLOG = "Wit's hook timing and decision logs, else the transcripts";
 const PS = "process samples from ps and the operating system";
+const PROMPTS = "your prompts in Claude Code's transcripts, scored by Wit's rules";
 
                                                        
 const group = (view      , name        , entries                       )               =>
@@ -632,6 +633,74 @@ export const DEFINITIONS               = [
       unit: "ms", direction: "lower", related: ["commands.testTime", "ci.medianRun"],
     },
   }),
+  ...group("coach", "Prompting", {
+    "coach.promptScore": {
+      name: "Prompt score", short: "How well your prompts set Claude up, last 14 days.",
+      definition: "Each prompt is scored 0–100 on the skills that apply to what it was for (a question isn't asked for a test to run), less a little when your next message corrected it or tool calls kept failing. The headline averages the last 14 days, pulled toward 65 while there are few prompts.",
+      formula: "(Σ prompt scores + 65 × 5) ÷ (prompts + 5), last 14 days", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 60 }, related: ["coach.weakestSkill", "coach.successCheckRate", "coach.calibration"],
+    },
+    "coach.calibration": {
+      name: "Calibration", short: "Prompts scored so far; the score shows from 10.",
+      definition: "Until 10 prompts are scored the Coach says Calibrating rather than show a score that a couple of prompts could swing.",
+      formula: "count of scored prompts since the last reset", source: PROMPTS,
+      unit: "count", direction: "neutral", related: ["coach.promptScore"],
+    },
+    "coach.personalBest": {
+      name: "Personal best", short: "Your highest 14-day prompt score so far.",
+      definition: "The best the 14-day score has been since you started (or last started fresh). A new best gets a quiet note, nothing more.",
+      formula: "max over time of the 14-day prompt score", source: PROMPTS,
+      unit: "score", direction: "higher", related: ["coach.promptScore"],
+    },
+    "coach.weakestSkill": {
+      name: "Weakest skill", short: "The prompting skill with the most room to grow.",
+      definition: "Of the six skills, the one with the lowest score over its last 20 prompts (at least 3). The week's one focus tip is about it.",
+      formula: "min over skills of the mean skill score", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.promptScore", "coach.skillSuccess"],
+    },
+    "coach.successCheckRate": {
+      name: "Success-check rate", short: "Fix and feature prompts that say how to check the result.",
+      definition: "The share of your fix and feature prompts in the last 14 days that name a test or command to run, an expected result, steps to reproduce, or ask Claude to verify. A check lets Claude prove its work instead of guessing.",
+      formula: "fix and feature prompts with a success check ÷ fix and feature prompts", source: PROMPTS,
+      unit: "percent", direction: "higher", bands: { good: 0.6, ok: 0.3 }, related: ["coach.skillSuccess", "process.corrections"],
+    },
+    "coach.skillContext": {
+      name: "Context skill", short: "Points Claude at files, symbols or the exact error.",
+      definition: "Whether a prompt names the file (@file or a path), the function, or pastes the error. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.",
+      formula: "mean skill score over the last 20 prompts it applies to", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.skillSpecificity", "coach.promptScore"],
+    },
+    "coach.skillSuccess": {
+      name: "Success-check skill", short: "Says how to tell the work is done.",
+      definition: "Whether a prompt names a test or command, the expected result or a way to reproduce. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.",
+      formula: "mean skill score over the last 20 prompts it applies to", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.successCheckRate", "coach.promptScore"],
+    },
+    "coach.skillSpecificity": {
+      name: "Specificity skill", short: "Names a concrete change and where it goes.",
+      definition: "Whether a prompt has a concrete verb and object rather than “fix it” or “make it better”. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.",
+      formula: "mean skill score over the last 20 prompts it applies to", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.skillContext", "coach.promptScore"],
+    },
+    "coach.skillScope": {
+      name: "Scope skill", short: "Says what's in and out of bounds.",
+      definition: "Whether a prompt limits the change: “only touch X”, “don't change Y”, out-of-scope notes. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.",
+      formula: "mean skill score over the last 20 prompts it applies to", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.skillSpecificity", "coach.promptScore"],
+    },
+    "coach.skillExamples": {
+      name: "Examples skill", short: "Shows the shape you want or states a preference.",
+      definition: "Whether a prompt points at an example to follow, shows code, or says “prefer A over B”. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.",
+      formula: "mean skill score over the last 20 prompts it applies to", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.skillContext", "coach.promptScore"],
+    },
+    "coach.skillFit": {
+      name: "Fit skill", short: "Length suits the task, and needs no correction.",
+      definition: "Whether a prompt's length suits its task (no essay for a rename, no three words for a feature), less when the next message had to correct it. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.",
+      formula: "mean skill score over the last 20 prompts it applies to", source: PROMPTS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.promptScore", "process.corrections"],
+    },
+  }),
 ];
 
 const BY_ID = new Map(DEFINITIONS.map((d) => [d.id, d]));
@@ -677,7 +746,7 @@ const fmtBand = (d            ) => {
 
 /** docs/glossary.md, generated from the registry. */
 export function glossary()         {
-  const views         = ["overview", "flow", "quality", "cost", "setup"];
+  const views         = ["overview", "flow", "quality", "cost", "setup", "coach"];
   const out = [
     "# Wit glossary",
     "",

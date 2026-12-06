@@ -6,6 +6,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { percentile } from "./metrics.ts";
+import { PROMPT_EXCERPT } from "../core/store.ts";
 
 const MIN = 60_000;
 const HOUR = 60 * MIN;
@@ -162,7 +163,7 @@ export function status(db: DatabaseSync, now: number) {
       const where = db
         .prepare("select branch, cwd from runs where session = ? and (branch is not null or cwd is not null) order by started_at desc limit 1")
         .get(session) as { branch: string | null; cwd: string | null } | undefined;
-      const prompt = db.prepare("select text, at from prompts where session = ? order by at desc limit 1").get(session) as { text: string; at: number } | undefined;
+      const prompt = db.prepare(`select ${PROMPT_EXCERPT} as text, at from prompts where session = ? order by at desc limit 1`).get(session) as { text: string; at: number } | undefined;
       const worktree = where?.cwd?.match(/\/\.claude\/worktrees\/([^/]+)/)?.[1] ?? null;
       const state = waiting.some((w) => w.session === session) ? "waiting" : inFlight.some((f) => f.session === session) || now - at < WORKING_MS ? "working" : "idle";
       return { session, title: titles.get(session) ?? null, branch: where?.branch ?? null, worktree, lastAt: at, prompt: prompt?.text ?? null, promptAt: prompt?.at ?? null, state, running: inFlight.filter((f) => f.session === session).length };

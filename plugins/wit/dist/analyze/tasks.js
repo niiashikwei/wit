@@ -6,6 +6,7 @@
  */
                                                 
 import { costOf } from "../core/pricing.js";
+import { PROMPT_EXCERPT } from "../core/store.js";
 import { dayKey, dayKeys,             since } from "./metrics.js";
 
 export const CATEGORIES = ["feature", "bugfix", "test", "refactor", "docs", "review", "explore", "ops", "chore", "status", "approve", "interrupt"]         ;
@@ -99,7 +100,7 @@ export function buildTasks(db              , scope       , now        )         
   const sessionSql = scope.session ? "and (session = ? or session like ?)" : "";
   const sessionArgs = scope.session ? [scope.session, `${scope.session}/agent-%`] : [];
   const prompts = db
-    .prepare(`select session, at, text from prompts where at >= ? ${sessionSql} order by session, at`)
+    .prepare(`select session, at, coalesce(${PROMPT_EXCERPT}, '') as text from prompts where at >= ? ${sessionSql} order by session, at`)
     .all(from, ...sessionArgs)                          ;
   if (!prompts.length) return [];
   const usage = db

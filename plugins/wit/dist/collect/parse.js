@@ -142,6 +142,10 @@ export function redact(text         , max = EXCERPT)                {
   return masked.length > max ? `${masked.slice(0, max - 1)}…` : masked;
 }
 
+/** A prompt's full text, secrets masked, kept to PROMPT_MAX characters (the Coach scores it). */
+export const PROMPT_MAX = 8192;
+export const redactFull = (text         )                => redact(text, PROMPT_MAX);
+
 /** `bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/after-edit.sh` → `after-edit`. */
 export function hookScript(command                    , fallback        )         {
   return command?.match(/([\w.-]+)\.(sh|ts|js|mjs|cjs|py|rb)\b/)?.[1] ?? fallback;
@@ -528,7 +532,7 @@ export function parseTranscriptLine(line        , opts                     = {})
     // A person's prompt: no tool result, no harness notice, not a skill's own text, not the summary
     // a compaction writes to carry the session on.
     if (!opts.agent && !results.length && !row.isMeta && !row.isCompactSummary && text && !/^<[\w-]+/.test(text)) {
-      out.prompts.push({ session, at, text: redact(text, 160)  });
+      out.prompts.push({ session, at, text: redactFull(text)  });
       if (/^\[Request interrupted/.test(text)) out.marks .push({ session, at, type: "interrupt" });
     }
   }

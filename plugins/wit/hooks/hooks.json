@@ -10,6 +10,9 @@
     "PostToolUse": [
       { "matcher": "*", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" post_tool", "timeout": 5, "async": true } ] }
     ],
+    "UserPromptSubmit": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" user_prompt", "timeout": 5, "async": true } ] }
+    ],
     "PreCompact": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_compact", "timeout": 5, "async": true } ] }
     ],

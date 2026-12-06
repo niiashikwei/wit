@@ -1,5 +1,5 @@
 ---
-description: Open Wit's live local dashboard for this project: Overview, Flow, Quality, Cost and Setup, plus Improvements and a Glossary (⌘K to search)
+description: Open Wit's live local dashboard for this project: Overview, Flow, Quality, Cost and Setup, plus the prompt Coach, Improvements and a Glossary (⌘K to search)
 ---
 Start the Wit dashboard for this project and give me its address.
 

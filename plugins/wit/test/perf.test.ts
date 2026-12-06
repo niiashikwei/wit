@@ -122,6 +122,7 @@ function payloads(w: Wit): Record<string, Json> {
     pre_bash: { session_id: "s", tool_input: { command: "pytest tests" } },
     "post_tool (100KB output)": { session_id: "s", tool_name: "Bash", tool_input: { command: "ls" }, tool_response: { stdout: "x".repeat(100000) } },
     pre_compact: { session_id: "s" },
+    "user_prompt (4 KB prompt)": { session_id: "s", prompt: "Fix the parser. ".repeat(256) },
     "session_end (spawns tuner)": { session_id: "s", transcript_path: tr, cwd: w.work },
   };
 }

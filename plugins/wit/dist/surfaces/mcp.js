@@ -35,24 +35,25 @@ export function handle(
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "wit", version: VERSION },
         instructions:
-          "Read-only numbers about how a project's Claude Code hooks, skills, agents and tokens are running.",
+          "Numbers about how a project's Claude Code hooks, skills, agents, tokens and prompts are running. Read-only, except wit_prompt_judge (spends tokens, only when asked) and wit_prompt_feedback.",
       });
     case "ping":
       return reply({});
     case "tools/list":
       return reply({
-        tools: TOOLS.map((t) => ({
+        tools: TOOLS.filter((t) => t.mcp !== false).map((t) => ({
           name: t.name,
           description: t.metrics
             ? `${t.description} Metric ids (see wit_definitions): ${[...new Set(Object.values(t.metrics))].join(", ")}.`
             : t.description,
           inputSchema: t.inputSchema,
-          annotations: { readOnlyHint: true, openWorldHint: false },
+          annotations: { readOnlyHint: !t.write, openWorldHint: false },
         })),
       });
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       try {
+        if (TOOLS.find((t) => t.name === name)?.mcp === false) throw new Error(`${name} is not offered over MCP`);
         const data = ctx.call(name, msg.params?.arguments ?? {});
         // MCP's structured result must be an object: a table (a list) goes back as text only.
         const structured =

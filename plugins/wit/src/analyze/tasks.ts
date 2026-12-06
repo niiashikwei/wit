@@ -6,6 +6,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { costOf } from "../core/pricing.ts";
+import { PROMPT_EXCERPT } from "../core/store.ts";
 import { dayKey, dayKeys, type Scope, since } from "./metrics.ts";
 
 export const CATEGORIES = ["feature", "bugfix", "test", "refactor", "docs", "review", "explore", "ops", "chore", "status", "approve", "interrupt"] as const;
@@ -99,7 +100,7 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
   const sessionSql = scope.session ? "and (session = ? or session like ?)" : "";
   const sessionArgs = scope.session ? [scope.session, `${scope.session}/agent-%`] : [];
   const prompts = db
-    .prepare(`select session, at, text from prompts where at >= ? ${sessionSql} order by session, at`)
+    .prepare(`select session, at, coalesce(${PROMPT_EXCERPT}, '') as text from prompts where at >= ? ${sessionSql} order by session, at`)
     .all(from, ...sessionArgs) as unknown as PromptRow[];
   if (!prompts.length) return [];
   const usage = db

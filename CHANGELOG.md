@@ -1,5 +1,30 @@
 # Changelog
 
+## 1.1.0 (2026-12-06)
+
+The Prompt Coach: Wit scores, teaches and tracks your prompting.
+
+### Added
+
+- **Coach view.** A sixth dashboard view, "How well am I prompting, and what's my next step up?": a 14-day prompt score (calibrating until 10 prompts), six skills with mastery levels, exactly one focus tip with a before/after from your own prompts, a weekly recap, and the prompt timeline. Open a prompt for one strength, one gap and a minimal rewrite with the missing part highlighted.
+- **Rule-based scoring for every prompt, past ones included.** Skills count only where they fit the prompt's intent (a question is never asked for a test to run). Near-duplicate boilerplate earns no credit; corrections and failing tool runs count against a prompt.
+- **On-demand judge.** "Show a better version" (`wit_prompt_judge`) asks Claude Haiku through your own `claude` CLI, shows the token cost first, never runs from a hook, and is cached for 24 hours.
+- **"This tip is wrong"** (`wit_prompt_feedback`) makes that kind of tip count less.
+- **Start fresh.** `wit prompts reset [--keep-past]` and a "Start fresh" button (with a confirm dialog) delete the project's prompt scores and prompt text; a reset point keeps them from coming back on a store rebuild.
+- **Quiet milestones.** A new personal best, a mastery level-up and a first success check each show once as a small toast; the Overview shows the Coach's sentence once a week. No streaks, points or leaderboards.
+- `wit prompts`, `wit_prompts` (API and MCP), 11 new metric definitions in the Glossary, and ⌘K entries ("how's my prompting", "prompt coach", "start fresh").
+- A `UserPromptSubmit` hook that records only a marker (hashed session, prompt size), never the text.
+
+### Changed
+
+- **Prompts are stored in full** (up to 8 KB, secrets masked) in the local per-project store, so the Coach can score them; every other view still shows 160-character excerpts. PRIV-4 and PRIV-5 are updated: prompts never appear in metrics, logs or hook output, and the only new outbound call is your own `claude` CLI, when you ask the judge.
+- The web server takes the Coach's changes only as a same-origin POST with Wit's header, never as a GET.
+- The store's schema version is 9: the first read after upgrading rebuilds it from the transcripts, which scores your past prompts.
+
+### Fixed
+
+- The web server's timers no longer keep the process alive when its port is already taken.
+
 ## 1.0.0 (2026-12-05)
 
 One Wit: the token optimizer, the live dashboard and CI and delivery analysis are now a single plugin, a single codebase and a single data home.

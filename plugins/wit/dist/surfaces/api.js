@@ -43,6 +43,7 @@ import { guardrails } from "../improve/guardrails.js";
 import { experiment, hoursSaved } from "../improve/experiments.js";
 import { loadTuning } from "../hooks/store.js";
 import { definitionsView } from "../core/definitions.js";
+import { coachReport, feedback, judge, resetPrompts } from "../analyze/coach.js";
 
 const RANGES          = ["1h", "today", "7d", "30d", "all"];
 const SORTS             = ["tokens", "cost", "duration", "recent"];
@@ -238,6 +239,13 @@ export function improvementsView(p         , input                         , now
      
                                    
                                                                             
+     
+                                                                                                    
+                                                                          
+     
+                  
+                                                                                                  
+              
  
 
 const scopeProps = {
@@ -470,14 +478,64 @@ export const TOOLS         = [
     run: (p, input, now) => improvementsView(p, input, now),
   },
   {
+    name: "wit_prompts",
+    metrics: { "score": "coach.promptScore", "weakest": "coach.weakestSkill", "successCheckRate": "coach.successCheckRate", "scored": "coach.calibration", "best": "coach.personalBest" },
+    description:
+      "The Prompt Coach: how well your prompts set Claude up, scored by rules for what each prompt was for (a 14-day score, calibrating until 10 prompts), six skills with mastery levels, one focus tip with a before/after from your own history, the prompt timeline with a strength, a gap and a minimal rewrite each, a weekly recap and milestones. Give session and at for one prompt in full.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        session: { type: "string", description: "With at: one prompt in full." },
+        at: { type: "number", description: "The prompt's time (ms), with session." },
+        limit: { type: "number", description: "How many recent prompts to list; default 40, at most 200." },
+        project: scopeProps.project,
+      },
+    },
+    run: (p, input, now) => coachReport(p.db, now, input),
+  },
+  {
+    name: "wit_prompt_judge",
+    write: true,
+    description:
+      "Asks Claude (Haiku, through your own claude CLI login) to score one prompt against a fixed rubric and write a better version. Spends tokens: only when asked. Cached for 24 hours.",
+    inputSchema: {
+      type: "object",
+      properties: { session: { type: "string" }, at: { type: "number" }, project: scopeProps.project },
+      required: ["session", "at"],
+    },
+    run: (p, input, now) => judge(p.db, String(input.session), Number(input.at), now),
+  },
+  {
+    name: "wit_prompt_feedback",
+    write: true,
+    description: "Marks a prompt's coaching tip as wrong: that skill counts a little less from now on, and the tip is dismissed.",
+    inputSchema: {
+      type: "object",
+      properties: { session: { type: "string" }, at: { type: "number" }, skill: { type: "string" }, project: scopeProps.project },
+      required: ["session", "at", "skill"],
+    },
+    run: (p, input, now) => feedback(p.db, String(input.session), Number(input.at), String(input.skill), now),
+  },
+  {
+    name: "wit_prompts_reset",
+    write: true,
+    mcp: false,
+    description: "Starts the Coach fresh for this project: deletes every prompt score, the Coach's tuning and (unless forget is false) the stored text of every prompt so far. Can't be undone.",
+    inputSchema: {
+      type: "object",
+      properties: { forget: { type: "boolean", description: "Also forget past prompts' text; default true." }, project: scopeProps.project },
+    },
+    run: (p, input, now) => resetPrompts(p.db, now, { forget: input.forget !== false && input.forget !== "false" }),
+  },
+  {
     name: "wit_definitions",
     description:
-      "What every number Wit shows means: name, plain-language definition, formula, data source, unit, which way is better, good/bad bands, related metrics and dashboard view. Give an id (e.g. tokens.cacheHitRate) for one metric and its related ones, or a view (overview, flow, quality, cost, setup).",
+      "What every number Wit shows means: name, plain-language definition, formula, data source, unit, which way is better, good/bad bands, related metrics and dashboard view. Give an id (e.g. tokens.cacheHitRate) for one metric and its related ones, or a view (overview, flow, quality, cost, setup, coach).",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string", description: "One metric id, e.g. ci.medianRun." },
-        view: { type: "string", enum: ["overview", "flow", "quality", "cost", "setup"], description: "Only this view's metrics." },
+        view: { type: "string", enum: ["overview", "flow", "quality", "cost", "setup", "coach"], description: "Only this view's metrics." },
       },
     },
     run: (_p, input) => definitionsView(input),

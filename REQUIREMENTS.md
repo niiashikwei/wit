@@ -14,6 +14,7 @@ Requirements are grouped by domain. Each domain has an ID prefix:
 - **QUAL**: tests, coverage and AI-written code quality
 - **COST**: where tokens and money go
 - **IMPR**: the ranked list of improvements and experiments
+- **COACH**: the Prompt Coach: scoring, coaching and starting fresh
 - **UI**: the dashboard, CLI and MCP tools
 - **DEF**: the metric definitions registry
 - **PKG**: packaging and repository rules
@@ -44,8 +45,8 @@ What Wit records, and what it never records or sends.
 | PRIV-1 | Token optimizer metrics never contain file paths, file contents, prompts, full commands or tool output. Paths, sessions and projects are stored as salted hashes; the salt is random per machine and stored with `0600` permissions. Command families come from a fixed allowlist; anything else is recorded as `other`. Tool names (built-in and MCP, e.g. `mcp__server__tool`) are recorded so tips can name heavy tools, but their inputs never are. |
 | PRIV-2 | With `WIT_METRICS=off`, Wit records nothing. |
 | PRIV-3 | The token optimizer makes no network calls: no hooks module (`src/hooks/`) imports a networking module, and `child_process` is used only to start the background tuner and Claude Code's own `claude plugin` commands. |
-| PRIV-4 | Wit stores commands and hook output only as short excerpts with secret-like strings masked (including mysql-style `-p` passwords; other `-p` flags stay readable). Prompts are stored only as short excerpts. An agent's message bodies are never stored, only its verdict. The store is local: one SQLite file per project. |
-| PRIV-5 | Wit makes no outbound network calls of its own. Its only network access is the `gh` CLI, and only when the project opts in (DATA-4). Its web server binds to 127.0.0.1 and rejects requests not addressed to localhost (blocking DNS rebinding). |
+| PRIV-4 | Wit stores commands and hook output only as short excerpts with secret-like strings masked (including mysql-style `-p` passwords; other `-p` flags stay readable). Your prompts are stored in full (up to 8 KB each) with secrets masked, only in the local per-project store, never in metrics, logs or hook output, and you can delete them (COACH-7); every other view shows them as 160-character excerpts. An agent's message bodies are never stored, only its verdict. The store is local: one SQLite file per project. |
+| PRIV-5 | Wit makes no outbound network calls of its own. Its only network access is the `gh` CLI, only when the project opts in (DATA-4), and your own `claude` CLI, only when you ask the Coach's judge about one prompt (COACH-8). Its web server binds to 127.0.0.1 and rejects requests not addressed to localhost (blocking DNS rebinding). |
 
 ## Self-tuning (TUNE)
 
@@ -164,6 +165,24 @@ The ranked list of fixes, experiments, and the audit.
 | IMPR-6 | Wit ranks hooks with 100 or more runs by their time above 100 ms per run (what a fast hook takes), with event, runs and median. A hook on every tool call or prompt (PreToolUse, PostToolUse, PermissionRequest, UserPromptSubmit) with a median of 250 ms or more raises an improvement worth all that added time, replacing the slow-hook improvement. The AI tab shows all three levers. |
 | IMPR-7 | `wit audit [dir]` outputs JSON, ranked by severity, flagging: an oversized CLAUDE.md (including `@imports`), > 5 MCP servers, agents without `model:`, over-long skill descriptions, and large or generated files not denied in settings. |
 
+## Prompt Coach (COACH)
+
+How Wit scores, teaches and tracks your prompting, without nagging or gamifying volume.
+
+| ID | Requirement |
+|---|---|
+| COACH-1 | Each prompt gets the intent it was for (explore, question, fix, feature, refactor, review, ops) from the task categoriser; replies such as "yes" or an interrupt are kept but not scored. A skill counts only for the intents it fits: questions and exploring are never asked for a success check, scope or examples. |
+| COACH-2 | Six skills (context, success check, specificity, scope and constraints, examples and preferences, fit) are each scored 0–100 by rule-based detectors, and a prompt's score is their weighted mean. A correction or interrupt as the next message within 30 minutes takes 40 off the prompt's fit, and three or more failed tool calls before the next prompt take 4 off its score. |
+| COACH-3 | Anti-gaming: a prompt whose words are at least 85% the same as one of the last 30 scored prompts earns no keyword credit for success check, scope or examples; keywords count only for intents they fit; a score of 85 or more is flagged for the on-demand judge. |
+| COACH-4 | The headline is the last 14 days' prompt scores, shrunk toward 65 as if 5 more prompts had scored it, shown as "Calibrating (n/10)" until 10 prompts are scored, with bands 85+ Sharp, 70–84 Solid, 60–69 Developing, under 60 Needs work, its change against the fortnight before, and a one-sentence summary. |
+| COACH-5 | Each prompt gets one specific strength, one gap (its weakest applicable skill under 70; a vague ask comes first) and a minimal rewrite that adds only the missing part, highlighted. Each skill has a mastery level (Learning, Practising, Proficient, Mastered) from its last 20 applicable prompts, at least 5 to move past Learning. Exactly one focus tip is shown, for the weakest skill, with a before/after from your own prompts. |
+| COACH-6 | Prompts are read from the transcripts, so past ones are scored when the store is first built or rebuilt and new ones as they arrive, live on the dashboard. The `UserPromptSubmit` hook writes only a marker (a hashed session and the prompt's size), never the text, within the hook latency budget. |
+| COACH-7 | Starting fresh (`wit prompts reset`, or "Start fresh" on the dashboard behind a dialog that says it can't be undone) deletes the project's prompt scores and the Coach's tuning and, unless asked to keep it, the stored text of every prompt so far. A reset point that survives store rebuilds keeps those prompts from being scored or stored again. Resetting is never offered over MCP. |
+| COACH-8 | The judge (`wit_prompt_judge`, or "Show a better version") runs `claude -p --model haiku` with a fixed rubric only when you ask, never from a hook, shows its estimated token cost first, and caches its answer for 24 hours. The web server takes the Coach's changes only as a POST with Wit's own header from its own origin, never as a GET. |
+| COACH-9 | "This tip is wrong" lowers that skill's weight by 10% (never below half), dismisses the tip, and logs the change with its reason (the last 50 kept). |
+| COACH-10 | Rewards stay quiet and about skill: a new personal best, a mastery level-up and a first success check each show once as a small toast that respects reduced motion, plus a weekly recap (biggest gain, personal best, next focus) and the Coach's sentence on the Overview once a week. There are no streaks, points, leaderboards or volume-based rewards. |
+| COACH-11 | The Coach view follows the dashboard's levels (headline, key numbers with registry definitions, "Why?", details with skills, recap, the prompt timeline with each prompt's coaching card, and starting fresh); `wit_prompts` serves it over the API and MCP, and ⌘K finds it ("how's my prompting", "prompt coach", "start fresh"). |
+
 ## Dashboard, CLI and MCP surfaces (UI)
 
 How people and Claude reach the numbers.
@@ -174,10 +193,10 @@ How people and Claude reach the numbers.
 | UI-2 | The timeline lists one session's hooks, hints, skills and agents in order, with nested agents indented under the call that started them. Coverage lists every hook, rule, skill and agent defined in the project, the user's folder and installed plugins, marking each active, missed, idle or off; a skill loaded after its gate counts as active again. |
 | UI-3 | The dashboard is one self-contained page (no CDN) that works from the local server and as a claude.ai artifact through the MCP server. Its views are pure functions from tool data to HTML, built from `web/src` into the single file `web/dashboard.html`. Each view reads only its own tools. State is never shown by colour alone. |
 | UI-4 | A prompt hook in a Stop summary (prose a model checks, as `/goal` sets) is labelled "prompt hook", not the event name, so it never looks like a second copy of the event's script hooks. |
-| UI-5 | The MCP server (stdio) answers `initialize`, lists only read-only tools (`wit_overview`, `_live`, `_items`, `_item`, `_timeline`, `_coverage`, `_tokens`, `_inventory`, `_projects`, `_health`, `_dora`, `_tests`, `_tasks`, `_resources`, `_quality`, `_status`, `_ci`, `_improvements`, `_definitions`) and returns structured results as objects. |
+| UI-5 | The MCP server (stdio) answers `initialize`, lists read-only tools (`wit_overview`, `_live`, `_items`, `_item`, `_timeline`, `_coverage`, `_tokens`, `_inventory`, `_projects`, `_health`, `_dora`, `_tests`, `_tasks`, `_resources`, `_quality`, `_status`, `_ci`, `_improvements`, `_definitions`, `_prompts`) plus the Coach's `wit_prompt_judge` and `wit_prompt_feedback` marked not read-only, never offers `wit_prompts_reset`, and returns structured results as objects. |
 | UI-6 | The CLI (`serve`, `report`, `mcp`, `init`, `ingest`, `projects`) reads its flags (`--port`, `--range`, `--project`, `--open`, `--port=…`). The project defaults to the git repository's main checkout, so worktrees count as one project. |
 | UI-7 | `wit init` routes each simple hook command in `.claude/settings.json` and `settings.local.json` through the hook timer. It leaves commands with shell operators alone, never wraps twice, and `--undo` restores them. The timer passes the hook's stdin, stdout, stderr and exit code through unchanged and logs one JSON line per run. |
-| UI-8 | The dashboard has five views (Overview, Flow, Quality, Cost, Setup) plus Improvements and a Glossary, each answering one question. Together they show every number the nine old tabs showed, each exactly once, and old tab links open the view that replaced them. |
+| UI-8 | The dashboard has five views (Overview, Flow, Quality, Cost, Setup) plus the Coach, Improvements and a Glossary, each answering one question. Together they show every number the nine old tabs showed, each exactly once, and old tab links open the view that replaced them. |
 | UI-9 | Every view uses the same levels of detail: a one-sentence headline generated from its data; 3–4 key numbers, each with a trend arrow, a good/needs-a-look/bad band from the metric registry, and an ⓘ popover with its definition, formula and source; clicking a number opens "Why?" with its driver chart and Related chips from the registry; "Show details" reveals the full charts and tables. A breadcrumb shows the current level; nothing beyond the key numbers shows by default. |
 | UI-10 | ⌘K / Ctrl+K opens a keyboard-navigable command palette that fuzzy-matches views, metrics (name, id, synonyms), hooks, skills, agents, sessions and questions ("why is CI slow" → Flow › CI critical path, "what costs the most" → Cost, "flaky tests" → Quality). |
 | UI-11 | One scope bar (project, branch, session, range) is shared by all views. The view, scope, open "Why?" and details are kept in the URL hash so links and back/forward work. Defaults are 7 days, the project the server reads (never just the first one listed) and all branches. Choices persist in `wit-*` localStorage keys. |
@@ -191,7 +210,7 @@ One written-down meaning for every number.
 
 | ID | Requirement |
 |---|---|
-| DEF-1 | Every number Wit shows (dashboard tiles and charts, API and MCP tool outputs, the statusline, savings) has exactly one entry in the definitions registry (`src/core/definitions.ts`) with: a unique id, a name, a plain-language summary of at most 12 words, a 1–3 sentence definition, a formula, a data source, a unit, which direction is better, its dashboard view (overview, flow, quality, cost or setup) and a group. |
+| DEF-1 | Every number Wit shows (dashboard tiles and charts, API and MCP tool outputs, the statusline, savings) has exactly one entry in the definitions registry (`src/core/definitions.ts`) with: a unique id, a name, a plain-language summary of at most 12 words, a 1–3 sentence definition, a formula, a data source, a unit, which direction is better, its dashboard view (overview, flow, quality, cost, setup or coach) and a group. |
 | DEF-2 | Each definition lists related metrics, and every related id exists in the registry, so the relationship map has no broken links. |
 | DEF-3 | Every API tool that shows metrics declares which parts of its answer are which metric ids; each declared part is present in the answer and each id is defined. Health scorecard metrics carry their id and are graded with the registry's bands, and DORA bands come from the registry. |
 | DEF-4 | `wit_definitions` (API and MCP) returns the whole registry, one metric with its related metrics by id, or one view's metrics. An unknown id is an error. MCP tool descriptions name the metric ids their answers contain. |

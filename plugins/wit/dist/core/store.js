@@ -37,6 +37,13 @@ create index if not exists usage_file on usage (file);
 create table if not exists prompts (
   session text not null, at integer not null, text text, primary key (session, at)
 );
+create table if not exists prompt_scores (
+  session text not null, at integer not null, intent text not null, score integer, skills_json text,
+  strength text, gap text, rewrite text, dup integer not null default 0, judged text, judged_at integer,
+  primary key (session, at)
+);
+create index if not exists prompt_scores_at on prompt_scores (at);
+create table if not exists coach_state (key text primary key, value text);
 create table if not exists events (
   ts integer not null, hook text not null, type text not null, branch text, detail text not null default '',
   primary key (ts, hook, type, detail)
@@ -122,13 +129,20 @@ create table if not exists disk_samples (
 );
 `;
 
-/** Raise when the tables change: an older store is dropped and read again from the transcripts. */
-const VERSION = 8;
+/**
+ * Raise when the tables change: an older store is dropped and read again from the transcripts.
+ * coach_state is never dropped: it holds the Coach's reset point, so a rebuild can't bring back
+ * prompts you deleted.
+ */
+const VERSION = 9;
 const TABLES = [
-  "runs", "agents", "usage", "prompts", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
+  "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",
   "coverage_files", "resource_samples", "disk_samples",
 ];
+
+/** A prompt as the short excerpt other views show (the Coach alone reads the whole text). */
+export const PROMPT_EXCERPT = "case when length(text) > 160 then substr(text, 1, 159) || '…' else text end";
 
 /** A small key-value note in the store: where a collector got to, when it last ran. */
 export function getMeta(db              , key        )                {

@@ -9,6 +9,7 @@ Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 - [The token optimizer](#the-token-optimizer)
 - [CI and delivery analysis](#ci-and-delivery-analysis)
 - [Improvements, guardrails and experiments](#improvements-guardrails-and-experiments)
+- [Prompt Coach](#prompt-coach)
 - [Privacy](#privacy)
 - [Reference](#reference): commands, CLI, MCP tools, configuration, data location
 - [Testing and contributing](#testing-and-contributing)
@@ -98,14 +99,25 @@ What counts as a deploy is set with `deploy` (see [Configuration](#configuration
 - **Guardrails** check that a change doesn't weaken tests. `wit guard` reads the staged diff and exits 1, listing file and line, when a test was skipped or disabled (`it.skip`, `xit`, `@Disabled`, `{ skip: true }`, …) or an assertion was removed. Add `npx wit guard` to `.git/hooks/pre-commit` to run it on every commit.
 - **Experiments** measure a change: list them in `.claude/wit.json` (`"experiments": [{ "name": "cache deps", "at": "2026-11-20", "workflow": "ci" }]`) and Wit compares CI run time (or tokens per session, with `"metric": "tokens"`) before and after, with a verdict.
 
+## Prompt Coach
+
+The dashboard's **Coach** view answers "how well am I prompting, and what's my next step up?" from your own prompts in this project, past ones included (they are read from the transcripts).
+
+- **A score that trends.** Each prompt is scored 0–100 by rules, for what it was for: a fix or feature is asked for context, a success check, scope and examples; a question only for being specific and the right length. The headline is a 14-day average (85+ Sharp, 70–84 Solid, 60–69 Developing), shown as "Calibrating" until 10 prompts are scored. A correction as your next message, or a run of failing tool calls, counts against a prompt.
+- **What went well and what to add.** Open any prompt for one strength, one gap and your prompt with only the missing part added, highlighted. "Show a better version" asks Claude (Haiku, through your own `claude` login) for a real rewrite: it shows the token cost first, runs only when you click, and is cached for a day. "This tip is wrong" makes that kind of tip count less.
+- **One step at a time.** Six skills with a mastery level each (Learning → Practising → Proficient → Mastered), exactly one focus tip a week with a before/after from your own history, a weekly recap, and a quiet note for a new personal best or a level-up. No streaks, points or leaderboards.
+- **Start fresh.** "Start fresh" on the Coach view (behind a confirm dialog) or `wit prompts reset` deletes this project's prompt scores and the stored text of every prompt so far (`--keep-past` keeps the text). Deleted prompts never come back, even when Wit rebuilds its store.
+
+`wit prompts` prints the Coach's sentence and this week's focus; `wit_prompts` serves the same over MCP.
+
 ## Privacy
 
-Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI.
+Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI, or you click the Coach's "Show a better version", which sends that one prompt through your own `claude` CLI.
 
 | | Recorded | Never recorded |
 |---|---|---|
 | Token optimizer metrics (`~/.claude/wit/`) | counts, byte sizes, token totals, tool names, file extensions, command families from a fixed allowlist; paths, sessions and projects only as hashes salted per machine | prompts, file contents, paths, full commands, tool output |
-| Dashboard store (`~/.claude/wit/db/`) | what happened in your sessions: short excerpts of commands and hook output with secrets masked, short prompt excerpts, agent verdicts | agents' message bodies |
+| Dashboard store (`~/.claude/wit/db/`) | what happened in your sessions: short excerpts of commands and hook output with secrets masked, your prompts in full (up to 8 KB, secrets masked) for the Coach, agent verdicts | agents' message bodies; prompts never appear in metrics, logs or hook output |
 
 The web server listens on 127.0.0.1 only and refuses requests not addressed to localhost. `WIT_METRICS=off` records nothing; delete a project's `.db` file to forget it, or `rm -rf ~/.claude/wit` to forget everything.
 
@@ -139,10 +151,12 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit audit [dir]` | Static token audit of a project |
 | `wit tokens` | Token optimizer metrics and savings |
 | `wit guard` | Exit 1 if the staged diff skips tests or removes assertions |
+| `wit prompts` | The Prompt Coach's score and this week's focus |
+| `wit prompts reset [--keep-past]` | Delete this project's prompt scores (and prompt text) and start fresh |
 
 ### MCP tools
 
-The plugin's `wit` MCP server is read-only. Without the plugin: `claude mcp add wit -- npx -y github:niiashikwei/wit mcp`. The dashboard page also runs as an artifact in the Claude desktop app, reading these tools.
+The plugin's `wit` MCP server is read-only, except the Coach's judge and feedback (it never offers resetting your history). Without the plugin: `claude mcp add wit -- npx -y github:niiashikwei/wit mcp`. The dashboard page also runs as an artifact in the Claude desktop app, reading these tools.
 
 | Tool | Answers |
 |---|---|
@@ -156,6 +170,9 @@ The plugin's `wit` MCP server is read-only. Without the plugin: `claude mcp add 
 | `wit_tokens` | Work vs orchestration vs replies, by session and agent type |
 | `wit_resources` | CPU, memory and disk of Claude Code, its tools and Wit |
 | `wit_improvements` | Scored backlog, guardrails, experiments and savings |
+| `wit_prompts` | The Prompt Coach: score, skills, focus tip, prompt timeline with coaching |
+| `wit_prompt_judge` | Claude's score and rewrite of one prompt (spends tokens; only when asked; cached a day) |
+| `wit_prompt_feedback` | Mark a coaching tip as wrong |
 | `wit_definitions` | What every metric means (same as the Glossary) |
 | `wit_overview` | Headline hook, skill and agent numbers and the next improvement |
 | `wit_live` | Sessions active in the last 10 minutes and the newest runs |

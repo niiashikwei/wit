@@ -392,6 +392,43 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .g-item dt{font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
 .g-item dd{margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
 .ltbl{overflow-x:auto;max-width:100%}
+/* Coach: contributor bars, the focus card, the prompt timeline, the coaching card, a quiet toast. */
+.coach-line a{color:var(--ink-2);font-size:15px}
+.skills{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px}
+.sk-top{display:flex;gap:10px;align-items:baseline}
+.sk-l{font-weight:600;flex:1;min-width:0}
+.lvl{font:600 12px var(--body);padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.lvl-3,.lvl-4{color:var(--ok);border-color:currentColor} .lvl-2{color:var(--part);border-color:currentColor}
+.sk-bar{height:8px;border-radius:999px;background:var(--code-bg);margin-top:6px;overflow:hidden}
+.sk-bar i{display:block;height:100%;border-radius:999px;background:var(--skill)}
+.focus{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--skill);border-radius:12px;padding:16px 18px;gap:10px}
+.focus h2{font-size:19px}
+.rw-fig{margin:0;display:flex;flex-direction:column;gap:6px}
+.rw,.rw-src{margin:0;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 var(--mono);max-width:none}
+.rw-src{max-height:16em;overflow:auto}
+.rw ins{text-decoration:none;background:var(--ok-bg);color:var(--ok);font-weight:600;border-bottom:2px solid var(--ok);padding:0 2px}
+.ptl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ptl-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.ptl-row:hover,.ptl-row.on{border-color:var(--ink-2)}
+.ptl-row:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.ptl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdot{display:inline-grid;place-items:center;min-width:2.3em;height:2.3em;border-radius:50%;font:700 13px var(--body);font-variant-numeric:tabular-nums;border:2px solid currentColor}
+.sdot.s-good{color:var(--ok);background:var(--ok-bg)} .sdot.s-warn{color:var(--part);background:var(--part-bg)} .sdot.s-bad{color:var(--miss);background:var(--miss-bg)} .sdot.s-none{color:var(--muted)}
+.ccard{background:var(--surface);border:1px solid var(--ink-2);border-radius:12px;padding:16px 18px;margin-top:8px;display:flex;flex-direction:column;gap:12px}
+.ccard header{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ccard h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.good-note span[aria-hidden]{color:var(--ok);font-weight:700} .gap-note span[aria-hidden]{color:var(--part);font-weight:700}
+.cc-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.judged{display:flex;flex-direction:column;gap:6px} .judged h4{margin:0;font-size:15px}
+.btn.danger{color:var(--miss);border-color:var(--miss)}
+.btn.danger.solid{background:var(--miss);color:var(--surface)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-weight:600;animation:toast-in .25s ease-out}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+dialog.confirm{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px 22px;max-width:min(480px,calc(100vw - 32px));box-shadow:var(--shadow)}
+dialog.confirm::backdrop{background:rgba(10,14,20,.45)}
+dialog.confirm form{display:flex;flex-direction:column;gap:14px}
+dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
 </style>
 <a class="skip" href="#main">Skip to content</a>
@@ -540,6 +577,10 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 
 </div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
   </section>
+  <section class="viewpanel" data-view="coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
+    <div class="summary" id="sum-coach"></div><div class="err" id="err-sum-coach" role="alert" hidden></div>
+    <div class="details" id="det-coach" hidden><div class="view" id="v-coach"></div><div class="err" id="err-coach" role="alert" hidden></div></div>
+  </section>
   <section class="viewpanel" data-view="improvements" role="tabpanel" aria-labelledby="tab-improvements" hidden>
     <div class="summary" id="sum-improvements"></div><div class="err" id="err-sum-improvements" role="alert" hidden></div>
     <div class="details" id="det-improvements" hidden><div class="view" id="v-improvements"></div><div class="err" id="err-improvements" role="alert" hidden></div></div>
@@ -550,6 +591,15 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
   </section>
 </main>
 <div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog class="confirm" id="reset-dlg" aria-labelledby="reset-h" aria-describedby="reset-d">
+  <form method="dialog">
+    <h2 id="reset-h">Start fresh?</h2>
+    <p id="reset-d">This deletes every prompt score for this project and the Coach's tuning. It can't be undone.</p>
+    <label><input type="checkbox" id="reset-forget" checked> Also delete the stored text of every prompt so far</label>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn danger solid" value="reset">Delete and start fresh</button></div>
+  </form>
+</dialog>
 <div class="pop-wrap" id="pop-wrap" hidden></div>
 <div class="pal-scrim" id="pal-scrim" hidden></div>
 <div class="pal" id="pal" role="dialog" aria-modal="true" aria-labelledby="pal-t" hidden>
@@ -583,6 +633,7 @@ const state = {
   view: "overview", metric: null, details: false, defs: null,
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
+  coach: { selected: null, judging: false, error: null },
   sdlc: {},
 };
 
@@ -678,6 +729,7 @@ const DETAIL_RENDER = {
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
   setup: { resources: () => W.renderResources(state.sdlc.wit_resources) },
+  coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
@@ -728,7 +780,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details });
+  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, coachLine: state.view === "overview" ? overviewCoachLine() : null });
 }
 function renderSdlc() {
   renderSummary();
@@ -748,6 +800,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
+  if (tool === "wit_prompts") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -774,6 +827,74 @@ function onAct(el, e) {
   else if (act === "details") go({ details: !state.details });
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
+  else if (act.startsWith("coach-")) coachAct(act, el);
+}
+// ---------- Coach ----------
+// The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
+let coachLineWeek = null;
+function overviewCoachLine() {
+  const c = state.sdlc.wit_prompts;
+  if (!c) return null;
+  if (coachLineWeek == null) { coachLineWeek = store.get("wit-coach-week", ""); if (c.recap?.weekOf) store.set("wit-coach-week", c.recap.weekOf); }
+  return W.coachLine(c, coachLineWeek);
+}
+async function coachSelect(session, at) {
+  const d = await call("wit_prompts", { session, at, limit: 1 });
+  state.coach = { ...state.coach, selected: d.selected, error: null };
+  renderSdlc();
+  document.getElementById("coach-card")?.focus();
+}
+async function coachAct(act, el) {
+  const session = el.dataset.session, at = Number(el.dataset.at);
+  const c = state.coach;
+  try {
+    if (act === "coach-open") {
+      if (c.selected && c.selected.session === session && c.selected.at === at) { state.coach = { ...c, selected: null }; renderSdlc(); return; }
+      await coachSelect(session, at);
+    } else if (act === "coach-close") { state.coach = { ...c, selected: null }; renderSdlc(); }
+    else if (act === "coach-judge") {
+      state.coach = { ...c, judging: true, error: null }; renderSdlc();
+      await act2("wit_prompt_judge", { session, at });
+      state.coach.judging = false;
+      await coachSelect(session, at);
+    } else if (act === "coach-wrong") {
+      await act2("wit_prompt_feedback", { session, at, skill: el.dataset.skill });
+      await coachSelect(session, at);
+    } else if (act === "coach-reset") {
+      const dlg = $("#reset-dlg");
+      dlg.returnValue = "";
+      dlg.showModal();
+      dlg.addEventListener("close", async () => {
+        if (dlg.returnValue !== "reset") return el.focus();
+        await act2("wit_prompts_reset", { forget: $("#reset-forget").checked });
+        state.coach = { selected: null, judging: false, error: null };
+        toast("Started fresh. Your next prompt starts the Coach again.");
+        subscribe();
+      }, { once: true });
+    }
+  } catch (e) {
+    state.coach = { ...state.coach, judging: false, error: e?.message ?? "That didn't work; try again." };
+    renderSdlc();
+  }
+}
+/** A change (judge, feedback, reset): POSTed to Wit's own server, else called over MCP. */
+async function act2(tool, input) {
+  if (state.http) return state.http.post(tool, withProject(input));
+  return call(tool, input);
+}
+let toastTimer = null;
+function toast(text) {
+  const t = $("#toast");
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+}
+/** A milestone the person hasn't seen yet gets one quiet toast; a first visit only marks them seen. */
+function coachMoments(d) {
+  const seen = Number(store.get("wit-coach-moment", "0"));
+  const m = W.newMoment(d.moments, seen);
+  if (m) toast(m.text);
+  if (d.moments?.[0] && d.moments[0].at > seen) store.set("wit-coach-moment", String(d.moments[0].at));
 }
 // The "what is this?" popover: next to its ⓘ, closes on Escape or a click outside, focus returns.
 let popFrom = null;
@@ -847,7 +968,7 @@ function palPick(i) {
     else { go({ view: "setup", details: true }); openItem(it.kind, it.name); }
     return;
   }
-  go({ view: r.target.view, metric: r.target.metric ?? null, details: false });
+  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;
@@ -869,7 +990,7 @@ function subscribe() {
   if (!state.mcp) return;
   for (const u of state.unsub) u();
   const view = W.VIEWS.find((v) => v.key === state.view);
-  state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; renderSdlc(); }, `err-sum-${state.view}`));
+  state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; if (tool === "wit_prompts") coachMoments(d); renderSdlc(); }, `err-sum-${state.view}`));
   // Status moves with the work: read it again every ten seconds while Overview is open.
   if (state.view === "overview") {
     const timer = setInterval(() => call("wit_status", {}).then((d) => { state.sdlc.wit_status = d; if (state.view === "overview") renderSdlc(); }).catch(() => {}), 10_000);
@@ -1331,7 +1452,14 @@ function httpTransport() {
   };
   // A fallback for when the stream is down.
   setInterval(() => { if (!es || es.readyState !== 1) fire(); }, 30_000);
-  return { callTool, watchTool, stream };
+  // Changes go as a same-origin POST with Wit's header: the server refuses them as a GET.
+  const post = async (tool, input) => {
+    const r = await fetch(`/api/${tool}`, { method: "POST", cache: "no-store", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(input ?? {}) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: "tool_error", message: body.error ?? `HTTP ${r.status}` };
+    return body;
+  };
+  return { callTool, watchTool, stream, post };
 }
 function pulse() {
   const d = $("#live-dot");

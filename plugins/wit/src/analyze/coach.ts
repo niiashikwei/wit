@@ -1,0 +1,294 @@
+/**
+ * The Prompt Coach over the store: scores each prompt as it is read, and answers "how well am I
+ * prompting, and what's my next step up?" with a calibrated 14-day score, mastery per skill, one
+ * focus tip, the prompt timeline, a weekly recap and quiet milestone moments. It also starts fresh:
+ * a reset deletes the prompts' text and scores and leaves a watermark so a rebuild can't bring them back.
+ * No streaks, points or leaderboards: nothing here rewards volume.
+ */
+import type { DatabaseSync } from "node:sqlite";
+import { stmt } from "../collect/ingest.ts";
+import { isCorrection } from "./tasks.ts";
+import { estimateTokens, judgePrompt, type Judged } from "../improve/promptJudge.ts";
+import {
+  bandOf, coach, type Intent, LEVELS, masteryOf, nearDuplicate, scoreOf, scorePrompt, shingles, shrink,
+  SKILL_LABEL, SKILLS, type Skill, type Skills,
+} from "./prompts.ts";
+
+const DAY = 86_400_000;
+const WINDOW = 14 * DAY;
+export const CALIBRATION = 10;
+
+export function getState(db: DatabaseSync, key: string): string | null {
+  const r = stmt(db, "select value from coach_state where key = ?").get(key) as { value: string } | undefined;
+  return r ? r.value : null;
+}
+export function setState(db: DatabaseSync, key: string, value: string): void {
+  stmt(db, "insert into coach_state (key, value) values (?, ?) on conflict (key) do update set value = excluded.value").run(key, value);
+}
+const json = <T>(v: string | null, d: T): T => (v ? (JSON.parse(v) as T) : d);
+
+/** The reset watermark (0 when never reset) and whether prompts from before it are forgotten. */
+export function resetPoint(db: DatabaseSync): { at: number; forget: boolean } {
+  return { at: Number(getState(db, "reset_at") ?? 0), forget: getState(db, "forget") !== "0" };
+}
+
+/** Feedback-tuned weights: each skill 0.5–1.5× its default. */
+const tuning = (db: DatabaseSync) => json<Partial<Record<Skill, number>>>(getState(db, "weights"), {});
+
+/**
+ * Stores a prompt read from a transcript and scores it. One from before a reset is kept without its
+ * text (tasks still count it) and isn't scored.
+ */
+export function savePrompt(db: DatabaseSync, session: string, at: number, text: string): void {
+  const reset = resetPoint(db);
+  if (at <= reset.at) {
+    stmt(db, "insert or ignore into prompts (session, at, text) values (?, ?, ?)").run(session, at, reset.forget ? null : text);
+    return;
+  }
+  const added = stmt(db, "insert or ignore into prompts (session, at, text) values (?, ?, ?)").run(session, at, text);
+  if (!added.changes) return;
+  const mine = shingles(text);
+  const recent = recentShingles(db);
+  const repeated = recent.some((r) => nearDuplicate(mine, r));
+  const s = scorePrompt(text, { repeated, tune: tuning(db) });
+  stmt(db, "insert or ignore into prompt_scores (session, at, intent, score, skills_json, strength, gap, rewrite, dup) values (?, ?, ?, ?, ?, ?, ?, ?, ?)").run(
+    session, at, s.intent, s.score, JSON.stringify(s.skills), s.coaching.strength, s.coaching.gap, s.coaching.rewrite ? JSON.stringify(s.coaching.rewrite) : null, repeated ? 1 : 0,
+  );
+  if (s.score != null) recent.unshift(mine) > 30 && recent.pop();
+}
+
+const recentCache = new WeakMap<DatabaseSync, Set<string>[]>();
+/** The word sets of the last 30 scored prompts, newest first, for the near-duplicate check (kept in memory while reading). */
+function recentShingles(db: DatabaseSync): Set<string>[] {
+  let r = recentCache.get(db);
+  if (!r) {
+    const rows = db.prepare("select p.text from prompt_scores s join prompts p using (session, at) where s.score is not null and p.text is not null order by s.at desc limit 30").all() as { text: string }[];
+    recentCache.set(db, (r = rows.map((x) => shingles(x.text))));
+  }
+  return r;
+}
+
+interface Row { session: string; at: number; intent: Intent; skills_json: string; dup: number; judged: string | null; judged_at: number | null; text: string | null }
+
+export interface CoachedPrompt {
+  session: string;
+  at: number;
+  intent: Intent;
+  score: number | null;
+  band: string | null;
+  skills: Skills;
+  text: string;
+  corrected: boolean;
+  repeated: boolean;
+  judged: (Judged & { at: number }) | null;
+}
+
+const excerpt = (t: string, n = 160) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+
+/** Every prompt since the reset, oldest first, with outcome signals folded in. */
+export function coached(db: DatabaseSync): CoachedPrompt[] {
+  const reset = resetPoint(db).at;
+  const tune = tuning(db);
+  const rows = db
+    .prepare("select s.session, s.at, s.intent, s.skills_json, s.dup, s.judged, s.judged_at, p.text from prompt_scores s join prompts p using (session, at) where s.at > ? order by s.session, s.at")
+    .all(reset) as unknown as Row[];
+  const errors = db.prepare("select session, started_at as at from runs where kind = 'tool' and outcome = 'error' and started_at > ?").all(reset) as { session: string; at: number }[];
+  const out: CoachedPrompt[] = [];
+  rows.forEach((r, i) => {
+    const next = rows[i + 1]?.session === r.session ? rows[i + 1]! : null;
+    const skills = JSON.parse(r.skills_json) as Skills;
+    // The next message pushing back ("no, I meant…", an interrupt) says this one wasn't clear enough.
+    const corrected = !!next && r.intent !== "reply" && next.at - r.at < 30 * 60_000 && isCorrection(next.text!);
+    if (corrected) skills.fit = { score: Math.max(0, skills.fit!.score - 40), hits: ["corrected"] };
+    let score = scoreOf(skills, tune);
+    // Tool churn: three or more failed tool calls before the next prompt.
+    const churn = errors.filter((e) => e.session.split("/agent-")[0] === r.session && e.at > r.at && (!next || e.at < next.at)).length;
+    if (score != null && churn >= 3) score = Math.max(0, score - 4);
+    const judged = r.judged ? { ...(JSON.parse(r.judged) as Judged), at: r.judged_at! } : null;
+    out.push({ session: r.session, at: r.at, intent: r.intent, score, band: bandOf(score), skills, text: r.text!, corrected, repeated: !!r.dup, judged });
+  });
+  return out.sort((a, b) => a.at - b.at);
+}
+
+const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
+const label = (s: Skill) => SKILL_LABEL[s];
+const lower = (s: Skill) => SKILL_LABEL[s].toLowerCase().replace("success check", "success checks");
+
+/** The 14-day score at each scored prompt, from a sliding window; null until calibrated. */
+function rolling(scored: CoachedPrompt[]): { at: number; score: number | null }[] {
+  const out: { at: number; score: number | null }[] = [];
+  let lo = 0;
+  let sum = 0;
+  scored.forEach((p, i) => {
+    sum += p.score!;
+    while (scored[lo]!.at <= p.at - WINDOW) sum -= scored[lo++]!.score!;
+    const n = i - lo + 1;
+    out.push({ at: p.at, score: i + 1 >= CALIBRATION ? Math.round((sum + 65 * 5) / (n + 5)) : null });
+  });
+  return out;
+}
+
+/** Quiet moments worth a toast: a new personal best, a mastery level-up, a first success check. */
+function moments(scored: CoachedPrompt[], roll: { at: number; score: number | null }[]) {
+  const out: { kind: "best" | "level" | "first"; text: string; at: number }[] = [];
+  let best: number | null = null;
+  let beat: { at: number; score: number } | null = null;
+  for (const r of roll) {
+    if (r.score == null) continue;
+    if (best != null && r.score > best) beat = { at: r.at, score: r.score };
+    if (best == null || r.score > best) best = r.score;
+  }
+  // Only the latest best is news: an older one has been beaten since.
+  if (beat) out.push({ kind: "best", text: `New personal best: ${beat.score}.`, at: beat.at });
+  for (const s of SKILLS) {
+    const xs: number[] = [];
+    let was = 0;
+    for (const p of scored) {
+      const k = p.skills[s];
+      if (!k) continue;
+      xs.push(k.score);
+      const now = LEVELS.indexOf(masteryOf(xs));
+      if (now > was) out.push({ kind: "level", text: `${label(s)} is now ${LEVELS[now]}.`, at: p.at });
+      was = now;
+    }
+  }
+  const first = scored.find((p) => p.skills.success?.hits.some((h) => h !== "repeated"));
+  if (first) out.push({ kind: "first", text: "First prompt with a success check.", at: first.at });
+  return { list: out.sort((a, b) => b.at - a.at).slice(0, 10), best };
+}
+
+/** What the Coach view and the wit_prompts tool show. */
+export function coachReport(db: DatabaseSync, now: number, input: Record<string, unknown> = {}) {
+  const all = coached(db);
+  const scored = all.filter((p) => p.score != null);
+  const roll = rolling(scored);
+  const inWindow = (from: number, to: number) => scored.filter((p) => p.at > from && p.at <= to).map((p) => p.score!);
+  const calibrating = scored.length < CALIBRATION;
+  const score = calibrating ? null : shrink(inWindow(now - WINDOW, now));
+  const before = inWindow(now - 2 * WINDOW, now - WINDOW);
+  const change = score != null && before.length >= 3 ? score - shrink(before)! : null;
+  const m = moments(scored, roll);
+  const skillsNow = SKILLS.map((s) => {
+    const xs = scored.filter((p) => p.skills[s]).map((p) => p.skills[s]!.score);
+    const last = xs.slice(-20);
+    return { skill: s, label: label(s), score: last.length ? Math.round(mean(last)!) : null, level: masteryOf(xs), samples: last.length };
+  });
+  const weakestRow = skillsNow.filter((s) => s.samples >= 3).sort((a, b) => a.score! - b.score!)[0];
+  const weakest = weakestRow && weakestRow.score! < 85 ? weakestRow : null;
+  const tasks = scored.filter((p) => p.at > now - WINDOW && (p.intent === "fix" || p.intent === "feature"));
+  const successCheckRate = tasks.length ? tasks.filter((p) => p.skills.success?.hits.some((h) => h !== "repeated")).length / tasks.length : null;
+  const focus = weakest ? focusCard(scored, weakest.skill) : null;
+  const week = (from: number, to: number, s: Skill) => mean(scored.filter((p) => p.at > from && p.at <= to && p.skills[s]).map((p) => p.skills[s]!.score));
+  const gains = SKILLS.map((s) => ({ skill: s, label: label(s), delta: Math.round((week(now - 7 * DAY, now, s) ?? NaN) - (week(now - 14 * DAY, now - 7 * DAY, s) ?? NaN)) }))
+    .filter((g) => Number.isFinite(g.delta) && g.delta >= 3)
+    .sort((a, b) => b.delta - a.delta);
+  const gain = gains[0] ?? null;
+  const days = Array.from({ length: 14 }, (_, i) => {
+    const end = now - (13 - i) * DAY;
+    const xs = inWindow(end - DAY, end);
+    return { day: new Date(end).toISOString().slice(0, 10), score: xs.length ? Math.round(mean(xs)!) : null, prompts: xs.length };
+  });
+  const limit = Math.min(200, Math.max(1, Number(input.limit) || 40));
+  const prompts = all.slice(-limit).reverse().map((p) => ({ session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, excerpt: excerpt(p.text), gap: coach(p.text, p.skills).gap, verify: p.score != null && p.score >= 85, judged: !!p.judged }));
+  const pick = typeof input.session === "string" && input.at != null ? all.find((p) => p.session === input.session && p.at === Number(input.at)) : undefined;
+  const dismissed = new Set(json<string[]>(getState(db, "dismissed"), []));
+  return {
+    calibrating,
+    scored: scored.length,
+    needed: CALIBRATION,
+    score,
+    band: bandOf(score),
+    change,
+    best: m.best,
+    days,
+    skills: skillsNow,
+    weakest,
+    successCheckRate,
+    focus,
+    prompts,
+    selected: pick ? selected(pick, dismissed.has(`${pick.session}:${pick.at}`)) : null,
+    recap: { weekOf: new Date(now - ((new Date(now).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10), gain, best: m.best, focus: weakest ? weakest.label : null },
+    moments: m.list,
+    sentence: sentence(scored.length, calibrating, score, change, gain?.skill ?? null, weakest?.skill ?? null),
+    resetAt: resetPoint(db).at || null,
+  };
+}
+
+function sentence(n: number, calibrating: boolean, score: number | null, change: number | null, gain: Skill | null, weakest: Skill | null): string {
+  if (!n) return "No prompts scored yet. Your next prompt in this project starts the Coach.";
+  if (calibrating) return `Calibrating (${n}/${CALIBRATION}): a few more prompts and the Coach has a score.`;
+  const moved = change ? ` and ${change > 0 ? "up" : "down"} ${Math.abs(change)} this fortnight` : "";
+  const next = gain ? ` Biggest gain: ${lower(gain)}.` : weakest ? ` Next step up: ${lower(weakest)}.` : "";
+  return `Prompting is ${bandOf(score)} (${score})${moved}.${next}`;
+}
+
+/** The one tip for the week: the weakest skill, a real before/after from your history, and a time you got it right. */
+function focusCard(scored: CoachedPrompt[], skill: Skill) {
+  const recent = [...scored].reverse();
+  const miss = recent.find((p) => coach(p.text, p.skills).gap === skill);
+  const c = miss ? coach(miss.text, miss.skills) : null;
+  const hit = recent.find((p) => (p.skills[skill]?.score ?? 0) >= 85);
+  return {
+    skill,
+    label: label(skill),
+    tip: c?.gapText ?? `Work on ${lower(skill)}.`,
+    example: c?.rewrite ? { before: excerpt(c.rewrite.before, 300), added: c.rewrite.added, note: c.rewrite.note } : null,
+    good: hit ? excerpt(hit.text, 300) : null,
+  };
+}
+
+/** One prompt in full: its skills, coaching and any cached judge answer. */
+function selected(p: CoachedPrompt, dismissed: boolean) {
+  const c = coach(p.text, p.skills);
+  return {
+    session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, text: p.text,
+    skills: SKILLS.filter((s) => p.skills[s]).map((s) => ({ skill: s, label: label(s), score: p.skills[s]!.score, hits: p.skills[s]!.hits })),
+    strength: c.strength, gap: c.gap, gapLabel: c.gap ? label(c.gap) : null, gapText: c.gapText, rewrite: c.rewrite,
+    corrected: p.corrected, repeated: p.repeated, verify: p.score != null && p.score >= 85, dismissed,
+    judged: p.judged, judgeTokens: estimateTokens(p.text),
+  };
+}
+
+/** Asks the judge about one prompt, unless it answered in the last 24 hours. */
+export function judge(db: DatabaseSync, session: string, at: number, now: number) {
+  const r = db.prepare("select s.intent, s.judged, s.judged_at, p.text from prompt_scores s join prompts p using (session, at) where s.session = ? and s.at = ? and s.at > ?").get(session, at, resetPoint(db).at) as
+    { intent: string; judged: string | null; judged_at: number | null; text: string | null } | undefined;
+  if (!r?.text) throw new Error("No such prompt (it may have been reset).");
+  if (r.judged && now - r.judged_at! < DAY) return { cached: true, at: r.judged_at!, ...(JSON.parse(r.judged) as Judged) };
+  const j = judgePrompt(r.text, r.intent);
+  db.prepare("update prompt_scores set judged = ?, judged_at = ? where session = ? and at = ?").run(JSON.stringify(j), now, session, at);
+  return { cached: false, at: now, ...j };
+}
+
+/**
+ * "This tip is wrong": the gap's skill counts 10% less from now on (never under 0.5×), the tip is
+ * marked dismissed, and the change is logged with its reason, as the hook tuner logs its own.
+ */
+export function feedback(db: DatabaseSync, session: string, at: number, skill: string, now: number) {
+  if (!(SKILLS as readonly string[]).includes(skill)) throw new Error(`No skill ${skill}`);
+  const s = skill as Skill;
+  const w = tuning(db);
+  w[s] = Math.max(0.5, Math.round((w[s] ?? 1) * 0.9 * 100) / 100);
+  setState(db, "weights", JSON.stringify(w));
+  const dismissed = json<string[]>(getState(db, "dismissed"), []);
+  setState(db, "dismissed", JSON.stringify([...new Set([...dismissed, `${session}:${at}`])].slice(-500)));
+  const history = json<{ at: number; skill: string; weight: number; reason: string }[]>(getState(db, "history"), []);
+  history.push({ at: now, skill: s, weight: w[s]!, reason: `marked wrong on a prompt from ${new Date(at).toISOString().slice(0, 10)}` });
+  setState(db, "history", JSON.stringify(history.slice(-50)));
+  return { skill: s, weight: w[s], weights: w };
+}
+
+/**
+ * Starts fresh: deletes every score, the Coach's tuning and, unless `forget` is false, the text of
+ * every prompt so far. The watermark keeps a rebuild of the store from scoring them again.
+ */
+export function resetPrompts(db: DatabaseSync, now: number, opts: { forget?: boolean } = {}) {
+  const forget = opts.forget !== false;
+  recentCache.delete(db);
+  const scores = Number(db.prepare("delete from prompt_scores").run().changes);
+  const texts = forget ? Number(db.prepare("update prompts set text = null where at <= ? and text is not null").run(now).changes) : 0;
+  db.prepare("delete from coach_state").run();
+  setState(db, "reset_at", String(now));
+  setState(db, "forget", forget ? "1" : "0");
+  return { resetAt: now, forget, scores, texts };
+}

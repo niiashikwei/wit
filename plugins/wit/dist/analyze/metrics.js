@@ -5,6 +5,7 @@
  */
                                                 
                                                        
+import { PROMPT_EXCERPT } from "../core/store.js";
 
                         
 
@@ -210,7 +211,7 @@ export function live(db              , now        , scope                 = {}) 
       )
       .get(s.session)                   ;
     const prompt = db
-      .prepare("select text, at from prompts where session = ? order by at desc limit 1")
+      .prepare(`select ${PROMPT_EXCERPT} as text, at from prompts where session = ? order by at desc limit 1`)
       .get(s.session)                   ;
     const agents = db
       .prepare(

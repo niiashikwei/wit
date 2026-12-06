@@ -1,16 +1,17 @@
-// The dashboard's information architecture and disclosure model: five views plus Improvements and
-// the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
+// The dashboard's information architecture and disclosure model: five views, the Coach, Improvements
+// and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
 // only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
 import { esc, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill } from "./format.js";
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 export const VIEWS = [
-  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements"] },
+  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens"] },
+  { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts"] },
   { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements"] },
   { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
 ];
@@ -145,8 +146,43 @@ export const KEY_NUMBERS = {
     { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => KEY_NUMBERS.quality[3].driver(d) },
     { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => KEY_NUMBERS.cost[3].driver(d) },
   ],
+  coach: [
+    { id: "coach.promptScore", get: (d) => d.wit_prompts?.score, show: (d) => (d.wit_prompts?.calibrating ? (d.wit_prompts.scored ? `Calibrating ${d.wit_prompts.scored}/${d.wit_prompts.needed}` : "–") : fmtMetric({ unit: "score" }, d.wit_prompts?.score)), series: (d) => d.wit_prompts?.days.map((x) => x.score), driver: (d) => bars((d.wit_prompts?.days ?? []).filter((x) => x.score != null).map((x) => ({ label: x.day.slice(5), value: x.score, sub: `${x.score} · ${x.prompts} prompt${x.prompts === 1 ? "" : "s"}` })), (v) => String(Math.round(v))), empty: "No prompts scored in the last 14 days yet." },
+    { id: "coach.weakestSkill", get: (d) => d.wit_prompts?.weakest?.score, show: (d) => (d.wit_prompts?.weakest ? `${d.wit_prompts.weakest.label} · ${d.wit_prompts.weakest.score}` : "–"), driver: (d) => skillBars(d.wit_prompts?.skills ?? []) },
+    { id: "coach.successCheckRate", get: (d) => d.wit_prompts?.successCheckRate, driver: (d) => (d.wit_prompts?.focus?.skill === "success" ? focusCard(d.wit_prompts) : `<p class="meta">${esc(GAP_SUCCESS)}</p>`) },
+    { id: "coach.personalBest", get: (d) => d.wit_prompts?.best, driver: (d) => listOf((d.wit_prompts?.moments ?? []).map((m) => `${esc(m.text)} <span class="meta">${esc(new Date(m.at).toISOString().slice(0, 10))}</span>`), "Milestones show here as they happen.") },
+  ],
   glossary: [],
 };
+
+const GAP_SUCCESS = "A success check is a test or command to run, the result you expect, or steps to reproduce: it lets Claude prove its work.";
+export const LEVEL_STEP = { Learning: 1, Practising: 2, Proficient: 3, Mastered: 4 };
+/** The six skills as contributor bars, each with its mastery level in words and as four steps. */
+export function skillBars(skills) {
+  if (!skills.length) return "";
+  return `<ul class="skills">${skills
+    .map((k) => `<li><div class="sk-top"><span class="sk-l">${esc(k.label)}</span><span class="lvl lvl-${LEVEL_STEP[k.level]}">${esc(k.samples ? k.level : "No prompts yet")}</span><span class="stamp">${k.score == null ? "–" : esc(k.score)}</span></div><div class="sk-bar" role="meter" aria-label="${esc(k.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${k.score ?? 0}" aria-valuetext="${esc(k.score == null ? "no data" : `${k.score} of 100, ${k.level}`)}"><i style="width:${k.score ?? 0}%"></i></div></li>`)
+    .join("")}</ul>`;
+}
+/** The week's one tip: the weakest skill, a before/after from your own history, a time you got it right. */
+export function focusCard(c) {
+  const f = c?.focus;
+  if (!f) return "";
+  const ex = f.example;
+  return `<section class="focus" aria-labelledby="focus-h"><div class="eyebrow">This week's focus</div><h2 id="focus-h">${esc(f.label)}</h2><p>${esc(f.tip)}</p>
+    ${ex ? `<figure class="rw-fig"><figcaption class="meta">From your prompts, with only the missing part added</figcaption><p class="rw">${esc(ex.before)}${ex.added ? `<ins>${esc(ex.added)}</ins>` : ""}</p>${ex.note ? `<p class="meta">${esc(ex.note)}</p>` : ""}</figure>` : ""}
+    ${f.good ? `<p class="meta"><span aria-hidden="true">✓</span> You did it here: “${esc(f.good)}”</p>` : ""}</section>`;
+}
+/** The Coach's sentence for the Overview headline, once a week: null when shown already this week or not calibrated. */
+export function coachLine(c, seenWeek) {
+  if (!c || c.calibrating || !c.scored || c.recap?.weekOf === seenWeek) return null;
+  return c.sentence;
+}
+/** The newest milestone not yet shown; null on a first visit (old milestones aren't news) or when none is new. */
+export function newMoment(moments, seenAt) {
+  const m = (moments ?? [])[0];
+  return m && seenAt && m.at > seenAt ? m : null;
+}
 
 function deployBars(dora) {
   if (!dora?.weeks?.length) return "";
@@ -174,6 +210,7 @@ const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attenti
 const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 /** One plain sentence about a view, generated from its key numbers. */
 export function headline(view, nums, data = {}) {
+  if (view === "coach" && data.wit_prompts) return data.wit_prompts.sentence;
   const known = nums.filter((n) => n.value != null);
   if (!known.length) return `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
   const worst = known.find((n) => n.status === "bad") ?? known.find((n) => n.status === "warn");
@@ -248,8 +285,8 @@ export function renderSummary(view, data, defs, s = {}) {
   const nums = keyNumbers(view, data, defs);
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
   if (loading) return skeleton();
-  const extra = view === "overview" ? topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? []) : "";
-  return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>
+  const extra = view === "overview" ? topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? []) : view === "coach" ? focusCard(data.wit_prompts) : "";
+  return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
   <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
   ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs) : ""}
   ${extra}
@@ -321,9 +358,12 @@ export const INTENTS = [
   { label: "Which hooks are slow?", terms: "which hooks slow hook latency p95 wait", target: { view: "setup", metric: "hooks.p95" } },
   { label: "Cost per deploy", terms: "cost per deploy claude spend deploy", target: { view: "flow", metric: "dora.deployFrequency" } },
   { label: "What should I improve next?", terms: "what should improve next backlog fix todo recommendations", target: { view: "improvements" } },
+  { label: "How's my prompting?", terms: "how is my prompting prompts prompt score coach writing", target: { view: "coach", metric: "coach.promptScore" } },
+  { label: "Prompt coach", terms: "prompt coach tips rewrite better prompts skills mastery", target: { view: "coach" } },
+  { label: "Start fresh (delete prompt history)", terms: "start fresh reset delete forget clear prompt history scores", target: { view: "coach", details: true } },
   { label: "Is caching working?", terms: "cache caching hit rate prompt cache context", target: { view: "cost", metric: "tokens.cacheHitRate" } },
 ];
-const SYNONYMS = { ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
+const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
 export function searchIndex(defs = [], items = []) {

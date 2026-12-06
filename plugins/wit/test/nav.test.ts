@@ -47,8 +47,8 @@ function data(over: Record<string, any> = {}): any {
 }
 
 // @req UI-8
-test("five views plus Improvements and the Glossary, each answering one question, absorb every old tab", () => {
-  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "cost", "setup", "improvements", "glossary"]);
+test("five views plus the Coach, Improvements and the Glossary, each answering one question, absorb every old tab", () => {
+  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "cost", "setup", "coach", "improvements", "glossary"]);
   for (const v of VIEWS) assert.ok(v.question.endsWith("?") && v.tools.length, v.key);
   assert.deepEqual(Object.keys(LEGACY_TABS).sort(), ["ai", "delivery", "health", "live", "process", "resources", "status", "tests", "tokens"]);
   for (const target of Object.values(LEGACY_TABS)) assert.ok(VIEWS.some((v) => v.key === target));

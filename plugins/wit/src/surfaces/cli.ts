@@ -13,6 +13,7 @@
  *   wit audit [dir]                                         token-waste audit of a project (JSON)
  *   wit tokens                                              the token optimizer's usage metrics (JSON)
  *   wit guard [--project <dir>]                             fail if the staged diff weakens tests
+ *   wit prompts [reset [--keep-past]] [--project <dir>]     the Prompt Coach; reset starts it fresh
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
@@ -38,6 +39,8 @@ Usage:
   wit tokens
   wit guard [--project <dir>]         exit 1 if the staged diff skips tests or removes assertions
   wit init --pre-push [--undo]        run \`npm run verify\` before every git push (opt-in)
+  wit prompts [--project <dir>]       how well you prompt, and your next step up
+  wit prompts reset [--keep-past]     delete this project's prompt scores and text and start fresh
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -157,6 +160,15 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
       for (const line of g.lines) (g.code ? error : log)(line);
       if (g.code) exit(g.code);
       return;
+    }
+    case "prompts": {
+      if (args[0] === "reset") {
+        const r = answer("wit_prompts_reset", { forget: !flags["keep-past"] }, { root }) as { scores: number; texts: number; forget: boolean };
+        return log(`Started fresh: deleted ${r.scores} prompt scores${r.forget ? ` and the text of ${r.texts} prompts` : ""}. Prompts from before now won't come back.`);
+      }
+      const c = answer("wit_prompts", {}, { root }) as { sentence: string; focus: { label: string; tip: string } | null };
+      return log(c.focus ? `${c.sentence}
+This week's focus, ${c.focus.label}: ${c.focus.tip}` : c.sentence);
     }
     case "projects":
       for (const p of listProjects())

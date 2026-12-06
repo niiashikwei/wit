@@ -15,6 +15,7 @@ import {
   parseTranscriptLine,
 } from "./parse.ts";
 import { logDirs, projectDirs } from "../core/paths.ts";
+import { savePrompt } from "../analyze/coach.ts";
 
 const prepared = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
 /** A prepared statement, made once per database: a backfill runs them hundreds of thousands of times. */
@@ -191,11 +192,7 @@ export function apply(db: DatabaseSync, p: Parsed, agentId?: string, file?: stri
   for (const m of p.marks ?? [])
     stmt(db, "insert or ignore into marks (session, at, type) values (?, ?, ?)").run(m.session, m.at, m.type);
   for (const q of p.prompts) {
-    stmt(db, "insert or ignore into prompts (session, at, text) values (?, ?, ?)").run(
-      q.session,
-      q.at,
-      q.text,
-    );
+    savePrompt(db, q.session, q.at, q.text);
     stmt(db, 
       `update runs set duration_ms = ? - started_at where kind = 'skill' and session = ? and duration_ms is null and started_at < ?`,
     ).run(q.at, q.session, q.at);

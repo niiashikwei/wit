@@ -175,6 +175,14 @@ export function post_tool(inp: Input, _t: Tuning) {
   log(ev);
 }
 
+/**
+ * A prompt was sent: only a marker (hashed session, prompt size) goes in the metrics, never the
+ * text. The Coach reads and scores the prompt from the transcript at ingest, off the hot path.
+ */
+export function user_prompt(inp: Input, _t: Tuning) {
+  log({ e: "prompt", s: h(get(inp, "session_id", "")), b: pyLen(pyStr(get(inp, "prompt", ""))) });
+}
+
 export function pre_compact(inp: Input, _t: Tuning) {
   log({ e: "compact", s: h(get(inp, "session_id", "")), trigger: get(inp, "trigger", "") });
 }
@@ -195,6 +203,7 @@ export const HANDLERS: Record<string, (inp: Input, t: Tuning) => void> = {
   pre_bash,
   post_tool,
   pre_compact,
+  user_prompt,
   session_end,
 };
 

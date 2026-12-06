@@ -2,6 +2,7 @@
 // every view can be tested with plain data. Interactive bits carry data-action attributes that
 // the page wires up: drill, crumb, group, sort, category, tab.
 import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedBars, treemap } from "./charts.js";
+import { skillBars } from "./nav.js";
 import {
   BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, fmtUntil, pill,
 } from "./format.js";
@@ -394,4 +395,56 @@ export function renderResources(d) {
     ${section(`Measured ${fmtAgo(d.disk.at)}`, "Disk footprint", (diskRows.length ? hbars(diskRows.map(([k, v], i) => ({ label: k, value: v, sub: fmtBytes(v), color: `var(--s${(i % 8) + 1})` })), { fmt: fmtBytes }) : empty("Not measured yet.")) + (d.disk.unmeasured?.length ? `<p class="meta">Too large to size quickly, tried again daily: ${d.disk.unmeasured.map(esc).join(", ")}</p>` : ""))}
     ${section("Commands Claude ran", "Test and build runs", `<div class="kpis">${cmdTile("Test runs (median)", cmd.test)}${cmdTile("Builds (median)", cmd.build)}</div>${cmd.recent.length ? `<ul class="plain">${cmd.recent.slice(0, 12).map((r) => `<li>${pill(r.outcome === "error" ? "bad" : "good", r.kind)} <code>${esc(r.command)}</code> <span class="meta">${esc(fmtMs(r.durationMs))}${r.peakRss ? ` · peak ${esc(fmtBytes(r.peakRss))}` : ""} · ${esc(fmtAgo(r.at))}</span></li>`).join("")}</ul>` : ""}`)}
   </div>`;
+}
+
+// ---------- Coach ----------
+const INTENT_LABEL = { explore: "explore", question: "question", fix: "fix", feature: "feature", refactor: "refactor", review: "review", ops: "ops", reply: "reply (not scored)" };
+const BAND_CLASS = { Sharp: "good", Solid: "good", Developing: "warn", "Needs work": "bad" };
+/** A prompt's score as a dot with its number and band in words (colour is never the only cue). */
+export const scoreDot = (score, band) =>
+  score == null ? `<span class="sdot s-none" title="Not scored">–</span>` : `<span class="sdot s-${BAND_CLASS[band]}" title="${esc(band)}">${esc(score)}<span class="sr"> of 100, ${esc(band)}</span></span>`;
+
+/** One prompt in full: strength, gap, the minimal rewrite, the judge, and "this tip is wrong". */
+export function coachCard(p, ui = {}) {
+  if (!p) return "";
+  const j = p.judged;
+  const judge = ui.judging
+    ? `<p class="meta" role="status">Asking Claude…</p>`
+    : j
+      ? `<div class="judged"><h4>Claude's version <span class="meta">(${esc(j.score)} of 100, Haiku)</span></h4><p class="rw">${esc(j.rewrite)}</p>${j.gap ? `<p class="meta">${esc(j.gap)}</p>` : ""}</div>`
+      : `<button type="button" class="btn" data-act="coach-judge" data-session="${esc(p.session)}" data-at="${esc(p.at)}">Show a better version (Claude, about ${esc(fmtNum(p.judgeTokens))} tokens)</button>`;
+  return `<article class="ccard" aria-labelledby="cc-h" tabindex="-1" id="coach-card">
+    <header><h3 id="cc-h">${scoreDot(p.score, p.band)} ${esc(INTENT_LABEL[p.intent])} prompt <span class="meta">${esc(fmtDate(p.at))}</span></h3><button type="button" class="btn ghost" data-act="coach-close">Close</button></header>
+    <p class="rw-src">${esc(p.text)}</p>
+    ${p.strength ? `<p class="good-note"><span aria-hidden="true">✓</span> <b>Went well:</b> ${esc(p.strength)}</p>` : ""}
+    ${p.gap ? `<p class="gap-note"><span aria-hidden="true">△</span> <b>${esc(p.gapLabel)}:</b> ${esc(p.dismissed ? "Thanks, noted: this kind of tip counts less from now on." : p.gapText)}</p>` : p.score == null ? `<p class="meta">Replies such as “yes” or “go ahead” aren't scored.</p>` : `<p class="good-note"><span aria-hidden="true">✓</span> Nothing to add: every skill that applies scored well.</p>`}
+    ${p.rewrite && !p.dismissed ? `<figure class="rw-fig"><figcaption class="meta">Your prompt with only the missing part added</figcaption><p class="rw">${esc(p.rewrite.before)}${p.rewrite.added ? `<ins>${esc(p.rewrite.added)}</ins>` : ""}</p>${p.rewrite.note ? `<p class="meta">${esc(p.rewrite.note)}</p>` : ""}</figure>` : ""}
+    ${p.verify && !j ? `<p class="meta">A high score from rules: ask Claude below to check it.</p>` : ""}
+    ${p.score == null ? "" : `<div class="cc-acts">${judge}${p.gap && !p.dismissed ? `<button type="button" class="btn ghost" data-act="coach-wrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}" data-skill="${esc(p.gap)}">This tip is wrong</button>` : ""}</div>`}
+    ${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}
+    <details><summary class="meta">Skill by skill</summary><ul class="plain">${p.skills.map((k) => `<li>${esc(k.label)}: <b>${esc(k.score)}</b> <span class="meta">${esc(k.hits.join(", ") || "nothing detected")}</span></li>`).join("")}</ul></details>
+  </article>`;
+}
+
+/** The Coach's details: skills, the prompt timeline with the open card, the weekly recap, and starting fresh. */
+export function renderCoach(d, ui = {}) {
+  if (!d) return empty("Waiting for the first numbers…");
+  const sel = ui.selected ?? d.selected;
+  const list = d.prompts.length
+    ? `<ol class="ptl" aria-label="Your prompts, newest first">${d.prompts
+        .map((p) => {
+          const on = sel && sel.session === p.session && sel.at === p.at;
+          return `<li><button type="button" class="ptl-row${on ? " on" : ""}" data-act="coach-open" data-session="${esc(p.session)}" data-at="${esc(p.at)}" aria-expanded="${!!on}"${on ? ' aria-controls="coach-card"' : ""}>${scoreDot(p.score, p.band)}<span class="ptl-t">${esc(p.excerpt)}</span><span class="meta">${esc(INTENT_LABEL[p.intent])} · ${esc(fmtAgo(p.at, ui.now))}</span></button>${on ? coachCard(sel, ui) : ""}</li>`;
+        })
+        .join("")}</ol>`
+    : empty("No prompts yet. Your next prompt in this project shows up here within a second or two.");
+  const r = d.recap;
+  const recap = `<ul class="plain recap"><li><b>Biggest gain:</b> ${r.gain ? `${esc(r.gain.label)} (+${esc(r.gain.delta)})` : "none this week yet"}</li><li><b>Personal best:</b> ${r.best == null ? "after calibration" : esc(r.best)}</li><li><b>Next week's focus:</b> ${esc(r.focus ?? "keep going")}</li></ul>`;
+  const fresh = ui.canReset
+    ? `<button type="button" class="btn danger" data-act="coach-reset">Start fresh…</button>`
+    : `<p class="meta">To start fresh, run <code>wit prompts reset</code> in the project.</p>`;
+  return `${section("Over the last 20 prompts each applies to", "Skills", skillBars(d.skills), "Levels: Learning, Practising, Proficient, Mastered. Rules score only the skills that fit what a prompt was for: a question is never asked for a test to run.")}
+  ${section(`Week of ${d.recap.weekOf}`, "Weekly recap", recap)}
+  ${section("Newest first · open one for its coaching", "Your prompts", list)}
+  ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
 }

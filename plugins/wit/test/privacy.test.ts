@@ -1,9 +1,13 @@
-// Privacy contract (PRIV-1, PRIV-2, PRIV-3).
+// Privacy contract (PRIV-1, PRIV-2, PRIV-3, PRIV-4).
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { HOOK, PLUGIN, Wit } from "./hooks-helpers.ts";
+import { ingest } from "../src/collect/ingest.ts";
+import { openStore } from "../src/core/store.ts";
+import { slug } from "../src/core/paths.ts";
 
 const SECRETS = ["secret_customer_file", "acme", "abc123", "deploy", "hunter2", "PROMPT-TEXT", "file body"];
 
@@ -17,6 +21,7 @@ function exerciseEverything(w: Wit) {
   w.post("mcp__docs__search", { q: "hunter2" }, { result: "acme" });
   w.post("Agent", { subagent_type: "wit:scout", prompt: "PROMPT-TEXT" }, "acme");
   w.hook("pre_compact", { session_id: "s1", trigger: "auto" });
+  w.hook("user_prompt", { session_id: "s1", prompt: "PROMPT-TEXT hunter2" });
 }
 
 const files = (dir: string): string[] =>
@@ -108,4 +113,31 @@ test("no network modules are imported by the hooks", () => {
       assert.ok(SLIM.has(spec) || /^\.\/[\w-]+\.ts$/.test(spec), `${f} imports ${spec}`);
     }
   }
+});
+
+// @req PRIV-4 COACH-6
+test("full prompts live only in the project's own store: never in metrics, logs or hook output", () => {
+  const w = new Wit();
+  // The hook sees the prompt and keeps only a marker: no text, a hashed session, the size.
+  assert.equal(w.hook("user_prompt", { session_id: "sess-PROMPT-TEXT", prompt: "PROMPT-TEXT with a secret sk-abcdefghijklmnop1234" }), null);
+  const ev = w.events().at(-1)!;
+  assert.deepEqual(Object.keys(ev).sort(), ["b", "e", "s", "ts"]);
+  assert.equal(ev.e, "prompt");
+  // The store reads it from the transcript, secrets masked.
+  const root = join(w.work, "proj");
+  const projects = join(w.work, "projects");
+  const dir = join(projects, slug(root));
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, "s.jsonl"), JSON.stringify({ type: "user", sessionId: "s", cwd: root, timestamp: new Date().toISOString(), message: { role: "user", content: "PROMPT-TEXT with a secret sk-abcdefghijklmnop1234" } }) + "\n");
+  const dbFile = join(w.home, "stores", "proj.db");
+  const db = openStore(dbFile);
+  ingest(db, { root, projectsDir: projects, logDirs: [join(w.home, "logs")] });
+  const text = (db.prepare("select text from prompts").get() as { text: string }).text;
+  assert.equal(text, "PROMPT-TEXT with a secret [key]");
+  db.close();
+  const holding = files(w.home).filter((p) => readFileSync(p, "utf8").includes("PROMPT-TEXT"));
+  assert.ok(holding.length >= 1);
+  for (const p of holding) assert.match(p, /\.db(-wal|-shm)?$/, `${p} holds a prompt`);
+  assert.ok(!files(w.home).some((p) => readFileSync(p, "utf8").includes("abcdefghijklmnop1234")), "the secret is masked everywhere");
+  assert.ok(!w.rawMetrics().includes("PROMPT-TEXT"));
 });

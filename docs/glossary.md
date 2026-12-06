@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 92 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 103 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -1025,3 +1025,126 @@ Typical time the build commands Claude ran took. Median (and p95) time of Bash c
 - **Bands:** –
 - **Group:** Resources
 - **Related:** `commands.testTime`, `ci.medianRun`
+
+## Coach
+
+### Prompt score (`coach.promptScore`)
+
+How well your prompts set Claude up, last 14 days. Each prompt is scored 0–100 on the skills that apply to what it was for (a question isn't asked for a test to run), less a little when your next message corrected it or tool calls kept failing. The headline averages the last 14 days, pulled toward 65 while there are few prompts.
+
+- **Formula:** (Σ prompt scores + 65 × 5) ÷ (prompts + 5), last 14 days
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 60, else bad
+- **Group:** Prompting
+- **Related:** `coach.weakestSkill`, `coach.successCheckRate`, `coach.calibration`
+
+### Calibration (`coach.calibration`)
+
+Prompts scored so far; the score shows from 10. Until 10 prompts are scored the Coach says Calibrating rather than show a score that a couple of prompts could swing.
+
+- **Formula:** count of scored prompts since the last reset
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Prompting
+- **Related:** `coach.promptScore`
+
+### Personal best (`coach.personalBest`)
+
+Your highest 14-day prompt score so far. The best the 14-day score has been since you started (or last started fresh). A new best gets a quiet note, nothing more.
+
+- **Formula:** max over time of the 14-day prompt score
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** –
+- **Group:** Prompting
+- **Related:** `coach.promptScore`
+
+### Weakest skill (`coach.weakestSkill`)
+
+The prompting skill with the most room to grow. Of the six skills, the one with the lowest score over its last 20 prompts (at least 3). The week's one focus tip is about it.
+
+- **Formula:** min over skills of the mean skill score
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 55, else bad
+- **Group:** Prompting
+- **Related:** `coach.promptScore`, `coach.skillSuccess`
+
+### Success-check rate (`coach.successCheckRate`)
+
+Fix and feature prompts that say how to check the result. The share of your fix and feature prompts in the last 14 days that name a test or command to run, an expected result, steps to reproduce, or ask Claude to verify. A check lets Claude prove its work instead of guessing.
+
+- **Formula:** fix and feature prompts with a success check ÷ fix and feature prompts
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 60%, needs a look ≥ 30%, else bad
+- **Group:** Prompting
+- **Related:** `coach.skillSuccess`, `process.corrections`
+
+### Context skill (`coach.skillContext`)
+
+Points Claude at files, symbols or the exact error. Whether a prompt names the file (@file or a path), the function, or pastes the error. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.
+
+- **Formula:** mean skill score over the last 20 prompts it applies to
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 55, else bad
+- **Group:** Prompting
+- **Related:** `coach.skillSpecificity`, `coach.promptScore`
+
+### Success-check skill (`coach.skillSuccess`)
+
+Says how to tell the work is done. Whether a prompt names a test or command, the expected result or a way to reproduce. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.
+
+- **Formula:** mean skill score over the last 20 prompts it applies to
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 55, else bad
+- **Group:** Prompting
+- **Related:** `coach.successCheckRate`, `coach.promptScore`
+
+### Specificity skill (`coach.skillSpecificity`)
+
+Names a concrete change and where it goes. Whether a prompt has a concrete verb and object rather than “fix it” or “make it better”. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.
+
+- **Formula:** mean skill score over the last 20 prompts it applies to
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 55, else bad
+- **Group:** Prompting
+- **Related:** `coach.skillContext`, `coach.promptScore`
+
+### Scope skill (`coach.skillScope`)
+
+Says what's in and out of bounds. Whether a prompt limits the change: “only touch X”, “don't change Y”, out-of-scope notes. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.
+
+- **Formula:** mean skill score over the last 20 prompts it applies to
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 55, else bad
+- **Group:** Prompting
+- **Related:** `coach.skillSpecificity`, `coach.promptScore`
+
+### Examples skill (`coach.skillExamples`)
+
+Shows the shape you want or states a preference. Whether a prompt points at an example to follow, shows code, or says “prefer A over B”. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.
+
+- **Formula:** mean skill score over the last 20 prompts it applies to
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 55, else bad
+- **Group:** Prompting
+- **Related:** `coach.skillContext`, `coach.promptScore`
+
+### Fit skill (`coach.skillFit`)
+
+Length suits the task, and needs no correction. Whether a prompt's length suits its task (no essay for a rename, no three words for a feature), less when the next message had to correct it. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.
+
+- **Formula:** mean skill score over the last 20 prompts it applies to
+- **Source:** your prompts in Claude Code's transcripts, scored by Wit's rules
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 55, else bad
+- **Group:** Prompting
+- **Related:** `coach.promptScore`, `process.corrections`

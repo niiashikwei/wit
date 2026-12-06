@@ -23,7 +23,7 @@ const CHROME = [
   "/usr/bin/chromium-browser",
 ].find((p) => p && existsSync(p));
 
-const VIEWS = ["overview", "flow", "quality", "cost", "setup", "improvements", "glossary"];
+const VIEWS = ["overview", "flow", "quality", "cost", "setup", "coach", "improvements", "glossary"];
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-ui-")));
 const shots = process.env.WIT_UI_SHOTS;
 let server: import("node:http").Server | undefined;
@@ -197,7 +197,8 @@ test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => location.hash.startsWith("#flow") && location.hash.includes("ci.criticalPath"));
   await page.waitForSelector("#sum-flow .info");
-  await page.click("#sum-flow .info");
+  // Clicked in the page: the summary re-renders as each tool answers, so a handle can go stale.
+  await page.$eval("#sum-flow .info", (b) => (b as HTMLElement).click());
   await page.waitForSelector("#pop-wrap:not([hidden]) .pop dl");
   assert.match(await page.$eval("#pop-wrap .pop", (p) => p.textContent ?? ""), /Formula/);
   await page.keyboard.press("Escape");
@@ -249,4 +250,29 @@ test("the theme toggle cycles system, light and dark by keyboard, persists in wi
   await page.evaluate(() => localStorage.removeItem("wit-theme"));
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+// @req COACH-11 COACH-7 UI-13
+test("the Coach opens a prompt's card and the start-fresh dialog by keyboard, in light and dark, and passes axe", { skip }, async () => {
+  for (const dark of [false, true]) {
+    const { page, errors } = await open("#coach?details=1", { dark });
+    await page.waitForSelector("#v-coach .ptl-row");
+    await page.focus("#v-coach .ptl-row");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#coach-card");
+    assert.match(await page.$eval("#coach-card", (c) => c.textContent ?? ""), /Show a better version|aren't scored|Nothing to add/);
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "coach-card", "focus moves to the card");
+    assert.deepEqual(await axe(page), [], `coach card ${dark ? "dark" : "light"}`);
+    if (shots) await page.screenshot({ path: join(shots, `coach-card${dark ? "-dark" : ""}.png`), fullPage: true });
+    await page.focus("[data-act=coach-reset]");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#reset-dlg[open]");
+    assert.match(await page.$eval("#reset-dlg", (d) => d.textContent ?? ""), /can't be undone/);
+    assert.deepEqual(await axe(page), [], "reset dialog");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#reset-dlg[open]"));
+    assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act), "coach-reset", "focus returns to the button");
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
 });

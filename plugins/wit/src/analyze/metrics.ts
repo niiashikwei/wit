@@ -5,6 +5,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import type { Defined } from "../collect/inventory.ts";
+import { PROMPT_EXCERPT } from "../core/store.ts";
 
 export type { Defined };
 
@@ -210,7 +211,7 @@ export function live(db: DatabaseSync, now: number, scope: Partial<Scope> = {}) 
       )
       .get(s.session) as Row | undefined;
     const prompt = db
-      .prepare("select text, at from prompts where session = ? order by at desc limit 1")
+      .prepare(`select ${PROMPT_EXCERPT} as text, at from prompts where session = ? order by at desc limit 1`)
       .get(s.session) as Row | undefined;
     const agents = db
       .prepare(

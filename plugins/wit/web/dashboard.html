@@ -392,6 +392,43 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .g-item dt{font-weight:600;display:flex;flex-wrap:wrap;gap:8px;align-items:baseline}
 .g-item dd{margin:6px 0 0;display:flex;flex-direction:column;gap:6px}
 .ltbl{overflow-x:auto;max-width:100%}
+/* Coach: contributor bars, the focus card, the prompt timeline, the coaching card, a quiet toast. */
+.coach-line a{color:var(--ink-2);font-size:15px}
+.skills{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:12px 28px}
+.sk-top{display:flex;gap:10px;align-items:baseline}
+.sk-l{font-weight:600;flex:1;min-width:0}
+.lvl{font:600 12px var(--body);padding:1px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted)}
+.lvl-3,.lvl-4{color:var(--ok);border-color:currentColor} .lvl-2{color:var(--part);border-color:currentColor}
+.sk-bar{height:8px;border-radius:999px;background:var(--code-bg);margin-top:6px;overflow:hidden}
+.sk-bar i{display:block;height:100%;border-radius:999px;background:var(--skill)}
+.focus{background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--skill);border-radius:12px;padding:16px 18px;gap:10px}
+.focus h2{font-size:19px}
+.rw-fig{margin:0;display:flex;flex-direction:column;gap:6px}
+.rw,.rw-src{margin:0;padding:10px 12px;border-radius:8px;background:var(--bg);border:1px solid var(--line);white-space:pre-wrap;overflow-wrap:anywhere;font:14px/1.5 var(--mono);max-width:none}
+.rw-src{max-height:16em;overflow:auto}
+.rw ins{text-decoration:none;background:var(--ok-bg);color:var(--ok);font-weight:600;border-bottom:2px solid var(--ok);padding:0 2px}
+.ptl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.ptl-row{all:unset;box-sizing:border-box;display:grid;grid-template-columns:auto 1fr auto;gap:12px;align-items:center;width:100%;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer}
+.ptl-row:hover,.ptl-row.on{border-color:var(--ink-2)}
+.ptl-row:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.ptl-t{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sdot{display:inline-grid;place-items:center;min-width:2.3em;height:2.3em;border-radius:50%;font:700 13px var(--body);font-variant-numeric:tabular-nums;border:2px solid currentColor}
+.sdot.s-good{color:var(--ok);background:var(--ok-bg)} .sdot.s-warn{color:var(--part);background:var(--part-bg)} .sdot.s-bad{color:var(--miss);background:var(--miss-bg)} .sdot.s-none{color:var(--muted)}
+.ccard{background:var(--surface);border:1px solid var(--ink-2);border-radius:12px;padding:16px 18px;margin-top:8px;display:flex;flex-direction:column;gap:12px}
+.ccard header{display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ccard h3{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.good-note span[aria-hidden]{color:var(--ok);font-weight:700} .gap-note span[aria-hidden]{color:var(--part);font-weight:700}
+.cc-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.judged{display:flex;flex-direction:column;gap:6px} .judged h4{margin:0;font-size:15px}
+.btn.danger{color:var(--miss);border-color:var(--miss)}
+.btn.danger.solid{background:var(--miss);color:var(--surface)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-weight:600;animation:toast-in .25s ease-out}
+@keyframes toast-in{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@media (prefers-reduced-motion:reduce){.toast{animation:none}}
+dialog.confirm{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px 22px;max-width:min(480px,calc(100vw - 32px));box-shadow:var(--shadow)}
+dialog.confirm::backdrop{background:rgba(10,14,20,.45)}
+dialog.confirm form{display:flex;flex-direction:column;gap:14px}
+dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
 </style>
 <a class="skip" href="#main">Skip to content</a>
@@ -540,6 +577,10 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 
 </div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
   </section>
+  <section class="viewpanel" data-view="coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
+    <div class="summary" id="sum-coach"></div><div class="err" id="err-sum-coach" role="alert" hidden></div>
+    <div class="details" id="det-coach" hidden><div class="view" id="v-coach"></div><div class="err" id="err-coach" role="alert" hidden></div></div>
+  </section>
   <section class="viewpanel" data-view="improvements" role="tabpanel" aria-labelledby="tab-improvements" hidden>
     <div class="summary" id="sum-improvements"></div><div class="err" id="err-sum-improvements" role="alert" hidden></div>
     <div class="details" id="det-improvements" hidden><div class="view" id="v-improvements"></div><div class="err" id="err-improvements" role="alert" hidden></div></div>
@@ -550,6 +591,15 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
   </section>
 </main>
 <div class="tip" id="tip" hidden></div>
+<div class="toast" id="toast" role="status" hidden></div>
+<dialog class="confirm" id="reset-dlg" aria-labelledby="reset-h" aria-describedby="reset-d">
+  <form method="dialog">
+    <h2 id="reset-h">Start fresh?</h2>
+    <p id="reset-d">This deletes every prompt score for this project and the Coach's tuning. It can't be undone.</p>
+    <label><input type="checkbox" id="reset-forget" checked> Also delete the stored text of every prompt so far</label>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn danger solid" value="reset">Delete and start fresh</button></div>
+  </form>
+</dialog>
 <div class="pop-wrap" id="pop-wrap" hidden></div>
 <div class="pal-scrim" id="pal-scrim" hidden></div>
 <div class="pal" id="pal" role="dialog" aria-modal="true" aria-labelledby="pal-t" hidden>
@@ -892,6 +942,7 @@ function hbars(rows, opts = {}) {
 // One renderer per dashboard tab: data from Wit's tools in, HTML out. No DOM access here, so
 // every view can be tested with plain data. Interactive bits carry data-action attributes that
 // the page wires up: drill, crumb, group, sort, category, tab.
+
 
 
 /** Task categories in a fixed colour order; the last two share the muted "other" colour. */
@@ -1284,19 +1335,72 @@ function renderResources(d) {
   </div>`;
 }
 
+// ---------- Coach ----------
+const INTENT_LABEL = { explore: "explore", question: "question", fix: "fix", feature: "feature", refactor: "refactor", review: "review", ops: "ops", reply: "reply (not scored)" };
+const BAND_CLASS = { Sharp: "good", Solid: "good", Developing: "warn", "Needs work": "bad" };
+/** A prompt's score as a dot with its number and band in words (colour is never the only cue). */
+const scoreDot = (score, band) =>
+  score == null ? `<span class="sdot s-none" title="Not scored">–</span>` : `<span class="sdot s-${BAND_CLASS[band]}" title="${esc(band)}">${esc(score)}<span class="sr"> of 100, ${esc(band)}</span></span>`;
+
+/** One prompt in full: strength, gap, the minimal rewrite, the judge, and "this tip is wrong". */
+function coachCard(p, ui = {}) {
+  if (!p) return "";
+  const j = p.judged;
+  const judge = ui.judging
+    ? `<p class="meta" role="status">Asking Claude…</p>`
+    : j
+      ? `<div class="judged"><h4>Claude's version <span class="meta">(${esc(j.score)} of 100, Haiku)</span></h4><p class="rw">${esc(j.rewrite)}</p>${j.gap ? `<p class="meta">${esc(j.gap)}</p>` : ""}</div>`
+      : `<button type="button" class="btn" data-act="coach-judge" data-session="${esc(p.session)}" data-at="${esc(p.at)}">Show a better version (Claude, about ${esc(fmtNum(p.judgeTokens))} tokens)</button>`;
+  return `<article class="ccard" aria-labelledby="cc-h" tabindex="-1" id="coach-card">
+    <header><h3 id="cc-h">${scoreDot(p.score, p.band)} ${esc(INTENT_LABEL[p.intent])} prompt <span class="meta">${esc(fmtDate(p.at))}</span></h3><button type="button" class="btn ghost" data-act="coach-close">Close</button></header>
+    <p class="rw-src">${esc(p.text)}</p>
+    ${p.strength ? `<p class="good-note"><span aria-hidden="true">✓</span> <b>Went well:</b> ${esc(p.strength)}</p>` : ""}
+    ${p.gap ? `<p class="gap-note"><span aria-hidden="true">△</span> <b>${esc(p.gapLabel)}:</b> ${esc(p.dismissed ? "Thanks, noted: this kind of tip counts less from now on." : p.gapText)}</p>` : p.score == null ? `<p class="meta">Replies such as “yes” or “go ahead” aren't scored.</p>` : `<p class="good-note"><span aria-hidden="true">✓</span> Nothing to add: every skill that applies scored well.</p>`}
+    ${p.rewrite && !p.dismissed ? `<figure class="rw-fig"><figcaption class="meta">Your prompt with only the missing part added</figcaption><p class="rw">${esc(p.rewrite.before)}${p.rewrite.added ? `<ins>${esc(p.rewrite.added)}</ins>` : ""}</p>${p.rewrite.note ? `<p class="meta">${esc(p.rewrite.note)}</p>` : ""}</figure>` : ""}
+    ${p.verify && !j ? `<p class="meta">A high score from rules: ask Claude below to check it.</p>` : ""}
+    ${p.score == null ? "" : `<div class="cc-acts">${judge}${p.gap && !p.dismissed ? `<button type="button" class="btn ghost" data-act="coach-wrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}" data-skill="${esc(p.gap)}">This tip is wrong</button>` : ""}</div>`}
+    ${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}
+    <details><summary class="meta">Skill by skill</summary><ul class="plain">${p.skills.map((k) => `<li>${esc(k.label)}: <b>${esc(k.score)}</b> <span class="meta">${esc(k.hits.join(", ") || "nothing detected")}</span></li>`).join("")}</ul></details>
+  </article>`;
+}
+
+/** The Coach's details: skills, the prompt timeline with the open card, the weekly recap, and starting fresh. */
+function renderCoach(d, ui = {}) {
+  if (!d) return empty("Waiting for the first numbers…");
+  const sel = ui.selected ?? d.selected;
+  const list = d.prompts.length
+    ? `<ol class="ptl" aria-label="Your prompts, newest first">${d.prompts
+        .map((p) => {
+          const on = sel && sel.session === p.session && sel.at === p.at;
+          return `<li><button type="button" class="ptl-row${on ? " on" : ""}" data-act="coach-open" data-session="${esc(p.session)}" data-at="${esc(p.at)}" aria-expanded="${!!on}"${on ? ' aria-controls="coach-card"' : ""}>${scoreDot(p.score, p.band)}<span class="ptl-t">${esc(p.excerpt)}</span><span class="meta">${esc(INTENT_LABEL[p.intent])} · ${esc(fmtAgo(p.at, ui.now))}</span></button>${on ? coachCard(sel, ui) : ""}</li>`;
+        })
+        .join("")}</ol>`
+    : empty("No prompts yet. Your next prompt in this project shows up here within a second or two.");
+  const r = d.recap;
+  const recap = `<ul class="plain recap"><li><b>Biggest gain:</b> ${r.gain ? `${esc(r.gain.label)} (+${esc(r.gain.delta)})` : "none this week yet"}</li><li><b>Personal best:</b> ${r.best == null ? "after calibration" : esc(r.best)}</li><li><b>Next week's focus:</b> ${esc(r.focus ?? "keep going")}</li></ul>`;
+  const fresh = ui.canReset
+    ? `<button type="button" class="btn danger" data-act="coach-reset">Start fresh…</button>`
+    : `<p class="meta">To start fresh, run <code>wit prompts reset</code> in the project.</p>`;
+  return `${section("Over the last 20 prompts each applies to", "Skills", skillBars(d.skills), "Levels: Learning, Practising, Proficient, Mastered. Rules score only the skills that fit what a prompt was for: a question is never asked for a test to run.")}
+  ${section(`Week of ${d.recap.weekOf}`, "Weekly recap", recap)}
+  ${section("Newest first · open one for its coaching", "Your prompts", list)}
+  ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
+}
+
 // nav.js
-// The dashboard's information architecture and disclosure model: five views plus Improvements and
-// the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
+// The dashboard's information architecture and disclosure model: five views, the Coach, Improvements
+// and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
 // only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
 
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 const VIEWS = [
-  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements"] },
+  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens"] },
+  { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts"] },
   { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements"] },
   { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
 ];
@@ -1431,8 +1535,43 @@ const KEY_NUMBERS = {
     { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => KEY_NUMBERS.quality[3].driver(d) },
     { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => KEY_NUMBERS.cost[3].driver(d) },
   ],
+  coach: [
+    { id: "coach.promptScore", get: (d) => d.wit_prompts?.score, show: (d) => (d.wit_prompts?.calibrating ? (d.wit_prompts.scored ? `Calibrating ${d.wit_prompts.scored}/${d.wit_prompts.needed}` : "–") : fmtMetric({ unit: "score" }, d.wit_prompts?.score)), series: (d) => d.wit_prompts?.days.map((x) => x.score), driver: (d) => bars((d.wit_prompts?.days ?? []).filter((x) => x.score != null).map((x) => ({ label: x.day.slice(5), value: x.score, sub: `${x.score} · ${x.prompts} prompt${x.prompts === 1 ? "" : "s"}` })), (v) => String(Math.round(v))), empty: "No prompts scored in the last 14 days yet." },
+    { id: "coach.weakestSkill", get: (d) => d.wit_prompts?.weakest?.score, show: (d) => (d.wit_prompts?.weakest ? `${d.wit_prompts.weakest.label} · ${d.wit_prompts.weakest.score}` : "–"), driver: (d) => skillBars(d.wit_prompts?.skills ?? []) },
+    { id: "coach.successCheckRate", get: (d) => d.wit_prompts?.successCheckRate, driver: (d) => (d.wit_prompts?.focus?.skill === "success" ? focusCard(d.wit_prompts) : `<p class="meta">${esc(GAP_SUCCESS)}</p>`) },
+    { id: "coach.personalBest", get: (d) => d.wit_prompts?.best, driver: (d) => listOf((d.wit_prompts?.moments ?? []).map((m) => `${esc(m.text)} <span class="meta">${esc(new Date(m.at).toISOString().slice(0, 10))}</span>`), "Milestones show here as they happen.") },
+  ],
   glossary: [],
 };
+
+const GAP_SUCCESS = "A success check is a test or command to run, the result you expect, or steps to reproduce: it lets Claude prove its work.";
+const LEVEL_STEP = { Learning: 1, Practising: 2, Proficient: 3, Mastered: 4 };
+/** The six skills as contributor bars, each with its mastery level in words and as four steps. */
+function skillBars(skills) {
+  if (!skills.length) return "";
+  return `<ul class="skills">${skills
+    .map((k) => `<li><div class="sk-top"><span class="sk-l">${esc(k.label)}</span><span class="lvl lvl-${LEVEL_STEP[k.level]}">${esc(k.samples ? k.level : "No prompts yet")}</span><span class="stamp">${k.score == null ? "–" : esc(k.score)}</span></div><div class="sk-bar" role="meter" aria-label="${esc(k.label)}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${k.score ?? 0}" aria-valuetext="${esc(k.score == null ? "no data" : `${k.score} of 100, ${k.level}`)}"><i style="width:${k.score ?? 0}%"></i></div></li>`)
+    .join("")}</ul>`;
+}
+/** The week's one tip: the weakest skill, a before/after from your own history, a time you got it right. */
+function focusCard(c) {
+  const f = c?.focus;
+  if (!f) return "";
+  const ex = f.example;
+  return `<section class="focus" aria-labelledby="focus-h"><div class="eyebrow">This week's focus</div><h2 id="focus-h">${esc(f.label)}</h2><p>${esc(f.tip)}</p>
+    ${ex ? `<figure class="rw-fig"><figcaption class="meta">From your prompts, with only the missing part added</figcaption><p class="rw">${esc(ex.before)}${ex.added ? `<ins>${esc(ex.added)}</ins>` : ""}</p>${ex.note ? `<p class="meta">${esc(ex.note)}</p>` : ""}</figure>` : ""}
+    ${f.good ? `<p class="meta"><span aria-hidden="true">✓</span> You did it here: “${esc(f.good)}”</p>` : ""}</section>`;
+}
+/** The Coach's sentence for the Overview headline, once a week: null when shown already this week or not calibrated. */
+function coachLine(c, seenWeek) {
+  if (!c || c.calibrating || !c.scored || c.recap?.weekOf === seenWeek) return null;
+  return c.sentence;
+}
+/** The newest milestone not yet shown; null on a first visit (old milestones aren't news) or when none is new. */
+function newMoment(moments, seenAt) {
+  const m = (moments ?? [])[0];
+  return m && seenAt && m.at > seenAt ? m : null;
+}
 
 function deployBars(dora) {
   if (!dora?.weeks?.length) return "";
@@ -1460,6 +1599,7 @@ const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attenti
 const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 /** One plain sentence about a view, generated from its key numbers. */
 function headline(view, nums, data = {}) {
+  if (view === "coach" && data.wit_prompts) return data.wit_prompts.sentence;
   const known = nums.filter((n) => n.value != null);
   if (!known.length) return `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
   const worst = known.find((n) => n.status === "bad") ?? known.find((n) => n.status === "warn");
@@ -1534,8 +1674,8 @@ function renderSummary(view, data, defs, s = {}) {
   const nums = keyNumbers(view, data, defs);
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
   if (loading) return skeleton();
-  const extra = view === "overview" ? topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? []) : "";
-  return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>
+  const extra = view === "overview" ? topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? []) : view === "coach" ? focusCard(data.wit_prompts) : "";
+  return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
   <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
   ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs) : ""}
   ${extra}
@@ -1607,9 +1747,12 @@ const INTENTS = [
   { label: "Which hooks are slow?", terms: "which hooks slow hook latency p95 wait", target: { view: "setup", metric: "hooks.p95" } },
   { label: "Cost per deploy", terms: "cost per deploy claude spend deploy", target: { view: "flow", metric: "dora.deployFrequency" } },
   { label: "What should I improve next?", terms: "what should improve next backlog fix todo recommendations", target: { view: "improvements" } },
+  { label: "How's my prompting?", terms: "how is my prompting prompts prompt score coach writing", target: { view: "coach", metric: "coach.promptScore" } },
+  { label: "Prompt coach", terms: "prompt coach tips rewrite better prompts skills mastery", target: { view: "coach" } },
+  { label: "Start fresh (delete prompt history)", terms: "start fresh reset delete forget clear prompt history scores", target: { view: "coach", details: true } },
   { label: "Is caching working?", terms: "cache caching hit rate prompt cache context", target: { view: "cost", metric: "tokens.cacheHitRate" } },
 ];
-const SYNONYMS = { ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
+const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
 function searchIndex(defs = [], items = []) {
@@ -1690,7 +1833,7 @@ const themeAttr = (t) => (themeOf(t) === "system" ? null : themeOf(t));
 /** The toggle button's text and accessible name. */
 const themeLabel = (t) => ({ text: `Theme: ${THEME_LABEL[themeOf(t)]}`, aria: `Colour theme: ${THEME_LABEL[themeOf(t)]}. Activate to switch to ${THEME_LABEL[nextTheme(t)]}.` });
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, scoreDot, coachCard, renderCoach, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel };
 })();
 </script>
 <script>
@@ -1713,6 +1856,7 @@ const state = {
   view: "overview", metric: null, details: false, defs: null,
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
+  coach: { selected: null, judging: false, error: null },
   sdlc: {},
 };
 
@@ -1808,6 +1952,7 @@ const DETAIL_RENDER = {
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
   setup: { resources: () => W.renderResources(state.sdlc.wit_resources) },
+  coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
@@ -1858,7 +2003,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details });
+  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, coachLine: state.view === "overview" ? overviewCoachLine() : null });
 }
 function renderSdlc() {
   renderSummary();
@@ -1878,6 +2023,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
+  if (tool === "wit_prompts") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -1904,6 +2050,74 @@ function onAct(el, e) {
   else if (act === "details") go({ details: !state.details });
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
+  else if (act.startsWith("coach-")) coachAct(act, el);
+}
+// ---------- Coach ----------
+// The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
+let coachLineWeek = null;
+function overviewCoachLine() {
+  const c = state.sdlc.wit_prompts;
+  if (!c) return null;
+  if (coachLineWeek == null) { coachLineWeek = store.get("wit-coach-week", ""); if (c.recap?.weekOf) store.set("wit-coach-week", c.recap.weekOf); }
+  return W.coachLine(c, coachLineWeek);
+}
+async function coachSelect(session, at) {
+  const d = await call("wit_prompts", { session, at, limit: 1 });
+  state.coach = { ...state.coach, selected: d.selected, error: null };
+  renderSdlc();
+  document.getElementById("coach-card")?.focus();
+}
+async function coachAct(act, el) {
+  const session = el.dataset.session, at = Number(el.dataset.at);
+  const c = state.coach;
+  try {
+    if (act === "coach-open") {
+      if (c.selected && c.selected.session === session && c.selected.at === at) { state.coach = { ...c, selected: null }; renderSdlc(); return; }
+      await coachSelect(session, at);
+    } else if (act === "coach-close") { state.coach = { ...c, selected: null }; renderSdlc(); }
+    else if (act === "coach-judge") {
+      state.coach = { ...c, judging: true, error: null }; renderSdlc();
+      await act2("wit_prompt_judge", { session, at });
+      state.coach.judging = false;
+      await coachSelect(session, at);
+    } else if (act === "coach-wrong") {
+      await act2("wit_prompt_feedback", { session, at, skill: el.dataset.skill });
+      await coachSelect(session, at);
+    } else if (act === "coach-reset") {
+      const dlg = $("#reset-dlg");
+      dlg.returnValue = "";
+      dlg.showModal();
+      dlg.addEventListener("close", async () => {
+        if (dlg.returnValue !== "reset") return el.focus();
+        await act2("wit_prompts_reset", { forget: $("#reset-forget").checked });
+        state.coach = { selected: null, judging: false, error: null };
+        toast("Started fresh. Your next prompt starts the Coach again.");
+        subscribe();
+      }, { once: true });
+    }
+  } catch (e) {
+    state.coach = { ...state.coach, judging: false, error: e?.message ?? "That didn't work; try again." };
+    renderSdlc();
+  }
+}
+/** A change (judge, feedback, reset): POSTed to Wit's own server, else called over MCP. */
+async function act2(tool, input) {
+  if (state.http) return state.http.post(tool, withProject(input));
+  return call(tool, input);
+}
+let toastTimer = null;
+function toast(text) {
+  const t = $("#toast");
+  t.textContent = text; t.hidden = false;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+}
+/** A milestone the person hasn't seen yet gets one quiet toast; a first visit only marks them seen. */
+function coachMoments(d) {
+  const seen = Number(store.get("wit-coach-moment", "0"));
+  const m = W.newMoment(d.moments, seen);
+  if (m) toast(m.text);
+  if (d.moments?.[0] && d.moments[0].at > seen) store.set("wit-coach-moment", String(d.moments[0].at));
 }
 // The "what is this?" popover: next to its ⓘ, closes on Escape or a click outside, focus returns.
 let popFrom = null;
@@ -1977,7 +2191,7 @@ function palPick(i) {
     else { go({ view: "setup", details: true }); openItem(it.kind, it.name); }
     return;
   }
-  go({ view: r.target.view, metric: r.target.metric ?? null, details: false });
+  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;
@@ -1999,7 +2213,7 @@ function subscribe() {
   if (!state.mcp) return;
   for (const u of state.unsub) u();
   const view = W.VIEWS.find((v) => v.key === state.view);
-  state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; renderSdlc(); }, `err-sum-${state.view}`));
+  state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; if (tool === "wit_prompts") coachMoments(d); renderSdlc(); }, `err-sum-${state.view}`));
   // Status moves with the work: read it again every ten seconds while Overview is open.
   if (state.view === "overview") {
     const timer = setInterval(() => call("wit_status", {}).then((d) => { state.sdlc.wit_status = d; if (state.view === "overview") renderSdlc(); }).catch(() => {}), 10_000);
@@ -2461,7 +2675,14 @@ function httpTransport() {
   };
   // A fallback for when the stream is down.
   setInterval(() => { if (!es || es.readyState !== 1) fire(); }, 30_000);
-  return { callTool, watchTool, stream };
+  // Changes go as a same-origin POST with Wit's header: the server refuses them as a GET.
+  const post = async (tool, input) => {
+    const r = await fetch(`/api/${tool}`, { method: "POST", cache: "no-store", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(input ?? {}) });
+    const body = await r.json().catch(() => ({}));
+    if (!r.ok) throw { code: "tool_error", message: body.error ?? `HTTP ${r.status}` };
+    return body;
+  };
+  return { callTool, watchTool, stream, post };
 }
 function pulse() {
   const d = $("#live-dot");

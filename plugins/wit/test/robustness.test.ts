@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { HOOK, type Json, Wit } from "./hooks-helpers.ts";
 
-const EVENTS = ["session_start", "pre_read", "pre_bash", "post_tool", "pre_compact", "session_end"];
+const EVENTS = ["session_start", "pre_read", "pre_bash", "post_tool", "pre_compact", "user_prompt", "session_end"];
 
 function assertSilentSuccess(w: Wit, stdin: string, env: Json = {}, event?: string) {
   for (const ev of event ? [event] : EVENTS) {

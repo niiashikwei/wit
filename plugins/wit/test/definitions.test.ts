@@ -10,7 +10,7 @@ import { answer, project, TOOLS } from "../src/surfaces/api.ts";
 import { handle } from "../src/surfaces/mcp.ts";
 import { bandOf } from "../src/analyze/dora.ts";
 
-const VIEWS = ["overview", "flow", "quality", "cost", "setup"];
+const VIEWS = ["overview", "flow", "quality", "cost", "setup", "coach"];
 
 // @req DEF-1
 test("every definition is complete, plain and unique", () => {
