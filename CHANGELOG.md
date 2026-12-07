@@ -1,5 +1,8 @@
 # Changelog
 
+## 1.1.1
+- Prompt Coach: opinion questions ("is X better than Y?", "your honest opinion") get their own intent and are no longer asked for a file, a test or a scope. "will", "would", "has" and "have" now start a question.
+
 ## 1.1.0 (2026-12-06)
 
 The Prompt Coach: Wit scores, teaches and tracks your prompting.

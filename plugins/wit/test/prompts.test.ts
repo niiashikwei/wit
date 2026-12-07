@@ -13,6 +13,9 @@ test("each prompt gets the intent it was for, and replies aren't scored", () => 
     ["the dashboard header", "reply"],
     ["the dashboard header on the left side of the page today", "explore"],
     ["give me a status update", "question"],
+    ["will typescipt be better than python? whats your honest opinion", "opinion"],
+    ["react vs svelte?", "opinion"],
+    ["what do you think of this approach", "opinion"],
     ["what does the parser do with tabs?", "question"],
     ["explain the parser", "explore"],
     ["fix the failing login test", "fix"],
@@ -123,4 +126,12 @@ test("the headline score shrinks toward a prior with few prompts; mastery needs 
   assert.equal(masteryOf(Array(5).fill(30)), "Learning");
   assert.equal(masteryOf([...Array(30).fill(10), ...Array(20).fill(90)]), "Mastered", "only the last 20 count");
   assert.equal(SKILLS.length, 6);
+});
+
+// @req COACH-1
+test("an opinion question is never asked for a file, a test or a scope", () => {
+  const r = scorePrompt("will typescipt be better than python? whats your honest opinion");
+  assert.equal(r.intent, "opinion");
+  assert.ok(!("context" in r.skills) && !("success" in r.skills) && !("scope" in r.skills));
+  assert.ok(!/@path|test command/.test(r.coaching.rewrite?.added ?? ""));
 });

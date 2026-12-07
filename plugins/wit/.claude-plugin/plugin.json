@@ -1,6 +1,6 @@
 {
   "name": "wit",
-  "version": "1.1.0",
+  "version": "1.1.1",
   "description": "Self-tuning token optimization (privacy-safe local metrics, adaptive read/bash guards, cheap subagents, audit skills) and a live local dashboard of your hooks, skills, agents and tokens with ranked improvements.",
   "author": { "name": "Nii (niiashikwei)", "url": "https://github.com/niiashikwei" },
   "keywords": ["tokens", "cost", "context", "optimization", "observability", "dashboard", "hooks", "skills", "agents"]

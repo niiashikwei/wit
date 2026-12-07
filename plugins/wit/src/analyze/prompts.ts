@@ -6,7 +6,7 @@
  */
 import { categorise } from "./tasks.ts";
 
-export const INTENTS = ["explore", "question", "fix", "feature", "refactor", "review", "ops", "reply"] as const;
+export const INTENTS = ["explore", "question", "fix", "feature", "refactor", "review", "ops", "opinion", "reply"] as const;
 export type Intent = (typeof INTENTS)[number];
 export const SKILLS = ["context", "success", "specificity", "scope", "examples", "fit"] as const;
 export type Skill = (typeof SKILLS)[number];
@@ -29,6 +29,8 @@ export const APPLIES: Record<Intent, Skill[]> = {
   refactor: ["context", "success", "specificity", "scope", "examples", "fit"],
   review: ["context", "specificity", "scope", "fit"],
   ops: ["success", "specificity", "fit"],
+  // Asking for a judgement (which is better, what do you think) needs no file, test or scope.
+  opinion: ["specificity", "fit"],
   reply: [],
 };
 
@@ -37,7 +39,7 @@ export const WEIGHTS: Record<Skill, number> = { context: 1.2, success: 1.3, spec
 
 /** Words a prompt of each intent usually needs: fewer makes Claude guess, many more buries the ask. */
 const LENGTH: Record<Intent, [number, number]> = {
-  explore: [3, 200], question: [3, 150], fix: [8, 400], feature: [10, 600], refactor: [8, 400], review: [4, 300], ops: [3, 200], reply: [1, 1],
+  explore: [3, 200], question: [3, 150], fix: [8, 400], feature: [10, 600], refactor: [8, 400], review: [4, 300], ops: [3, 200], opinion: [3, 150], reply: [1, 1],
 };
 
 const words = (t: string) => t.split(/\s+/).filter(Boolean);
@@ -47,6 +49,7 @@ export function intentOf(text: string): Intent {
   const c = categorise(text, { edits: [], reads: 0, bash: [] });
   const n = words(text).length;
   if (c === "approve" || c === "interrupt") return "reply";
+  if (OPINION.test(text)) return "opinion";
   // Asking about a failure is still asking.
   if (QUESTION.test(text) && /\?\s*$/.test(text)) return "question";
   if (c === "chore") return n < 6 ? "reply" : "explore";
@@ -85,7 +88,9 @@ const DETECTORS: Record<Exclude<Skill, "fit" | "specificity">, [string, RegExp][
 
 const VAGUE = /\b(fix (it|this|that)|make it (better|work|nicer|good)|improve (it|this|that)|clean (it|this) up|do the thing|it (doesn'?t|does not|isn'?t) work(ing)?|something('?s)? (wrong|off|broken)|handle it|sort it out)\b/gi;
 const VERB = /^\s*(please\s+|can you\s+|could you\s+|now\s+|then\s+)?(add|implement|build|create|write|fix|rename|move|extract|replace|remove|delete|refactor|update|change|convert|split|merge|migrate|test|review|explain|find|investigate|document|deploy|release|bump|show|list|make|set|wire|port|optimi[sz]e|speed up|reduce|increase|upgrade|downgrade|revert|debug|trace|profile|audit|summari[sz]e|compare|draft|generate|configure|install|enable|disable|run|check|validate)\b/i;
-const QUESTION = /^\s*(what|why|how|where|which|who|when|can|could|does|do|is|are|should)\b/i;
+const QUESTION = /^\s*(what|why|how|where|which|who|when|can|could|does|do|is|are|should|will|would|has|have)\b/i;
+/** Asking for a judgement rather than work: "is X better than Y", "your honest opinion", "what do you think". */
+const OPINION = /\b(better|worse) than\b|\b(honest|your) (opinion|take|view|thoughts)\b|\bwhat do you (think|recommend)\b|\bwhich (is|would be) (better|best|faster)\b|\bpros and cons\b|\b(\w+) (vs\.?|versus) (\w+)\?/i;
 
 export interface SkillScore {
   score: number;
