@@ -214,7 +214,7 @@ export function coachReport(db              , now        , input                
   };
 }
 
-function sentence(n        , calibrating         , score               , change               , gain              , weakest              )         {
+export function sentence(n        , calibrating         , score               , change               , gain              , weakest              )         {
   if (!n) return "No prompts scored yet. Your next prompt in this project starts the Coach.";
   if (calibrating) return `Calibrating (${n}/${CALIBRATION}): a few more prompts and the Coach has a score.`;
   const moved = change ? ` and ${change > 0 ? "up" : "down"} ${Math.abs(change)} this fortnight` : "";

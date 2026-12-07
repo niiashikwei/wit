@@ -214,7 +214,7 @@ export function coachReport(db: DatabaseSync, now: number, input: Record<string,
   };
 }
 
-function sentence(n: number, calibrating: boolean, score: number | null, change: number | null, gain: Skill | null, weakest: Skill | null): string {
+export function sentence(n: number, calibrating: boolean, score: number | null, change: number | null, gain: Skill | null, weakest: Skill | null): string {
   if (!n) return "No prompts scored yet. Your next prompt in this project starts the Coach.";
   if (calibrating) return `Calibrating (${n}/${CALIBRATION}): a few more prompts and the Coach has a score.`;
   const moved = change ? ` and ${change > 0 ? "up" : "down"} ${Math.abs(change)} this fortnight` : "";

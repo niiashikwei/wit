@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { after, test } from "node:test";
-import { CALIBRATION, coached, coachReport, feedback, getState, judge, resetPoint, resetPrompts, savePrompt } from "../src/analyze/coach.ts";
+import { CALIBRATION, coached, coachReport, feedback, getState, judge, resetPoint, resetPrompts, savePrompt, sentence } from "../src/analyze/coach.ts";
 import { ingest } from "../src/collect/ingest.ts";
 import { openStore } from "../src/core/store.ts";
 import { claudeRunner, estimateTokens, judgePrompt, setJudgeRunner } from "../src/improve/promptJudge.ts";
@@ -308,4 +308,11 @@ test("wit_prompts and the CLI show the Coach; reset works from the CLI and isn't
   const j = TOOLS.find((t) => t.name === "wit_prompt_judge")!.run(p, { session: "s9", at: t9 }, Date.now()) as { rewrite: string };
   assert.equal(j.rewrite, "better");
   setJudgeRunner();
+});
+
+// @req COACH-2
+test("the Coach's sentence names the biggest gain, else the weakest skill, else just the band", () => {
+  assert.match(sentence(20, false, 74, 6, "success", "context"), /up 6 this fortnight\. Biggest gain: success checks\.$/);
+  assert.match(sentence(20, false, 74, null, null, "context"), /Next step up: context\.$/);
+  assert.equal(sentence(20, false, 90, null, null, null), "Prompting is Sharp (90).");
 });
