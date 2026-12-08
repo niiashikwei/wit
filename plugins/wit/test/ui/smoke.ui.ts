@@ -36,6 +36,7 @@ async function seed() {
   mkdirSync(join(root, ".claude", "wit"), { recursive: true });
   mkdirSync(join(root, ".claude", "agents"), { recursive: true });
   writeFileSync(join(root, ".claude", "agents", "reviewer.md"), "---\nname: reviewer\ndescription: reviews\n---\nReview.\n");
+  writeFileSync(join(root, "package.json"), JSON.stringify({ scripts: { verify: "npm test" } }));
   const git = (...a: string[]) => execFileSync("git", a, { cwd: root, env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" } });
   git("init", "-q", "-b", "main");
   for (let i = 0; i < 4; i++) {
@@ -273,6 +274,39 @@ test("the Coach opens a prompt's card and the start-fresh dialog by keyboard, in
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#reset-dlg[open]"));
     assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act), "coach-reset", "focus returns to the button");
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+// @req ACT-12 ACT-11 UI-13
+test("Do this next opens the Apply dialog by keyboard with the exact diff, in light and dark; Apply writes and Undo restores", { skip }, async () => {
+  for (const dark of [false, true]) {
+    const { page, errors } = await open("#overview", { dark });
+    await page.waitForSelector("#sum-overview .do-next [data-act=action-apply]", { timeout: 20_000 });
+    await page.focus("#sum-overview .do-next [data-act=action-apply]");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#apply-dlg[open] .diff");
+    assert.match(await page.$eval("#apply-dlg", (d) => d.textContent ?? ""), /CLAUDE\.md.*Added: \+ /s);
+    assert.deepEqual(await axe(page), [], `apply dialog ${dark ? "dark" : "light"}`);
+    if (shots) await page.screenshot({ path: join(shots, `apply${dark ? "-dark" : ""}.png`) });
+    if (!dark) {
+      await page.keyboard.press("Escape");
+      await page.waitForFunction(() => !document.querySelector("#apply-dlg[open]"));
+      assert.ok(!existsSync(join(served, "CLAUDE.md")), "cancel writes nothing");
+      assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act), "action-apply", "focus returns to the button");
+    } else {
+      // Keyboard only: Tab from Cancel to Apply, then Enter.
+      await page.keyboard.press("Tab");
+      await page.keyboard.press("Enter");
+      await page.waitForFunction(() => !document.querySelector("#apply-dlg[open]"));
+      const file = join(served, "CLAUDE.md");
+      for (let i = 0; i < 50 && !existsSync(file); i++) await new Promise((r) => setTimeout(r, 100));
+      assert.match(readFileSync(file, "utf8"), /npm run verify/);
+      const r = await page.evaluate(async (root: string) => (await fetch("/api/wit_action_undo", { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify({ id: "success-check", project: root }) })).json(), served);
+      assert.equal(r.restored, "removed");
+      assert.ok(!existsSync(file));
+    }
     assert.deepEqual(errors, []);
     await page.close();
   }

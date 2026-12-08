@@ -1,0 +1,386 @@
+/**
+ * Findings become Actions: each one says what to do differently, why (the evidence behind it),
+ * what it is worth (dollars a week or prompt-score points, with a confidence), how to do it
+ * (Apply: Wit makes the change to a Claude config file after you see the diff; Copy: a snippet or
+ * template; Practise: a focus tip in the Coach), and the metric that should move. Ranked by
+ * impact × confidence ÷ effort with the backlog's one formula (backlog.ts), then tracked:
+ * Suggested → Applied → Measuring → Worked or Didn't help, from before/after samples through the
+ * experiments engine. Pure: files are read through `read`, and nothing here writes (apply.ts does).
+ */
+import { type AgentDef, defFor, frontmatter } from "../collect/agentDefs.ts";
+import type { CoachedPrompt } from "../analyze/coach.ts";
+import { type Judged, type ModelFitReport, money, range } from "../analyze/modelFit.ts";
+import { fillRewrite, type RewriteContext } from "../analyze/prompts.ts";
+import { tierOf } from "../core/pricing.ts";
+import { RISK, score } from "./backlog.ts";
+import { decide, MIN_RUNS } from "./experiments.ts";
+
+/** Minutes a week a dollar a week stands for, and a point of prompt score, so the two rank together. */
+export const MIN_PER_USD = 2;
+export const MIN_PER_POINT = 1;
+/** Relevant prompts after a change before it gets a verdict. */
+export const MEASURE_AFTER = 10;
+const DAY = 86_400_000;
+const WINDOW = 14 * DAY;
+
+export type Do = "apply" | "copy" | "practise";
+export type Status = "suggested" | "applied" | "measuring" | "worked" | "didnt" | "dismissed";
+export const STATUS_LABEL: Record<Status, string> = { suggested: "Suggested", applied: "Applied", measuring: "Measuring", worked: "Worked", didnt: "Didn't help", dismissed: "Dismissed" };
+
+/** One file change an Apply makes: the bytes before (null for a new file), after, and the diff. */
+export interface Change {
+  file: string;
+  scope: "project" | "user";
+  before: string | null;
+  after: string;
+  diff: string;
+}
+
+export interface Action {
+  id: string;
+  /** The kind of finding, for ranking feedback: agent-model, routing, default-model, effort, context, success. */
+  kind: string;
+  what: string;
+  why: string;
+  evidence: { text: string; session?: string; at?: number }[];
+  /** The idea behind it, in one line, and its glossary entry. */
+  principle: string;
+  glossary: string;
+  impact: { unit: "usd" | "points"; low: number; high: number; text: string };
+  confidence: number;
+  effortHours: number;
+  do: Do;
+  change: Change | null;
+  /** The text to copy (or the template to practise with). */
+  snippet: string | null;
+  tip: string | null;
+  measure: { metric: string; label: string; better: "lower" | "higher" };
+  score: number;
+  status: Status;
+  appliedAt: number | null;
+  result: { verdict: "worked" | "didnt" | null; before: number | null; after: number | null; samples: number; text: string } | null;
+  /** The views whose "Why?" panel ends with this action, by metric id. */
+  metrics: string[];
+}
+
+/** What Wit remembers per action: its status, when it was applied, its backup and a snapshot. */
+export interface ActionRecord {
+  status: Status;
+  at: number;
+  backup?: string;
+  reason?: string;
+  snapshot?: Action;
+  /** The bytes Wit wrote, to refuse an undo over later edits. */
+  wrote?: string;
+}
+export interface ActionState {
+  items: Record<string, ActionRecord>;
+  /** Ranking weight per kind, lowered by dismissals (never under 0.3). */
+  weights: Record<string, number>;
+}
+export const emptyState = (): ActionState => ({ items: {}, weights: {} });
+
+export interface ActionInputs {
+  now: number;
+  root: string;
+  /** Claude Code's home (~/.claude). */
+  home: string;
+  fit: ModelFitReport;
+  judged: Judged[];
+  prompts: CoachedPrompt[];
+  defs: AgentDef[];
+  fill: RewriteContext;
+  read: (file: string) => string | null;
+  state: ActionState;
+}
+
+// ---------------------------------------------------------------- diffs and edits
+
+/** A line diff (longest common subsequence): "-" removed, "+" added, " " kept, unchanged runs trimmed to 2 lines of context. */
+export function lineDiff(before: string | null, after: string): string {
+  const a = before == null || before === "" ? [] : before.replace(/\n$/, "").split("\n");
+  const b = after.replace(/\n$/, "").split("\n");
+  const n = a.length;
+  const m = b.length;
+  const lcs: number[][] = Array.from({ length: n + 1 }, () => new Array<number>(m + 1).fill(0));
+  for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) lcs[i]![j] = a[i] === b[j] ? lcs[i + 1]![j + 1]! + 1 : Math.max(lcs[i + 1]![j]!, lcs[i]![j + 1]!);
+  const out: [string, string][] = [];
+  let i = 0;
+  let j = 0;
+  while (i < n || j < m) {
+    if (i < n && j < m && a[i] === b[j]) (out.push([" ", a[i]!]), i++, j++);
+    else if (j < m && (i >= n || lcs[i]![j + 1]! > lcs[i + 1]![j]!)) out.push(["+", b[j++]!]);
+    else out.push(["-", a[i++]!]);
+  }
+  const near = (k: number) => out.slice(Math.max(0, k - 2), k + 3).some(([t]) => t !== " ");
+  const lines: string[] = [];
+  let gap = false;
+  out.forEach(([t, l], k) => {
+    if (t !== " " || near(k)) ((lines.push(`${t} ${l}`)), (gap = false));
+    else if (!gap) ((lines.push("  …")), (gap = true));
+  });
+  return lines.join("\n");
+}
+
+/** An agent file with `key: value` set in its frontmatter (replaced, else added before the closing ---). */
+export function setFrontmatter(text: string, key: string, value: string): string {
+  const m = text.match(/^---\r?\n([\s\S]*?)(\r?\n)---/);
+  if (!m) return `---\n${key}: ${value}\n---\n\n${text}`;
+  const body = m[1]!;
+  const re = new RegExp(`^${key}:.*$`, "m");
+  const next = re.test(body) ? body.replace(re, `${key}: ${value}`) : `${body}\n${key}: ${value}`;
+  return text.replace(body, () => next);
+}
+
+/** A settings file with one change made (a JSON object, two-space indented); null when it isn't valid JSON. */
+export function editSettings(text: string | null, edit: (s: Record<string, any>) => void): string | null {
+  let s: unknown = {};
+  if (text != null && text.trim()) {
+    try {
+      s = JSON.parse(text);
+    } catch {
+      return null;
+    }
+  }
+  if (!s || typeof s !== "object" || Array.isArray(s)) return null;
+  edit(s as Record<string, any>);
+  return `${JSON.stringify(s, null, 2)}\n`;
+}
+
+const change = (file: string, scope: Change["scope"], before: string | null, after: string): Change => ({ file, scope, before, after, diff: lineDiff(before, after) });
+
+// ---------------------------------------------------------------- findings
+
+/** Agents a project can't edit the definition of: built-ins and plugin agents. */
+const BUILTIN_SEARCH = /^(explore|general-purpose|plan|search)$/i;
+const DELIBERATE = /reason|architect|deep|expert|senior|critical/i;
+
+function agentActions(x: ActionInputs): Omit<Action, "score" | "status" | "appliedAt" | "result">[] {
+  const out: Omit<Action, "score" | "status" | "appliedAt" | "result">[] = [];
+  for (const a of x.fit.agents) {
+    if (a.runs < 3 || a.fits || a.under >= 2 || !a.suggest) continue;
+    const def = defFor(x.defs, a.type);
+    const target = a.suggest.toLowerCase();
+    const impact = { unit: "usd" as const, low: a.perWeek.low, high: a.perWeek.high, text: `saves ${range(a.perWeek.low, a.perWeek.high)}/week` };
+    const evidence = [{ text: `${a.over} of ${a.runs} ${a.type} runs in the last 14 days were overpowered on ${a.model}; ${Math.round(a.light * 100)}% were light.` }];
+    const measure = { metric: `agent.cost:${a.type}`, label: `cost per ${a.type} run`, better: "lower" as const };
+    const base = { evidence, impact, confidence: Math.min(0.9, Math.max(0.3, a.over / a.runs)), measure, glossary: "model.avoidable", metrics: ["model.avoidable", "agents.runs"] };
+    // A deliberately strong agent (opus by design) is right for its hard work: send it less light work instead.
+    if (def && def.scope !== "plugin" && def.tier != null && def.tier >= 3 && DELIBERATE.test(`${def.name} ${def.description ?? ""}`)) {
+      const text = x.read(def.file);
+      if (text == null) continue;
+      const desc = frontmatter(text).description ?? "";
+      const note = "Not for quick questions, lookups or small edits: those go to a cheaper agent or stay in the main thread.";
+      const after = desc.includes(note) ? text : setFrontmatter(text, "description", `${desc}${desc ? " " : ""}${note}`.trim());
+      out.push({
+        ...base, id: `routing-${a.type}`, kind: "routing",
+        what: `Send ${a.type} only the hard work`,
+        why: `${a.type} runs on ${a.model} by design, but ${Math.round(a.light * 100)}% of its runs were light.`,
+        principle: "A strong agent earns its price on hard problems; its description is what Claude routes by, so say what it is not for.",
+        effortHours: 0.1, do: "apply", change: change(def.file, def.scope as Change["scope"], text, after),
+        snippet: `# In your routing hook, keep short prompts in the main thread:\n[ "$words" -le 12 ] && emit light main ""`, tip: null,
+      });
+      continue;
+    }
+    const what = `Run ${a.type} on ${a.suggest}`;
+    const why = `${a.type} mostly did light work on ${a.model}.`;
+    const principle = `Searches and small edits don't need deep reasoning; ${a.suggest} does them for a fraction of the price.`;
+    if (def && def.scope !== "plugin") {
+      const text = x.read(def.file);
+      if (text == null) continue;
+      out.push({ ...base, id: `agent-model-${a.type}`, kind: "agent-model", what, why, principle, effortHours: 0.1, do: "apply", change: change(def.file, def.scope as Change["scope"], text, setFrontmatter(text, "model", target)), snippet: null, tip: null });
+    } else if (!def && BUILTIN_SEARCH.test(a.type)) {
+      // A built-in agent: a project agent of the same name takes its place.
+      const file = `${x.root}/.claude/agents/${a.type}.md`;
+      const body = `---\nname: ${a.type}\ndescription: Read-only search agent for broad codebase searches when only the conclusion matters. Runs on ${a.suggest} (set by Wit).\ntools: Glob, Grep, Read, Bash\nmodel: ${target}\n---\n\nSearch the codebase and answer with the conclusion and the paths that support it, not file dumps. Never edit files.\n`;
+      out.push({ ...base, id: `agent-model-${a.type}`, kind: "agent-model", what, why: `${why} It is built in, so this adds a project agent of the same name that runs on ${a.suggest}.`, principle, effortHours: 0.1, confidence: base.confidence * 0.8, do: "apply", change: change(file, "project", x.read(file), body), snippet: null, tip: null });
+    } else {
+      out.push({ ...base, id: `agent-model-${a.type}`, kind: "agent-model", what, why: `${why} ${def ? "It comes from a plugin, so Wit can't edit it" : "Wit can't find its definition"}: route its light work to an agent on ${a.suggest} instead.`, principle, effortHours: 0.25, do: "copy", change: null, snippet: `model: ${target}`, tip: null });
+    }
+  }
+  return out;
+}
+
+/** The project's settings file and the user's, and whether either already defaults to a cheaper model. */
+function defaultModelAction(x: ActionInputs) {
+  const p = x.fit.patterns.find((q) => q.id === "model-route-questions") ?? x.fit.patterns.find((q) => q.id === "model-default-sonnet");
+  if (!p?.perWeek) return null;
+  const file = `${x.root}/.claude/settings.json`;
+  const text = x.read(file);
+  const user = x.read(`${x.home}/settings.json`);
+  const modelOf = (t: string | null) => {
+    try {
+      return t ? (JSON.parse(t).model as string | undefined) ?? null : null;
+    } catch {
+      return null;
+    }
+  };
+  const cheap = [modelOf(text), modelOf(user)].some((m) => (tierOf(m) ?? 9) <= 2);
+  const after = editSettings(text, (s) => (cheap ? (s.env = { ...(s.env ?? {}), WIT_MODEL_HINT: "on" }) : (s.model = "sonnet")));
+  const what = cheap ? "Turn on Wit's live model hint" : "Default this project to Sonnet";
+  const how = cheap ? "a one-line hint when a light question goes to Opus" : '`"model": "sonnet"`, and `/model opus` for the heavy work';
+  return {
+    id: "default-model", kind: "default-model", what,
+    why: `${p.evidence} Apply sets ${how} in the project's .claude/settings.json.`,
+    evidence: [{ text: p.evidence }],
+    principle: "Most questions need no deep reasoning: the cheaper model answers as well, and sooner.",
+    glossary: "model.fit",
+    impact: { unit: "usd" as const, low: p.perWeek.low, high: p.perWeek.high, text: `saves ${range(p.perWeek.low, p.perWeek.high)}/week` },
+    confidence: 0.6, effortHours: 0.1,
+    do: (after ? "apply" : "copy") as Do,
+    change: after ? change(file, "project", text, after) : null,
+    snippet: cheap ? '"env": { "WIT_MODEL_HINT": "on" }' : '"model": "sonnet"',
+    tip: null,
+    measure: { metric: "prompt.cost.light", label: "cost per light prompt", better: "lower" as const },
+    metrics: ["model.fit", "model.avoidable"],
+  };
+}
+
+function effortAction(x: ActionInputs) {
+  const low = x.judged.filter((j) => j.task.at > x.now - WINDOW && j.fit.verdict === "under" && /^(low|medium)$/.test(j.fit.effort ?? ""));
+  if (!low.length) return null;
+  const j = low.at(-1)!;
+  return {
+    id: "effort-heavy", kind: "effort", what: "Raise the effort for multi-file changes",
+    why: `${low.length} heavy task${low.length === 1 ? "" : "s"} ran at ${j.fit.effort} effort and needed redoing.`,
+    evidence: low.slice(-3).map((l) => ({ text: l.fit.why, session: l.task.session, at: l.task.at })),
+    principle: "Effort is how long Claude thinks before acting: cheap on small asks, worth it when a change spans files.",
+    glossary: "model.underpowered",
+    impact: { unit: "points" as const, low: low.length * 2, high: low.length * 5, text: `${low.length} redone task${low.length === 1 ? "" : "s"} fewer` },
+    confidence: 0.5, effortHours: 0.25, do: "practise" as Do, change: null,
+    snippet: "Before a change across several files: raise the effort (in /model), and say which files it spans.",
+    tip: "For multi-file changes, raise effort before you start.",
+    measure: { metric: "model.under", label: "heavy tasks redone", better: "lower" as const },
+    metrics: ["model.fit"],
+  };
+}
+
+const skillOf = (x: ActionInputs, s: "context" | "success", days = 14) => {
+  const xs = x.prompts.filter((p) => p.at > x.now - days * DAY && p.skills[s]).map((p) => p.skills[s]!.score);
+  return { n: xs.length, mean: xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null };
+};
+
+function contextAction(x: ActionInputs) {
+  const k = skillOf(x, "context");
+  if (k.n < 3 || k.mean! >= 50) return null;
+  // A mean under 50 means one prompt at least scored under it.
+  const last = [...x.prompts].reverse().find((p) => p.at > x.now - 14 * DAY && p.skills.context && p.skills.context.score < 50)!;
+  const file = x.fill.recentFiles?.[0];
+  const template = `${last.text.trim().slice(0, 200)}\n\nIn @${file ?? "<file>"}. The error:\n\`\`\`\n<paste the error or output>\n\`\`\``;
+  return {
+    id: "context-template", kind: "context", what: "Point Claude at the file and paste the error",
+    why: `Your prompts' context score is ${Math.round(k.mean!)} over the last 14 days: Claude starts by searching for what you already know.`,
+    evidence: [{ text: `“${last.text.trim().slice(0, 100)}”`, session: last.session, at: last.at }],
+    principle: "Context is what Claude can't find on its own: the file (@path) and the exact error save a round of searching.",
+    glossary: "coach.skillContext",
+    impact: { unit: "points" as const, low: Math.round((70 - k.mean!) * 0.3), high: Math.round((70 - k.mean!) * 0.6), text: `up to +${Math.round((70 - k.mean!) * 0.6)} prompt score` },
+    confidence: 0.6, effortHours: 0.5, do: "practise" as Do, change: null, snippet: template,
+    tip: "Name the file with @ and paste the error you saw.",
+    measure: { metric: "coach.skill.context", label: "context score per prompt", better: "higher" as const },
+    metrics: ["coach.weakestSkill", "coach.promptScore"],
+  };
+}
+
+function successAction(x: ActionInputs) {
+  const rate = x.prompts.filter((p) => p.at > x.now - WINDOW && (p.intent === "fix" || p.intent === "feature"));
+  if (rate.length < 3) return null;
+  const share = rate.filter((p) => p.skills.success?.hits.some((h) => h !== "repeated")).length / rate.length;
+  if (share >= 0.7) return null;
+  const cmd = x.fill.testCommand;
+  const file = `${x.root}/CLAUDE.md`;
+  const text = x.read(file);
+  const line = cmd ? `Verify every change with \`${cmd}\` before calling it done.` : null;
+  const has = !!text && !!cmd && text.includes(cmd);
+  const after = line ? `${text ? `${text.replace(/\n*$/, "")}\n\n` : ""}## Checking work\n\n${line}\n` : null;
+  return {
+    id: "success-check", kind: "success", what: cmd ? `Have Claude verify with \`${cmd}\`` : "Say how to check the work",
+    why: `Only ${Math.round(share * 100)}% of your fixes and features said how to check them.`,
+    evidence: [{ text: `${rate.length} fix and feature prompts in the last 14 days.` }],
+    principle: "A success check lets Claude prove its own work instead of you finding what broke.",
+    glossary: "coach.successCheckRate",
+    impact: { unit: "points" as const, low: Math.round((0.7 - share) * 10), high: Math.round((0.7 - share) * 25), text: `success checks ${Math.round(share * 100)}% → 70%+` },
+    confidence: 0.7, effortHours: 0.1,
+    do: (after && !has ? "apply" : "copy") as Do,
+    change: after && !has ? change(file, "project", text, after) : null,
+    snippet: fillRewrite(" Then run `<test command>` and confirm <expected result>.", x.fill).trim(),
+    tip: null,
+    measure: { metric: "coach.skill.success", label: "success-check score per prompt", better: "higher" as const },
+    metrics: ["coach.successCheckRate"],
+  };
+}
+
+// ---------------------------------------------------------------- measuring
+
+/** The before/after samples for an action's metric, each with its time. */
+export function samplesFor(metric: string, x: Pick<ActionInputs, "judged" | "prompts">): { at: number; v: number }[] {
+  if (metric.startsWith("agent.cost:")) {
+    const type = metric.slice("agent.cost:".length);
+    return x.judged.flatMap((j) => j.agents.filter((a) => a.type === type).map((a) => ({ at: j.task.at, v: a.cost })));
+  }
+  if (metric === "prompt.cost.light") return x.judged.filter((j) => j.fit.demand === "light" && j.fit.verdict !== "unknown").map((j) => ({ at: j.task.at, v: j.fit.cost }));
+  if (metric === "model.under") return x.judged.filter((j) => j.fit.demand === "heavy" || j.fit.demand === "deep").map((j) => ({ at: j.task.at, v: j.fit.verdict === "under" ? 1 : 0 }));
+  const skill = metric.slice("coach.skill.".length) as "context" | "success";
+  return x.prompts.filter((p) => p.skills[skill]).map((p) => ({ at: p.at, v: p.skills[skill]!.score }));
+}
+
+const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
+
+/** An applied action's status and result: measuring until 10 relevant prompts after, then a verdict. */
+export function measure(a: Pick<Action, "measure" | "impact">, appliedAt: number, x: Pick<ActionInputs, "judged" | "prompts">): { status: Status; result: Action["result"] } {
+  const all = samplesFor(a.measure.metric, x);
+  const before = all.filter((s) => s.at < appliedAt).map((s) => s.v);
+  const after = all.filter((s) => s.at >= appliedAt).map((s) => s.v);
+  if (!after.length) return { status: "applied", result: null };
+  const b = before.length ? mean(before) : null;
+  const af = mean(after);
+  const fmt = (v: number) => (a.impact.unit === "usd" && a.measure.metric !== "model.under" ? money(v) : String(Math.round(v * 10) / 10));
+  if (after.length < MEASURE_AFTER) return { status: "measuring", result: { verdict: null, before: b, after: af, samples: after.length, text: `Measuring: ${after.length} of ${MEASURE_AFTER} relevant prompts since.` } };
+  const sign = a.measure.better === "lower" ? 1 : -1;
+  let worked: boolean;
+  if (before.length >= MIN_RUNS) worked = decide(before.map((v) => sign * v), after.map((v) => sign * v), [], 0).kind === "adopt";
+  else worked = b != null && sign * (b - af) > Math.abs(b) * 0.05;
+  const text = b == null ? `${a.measure.label}: ${fmt(af)} since, with nothing before to compare.` : `Since you applied it: ${a.measure.label} ${fmt(b)} → ${fmt(af)}${worked ? "" : ", not a clear change"}.`;
+  return { status: worked ? "worked" : "didnt", result: { verdict: worked ? "worked" : "didnt", before: b, after: af, samples: after.length, text } };
+}
+
+// ---------------------------------------------------------------- the list
+
+const EFFORT_RISK: Record<Do, number> = { apply: RISK.config, copy: RISK.config, practise: RISK.workflow };
+
+/** Every action, open ones ranked first by score, then applied, measured and dismissed ones. */
+export function buildActions(x: ActionInputs): Action[] {
+  const found = [...agentActions(x), defaultModelAction(x), effortAction(x), contextAction(x), successAction(x)].filter((a): a is NonNullable<typeof a> => !!a);
+  const byId = new Map(found.map((a) => [a.id, a]));
+  // Applied ones stay listed (as applied) even when their finding no longer shows.
+  for (const [id, r] of Object.entries(x.state.items)) if (!byId.has(id) && r.snapshot && r.status !== "suggested") byId.set(id, r.snapshot);
+  const out: Action[] = [];
+  for (const a of byId.values()) {
+    const minutes = (a.impact.unit === "usd" ? a.impact.high * MIN_PER_USD : a.impact.high * MIN_PER_POINT) * (x.state.weights[a.kind] ?? 1);
+    const s = Math.round(score({ minutesPerWeek: Math.max(0, minutes), confidence: a.confidence, effortHours: a.effortHours, risk: EFFORT_RISK[a.do] }) * 100) / 100;
+    const r = x.state.items[a.id];
+    let status: Status = "suggested";
+    let result: Action["result"] = null;
+    if (r?.status === "dismissed") status = "dismissed";
+    else if (r && r.status !== "suggested") ({ status, result } = measure(a, r.at, x));
+    out.push({ ...a, score: s, status, appliedAt: r && r.status !== "dismissed" && r.status !== "suggested" ? r.at : null, result });
+  }
+  const order: Record<Status, number> = { suggested: 0, measuring: 1, applied: 1, worked: 2, didnt: 2, dismissed: 3 };
+  return out.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score || a.id.localeCompare(b.id));
+}
+
+/** The top open actions for the Overview's "Do this next". */
+export const doNext = (actions: Action[], n = 3) => actions.filter((a) => a.status === "suggested").slice(0, n);
+
+/** "Dismiss, with a reason": its kind ranks lower from now on (×0.8, never under 0.3). */
+export function dismiss(state: ActionState, a: Pick<Action, "id" | "kind">, reason: string, now: number): ActionState {
+  const weights = { ...state.weights, [a.kind]: Math.max(0.3, Math.round((state.weights[a.kind] ?? 1) * 0.8 * 100) / 100) };
+  return { items: { ...state.items, [a.id]: { status: "dismissed", at: now, reason: reason.slice(0, 200) } }, weights };
+}
+
+/** The SessionStart line: the top open action, a Practise one only while it is the Coach's focus (model fit's focus is effort's). */
+export function briefLine(actions: Action[], focusSkill: string | null): string | null {
+  const a = actions.find((x) => x.status === "suggested" && (x.do !== "practise" || x.kind === focusSkill || (focusSkill === "model" && x.kind === "effort")));
+  if (!a) return null;
+  const how = a.do === "apply" ? ` (\`wit apply ${a.id}\` or the dashboard's Overview)` : a.do === "copy" ? " (the snippet is on the dashboard's Overview)" : "";
+  return `Wit, do this next: ${a.what}, ${a.impact.text}${how}.`;
+}

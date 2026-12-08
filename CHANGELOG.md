@@ -1,5 +1,27 @@
 # Changelog
 
+## 1.3.0 (2026-12-08)
+
+Actions: Wit's findings become things you can do, and its numbers get more trustworthy.
+
+### Added
+
+- **Actions.** Each finding comes with what to do, why (its evidence), a one-line principle linked to the Glossary, its impact ($ a week as a range, or prompt-score points), a confidence, and how: **Apply** (a config change you see as a diff first), **Copy** (a snippet or a template filled from your project) or **Practise** (a Coach tip). Ranked by impact × confidence ÷ effort with the backlog's formula.
+- **Actions for what Wit already finds:** an agent too strong for its work gets `model:` (a built-in one like Explore gets a project agent of its name), a strong-by-design agent given light work gets a description that says what it is not for, light questions on Opus get a Sonnet default (or the live hint when a cheaper default is set), heavy tasks at low effort get an effort tip, a low context score gets a template with `@file` and the error, and few success checks get a `CLAUDE.md` line with your check command.
+- **Do this next** on the Overview (the top 1–3), a "Fix this" button at the end of every "Why?", the full list with statuses (Suggested, Applied, Measuring, Worked, Didn't help, Dismissed) in Improvements, "Since you…" progress in the Coach and Cost views, and one line at SessionStart.
+- **Apply and undo, safely.** Only Claude config files (`CLAUDE.md`, `settings.json`, `agents/*.md`, project or user), the exact bytes backed up under Wit's data home first, refused if the file changed since the diff, idempotent, undone exactly with `wit undo <id>` or the page. Never over MCP and never automatic: the page's same-origin POST or `wit apply <id>`.
+- `wit actions`, `wit apply`, `wit undo`; `wit_actions` (API and MCP); `wit_model_feedback` and "This verdict is wrong" on prompt cards.
+- Setup shows each agent's configured model (and where it's defined) beside the model it ran on.
+
+### Changed
+
+- **Edits made through the shell count:** `sed -i`, `>`/`>>`, `tee`, `mv`, `cp`, `rm`, `git apply` and `git checkout --`; where a script did the work, the files git saw committed during the task.
+- **Savings are a range**, net of the cache a mid-session switch re-sends ("~$0.90–1.40/week").
+- **The live hint follows `/model`:** it reads the latest model from the end of the transcript.
+- **Demand cut-offs learn** from "This verdict is wrong" and from downgrades that were then corrected, within bounds; starting fresh resets them (applied Actions keep their backups).
+- **Coaching rewrites are filled in:** your check command, a recent file and the failing test instead of `<test command>` and `@<similar file>`.
+- Prompt cards say "Next time:" for the model suggestion.
+
 ## 1.2.0 (2026-12-08)
 
 Model fit: did each prompt use the right model?

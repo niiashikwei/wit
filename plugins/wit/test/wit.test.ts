@@ -843,7 +843,7 @@ test("the MCP server answers initialize, lists read-only tools and calls them", 
   assert.equal(handle({ jsonrpc: "2.0", method: "notifications/initialized" }, ctx), null);
   const list = handle({ jsonrpc: "2.0", id: 2, method: "tools/list" }, ctx) as any;
   assert.ok(list.result.tools.length >= 5);
-  assert.ok(list.result.tools.every((t: any) => t.annotations.readOnlyHint === !["wit_prompt_judge", "wit_prompt_feedback"].includes(t.name)));
+  assert.ok(list.result.tools.every((t: any) => t.annotations.readOnlyHint === !["wit_model_feedback", "wit_prompt_judge", "wit_prompt_feedback"].includes(t.name)));
   const call = handle(
     {
       jsonrpc: "2.0",

@@ -32,7 +32,7 @@ const card = (over: Record<string, any> = {}) => ({
 // @req COACH-11
 test("the Coach is a view with its own question, key numbers from the registry, and a one-sentence headline", () => {
   const coach = VIEWS.find((v) => v.key === "coach")!;
-  assert.deepEqual(coach.tools, ["wit_prompts"]);
+  assert.deepEqual(coach.tools, ["wit_prompts", "wit_actions"]);
   assert.ok(VIEWS.find((v) => v.key === "overview")!.tools.includes("wit_prompts"), "the Overview reads it for its weekly sentence");
   assert.deepEqual(KEY_NUMBERS.coach.map((k: any) => k.id), ["coach.promptScore", "coach.weakestSkill", "coach.successCheckRate", "model.fit"]);
   const d = { wit_prompts: report(), wit_definitions: { definitions: defs } };

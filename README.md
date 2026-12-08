@@ -11,6 +11,7 @@ Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 - [Improvements, guardrails and experiments](#improvements-guardrails-and-experiments)
 - [Prompt Coach](#prompt-coach)
 - [Model fit](#model-fit)
+- [Actions: do this next](#actions-do-this-next)
 - [Privacy](#privacy)
 - [Reference](#reference): commands, CLI, MCP tools, configuration, data location
 - [Testing and contributing](#testing-and-contributing)
@@ -123,6 +124,19 @@ Was each prompt handled by the right model? Too strong a model for a simple task
 
 `wit_model_fit` answers "was I the right model for that?" over MCP, for the project or one prompt.
 
+The judgement counts edits made through the shell (`sed -i`, `>`, `tee`, `mv`, `cp`, `rm`, `git apply`) and, where a script did the work, the files git saw change. Savings are a range: the high end is a new session on the cheaper model, the low end a switch mid-session, which re-sends the context once uncached. "This verdict is wrong" on a prompt card moves the line between demands for you.
+
+## Actions: do this next
+
+Every finding comes with what to do about it.
+
+- **What, why and what it's worth.** Each Action says what to do, the evidence behind it, the principle in one line (with its glossary entry), its impact ($ a week as a range, or prompt-score points) and how sure Wit is.
+- **Three ways to act.** *Apply*: Wit shows the exact diff to a Claude config file (an agent's `model:` or description, the project's `.claude/settings.json`, or `CLAUDE.md`) and makes it when you click. *Copy*: a snippet or a prompt template filled from your own project (`npm run verify`, `@src/file.ts`, the failing test). *Practise*: a tip for the Coach's weekly focus.
+- **Where.** The Overview's "Do this next" shows the top 1–3, ranked by impact × confidence ÷ effort. Every "Why?" ends with its matching Action. Improvements lists them all, each Suggested, Applied, Measuring, Worked or Didn't help, with before and after. SessionStart names the top one in a line.
+- **Safe to try.** Apply writes only Claude config files, backs up the exact bytes under `~/.claude/wit/backups/` first, refuses if the file changed since you saw the diff, and `wit undo <id>` (or Undo on the page) puts them back. It is never offered over MCP and never automatic. Dismiss one with a reason and its kind ranks lower.
+
+`wit actions` lists them, `wit apply <id>` shows the diff and applies it, `wit undo <id>` restores the file.
+
 ## Privacy
 
 Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI, or you click the Coach's "Show a better version", which sends that one prompt through your own `claude` CLI.
@@ -166,6 +180,9 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit guard` | Exit 1 if the staged diff skips tests or removes assertions |
 | `wit prompts` | The Prompt Coach's score, model fit and this week's focus |
 | `wit prompts reset [--keep-past]` | Delete this project's prompt scores (and prompt text) and start fresh |
+| `wit actions` | What to do next: every Action with its impact, status and id |
+| `wit apply <id>` | Show an Action's diff and make the change (backed up first) |
+| `wit undo <id> [--force]` | Restore the file exactly as it was before `wit apply` |
 
 ### MCP tools
 
@@ -187,6 +204,8 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_model_fit` | Model fit: score, avoidable spend, verdicts, routing playbook, agent models; one prompt's verdict |
 | `wit_prompt_judge` | Claude's score and rewrite of one prompt (spends tokens; only when asked; cached a day) |
 | `wit_prompt_feedback` | Mark a coaching tip as wrong |
+| `wit_model_feedback` | Mark a prompt's model-fit verdict as wrong (moves the demand cut-offs) |
+| `wit_actions` | Actions: what to do next, why, impact, how (apply, copy, practise) and status. Applying is only from the page or the CLI |
 | `wit_definitions` | What every metric means (same as the Glossary) |
 | `wit_overview` | Headline hook, skill and agent numbers and the next improvement |
 | `wit_live` | Sessions active in the last 10 minutes and the newest runs |

@@ -430,6 +430,14 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 dialog.confirm{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px 22px;max-width:min(480px,calc(100vw - 32px));box-shadow:var(--shadow)}
 dialog.confirm::backdrop{background:rgba(10,14,20,.45)}
+dialog.apply{max-width:min(720px,calc(100vw - 32px))}
+.diff{max-height:50vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+.diff .dl{display:block}.diff .add{background:color-mix(in srgb,var(--good) 16%,transparent)}.diff .del{background:color-mix(in srgb,var(--bad) 16%,transparent);text-decoration:line-through}
+.do-next,.acts{margin:14px 0}.acts{list-style:none;padding:0;display:grid;gap:10px}
+.act{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.act p{margin:6px 0}.act-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.snip{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px}
+.why-act{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 dialog.confirm form{display:flex;flex-direction:column;gap:14px}
 dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
@@ -603,6 +611,19 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn danger solid" value="reset">Delete and start fresh</button></div>
   </form>
 </dialog>
+<dialog class="confirm apply" id="apply-dlg" aria-labelledby="apply-h" aria-describedby="apply-d">
+  <form method="dialog">
+    <div id="apply-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="apply">Apply this change</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="dismiss-dlg" aria-labelledby="dismiss-h">
+  <form method="dialog">
+    <h2 id="dismiss-h">Dismiss this action?</h2>
+    <label>Why? (it helps Wit rank the rest) <input type="text" id="dismiss-why" maxlength="200" autocomplete="off"></label>
+    <div class="acts"><button type="submit" class="btn" value="cancel">Cancel</button><button type="submit" class="btn solid" value="dismiss">Dismiss</button></div>
+  </form>
+</dialog>
 <div class="pop-wrap" id="pop-wrap" hidden></div>
 <div class="pal-scrim" id="pal-scrim" hidden></div>
 <div class="pal" id="pal" role="dialog" aria-modal="true" aria-labelledby="pal-t" hidden>
@@ -733,7 +754,7 @@ const DETAIL_RENDER = {
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
-  improvements: { improvements: () => W.renderImprovements(state.sdlc.wit_improvements) },
+  improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 $("#tabbar").innerHTML = W.VIEWS.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
@@ -783,7 +804,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http, coachLine: state.view === "overview" ? overviewCoachLine() : null });
 }
 function renderSdlc() {
   renderSummary();
@@ -803,7 +824,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
-  if (tool === "wit_prompts" || tool === "wit_model_fit") return {};
+  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -831,6 +852,7 @@ function onAct(el, e) {
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
+  else if (act.startsWith("action-")) actionAct(act, el);
 }
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
@@ -860,6 +882,10 @@ async function coachAct(act, el) {
       await act2("wit_prompt_judge", { session, at });
       state.coach.judging = false;
       await coachSelect(session, at);
+    } else if (act === "coach-fitwrong") {
+      await act2("wit_model_feedback", { session, at });
+      toast("Thanks: tasks like this one will be judged a little differently from now on.");
+      await coachSelect(session, at);
     } else if (act === "coach-wrong") {
       await act2("wit_prompt_feedback", { session, at, skill: el.dataset.skill });
       await coachSelect(session, at);
@@ -878,6 +904,48 @@ async function coachAct(act, el) {
   } catch (e) {
     state.coach = { ...state.coach, judging: false, error: e?.message ?? "That didn't work; try again." };
     renderSdlc();
+  }
+}
+// ---------- Actions ----------
+// Apply shows the exact diff first and needs a click on "Apply this change"; it is only ever a POST
+// to Wit's own server (never MCP). Undo restores the backup.
+async function actionAct(act, el) {
+  const id = el.dataset.id;
+  const a = (state.sdlc.wit_actions?.actions ?? []).find((x) => x.id === id);
+  if (!a) return;
+  try {
+    if (act === "action-copy") {
+      await navigator.clipboard.writeText(a.snippet ?? "");
+      toast("Copied.");
+    } else if (act === "action-apply") {
+      const dlg = $("#apply-dlg");
+      $("#apply-body").innerHTML = W.applyDialog(a);
+      dlg.returnValue = "";
+      dlg.showModal();
+      dlg.addEventListener("close", async () => {
+        if (dlg.returnValue !== "apply") return el.focus();
+        const r = await state.http.post("wit_action_apply", withProject({ id, expect: a.change.hash }));
+        toast(r.result === "already" ? "Already in place." : `Applied to ${r.file}. Undo any time from Improvements.`);
+        subscribe();
+      }, { once: true });
+    } else if (act === "action-undo") {
+      const r = await state.http.post("wit_action_undo", withProject({ id }));
+      toast(r.restored === "bytes" ? `Restored ${r.file}.` : `Removed ${r.file}.`);
+      subscribe();
+    } else if (act === "action-dismiss") {
+      const dlg = $("#dismiss-dlg");
+      $("#dismiss-why").value = "";
+      dlg.returnValue = "";
+      dlg.showModal();
+      dlg.addEventListener("close", async () => {
+        if (dlg.returnValue !== "dismiss") return el.focus();
+        await state.http.post("wit_action_dismiss", withProject({ id, reason: $("#dismiss-why").value }));
+        toast("Dismissed. Actions like it rank lower now.");
+        subscribe();
+      }, { once: true });
+    }
+  } catch (e) {
+    toast(e?.message ?? "That didn't work; try again.");
   }
 }
 /** A change (judge, feedback, reset): POSTed to Wit's own server, else called over MCP. */

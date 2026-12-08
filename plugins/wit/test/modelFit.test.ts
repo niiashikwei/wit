@@ -2,6 +2,7 @@
 // score and playbook, and where it shows up (MODEL-1–MODEL-9).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { tmpdir } from "node:os";
 import { cheaperAlt, costAt, costOf, modelName, tierOf } from "../src/core/pricing.ts";
 import { openStore } from "../src/core/store.ts";
 import { apply } from "../src/collect/ingest.ts";
@@ -120,7 +121,7 @@ test("verdicts: right-sized, overpowered with the saving, underpowered only with
   const held = judge(input({ held: true }));
   assert.deepEqual([held.verdict, held.held, held.saving], ["right", true, 0]);
   assert.match(held.why, /kept, because your cheaper runs of tasks like this were corrected/);
-  assert.deepEqual(Object.keys(fitView(over)).sort(), ["demand", "demandLabel", "effort", "effortNote", "fast", "held", "model", "modelLabel", "saving", "tier", "tip", "verdict", "verdictLabel", "why"]);
+  assert.deepEqual(Object.keys(fitView(over)).sort(), ["demand", "demandLabel", "effort", "effortNote", "fast", "held", "model", "modelLabel", "saving", "savingLow", "tier", "tip", "verdict", "verdictLabel", "why"]);
 });
 
 const sub = (over: Partial<SubTask> = {}): SubTask => ({ session: "s/agent-a", type: "Explore", model: OPUS, toolCalls: 3, toolErrors: 0, edits: 0, ...spend(costOf(OPUS, spend())), ...over });
@@ -137,7 +138,7 @@ test("agents are judged on their own work: a search on Opus could be a scout run
 const task = (i: number, over: Partial<Task> = {}): Task => ({
   id: `s:${i}`, session: "s", at: NOW - 2 * 86_400_000 + i * MIN, endAt: 0, prompt: "how does caching work?", category: "explore", corrected: false,
   tokensNew: 0, tokensIn: 0, tokensOut: 1000, tokensCached: 0, cost: 0, work: 0, orchestration: 0, toolCalls: 2, toolErrors: 0, agents: 0, skills: [], files: [], models: {}, durationMs: 0,
-  main: { ...spend(costOf(OPUS, spend())), model: OPUS, effort: null, fast: false }, dirs: 0, tests: 0, subagents: [], ...over,
+  main: { ...spend(costOf(OPUS, spend())), model: OPUS, effort: null, fast: false }, dirs: 0, tests: 0, subagents: [], switches: 0, ...over,
 });
 
 // @req MODEL-6
@@ -292,7 +293,7 @@ test("the Coach, the Cost view, Setup, Improvements and the Overview line all sh
   // The Coach card's model row and the timeline's dot.
   const html = renderCoach(c, { now: NOW });
   has(html, "Which model for what", 'class="mdot m-opus"', "Opus 5.5, overpowered");
-  has(coachCard(c.selected), "<h4>Model</h4>", "Opus 5.5 · high effort · fast", "Light task", "Overpowered", "high effort on a light task", "<b>Try:</b> /model haiku");
+  has(coachCard(c.selected), "<h4>Model</h4>", "Opus 5.5 · high effort · fast", "Light task", "Overpowered", "high effort on a light task", "<b>Next time:</b> /model haiku");
   assert.equal(modelRow(null), "");
   assert.equal(modelRow({ verdict: "unknown" }), "");
   has(modelRow({ verdict: "right", verdictLabel: "Right-sized", modelLabel: "Sonnet 5", demandLabel: "Moderate", why: "ok", tip: null, effortNote: null, effort: null, fast: false }), "Right-sized");
@@ -307,7 +308,7 @@ test("the Coach, the Cost view, Setup, Improvements and the Overview line all sh
   has(whyPanel("improvements", "savings.developerHours", { wit_improvements: { savings: {} } }, defs), "Tokens saved");
   has(whyPanel("improvements", "savings.developerHours", {}, defs), "Savings appear");
   // Setup: does each agent's model fit its work?
-  const m = TOOLS.find((x) => x.name === "wit_model_fit")!.run({ db } as never, {}, NOW) as any;
+  const m = TOOLS.find((x) => x.name === "wit_model_fit")!.run({ db, root: tmpdir() } as never, {}, NOW) as any;
   has(renderAgentFit(m), "Agent models", "Explore", "Overpowered");
   has(renderAgentFit({ agents: [{ type: "a", model: "Opus 5.5", runs: 3, light: 0, under: 0, fits: true, note: "Fits the work it does.", saving: 0 }, { type: "b", model: "Haiku 4.5", runs: 3, light: 0, under: 2, fits: false, note: "x", saving: 0 }] }), "Fits", "Underpowered");
   has(renderAgentFit({ agents: [] }), "No agents ran");
@@ -326,7 +327,7 @@ test("the Coach, the Cost view, Setup, Improvements and the Overview line all sh
 test("wit_model_fit answers over the API and MCP, for the project or one prompt", () => {
   const db = store();
   const tool = TOOLS.find((t) => t.name === "wit_model_fit")!;
-  const p = { db } as never;
+  const p = { db, root: tmpdir() } as never;
   const all = tool.run(p, {}, NOW) as any;
   assert.equal(all.judged, 12);
   assert.equal(all.selected, null);

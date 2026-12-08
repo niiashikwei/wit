@@ -6,13 +6,13 @@ import { esc, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill } from "./format.js
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 export const VIEWS = [
-  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts"] },
+  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements"] },
-  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit"] },
-  { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts"] },
-  { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements"] },
+  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions"] },
+  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions"] },
+  { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts", "wit_actions"] },
+  { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements", "wit_actions"] },
   { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
 ];
 const VIEW_KEYS = VIEWS.map((v) => v.key);
@@ -276,7 +276,7 @@ export function infoPopover(def) {
 }
 
 /** Level 3: the driver chart for one metric and chips for its related metrics. */
-export function whyPanel(view, id, data, defs) {
+export function whyPanel(view, id, data, defs, ui = {}) {
   const k = (KEY_NUMBERS[view] ?? []).find((x) => x.id === id);
   const def = byId(defs, id);
   if (!def) return "";
@@ -288,8 +288,11 @@ export function whyPanel(view, id, data, defs) {
     .join("");
   return `<section class="why" id="why-panel" aria-labelledby="why-t"><div class="why-head"><h2 id="why-t">Why? ${esc(def.name)}</h2><button type="button" class="btn ghost" data-act="close-why">Close</button></div>
     <p class="meta">${esc(def.short)}</p><div class="why-chart">${chart}</div>
+    ${whyAction(actionFor(data.wit_actions, id), ui)}
     ${chips ? `<div class="related"><span class="meta">Related</span>${chips}</div>` : ""}</section>`;
 }
+/** The "fix this" under a "Why?": the matching action's one line and its button. */
+const whyAction = (a, ui) => (a ? `<div class="why-act"><span><b>Fix this:</b> ${esc(a.what)} <span class="meta">${esc(a.impact.text)}</span></span>${actionButton(a, ui)}</div>` : "");
 const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
 
 /** Levels 1–3 of a view: headline, key numbers, the open "Why?" and the details toggle. */
@@ -297,10 +300,17 @@ export function renderSummary(view, data, defs, s = {}) {
   const nums = keyNumbers(view, data, defs);
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
   if (loading) return skeleton();
-  const extra = view === "overview" ? topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? []) : view === "coach" ? focusCard(data.wit_prompts) : "";
+  const ui = { canApply: !!s.canApply };
+  const extra = view === "overview"
+    ? doNextCard(data.wit_actions, ui) + topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? [])
+    : view === "coach"
+      ? focusCard(data.wit_prompts) + progressLines(data.wit_actions)
+      : view === "cost"
+        ? progressLines(data.wit_actions)
+        : "";
   return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
   <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
-  ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs) : ""}
+  ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : ""}
   ${extra}
   <button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`;
 }
@@ -457,3 +467,69 @@ export const nextTheme = (t) => THEMES[(THEMES.indexOf(themeOf(t)) + 1) % THEMES
 export const themeAttr = (t) => (themeOf(t) === "system" ? null : themeOf(t));
 /** The toggle button's text and accessible name. */
 export const themeLabel = (t) => ({ text: `Theme: ${THEME_LABEL[themeOf(t)]}`, aria: `Colour theme: ${THEME_LABEL[themeOf(t)]}. Activate to switch to ${THEME_LABEL[nextTheme(t)]}.` });
+
+// ---------- Actions: findings you can act on ----------
+const STATUS_PILL = { suggested: ["unknown", "Suggested"], applied: ["warn", "Applied"], measuring: ["warn", "Measuring"], worked: ["good", "Worked"], didnt: ["bad", "Didn't help"], dismissed: ["unknown", "Dismissed"] };
+/** An action's status as a chip, in words (colour is never the only cue). */
+export const statusChip = (s) => pill(...(STATUS_PILL[s] ?? STATUS_PILL.suggested));
+const DO_LABEL = { apply: "Apply…", copy: "Copy", practise: "Practise in the Coach" };
+
+/**
+ * An action's button: Apply opens the diff dialog (on Wit's own page; elsewhere it names the CLI
+ * command), Copy copies the snippet, Practise opens the Coach. Undo for an applied one.
+ */
+export function actionButton(a, ui = {}) {
+  if (!a) return "";
+  if (a.status === "applied" || a.status === "measuring" || a.status === "worked" || a.status === "didnt")
+    return a.do === "apply" ? (ui.canApply ? `<button type="button" class="btn ghost" data-act="action-undo" data-id="${esc(a.id)}">Undo</button>` : `<code>wit undo ${esc(a.id)}</code>`) : "";
+  if (a.do === "apply")
+    return ui.canApply ? `<button type="button" class="btn" data-act="action-apply" data-id="${esc(a.id)}">${DO_LABEL.apply}</button>` : `<span class="meta">Run <code>wit apply ${esc(a.id)}</code> in the project</span>`;
+  if (a.do === "copy") return `<button type="button" class="btn" data-act="action-copy" data-id="${esc(a.id)}">${DO_LABEL.copy}</button>`;
+  return `<a class="btn" href="#coach">${DO_LABEL.practise}</a>`;
+}
+
+/** One action: what to do, what it's worth, the principle (with its glossary entry), why, and the button. */
+export function actionCard(a, ui = {}) {
+  const snippet = a.snippet && a.do !== "apply" ? `<pre class="snip">${esc(a.snippet)}</pre>` : "";
+  return `<li class="act" data-id="${esc(a.id)}"><div class="act-top"><b>${esc(a.what)}</b> ${statusChip(a.status)} <span class="meta">${esc(a.impact.text)} · ${esc(Math.round(a.confidence * 100))}% sure</span></div>
+    <p class="meta">${esc(a.principle)} <a href="#glossary?metric=${esc(a.glossary)}">What's this?</a></p>
+    <p>${esc(a.why)}</p>${a.result ? `<p class="meta">${esc(a.result.text)}</p>` : ""}${snippet}
+    <div class="act-btns">${actionButton(a, ui)}${a.status === "suggested" && ui.canApply ? `<button type="button" class="btn ghost" data-act="action-dismiss" data-id="${esc(a.id)}">Dismiss…</button>` : ""}</div></li>`;
+}
+
+/** The Overview's "Do this next": the top 1–3 open actions, ranked by impact × confidence ÷ effort. */
+export function doNextCard(d, ui = {}) {
+  const byId = new Map((d?.actions ?? []).map((a) => [a.id, a]));
+  const next = (d?.next ?? []).map((id) => byId.get(id)).filter(Boolean);
+  if (!next.length) return "";
+  return `<section class="do-next" aria-labelledby="dn-h"><h2 id="dn-h">Do this next</h2><ol class="acts">${next.map((a) => actionCard(a, ui)).join("")}</ol><a href="#improvements?details=1">Every action and how past ones worked</a></section>`;
+}
+
+/** The action that fixes a key number, if any: the open one with the highest score (statuses after). */
+export const actionFor = (d, metric) => (d?.actions ?? []).find((a) => a.metrics.includes(metric) && a.status !== "dismissed") ?? null;
+
+/** "Since you…" lines for applied actions with a measured result. */
+export function progressLines(d) {
+  const done = (d?.actions ?? []).filter((a) => a.result);
+  return done.length ? `<ul class="plain progress">${done.map((a) => `<li>${statusChip(a.status)} <b>${esc(a.what)}</b> <span class="meta">${esc(a.result.text)}</span></li>`).join("")}</ul>` : "";
+}
+
+/** Every action with its status, for the Improvements view. */
+export function renderActions(d, ui = {}) {
+  const list = d?.actions ?? [];
+  if (!list.length) return emptyState("No actions yet", "Actions appear as Wit sees something worth changing: a model too strong for its work, prompts missing context or a success check.");
+  return `<section><h2>Actions</h2><p class="note">Ranked by impact × confidence ÷ effort. Applied ones are measured over the next ${10} relevant prompts.</p><ol class="acts">${list.map((a) => actionCard(a, ui)).join("")}</ol></section>`;
+}
+
+/** The Apply dialog's body: the file, the exact diff (added and removed lines marked in words too), and the principle. */
+export function applyDialog(a) {
+  if (!a?.change) return "";
+  const lines = a.change.diff.split("\n").map((l) => {
+    const t = l[0];
+    const cls = t === "+" ? "add" : t === "-" ? "del" : "ctx";
+    const sr = t === "+" ? "Added: " : t === "-" ? "Removed: " : "";
+    return `<span class="dl ${cls}">${sr ? `<span class="sr">${sr}</span>` : ""}${esc(l)}</span>`;
+  });
+  return `<h2 id="apply-h">${esc(a.what)}</h2><p id="apply-d" class="meta">${esc(a.change.before == null ? "Creates" : "Changes")} <code>${esc(a.change.file)}</code> (${esc(a.change.scope)}). Wit backs it up first; Undo restores it exactly.</p>
+    <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
+}

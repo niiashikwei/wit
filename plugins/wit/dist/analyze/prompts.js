@@ -275,3 +275,35 @@ export function masteryOf(scores          )                          {
   const m = last.reduce((a, b) => a + b, 0) / last.length;
   return m >= 85 ? "Mastered" : m >= 70 ? "Proficient" : m >= 55 ? "Practising" : "Learning";
 }
+
+/** What a rewrite's placeholders can be filled with, from the project itself. */
+                                 
+                                                                                                             
+                              
+                                                                      
+                         
+                                             
+                              
+ 
+
+/**
+ * A rewrite's added text with its placeholders filled from the project: the test command, the
+ * failing test, a recently edited file for `@<similar file>` and `<where>`. Placeholders it can't fill stay.
+ */
+export function fillRewrite(added        , ctx                 = {})         {
+  const file = ctx.recentFiles?.[0];
+  let out = added;
+  if (ctx.testCommand) out = out.replace("<test command>", ctx.testCommand);
+  if (ctx.failingTest) out = out.replace("<expected result>", `"${ctx.failingTest}" passes`);
+  else if (ctx.testCommand) out = out.replace("<expected result>", "it passes");
+  if (file) out = out.replace("@<similar file>", `@${file}`).replace("<where>", `@${file}`).replace("<files or area>", `@${file}`);
+  return out;
+}
+
+/** The project's check command: package.json's verify, check or test script, else `make test`. */
+export function testCommandOf(pkg                                              , makefile               )                {
+  const scripts = pkg?.scripts ?? {};
+  for (const s of ["verify", "check", "test"]) if (typeof scripts[s] === "string") return s === "test" ? "npm test" : `npm run ${s}`;
+  if (makefile && /^test\s*:/m.test(makefile)) return "make test";
+  return null;
+}

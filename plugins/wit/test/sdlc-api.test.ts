@@ -107,6 +107,6 @@ test("the SDLC tools answer through the API and are listed read-only over MCP", 
   const names = list.result.tools.map((x: any) => x.name);
   for (const n of ["wit_status", "wit_health", "wit_dora", "wit_tests", "wit_tasks", "wit_resources", "wit_quality"]) assert.ok(names.includes(n), n);
   // Read-only, except the Coach's judge and feedback; deleting history is never offered over MCP.
-  assert.deepEqual(list.result.tools.filter((x: any) => !x.annotations.readOnlyHint).map((x: any) => x.name), ["wit_prompt_judge", "wit_prompt_feedback"]);
+  assert.deepEqual(list.result.tools.filter((x: any) => !x.annotations.readOnlyHint).map((x: any) => x.name), ["wit_model_feedback", "wit_prompt_judge", "wit_prompt_feedback"]);
   assert.ok(!names.includes("wit_prompts_reset"));
 });

@@ -79,7 +79,7 @@ function pluginRoots(base        , depth = 5)           {
  * Installed plugins only, not every plugin a marketplace offers: the install paths in
  * installed_plugins.json, else what's under cache/ and synced/ (marketplaces/ holds the catalogues).
  */
-function installedPlugins(base        )           {
+export function installedPlugins(base        )           {
   const listed = json(join(base, "installed_plugins.json")).plugins;
   if (listed && typeof listed === "object") {
     const paths = Object.values(listed)

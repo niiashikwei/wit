@@ -401,8 +401,8 @@ export function renderResources(d) {
 /** Whether each agent type's model fits the work it actually does, over the last 14 days. */
 export function renderAgentFit(m) {
   if (!m) return empty("Waiting for the first numbers…");
-  const rows = m.agents.map((a) => `<tr><th scope="row">${esc(a.type)}</th><td>${esc(a.model)}</td><td class="num">${a.runs}</td><td class="num">${fmtPct(a.light)}</td><td>${pill(a.under >= 2 ? "bad" : a.fits ? "good" : "warn", a.under >= 2 ? "Underpowered" : a.fits ? "Fits" : "Overpowered")} <span class="meta">${esc(a.note)}</span></td><td class="num">${a.saving >= 0.005 ? fmtMoney(a.saving) : "–"}</td></tr>`).join("");
-  return section("Agents' own replies over the last 14 days, judged like prompts", "Agent models", rows ? `<div class="ltbl"><table><caption class="sr">Whether each agent's model fits its work</caption><thead><tr><th scope="col">Agent</th><th scope="col">Model</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Light runs</th><th scope="col">Fit</th><th scope="col" class="num">Avoidable</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty("No agents ran in the last 14 days."), "An agent's <code>model:</code> is worth it when its runs are heavy; one that mostly searches or makes small edits costs less on Haiku (<code>scout</code>) or Sonnet (<code>implementer</code>).");
+  const rows = m.agents.map((a) => `<tr><th scope="row">${esc(a.type)}</th><td>${esc(a.configured ?? "default")} <span class="meta">${esc(a.definedIn ?? "built-in")}</span></td><td>${esc(a.model)}</td><td class="num">${a.runs}</td><td class="num">${fmtPct(a.light)}</td><td>${pill(a.under >= 2 ? "bad" : a.fits ? "good" : "warn", a.under >= 2 ? "Underpowered" : a.fits ? "Fits" : "Overpowered")} <span class="meta">${esc(a.note)}</span></td><td class="num">${a.saving >= 0.005 ? fmtMoney(a.saving) : "–"}</td></tr>`).join("");
+  return section("Agents' own replies over the last 14 days, judged like prompts", "Agent models", rows ? `<div class="ltbl"><table><caption class="sr">Whether each agent's model fits its work</caption><thead><tr><th scope="col">Agent</th><th scope="col">Configured</th><th scope="col">Ran on</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Light runs</th><th scope="col">Fit</th><th scope="col" class="num">Avoidable</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty("No agents ran in the last 14 days."), "An agent's <code>model:</code> is worth it when its runs are heavy; one that mostly searches or makes small edits costs less on Haiku (<code>scout</code>) or Sonnet (<code>implementer</code>).");
 }
 
 // ---------- Coach ----------
@@ -421,7 +421,7 @@ export const modelDot = (m) =>
 export function modelRow(f) {
   if (!f || f.verdict === "unknown") return "";
   const chip = `${f.modelLabel}${f.effort ? ` · ${f.effort} effort` : ""}${f.fast ? " · fast" : ""}`;
-  return `<div class="mfit"><h4>Model</h4><p><span class="tag">${esc(chip)}</span> <span class="tag">${esc(f.demandLabel)} task</span> ${pill(VERDICT_STATUS[f.verdict], f.verdictLabel)}</p><p>${esc(f.why)}</p>${f.effortNote ? `<p class="meta">${esc(f.effortNote)}</p>` : ""}${f.tip ? `<p class="meta"><b>Try:</b> ${esc(f.tip)}</p>` : ""}</div>`;
+  return `<div class="mfit"><h4>Model</h4><p><span class="tag">${esc(chip)}</span> <span class="tag">${esc(f.demandLabel)} task</span> ${pill(VERDICT_STATUS[f.verdict], f.verdictLabel)}</p><p>${esc(f.why)}</p>${f.effortNote ? `<p class="meta">${esc(f.effortNote)}</p>` : ""}${f.tip ? `<p class="meta"><b>Next time:</b> ${esc(f.tip)}</p>` : ""}</div>`;
 }
 
 /** One prompt in full: strength, gap, the minimal rewrite, the judge, and "this tip is wrong". */
@@ -441,7 +441,7 @@ export function coachCard(p, ui = {}) {
     ${p.rewrite && !p.dismissed ? `<figure class="rw-fig"><figcaption class="meta">Your prompt with only the missing part added</figcaption><p class="rw">${esc(p.rewrite.before)}${p.rewrite.added ? `<ins>${esc(p.rewrite.added)}</ins>` : ""}</p>${p.rewrite.note ? `<p class="meta">${esc(p.rewrite.note)}</p>` : ""}</figure>` : ""}
     ${p.verify && !j ? `<p class="meta">A high score from rules: ask Claude below to check it.</p>` : ""}
     ${p.score == null ? "" : `<div class="cc-acts">${judge}${p.gap && !p.dismissed ? `<button type="button" class="btn ghost" data-act="coach-wrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}" data-skill="${esc(p.gap)}">This tip is wrong</button>` : ""}</div>`}
-    ${modelRow(p.fit)}
+    ${modelRow(p.fit)}${p.fit && p.fit.verdict !== "unknown" ? `<button type="button" class="btn ghost" data-act="coach-fitwrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}">This verdict is wrong</button>` : ""}
     ${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}
     <details><summary class="meta">Skill by skill</summary><ul class="plain">${p.skills.map((k) => `<li>${esc(k.label)}: <b>${esc(k.score)}</b> <span class="meta">${esc(k.hits.join(", ") || "nothing detected")}</span></li>`).join("")}</ul></details>
   </article>`;

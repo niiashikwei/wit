@@ -111,3 +111,20 @@ export function modelName(model: string | null | undefined): string {
   if (!m) return model ? String(model) : "unknown";
   return `${m[1]![0]!.toUpperCase()}${m[1]!.slice(1)} ${m[2]}${m[3] ? `.${m[3]}` : ""}`;
 }
+
+/**
+ * What moving the same work to a tier would save, as a range. The high end is a new session on that
+ * model (its cache builds up as this one's did); the low end switches mid-session, which re-sends
+ * the context (`context`, the largest one reply read) once as a cache write on the new model.
+ * Never below zero; null when either model has no price.
+ */
+export function savingRange(
+  t: { tokensIn: number; tokensOut: number; tokensCached: number; tokensWrite?: number; tokensWrite1h?: number; context?: number },
+  tier: Tier,
+  from: string | null | undefined,
+): { low: number; high: number } | null {
+  if (!priceOf(from)) return null;
+  const high = Math.max(0, costOf(from, t) - costAt(t, tier, from));
+  const rebuild = costAt({ tokensIn: t.context ?? 0, tokensOut: 0, tokensCached: 0, tokensWrite: t.context ?? 0, tokensWrite1h: t.context ?? 0 }, tier, from);
+  return { low: Math.max(0, high - rebuild), high };
+}

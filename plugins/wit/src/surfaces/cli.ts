@@ -14,10 +14,11 @@
  *   wit tokens                                              the token optimizer's usage metrics (JSON)
  *   wit guard [--project <dir>]                             fail if the staged diff weakens tests
  *   wit prompts [reset [--keep-past]] [--project <dir>]     the Prompt Coach; reset starts it fresh
+ *   wit actions | apply <id> | undo <id> [--force]          what to do next; apply/undo a config change
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { answer, project, refresh } from "./api.ts";
+import { actionsView, answer, applyOne, project, refresh, refreshSdlc, undoOne } from "./api.ts";
 import { audit, tokenReport } from "./audit.ts";
 import { guard } from "./guard.ts";
 import { init } from "./init.ts";
@@ -41,6 +42,9 @@ Usage:
   wit init --pre-push [--undo]        run \`npm run verify\` before every git push (opt-in)
   wit prompts [--project <dir>]       how well you prompt, and your next step up
   wit prompts reset [--keep-past]     delete this project's prompt scores and text and start fresh
+  wit actions                         what to do next, ranked, with each one's id
+  wit apply <id>                      show an action's diff and make it (backed up first)
+  wit undo <id> [--force]             put the file back exactly as it was
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -168,6 +172,40 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
       }
       const c = answer("wit_prompts", {}, { root }) as { sentence: string; focus: { label: string; tip: string } | null; modelFit: { sentence: string } };
       return log(`${c.sentence}\n${c.modelFit.sentence}${c.focus ? `\nThis week's focus, ${c.focus.label}: ${c.focus.tip}` : ""}`);
+    }
+    case "actions": {
+      const p = project(root);
+      refresh(p, 0);
+      refreshSdlc(p);
+      const v = actionsView(p, Date.now());
+      if (!v.actions.length) return log("Nothing to do next: no finding has an action yet.");
+      for (const a of v.actions)
+        log(`${a.status === "suggested" ? "•" : `[${a.status}]`} ${a.what} (${a.impact.text}) · ${a.do}${a.do === "apply" ? `: wit apply ${a.id}` : ""}\n  ${a.why}\n  ${a.principle}${a.result ? `\n  ${a.result.text}` : ""}${a.do !== "apply" && a.snippet ? `\n  ${a.snippet.split("\n").join("\n  ")}` : ""}`);
+      return;
+    }
+    case "apply":
+    case "undo": {
+      const id = args[0];
+      if (!id) {
+        error(`Usage: wit ${cmd} <id> (see \`wit actions\`)`);
+        return exit(2);
+      }
+      const p = project(root);
+      refresh(p, 0);
+      refreshSdlc(p);
+      try {
+        if (cmd === "undo") {
+          const r = undoOne(p, id, Date.now(), !!flags.force);
+          return log(r.restored === "bytes" ? `Restored ${r.file} exactly as it was.` : `Removed ${r.file}, which Wit had created.`);
+        }
+        const a = actionsView(p, Date.now()).actions.find((x) => x.id === id);
+        if (a?.change) log(`${a.change.file}\n${a.change.diff}`);
+        const r = applyOne(p, id, Date.now());
+        return log(r.result === "already" ? `Already in place: ${r.file}.` : `Applied to ${r.file}. Backup: ${r.backup}. Undo with \`wit undo ${id}\`.`);
+      } catch (e) {
+        error((e as Error).message);
+        return exit(1);
+      }
     }
     case "projects":
       for (const p of listProjects())

@@ -43,9 +43,16 @@ import { guardrails } from "../improve/guardrails.js";
 import { experiment, hoursSaved } from "../improve/experiments.js";
 import { loadTuning } from "../hooks/store.js";
 import { definitionsView } from "../core/definitions.js";
-import { coachReport, feedback, judge, resetPrompts } from "../analyze/coach.js";
+import { coached, coachReport, feedback, getState, judge, learnFromCorrections, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.js";
 import { fitAll, modelFitReport } from "../analyze/modelFit.js";
 import { buildTasks } from "../analyze/tasks.js";
+import { agentDefs, defFor } from "../collect/agentDefs.js";
+import {                                briefLine, buildActions, dismiss, doNext, emptyState } from "../improve/actions.js";
+import { applyAction, hash, undoAction } from "./apply.js";
+import { claudeHome } from "../core/paths.js";
+import { h, home as hooksHome } from "../hooks/store.js";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 
 const RANGES          = ["1h", "today", "7d", "30d", "all"];
 const SORTS             = ["tokens", "cost", "duration", "recent"];
@@ -175,9 +182,81 @@ export function healthView(p         , input                         , now      
   };
 }
 
-/** Model fit over the last 30 days of tasks (its score and avoidable spend cover the last 14). */
+/** Every task of the last 30 days judged, with the demand cuts learned for this user (and learning from corrected downgrades). */
+export function judgedTasks(p         , now        ) {
+  const tasks = buildTasks(p.db, { range: "30d" }, now);
+  const cuts = learnFromCorrections(p.db, fitAll(tasks, modelCuts(p.db)));
+  return fitAll(tasks, cuts);
+}
+
+/** Model fit over the last 30 days of tasks (its score and avoidable spend cover the last 14), each agent with its configured model. */
 export function modelFit(p         , now        ) {
-  return modelFitReport(fitAll(buildTasks(p.db, { range: "30d" }, now)), now);
+  const r = modelFitReport(judgedTasks(p, now), now);
+  const defs = agentDefs(p.root);
+  return {
+    ...r,
+    agents: r.agents.map((a) => {
+      const d = defFor(defs, a.type);
+      return { ...a, configured: d ? (d.model ?? "inherit") : null, definedIn: d?.scope ?? "built-in" };
+    }),
+  };
+}
+
+// ---------------------------------------------------------------- actions
+
+const readText = (f        ) => {
+  try {
+    return readFileSync(f, "utf8");
+  } catch {
+    return null;
+  }
+};
+export const actionState = (p         )              => ({ ...emptyState(), ...JSON.parse(getState(p.db, "actions") ?? "{}") });
+const saveActions = (p         , s             ) => setState(p.db, "actions", JSON.stringify(s));
+
+/** Every action for the project, worked out now. */
+export function actions(p         , now        , home = claudeHome())           {
+  const judged = judgedTasks(p, now);
+  return buildActions({
+    now, root: p.root, home, fit: modelFit(p, now), judged, prompts: coached(p.db), defs: agentDefs(p.root, home),
+    fill: rewriteContext(p.db, p.root, now), read: readText, state: actionState(p),
+  });
+}
+
+/** The actions with the "Do this next" few; writes the SessionStart brief line to Wit's data home. */
+export function actionsView(p         , now        ) {
+  const list = actions(p, now);
+  const focus = coachReport(p.db, now, { limit: 1 }).focus?.skill ?? null;
+  const line = briefLine(list, focus);
+  const dir = join(hooksHome(), "briefs");
+  mkdirSync(dir, { recursive: true });
+  writeFileSync(join(dir, `${h(p.root)}.txt`), line ?? "");
+  return {
+    actions: list.map((a) => ({ ...a, change: a.change ? { ...a.change, hash: hash(a.change.before) } : null })),
+    next: doNext(list).map((a) => a.id),
+    open: list.filter((a) => a.status === "suggested").length,
+    brief: line,
+  };
+}
+
+const find = (p         , id        , now        ) => {
+  const a = actions(p, now).find((x) => x.id === id);
+  if (!a) throw new Error(`No action ${id}`);
+  return a;
+};
+
+/** Applies one action (the change you saw, checked against `expect`), with a backup. */
+export function applyOne(p         , id        , now        , expect         , home = claudeHome()) {
+  const r = applyAction(find(p, id, now), { root: p.root, home, now, state: actionState(p) }, expect);
+  saveActions(p, r.state);
+  return { id, result: r.result, file: r.file, backup: r.backup };
+}
+
+/** Undoes one applied action from its backup. */
+export function undoOne(p         , id        , now        , force = false, home = claudeHome()) {
+  const r = undoAction(id, { root: p.root, home, now, state: actionState(p) }, { force });
+  saveActions(p, r.state);
+  return { id, file: r.file, restored: r.restored };
 }
 
 /** The ranked improvements, always over the last 7 days so the list stays steady while you filter. */
@@ -499,7 +578,7 @@ export const TOOLS         = [
         project: scopeProps.project,
       },
     },
-    run: (p, input, now) => coachReport(p.db, now, input),
+    run: (p, input, now) => coachReport(p.db, now, input, rewriteContext(p.db, p.root, now)),
   },
   {
     name: "wit_model_fit",
@@ -515,9 +594,59 @@ export const TOOLS         = [
       },
     },
     run: (p, input, now) => {
-      const judged = fitAll(buildTasks(p.db, { range: "30d" }, now));
+      const judged = judgedTasks(p, now);
       const one = typeof input.session === "string" && input.at != null ? judged.find((j) => j.task.session === input.session && j.task.at === Number(input.at)) : undefined;
-      return { ...modelFitReport(judged, now), selected: one ? { prompt: one.task.prompt, kind: one.kind, ...one.fit, agents: one.agents } : null };
+      return { ...modelFit(p, now), cuts: modelCuts(p.db), selected: one ? { prompt: one.task.prompt, kind: one.kind, ...one.fit, agents: one.agents } : null };
+    },
+  },
+  {
+    name: "wit_model_feedback",
+    write: true,
+    description: "Marks a prompt's model-fit verdict as wrong: the demand boundary it sat on moves (an overpowered call marked wrong makes tasks like it read as harder), within bounds.",
+    inputSchema: {
+      type: "object",
+      properties: { session: { type: "string" }, at: { type: "number" }, project: scopeProps.project },
+      required: ["session", "at"],
+    },
+    run: (p, input, now) => {
+      const one = judgedTasks(p, now).find((j) => j.task.session === input.session && j.task.at === Number(input.at));
+      if (!one || one.fit.verdict === "unknown") throw new Error("No judged prompt there.");
+      return modelFeedback(p.db, one.fit.demand, one.fit.verdict, now);
+    },
+  },
+  {
+    name: "wit_actions",
+    description:
+      "What to do next: each finding as an Action with what to do, why (the evidence), its impact ($/week or prompt-score points) and confidence, how (apply a shown config diff, copy a snippet, or practise a tip), the metric that should move, and its status (suggested, applied, measuring, worked, didn't help, dismissed). Applying is only from the dashboard or `wit apply`, never over MCP.",
+    inputSchema: { type: "object", properties: { project: scopeProps.project } },
+    run: (p, _input, now) => actionsView(p, now),
+  },
+  {
+    name: "wit_action_apply",
+    write: true,
+    mcp: false,
+    description: "Applies one Action's change to a Claude config file (project or user agents, settings.json, CLAUDE.md), backing the file up first. `expect` is the hash of the file as the diff showed it.",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, expect: { type: "string" }, project: scopeProps.project }, required: ["id"] },
+    run: (p, input, now) => applyOne(p, String(input.id), now, typeof input.expect === "string" ? input.expect : undefined),
+  },
+  {
+    name: "wit_action_undo",
+    write: true,
+    mcp: false,
+    description: "Undoes an applied Action: restores the file's exact bytes from Wit's backup (or removes a file Wit created).",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, project: scopeProps.project }, required: ["id"] },
+    run: (p, input, now) => undoOne(p, String(input.id), now),
+  },
+  {
+    name: "wit_action_dismiss",
+    write: true,
+    mcp: false,
+    description: "Dismisses an Action with a reason: it is hidden, and its kind ranks lower from now on.",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, reason: { type: "string" }, project: scopeProps.project }, required: ["id"] },
+    run: (p, input, now) => {
+      const a = find(p, String(input.id), now);
+      saveActions(p, dismiss(actionState(p), a, typeof input.reason === "string" ? input.reason : "", now));
+      return { id: a.id, status: "dismissed" };
     },
   },
   {

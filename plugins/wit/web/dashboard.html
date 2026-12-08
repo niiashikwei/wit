@@ -430,6 +430,14 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 @media (prefers-reduced-motion:reduce){.toast{animation:none}}
 dialog.confirm{border:1px solid var(--line);border-radius:14px;background:var(--surface);color:var(--ink);padding:20px 22px;max-width:min(480px,calc(100vw - 32px));box-shadow:var(--shadow)}
 dialog.confirm::backdrop{background:rgba(10,14,20,.45)}
+dialog.apply{max-width:min(720px,calc(100vw - 32px))}
+.diff{max-height:50vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+.diff .dl{display:block}.diff .add{background:color-mix(in srgb,var(--good) 16%,transparent)}.diff .del{background:color-mix(in srgb,var(--bad) 16%,transparent);text-decoration:line-through}
+.do-next,.acts{margin:14px 0}.acts{list-style:none;padding:0;display:grid;gap:10px}
+.act{border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--surface)}
+.act p{margin:6px 0}.act-btns{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:8px}
+.snip{white-space:pre-wrap;word-break:break-word;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12.5px}
+.why-act{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 dialog.confirm form{display:flex;flex-direction:column;gap:14px}
 dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
@@ -601,6 +609,19 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <p id="reset-d">This deletes every prompt score for this project and the Coach's tuning. It can't be undone.</p>
     <label><input type="checkbox" id="reset-forget" checked> Also delete the stored text of every prompt so far</label>
     <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn danger solid" value="reset">Delete and start fresh</button></div>
+  </form>
+</dialog>
+<dialog class="confirm apply" id="apply-dlg" aria-labelledby="apply-h" aria-describedby="apply-d">
+  <form method="dialog">
+    <div id="apply-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="apply">Apply this change</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="dismiss-dlg" aria-labelledby="dismiss-h">
+  <form method="dialog">
+    <h2 id="dismiss-h">Dismiss this action?</h2>
+    <label>Why? (it helps Wit rank the rest) <input type="text" id="dismiss-why" maxlength="200" autocomplete="off"></label>
+    <div class="acts"><button type="submit" class="btn" value="cancel">Cancel</button><button type="submit" class="btn solid" value="dismiss">Dismiss</button></div>
   </form>
 </dialog>
 <div class="pop-wrap" id="pop-wrap" hidden></div>
@@ -1342,8 +1363,8 @@ function renderResources(d) {
 /** Whether each agent type's model fits the work it actually does, over the last 14 days. */
 function renderAgentFit(m) {
   if (!m) return empty("Waiting for the first numbers…");
-  const rows = m.agents.map((a) => `<tr><th scope="row">${esc(a.type)}</th><td>${esc(a.model)}</td><td class="num">${a.runs}</td><td class="num">${fmtPct(a.light)}</td><td>${pill(a.under >= 2 ? "bad" : a.fits ? "good" : "warn", a.under >= 2 ? "Underpowered" : a.fits ? "Fits" : "Overpowered")} <span class="meta">${esc(a.note)}</span></td><td class="num">${a.saving >= 0.005 ? fmtMoney(a.saving) : "–"}</td></tr>`).join("");
-  return section("Agents' own replies over the last 14 days, judged like prompts", "Agent models", rows ? `<div class="ltbl"><table><caption class="sr">Whether each agent's model fits its work</caption><thead><tr><th scope="col">Agent</th><th scope="col">Model</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Light runs</th><th scope="col">Fit</th><th scope="col" class="num">Avoidable</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty("No agents ran in the last 14 days."), "An agent's <code>model:</code> is worth it when its runs are heavy; one that mostly searches or makes small edits costs less on Haiku (<code>scout</code>) or Sonnet (<code>implementer</code>).");
+  const rows = m.agents.map((a) => `<tr><th scope="row">${esc(a.type)}</th><td>${esc(a.configured ?? "default")} <span class="meta">${esc(a.definedIn ?? "built-in")}</span></td><td>${esc(a.model)}</td><td class="num">${a.runs}</td><td class="num">${fmtPct(a.light)}</td><td>${pill(a.under >= 2 ? "bad" : a.fits ? "good" : "warn", a.under >= 2 ? "Underpowered" : a.fits ? "Fits" : "Overpowered")} <span class="meta">${esc(a.note)}</span></td><td class="num">${a.saving >= 0.005 ? fmtMoney(a.saving) : "–"}</td></tr>`).join("");
+  return section("Agents' own replies over the last 14 days, judged like prompts", "Agent models", rows ? `<div class="ltbl"><table><caption class="sr">Whether each agent's model fits its work</caption><thead><tr><th scope="col">Agent</th><th scope="col">Configured</th><th scope="col">Ran on</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Light runs</th><th scope="col">Fit</th><th scope="col" class="num">Avoidable</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty("No agents ran in the last 14 days."), "An agent's <code>model:</code> is worth it when its runs are heavy; one that mostly searches or makes small edits costs less on Haiku (<code>scout</code>) or Sonnet (<code>implementer</code>).");
 }
 
 // ---------- Coach ----------
@@ -1362,7 +1383,7 @@ const modelDot = (m) =>
 function modelRow(f) {
   if (!f || f.verdict === "unknown") return "";
   const chip = `${f.modelLabel}${f.effort ? ` · ${f.effort} effort` : ""}${f.fast ? " · fast" : ""}`;
-  return `<div class="mfit"><h4>Model</h4><p><span class="tag">${esc(chip)}</span> <span class="tag">${esc(f.demandLabel)} task</span> ${pill(VERDICT_STATUS[f.verdict], f.verdictLabel)}</p><p>${esc(f.why)}</p>${f.effortNote ? `<p class="meta">${esc(f.effortNote)}</p>` : ""}${f.tip ? `<p class="meta"><b>Try:</b> ${esc(f.tip)}</p>` : ""}</div>`;
+  return `<div class="mfit"><h4>Model</h4><p><span class="tag">${esc(chip)}</span> <span class="tag">${esc(f.demandLabel)} task</span> ${pill(VERDICT_STATUS[f.verdict], f.verdictLabel)}</p><p>${esc(f.why)}</p>${f.effortNote ? `<p class="meta">${esc(f.effortNote)}</p>` : ""}${f.tip ? `<p class="meta"><b>Next time:</b> ${esc(f.tip)}</p>` : ""}</div>`;
 }
 
 /** One prompt in full: strength, gap, the minimal rewrite, the judge, and "this tip is wrong". */
@@ -1382,7 +1403,7 @@ function coachCard(p, ui = {}) {
     ${p.rewrite && !p.dismissed ? `<figure class="rw-fig"><figcaption class="meta">Your prompt with only the missing part added</figcaption><p class="rw">${esc(p.rewrite.before)}${p.rewrite.added ? `<ins>${esc(p.rewrite.added)}</ins>` : ""}</p>${p.rewrite.note ? `<p class="meta">${esc(p.rewrite.note)}</p>` : ""}</figure>` : ""}
     ${p.verify && !j ? `<p class="meta">A high score from rules: ask Claude below to check it.</p>` : ""}
     ${p.score == null ? "" : `<div class="cc-acts">${judge}${p.gap && !p.dismissed ? `<button type="button" class="btn ghost" data-act="coach-wrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}" data-skill="${esc(p.gap)}">This tip is wrong</button>` : ""}</div>`}
-    ${modelRow(p.fit)}
+    ${modelRow(p.fit)}${p.fit && p.fit.verdict !== "unknown" ? `<button type="button" class="btn ghost" data-act="coach-fitwrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}">This verdict is wrong</button>` : ""}
     ${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}
     <details><summary class="meta">Skill by skill</summary><ul class="plain">${p.skills.map((k) => `<li>${esc(k.label)}: <b>${esc(k.score)}</b> <span class="meta">${esc(k.hits.join(", ") || "nothing detected")}</span></li>`).join("")}</ul></details>
   </article>`;
@@ -1420,13 +1441,13 @@ function renderCoach(d, ui = {}) {
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 const VIEWS = [
-  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts"] },
+  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements"] },
-  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit"] },
-  { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts"] },
-  { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements"] },
+  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions"] },
+  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions"] },
+  { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts", "wit_actions"] },
+  { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements", "wit_actions"] },
   { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
 ];
 const VIEW_KEYS = VIEWS.map((v) => v.key);
@@ -1690,7 +1711,7 @@ function infoPopover(def) {
 }
 
 /** Level 3: the driver chart for one metric and chips for its related metrics. */
-function whyPanel(view, id, data, defs) {
+function whyPanel(view, id, data, defs, ui = {}) {
   const k = (KEY_NUMBERS[view] ?? []).find((x) => x.id === id);
   const def = byId(defs, id);
   if (!def) return "";
@@ -1702,8 +1723,11 @@ function whyPanel(view, id, data, defs) {
     .join("");
   return `<section class="why" id="why-panel" aria-labelledby="why-t"><div class="why-head"><h2 id="why-t">Why? ${esc(def.name)}</h2><button type="button" class="btn ghost" data-act="close-why">Close</button></div>
     <p class="meta">${esc(def.short)}</p><div class="why-chart">${chart}</div>
+    ${whyAction(actionFor(data.wit_actions, id), ui)}
     ${chips ? `<div class="related"><span class="meta">Related</span>${chips}</div>` : ""}</section>`;
 }
+/** The "fix this" under a "Why?": the matching action's one line and its button. */
+const whyAction = (a, ui) => (a ? `<div class="why-act"><span><b>Fix this:</b> ${esc(a.what)} <span class="meta">${esc(a.impact.text)}</span></span>${actionButton(a, ui)}</div>` : "");
 const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
 
 /** Levels 1–3 of a view: headline, key numbers, the open "Why?" and the details toggle. */
@@ -1711,10 +1735,17 @@ function renderSummary(view, data, defs, s = {}) {
   const nums = keyNumbers(view, data, defs);
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
   if (loading) return skeleton();
-  const extra = view === "overview" ? topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? []) : view === "coach" ? focusCard(data.wit_prompts) : "";
+  const ui = { canApply: !!s.canApply };
+  const extra = view === "overview"
+    ? doNextCard(data.wit_actions, ui) + topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? [])
+    : view === "coach"
+      ? focusCard(data.wit_prompts) + progressLines(data.wit_actions)
+      : view === "cost"
+        ? progressLines(data.wit_actions)
+        : "";
   return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
   <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
-  ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs) : ""}
+  ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : ""}
   ${extra}
   <button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`;
 }
@@ -1872,7 +1903,73 @@ const themeAttr = (t) => (themeOf(t) === "system" ? null : themeOf(t));
 /** The toggle button's text and accessible name. */
 const themeLabel = (t) => ({ text: `Theme: ${THEME_LABEL[themeOf(t)]}`, aria: `Colour theme: ${THEME_LABEL[themeOf(t)]}. Activate to switch to ${THEME_LABEL[nextTheme(t)]}.` });
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel };
+// ---------- Actions: findings you can act on ----------
+const STATUS_PILL = { suggested: ["unknown", "Suggested"], applied: ["warn", "Applied"], measuring: ["warn", "Measuring"], worked: ["good", "Worked"], didnt: ["bad", "Didn't help"], dismissed: ["unknown", "Dismissed"] };
+/** An action's status as a chip, in words (colour is never the only cue). */
+const statusChip = (s) => pill(...(STATUS_PILL[s] ?? STATUS_PILL.suggested));
+const DO_LABEL = { apply: "Apply…", copy: "Copy", practise: "Practise in the Coach" };
+
+/**
+ * An action's button: Apply opens the diff dialog (on Wit's own page; elsewhere it names the CLI
+ * command), Copy copies the snippet, Practise opens the Coach. Undo for an applied one.
+ */
+function actionButton(a, ui = {}) {
+  if (!a) return "";
+  if (a.status === "applied" || a.status === "measuring" || a.status === "worked" || a.status === "didnt")
+    return a.do === "apply" ? (ui.canApply ? `<button type="button" class="btn ghost" data-act="action-undo" data-id="${esc(a.id)}">Undo</button>` : `<code>wit undo ${esc(a.id)}</code>`) : "";
+  if (a.do === "apply")
+    return ui.canApply ? `<button type="button" class="btn" data-act="action-apply" data-id="${esc(a.id)}">${DO_LABEL.apply}</button>` : `<span class="meta">Run <code>wit apply ${esc(a.id)}</code> in the project</span>`;
+  if (a.do === "copy") return `<button type="button" class="btn" data-act="action-copy" data-id="${esc(a.id)}">${DO_LABEL.copy}</button>`;
+  return `<a class="btn" href="#coach">${DO_LABEL.practise}</a>`;
+}
+
+/** One action: what to do, what it's worth, the principle (with its glossary entry), why, and the button. */
+function actionCard(a, ui = {}) {
+  const snippet = a.snippet && a.do !== "apply" ? `<pre class="snip">${esc(a.snippet)}</pre>` : "";
+  return `<li class="act" data-id="${esc(a.id)}"><div class="act-top"><b>${esc(a.what)}</b> ${statusChip(a.status)} <span class="meta">${esc(a.impact.text)} · ${esc(Math.round(a.confidence * 100))}% sure</span></div>
+    <p class="meta">${esc(a.principle)} <a href="#glossary?metric=${esc(a.glossary)}">What's this?</a></p>
+    <p>${esc(a.why)}</p>${a.result ? `<p class="meta">${esc(a.result.text)}</p>` : ""}${snippet}
+    <div class="act-btns">${actionButton(a, ui)}${a.status === "suggested" && ui.canApply ? `<button type="button" class="btn ghost" data-act="action-dismiss" data-id="${esc(a.id)}">Dismiss…</button>` : ""}</div></li>`;
+}
+
+/** The Overview's "Do this next": the top 1–3 open actions, ranked by impact × confidence ÷ effort. */
+function doNextCard(d, ui = {}) {
+  const byId = new Map((d?.actions ?? []).map((a) => [a.id, a]));
+  const next = (d?.next ?? []).map((id) => byId.get(id)).filter(Boolean);
+  if (!next.length) return "";
+  return `<section class="do-next" aria-labelledby="dn-h"><h2 id="dn-h">Do this next</h2><ol class="acts">${next.map((a) => actionCard(a, ui)).join("")}</ol><a href="#improvements?details=1">Every action and how past ones worked</a></section>`;
+}
+
+/** The action that fixes a key number, if any: the open one with the highest score (statuses after). */
+const actionFor = (d, metric) => (d?.actions ?? []).find((a) => a.metrics.includes(metric) && a.status !== "dismissed") ?? null;
+
+/** "Since you…" lines for applied actions with a measured result. */
+function progressLines(d) {
+  const done = (d?.actions ?? []).filter((a) => a.result);
+  return done.length ? `<ul class="plain progress">${done.map((a) => `<li>${statusChip(a.status)} <b>${esc(a.what)}</b> <span class="meta">${esc(a.result.text)}</span></li>`).join("")}</ul>` : "";
+}
+
+/** Every action with its status, for the Improvements view. */
+function renderActions(d, ui = {}) {
+  const list = d?.actions ?? [];
+  if (!list.length) return emptyState("No actions yet", "Actions appear as Wit sees something worth changing: a model too strong for its work, prompts missing context or a success check.");
+  return `<section><h2>Actions</h2><p class="note">Ranked by impact × confidence ÷ effort. Applied ones are measured over the next ${10} relevant prompts.</p><ol class="acts">${list.map((a) => actionCard(a, ui)).join("")}</ol></section>`;
+}
+
+/** The Apply dialog's body: the file, the exact diff (added and removed lines marked in words too), and the principle. */
+function applyDialog(a) {
+  if (!a?.change) return "";
+  const lines = a.change.diff.split("\n").map((l) => {
+    const t = l[0];
+    const cls = t === "+" ? "add" : t === "-" ? "del" : "ctx";
+    const sr = t === "+" ? "Added: " : t === "-" ? "Removed: " : "";
+    return `<span class="dl ${cls}">${sr ? `<span class="sr">${sr}</span>` : ""}${esc(l)}</span>`;
+  });
+  return `<h2 id="apply-h">${esc(a.what)}</h2><p id="apply-d" class="meta">${esc(a.change.before == null ? "Creates" : "Changes")} <code>${esc(a.change.file)}</code> (${esc(a.change.scope)}). Wit backs it up first; Undo restores it exactly.</p>
+    <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
+}
+
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
 })();
 </script>
 <script>
@@ -1992,7 +2089,7 @@ const DETAIL_RENDER = {
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
-  improvements: { improvements: () => W.renderImprovements(state.sdlc.wit_improvements) },
+  improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 $("#tabbar").innerHTML = W.VIEWS.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
@@ -2042,7 +2139,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http, coachLine: state.view === "overview" ? overviewCoachLine() : null });
 }
 function renderSdlc() {
   renderSummary();
@@ -2062,7 +2159,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
-  if (tool === "wit_prompts" || tool === "wit_model_fit") return {};
+  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -2090,6 +2187,7 @@ function onAct(el, e) {
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
+  else if (act.startsWith("action-")) actionAct(act, el);
 }
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
@@ -2119,6 +2217,10 @@ async function coachAct(act, el) {
       await act2("wit_prompt_judge", { session, at });
       state.coach.judging = false;
       await coachSelect(session, at);
+    } else if (act === "coach-fitwrong") {
+      await act2("wit_model_feedback", { session, at });
+      toast("Thanks: tasks like this one will be judged a little differently from now on.");
+      await coachSelect(session, at);
     } else if (act === "coach-wrong") {
       await act2("wit_prompt_feedback", { session, at, skill: el.dataset.skill });
       await coachSelect(session, at);
@@ -2137,6 +2239,48 @@ async function coachAct(act, el) {
   } catch (e) {
     state.coach = { ...state.coach, judging: false, error: e?.message ?? "That didn't work; try again." };
     renderSdlc();
+  }
+}
+// ---------- Actions ----------
+// Apply shows the exact diff first and needs a click on "Apply this change"; it is only ever a POST
+// to Wit's own server (never MCP). Undo restores the backup.
+async function actionAct(act, el) {
+  const id = el.dataset.id;
+  const a = (state.sdlc.wit_actions?.actions ?? []).find((x) => x.id === id);
+  if (!a) return;
+  try {
+    if (act === "action-copy") {
+      await navigator.clipboard.writeText(a.snippet ?? "");
+      toast("Copied.");
+    } else if (act === "action-apply") {
+      const dlg = $("#apply-dlg");
+      $("#apply-body").innerHTML = W.applyDialog(a);
+      dlg.returnValue = "";
+      dlg.showModal();
+      dlg.addEventListener("close", async () => {
+        if (dlg.returnValue !== "apply") return el.focus();
+        const r = await state.http.post("wit_action_apply", withProject({ id, expect: a.change.hash }));
+        toast(r.result === "already" ? "Already in place." : `Applied to ${r.file}. Undo any time from Improvements.`);
+        subscribe();
+      }, { once: true });
+    } else if (act === "action-undo") {
+      const r = await state.http.post("wit_action_undo", withProject({ id }));
+      toast(r.restored === "bytes" ? `Restored ${r.file}.` : `Removed ${r.file}.`);
+      subscribe();
+    } else if (act === "action-dismiss") {
+      const dlg = $("#dismiss-dlg");
+      $("#dismiss-why").value = "";
+      dlg.returnValue = "";
+      dlg.showModal();
+      dlg.addEventListener("close", async () => {
+        if (dlg.returnValue !== "dismiss") return el.focus();
+        await state.http.post("wit_action_dismiss", withProject({ id, reason: $("#dismiss-why").value }));
+        toast("Dismissed. Actions like it rank lower now.");
+        subscribe();
+      }, { once: true });
+    }
+  } catch (e) {
+    toast(e?.message ?? "That didn't work; try again.");
   }
 }
 /** A change (judge, feedback, reset): POSTed to Wit's own server, else called over MCP. */

@@ -712,7 +712,7 @@ export const DEFINITIONS: Definition[] = [
     "model.demand": {
       name: "Task demand", short: "How hard a prompt's task turned out to be.",
       definition: "Light, Moderate, Heavy or Deep, worked out mostly from what happened: files edited, tool calls, folders, failed calls, test runs, agents started and output written, plus hard-problem words in the ask (architecture, race, migration, security). Light suits Haiku, Moderate Sonnet, Heavy Sonnet or Opus, Deep Opus.",
-      formula: "points from intent, files, tool calls, folders, failures, test runs, agents and output → Light ≤ 1 < Moderate ≤ 4 < Heavy ≤ 8 < Deep", source: MODELS,
+      formula: "points from intent, files (Bash edits and git's view included), tool calls, folders, failures, test runs, agents and output → Light ≤ 1 < Moderate ≤ 4 < Heavy ≤ 8 < Deep by default; the cuts learn from your \"this verdict is wrong\" and corrected downgrades", source: MODELS,
       unit: "status", direction: "neutral", related: ["model.fit", "cost.perTask"],
     },
     "model.underpowered": {
@@ -725,7 +725,7 @@ export const DEFINITIONS: Definition[] = [
   ...group("cost", "Model fit", {
     "model.avoidable": {
       name: "Avoidable spend", short: "What right-sizing models would have saved.",
-      definition: "For each overpowered prompt or agent run in the range (the last 14 days in the Coach), its cost less what the same tokens cost on the suggested cheaper model. It leaves out kinds of task where your cheaper runs were corrected.",
+      definition: "For each overpowered prompt or agent run in the range (the last 14 days in the Coach), its cost less what the same tokens cost on the suggested cheaper model. It leaves out kinds of task where your cheaper runs were corrected. Shown as a range: the high end is a new session on the cheaper model, the low end a switch mid-session, which re-sends the context once uncached.",
       formula: "Σ over overpowered prompts and agent runs (cost − cost of the same tokens on the suggested model)", source: MODELS,
       unit: "usd", direction: "lower", bands: { good: 1, ok: 10 }, related: ["model.fit", "cost.perTask", "cost.estimated"],
     },

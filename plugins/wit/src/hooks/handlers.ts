@@ -12,6 +12,7 @@ import {
   emit,
   fmtTokens,
   h,
+  home,
   loadState,
   loadTuning,
   log,
@@ -20,7 +21,7 @@ import {
   type State,
 } from "./store.ts";
 import { notice } from "./update.ts";
-import { lightAsk, modelHint } from "./modelHint.ts";
+import { latestModel, lightAsk, modelHint } from "./modelHint.ts";
 
 /** The live model hint is opt-in. */
 const hintOn = () => (process.env.WIT_MODEL_HINT ?? "").toLowerCase() === "on";
@@ -73,6 +74,14 @@ export function session_start(inp: Input, t: Tuning) {
     msg =
       `Wit: saved ~${fmtTokens(get(sv, "last_session", 0))} tokens last session, ` +
       `~${fmtTokens(sv.last_30d)} over the last 30 days (${pyStr(get(sv, "sessions", 0))} sessions).`;
+  // The top open Action, written by the dashboard or `wit actions` (never computed here: no store in hooks).
+  let brief: string | null = null;
+  try {
+    brief = readFileSync(join(home(), "briefs", `${h(cwd)}.txt`), "utf8").trim() || null;
+  } catch {
+    /* none yet */
+  }
+  if (brief) msg = msg ? `${msg}\n${brief}` : brief;
   let note: string | null = null;
   let line: string | null = null;
   try {
@@ -182,6 +191,8 @@ export function post_tool(inp: Input, _t: Tuning) {
     // Not a token saving, but work kept out of the main (pricier) context.
     log({ e: "offload", s: sid, a: String(ti.subagent_type).split(":").at(-1), b: size });
   }
+  // The model the reply ran on, when Claude Code sends it: a `/model` switch shows up here first.
+  if (hintOn() && typeof inp.model === "string") ((s ??= loadState(sid)), (s.model = inp.model));
   if (s !== null) saveState(sid, s);
   log(ev);
 }
@@ -196,7 +207,8 @@ export function user_prompt(inp: Input, _t: Tuning) {
   // l: a light question (a class from cheap regexes, never the text), for the tuner's routing tip.
   log({ e: "prompt", s: sid, b: pyLen(prompt), l: lightAsk(prompt) ? 1 : 0 });
   if (!hintOn()) return;
-  const hint = modelHint(prompt, (loadState(sid).model as string | undefined) ?? process.env.ANTHROPIC_MODEL);
+  // The latest model: the transcript's last reply or `/model` switch, else the last one seen, else the default.
+  const hint = modelHint(prompt, latestModel(get(inp, "transcript_path")) ?? (loadState(sid).model as string | undefined) ?? process.env.ANTHROPIC_MODEL);
   if (hint) emit("UserPromptSubmit", hint);
 }
 

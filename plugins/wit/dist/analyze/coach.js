@@ -8,10 +8,12 @@
                                                 
 import { stmt } from "../collect/ingest.js";
 import { buildTasks, isCorrection } from "./tasks.js";
-import {           fitAll, fitView,                         modelFitReport,                     } from "./modelFit.js";
+import {            DEFAULT_CUTS, DEMANDS,                        fitAll, fitView,                         learnCuts, modelFitReport,                     } from "./modelFit.js";
+import { existsSync, readFileSync } from "node:fs";
+import { join, relative } from "node:path";
 import { estimateTokens, judgePrompt,             } from "../improve/promptJudge.js";
 import {
-  bandOf, coach,              LEVELS, masteryOf, nearDuplicate, scoreOf, scorePrompt, shingles, shrink,
+  bandOf, coach, fillRewrite,                                   testCommandOf, LEVELS, masteryOf, nearDuplicate, scoreOf, scorePrompt, shingles, shrink,
   SKILL_LABEL, SKILLS,                         
 } from "./prompts.js";
 
@@ -158,8 +160,67 @@ function moments(scored                 , roll                                  
   return { list: out.sort((a, b) => b.at - a.at).slice(0, 10), best };
 }
 
+/** The demand cuts learned for this user (modelFit.ts learnCuts), else the defaults. */
+export const modelCuts = (db              )       => ({ ...DEFAULT_CUTS, ...json               (getState(db, "model_cuts"), {}) });
+
+/**
+ * "This verdict is wrong" on a prompt's model fit: an overpowered verdict means the task was harder
+ * than it read, so its demand's cut moves down; any other verdict, easier. Logged like the Coach's feedback.
+ */
+export function modelFeedback(db              , demand        , verdict        , now        ) {
+  if (!(DEMANDS                     ).includes(demand)) throw new Error(`No demand ${demand}`);
+  const before = modelCuts(db);
+  const cuts = learnCuts(before, demand          , verdict === "over" ? "harder" : "easier");
+  setState(db, "model_cuts", JSON.stringify(cuts));
+  const history = json                                              (getState(db, "model_history"), []);
+  history.push({ at: now, cuts, reason: `a ${demand} ${verdict} verdict marked wrong` });
+  setState(db, "model_history", JSON.stringify(history.slice(-50)));
+  return { before, cuts };
+}
+
+/**
+ * Downgrades that were corrected teach the cuts too: each task that ran on a cheaper model than the
+ * one before it in the same session, judged light or moderate, and was corrected next, counts as
+ * "harder" once (remembered, so a rebuild doesn't count it again).
+ */
+export function learnFromCorrections(db              , judged           )       {
+  let cuts = modelCuts(db);
+  const done = new Set(json          (getState(db, "model_learned"), []));
+  const before = done.size;
+  judged.forEach((j, i) => {
+    const prev = judged.slice(0, i).reverse().find((p) => p.task.session === j.task.session);
+    if (!prev || done.has(j.task.id) || !j.task.corrected || j.fit.tier == null || prev.fit.tier == null || j.fit.tier >= prev.fit.tier) return;
+    if (j.fit.demand !== "light" && j.fit.demand !== "moderate") return;
+    cuts = learnCuts(cuts, j.fit.demand, "harder");
+    done.add(j.task.id);
+  });
+  if (done.size > before) {
+    setState(db, "model_cuts", JSON.stringify(cuts));
+    setState(db, "model_learned", JSON.stringify([...done].slice(-500)));
+  }
+  return cuts;
+}
+
+/** What fills a rewrite's placeholders in this project: its check command, recent files, a failing test. */
+export function rewriteContext(db              , root        , now        )                 {
+  const text = (f        ) => (existsSync(join(root, f)) ? readFileSync(join(root, f), "utf8") : null);
+  let pkg                                               = null;
+  try {
+    pkg = JSON.parse(text("package.json") ?? "null");
+  } catch {
+    pkg = null;
+  }
+  const files = buildTasks(db, { range: "7d" }, now)
+    .reverse()
+    .flatMap((t) => t.files)
+    .map((f) => (f.startsWith("/") ? relative(root, f) : f))
+    .filter((f, i, xs) => !f.startsWith("..") && xs.indexOf(f) === i && existsSync(join(root, f)));
+  const failing = db.prepare("select name from test_cases where status = 'failed' order by at desc limit 1").get()                                ;
+  return { testCommand: testCommandOf(pkg, text("Makefile")), recentFiles: files.slice(0, 5), failingTest: failing?.name ?? null };
+}
+
 /** What the Coach view and the wit_prompts tool show. */
-export function coachReport(db              , now        , input                          = {}) {
+export function coachReport(db              , now        , input                          = {}, fill                 = {}) {
   const all = coached(db);
   const scored = all.filter((p) => p.score != null);
   const roll = rolling(scored);
@@ -179,12 +240,12 @@ export function coachReport(db              , now        , input                
   const tasks = scored.filter((p) => p.at > now - WINDOW && (p.intent === "fix" || p.intent === "feature"));
   const successCheckRate = tasks.length ? tasks.filter((p) => p.skills.success?.hits.some((h) => h !== "repeated")).length / tasks.length : null;
   // Model fit: each prompt's verdict, read with the tasks of the last 30 days.
-  const judgedTasks = fitAll(buildTasks(db, { range: "30d" }, now));
+  const judgedTasks = fitAll(buildTasks(db, { range: "30d" }, now), modelCuts(db));
   const fits = new Map(judgedTasks.map((j) => [j.task.id, j.fit]));
   const modelFit = modelFitReport(judgedTasks, now);
   // Model fit takes the week's one focus when it is further behind than the weakest skill.
   const fitFocus = modelFit.score != null && modelFit.score < 85 && (!weakest || modelFit.score < weakest.score );
-  const focus = fitFocus ? modelFocus(modelFit, judgedTasks) : weakest ? focusCard(scored, weakest.skill) : null;
+  const focus = fitFocus ? modelFocus(modelFit, judgedTasks) : weakest ? focusCard(scored, weakest.skill, fill) : null;
   const week = (from        , to        , s       ) => mean(scored.filter((p) => p.at > from && p.at <= to && p.skills[s]).map((p) => p.skills[s] .score));
   const gains = SKILLS.map((s) => ({ skill: s, label: label(s), delta: Math.round((week(now - 7 * DAY, now, s) ?? NaN) - (week(now - 14 * DAY, now - 7 * DAY, s) ?? NaN)) }))
     .filter((g) => Number.isFinite(g.delta) && g.delta >= 3)
@@ -213,7 +274,7 @@ export function coachReport(db              , now        , input                
     successCheckRate,
     focus,
     prompts,
-    selected: pick ? { ...selected(pick, dismissed.has(`${pick.session}:${pick.at}`)), fit: fitOf(fits.get(`${pick.session}:${pick.at}`)) } : null,
+    selected: pick ? { ...selected(pick, dismissed.has(`${pick.session}:${pick.at}`), fill), fit: fitOf(fits.get(`${pick.session}:${pick.at}`)) } : null,
     recap: { weekOf: new Date(now - ((new Date(now).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10), gain, best: m.best, focus: focus ? focus.label : null },
     modelFit,
     moments: m.list,
@@ -231,7 +292,7 @@ export function sentence(n        , calibrating         , score               , 
 }
 
 /** The one tip for the week: the weakest skill, a real before/after from your history, and a time you got it right. */
-function focusCard(scored                 , skill       ) {
+function focusCard(scored                 , skill       , fill                ) {
   const recent = [...scored].reverse();
   const miss = recent.find((p) => coach(p.text, p.skills).gap === skill);
   const c = miss ? coach(miss.text, miss.skills) : null;
@@ -240,7 +301,7 @@ function focusCard(scored                 , skill       ) {
     skill,
     label: label(skill),
     tip: c?.gapText ?? `Work on ${lower(skill)}.`,
-    example: c?.rewrite ? { before: excerpt(c.rewrite.before, 300), added: c.rewrite.added, note: c.rewrite.note } : null,
+    example: c?.rewrite ? { before: excerpt(c.rewrite.before, 300), added: fillRewrite(c.rewrite.added, fill), note: c.rewrite.note } : null,
     good: hit ? excerpt(hit.text, 300) : null,
   };
 }
@@ -263,8 +324,9 @@ export function modelFocus(r                , judged           ) {
 }
 
 /** One prompt in full: its skills, coaching and any cached judge answer. */
-function selected(p               , dismissed         ) {
+function selected(p               , dismissed         , fill                ) {
   const c = coach(p.text, p.skills);
+  if (c.rewrite) c.rewrite.added = fillRewrite(c.rewrite.added, fill);
   return {
     session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, text: p.text,
     skills: SKILLS.filter((s) => p.skills[s]).map((s) => ({ skill: s, label: label(s), score: p.skills[s] .score, hits: p.skills[s] .hits })),
@@ -312,7 +374,8 @@ export function resetPrompts(db              , now        , opts                
   recentCache.delete(db);
   const scores = Number(db.prepare("delete from prompt_scores").run().changes);
   const texts = forget ? Number(db.prepare("update prompts set text = null where at <= ? and text is not null").run(now).changes) : 0;
-  db.prepare("delete from coach_state").run();
+  // Applied actions keep their backups: undo must still work after a fresh start.
+  db.prepare("delete from coach_state where key != 'actions'").run();
   setState(db, "reset_at", String(now));
   setState(db, "forget", forget ? "1" : "0");
   return { resetAt: now, forget, scores, texts };

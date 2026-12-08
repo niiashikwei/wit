@@ -84,10 +84,16 @@ export interface Task {
   tests: number;
   /** Each agent it started, with that agent's own replies and tool calls. */
   subagents: SubTask[];
+  /** Times the main thread changed model during it (a `/model` switch). */
+  switches: number;
 }
 
 /** Tokens and their cost, kept apart so they can be priced again on another model. */
-export interface Spend { tokensIn: number; tokensOut: number; tokensCached: number; tokensWrite: number; tokensWrite1h: number; cost: number }
+export interface Spend {
+  tokensIn: number; tokensOut: number; tokensCached: number; tokensWrite: number; tokensWrite1h: number; cost: number;
+  /** The largest context one reply read (input and cache), what switching model mid-session re-sends uncached. */
+  context?: number;
+}
 export interface SubTask extends Spend {
   session: string;
   /** The agent type (scout, implementer…), when its meta file named it. */
@@ -98,7 +104,53 @@ export interface SubTask extends Spend {
   edits: number;
 }
 
-const spend = (): Spend => ({ tokensIn: 0, tokensOut: 0, tokensCached: 0, tokensWrite: 0, tokensWrite1h: 0, cost: 0 });
+const spend = (): Spend => ({ tokensIn: 0, tokensOut: 0, tokensCached: 0, tokensWrite: 0, tokensWrite1h: 0, cost: 0, context: 0 });
+
+/** A word that names a project file: not a flag, a stream, a variable, a temp or log file, or a cut-off excerpt. */
+const fileWord = (w: string) => !!w && !w.startsWith("-") && !/^(\/dev\/|\/tmp\/|\/private\/|\/var\/|\$)/.test(w) && !/[*?{}()$`…]/.test(w) && !/\.log$/.test(w);
+
+/** A command line as words and operators, quotes kept together and removed. */
+export function shellWords(cmd: string): { w: string; op: boolean }[] {
+  const out: { w: string; op: boolean }[] = [];
+  for (const m of cmd.matchAll(/(\d?>>?|&>|&&|\|\||[|;\n])|((?:'[^']*'|"(?:[^"\\]|\\.)*"|[^\s|;&<>'"]+)+)|&|</g)) {
+    if (m[1]) out.push({ w: m[1].trim() || ";", op: true });
+    else if (m[2] != null) out.push({ w: m[2].replace(/'([^']*)'|"((?:[^"\\]|\\.)*)"/g, "$1$2"), op: false });
+  }
+  return out;
+}
+
+/**
+ * Files a shell command changes: `sed -i`, `>` and `>>` (not `2>`), `tee`, `mv`, `cp`, `rm`,
+ * `git apply` (the patch itself: its files are inside it) and `git checkout -- <files>`. Globs,
+ * variables and /dev/ targets are not files.
+ */
+export function bashEdits(cmd: string): string[] {
+  const out = new Set<string>();
+  const add = (f: string | undefined) => f && fileWord(f) && out.add(f);
+  const words = shellWords(cmd);
+  let current: string[] = [];
+  const flush = () => {
+    const at = current.findIndex((w) => !/^[A-Z_][A-Z0-9_]*=/.test(w) && w !== "sudo" && w !== "command");
+    const [c, ...args] = at < 0 ? [] : current.slice(at);
+    const plain = args.filter((w, i) => fileWord(w) && args[i - 1] !== "-e");
+    if (c === "sed" && args.some((w) => /^-[a-zA-Z]*i/.test(w) || w.startsWith("--in-place"))) plain.slice(args.includes("-e") ? 0 : 1).forEach(add);
+    else if (c === "tee" || c === "rm" || c === "mv" || c === "cp") plain.forEach(add);
+    else if (c === "git" && args[0] === "apply") plain.slice(1).forEach(add);
+    else if (c === "git" && args[0] === "checkout" && args.includes("--")) args.slice(args.indexOf("--") + 1).forEach(add);
+    current = [];
+  };
+  for (let i = 0; i < words.length; i++) {
+    const { w, op } = words[i]!;
+    if (!op) current.push(w);
+    else if (/^(>>?|&>)$/.test(w)) add(words[++i]?.op ? undefined : words[i]?.w);
+    else if (/^\d>>?$/.test(w)) i++;
+    else flush();
+  }
+  flush();
+  return [...out];
+}
+/** Commands that only talk to git or GitHub: their commits are the work of earlier tasks. */
+const GIT_ONLY = /^\s*(git|gh)\b/;
 const TEST_RUN = /\b(npm (run )?test|npm run test:\w+|pnpm test|yarn test|pytest|go test|cargo test|jest|vitest|node --test|mvn test|gradle test)\b/;
 
 interface PromptRow { session: string; at: number; text: string }
@@ -146,7 +198,7 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
         corrected: !!ps[i + 1] && isCorrection(ps[i + 1]!.text),
         tokensNew: 0, tokensIn: 0, tokensOut: 0, tokensCached: 0, cost: 0, work: 0, orchestration: 0,
         toolCalls: 0, toolErrors: 0, agents: 0, skills: [], files: [], models: {}, durationMs: 0,
-        main: { ...spend(), model: null, effort: null, fast: false }, dirs: 0, tests: 0, subagents: [],
+        main: { ...spend(), model: null, effort: null, fast: false }, dirs: 0, tests: 0, subagents: [], switches: 0,
       });
     });
   }
@@ -160,6 +212,7 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
   const types = new Map((db.prepare("select agent_id, agent_type from agents").all() as { agent_id: string; agent_type: string | null }[]).map((a) => [a.agent_id, a.agent_type ?? "agent"]));
   const subs = new Map<string, SubTask>();
   const mainModels = new Map<string, Record<string, number>>();
+  const lastModel = new Map<string, string>();
   for (const u of usage) {
     const task = taskFor(u.session, u.at);
     if (!task) continue;
@@ -181,7 +234,14 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
     into.tokensWrite += u.tokens_write;
     into.tokensWrite1h += u.tokens_write_1h;
     into.cost += cost;
+    into.context = Math.max(into.context!, u.tokens_in + u.tokens_cached);
     if (!agent) {
+      // A switch of model mid-session: the next reply re-reads the context uncached.
+      const prev = lastModel.get(u.session);
+      if (u.model && u.model !== "<synthetic>") {
+        if (prev && prev !== u.model) task.switches++;
+        lastModel.set(u.session, u.model);
+      }
       const mm = mainModels.get(task.id) ?? mainModels.set(task.id, {}).get(task.id)!;
       mm[u.model ?? "unknown"] = (mm[u.model ?? "unknown"] ?? 0) + fresh + 1;
       if (u.effort) task.main.effort = u.effort;
@@ -210,7 +270,10 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
       if (r.outcome === "error") task.toolErrors++;
       if (EDIT_TOOLS.has(r.name) && r.trigger) t.edits.add(r.trigger);
       if (READ_TOOLS.has(r.name)) t.reads++;
-      if (r.name === "Bash" && r.trigger) t.bash.push(r.trigger);
+      if (r.name === "Bash" && r.trigger) {
+        t.bash.push(r.trigger);
+        for (const f of bashEdits(r.trigger)) t.edits.add(f);
+      }
       const sub = subs.get(`${task.id}|${r.session}`);
       if (sub) {
         sub.toolCalls++;
@@ -220,8 +283,13 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
     }
   }
   const out = [...tasks.values()].sort((a, b) => a.at - b.at);
+  // git's view: files committed during a task that edited nothing Wit could see (a script or a
+  // generator did the work). Tasks that only ran git commit the work of earlier ones, so not those.
+  const commits = db.prepare("select c.at, f.path from commits c join commit_files f on f.sha = c.sha where c.at >= ? order by c.at").all(from) as { at: number; path: string }[];
   for (const task of out) {
     const t = touched.get(task.id) ?? { edits: new Set<string>(), reads: 0, bash: [] };
+    if (!t.edits.size && t.bash.some((c) => !GIT_ONLY.test(c)))
+      for (const c of commits) if (c.at >= task.at && c.at <= task.endAt) t.edits.add(c.path);
     task.files = [...t.edits].slice(0, 50);
     task.category = categorise(task.prompt, { edits: [...t.edits], reads: t.reads, bash: t.bash });
     task.durationMs = Math.max(0, task.endAt - task.at);
@@ -295,7 +363,8 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
   const judged = fitAll(all);
   const fits = new Map(judged.map((j) => [j.task.id, fitView(j.fit)]));
   const saved = new Map<string, number>();
-  for (const f of judged.flatMap((j) => [j.fit, ...j.agents])) if (f.saving) saved.set(f.model!, (saved.get(f.model!) ?? 0) + f.saving);
+  let avoidableLow = 0;
+  for (const f of judged.flatMap((j) => [j.fit, ...j.agents])) if (f.saving) ((avoidableLow += f.savingLow), saved.set(f.model!, (saved.get(f.model!) ?? 0) + f.saving));
   for (const m of models.values()) m.rightSized = m.cost - (saved.get(m.model) ?? 0);
   const sort = opts.sort ?? "tokens";
   const key: Record<TaskSort, (t: Task) => number> = { tokens: (t) => t.tokensNew, cost: (t) => t.cost, duration: (t) => t.durationMs, recent: (t) => t.at };
@@ -315,6 +384,7 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
       cacheHit: totalCached + totalIn ? totalCached / (totalCached + totalIn) : null,
       corrected: all.filter((t) => t.corrected).length,
       avoidable: [...saved.values()].reduce((a, b) => a + b, 0),
+      avoidableLow,
     },
     byCategory: [...cats.values()].sort((a, b) => b.tokensNew - a.tokensNew),
     byModel: [...models.values()].sort((a, b) => b.tokensNew - a.tokensNew),
@@ -325,7 +395,7 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
       .filter((j) => j.fit.verdict === "over")
       .sort((a, b) => b.fit.saving - a.fit.saving)
       .slice(0, 5)
-      .map((j) => ({ at: j.task.at, prompt: j.task.prompt, model: j.fit.modelLabel, demand: j.fit.demand, cost: j.fit.cost, saving: j.fit.saving, why: j.fit.why })),
+      .map((j) => ({ at: j.task.at, prompt: j.task.prompt, model: j.fit.modelLabel, demand: j.fit.demand, cost: j.fit.cost, saving: j.fit.saving, savingLow: j.fit.savingLow, why: j.fit.why })),
     count: list.length,
   };
 }
