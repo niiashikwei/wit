@@ -8,6 +8,7 @@
 import { costOf } from "../core/pricing.js";
 import { PROMPT_EXCERPT } from "../core/store.js";
 import { dayKey, dayKeys,             since } from "./metrics.js";
+import { fitAll, fitView } from "./modelFit.js";
 
 export const CATEGORIES = ["feature", "bugfix", "test", "refactor", "docs", "review", "explore", "ops", "chore", "status", "approve", "interrupt"]         ;
                                                    
@@ -75,10 +76,33 @@ const READ_TOOLS = new Set(["Read", "Grep", "Glob", "WebFetch", "WebSearch", "LS
                   
                                  
                      
+                                                                                                                    
+                                                                               
+                                              
+               
+                                             
+                
+                                                                             
+                       
  
 
+/** Tokens and their cost, kept apart so they can be priced again on another model. */
+                                                                                                                                              
+                                        
+                  
+                                                                           
+               
+                       
+                    
+                     
+                
+ 
+
+const spend = ()        => ({ tokensIn: 0, tokensOut: 0, tokensCached: 0, tokensWrite: 0, tokensWrite1h: 0, cost: 0 });
+const TEST_RUN = /\b(npm (run )?test|npm run test:\w+|pnpm test|yarn test|pytest|go test|cargo test|jest|vitest|node --test|mvn test|gradle test)\b/;
+
                                                                  
-                                                                                                                                                                                                                          
+                                                                                                                                                                                                                                                                         
                                                                                                                                                          
 
 /** The latest index in a sorted list of times at or before `t`. */
@@ -104,7 +128,7 @@ export function buildTasks(db              , scope       , now        )         
     .all(from, ...sessionArgs)                          ;
   if (!prompts.length) return [];
   const usage = db
-    .prepare(`select session, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h, work, orchestration from usage where at >= ? ${sessionSql} ${scope.branch ? "and branch = ?" : ""}`)
+    .prepare(`select session, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h, work, orchestration, speed, effort from usage where at >= ? ${sessionSql} ${scope.branch ? "and branch = ?" : ""} order by at`)
     .all(from, ...sessionArgs, ...(scope.branch ? [scope.branch] : []))                         ;
   const runs = db
     .prepare(`select session, started_at, kind, name, trigger, outcome, duration_ms from runs where started_at >= ? and kind in ('tool', 'skill', 'agent') ${sessionSql}`)
@@ -122,6 +146,7 @@ export function buildTasks(db              , scope       , now        )         
         corrected: !!ps[i + 1] && isCorrection(ps[i + 1] .text),
         tokensNew: 0, tokensIn: 0, tokensOut: 0, tokensCached: 0, cost: 0, work: 0, orchestration: 0,
         toolCalls: 0, toolErrors: 0, agents: 0, skills: [], files: [], models: {}, durationMs: 0,
+        main: { ...spend(), model: null, effort: null, fast: false }, dirs: 0, tests: 0, subagents: [],
       });
     });
   }
@@ -132,15 +157,36 @@ export function buildTasks(db              , scope       , now        )         
     const i = at(ts, t);
     return i < 0 ? null : tasks.get(`${top}:${ts[i]}`) ;
   };
+  const types = new Map((db.prepare("select agent_id, agent_type from agents").all()                                                     ).map((a) => [a.agent_id, a.agent_type ?? "agent"]));
+  const subs = new Map                 ();
+  const mainModels = new Map                                ();
   for (const u of usage) {
     const task = taskFor(u.session, u.at);
     if (!task) continue;
     const fresh = u.tokens_in + u.tokens_out;
+    const cost = costOf(u.model, { tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h });
     task.tokensIn += u.tokens_in;
     task.tokensOut += u.tokens_out;
     task.tokensCached += u.tokens_cached;
     task.tokensNew += fresh;
-    task.cost += costOf(u.model, { tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h });
+    task.cost += cost;
+    const agent = u.session.includes("/agent-");
+    const key = `${task.id}|${u.session}`;
+    const into        = agent
+      ? (subs.get(key) ?? subs.set(key, { ...spend(), session: u.session, type: types.get(u.session.split("/agent-")[1] ) ?? "agent", model: u.model, toolCalls: 0, toolErrors: 0, edits: 0 }).get(key) )
+      : task.main;
+    into.tokensIn += u.tokens_in;
+    into.tokensOut += u.tokens_out;
+    into.tokensCached += u.tokens_cached;
+    into.tokensWrite += u.tokens_write;
+    into.tokensWrite1h += u.tokens_write_1h;
+    into.cost += cost;
+    if (!agent) {
+      const mm = mainModels.get(task.id) ?? mainModels.set(task.id, {}).get(task.id) ;
+      mm[u.model ?? "unknown"] = (mm[u.model ?? "unknown"] ?? 0) + fresh + 1;
+      if (u.effort) task.main.effort = u.effort;
+      if (u.speed === "fast") task.main.fast = true;
+    }
     const calls = u.work + u.orchestration;
     if (calls) {
       const w = Math.round((fresh * u.work) / calls);
@@ -165,6 +211,12 @@ export function buildTasks(db              , scope       , now        )         
       if (EDIT_TOOLS.has(r.name) && r.trigger) t.edits.add(r.trigger);
       if (READ_TOOLS.has(r.name)) t.reads++;
       if (r.name === "Bash" && r.trigger) t.bash.push(r.trigger);
+      const sub = subs.get(`${task.id}|${r.session}`);
+      if (sub) {
+        sub.toolCalls++;
+        if (r.outcome === "error") sub.toolErrors++;
+        if (EDIT_TOOLS.has(r.name)) sub.edits++;
+      }
     }
   }
   const out = [...tasks.values()].sort((a, b) => a.at - b.at);
@@ -174,7 +226,12 @@ export function buildTasks(db              , scope       , now        )         
     task.category = categorise(task.prompt, { edits: [...t.edits], reads: t.reads, bash: t.bash });
     task.durationMs = Math.max(0, task.endAt - task.at);
     task.cost = Math.round(task.cost * 1e6) / 1e6;
+    const mm = Object.entries(mainModels.get(task.id) ?? {}).sort((a, b) => b[1] - a[1]);
+    task.main.model = mm.length ? mm[0] [0] : null;
+    task.dirs = new Set(task.files.map((f) => f.replace(/\/[^/]*$/, ""))).size;
+    task.tests = t.bash.filter((c) => TEST_RUN.test(c)).length;
   }
+  for (const [key, sub] of subs) tasks.get(key.split("|")[0] ) .subagents.push(sub);
   return out;
 }
 
@@ -184,7 +241,7 @@ export function buildTasks(db              , scope       , now        )         
 export function tasksReport(db              , scope       , now        , opts                                                                = {}) {
   const all = buildTasks(db, scope, now);
   const cats = new Map                                                                                                                                                                                  ();
-  const models = new Map                                                            ();
+  const models = new Map                                                                                 ();
   const days = new Map                                ();
   for (const t of all) {
     const c = cats.get(t.category) ?? { category: t.category, tasks: 0, tokensNew: 0, tokensCached: 0, cost: 0, durationMs: 0, corrected: 0, toolErrors: 0, toolCalls: 0 };
@@ -234,6 +291,12 @@ export function tasksReport(db              , scope       , now        , opts   
     )
     .all(from, now)                                   )
     branches.get(r.branch) .sessions = r.n;
+  // Model fit: each task's verdict, and each model's cost with the overpowered work moved down.
+  const judged = fitAll(all);
+  const fits = new Map(judged.map((j) => [j.task.id, fitView(j.fit)]));
+  const saved = new Map                ();
+  for (const f of judged.flatMap((j) => [j.fit, ...j.agents])) if (f.saving) saved.set(f.model , (saved.get(f.model ) ?? 0) + f.saving);
+  for (const m of models.values()) m.rightSized = m.cost - (saved.get(m.model) ?? 0);
   const sort = opts.sort ?? "tokens";
   const key                                        = { tokens: (t) => t.tokensNew, cost: (t) => t.cost, duration: (t) => t.durationMs, recent: (t) => t.at };
   const list = all.filter((t) => !opts.category || t.category === opts.category).sort((a, b) => key[sort](b) - key[sort](a));
@@ -251,12 +314,18 @@ export function tasksReport(db              , scope       , now        , opts   
       costPerTask: all.length ? all.reduce((s, t) => s + t.cost, 0) / all.length : null,
       cacheHit: totalCached + totalIn ? totalCached / (totalCached + totalIn) : null,
       corrected: all.filter((t) => t.corrected).length,
+      avoidable: [...saved.values()].reduce((a, b) => a + b, 0),
     },
     byCategory: [...cats.values()].sort((a, b) => b.tokensNew - a.tokensNew),
     byModel: [...models.values()].sort((a, b) => b.tokensNew - a.tokensNew),
     byBranch: [...branches.values()].sort((a, b) => b.cost - a.cost).slice(0, 15),
     days: dayKeys(scope.range === "all" ? first : from, now).map((d) => ({ day: d, ...(days.get(d) ?? {}) })),
-    list: list.slice(0, opts.limit ?? 200),
+    list: list.slice(0, opts.limit ?? 200).map((t) => ({ ...t, fit: fits.get(t.id)  })),
+    overpowered: judged
+      .filter((j) => j.fit.verdict === "over")
+      .sort((a, b) => b.fit.saving - a.fit.saving)
+      .slice(0, 5)
+      .map((j) => ({ at: j.task.at, prompt: j.task.prompt, model: j.fit.modelLabel, demand: j.fit.demand, cost: j.fit.cost, saving: j.fit.saving, why: j.fit.why })),
     count: list.length,
   };
 }

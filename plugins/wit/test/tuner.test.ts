@@ -221,14 +221,17 @@ test("tips for a dominant tool and a heavy MCP tool", () => {
   assert.match(t, /averages 30KB per call/);
 });
 
-// @req TUNE-4
-test("tips for a low cache rate, Opus-heavy output and frequent compaction", () => {
+// @req TUNE-4 MODEL-8
+test("tips for a low cache rate, Opus-heavy output on light questions and frequent compaction", () => {
   const w = new Wit();
   for (let i = 0; i < 3; i++)
     w.appendEvents({ e: "session", s: `s${i}`, in: 900, cr: 100, cc: 0, out: 10, models: { "claude-opus-5-5": 100 } }, { e: "compact", s: `s${i}` });
+  // Opus on hard work earns no tip: only once most prompts here are light questions.
+  assert.doesNotMatch(tips(w), /Opus/);
+  for (let i = 0; i < 6; i++) w.appendEvents({ e: "prompt", s: "s0", b: 20, l: i < 4 ? 1 : 0 });
   const t = tips(w);
   assert.match(t, /Cache hit rate is 10%/);
-  assert.match(t, /Opus/);
+  assert.match(t, /67% of prompts here are light questions, yet nearly all output is on Opus; Haiku handles those/);
   assert.match(t, /compaction/);
   assert.ok(w.tuning().tips.length <= 4);
 });

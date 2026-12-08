@@ -70,3 +70,44 @@ export function costOf(
   const long = Math.min(t.tokensWrite1h ?? 0, write);
   return ((t.tokensIn - write) * price.input + (write - long) * price.cacheWrite + long * price.cacheWrite1h + t.tokensOut * price.output + t.tokensCached * price.cacheRead) / 1e6;
 }
+
+/** The model ladder, weakest to strongest: Haiku 1, Sonnet 2, Opus 3, Fable 4. */
+export const TIERS = ["haiku", "sonnet", "opus", "fable"] as const;
+export type Tier = 1 | 2 | 3 | 4;
+export const TIER_NAME: Record<Tier, string> = { 1: "Haiku", 2: "Sonnet", 3: "Opus", 4: "Fable" };
+/** What each tier is priced at when a reply is costed "as if" on it: the current model of the family. */
+const TIER_MODEL: Record<Tier, string> = { 1: "claude-haiku-4-5", 2: "claude-sonnet-4", 3: "claude-opus-5", 4: "claude-fable-5" };
+
+/** A model's tier on the ladder, from the same family names as the prices; null when unknown. */
+export function tierOf(model: string | null | undefined): Tier | null {
+  const m = String(model ?? "").toLowerCase();
+  if (/fable|mythos/.test(m)) return 4;
+  if (/opus/.test(m)) return 3;
+  if (/sonnet/.test(m)) return 2;
+  if (/haiku/.test(m)) return 1;
+  return null;
+}
+
+/** The next tier down, or null on the bottom rung (or an unknown model). */
+export function cheaperAlt(model: string | null | undefined): Tier | null {
+  const t = tierOf(model);
+  return t && t > 1 ? ((t - 1) as Tier) : null;
+}
+
+/**
+ * What the same tokens would have cost on a tier: on that family's model of the same generation
+ * as `from` when it has a list price (Opus 5.5 → Sonnet 5.5), else on the family's default.
+ */
+export function costAt(t: { tokensIn: number; tokensOut: number; tokensCached: number; tokensWrite?: number; tokensWrite1h?: number }, tier: Tier, from?: string | null): number {
+  const family = TIERS[tier - 1]!;
+  const same = String(from ?? "").toLowerCase().replace(/fable|mythos|opus|sonnet|haiku/, family);
+  const listed = PRICES.find(([prefix]) => same.startsWith(prefix));
+  return costOf(listed && listed[0].includes(family) ? same : TIER_MODEL[tier], t);
+}
+
+/** "claude-opus-5-5" → "Opus 5.5"; the id itself when it isn't a Claude family. */
+export function modelName(model: string | null | undefined): string {
+  const m = String(model ?? "").toLowerCase().match(/(opus|sonnet|haiku|fable|mythos)-(\d+)(?:-(\d{1,2})(?!\d))?/);
+  if (!m) return model ? String(model) : "unknown";
+  return `${m[1]![0]!.toUpperCase()}${m[1]!.slice(1)} ${m[2]}${m[3] ? `.${m[3]}` : ""}`;
+}

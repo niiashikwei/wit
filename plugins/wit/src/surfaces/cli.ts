@@ -166,9 +166,8 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
         const r = answer("wit_prompts_reset", { forget: !flags["keep-past"] }, { root }) as { scores: number; texts: number; forget: boolean };
         return log(`Started fresh: deleted ${r.scores} prompt scores${r.forget ? ` and the text of ${r.texts} prompts` : ""}. Prompts from before now won't come back.`);
       }
-      const c = answer("wit_prompts", {}, { root }) as { sentence: string; focus: { label: string; tip: string } | null };
-      return log(c.focus ? `${c.sentence}
-This week's focus, ${c.focus.label}: ${c.focus.tip}` : c.sentence);
+      const c = answer("wit_prompts", {}, { root }) as { sentence: string; focus: { label: string; tip: string } | null; modelFit: { sentence: string } };
+      return log(`${c.sentence}\n${c.modelFit.sentence}${c.focus ? `\nThis week's focus, ${c.focus.label}: ${c.focus.tip}` : ""}`);
     }
     case "projects":
       for (const p of listProjects())

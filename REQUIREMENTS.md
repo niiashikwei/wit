@@ -15,6 +15,7 @@ Requirements are grouped by domain. Each domain has an ID prefix:
 - **COST**: where tokens and money go
 - **IMPR**: the ranked list of improvements and experiments
 - **COACH**: the Prompt Coach: scoring, coaching and starting fresh
+- **MODEL**: model fit: whether each prompt ran on the right model
 - **UI**: the dashboard, CLI and MCP tools
 - **DEF**: the metric definitions registry
 - **PKG**: packaging and repository rules
@@ -182,6 +183,22 @@ How Wit scores, teaches and tracks your prompting, without nagging or gamifying 
 | COACH-9 | "This tip is wrong" lowers that skill's weight by 10% (never below half), dismisses the tip, and logs the change with its reason (the last 50 kept). |
 | COACH-10 | Rewards stay quiet and about skill: a new personal best, a mastery level-up and a first success check each show once as a small toast that respects reduced motion, plus a weekly recap (biggest gain, personal best, next focus) and the Coach's sentence on the Overview once a week. There are no streaks, points, leaderboards or volume-based rewards. |
 | COACH-11 | The Coach view follows the dashboard's levels (headline, key numbers with registry definitions, "Why?", details with skills, recap, the prompt timeline with each prompt's coaching card, and starting fresh); `wit_prompts` serves it over the API and MCP, and ⌘K finds it ("how's my prompting", "prompt coach", "start fresh"). |
+
+## Model fit (MODEL)
+
+Whether each prompt ran on the right model for how demanding it turned out to be, and which model to use for what.
+
+| ID | Requirement |
+|---|---|
+| MODEL-1 | Each reply's fast mode (`usage.speed`) and effort (the `effort` Claude Code writes beside it) are stored with its tokens, when the transcript records them; the store version is raised so past sessions are read again. |
+| MODEL-2 | Models sit on a tier ladder (Haiku 1, Sonnet 2, Opus 3, Fable 4) from their family names. A reply's tokens can be priced again on another tier, on that family's model of the same generation when it has a list price (Opus 5.5 → Sonnet 5.5), else on the family's default. Models show by name and version ("Opus 5.5"). |
+| MODEL-3 | Each prompt's task gets a demand (Light, Moderate, Heavy, Deep) from points for its intent, hard-problem words (architecture, race, migration, security…), files edited, tool calls, folders, three or more failed calls, three or more test runs, agents started and output tokens. Light fits Haiku or Sonnet, Moderate Sonnet, Heavy Sonnet or Opus, Deep Opus or Fable. |
+| MODEL-4 | A prompt is Right-sized, Overpowered (above its demand's tiers with no sign of trouble and cheaper elsewhere, with the cost on the suggested model and the saving) or Underpowered (only with evidence: a correction next, three or more failed tool calls, or the same ask redone on a stronger model; below Opus, or a hard task at low or medium effort, which gets "higher effort"). High effort or fast mode on a light task is noted. A go-ahead that set off little is judged with the task before it; a prompt with no model is not judged. Each verdict has one sentence on why and one suggestion. |
+| MODEL-5 | Agents are judged on their own replies and tool calls: an overpowered search suggests `scout` (Haiku), an overpowered edit `implementer` (Sonnet). Setup shows, for each agent type over 14 days, its model, runs, share of light runs and whether its model fits ("Did 70% light tasks: consider Sonnet"; two or more struggling runs: a stronger model). |
+| MODEL-6 | The model-fit score (0–100) is the share of the last 14 days' judged prompts that were right-sized, weighted by cost, shrunk toward 65 as if 5 average prompts had scored it, and "Calibrating (n/10)" until 10 are judged. A cheaper model is not suggested for a kind of task (questions, fixes in 1–2 files, cross-file changes, ops and reviews) where at least a third of two or more runs at or below it were corrected or churned. The routing playbook shows each kind's model from your own history and how often you matched it. |
+| MODEL-7 | Model fit shows beside what is there: the Coach's Model fit key number, a model row on each prompt card (model with effort and fast mode, demand, verdict, why, suggestion), a lettered model dot in the timeline, the playbook in details, and model fit as the week's one focus when it is further behind than the weakest skill; the Cost view's Avoidable spend key number (its "Why?" lists the most overpowered prompts), right-sized cost per model and a verdict per task; Setup's agent models; improvements for routing questions to Haiku, defaulting the project to Sonnet and an agent's `model:`; the Overview's weekly sentence with the weekly saving; and `wit_model_fit` over the API and MCP. The Coach and Cost views keep four key numbers each: Model fit replaces Personal best (still in the recap) and Avoidable spend replaces Developer hours saved (still in Improvements). |
+| MODEL-8 | The SessionStart tip about Opus is data-backed: the prompt marker carries a light-question flag (a class from cheap regexes, never the text), and the tip shows only when nearly all output is on Opus and at least 40% of five or more prompts were light questions. |
+| MODEL-9 | With `WIT_MODEL_HINT=on`, the `UserPromptSubmit` hook adds one line when a short question that asks for no change goes to Opus or Fable (the model the session started on, else `ANTHROPIC_MODEL`), naming Haiku or `scout`. It uses regexes only, loads no store, stays within the hook latency budget and is off by default. |
 
 ## Dashboard, CLI and MCP surfaces (UI)
 

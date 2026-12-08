@@ -10,7 +10,7 @@ export const VIEWS = [
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements"] },
-  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens"] },
+  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit"] },
   { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts"] },
   { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements"] },
   { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
@@ -132,7 +132,7 @@ export const KEY_NUMBERS = {
     { id: "cost.estimated", get: (d) => d.wit_tasks?.totals.cost, series: (d) => d.wit_tasks?.days.map((x) => sum(Object.entries(x).filter(([k]) => k !== "day").map(([, v]) => v))), driver: (d) => bars((d.wit_tasks?.byCategory ?? []).map((c) => ({ label: c.category, value: c.cost, sub: `${fmtNum(c.tasks)} tasks` })), fmtMoney), empty: "No Claude Code replies in this range yet; tokens come from the session transcripts." },
     { id: "tokens.cacheHitRate", get: (d) => d.wit_tasks?.totals.cacheHit, driver: (d) => (d.wit_tasks ? bars([{ label: "Read from cache", value: d.wit_tasks.totals.tokensCached }, { label: "New input and output", value: d.wit_tasks.totals.tokensNew }], fmtNum) : "") },
     { id: "cost.perTask", get: (d) => d.wit_tasks?.totals.costPerTask, driver: (d) => bars((d.wit_tasks?.byModel ?? []).map((m) => ({ label: m.model, value: m.cost, sub: `${fmtNum(m.tokensNew)} new tokens` })), fmtMoney) },
-    { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => { const s = d.wit_improvements?.savings; return s ? bars([{ label: "Tokens saved, 30 days", value: s.tokens?.last_30d ?? 0 }, { label: "Developer hours, all time", value: s.developerHours?.allTime ?? 0 }], fmtNum) : ""; }, empty: "Savings appear once an experiment in <code>.claude/wit.json</code> has a verdict." },
+    { id: "model.avoidable", get: (d) => d.wit_tasks?.totals.avoidable, driver: (d) => overList(d.wit_tasks?.overpowered ?? []), empty: "No overpowered prompts in this range: every prompt ran on a model suited to it." },
   ],
   setup: [
     { id: "hooks.runs", get: (d) => d.wit_overview?.kpis.hookRuns, series: (d) => d.wit_overview?.days.map((x) => x.hookMs), driver: (d) => setupDays(d), empty: "No hook runs recorded. Run <code>wit init</code> to time every hook." },
@@ -144,13 +144,13 @@ export const KEY_NUMBERS = {
     { id: "improvements.score", get: (d) => d.wit_improvements?.backlog.ranked[0]?.score ?? null, driver: (d) => bars((d.wit_improvements?.backlog.ranked ?? []).slice(0, 6).map((i) => ({ label: i.title, value: i.score })), (v) => String(Math.round(v))), empty: "No improvements suggested yet." },
     { id: "improvements.minutesPerWeek", get: (d) => (d.wit_improvements ? sum(d.wit_improvements.backlog.ranked.map((i) => i.minutesPerWeek)) : null), driver: (d) => bars((d.wit_improvements?.backlog.ranked ?? []).filter((i) => i.minutesPerWeek).map((i) => ({ label: i.title, value: i.minutesPerWeek })), (v) => `${fmtNum(v)} min`) },
     { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => KEY_NUMBERS.quality[3].driver(d) },
-    { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => KEY_NUMBERS.cost[3].driver(d) },
+    { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => { const s = d.wit_improvements?.savings; return s ? bars([{ label: "Tokens saved, 30 days", value: s.tokens?.last_30d ?? 0 }, { label: "Developer hours, all time", value: s.developerHours?.allTime ?? 0 }], fmtNum) : ""; }, empty: "Savings appear once an experiment in <code>.claude/wit.json</code> has a verdict." },
   ],
   coach: [
     { id: "coach.promptScore", get: (d) => d.wit_prompts?.score, show: (d) => (d.wit_prompts?.calibrating ? (d.wit_prompts.scored ? `Calibrating ${d.wit_prompts.scored}/${d.wit_prompts.needed}` : "–") : fmtMetric({ unit: "score" }, d.wit_prompts?.score)), series: (d) => d.wit_prompts?.days.map((x) => x.score), driver: (d) => bars((d.wit_prompts?.days ?? []).filter((x) => x.score != null).map((x) => ({ label: x.day.slice(5), value: x.score, sub: `${x.score} · ${x.prompts} prompt${x.prompts === 1 ? "" : "s"}` })), (v) => String(Math.round(v))), empty: "No prompts scored in the last 14 days yet." },
     { id: "coach.weakestSkill", get: (d) => d.wit_prompts?.weakest?.score, show: (d) => (d.wit_prompts?.weakest ? `${d.wit_prompts.weakest.label} · ${d.wit_prompts.weakest.score}` : "–"), driver: (d) => skillBars(d.wit_prompts?.skills ?? []) },
     { id: "coach.successCheckRate", get: (d) => d.wit_prompts?.successCheckRate, driver: (d) => (d.wit_prompts?.focus?.skill === "success" ? focusCard(d.wit_prompts) : `<p class="meta">${esc(GAP_SUCCESS)}</p>`) },
-    { id: "coach.personalBest", get: (d) => d.wit_prompts?.best, driver: (d) => listOf((d.wit_prompts?.moments ?? []).map((m) => `${esc(m.text)} <span class="meta">${esc(new Date(m.at).toISOString().slice(0, 10))}</span>`), "Milestones show here as they happen.") },
+    { id: "model.fit", get: (d) => d.wit_prompts?.modelFit?.score, show: (d) => { const m = d.wit_prompts?.modelFit; return m?.calibrating ? (m.judged ? `Calibrating ${m.judged}/${m.needed}` : "–") : fmtMetric({ unit: "score" }, m?.score); }, driver: (d) => playbook(d.wit_prompts?.modelFit), empty: "No prompts with a model to judge yet." },
   ],
   glossary: [],
 };
@@ -176,8 +176,20 @@ export function focusCard(c) {
 /** The Coach's sentence for the Overview headline, once a week: null when shown already this week or not calibrated. */
 export function coachLine(c, seenWeek) {
   if (!c || c.calibrating || !c.scored || c.recap?.weekOf === seenWeek) return null;
-  return c.sentence;
+  const save = c.modelFit?.avoidablePerWeek ?? 0;
+  return save >= 1 ? `${c.sentence} You'd save ~${fmtMoney(save)}/week by right-sizing models.` : c.sentence;
 }
+
+/** "Which model for what", from your own history: each kind of task, its model, and how often you matched it. */
+export function playbook(m) {
+  if (!m?.playbook?.length) return "";
+  return `<div class="ltbl"><table><caption class="sr">Which model for which kind of task</caption><thead><tr><th scope="col">Kind of task</th><th scope="col">Model</th><th scope="col" class="num">Prompts</th><th scope="col" class="num">You matched it</th></tr></thead><tbody>${m.playbook
+    .map((p) => `<tr><td>${esc(p.label)}</td><td>${esc(p.model)}${p.held ? ' <span class="meta">(kept: cheaper runs were corrected)</span>' : ""}</td><td class="num">${esc(p.prompts)}</td><td class="num">${fmtPct(p.matched)}</td></tr>`)
+    .join("")}</tbody></table></div>`;
+}
+/** The most overpowered prompts, each with what it cost and would have. */
+export const overList = (rows) =>
+  rows.length ? listOf(rows.map((r) => `${esc(r.prompt.length > 90 ? `${r.prompt.slice(0, 89)}…` : r.prompt)} <span class="meta">${esc(r.model)} · ${esc(fmtMoney(r.cost))}, ~${esc(fmtMoney(r.saving))} avoidable</span>`), "") : "";
 /** The newest milestone not yet shown; null on a first visit (old milestones aren't news) or when none is new. */
 export function newMoment(moments, seenAt) {
   const m = (moments ?? [])[0];
@@ -359,6 +371,8 @@ export const INTENTS = [
   { label: "Cost per deploy", terms: "cost per deploy claude spend deploy", target: { view: "flow", metric: "dora.deployFrequency" } },
   { label: "What should I improve next?", terms: "what should improve next backlog fix todo recommendations", target: { view: "improvements" } },
   { label: "How's my prompting?", terms: "how is my prompting prompts prompt score coach writing", target: { view: "coach", metric: "coach.promptScore" } },
+  { label: "Am I using the right model?", terms: "model fit right model opus sonnet haiku overpowered underpowered routing which model", target: { view: "coach", metric: "model.fit" } },
+  { label: "Avoidable spend on models", terms: "avoidable spend right-sized model cost overpowered cheaper model", target: { view: "cost", metric: "model.avoidable" } },
   { label: "Prompt coach", terms: "prompt coach tips rewrite better prompts skills mastery", target: { view: "coach" } },
   { label: "Start fresh (delete prompt history)", terms: "start fresh reset delete forget clear prompt history scores", target: { view: "coach", details: true } },
   { label: "Is caching working?", terms: "cache caching hit rate prompt cache context", target: { view: "cost", metric: "tokens.cacheHitRate" } },

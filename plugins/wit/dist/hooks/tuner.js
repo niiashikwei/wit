@@ -223,8 +223,11 @@ export function buildTips(events      )           {
     for (const e of sessions) for (const [m, n] of Object.entries(get(e, "models") || {})) add(outByModel, m, num(n));
     const outTotal = [...outByModel.values()].reduce((a, b) => a + b, 0);
     const opus = [...outByModel].filter(([m]) => m.includes("opus")).reduce((a, [, n]) => a + n, 0);
-    if (outTotal && opus / outTotal > 0.85)
-      tips.push("Nearly all output is on Opus; hand routine edits to the `implementer` subagent (Sonnet) and searches to `scout` (Haiku).");
+    // Opus earns its price on hard work: tip only when the prompts here are mostly light questions.
+    const prompts = events.filter((e) => get(e, "e") === "prompt");
+    const light = prompts.filter((e) => num(get(e, "l", 0)) === 1).length;
+    if (outTotal && opus / outTotal > 0.85 && prompts.length >= 5 && light / prompts.length >= 0.4)
+      tips.push(`${pyPct(light / prompts.length)} of prompts here are light questions, yet nearly all output is on Opus; Haiku handles those (/model haiku, or the \`scout\` agent).`);
   }
   const compacts = events.filter((e) => get(e, "e") === "compact").length;
   if (sessions.length && compacts / sessions.length > 0.5)

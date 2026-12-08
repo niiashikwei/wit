@@ -54,6 +54,10 @@ export interface Usage {
   /** Of the cache writes, those to the 1-hour cache (priced higher). */
   tokensWrite1h?: number;
   model: string | null;
+  /** "fast" when the reply ran in fast mode (`usage.speed`). */
+  speed?: string;
+  /** The effort setting the reply ran at (low, medium, high…), when the transcript records it. */
+  effort?: string;
   /** This line's tool calls that do the task, that coordinate, and its text blocks. */
   work: number;
   orchestration: number;
@@ -506,6 +510,9 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
         tokensWrite: u.cache_creation_input_tokens ?? 0,
         tokensWrite1h: Math.min(u.cache_creation?.ephemeral_1h_input_tokens ?? 0, u.cache_creation_input_tokens ?? 0),
         model: row.message?.model ?? null,
+        ...(typeof u.speed === "string" ? { speed: u.speed } : {}),
+        // Claude Code writes the effort each reply ran at beside it (the request's output_config.effort).
+        ...(typeof row.effort === "string" ? { effort: row.effort } : {}),
         ...blocks,
       });
     return out;

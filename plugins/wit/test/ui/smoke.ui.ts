@@ -252,7 +252,7 @@ test("the theme toggle cycles system, light and dark by keyboard, persists in wi
   await page.close();
 });
 
-// @req COACH-11 COACH-7 UI-13
+// @req COACH-11 COACH-7 UI-13 MODEL-7
 test("the Coach opens a prompt's card and the start-fresh dialog by keyboard, in light and dark, and passes axe", { skip }, async () => {
   for (const dark of [false, true]) {
     const { page, errors } = await open("#coach?details=1", { dark });
@@ -262,6 +262,7 @@ test("the Coach opens a prompt's card and the start-fresh dialog by keyboard, in
     await page.waitForSelector("#coach-card");
     assert.match(await page.$eval("#coach-card", (c) => c.textContent ?? ""), /Show a better version|aren't scored|Nothing to add/);
     assert.equal(await page.evaluate(() => document.activeElement?.id), "coach-card", "focus moves to the card");
+    assert.match(await page.$eval("#coach-card .mfit", (c) => c.textContent ?? ""), /Model.*Sonnet 4\.5.*task/s, "the card's model row");
     assert.deepEqual(await axe(page), [], `coach card ${dark ? "dark" : "light"}`);
     if (shots) await page.screenshot({ path: join(shots, `coach-card${dark ? "-dark" : ""}.png`), fullPage: true });
     await page.focus("[data-act=coach-reset]");

@@ -47,6 +47,7 @@ const GH = "GitHub Actions through the gh CLI (when turned on)";
 const HOOKLOG = "Wit's hook timing and decision logs, else the transcripts";
 const PS = "process samples from ps and the operating system";
 const PROMPTS = "your prompts in Claude Code's transcripts, scored by Wit's rules";
+const MODELS = "the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices";
 
 type Entry = Omit<Definition, "id" | "view" | "group">;
 const group = (view: View, name: string, entries: Record<string, Entry>): Definition[] =>
@@ -699,6 +700,34 @@ export const DEFINITIONS: Definition[] = [
       definition: "Whether a prompt's length suits its task (no essay for a rename, no three words for a feature), less when the next message had to correct it. Scored 0–100 by rules, only for prompts where it applies; the level (Learning, Practising, Proficient, Mastered) comes from your last 20 such prompts.",
       formula: "mean skill score over the last 20 prompts it applies to", source: PROMPTS,
       unit: "score", direction: "higher", bands: { good: 70, ok: 55 }, related: ["coach.promptScore", "process.corrections"],
+    },
+  }),
+  ...group("coach", "Model fit", {
+    "model.fit": {
+      name: "Model fit", short: "Prompts handled by a model suited to the job.",
+      definition: "The share of your prompts in the last 14 days that ran on a model suited to how demanding they turned out to be, weighted by what each cost. It counts once 10 prompts are judged, shrunk toward 65 as if 5 average prompts had scored it.",
+      formula: "100 × (cost of right-sized prompts + 65% of 5 average prompts) ÷ (cost of judged prompts + 5 average prompts)", source: MODELS,
+      unit: "score", direction: "higher", bands: { good: 70, ok: 50 }, related: ["model.avoidable", "model.demand", "model.underpowered"],
+    },
+    "model.demand": {
+      name: "Task demand", short: "How hard a prompt's task turned out to be.",
+      definition: "Light, Moderate, Heavy or Deep, worked out mostly from what happened: files edited, tool calls, folders, failed calls, test runs, agents started and output written, plus hard-problem words in the ask (architecture, race, migration, security). Light suits Haiku, Moderate Sonnet, Heavy Sonnet or Opus, Deep Opus.",
+      formula: "points from intent, files, tool calls, folders, failures, test runs, agents and output → Light ≤ 1 < Moderate ≤ 4 < Heavy ≤ 8 < Deep", source: MODELS,
+      unit: "status", direction: "neutral", related: ["model.fit", "cost.perTask"],
+    },
+    "model.underpowered": {
+      name: "Underpowered prompts", short: "Prompts where a weaker model struggled, with evidence.",
+      definition: "Prompts whose model was below what the task needed and that show it: the next prompt corrected it, three or more tool calls failed, or the same ask was redone on a stronger model. A hard task at low effort that struggled counts too.",
+      formula: "count of prompts with a correction next, 3+ failed tool calls or a redo on a stronger model, on a model below the task's ceiling", source: MODELS,
+      unit: "count", direction: "lower", related: ["model.fit", "process.corrections"],
+    },
+  }),
+  ...group("cost", "Model fit", {
+    "model.avoidable": {
+      name: "Avoidable spend", short: "What right-sizing models would have saved.",
+      definition: "For each overpowered prompt or agent run in the range (the last 14 days in the Coach), its cost less what the same tokens cost on the suggested cheaper model. It leaves out kinds of task where your cheaper runs were corrected.",
+      formula: "Σ over overpowered prompts and agent runs (cost − cost of the same tokens on the suggested model)", source: MODELS,
+      unit: "usd", direction: "lower", bands: { good: 1, ok: 10 }, related: ["model.fit", "cost.perTask", "cost.estimated"],
     },
   }),
 ];

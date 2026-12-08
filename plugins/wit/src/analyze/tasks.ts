@@ -8,6 +8,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { costOf } from "../core/pricing.ts";
 import { PROMPT_EXCERPT } from "../core/store.ts";
 import { dayKey, dayKeys, type Scope, since } from "./metrics.ts";
+import { fitAll, fitView } from "./modelFit.ts";
 
 export const CATEGORIES = ["feature", "bugfix", "test", "refactor", "docs", "review", "explore", "ops", "chore", "status", "approve", "interrupt"] as const;
 export type Category = (typeof CATEGORIES)[number];
@@ -75,10 +76,33 @@ export interface Task {
   files: string[];
   models: Record<string, number>;
   durationMs: number;
+  /** The main thread's own replies: the model that wrote most of them, their tokens, cost, effort and fast mode. */
+  main: Spend & { model: string | null; effort: string | null; fast: boolean };
+  /** Distinct folders of the files edited. */
+  dirs: number;
+  /** Test runs among the commands it ran. */
+  tests: number;
+  /** Each agent it started, with that agent's own replies and tool calls. */
+  subagents: SubTask[];
 }
 
+/** Tokens and their cost, kept apart so they can be priced again on another model. */
+export interface Spend { tokensIn: number; tokensOut: number; tokensCached: number; tokensWrite: number; tokensWrite1h: number; cost: number }
+export interface SubTask extends Spend {
+  session: string;
+  /** The agent type (scout, implementer…), when its meta file named it. */
+  type: string;
+  model: string | null;
+  toolCalls: number;
+  toolErrors: number;
+  edits: number;
+}
+
+const spend = (): Spend => ({ tokensIn: 0, tokensOut: 0, tokensCached: 0, tokensWrite: 0, tokensWrite1h: 0, cost: 0 });
+const TEST_RUN = /\b(npm (run )?test|npm run test:\w+|pnpm test|yarn test|pytest|go test|cargo test|jest|vitest|node --test|mvn test|gradle test)\b/;
+
 interface PromptRow { session: string; at: number; text: string }
-interface UsageRow { session: string; at: number; model: string | null; tokens_in: number; tokens_out: number; tokens_cached: number; tokens_write: number; tokens_write_1h: number; work: number; orchestration: number }
+interface UsageRow { session: string; at: number; model: string | null; tokens_in: number; tokens_out: number; tokens_cached: number; tokens_write: number; tokens_write_1h: number; work: number; orchestration: number; speed?: string | null; effort?: string | null }
 interface RunRow { session: string; started_at: number; kind: string; name: string; trigger: string | null; outcome: string; duration_ms: number | null }
 
 /** The latest index in a sorted list of times at or before `t`. */
@@ -104,7 +128,7 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
     .all(from, ...sessionArgs) as unknown as PromptRow[];
   if (!prompts.length) return [];
   const usage = db
-    .prepare(`select session, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h, work, orchestration from usage where at >= ? ${sessionSql} ${scope.branch ? "and branch = ?" : ""}`)
+    .prepare(`select session, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h, work, orchestration, speed, effort from usage where at >= ? ${sessionSql} ${scope.branch ? "and branch = ?" : ""} order by at`)
     .all(from, ...sessionArgs, ...(scope.branch ? [scope.branch] : [])) as unknown as UsageRow[];
   const runs = db
     .prepare(`select session, started_at, kind, name, trigger, outcome, duration_ms from runs where started_at >= ? and kind in ('tool', 'skill', 'agent') ${sessionSql}`)
@@ -122,6 +146,7 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
         corrected: !!ps[i + 1] && isCorrection(ps[i + 1]!.text),
         tokensNew: 0, tokensIn: 0, tokensOut: 0, tokensCached: 0, cost: 0, work: 0, orchestration: 0,
         toolCalls: 0, toolErrors: 0, agents: 0, skills: [], files: [], models: {}, durationMs: 0,
+        main: { ...spend(), model: null, effort: null, fast: false }, dirs: 0, tests: 0, subagents: [],
       });
     });
   }
@@ -132,15 +157,36 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
     const i = at(ts, t);
     return i < 0 ? null : tasks.get(`${top}:${ts[i]}`)!;
   };
+  const types = new Map((db.prepare("select agent_id, agent_type from agents").all() as { agent_id: string; agent_type: string | null }[]).map((a) => [a.agent_id, a.agent_type ?? "agent"]));
+  const subs = new Map<string, SubTask>();
+  const mainModels = new Map<string, Record<string, number>>();
   for (const u of usage) {
     const task = taskFor(u.session, u.at);
     if (!task) continue;
     const fresh = u.tokens_in + u.tokens_out;
+    const cost = costOf(u.model, { tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h });
     task.tokensIn += u.tokens_in;
     task.tokensOut += u.tokens_out;
     task.tokensCached += u.tokens_cached;
     task.tokensNew += fresh;
-    task.cost += costOf(u.model, { tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h });
+    task.cost += cost;
+    const agent = u.session.includes("/agent-");
+    const key = `${task.id}|${u.session}`;
+    const into: Spend = agent
+      ? (subs.get(key) ?? subs.set(key, { ...spend(), session: u.session, type: types.get(u.session.split("/agent-")[1]!) ?? "agent", model: u.model, toolCalls: 0, toolErrors: 0, edits: 0 }).get(key)!)
+      : task.main;
+    into.tokensIn += u.tokens_in;
+    into.tokensOut += u.tokens_out;
+    into.tokensCached += u.tokens_cached;
+    into.tokensWrite += u.tokens_write;
+    into.tokensWrite1h += u.tokens_write_1h;
+    into.cost += cost;
+    if (!agent) {
+      const mm = mainModels.get(task.id) ?? mainModels.set(task.id, {}).get(task.id)!;
+      mm[u.model ?? "unknown"] = (mm[u.model ?? "unknown"] ?? 0) + fresh + 1;
+      if (u.effort) task.main.effort = u.effort;
+      if (u.speed === "fast") task.main.fast = true;
+    }
     const calls = u.work + u.orchestration;
     if (calls) {
       const w = Math.round((fresh * u.work) / calls);
@@ -165,6 +211,12 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
       if (EDIT_TOOLS.has(r.name) && r.trigger) t.edits.add(r.trigger);
       if (READ_TOOLS.has(r.name)) t.reads++;
       if (r.name === "Bash" && r.trigger) t.bash.push(r.trigger);
+      const sub = subs.get(`${task.id}|${r.session}`);
+      if (sub) {
+        sub.toolCalls++;
+        if (r.outcome === "error") sub.toolErrors++;
+        if (EDIT_TOOLS.has(r.name)) sub.edits++;
+      }
     }
   }
   const out = [...tasks.values()].sort((a, b) => a.at - b.at);
@@ -174,7 +226,12 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
     task.category = categorise(task.prompt, { edits: [...t.edits], reads: t.reads, bash: t.bash });
     task.durationMs = Math.max(0, task.endAt - task.at);
     task.cost = Math.round(task.cost * 1e6) / 1e6;
+    const mm = Object.entries(mainModels.get(task.id) ?? {}).sort((a, b) => b[1] - a[1]);
+    task.main.model = mm.length ? mm[0]![0] : null;
+    task.dirs = new Set(task.files.map((f) => f.replace(/\/[^/]*$/, ""))).size;
+    task.tests = t.bash.filter((c) => TEST_RUN.test(c)).length;
   }
+  for (const [key, sub] of subs) tasks.get(key.split("|")[0]!)!.subagents.push(sub);
   return out;
 }
 
@@ -184,7 +241,7 @@ export type TaskSort = "tokens" | "cost" | "duration" | "recent";
 export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: { sort?: TaskSort; category?: string | null; limit?: number } = {}) {
   const all = buildTasks(db, scope, now);
   const cats = new Map<string, { category: string; tasks: number; tokensNew: number; tokensCached: number; cost: number; durationMs: number; corrected: number; toolErrors: number; toolCalls: number }>();
-  const models = new Map<string, { model: string; tokensNew: number; cost: number }>();
+  const models = new Map<string, { model: string; tokensNew: number; cost: number; rightSized?: number }>();
   const days = new Map<string, Record<string, number>>();
   for (const t of all) {
     const c = cats.get(t.category) ?? { category: t.category, tasks: 0, tokensNew: 0, tokensCached: 0, cost: 0, durationMs: 0, corrected: 0, toolErrors: 0, toolCalls: 0 };
@@ -234,6 +291,12 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
     )
     .all(from, now) as { branch: string; n: number }[])
     branches.get(r.branch)!.sessions = r.n;
+  // Model fit: each task's verdict, and each model's cost with the overpowered work moved down.
+  const judged = fitAll(all);
+  const fits = new Map(judged.map((j) => [j.task.id, fitView(j.fit)]));
+  const saved = new Map<string, number>();
+  for (const f of judged.flatMap((j) => [j.fit, ...j.agents])) if (f.saving) saved.set(f.model!, (saved.get(f.model!) ?? 0) + f.saving);
+  for (const m of models.values()) m.rightSized = m.cost - (saved.get(m.model) ?? 0);
   const sort = opts.sort ?? "tokens";
   const key: Record<TaskSort, (t: Task) => number> = { tokens: (t) => t.tokensNew, cost: (t) => t.cost, duration: (t) => t.durationMs, recent: (t) => t.at };
   const list = all.filter((t) => !opts.category || t.category === opts.category).sort((a, b) => key[sort](b) - key[sort](a));
@@ -251,12 +314,18 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
       costPerTask: all.length ? all.reduce((s, t) => s + t.cost, 0) / all.length : null,
       cacheHit: totalCached + totalIn ? totalCached / (totalCached + totalIn) : null,
       corrected: all.filter((t) => t.corrected).length,
+      avoidable: [...saved.values()].reduce((a, b) => a + b, 0),
     },
     byCategory: [...cats.values()].sort((a, b) => b.tokensNew - a.tokensNew),
     byModel: [...models.values()].sort((a, b) => b.tokensNew - a.tokensNew),
     byBranch: [...branches.values()].sort((a, b) => b.cost - a.cost).slice(0, 15),
     days: dayKeys(scope.range === "all" ? first : from, now).map((d) => ({ day: d, ...(days.get(d) ?? {}) })),
-    list: list.slice(0, opts.limit ?? 200),
+    list: list.slice(0, opts.limit ?? 200).map((t) => ({ ...t, fit: fits.get(t.id)! })),
+    overpowered: judged
+      .filter((j) => j.fit.verdict === "over")
+      .sort((a, b) => b.fit.saving - a.fit.saving)
+      .slice(0, 5)
+      .map((j) => ({ at: j.task.at, prompt: j.task.prompt, model: j.fit.modelLabel, demand: j.fit.demand, cost: j.fit.cost, saving: j.fit.saving, why: j.fit.why })),
     count: list.length,
   };
 }

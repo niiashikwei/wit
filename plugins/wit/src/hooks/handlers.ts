@@ -20,6 +20,10 @@ import {
   type State,
 } from "./store.ts";
 import { notice } from "./update.ts";
+import { lightAsk, modelHint } from "./modelHint.ts";
+
+/** The live model hint is opt-in. */
+const hintOn = () => (process.env.WIT_MODEL_HINT ?? "").toLowerCase() === "on";
 
 type Input = Record<string, any>;
 type Tuning = Record<string, any>;
@@ -40,6 +44,13 @@ function firstTips(tips: unknown): unknown[] {
 export function session_start(inp: Input, t: Tuning) {
   const cwd = get(inp, "cwd", process.cwd());
   log({ e: "start", s: h(get(inp, "session_id", "")), p: h(cwd), src: get(inp, "source", "") });
+  // The model the session starts on, for the opt-in hint (UserPromptSubmit isn't told it).
+  if (hintOn() && typeof inp.model === "string") {
+    const sid = h(get(inp, "session_id", ""));
+    const s = loadState(sid);
+    s.model = inp.model;
+    saveState(sid, s);
+  }
   const lines = [
     "Token etiquette (Wit plugin):",
     "- Grep/Glob before Read; read large files with offset/limit.",
@@ -180,7 +191,13 @@ export function post_tool(inp: Input, _t: Tuning) {
  * text. The Coach reads and scores the prompt from the transcript at ingest, off the hot path.
  */
 export function user_prompt(inp: Input, _t: Tuning) {
-  log({ e: "prompt", s: h(get(inp, "session_id", "")), b: pyLen(pyStr(get(inp, "prompt", ""))) });
+  const sid = h(get(inp, "session_id", ""));
+  const prompt = pyStr(get(inp, "prompt", ""));
+  // l: a light question (a class from cheap regexes, never the text), for the tuner's routing tip.
+  log({ e: "prompt", s: sid, b: pyLen(prompt), l: lightAsk(prompt) ? 1 : 0 });
+  if (!hintOn()) return;
+  const hint = modelHint(prompt, (loadState(sid).model as string | undefined) ?? process.env.ANTHROPIC_MODEL);
+  if (hint) emit("UserPromptSubmit", hint);
 }
 
 export function pre_compact(inp: Input, _t: Tuning) {

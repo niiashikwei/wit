@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 103 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 107 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -826,6 +826,17 @@ Whether a change made CI (or tokens) measurably better. Compares runs before and
 - **Group:** Savings
 - **Related:** `savings.developerHours`, `guardrails.ok`
 
+### Avoidable spend (`model.avoidable`)
+
+What right-sizing models would have saved. For each overpowered prompt or agent run in the range (the last 14 days in the Coach), its cost less what the same tokens cost on the suggested cheaper model. It leaves out kinds of task where your cheaper runs were corrected.
+
+- **Formula:** Σ over overpowered prompts and agent runs (cost − cost of the same tokens on the suggested model)
+- **Source:** the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices
+- **Unit:** usd · **Better:** lower
+- **Bands:** good ≤ 1, needs a look ≤ 10, else bad
+- **Group:** Model fit
+- **Related:** `model.fit`, `cost.perTask`, `cost.estimated`
+
 ## Setup
 
 ### Hook runs (`hooks.runs`)
@@ -1148,3 +1159,36 @@ Length suits the task, and needs no correction. Whether a prompt's length suits 
 - **Bands:** good ≥ 70, needs a look ≥ 55, else bad
 - **Group:** Prompting
 - **Related:** `coach.promptScore`, `process.corrections`
+
+### Model fit (`model.fit`)
+
+Prompts handled by a model suited to the job. The share of your prompts in the last 14 days that ran on a model suited to how demanding they turned out to be, weighted by what each cost. It counts once 10 prompts are judged, shrunk toward 65 as if 5 average prompts had scored it.
+
+- **Formula:** 100 × (cost of right-sized prompts + 65% of 5 average prompts) ÷ (cost of judged prompts + 5 average prompts)
+- **Source:** the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 50, else bad
+- **Group:** Model fit
+- **Related:** `model.avoidable`, `model.demand`, `model.underpowered`
+
+### Task demand (`model.demand`)
+
+How hard a prompt's task turned out to be. Light, Moderate, Heavy or Deep, worked out mostly from what happened: files edited, tool calls, folders, failed calls, test runs, agents started and output written, plus hard-problem words in the ask (architecture, race, migration, security). Light suits Haiku, Moderate Sonnet, Heavy Sonnet or Opus, Deep Opus.
+
+- **Formula:** points from intent, files, tool calls, folders, failures, test runs, agents and output → Light ≤ 1 < Moderate ≤ 4 < Heavy ≤ 8 < Deep
+- **Source:** the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices
+- **Unit:** status · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Model fit
+- **Related:** `model.fit`, `cost.perTask`
+
+### Underpowered prompts (`model.underpowered`)
+
+Prompts where a weaker model struggled, with evidence. Prompts whose model was below what the task needed and that show it: the next prompt corrected it, three or more tool calls failed, or the same ask was redone on a stronger model. A hard task at low effort that struggled counts too.
+
+- **Formula:** count of prompts with a correction next, 3+ failed tool calls or a redo on a stronger model, on a model below the task's ceiling
+- **Source:** the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Model fit
+- **Related:** `model.fit`, `process.corrections`

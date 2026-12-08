@@ -44,6 +44,8 @@ import { experiment, hoursSaved } from "../improve/experiments.js";
 import { loadTuning } from "../hooks/store.js";
 import { definitionsView } from "../core/definitions.js";
 import { coachReport, feedback, judge, resetPrompts } from "../analyze/coach.js";
+import { fitAll, modelFitReport } from "../analyze/modelFit.js";
+import { buildTasks } from "../analyze/tasks.js";
 
 const RANGES          = ["1h", "today", "7d", "30d", "all"];
 const SORTS             = ["tokens", "cost", "duration", "recent"];
@@ -173,6 +175,11 @@ export function healthView(p         , input                         , now      
   };
 }
 
+/** Model fit over the last 30 days of tasks (its score and avoidable spend cover the last 14). */
+export function modelFit(p         , now        ) {
+  return modelFitReport(fitAll(buildTasks(p.db, { range: "30d" }, now)), now);
+}
+
 /** The ranked improvements, always over the last 7 days so the list stays steady while you filter. */
 export function improvements(p         , now        ) {
   const scope        = { range: "7d" };
@@ -203,6 +210,7 @@ export function improvements(p         , now        ) {
     reviewers: reviewers(db, since("7d", now), now),
     levers: levers(db, since("7d", now), now),
     ci: ciView(db, "7d", now, p.cfg.ciStages).bottlenecks,
+    modelFit: modelFit(p, now).patterns,
     lastActivity: last,
     timingSince: o.kpis.timingSince,
   });
@@ -492,6 +500,25 @@ export const TOOLS         = [
       },
     },
     run: (p, input, now) => coachReport(p.db, now, input),
+  },
+  {
+    name: "wit_model_fit",
+    metrics: { "score": "model.fit", "avoidable": "model.avoidable", "counts.under": "model.underpowered", "top[].demand": "model.demand" },
+    description:
+      "Model fit: whether each prompt ran on the right model for how demanding it turned out to be (Light, Moderate, Heavy, Deep, mostly from files edited, tool calls, failures, test runs and agents). A 14-day score weighted by cost, avoidable spend with the most overpowered prompts, underpowered prompts with their evidence, a routing playbook (which model for which kind of task, from your own history), whether each agent type's model fits its work, and patterns worth changing. Give session and at for one prompt's verdict.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        session: { type: "string", description: "With at: one prompt's verdict." },
+        at: { type: "number", description: "The prompt's time (ms), with session." },
+        project: scopeProps.project,
+      },
+    },
+    run: (p, input, now) => {
+      const judged = fitAll(buildTasks(p.db, { range: "30d" }, now));
+      const one = typeof input.session === "string" && input.at != null ? judged.find((j) => j.task.session === input.session && j.task.at === Number(input.at)) : undefined;
+      return { ...modelFitReport(judged, now), selected: one ? { prompt: one.task.prompt, kind: one.kind, ...one.fit, agents: one.agents } : null };
+    },
   },
   {
     name: "wit_prompt_judge",

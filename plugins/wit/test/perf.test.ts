@@ -136,6 +136,14 @@ test("hook latency p95 stays within budget", { skip }, (t) => {
   }
 });
 
+// @req PERF-2 MODEL-9
+test("the opt-in model hint keeps the prompt hook within budget", { skip }, (t) => {
+  const w = new Wit();
+  w.env.WIT_MODEL_HINT = "on";
+  w.hook("session_start", { session_id: "s", cwd: w.work, model: "claude-opus-5-5" });
+  judge(t, "user_prompt (model hint on)", measure(w, "user_prompt (model hint on)", DIST_HOOK, ["user_prompt"], JSON.stringify({ session_id: "s", prompt: "what does this function do?" })), BUDGET);
+});
+
 // @req PERF-2
 test("hooks stay fast with a large metrics history", { skip }, (t) => {
   const w = new Wit();

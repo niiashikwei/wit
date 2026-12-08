@@ -54,6 +54,10 @@
                                                                         
                          
                        
+                                                                
+                 
+                                                                                                  
+                  
                                                                                        
                
                         
@@ -506,6 +510,9 @@ export function parseTranscriptLine(line        , opts                     = {})
         tokensWrite: u.cache_creation_input_tokens ?? 0,
         tokensWrite1h: Math.min(u.cache_creation?.ephemeral_1h_input_tokens ?? 0, u.cache_creation_input_tokens ?? 0),
         model: row.message?.model ?? null,
+        ...(typeof u.speed === "string" ? { speed: u.speed } : {}),
+        // Claude Code writes the effort each reply ran at beside it (the request's output_config.effort).
+        ...(typeof row.effort === "string" ? { effort: row.effort } : {}),
         ...blocks,
       });
     return out;

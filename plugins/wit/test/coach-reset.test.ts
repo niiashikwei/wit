@@ -279,7 +279,7 @@ test("past prompts are backfilled from transcripts with their full text, and new
   assert.ok(Array.isArray(tasks.list));
 });
 
-// @req COACH-7 COACH-11
+// @req COACH-7 COACH-11 MODEL-7
 test("wit_prompts and the CLI show the Coach; reset works from the CLI and isn't offered over MCP", async () => {
   const { root, projects } = projectWith([MID(1), "no, I meant the summary page instead of that one", MID(2)], Date.now() - 3600_000);
   const p = project(root, { db: ":memory:", projectsDir: projects });
@@ -287,10 +287,11 @@ test("wit_prompts and the CLI show the Coach; reset works from the CLI and isn't
   const io = { log: (l: string) => out.push(l), error: (l: string) => out.push(l), status: () => {} };
   await main(["prompts", "--project", root], io);
   assert.match(out.at(-1)!, /^Calibrating \(3\/10\)/);
+  assert.match(out.at(-1)!.split("\n")[1]!, /^(Model fit|Calibrating|No prompts with a model)/, "then model fit's sentence");
   // Calibrated with a focus: the CLI names it.
   for (let i = 0; i < 12; i++) savePrompt(p.db, "s9", Date.now() - 1000 * (i + 5), `Fix the crash in src/api/server${i}.ts when the body is empty`);
   await main(["prompts", "--project", root], io);
-  assert.match(out.at(-1)!, /^Prompting is .*\nThis week's focus, Success check: /);
+  assert.match(out.at(-1)!, /^Prompting is .*\n(Model fit|Calibrating|No prompts with a model).*\nThis week's focus, Success check: /);
   await main(["prompts", "reset", "--keep-past", "--project", root], io);
   assert.match(out.at(-1)!, /^Started fresh: deleted 15 prompt scores\. Prompts from before now won't come back\.$/);
   await main(["prompts", "reset", "--project", root], io);
@@ -300,7 +301,7 @@ test("wit_prompts and the CLI show the Coach; reset works from the CLI and isn't
   assert.equal((tool.run(p, { forget: "false" }, Date.now()) as { forget: boolean }).forget, false);
   assert.equal((answer("wit_prompts", {}, { root }) as { scored: number }).scored, 0);
   await main(["prompts", "--project", root], io);
-  assert.equal(out.at(-1), "No prompts scored yet. Your next prompt in this project starts the Coach.");
+  assert.match(out.at(-1)!, /^No prompts scored yet\. Your next prompt in this project starts the Coach\.\n/);
   // The judge through the API, with a stand-in for the CLI.
   const t9 = Date.now() + 5000;
   savePrompt(p.db, "s9", t9, MID(7));

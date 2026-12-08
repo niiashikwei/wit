@@ -34,7 +34,7 @@ test("the Coach is a view with its own question, key numbers from the registry, 
   const coach = VIEWS.find((v) => v.key === "coach")!;
   assert.deepEqual(coach.tools, ["wit_prompts"]);
   assert.ok(VIEWS.find((v) => v.key === "overview")!.tools.includes("wit_prompts"), "the Overview reads it for its weekly sentence");
-  assert.deepEqual(KEY_NUMBERS.coach.map((k: any) => k.id), ["coach.promptScore", "coach.weakestSkill", "coach.successCheckRate", "coach.personalBest"]);
+  assert.deepEqual(KEY_NUMBERS.coach.map((k: any) => k.id), ["coach.promptScore", "coach.weakestSkill", "coach.successCheckRate", "model.fit"]);
   const d = { wit_prompts: report(), wit_definitions: { definitions: defs } };
   const nums = keyNumbers("coach", d, defs);
   assert.equal(nums[0]!.display, String(d.wit_prompts.score));
@@ -53,7 +53,7 @@ test("the Coach is a view with its own question, key numbers from the registry, 
   assert.equal(keyNumbers("coach", cal, defs)[0]!.display, "Calibrating 3/10");
   has(whyPanel("coach", "coach.promptScore", cal, defs), "1 prompt");
   has(whyPanel("coach", "coach.successCheckRate", cal, defs), "A success check is");
-  has(whyPanel("coach", "coach.personalBest", cal, defs), "Milestones show here");
+  has(whyPanel("coach", "model.fit", cal, defs), "No prompts with a model to judge yet");
   assert.equal(keyNumbers("coach", { wit_prompts: { ...cal.wit_prompts, scored: 0 } }, defs)[0]!.display, "–");
   assert.equal(keyNumbers("coach", cal, defs)[1]!.display, "–");
   assert.match(whyPanel("coach", "coach.promptScore", { wit_prompts: { ...cal.wit_prompts, days: [] } }, defs), /No prompts scored in the last 14 days/);

@@ -420,6 +420,9 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .good-note span[aria-hidden]{color:var(--ok);font-weight:700} .gap-note span[aria-hidden]{color:var(--part);font-weight:700}
 .cc-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 .judged{display:flex;flex-direction:column;gap:6px} .judged h4{margin:0;font-size:15px}
+.mdot{display:inline-grid;place-items:center;width:1.7em;height:1.7em;margin-left:4px;border-radius:50%;font:700 11px var(--body);color:var(--ink);border:2px solid var(--muted)}
+.mdot.m-haiku{border-color:var(--s3)} .mdot.m-sonnet{border-color:var(--s1)} .mdot.m-opus{border-color:var(--s7)} .mdot.m-fable{border-color:var(--s5)}
+.mfit{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px} .mfit h4{margin:0;font-size:15px} .mfit p{margin:0}
 .btn.danger{color:var(--miss);border-color:var(--miss)}
 .btn.danger.solid{background:var(--miss);color:var(--surface)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-weight:600;animation:toast-in .25s ease-out}
@@ -575,7 +578,7 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <div class="err" id="err-table" hidden></div>
   </section>
 
-</div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
+</div><div class="view" id="v-modelfit"></div><div class="err" id="err-modelfit" role="alert" hidden></div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
     <div class="summary" id="sum-coach"></div><div class="err" id="err-sum-coach" role="alert" hidden></div>
@@ -728,7 +731,7 @@ const DETAIL_RENDER = {
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
-  setup: { resources: () => W.renderResources(state.sdlc.wit_resources) },
+  setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
@@ -800,7 +803,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
-  if (tool === "wit_prompts") return {};
+  if (tool === "wit_prompts" || tool === "wit_model_fit") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {

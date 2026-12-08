@@ -2,7 +2,7 @@
 // every view can be tested with plain data. Interactive bits carry data-action attributes that
 // the page wires up: drill, crumb, group, sort, category, tab.
 import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedBars, treemap } from "./charts.js";
-import { skillBars } from "./nav.js";
+import { playbook, skillBars } from "./nav.js";
 import {
   BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, fmtUntil, pill,
 } from "./format.js";
@@ -187,7 +187,7 @@ export function renderTokens(d, state = {}) {
   const rows = d.list
     .slice(0, shown)
     .map(
-      (x) => `<tr><td>${esc(new Date(x.at).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</td><td><span class="tag" style="border-left:3px solid ${categoryColor(x.category)}">${esc(x.category)}</span></td><td class="prompt"><details><summary>${esc(x.prompt)}</summary><div class="meta">${esc(`${x.toolCalls} tool calls (${x.toolErrors} failed) · ${x.agents} agents · skills: ${x.skills.join(", ") || "none"} · ${Object.entries(x.models).map(([m, v]) => `${m} ${fmtNum(v)}`).join(", ")}`)}</div>${x.files.length ? `<div class="meta">Edited: ${x.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</div>` : ""}</details>${x.corrected ? ' <span class="tag t-warn">corrected next</span>' : ""}</td><td class="num">${fmtNum(x.tokensNew)}</td><td class="num">${fmtNum(x.tokensCached)}</td><td class="num">${fmtMoney(x.cost)}</td><td class="num">${fmtMs(x.durationMs)}</td></tr>`,
+      (x) => `<tr><td>${esc(new Date(x.at).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</td><td><span class="tag" style="border-left:3px solid ${categoryColor(x.category)}">${esc(x.category)}</span></td><td class="prompt"><details><summary>${esc(x.prompt)}</summary><div class="meta">${esc(`${x.toolCalls} tool calls (${x.toolErrors} failed) · ${x.agents} agents · skills: ${x.skills.join(", ") || "none"} · ${Object.entries(x.models).map(([m, v]) => `${m} ${fmtNum(v)}`).join(", ")}`)}</div>${x.files.length ? `<div class="meta">Edited: ${x.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</div>` : ""}</details>${x.corrected ? ' <span class="tag t-warn">corrected next</span>' : ""}</td><td>${x.fit && x.fit.verdict !== "unknown" ? `<span title="${esc(x.fit.why)}">${pill(VERDICT_STATUS[x.fit.verdict], x.fit.verdictLabel)}</span>` : '<span class="meta">–</span>'}</td><td class="num">${fmtNum(x.tokensNew)}</td><td class="num">${fmtNum(x.tokensCached)}</td><td class="num">${fmtMoney(x.cost)}</td><td class="num">${fmtMs(x.durationMs)}</td></tr>`,
     )
     .join("");
   return `<div class="kpis">
@@ -200,10 +200,10 @@ export function renderTokens(d, state = {}) {
   ${section("New tokens per day, by task category", "Where the tokens go", cats.length ? `${legend(cats.map((c) => ({ label: c, color: categoryColor(c) })))}<div class="chart">${stackedBars(days, cats, { label: "New tokens per day by category", color: categoryColor })}</div>` : empty("No tasks in this range."))}
   <div class="grid2">
     ${section("Tokens and cost by task category", "By category", hbars(d.byCategory.map((c) => ({ label: c.category, value: c.tokensNew, sub: `${fmtNum(c.tokensNew)} · ${fmtMoney(c.cost)} · ${c.tasks} tasks · ${fmtNum(c.tokensNew / c.tasks)} each`, color: categoryColor(c.category), action: "category", path: c.category }))))}
-    ${section("Every reply in range", "By model", hbars(d.byModel.map((m, i) => ({ label: m.model, value: m.tokensNew, sub: `${fmtNum(m.tokensNew)} · ${fmtMoney(m.cost)}`, color: `var(--s${(i % 8) + 1})` }))))}
+    ${section("Every reply in range · right-sized: with overpowered work on the suggested model", "By model", hbars(d.byModel.map((m, i) => ({ label: m.model, value: m.tokensNew, sub: `${fmtNum(m.tokensNew)} · ${fmtMoney(m.cost)}${m.rightSized != null && m.rightSized < m.cost - 0.005 ? ` · right-sized ${fmtMoney(m.rightSized)}` : ""}`, color: `var(--s${(i % 8) + 1})` }))))}
   </div>
   ${(d.byBranch ?? []).length ? section("Every reply records its git branch: feature work costed whole, across prompts, sessions and agents", "By branch", `<div class="ltbl"><table><thead><tr><th>Branch</th><th class="num">Cost</th><th class="num">New tokens</th><th class="num">Cached reads</th><th class="num">Replies</th><th class="num">Sessions</th><th>Last active</th></tr></thead><tbody>${d.byBranch.map((b) => `<tr><td class="mono">${b.branch ? esc(b.branch) : '<span class="meta">no branch</span>'}</td><td class="num">${fmtMoney(b.cost)}</td><td class="num">${fmtNum(b.tokensNew)}</td><td class="num">${fmtNum(b.tokensCached)}</td><td class="num">${fmtNum(b.replies)}</td><td class="num">${b.sessions}</td><td>${esc(fmtDate(b.lastAt))}</td></tr>`).join("")}</tbody></table></div>`) : ""}
-  ${section(`${d.count} tasks${state.category ? ` in ${state.category}` : ""} · a task is one prompt and everything it set off`, "Tasks", `<div class="bar"><div class="seg" role="group" aria-label="Sort tasks by">${sortBtn("tokens", "Tokens")}${sortBtn("cost", "Cost")}${sortBtn("duration", "Time")}${sortBtn("recent", "Newest")}</div>${state.category ? `<div class="scope"><button type="button" data-action="category" data-path="">${esc(state.category)}</button></div>` : ""}</div>${d.list.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Category</th><th>Prompt</th><th class="num">New</th><th class="num">Cached</th><th class="num">Cost</th><th class="num">Time</th></tr></thead><tbody>${rows}</tbody></table></div>${more > 0 ? `<p><button type="button" class="btn" data-action="more-tasks">Show ${Math.min(more, TASK_PAGE)} more (${more} not shown)</button></p>` : ""}` : empty("No tasks.")}`)}`;
+  ${section(`${d.count} tasks${state.category ? ` in ${state.category}` : ""} · a task is one prompt and everything it set off`, "Tasks", `<div class="bar"><div class="seg" role="group" aria-label="Sort tasks by">${sortBtn("tokens", "Tokens")}${sortBtn("cost", "Cost")}${sortBtn("duration", "Time")}${sortBtn("recent", "Newest")}</div>${state.category ? `<div class="scope"><button type="button" data-action="category" data-path="">${esc(state.category)}</button></div>` : ""}</div>${d.list.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Category</th><th>Prompt</th><th>Model fit</th><th class="num">New</th><th class="num">Cached</th><th class="num">Cost</th><th class="num">Time</th></tr></thead><tbody>${rows}</tbody></table></div>${more > 0 ? `<p><button type="button" class="btn" data-action="more-tasks">Show ${Math.min(more, TASK_PAGE)} more (${more} not shown)</button></p>` : ""}` : empty("No tasks.")}`)}`;
 }
 
 // ---------- AI effectiveness ----------
@@ -397,12 +397,32 @@ export function renderResources(d) {
   </div>`;
 }
 
+// ---------- Setup: agent model fit ----------
+/** Whether each agent type's model fits the work it actually does, over the last 14 days. */
+export function renderAgentFit(m) {
+  if (!m) return empty("Waiting for the first numbers…");
+  const rows = m.agents.map((a) => `<tr><th scope="row">${esc(a.type)}</th><td>${esc(a.model)}</td><td class="num">${a.runs}</td><td class="num">${fmtPct(a.light)}</td><td>${pill(a.under >= 2 ? "bad" : a.fits ? "good" : "warn", a.under >= 2 ? "Underpowered" : a.fits ? "Fits" : "Overpowered")} <span class="meta">${esc(a.note)}</span></td><td class="num">${a.saving >= 0.005 ? fmtMoney(a.saving) : "–"}</td></tr>`).join("");
+  return section("Agents' own replies over the last 14 days, judged like prompts", "Agent models", rows ? `<div class="ltbl"><table><caption class="sr">Whether each agent's model fits its work</caption><thead><tr><th scope="col">Agent</th><th scope="col">Model</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Light runs</th><th scope="col">Fit</th><th scope="col" class="num">Avoidable</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty("No agents ran in the last 14 days."), "An agent's <code>model:</code> is worth it when its runs are heavy; one that mostly searches or makes small edits costs less on Haiku (<code>scout</code>) or Sonnet (<code>implementer</code>).");
+}
+
 // ---------- Coach ----------
 const INTENT_LABEL = { explore: "explore", question: "question", fix: "fix", feature: "feature", refactor: "refactor", review: "review", ops: "ops", reply: "reply (not scored)" };
 const BAND_CLASS = { Sharp: "good", Solid: "good", Developing: "warn", "Needs work": "bad" };
 /** A prompt's score as a dot with its number and band in words (colour is never the only cue). */
 export const scoreDot = (score, band) =>
   score == null ? `<span class="sdot s-none" title="Not scored">–</span>` : `<span class="sdot s-${BAND_CLASS[band]}" title="${esc(band)}">${esc(score)}<span class="sr"> of 100, ${esc(band)}</span></span>`;
+
+const VERDICT_STATUS = { right: "good", over: "warn", under: "bad", unknown: "unknown" };
+const MODEL_CLASS = { 1: "haiku", 2: "sonnet", 3: "opus", 4: "fable" };
+/** The model a prompt ran on as a small lettered dot (the letter and its title carry it, not the colour). */
+export const modelDot = (m) =>
+  m ? `<span class="mdot m-${MODEL_CLASS[m.tier] ?? "other"}" title="${esc(`${m.label}${m.verdict === "over" ? ", overpowered" : m.verdict === "under" ? ", underpowered" : ""}`)}">${esc(m.label[0])}<span class="sr"> ${esc(m.label)}</span></span>` : "";
+/** A prompt card's model row: the model (with effort and fast mode), how demanding the task was, the verdict, why, and what to try. */
+export function modelRow(f) {
+  if (!f || f.verdict === "unknown") return "";
+  const chip = `${f.modelLabel}${f.effort ? ` · ${f.effort} effort` : ""}${f.fast ? " · fast" : ""}`;
+  return `<div class="mfit"><h4>Model</h4><p><span class="tag">${esc(chip)}</span> <span class="tag">${esc(f.demandLabel)} task</span> ${pill(VERDICT_STATUS[f.verdict], f.verdictLabel)}</p><p>${esc(f.why)}</p>${f.effortNote ? `<p class="meta">${esc(f.effortNote)}</p>` : ""}${f.tip ? `<p class="meta"><b>Try:</b> ${esc(f.tip)}</p>` : ""}</div>`;
+}
 
 /** One prompt in full: strength, gap, the minimal rewrite, the judge, and "this tip is wrong". */
 export function coachCard(p, ui = {}) {
@@ -421,6 +441,7 @@ export function coachCard(p, ui = {}) {
     ${p.rewrite && !p.dismissed ? `<figure class="rw-fig"><figcaption class="meta">Your prompt with only the missing part added</figcaption><p class="rw">${esc(p.rewrite.before)}${p.rewrite.added ? `<ins>${esc(p.rewrite.added)}</ins>` : ""}</p>${p.rewrite.note ? `<p class="meta">${esc(p.rewrite.note)}</p>` : ""}</figure>` : ""}
     ${p.verify && !j ? `<p class="meta">A high score from rules: ask Claude below to check it.</p>` : ""}
     ${p.score == null ? "" : `<div class="cc-acts">${judge}${p.gap && !p.dismissed ? `<button type="button" class="btn ghost" data-act="coach-wrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}" data-skill="${esc(p.gap)}">This tip is wrong</button>` : ""}</div>`}
+    ${modelRow(p.fit)}
     ${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}
     <details><summary class="meta">Skill by skill</summary><ul class="plain">${p.skills.map((k) => `<li>${esc(k.label)}: <b>${esc(k.score)}</b> <span class="meta">${esc(k.hits.join(", ") || "nothing detected")}</span></li>`).join("")}</ul></details>
   </article>`;
@@ -434,7 +455,7 @@ export function renderCoach(d, ui = {}) {
     ? `<ol class="ptl" aria-label="Your prompts, newest first">${d.prompts
         .map((p) => {
           const on = sel && sel.session === p.session && sel.at === p.at;
-          return `<li><button type="button" class="ptl-row${on ? " on" : ""}" data-act="coach-open" data-session="${esc(p.session)}" data-at="${esc(p.at)}" aria-expanded="${!!on}"${on ? ' aria-controls="coach-card"' : ""}>${scoreDot(p.score, p.band)}<span class="ptl-t">${esc(p.excerpt)}</span><span class="meta">${esc(INTENT_LABEL[p.intent])} · ${esc(fmtAgo(p.at, ui.now))}</span></button>${on ? coachCard(sel, ui) : ""}</li>`;
+          return `<li><button type="button" class="ptl-row${on ? " on" : ""}" data-act="coach-open" data-session="${esc(p.session)}" data-at="${esc(p.at)}" aria-expanded="${!!on}"${on ? ' aria-controls="coach-card"' : ""}>${scoreDot(p.score, p.band)}${modelDot(p.model)}<span class="ptl-t">${esc(p.excerpt)}</span><span class="meta">${esc(INTENT_LABEL[p.intent])} · ${esc(fmtAgo(p.at, ui.now))}</span></button>${on ? coachCard(sel, ui) : ""}</li>`;
         })
         .join("")}</ol>`
     : empty("No prompts yet. Your next prompt in this project shows up here within a second or two.");
@@ -445,6 +466,7 @@ export function renderCoach(d, ui = {}) {
     : `<p class="meta">To start fresh, run <code>wit prompts reset</code> in the project.</p>`;
   return `${section("Over the last 20 prompts each applies to", "Skills", skillBars(d.skills), "Levels: Learning, Practising, Proficient, Mastered. Rules score only the skills that fit what a prompt was for: a question is never asked for a test to run.")}
   ${section(`Week of ${d.recap.weekOf}`, "Weekly recap", recap)}
+  ${d.modelFit?.playbook?.length ? section("From your own prompts in the last 14 days", "Which model for what", playbook(d.modelFit), "Questions rarely need more than Haiku; fixes in a file or two suit Sonnet; cross-file work and hard problems are where Opus pays. A cheaper model is never suggested for a kind of task where your cheaper runs were corrected.") : ""}
   ${section("Newest first · open one for its coaching", "Your prompts", list)}
   ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
 }

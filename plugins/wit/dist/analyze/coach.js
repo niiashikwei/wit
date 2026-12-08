@@ -7,7 +7,8 @@
  */
                                                 
 import { stmt } from "../collect/ingest.js";
-import { isCorrection } from "./tasks.js";
+import { buildTasks, isCorrection } from "./tasks.js";
+import {           fitAll, fitView,                         modelFitReport,                     } from "./modelFit.js";
 import { estimateTokens, judgePrompt,             } from "../improve/promptJudge.js";
 import {
   bandOf, coach,              LEVELS, masteryOf, nearDuplicate, scoreOf, scorePrompt, shingles, shrink,
@@ -177,7 +178,13 @@ export function coachReport(db              , now        , input                
   const weakest = weakestRow && weakestRow.score  < 85 ? weakestRow : null;
   const tasks = scored.filter((p) => p.at > now - WINDOW && (p.intent === "fix" || p.intent === "feature"));
   const successCheckRate = tasks.length ? tasks.filter((p) => p.skills.success?.hits.some((h) => h !== "repeated")).length / tasks.length : null;
-  const focus = weakest ? focusCard(scored, weakest.skill) : null;
+  // Model fit: each prompt's verdict, read with the tasks of the last 30 days.
+  const judgedTasks = fitAll(buildTasks(db, { range: "30d" }, now));
+  const fits = new Map(judgedTasks.map((j) => [j.task.id, j.fit]));
+  const modelFit = modelFitReport(judgedTasks, now);
+  // Model fit takes the week's one focus when it is further behind than the weakest skill.
+  const fitFocus = modelFit.score != null && modelFit.score < 85 && (!weakest || modelFit.score < weakest.score );
+  const focus = fitFocus ? modelFocus(modelFit, judgedTasks) : weakest ? focusCard(scored, weakest.skill) : null;
   const week = (from        , to        , s       ) => mean(scored.filter((p) => p.at > from && p.at <= to && p.skills[s]).map((p) => p.skills[s] .score));
   const gains = SKILLS.map((s) => ({ skill: s, label: label(s), delta: Math.round((week(now - 7 * DAY, now, s) ?? NaN) - (week(now - 14 * DAY, now - 7 * DAY, s) ?? NaN)) }))
     .filter((g) => Number.isFinite(g.delta) && g.delta >= 3)
@@ -189,7 +196,7 @@ export function coachReport(db              , now        , input                
     return { day: new Date(end).toISOString().slice(0, 10), score: xs.length ? Math.round(mean(xs) ) : null, prompts: xs.length };
   });
   const limit = Math.min(200, Math.max(1, Number(input.limit) || 40));
-  const prompts = all.slice(-limit).reverse().map((p) => ({ session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, excerpt: excerpt(p.text), gap: coach(p.text, p.skills).gap, verify: p.score != null && p.score >= 85, judged: !!p.judged }));
+  const prompts = all.slice(-limit).reverse().map((p) => ({ session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, excerpt: excerpt(p.text), gap: coach(p.text, p.skills).gap, verify: p.score != null && p.score >= 85, judged: !!p.judged, model: dot(fits.get(`${p.session}:${p.at}`)) }));
   const pick = typeof input.session === "string" && input.at != null ? all.find((p) => p.session === input.session && p.at === Number(input.at)) : undefined;
   const dismissed = new Set(json          (getState(db, "dismissed"), []));
   return {
@@ -206,8 +213,9 @@ export function coachReport(db              , now        , input                
     successCheckRate,
     focus,
     prompts,
-    selected: pick ? selected(pick, dismissed.has(`${pick.session}:${pick.at}`)) : null,
-    recap: { weekOf: new Date(now - ((new Date(now).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10), gain, best: m.best, focus: weakest ? weakest.label : null },
+    selected: pick ? { ...selected(pick, dismissed.has(`${pick.session}:${pick.at}`)), fit: fitOf(fits.get(`${pick.session}:${pick.at}`)) } : null,
+    recap: { weekOf: new Date(now - ((new Date(now).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10), gain, best: m.best, focus: focus ? focus.label : null },
+    modelFit,
     moments: m.list,
     sentence: sentence(scored.length, calibrating, score, change, gain?.skill ?? null, weakest?.skill ?? null),
     resetAt: resetPoint(db).at || null,
@@ -234,6 +242,23 @@ function focusCard(scored                 , skill       ) {
     tip: c?.gapText ?? `Work on ${lower(skill)}.`,
     example: c?.rewrite ? { before: excerpt(c.rewrite.before, 300), added: c.rewrite.added, note: c.rewrite.note } : null,
     good: hit ? excerpt(hit.text, 300) : null,
+  };
+}
+
+/** The model a prompt ran on, as the timeline's small dot. */
+const dot = (f                 ) => (f?.model ? { label: f.modelLabel, tier: f.tier, verdict: f.verdict } : null);
+const fitOf = (f                 ) => (f ? fitView(f) : null);
+
+/** Model fit as the week's focus: match the model to the job, with your own most overpowered prompt. */
+export function modelFocus(r                , judged           ) {
+  const top = r.top[0];
+  const good = [...judged].reverse().find((j) => j.fit.verdict === "right" && j.fit.tier  <= 2);
+  return {
+    skill: "model"         ,
+    label: "Model fit",
+    tip: "Match the model to the job: Haiku for questions, Sonnet for fixes in a file or two, Opus for cross-file work and hard problems.",
+    example: top ? { before: excerpt(top.excerpt, 300), added: null, note: `Ran on ${top.model}; ${top.suggest} would have done it for ~$${top.saving.toFixed(2)} less.` } : null,
+    good: good ? excerpt(good.task.prompt, 300) : null,
   };
 }
 

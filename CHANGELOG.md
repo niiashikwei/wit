@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.2.0 (2026-12-08)
+
+Model fit: did each prompt use the right model?
+
+### Added
+
+- **A verdict for every prompt.** Each prompt's task gets a demand (Light, Moderate, Heavy, Deep), worked out mostly from what happened (files, tool calls, folders, failures, test runs, agents, output), and a verdict against the model that did it: Right-sized, Overpowered (with what the suggested model would have cost) or Underpowered (only with evidence: a correction next, three or more failed tool calls, or a redo on a stronger model; a hard task at low effort is told to raise the effort). High effort or fast mode on a light task is noted.
+- **Agents judged on their own work**, with a Setup table of whether each agent type's model fits what it does.
+- **In the Coach:** a Model fit key number (14 days, weighted by cost, calibrating until 10 prompts), a model row on each prompt card, a model dot in the timeline, a routing playbook from your own history, and model fit in the weekly focus rotation. A cheaper model is never suggested for a kind of task where your cheaper runs were corrected.
+- **In Cost:** an Avoidable spend key number whose "Why?" lists the most overpowered prompts, right-sized cost per model, and a verdict per task.
+- **In Improvements:** "Route questions to Haiku", "Default this project to Sonnet" and per-agent `model:` suggestions, each with its weekly saving. The Overview's weekly sentence names the saving.
+- `wit_model_fit` over the API and MCP; `wit prompts` prints model fit's sentence; four Glossary entries (`model.fit`, `model.demand`, `model.underpowered`, `model.avoidable`); ⌘K entries.
+- **An opt-in live hint** (`WIT_MODEL_HINT=on`): one line when a short question goes to Opus or Fable, from regexes only, within the hook budget.
+
+### Changed
+
+- Each reply's effort and fast mode are stored. The store's schema version is 10: the first read after upgrading rebuilds it from the transcripts.
+- The SessionStart tip about Opus is data-backed: it shows only when most prompts here are light questions. The prompt marker carries a light-question flag (never the text).
+- The Coach and Cost views keep four key numbers: Model fit replaces Personal best (still in the weekly recap) and Avoidable spend replaces Developer hours saved (still in Improvements).
+
 ## 1.1.1
 - Prompt Coach: opinion questions ("is X better than Y?", "your honest opinion") get their own intent and are no longer asked for a file, a test or a scope. "will", "would", "has" and "have" now start a question.
 

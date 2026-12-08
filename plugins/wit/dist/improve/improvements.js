@@ -94,6 +94,8 @@ export const SLOW_ANSWER_MS = 15 * 60_000;
     
                                                                                   
                     
+                                                                                            
+                                                                                                                                                  
                                                                                   
                               
                                                                                                 
@@ -533,6 +535,10 @@ export function rank(x        )                {
         link: null,
       }),
     );
+
+  // Right-sizing models: a cheaper model also answers sooner, about 15 seconds a prompt.
+  for (const m of x.modelFit ?? [])
+    out.push(make({ id: m.id, title: m.title, evidence: m.evidence, how: m.how, area: m.link ? "agent" : "tokens", minutesPerWeek: m.promptsPerWeek * 0.25, risk: 0, effortHours: 0.25, link: m.link }));
 
   out.push(...ciCandidates(x.ci ?? []));
   return out.sort((a, b) => b.score - a.score);

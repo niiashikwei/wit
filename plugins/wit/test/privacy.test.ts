@@ -43,7 +43,7 @@ test("no sensitive strings reach anything in the data folder", () => {
 test("metric fields are allowlisted", () => {
   const w = new Wit();
   exerciseEverything(w);
-  const allowed = new Set("e ts s p src ph x partial lines big r d f t b a k tok trigger".split(" "));
+  const allowed = new Set("e ts s p src ph x partial lines big r d f t b a k tok trigger l".split(" "));
   for (const ev of w.events()) for (const k of Object.keys(ev)) assert.ok(allowed.has(k), JSON.stringify(ev));
 });
 
@@ -121,7 +121,7 @@ test("full prompts live only in the project's own store: never in metrics, logs 
   // The hook sees the prompt and keeps only a marker: no text, a hashed session, the size.
   assert.equal(w.hook("user_prompt", { session_id: "sess-PROMPT-TEXT", prompt: "PROMPT-TEXT with a secret sk-abcdefghijklmnop1234" }), null);
   const ev = w.events().at(-1)!;
-  assert.deepEqual(Object.keys(ev).sort(), ["b", "e", "s", "ts"]);
+  assert.deepEqual(Object.keys(ev).sort(), ["b", "e", "l", "s", "ts"]);
   assert.equal(ev.e, "prompt");
   // The store reads it from the transcript, secrets masked.
   const root = join(w.work, "proj");

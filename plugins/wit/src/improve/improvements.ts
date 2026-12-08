@@ -94,6 +94,8 @@ export interface Inputs {
   };
   /** CI stages on the critical path (analyze/ci.ts), raised as candidates too. */
   ci?: Bottleneck[];
+  /** Model-fit patterns (analyze/modelFit.ts): routing changes with their weekly saving. */
+  modelFit?: { id: string; title: string; evidence: string; how: string; promptsPerWeek: number; link: { kind: "agent"; name: string } | null }[];
   /** When the last session was active, to tell a silent hook from a quiet day. */
   lastActivity: number | null;
   /** When any hook began timing every run; before it, quiet hooks may just not have printed. */
@@ -533,6 +535,10 @@ export function rank(x: Inputs): Improvement[] {
         link: null,
       }),
     );
+
+  // Right-sizing models: a cheaper model also answers sooner, about 15 seconds a prompt.
+  for (const m of x.modelFit ?? [])
+    out.push(make({ id: m.id, title: m.title, evidence: m.evidence, how: m.how, area: m.link ? "agent" : "tokens", minutesPerWeek: m.promptsPerWeek * 0.25, risk: 0, effortHours: 0.25, link: m.link }));
 
   out.push(...ciCandidates(x.ci ?? []));
   return out.sort((a, b) => b.score - a.score);

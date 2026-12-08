@@ -10,6 +10,7 @@ Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 - [CI and delivery analysis](#ci-and-delivery-analysis)
 - [Improvements, guardrails and experiments](#improvements-guardrails-and-experiments)
 - [Prompt Coach](#prompt-coach)
+- [Model fit](#model-fit)
 - [Privacy](#privacy)
 - [Reference](#reference): commands, CLI, MCP tools, configuration, data location
 - [Testing and contributing](#testing-and-contributing)
@@ -110,6 +111,18 @@ The dashboard's **Coach** view answers "how well am I prompting, and what's my n
 
 `wit prompts` prints the Coach's sentence and this week's focus; `wit_prompts` serves the same over MCP.
 
+## Model fit
+
+Was each prompt handled by the right model? Too strong a model for a simple task wastes money; too weak a one for a hard task leads to retries and corrections. Wit judges every prompt from what actually happened, not from its wording alone.
+
+- **How demanding was it?** Light, Moderate, Heavy or Deep, from the files edited, tool calls, folders, failed calls, test runs, agents started and output written, plus hard-problem words (architecture, race, migration, security). Light suits Haiku, Moderate Sonnet, Heavy Sonnet or Opus, Deep Opus.
+- **A verdict with a reason.** Each prompt is Right-sized, Overpowered ("Light task (1 file, 3 tool calls) on Opus 5.5: Haiku or Sonnet would do it; you'd have saved ~$0.40") or Underpowered, which needs evidence: a correction next, three or more failed tool calls, or the same ask redone on a stronger model. High effort or fast mode on a light task is noted. Wit never suggests a cheaper model for a kind of task where your own cheaper runs were corrected.
+- **Agents too.** Each agent run is judged on its own work ("this search could have run on Haiku via `scout`"), and Setup shows whether each agent type's model fits what it actually does.
+- **Where it shows.** The Coach has a Model fit score (14 days, weighted by cost), a model row on every prompt card, a model dot in the timeline and a routing playbook ("your questions → Haiku · fixes in 1–2 files → Sonnet · cross-file changes → Opus", with how often you matched it); model fit can be the week's one focus. The Cost view shows Avoidable spend, right-sized cost per model and a verdict per task. Improvements suggests routing changes with their weekly saving, and the Overview's weekly sentence names it.
+- **A live hint, if you want one.** With `WIT_MODEL_HINT=on`, a short question sent to Opus gets a one-line hint ("a light question on Opus; /model haiku would do it"). Off by default, and within the hooks' 60 ms budget.
+
+`wit_model_fit` answers "was I the right model for that?" over MCP, for the project or one prompt.
+
 ## Privacy
 
 Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI, or you click the Coach's "Show a better version", which sends that one prompt through your own `claude` CLI.
@@ -151,7 +164,7 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit audit [dir]` | Static token audit of a project |
 | `wit tokens` | Token optimizer metrics and savings |
 | `wit guard` | Exit 1 if the staged diff skips tests or removes assertions |
-| `wit prompts` | The Prompt Coach's score and this week's focus |
+| `wit prompts` | The Prompt Coach's score, model fit and this week's focus |
 | `wit prompts reset [--keep-past]` | Delete this project's prompt scores (and prompt text) and start fresh |
 
 ### MCP tools
@@ -171,6 +184,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_resources` | CPU, memory and disk of Claude Code, its tools and Wit |
 | `wit_improvements` | Scored backlog, guardrails, experiments and savings |
 | `wit_prompts` | The Prompt Coach: score, skills, focus tip, prompt timeline with coaching |
+| `wit_model_fit` | Model fit: score, avoidable spend, verdicts, routing playbook, agent models; one prompt's verdict |
 | `wit_prompt_judge` | Claude's score and rewrite of one prompt (spends tokens; only when asked; cached a day) |
 | `wit_prompt_feedback` | Mark a coaching tip as wrong |
 | `wit_definitions` | What every metric means (same as the Glossary) |
@@ -208,6 +222,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 |---|---|
 | `WIT_GUARD=off\|warn\|nudge` | Override the read guard mode |
 | `WIT_METRICS=off` | Record no token metrics |
+| `WIT_MODEL_HINT=on` | A one-line hint when a light question goes to Opus or Fable |
 | `WIT_UPDATE_CHECK=off` | No daily update check |
 | `WIT_AUTO_UPDATE=on\|off` | Update automatically when a new version is out |
 | `WIT_HOME` | Wit's data home (default `~/.claude/wit`) |
