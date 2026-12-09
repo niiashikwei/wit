@@ -50,10 +50,14 @@ test("cards are grouped in order, escaped, tagged, and switches are accessible",
 });
 
 // @req ROUTE-10
-test("the Router card holds the router markup and has no switch of its own", () => {
+test("the Router card has the same switch as every practice, wired to the router toggle, with the router markup under it", () => {
   const html = renderPractices(data([routerCard]), { canToggle: true, routerHtml: `<div class="pwr"><button role="switch" data-act="router-toggle">Router on</button></div>` });
   assert.match(html, /<div class="pr-router"><div class="pwr">/);
+  assert.match(html, /class="pr-sw" role="switch" aria-checked="true" aria-label="Model router" data-act="router-toggle" data-id="router" data-on="false">/);
   assert.ok(!/practice-toggle/.test(html));
+  const off = renderPractices(data([{ ...routerCard, on: false }]), { canToggle: false });
+  assert.match(off, /pr-card off" data-id="router"/);
+  assert.match(off, /aria-checked="false"[^>]*data-act="router-toggle"[^>]*data-on="true" disabled>/);
   assert.ok(!/with vs without/i.test(html));
   assert.match(renderPractices(data([routerCard]), {}), /<div class="pr-router"><\/div>/, "no router data yet");
 });

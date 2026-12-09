@@ -1510,7 +1510,7 @@ function renderRouter(d, state = {}) {
   const q = d.quality;
   const seg = (action, current, items) =>
     `<div class="seg" role="group" aria-label="${esc(items.label)}">${items.list.map(([k, label]) => `<button type="button" data-action="${action}" data-path="${k}" aria-pressed="${current === k}">${esc(label)}</button>`).join("")}</div>`;
-  const power = `<div class="pwr"><button type="button" role="switch" aria-checked="${d.enabled}" data-act="router-toggle" data-on="${!d.enabled}"${state.canToggle ? "" : " disabled"}>Router ${d.enabled ? "on" : "off"}</button><span class="meta">${
+  const power = `<div class="pwr"><span class="meta">${
     state.canToggle
       ? "Off by default. Turning it on adds its hook to your Claude Code settings (backed up first); while on, each prompt may be sent to Haiku to pick a model."
       : "Open the dashboard with wit serve to switch it, or run wit router on or wit router off."
@@ -1636,9 +1636,10 @@ function practiceDetails(c) {
 
 function practiceCard(c, state) {
   const tag = c.agent === "hook" ? `<span class="pr-tag">hook</span>` : c.agent ? `<span class="pr-tag ag">agent: ${esc(c.agent)}</span>` : `<span class="pr-tag">rule only</span>`;
+  const switchOf = (act) => `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" data-act="${act}" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
   const head = (sw) => `<div class="pr-head"><div><h3>${esc(c.label)} ${tag}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
-  if (c.id === "router") return `<article class="pr-card" data-id="router">${head("")}<div class="pr-router">${state.routerHtml ?? ""}</div></article>`;
-  const sw = `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" data-act="practice-toggle" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
+  if (c.id === "router") return `<article class="pr-card${c.on ? "" : " off"}" data-id="router">${head(switchOf("router-toggle"))}<div class="pr-router">${state.routerHtml ?? ""}</div></article>`;
+  const sw = switchOf("practice-toggle");
   const n = `${c.nWith} tasks with · ${c.nWithout} tasks without${c.on ? "" : " · paused: last measured numbers"}`;
   const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
   const contrast = c.needsScore

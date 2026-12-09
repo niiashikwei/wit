@@ -136,6 +136,29 @@ test("an update check reports a claude command that can't start, and finds ~/.cl
   }
 });
 
+// @req UPD-1
+test("an update check reports what a failing claude command printed, from stderr or else stdout", () => {
+  for (const [name, script, expected] of [["err", "echo oops >&2\nexit 3", /failed: oops/], ["out", "echo said-it\nexit 3", /failed: said-it/]] as const) {
+    const { w, restore } = isolated();
+    try {
+      const mp = join(w.work, "mp");
+      mkdirSync(join(mp, ".claude-plugin"), { recursive: true });
+      writeFileSync(join(mp, ".claude-plugin", "marketplace.json"), JSON.stringify({ plugins: [{ name: "wit", source: "." }] }));
+      writeFileSync(join(mp, ".claude-plugin", "plugin.json"), JSON.stringify({ version: "9.9.9" }));
+      delete process.env.CLAUDE_CONFIG_DIR;
+      mkdirSync(join(process.env.HOME!, ".claude", "plugins"), { recursive: true });
+      writeFileSync(join(process.env.HOME!, ".claude", "plugins", "known_marketplaces.json"), JSON.stringify({ m: { installLocation: mp } }));
+      const bin = join(w.work, `fake-claude-${name}`);
+      writeFileSync(bin, `#!/bin/sh\n${script}\n`);
+      chmodSync(bin, 0o755);
+      process.env.WIT_CLAUDE_BIN = bin;
+      assert.match(JSON.parse(update(["check", "--force"])).error, expected);
+    } finally {
+      restore();
+    }
+  }
+});
+
 // @req SAVE-3
 test("improvements report no token savings when the optimizer has none yet", () => {
   const { restore } = isolated();
