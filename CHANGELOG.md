@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.4.0 (2026-12-09)
+
+The model router: an opt-in hook that sends each prompt to the cheapest model that can do it, with its numbers in the Cost view.
+
+### Added
+
+- **The router** (`router/route-prompt.py`), off until you switch it on. Free rules first (`!opus`, `!sonnet`, `!haiku`, `!main`, system messages, short follow-ups), then Haiku through `ANTHROPIC_API_KEY` or your own `claude -p`, then regex rules if Haiku is unavailable. A route to the model the session already runs on is dropped. The rules live in `router/rules.json`, shared with Wit's replay.
+- **A Router section in the Cost view** (Show details): the on/off switch, what the router would have saved on every past prompt (router only, or with the session on Sonnet, by day or week), what it really saved, each reroute scored by what happened next, what it is learning, what to do next ranked by value per minute, and a table of every prompt with what it would have cost.
+- `wit router [status | on | off | tune]`; `wit_router` (API and MCP, read-only); `wit_router_toggle` and `wit_router_tune` (the page's same-origin POST only). Turning it on adds the hook to your user settings after backing them up, and replaces an older standalone router entry.
+- Requirements ROUTE-1 to ROUTE-10 and four Glossary metrics (`router.saved`, `router.wouldSave`, `router.score`, `router.followed`).
+
+### Changed
+
+- PRIV-5 allows the opt-in router's one call per prompt to Haiku; PRIV-4 notes its log keeps 80 masked characters of each prompt it routes.
+- `npm run verify` also runs the router hook's Python tests at 100% branch coverage (`npm run test:router`).
+
 ## 1.3.0 (2026-12-08)
 
 Actions: Wit's findings become things you can do, and its numbers get more trustworthy.
