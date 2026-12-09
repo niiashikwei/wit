@@ -53,7 +53,7 @@ test("every hook command runs the slim built runner with a known handler", () =>
 // @req PKG-1
 test("agents have frontmatter and cheaper models", () => {
   const agents = md(join(PLUGIN, "agents"));
-  assert.equal(agents.length, 3);
+  assert.equal(agents.length, 6);
   for (const p of agents) {
     const fm = frontmatter(p);
     assert.ok(fm.name && fm.description, p);

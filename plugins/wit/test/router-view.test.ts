@@ -1,4 +1,4 @@
-// The Router section of the Cost view: pure data in, HTML out (ROUTE-10).
+// The Router section, shown in the Practices view's Router card: pure data in, HTML out (ROUTE-10).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderRouter, ROUTER_PAGE, routerBuckets, weekStart } from "../web/src/views.js";
@@ -149,6 +149,7 @@ test("days group into weeks that start on Monday, with the chosen estimate", () 
 });
 
 // @req ROUTE-10
-test("the Router numbers load with the Cost view", () => {
-  assert.ok(VIEWS.find((v: any) => v.key === "cost")!.tools.includes("wit_router"));
+test("the Router numbers load with the Practices view, not the Cost view", () => {
+  assert.ok(VIEWS.find((v: any) => v.key === "practices")!.tools.includes("wit_router"));
+  assert.ok(!VIEWS.find((v: any) => v.key === "cost")!.tools.includes("wit_router"));
 });

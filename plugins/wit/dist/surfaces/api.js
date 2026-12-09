@@ -54,6 +54,9 @@ import { h, home as hooksHome } from "../hooks/store.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { learn, routerReport } from "../analyze/router.js";
+import { practicesReport } from "../analyze/practices.js";
+import { judgeSolid } from "../improve/solidJudge.js";
+import { setPractice } from "./practices.js";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.js";
 
 const RANGES          = ["1h", "today", "7d", "30d", "all"];
@@ -643,6 +646,30 @@ export const TOOLS         = [
       writeTuning(r.tuning, r.tuning.notes, now);
       return { min_conf: r.tuning.min_conf, examples: r.tuning.examples.length, notes: r.tuning.notes };
     },
+  },
+  {
+    name: "wit_practices",
+    metrics: { on: "practices.on", adherence: "practices.adherence", "gain.usd": "practices.gain" },
+    description:
+      "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved so far once the difference is proven.",
+    inputSchema: { type: "object", properties: { project: scopeProps.project } },
+    run: (p, _input, now) => practicesReport(p.db, now),
+  },
+  {
+    name: "wit_practice_toggle",
+    write: true,
+    mcp: false,
+    description: "Switches one working practice on or off. While on, its rule is added to your prompts, except in about one session in five that is held out to measure it.",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, on: { type: "boolean" }, project: scopeProps.project }, required: ["id", "on"] },
+    run: (_p, input, now) => setPractice(String(input.id), input.on === true, now),
+  },
+  {
+    name: "wit_practice_score",
+    write: true,
+    mcp: false,
+    description: "Asks Claude (Sonnet, through your own claude CLI login) to score the SOLID design of a sample of recent coding tasks without being told which had the practice. Spends tokens and sends code to Claude: only when asked.",
+    inputSchema: { type: "object", properties: { project: scopeProps.project } },
+    run: (p, _input, now) => judgeSolid(p.db, now),
   },
   {
     name: "wit_actions",

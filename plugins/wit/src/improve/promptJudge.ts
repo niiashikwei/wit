@@ -16,9 +16,9 @@ Reply with only one JSON object and nothing else:
 /** Roughly how many tokens one judging costs: rubric and prompt in, a short answer out. */
 export const estimateTokens = (text: string) => Math.ceil((RUBRIC.length + text.length) / 4) + 300;
 
-/** `claude -p --model haiku`, the prompt on stdin; throws when the CLI is missing or fails. */
-export function claudeRunner(input: string, bin = process.env.WIT_CLAUDE_BIN || "claude"): string {
-  const r = spawnSync(bin, ["-p", "--model", "haiku"], { input, encoding: "utf8", timeout: 120_000, maxBuffer: 1 << 20 });
+/** `claude -p --model haiku` (or another model), the prompt on stdin; throws when the CLI is missing or fails. */
+export function claudeRunner(input: string, bin = process.env.WIT_CLAUDE_BIN || "claude", model = "haiku"): string {
+  const r = spawnSync(bin, ["-p", "--model", model], { input, encoding: "utf8", timeout: 120_000, maxBuffer: 1 << 20 });
   if (r.error) throw new Error(`Couldn't run ${bin}: ${r.error.message}. Install Claude Code and sign in to use the judge.`);
   if (r.status !== 0) throw new Error(`${bin} exited with ${r.status}: ${String(r.stderr).trim().slice(0, 200)}`);
   return r.stdout;

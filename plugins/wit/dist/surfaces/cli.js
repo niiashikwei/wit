@@ -16,6 +16,7 @@
  *   wit prompts [reset [--keep-past]] [--project <dir>]     the Prompt Coach; reset starts it fresh
  *   wit actions | apply <id> | undo <id> [--force]          what to do next; apply/undo a config change
  *   wit router [status | on | off | tune]                   the opt-in model router
+ *   wit practices [status | on <id> | off <id> | score]     the working practices, switched and measured
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
@@ -28,6 +29,8 @@ import { serveMcp, VERSION } from "./mcp.js";
 import { env, listProjects, projectRoot } from "../core/paths.js";
 import { serveWeb } from "./server.js";
 import { routerSummary, setRouter } from "./router.js";
+import { practicesSummary, setPractice } from "./practices.js";
+                                                               
                                                          
 
 const HELP = `wit ${VERSION}: a live dashboard of your Claude Code hooks, skills, agents and tokens
@@ -49,6 +52,7 @@ Usage:
   wit apply <id>                      show an action's diff and make it (backed up first)
   wit undo <id> [--force]             put the file back exactly as it was
   wit router [status|on|off|tune]     the opt-in model router: what it saved and would have saved; switch it; let it learn
+  wit practices [status|on|off|score] the working practices: switch each, and how it does with and without
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -229,6 +233,33 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
           return exit(2);
         }
         return log(routerSummary(answer("wit_router", {}, { root })                                   ));
+      } catch (e) {
+        error((e         ).message);
+        return exit(1);
+      }
+    }
+    case "practices": {
+      const sub = args[0] ?? "status";
+      const p = project(root);
+      refresh(p, 0);
+      try {
+        if (sub === "on" || sub === "off") {
+          if (!args[1]) {
+            error("Usage: wit practices [status | on <id> | off <id> | score]");
+            return exit(2);
+          }
+          const r = setPractice(args[1], sub === "on", Date.now());
+          return log(`${r.id} ${r.on ? "on" : "off"}${r.changed ? "" : " (no change)"}.`);
+        }
+        if (sub === "score") {
+          const r = answer("wit_practice_score", {}, { root })                                       ;
+          return log(`SOLID: scored ${r.judged} tasks, skipped ${r.skipped}.`);
+        }
+        if (sub !== "status") {
+          error("Usage: wit practices [status | on <id> | off <id> | score]");
+          return exit(2);
+        }
+        return log(practicesSummary(answer("wit_practices", {}, { root })                                      ));
       } catch (e) {
         error((e         ).message);
         return exit(1);

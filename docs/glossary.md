@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 111 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 114 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -826,6 +826,52 @@ Whether a change made CI (or tokens) measurably better. Compares runs before and
 - **Group:** Savings
 - **Related:** `savings.developerHours`, `guardrails.ok`
 
+### Avoidable spend (`model.avoidable`)
+
+What right-sizing models would have saved. For each overpowered prompt or agent run in the range (the last 14 days in the Coach), its cost less what the same tokens cost on the suggested cheaper model. It leaves out kinds of task where your cheaper runs were corrected. Shown as a range: the high end is a new session on the cheaper model, the low end a switch mid-session, which re-sends the context once uncached.
+
+- **Formula:** Σ over overpowered prompts and agent runs (cost − cost of the same tokens on the suggested model)
+- **Source:** the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices
+- **Unit:** usd · **Better:** lower
+- **Bands:** good ≤ 1, needs a look ≤ 10, else bad
+- **Group:** Model fit
+- **Related:** `model.fit`, `cost.perTask`, `cost.estimated`
+
+## Practices
+
+### Practices on (`practices.on`)
+
+How many working practices are switched on. The working practices (TDD, coverage, pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the model router that are switched on. A practice that is off does nothing and adds no rule to your prompts.
+
+- **Formula:** count of switches on ÷ practices
+- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.adherence`, `practices.gain`
+
+### Practice adherence (`practices.adherence`)
+
+How often tasks followed the practices that are on. The share of tasks that did what each switched-on practice asks, in sessions that were given its rule. It is measured from what the session did (the order of edits, test runs and reads), not from what it said.
+
+- **Formula:** mean over the percentage practices that are on of tasks that followed the practice ÷ tasks it applied to, in the with arm
+- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
+- **Unit:** percent · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.on`, `practices.gain`
+
+### Gain so far (`practices.gain`)
+
+What the practices saved, once they are proven. Dollars saved by practices whose with-versus-without difference is significant, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.
+
+- **Formula:** Σ over proven practices of (mean task cost without − mean with) × tasks with, as the middle of a range
+- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
+- **Unit:** usd · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.on`, `practices.adherence`, `router.saved`
+
 ### Router saved (`router.saved`)
 
 What routing prompts to cheaper models really saved. For each prompt the router sent to Haiku, Sonnet or Opus, the agents that ran for it priced on the session's own model, less what they and the prompt really cost. Only prompts whose route the router logged are counted.
@@ -869,17 +915,6 @@ Reroutes where the main model actually delegated. A routing hint only saves toke
 - **Bands:** –
 - **Group:** Router
 - **Related:** `router.score`, `router.saved`
-
-### Avoidable spend (`model.avoidable`)
-
-What right-sizing models would have saved. For each overpowered prompt or agent run in the range (the last 14 days in the Coach), its cost less what the same tokens cost on the suggested cheaper model. It leaves out kinds of task where your cheaper runs were corrected. Shown as a range: the high end is a new session on the cheaper model, the low end a switch mid-session, which re-sends the context once uncached.
-
-- **Formula:** Σ over overpowered prompts and agent runs (cost − cost of the same tokens on the suggested model)
-- **Source:** the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices
-- **Unit:** usd · **Better:** lower
-- **Bands:** good ≤ 1, needs a look ≤ 10, else bad
-- **Group:** Model fit
-- **Related:** `model.fit`, `cost.perTask`, `cost.estimated`
 
 ## Setup
 

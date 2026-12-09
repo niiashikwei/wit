@@ -1,5 +1,23 @@
 # Changelog
 
+## 1.5.0 (2026-12-09)
+
+Practices: switch working practices on and off, and see what each one does with and without it.
+
+### Added
+
+- **A Practices view** with one card and one switch for the model router and nine working practices: TDD, 100% coverage, a healthy testing pyramid, SOLID, fully met requirements, research first, plan first and clarify, a playable mockup before UI work, and parallel work. The Router's section moved here from Cost.
+- **With vs without, measured.** While a practice is on, about one session in five runs without it, chosen by a stable hash and recorded (session and practice only, never prompt text). Each card compares the two on the practice's own measure and on corrected-after rate, rework, cost and time, with the number of tasks on each side and a verdict (Too early below ten tasks a side, then Helping, No clear difference or Hurting). "So far" shows dollars, minutes and what was avoided as ranges only once the difference is proven; before that it says there isn't enough data.
+- **The rules.** The prompt hook adds each switched-on practice's one-line rule (in the same answer as the live model hint) for sessions in the "with" arm. No new hook and no network.
+- **Three reviewer agents** (`practice-tests`, `practice-design`, `practice-requirements`, Sonnet, read-only) that check a finished diff and end with a `PRACTICE-VERDICT` line.
+- **A blind SOLID judge**, only when you ask (`wit practices score` or the card's button): Claude (Sonnet, through your own login) scores a sample of recent coding tasks without being told which arm they were in. It sends code to Claude and spends tokens.
+- `wit practices [status | on <id> | off <id> | score]`; `wit_practices` (API and MCP, read-only); `wit_practice_toggle` and `wit_practice_score` (the page's same-origin POST only). Requirements PRAC-1 to PRAC-12.
+
+### Changed
+
+- The Router section leaves the Cost view; the Practices view holds it (UI-8, ROUTE-10).
+- The measures are worked out from the session itself, so they are proxies: coverage and requirements count tasks that end with a passing (coverage-measuring) test run after the last source edit and tests written, not per-task line coverage.
+
 ## 1.4.0 (2026-12-09)
 
 The model router: an opt-in hook that sends each prompt to the cheapest model that can do it, with its numbers in the Cost view.
