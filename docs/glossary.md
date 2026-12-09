@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 107 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 111 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -825,6 +825,50 @@ Whether a change made CI (or tokens) measurably better. Compares runs before and
 - **Bands:** –
 - **Group:** Savings
 - **Related:** `savings.developerHours`, `guardrails.ok`
+
+### Router saved (`router.saved`)
+
+What routing prompts to cheaper models really saved. For each prompt the router sent to Haiku, Sonnet or Opus, the agents that ran for it priced on the session's own model, less what they and the prompt really cost. Only prompts whose route the router logged are counted.
+
+- **Formula:** Σ over rerouted prompts (main + agents priced on the main model − actual cost)
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** usd · **Better:** higher
+- **Bands:** –
+- **Group:** Router
+- **Related:** `router.wouldSave`, `router.followed`, `model.avoidable`
+
+### Would have saved (`router.wouldSave`)
+
+What today's router would have saved across your past prompts. Every past prompt is run through today's free rules (overrides, system messages, short follow-ups, regex rules) and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. With the session on Sonnet, anything stronger is priced as Sonnet too; it assumes each hint is followed, and Haiku's classifier is not replayed.
+
+- **Formula:** Σ over prompts (actual cost − cost on the replayed route), over the last 7 days here
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** usd · **Better:** higher
+- **Bands:** –
+- **Group:** Router
+- **Related:** `router.saved`, `model.avoidable`, `model.fit`
+
+### Reroute score (`router.score`)
+
+How well the router's reroutes worked, 0 to 100. Each reroute starts at 100 and loses points for: its hint being ignored (40), escalating to a stronger model (30), you correcting it next (30), you overriding the next prompt (20), a small task sent to Opus (20), a system message sent to Opus (30). 80 or more is good, 50 to 79 mixed, below 50 poor.
+
+- **Formula:** mean of reroute scores
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 80, needs a look ≥ 50, else bad
+- **Group:** Router
+- **Related:** `router.followed`, `router.saved`
+
+### Router hints followed (`router.followed`)
+
+Reroutes where the main model actually delegated. A routing hint only saves tokens when the main model follows it by starting an agent of the target model. This counts reroutes that were followed.
+
+- **Formula:** reroutes with an agent on the target model ÷ reroutes
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Router
+- **Related:** `router.score`, `router.saved`
 
 ### Avoidable spend (`model.avoidable`)
 

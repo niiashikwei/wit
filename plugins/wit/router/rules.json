@@ -1,0 +1,77 @@
+{
+  "_about": "The router's free rules, read by the live hook (route-prompt.py) and by Wit's replay (src/analyze/router.ts) so they cannot drift. Regexes run on the lower-cased prompt, except rawAll, which runs on the prompt as typed. A rule matches when any one of its clauses matches; the first matching rule wins.",
+  "escalation": " If the delegated attempt fails or is incomplete, retry once one tier up; don't loop.",
+  "routes": {
+    "haiku": "Route: delegate to the wit:scout subagent (haiku); return a short summary, not raw output.",
+    "sonnet": "Route: delegate to the wit:implementer subagent (sonnet) with exact files and change.",
+    "opus": "Route: delegate to the deep-reasoner subagent (opus)"
+  },
+  "overrides": {
+    "!opus": ["opus", "User override: use the deep-reasoner subagent (opus) for this request."],
+    "!sonnet": ["sonnet", "User override: use the wit:implementer subagent (sonnet) for this request."],
+    "!haiku": ["haiku", "User override: use the wit:scout subagent (haiku) for this request."],
+    "!main": ["main", ""]
+  },
+  "template": "^<[a-z][a-z0-9_-]*[\\s>]",
+  "followup": "^(yes|yep|y|ok|okay|sure|no|nope|go|go ahead|do it|continue|keep going|proceed|thanks|thank you|try again|retry|fix (that|it|this)|sounds good|lgtm|ship it|undo( that)?)\\b",
+  "followupMaxWords": 8,
+  "tinyMaxWords": 2,
+  "rules": [
+    {
+      "id": "2a", "route": "opus", "why": "kicks off a large multi-step build",
+      "clauses": [
+        { "all": ["(^|[^a-z])(build|implement|ship)( it| out)? (v[0-9]+|all|every|everything|the (app|artifact|feature|plan|next))"] },
+        { "all": ["^(yes|yep|ok|okay|sure|go ahead)[^.]{0,20}(build|implement)"] },
+        { "all": ["(fix|address|close) (all|any|every)( (the|remaining|open))? (remaining )?(defects|gaps|issues|bugs|findings)"] },
+        { "all": ["gate [0-9]+ approved|use your recommendations?"] }
+      ]
+    },
+    {
+      "id": "2b", "route": "haiku", "why": "a read-only lookup",
+      "clauses": [
+        { "all": ["^(where (is|are|do)|find (all|every|where)|which files?|list (all|every)|show me where)"], "none": ["(fix|change|update|remove|delete|add) "] }
+      ]
+    },
+    {
+      "id": "3", "route": "opus", "why": "risky or irreversible change",
+      "clauses": [
+        { "all": ["\\b(security|vulnerab|auth(n|z|entication|orization)?|oauth|secrets?|credentials?|encrypt|migrat(e|es|ed|ing|ion|ions)|prod(uction)?|deploy(s|ed|ing|ment|ments)?|rollback|drop (table|database)|delete (data|records|users)|payment|billing|gdpr|pii)\\b"] }
+      ]
+    },
+    {
+      "id": "4", "route": "opus", "why": "open-ended reasoning",
+      "clauses": [
+        { "all": ["\\b(design|architect(ure)?|trade-?offs?|plan (out|for|the)|approach|why (is|does|do|are)[^?]*(fail|break|slow|wrong|crash|hang)|root cause|race condition|deadlock|flaky|intermittent|memory leak|refactor (the|across|entire|whole)|restructure|rewrite)"] }
+      ]
+    },
+    {
+      "id": "4c", "route": "opus", "why": "long multi-part request",
+      "clauses": [
+        { "minWords": 30, "minLines": 3 },
+        { "minWords": 30, "all": ["(^|[^a-z])also([^a-z]|$)"] }
+      ]
+    },
+    {
+      "id": "4d", "route": "opus", "why": "broad feature or coverage work",
+      "clauses": [
+        { "all": ["(add|build|make|create|include)[^.]*(walk ?-?through|onboarding)|comprehensive"] }
+      ]
+    },
+    {
+      "id": "5", "route": "haiku", "why": "a read-only search",
+      "clauses": [
+        { "all": ["^(where|find|which (files?|modules?|functions?)|list (all|every)|grep|search|locate|show me where)\\b"] },
+        { "all": ["\\b(where is|where are|where do|find all|all usages|usages of|references to|callers of|how does .* (flow|work)|summari[sz]e (the )?logs?)\\b"] }
+      ]
+    },
+    {
+      "id": "6", "route": "sonnet", "why": "a mechanical change with a clear target",
+      "clauses": [
+        {
+          "all": ["\\b(rename|add (a )?(unit )?tests?|fix (the )?typo|bump|upgrade .* to|update (the )?(config|version|dependency|readme)|add (a )?(field|column|param(eter)?|prop|env var|flag)|remove unused|change .* to)\\b"],
+          "rawAll": ["([A-Za-z0-9_-]+\\.[A-Za-z]{1,5}\\b|/|`|[a-z]+[A-Z][A-Za-z]+|[a-z]+_[a-z_]+)"]
+        }
+      ]
+    }
+  ]
+}

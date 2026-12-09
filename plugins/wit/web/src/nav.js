@@ -9,7 +9,7 @@ export const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions"] },
+  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions"] },
   { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts", "wit_actions"] },
   { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements", "wit_actions"] },

@@ -80,6 +80,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 .live{gap:40px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.pwr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px}
+.pwr button{font:600 14px var(--body);padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}
+.pwr button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.pwr button:disabled{cursor:not-allowed;opacity:.7}
+.pwr button:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .bar .seg button{padding:7px 12px;font-size:13.5px}
 .scope{display:flex;flex-wrap:wrap;gap:8px}
 .scope button{font:500 13px var(--mono);background:var(--code-bg);color:var(--ink);border:0;border-radius:999px;padding:5px 10px;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -500,7 +506,7 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
-    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div></div>
+    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div><div class="view" id="v-router"></div><div class="err" id="err-router" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
     <div class="summary" id="sum-setup"></div><div class="err" id="err-sum-setup" role="alert" hidden></div>
@@ -1433,6 +1439,88 @@ function renderCoach(d, ui = {}) {
   ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
 }
 
+// ---------- Router ----------
+// The opt-in model router: what it would have saved on every past prompt, what it really saved, how its
+// reroutes scored, what it is learning, and what to do next. A section of the Cost view.
+const ROUTER_PAGE = 25;
+const ROUTE_LABEL = { main: "Main model", haiku: "Haiku", sonnet: "Sonnet", opus: "Opus" };
+const SOURCE_LABEL = { override: "your override", template: "system message", followup: "short follow-up", llm: "Haiku", rules: "regex rules", "same-model": "same-model filter" };
+const GRADE_STATUS = { good: "good", mixed: "warn", poor: "bad" };
+const when = (t) => new Date(t).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const routeName = (r) => ROUTE_LABEL[r] ?? r;
+
+/** The Monday of the week a "YYYY-MM-DD" day falls in. */
+function weekStart(day) {
+  const d = new Date(`${day}T00:00:00`);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return fmtDate(d.getTime());
+}
+
+/** Daily figures grouped by day or by week: [{key, label, spend, saved}] for the chosen scenario. */
+function routerBuckets(days, scenario, period) {
+  const by = new Map();
+  for (const x of days) {
+    const key = period === "week" ? weekStart(x.day) : x.day;
+    const b = by.get(key) ?? { key, label: period === "week" ? `wk ${fmtDay(key)}` : fmtDay(key), spend: 0, saved: 0 };
+    b.spend += x.spend;
+    b.saved += x[scenario];
+    by.set(key, b);
+  }
+  return [...by.values()];
+}
+
+function renderRouter(d, state = {}) {
+  if (!d) return empty("Waiting for the first numbers…");
+  const sc = state.scenario === "a" ? "a" : "b";
+  const period = state.period === "week" ? "week" : "day";
+  const would = d.would[sc];
+  const q = d.quality;
+  const seg = (action, current, items) =>
+    `<div class="seg" role="group" aria-label="${esc(items.label)}">${items.list.map(([k, label]) => `<button type="button" data-action="${action}" data-path="${k}" aria-pressed="${current === k}">${esc(label)}</button>`).join("")}</div>`;
+  const power = `<div class="pwr"><button type="button" role="switch" aria-checked="${d.enabled}" data-act="router-toggle" data-on="${!d.enabled}"${state.canToggle ? "" : " disabled"}>Router ${d.enabled ? "on" : "off"}</button><span class="meta">${
+    state.canToggle
+      ? "Off by default. Turning it on adds its hook to your Claude Code settings (backed up first); while on, each prompt may be sent to Haiku to pick a model."
+      : "Open the dashboard with wit serve to switch it, or run wit router on or wit router off."
+  }</span></div>`;
+  const tiles = `<div class="kpis">
+    ${tile("Would have saved", fmtMoney(Math.max(0, would.all)), `${fmtPct(d.spend ? Math.max(0, would.all) / d.spend : null)} of ${fmtMoney(d.spend)} across ${fmtNum(d.prompts)} prompts`)}
+    ${tile("Last 7 days", fmtMoney(Math.max(0, would.week)), "what it would have saved this week")}
+    ${tile("Really saved", fmtMoney(Math.max(0, d.real.saved)), `${d.real.rerouted} reroutes the router made`)}
+    ${tile("Reroute score", q.avg == null ? "–" : `${q.avg}/100`, `${q.good} good · ${q.mixed} mixed · ${q.poor} poor`, q.avg == null ? null : q.avg >= 80 ? "good" : q.avg >= 50 ? "warn" : "bad")}
+  </div>`;
+  const buckets = routerBuckets(d.days, sc, period);
+  const chart = buckets.length
+    ? `<div class="chart">${stackedBars(buckets.map((b) => ({ label: b.label, values: { saved: Math.max(0, b.saved) } })), ["saved"], { label: `Would have saved per ${period}`, fmt: fmtMoney, keyLabel: () => "would have saved" })}</div>`
+    : empty("No prompts yet.");
+  const mix = Object.entries(d.mix).map(([r, n]) => `${fmtNum(n)} ${routeName(r)}`).join(" · ");
+  const how = `<details><summary class="meta">How this is estimated</summary><p class="note">Every past prompt is run through today's free rules and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. "Router + Sonnet" also prices anything stronger than Sonnet as Sonnet. It assumes every hint is followed, and Haiku's classifier is not replayed (the regex rules stand in), so treat it as an estimate. Replayed routes: ${esc(mix)}. List prices, not your bill.</p></details>`;
+  const lever = (l) => `<li><b>${esc(l.title)}</b> <span class="meta">${l.value == null ? esc(l.unit) : `${fmtMoney(l.value)} ${esc(l.unit)}`} · about ${esc(String(l.minutes))} min</span><br><span class="meta">${esc(l.why)}</span></li>`;
+  const doing = (l) => `<li>${pill(l.status === "active" ? "good" : "warn", l.status)} <b>${esc(l.title)}</b><br><span class="meta">${esc(l.why)}</span></li>`;
+  const lists = `<div class="grid2">
+    ${section("Ranked by value per minute", "What to do next", `<ol class="plain">${d.levers.map(lever).join("")}</ol>`)}
+    ${section("Ranked by impact", "What it is doing to improve itself", `<ul class="plain">${d.doing.map(doing).join("")}</ul>${d.tuning.notes.length ? `<p class="note">${esc(d.tuning.notes.join(" "))}</p>` : ""}`)}
+  </div>`;
+  const record = d.record.length
+    ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Prompt</th><th>Sent to</th><th>Would have gone</th><th>By</th><th class="num">Score</th><th>Why</th></tr></thead><tbody>${d.record.map((r) => `<tr><td>${esc(when(r.at))}</td><td class="prompt">${esc(r.text)}</td><td>${esc(routeName(r.routedTo))}</td><td>${esc(routeName(r.wouldHave))}</td><td>${esc(SOURCE_LABEL[r.source] ?? r.source)}</td><td class="num">${pill(GRADE_STATUS[r.grade], `${r.score} ${r.grade}`)}</td><td class="meta">${esc(r.notes.join("; "))}</td></tr>`).join("")}</tbody></table></div>`
+    : empty("No prompt has been rerouted yet. Turn the router on and its decisions will be scored here.");
+  const key = sc === "a" ? "saveA" : "saveB";
+  const est = sc === "a" ? "estA" : "estB";
+  const filter = state.route ?? "";
+  const list = d.rows
+    .filter((r) => (!filter || r.route === filter) && (!state.only || r[key] >= 0.01))
+    .sort((a, b) => b[key] - a[key] || b.at - a.at);
+  const shown = state.show ?? ROUTER_PAGE;
+  const more = list.length - shown;
+  const rows = list.slice(0, shown).map((r) => `<tr><td>${esc(when(r.at))}</td><td class="prompt">${esc(r.text)}</td><td>${esc(r.model ?? "–")}</td><td class="num">${esc(fmtMoney(r.actual))}</td><td>${esc(routeName(r.route))} <span class="meta">${esc(SOURCE_LABEL[r.source])}</span></td><td class="num">${esc(fmtMoney(r[est]))}</td><td class="num">${esc(fmtMoney(Math.max(0, r[key])))}</td></tr>`).join("");
+  const filters = `<div class="bar">${seg("router-route", filter, { label: "Replayed route", list: [["", "All"], ...Object.entries(ROUTE_LABEL)] })}<button type="button" class="chip" data-action="router-only" aria-pressed="${!!state.only}">Only where it would have saved $0.01 or more</button></div>`;
+  const every = `${filters}${list.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Prompt</th><th>Model</th><th class="num">Cost</th><th>Today's router</th><th class="num">Would have cost</th><th class="num">Would have saved</th></tr></thead><tbody>${rows}</tbody></table></div>${more > 0 ? `<button type="button" class="chip" data-action="router-more">Show ${Math.min(more, ROUTER_PAGE)} more (${more} left)</button>` : ""}` : empty("No prompt matches.")}`;
+  return `${power}${tiles}
+  ${section("Router only: the session stays on its model · Router + Sonnet: it runs on Sonnet", "What it would have saved", `<div class="bar">${seg("router-scenario", sc, { label: "Estimate for", list: [["a", "Router only"], ["b", "Router + Sonnet"]] })}${seg("router-period", period, { label: "Group by", list: [["day", "Day"], ["week", "Week"]] })}</div>${chart}${how}`)}
+  ${lists}
+  ${section("Newest first · each scored by what happened next", "Where the router sent your prompts", record)}
+  ${section(`${list.length} prompts · biggest saving first`, "Every prompt, and what it would have cost", every)}`;
+}
+
 // nav.js
 // The dashboard's information architecture and disclosure model: five views, the Coach, Improvements
 // and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
@@ -1444,7 +1532,7 @@ const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions"] },
+  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions"] },
   { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts", "wit_actions"] },
   { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements", "wit_actions"] },
@@ -1969,7 +2057,7 @@ function applyDialog(a) {
     <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
 })();
 </script>
 <script>
@@ -1992,6 +2080,7 @@ const state = {
   view: "overview", metric: null, details: false, defs: null,
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
+  router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
   sdlc: {},
 };
@@ -2086,7 +2175,7 @@ const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
-  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
+  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), router: () => W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
@@ -2159,7 +2248,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
-  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions") return {};
+  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -2174,6 +2263,11 @@ document.getElementById("main").addEventListener("click", (e) => {
   else if (act === "sort") { state.tasks.sort = v; state.tasks.show = null; store.set("wit-tasks-sort", v); }
   else if (act === "category") { state.tasks.category = v || null; state.tasks.show = null; }
   else if (act === "more-tasks") { state.tasks.show = (state.tasks.show ?? W.TASK_PAGE) + W.TASK_PAGE; renderSdlc(); return; }
+  else if (act === "router-scenario") { state.router.scenario = v; store.set("wit-router-scenario", v); renderSdlc(); return; }
+  else if (act === "router-period") { state.router.period = v; renderSdlc(); return; }
+  else if (act === "router-route") { state.router.route = v; state.router.show = null; renderSdlc(); return; }
+  else if (act === "router-only") { state.router.only = !state.router.only; state.router.show = null; renderSdlc(); return; }
+  else if (act === "router-more") { state.router.show = (state.router.show ?? W.ROUTER_PAGE) + W.ROUTER_PAGE; renderSdlc(); return; }
   else if (act === "tab") { go({ view: W.parseHash(v).view, metric: null, details: true }); return; }
   subscribe();
 });
@@ -2188,6 +2282,7 @@ function onAct(el, e) {
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
   else if (act.startsWith("action-")) actionAct(act, el);
+  else if (act === "router-toggle") routerToggle(el);
 }
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
@@ -2244,6 +2339,15 @@ async function coachAct(act, el) {
 // ---------- Actions ----------
 // Apply shows the exact diff first and needs a click on "Apply this change"; it is only ever a POST
 // to Wit's own server (never MCP). Undo restores the backup.
+async function routerToggle(el) {
+  try {
+    const r = await state.http.post("wit_router_toggle", withProject({ on: el.dataset.on === "true" }));
+    toast(r.enabled ? "Router on. It starts with your next prompt." : "Router off.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-router");
+  }
+}
 async function actionAct(act, el) {
   const id = el.dataset.id;
   const a = (state.sdlc.wit_actions?.actions ?? []).find((x) => x.id === id);

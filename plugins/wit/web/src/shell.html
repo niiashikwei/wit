@@ -80,6 +80,12 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 
 .live{gap:40px}
 .bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+.pwr{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:0 0 14px}
+.pwr button{font:600 14px var(--body);padding:8px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}
+.pwr button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.pwr button:disabled{cursor:not-allowed;opacity:.7}
+.pwr button:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
 .bar .seg button{padding:7px 12px;font-size:13.5px}
 .scope{display:flex;flex-wrap:wrap;gap:8px}
 .scope button{font:500 13px var(--mono);background:var(--code-bg);color:var(--ink);border:0;border-radius:999px;padding:5px 10px;cursor:pointer;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -500,7 +506,7 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
-    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div></div>
+    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div><div class="view" id="v-router"></div><div class="err" id="err-router" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
     <div class="summary" id="sum-setup"></div><div class="err" id="err-sum-setup" role="alert" hidden></div>
@@ -657,6 +663,7 @@ const state = {
   view: "overview", metric: null, details: false, defs: null,
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
+  router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
   sdlc: {},
 };
@@ -751,7 +758,7 @@ const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
-  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
+  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), router: () => W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
@@ -824,7 +831,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
-  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions") return {};
+  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -839,6 +846,11 @@ document.getElementById("main").addEventListener("click", (e) => {
   else if (act === "sort") { state.tasks.sort = v; state.tasks.show = null; store.set("wit-tasks-sort", v); }
   else if (act === "category") { state.tasks.category = v || null; state.tasks.show = null; }
   else if (act === "more-tasks") { state.tasks.show = (state.tasks.show ?? W.TASK_PAGE) + W.TASK_PAGE; renderSdlc(); return; }
+  else if (act === "router-scenario") { state.router.scenario = v; store.set("wit-router-scenario", v); renderSdlc(); return; }
+  else if (act === "router-period") { state.router.period = v; renderSdlc(); return; }
+  else if (act === "router-route") { state.router.route = v; state.router.show = null; renderSdlc(); return; }
+  else if (act === "router-only") { state.router.only = !state.router.only; state.router.show = null; renderSdlc(); return; }
+  else if (act === "router-more") { state.router.show = (state.router.show ?? W.ROUTER_PAGE) + W.ROUTER_PAGE; renderSdlc(); return; }
   else if (act === "tab") { go({ view: W.parseHash(v).view, metric: null, details: true }); return; }
   subscribe();
 });
@@ -853,6 +865,7 @@ function onAct(el, e) {
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
   else if (act.startsWith("action-")) actionAct(act, el);
+  else if (act === "router-toggle") routerToggle(el);
 }
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
@@ -909,6 +922,15 @@ async function coachAct(act, el) {
 // ---------- Actions ----------
 // Apply shows the exact diff first and needs a click on "Apply this change"; it is only ever a POST
 // to Wit's own server (never MCP). Undo restores the backup.
+async function routerToggle(el) {
+  try {
+    const r = await state.http.post("wit_router_toggle", withProject({ on: el.dataset.on === "true" }));
+    toast(r.enabled ? "Router on. It starts with your next prompt." : "Router off.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-router");
+  }
+}
 async function actionAct(act, el) {
   const id = el.dataset.id;
   const a = (state.sdlc.wit_actions?.actions ?? []).find((x) => x.id === id);

@@ -53,6 +53,8 @@ import { claudeHome } from "../core/paths.ts";
 import { h, home as hooksHome } from "../hooks/store.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { learn, routerReport } from "../analyze/router.ts";
+import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.ts";
 
 const RANGES: Range[] = ["1h", "today", "7d", "30d", "all"];
 const SORTS: TaskSort[] = ["tokens", "cost", "duration", "recent"];
@@ -612,6 +614,34 @@ export const TOOLS: Tool[] = [
       const one = judgedTasks(p, now).find((j) => j.task.session === input.session && j.task.at === Number(input.at));
       if (!one || one.fit.verdict === "unknown") throw new Error("No judged prompt there.");
       return modelFeedback(p.db, one.fit.demand, one.fit.verdict, now);
+    },
+  },
+  {
+    name: "wit_router",
+    metrics: { "would.b.week": "router.wouldSave", "real.saved": "router.saved", "quality.avg": "router.score", "quality.followed": "router.followed" },
+    description:
+      "The model router (opt-in): what every past prompt would have cost had today's router handled it (router only, or with the session on Sonnet), what routing really saved, each real reroute scored by what happened next, what the router is learning, and what to do next ranked by value per minute. Read-only; turning the router on or off is only from the dashboard or `wit router`.",
+    inputSchema: { type: "object", properties: { project: scopeProps.project } },
+    run: (p, _input, now) => routerReport({ tasks: buildTasks(p.db, { range: "all" }, now), decisions: readDecisions(), rules: readRules(), tuning: readTuning(), enabled: isEnabled(), now }),
+  },
+  {
+    name: "wit_router_toggle",
+    write: true,
+    mcp: false,
+    description: "Turns the model router on or off. On installs its hook into your Claude Code settings (backed up first); off removes its flag so it does nothing.",
+    inputSchema: { type: "object", properties: { on: { type: "boolean" }, project: scopeProps.project }, required: ["on"] },
+    run: (_p, input, now) => setRouter(input.on === true, now),
+  },
+  {
+    name: "wit_router_tune",
+    write: true,
+    mcp: false,
+    description: "Lets the router learn from your overrides and from poorly scored reroutes: updates its precedents and confidence threshold.",
+    inputSchema: { type: "object", properties: { project: scopeProps.project } },
+    run: (p, _input, now) => {
+      const r = routerReport({ tasks: buildTasks(p.db, { range: "all" }, now), decisions: readDecisions(), rules: readRules(), tuning: readTuning(), enabled: isEnabled(), now });
+      writeTuning(r.tuning, r.tuning.notes, now);
+      return { min_conf: r.tuning.min_conf, examples: r.tuning.examples.length, notes: r.tuning.notes };
     },
   },
   {
