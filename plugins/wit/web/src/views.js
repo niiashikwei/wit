@@ -470,3 +470,85 @@ export function renderCoach(d, ui = {}) {
   ${section("Newest first · open one for its coaching", "Your prompts", list)}
   ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
 }
+
+// ---------- Router ----------
+// The opt-in model router: what it would have saved on every past prompt, what it really saved, how its
+// reroutes scored, what it is learning, and what to do next. A section of the Cost view.
+export const ROUTER_PAGE = 25;
+const ROUTE_LABEL = { main: "Main model", haiku: "Haiku", sonnet: "Sonnet", opus: "Opus" };
+const SOURCE_LABEL = { override: "your override", template: "system message", followup: "short follow-up", llm: "Haiku", rules: "regex rules", "same-model": "same-model filter" };
+const GRADE_STATUS = { good: "good", mixed: "warn", poor: "bad" };
+const when = (t) => new Date(t).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" });
+const routeName = (r) => ROUTE_LABEL[r] ?? r;
+
+/** The Monday of the week a "YYYY-MM-DD" day falls in. */
+export function weekStart(day) {
+  const d = new Date(`${day}T00:00:00`);
+  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
+  return fmtDate(d.getTime());
+}
+
+/** Daily figures grouped by day or by week: [{key, label, spend, saved}] for the chosen scenario. */
+export function routerBuckets(days, scenario, period) {
+  const by = new Map();
+  for (const x of days) {
+    const key = period === "week" ? weekStart(x.day) : x.day;
+    const b = by.get(key) ?? { key, label: period === "week" ? `wk ${fmtDay(key)}` : fmtDay(key), spend: 0, saved: 0 };
+    b.spend += x.spend;
+    b.saved += x[scenario];
+    by.set(key, b);
+  }
+  return [...by.values()];
+}
+
+export function renderRouter(d, state = {}) {
+  if (!d) return empty("Waiting for the first numbers…");
+  const sc = state.scenario === "a" ? "a" : "b";
+  const period = state.period === "week" ? "week" : "day";
+  const would = d.would[sc];
+  const q = d.quality;
+  const seg = (action, current, items) =>
+    `<div class="seg" role="group" aria-label="${esc(items.label)}">${items.list.map(([k, label]) => `<button type="button" data-action="${action}" data-path="${k}" aria-pressed="${current === k}">${esc(label)}</button>`).join("")}</div>`;
+  const power = `<div class="pwr"><button type="button" role="switch" aria-checked="${d.enabled}" data-act="router-toggle" data-on="${!d.enabled}"${state.canToggle ? "" : " disabled"}>Router ${d.enabled ? "on" : "off"}</button><span class="meta">${
+    state.canToggle
+      ? "Off by default. Turning it on adds its hook to your Claude Code settings (backed up first); while on, each prompt may be sent to Haiku to pick a model."
+      : "Open the dashboard with wit serve to switch it, or run wit router on or wit router off."
+  }</span></div>`;
+  const tiles = `<div class="kpis">
+    ${tile("Would have saved", fmtMoney(Math.max(0, would.all)), `${fmtPct(d.spend ? Math.max(0, would.all) / d.spend : null)} of ${fmtMoney(d.spend)} across ${fmtNum(d.prompts)} prompts`)}
+    ${tile("Last 7 days", fmtMoney(Math.max(0, would.week)), "what it would have saved this week")}
+    ${tile("Really saved", fmtMoney(Math.max(0, d.real.saved)), `${d.real.rerouted} reroutes the router made`)}
+    ${tile("Reroute score", q.avg == null ? "–" : `${q.avg}/100`, `${q.good} good · ${q.mixed} mixed · ${q.poor} poor`, q.avg == null ? null : q.avg >= 80 ? "good" : q.avg >= 50 ? "warn" : "bad")}
+  </div>`;
+  const buckets = routerBuckets(d.days, sc, period);
+  const chart = buckets.length
+    ? `<div class="chart">${stackedBars(buckets.map((b) => ({ label: b.label, values: { saved: Math.max(0, b.saved) } })), ["saved"], { label: `Would have saved per ${period}`, fmt: fmtMoney, keyLabel: () => "would have saved" })}</div>`
+    : empty("No prompts yet.");
+  const mix = Object.entries(d.mix).map(([r, n]) => `${fmtNum(n)} ${routeName(r)}`).join(" · ");
+  const how = `<details><summary class="meta">How this is estimated</summary><p class="note">Every past prompt is run through today's free rules and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. "Router + Sonnet" also prices anything stronger than Sonnet as Sonnet. It assumes every hint is followed, and Haiku's classifier is not replayed (the regex rules stand in), so treat it as an estimate. Replayed routes: ${esc(mix)}. List prices, not your bill.</p></details>`;
+  const lever = (l) => `<li><b>${esc(l.title)}</b> <span class="meta">${l.value == null ? esc(l.unit) : `${fmtMoney(l.value)} ${esc(l.unit)}`} · about ${esc(String(l.minutes))} min</span><br><span class="meta">${esc(l.why)}</span></li>`;
+  const doing = (l) => `<li>${pill(l.status === "active" ? "good" : "warn", l.status)} <b>${esc(l.title)}</b><br><span class="meta">${esc(l.why)}</span></li>`;
+  const lists = `<div class="grid2">
+    ${section("Ranked by value per minute", "What to do next", `<ol class="plain">${d.levers.map(lever).join("")}</ol>`)}
+    ${section("Ranked by impact", "What it is doing to improve itself", `<ul class="plain">${d.doing.map(doing).join("")}</ul>${d.tuning.notes.length ? `<p class="note">${esc(d.tuning.notes.join(" "))}</p>` : ""}`)}
+  </div>`;
+  const record = d.record.length
+    ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Prompt</th><th>Sent to</th><th>Would have gone</th><th>By</th><th class="num">Score</th><th>Why</th></tr></thead><tbody>${d.record.map((r) => `<tr><td>${esc(when(r.at))}</td><td class="prompt">${esc(r.text)}</td><td>${esc(routeName(r.routedTo))}</td><td>${esc(routeName(r.wouldHave))}</td><td>${esc(SOURCE_LABEL[r.source] ?? r.source)}</td><td class="num">${pill(GRADE_STATUS[r.grade], `${r.score} ${r.grade}`)}</td><td class="meta">${esc(r.notes.join("; "))}</td></tr>`).join("")}</tbody></table></div>`
+    : empty("No prompt has been rerouted yet. Turn the router on and its decisions will be scored here.");
+  const key = sc === "a" ? "saveA" : "saveB";
+  const est = sc === "a" ? "estA" : "estB";
+  const filter = state.route ?? "";
+  const list = d.rows
+    .filter((r) => (!filter || r.route === filter) && (!state.only || r[key] >= 0.01))
+    .sort((a, b) => b[key] - a[key] || b.at - a.at);
+  const shown = state.show ?? ROUTER_PAGE;
+  const more = list.length - shown;
+  const rows = list.slice(0, shown).map((r) => `<tr><td>${esc(when(r.at))}</td><td class="prompt">${esc(r.text)}</td><td>${esc(r.model ?? "–")}</td><td class="num">${esc(fmtMoney(r.actual))}</td><td>${esc(routeName(r.route))} <span class="meta">${esc(SOURCE_LABEL[r.source])}</span></td><td class="num">${esc(fmtMoney(r[est]))}</td><td class="num">${esc(fmtMoney(Math.max(0, r[key])))}</td></tr>`).join("");
+  const filters = `<div class="bar">${seg("router-route", filter, { label: "Replayed route", list: [["", "All"], ...Object.entries(ROUTE_LABEL)] })}<button type="button" class="chip" data-action="router-only" aria-pressed="${!!state.only}">Only where it would have saved $0.01 or more</button></div>`;
+  const every = `${filters}${list.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Prompt</th><th>Model</th><th class="num">Cost</th><th>Today's router</th><th class="num">Would have cost</th><th class="num">Would have saved</th></tr></thead><tbody>${rows}</tbody></table></div>${more > 0 ? `<button type="button" class="chip" data-action="router-more">Show ${Math.min(more, ROUTER_PAGE)} more (${more} left)</button>` : ""}` : empty("No prompt matches.")}`;
+  return `${power}${tiles}
+  ${section("Router only: the session stays on its model · Router + Sonnet: it runs on Sonnet", "What it would have saved", `<div class="bar">${seg("router-scenario", sc, { label: "Estimate for", list: [["a", "Router only"], ["b", "Router + Sonnet"]] })}${seg("router-period", period, { label: "Group by", list: [["day", "Day"], ["week", "Week"]] })}</div>${chart}${how}`)}
+  ${lists}
+  ${section("Newest first · each scored by what happened next", "Where the router sent your prompts", record)}
+  ${section(`${list.length} prompts · biggest saving first`, "Every prompt, and what it would have cost", every)}`;
+}

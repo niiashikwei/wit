@@ -15,6 +15,7 @@
  *   wit guard [--project <dir>]                             fail if the staged diff weakens tests
  *   wit prompts [reset [--keep-past]] [--project <dir>]     the Prompt Coach; reset starts it fresh
  *   wit actions | apply <id> | undo <id> [--force]          what to do next; apply/undo a config change
+ *   wit router [status | on | off | tune]                   the opt-in model router
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
@@ -26,6 +27,8 @@ import { prePush } from "./prepush.js";
 import { serveMcp, VERSION } from "./mcp.js";
 import { env, listProjects, projectRoot } from "../core/paths.js";
 import { serveWeb } from "./server.js";
+import { routerSummary, setRouter } from "./router.js";
+                                                         
 
 const HELP = `wit ${VERSION}: a live dashboard of your Claude Code hooks, skills, agents and tokens
 
@@ -45,6 +48,7 @@ Usage:
   wit actions                         what to do next, ranked, with each one's id
   wit apply <id>                      show an action's diff and make it (backed up first)
   wit undo <id> [--force]             put the file back exactly as it was
+  wit router [status|on|off|tune]     the opt-in model router: what it saved and would have saved; switch it; let it learn
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -202,6 +206,29 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
         if (a?.change) log(`${a.change.file}\n${a.change.diff}`);
         const r = applyOne(p, id, Date.now());
         return log(r.result === "already" ? `Already in place: ${r.file}.` : `Applied to ${r.file}. Backup: ${r.backup}. Undo with \`wit undo ${id}\`.`);
+      } catch (e) {
+        error((e         ).message);
+        return exit(1);
+      }
+    }
+    case "router": {
+      const sub = args[0] ?? "status";
+      const p = project(root);
+      refresh(p, 0);
+      try {
+        if (sub === "on" || sub === "off") {
+          const r = setRouter(sub === "on", Date.now());
+          return log(r.enabled ? `Router on. Hook installed in ${r.settings}${r.backup ? ` (backup: ${r.backup})` : ""}.` : "Router off.");
+        }
+        if (sub === "tune") {
+          const r = answer("wit_router_tune", {}, { root })                                                           ;
+          return log([`Confidence threshold ${r.min_conf.toFixed(2)}, ${r.examples} precedents.`, ...r.notes].join("\n"));
+        }
+        if (sub !== "status") {
+          error("Usage: wit router [status | on | off | tune]");
+          return exit(2);
+        }
+        return log(routerSummary(answer("wit_router", {}, { root })                                   ));
       } catch (e) {
         error((e         ).message);
         return exit(1);

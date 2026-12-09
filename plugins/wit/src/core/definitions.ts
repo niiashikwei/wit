@@ -47,6 +47,7 @@ const GH = "GitHub Actions through the gh CLI (when turned on)";
 const HOOKLOG = "Wit's hook timing and decision logs, else the transcripts";
 const PS = "process samples from ps and the operating system";
 const PROMPTS = "your prompts in Claude Code's transcripts, scored by Wit's rules";
+const ROUTER = "the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts";
 const MODELS = "the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices";
 
 type Entry = Omit<Definition, "id" | "view" | "group">;
@@ -720,6 +721,32 @@ export const DEFINITIONS: Definition[] = [
       definition: "Prompts whose model was below what the task needed and that show it: the next prompt corrected it, three or more tool calls failed, or the same ask was redone on a stronger model. A hard task at low effort that struggled counts too.",
       formula: "count of prompts with a correction next, 3+ failed tool calls or a redo on a stronger model, on a model below the task's ceiling", source: MODELS,
       unit: "count", direction: "lower", related: ["model.fit", "process.corrections"],
+    },
+  }),
+  ...group("cost", "Router", {
+    "router.saved": {
+      name: "Router saved", short: "What routing prompts to cheaper models really saved.",
+      definition: "For each prompt the router sent to Haiku, Sonnet or Opus, the agents that ran for it priced on the session's own model, less what they and the prompt really cost. Only prompts whose route the router logged are counted.",
+      formula: "Σ over rerouted prompts (main + agents priced on the main model − actual cost)", source: ROUTER,
+      unit: "usd", direction: "higher", related: ["router.wouldSave", "router.followed", "model.avoidable"],
+    },
+    "router.wouldSave": {
+      name: "Would have saved", short: "What today's router would have saved across your past prompts.",
+      definition: "Every past prompt is run through today's free rules (overrides, system messages, short follow-ups, regex rules) and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. With the session on Sonnet, anything stronger is priced as Sonnet too; it assumes each hint is followed, and Haiku's classifier is not replayed.",
+      formula: "Σ over prompts (actual cost − cost on the replayed route), over the last 7 days here", source: ROUTER,
+      unit: "usd", direction: "higher", related: ["router.saved", "model.avoidable", "model.fit"],
+    },
+    "router.score": {
+      name: "Reroute score", short: "How well the router's reroutes worked, 0 to 100.",
+      definition: "Each reroute starts at 100 and loses points for: its hint being ignored (40), escalating to a stronger model (30), you correcting it next (30), you overriding the next prompt (20), a small task sent to Opus (20), a system message sent to Opus (30). 80 or more is good, 50 to 79 mixed, below 50 poor.",
+      formula: "mean of reroute scores", source: ROUTER,
+      unit: "score", direction: "higher", bands: { good: 80, ok: 50 }, related: ["router.followed", "router.saved"],
+    },
+    "router.followed": {
+      name: "Router hints followed", short: "Reroutes where the main model actually delegated.",
+      definition: "A routing hint only saves tokens when the main model follows it by starting an agent of the target model. This counts reroutes that were followed.",
+      formula: "reroutes with an agent on the target model ÷ reroutes", source: ROUTER,
+      unit: "count", direction: "higher", related: ["router.score", "router.saved"],
     },
   }),
   ...group("cost", "Model fit", {
