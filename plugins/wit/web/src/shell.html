@@ -372,6 +372,16 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .pr-head p{margin:2px 0 0;max-width:62ch}
 .pr-tag{font:11.5px var(--mono);padding:2px 8px;border-radius:99px;background:var(--code-bg);color:var(--muted);white-space:nowrap;font-weight:400}
 .pr-tag.ag{background:var(--agent-bg,var(--code-bg));color:var(--agent,var(--muted))}
+.pr-head h3{margin:0}
+.pr-exp{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font:inherit;color:inherit;border-radius:6px}
+.pr-exp:focus-visible,.pr-more:focus-visible,.pr-less:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.pr-chev{display:inline-block;width:18px;color:var(--muted)}
+.pr-gist{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px}
+.pr-g span{color:var(--muted)}.pr-g b{font-weight:600}
+.pr-more,.pr-less{margin-left:auto;font:600 13px var(--body);padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}
+.pr-more:hover,.pr-less:hover{background:var(--code-bg)}
+.pr-less{align-self:flex-start}
+.pr-detail{display:flex;flex-direction:column;gap:14px}.pr-detail[hidden]{display:none}
 .pr-sw{position:relative;width:52px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);flex:none;padding:0;cursor:pointer}
 .pr-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.15s}
 .pr-sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
@@ -698,7 +708,7 @@ const state = {
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
-  practices: { scoring: false },
+  practices: { scoring: false, open: [] },
   sdlc: {},
 };
 
@@ -793,7 +803,7 @@ const DETAIL_RENDER = {
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
-  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
+  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
@@ -902,6 +912,12 @@ function onAct(el, e) {
   else if (act.startsWith("action-")) actionAct(act, el);
   else if (act === "router-toggle") routerToggle(el);
   else if (act === "practice-toggle") practiceToggle(el);
+  else if (act === "practice-open") {
+    const o = state.practices.open;
+    state.practices.open = o.includes(el.dataset.id) ? o.filter((x) => x !== el.dataset.id) : [...o, el.dataset.id];
+    renderSdlc();
+    document.querySelector(`#v-practices [data-id="${el.dataset.id}"] .pr-exp`)?.focus();
+  }
   else if (act === "practice-score") practiceScore();
 }
 // ---------- Coach ----------

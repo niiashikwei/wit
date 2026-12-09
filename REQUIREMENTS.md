@@ -258,6 +258,7 @@ Nine working practices (TDD, 100% coverage, a healthy testing pyramid, SOLID, fu
 | PRAC-10 | The dashboard has a Practices view, "Which working practices are on, and are they paying off?", with four key numbers (practices on, adherence, gain so far, router saved) and one card per practice grouped Cost, Testing, Design, Requirements and Process. The Router's section lives in its card and leaves the Cost view. |
 | PRAC-11 | `wit_practices` is read-only over the API and MCP; `wit_practice_toggle` and `wit_practice_score` are same-origin POST tools that never reach MCP. |
 | PRAC-12 | `wit practices` prints each practice with its switch, its arm counts and its verdict; `on`, `off` and `score` change it; a bad usage exits 2 and an error exits 1. |
+| PRAC-13 | Each Practices card collapses and expands from a button in its header. Collapsed, it shows a one-line gist (the verdict, the with and without numbers, what it has saved so far; for the Router what it would have saved, really saved and its reroute score) and a "Show details" button, with its on/off switch still working. Expanded, it shows the full contrast, trend and details and a way to collapse. Cards start collapsed. |
 
 ## Dashboard, CLI and MCP surfaces (UI)
 
