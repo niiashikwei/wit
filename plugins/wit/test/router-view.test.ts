@@ -1,4 +1,4 @@
-// The Router section of the Cost view: pure data in, HTML out (ROUTE-10).
+// The Router section, shown in the Practices view's Router card: pure data in, HTML out (ROUTE-10).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { renderRouter, ROUTER_PAGE, routerBuckets, weekStart } from "../web/src/views.js";
@@ -39,8 +39,7 @@ const count = (html: string, re: RegExp) => (html.match(re) ?? []).length;
 // @req ROUTE-10
 test("the Router section shows the switch, what it would have saved, the lists, the record and every prompt", () => {
   const html = renderRouter(report(), { canToggle: true });
-  assert.match(html, /role="switch" aria-checked="true" data-act="router-toggle" data-on="false">Router on</);
-  assert.ok(!/ disabled>/.test(html), "the switch works over the local server");
+  assert.ok(!/role="switch"/.test(html), "the switch sits in the Practices card, like every other practice");
   assert.match(html, /Off by default\. Turning it on adds its hook/);
   assert.match(html, /Would have saved<\/span><b>\$60\.00<\/b><small>30% of \$200 across 40 prompts/);
   assert.match(html, /Last 7 days<\/span><b>\$12\.00/);
@@ -76,7 +75,6 @@ test("the Router section shows the switch, what it would have saved, the lists, 
 // @req ROUTE-10
 test("the estimate can be router-only, by week, and read-only when the page can't switch the router", () => {
   const html = renderRouter(report({ enabled: false }), { scenario: "a", period: "week", canToggle: false });
-  assert.match(html, /aria-checked="false" data-act="router-toggle" data-on="true" disabled>Router off</);
   assert.match(html, /wit router on/);
   assert.match(html, /Would have saved<\/span><b>\$5\.00/);
   assert.match(html, /Last 7 days<\/span><b>\$1\.00/);
@@ -149,6 +147,7 @@ test("days group into weeks that start on Monday, with the chosen estimate", () 
 });
 
 // @req ROUTE-10
-test("the Router numbers load with the Cost view", () => {
-  assert.ok(VIEWS.find((v: any) => v.key === "cost")!.tools.includes("wit_router"));
+test("the Router numbers load with the Practices view, not the Cost view", () => {
+  assert.ok(VIEWS.find((v: any) => v.key === "practices")!.tools.includes("wit_router"));
+  assert.ok(!VIEWS.find((v: any) => v.key === "cost")!.tools.includes("wit_router"));
 });

@@ -1,0 +1,183 @@
+/**
+ * Working practices Wit can switch on (PRAC-1): the list, each one's rule, and the random holdout.
+ *
+ * Each practice is a one-line rule added to the prompt while it is on, plus (for the testing, design
+ * and requirements ones) a read-only reviewer agent. While a practice is on, about one session in
+ * five (HOLDOUT_EVERY) runs without it, chosen by a hash of the session and the practice, so Wit has
+ * a concurrent control group to measure the practice against (PRAC-4). Local files only: this module
+ * is loaded by the UserPromptSubmit hook, so it makes no network calls (PRIV-3).
+ *
+ *   practices/state.json    { <id>: { on, since } }   what is switched on
+ *   practices/history.jsonl one line per switch       { ts, id, on }
+ *   practices/arms.jsonl    one line per session and practice  { ts, s, id, arm }  (no prompt text)
+ */
+import { createHash } from "node:crypto";
+import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import { home, h, loadState, saveState } from "./store.js";
+
+                                                                               
+                                     
+
+                           
+             
+                
+               
+                         
+                                                                                                  
+                      
+                                                                                                     
+                       
+                                                               
+                  
+                             
+ 
+
+export const HOLDOUT_EVERY = 5;
+
+export const PRACTICES                      = [
+  {
+    id: "router", label: "Model router", group: "Cost", agent: "hook", better: "lower", rule: null,
+    responsibility: "Sends each prompt to the cheapest model that can do it. Free rules go first, then Haiku classifies.",
+    measure: "Spend per task",
+  },
+  {
+    id: "tdd", label: "TDD", group: "Testing", agent: "practice-tests", better: "higher",
+    responsibility: "Write a failing test first, then the code. Measured from the order of edits and test runs in each task.",
+    rule: "TDD: write a failing test first and watch it fail, then write the code that makes it pass. When the work is done, run the practice-tests reviewer on the diff.",
+    measure: "Code tasks with a failing test before the first source edit",
+  },
+  {
+    id: "coverage", label: "100% coverage, every requirement and path", group: "Testing", agent: "practice-tests", better: "higher",
+    responsibility: "Every change ships with tests covering all its requirements and all logical paths (lines and branches).",
+    rule: "Coverage: cover every requirement and every logical path (lines and branches) of the code you change with tests; don't call it done below 100% on that code.",
+    measure: "Code tasks that end with a passing coverage run",
+  },
+  {
+    id: "pyramid", label: "Healthy testing pyramid", group: "Testing", agent: "practice-tests", better: "higher",
+    responsibility: "Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task adds.",
+    rule: "Testing pyramid: add mostly fast unit tests, fewer integration tests and the fewest end-to-end tests.",
+    measure: "Tests added that are unit-level",
+  },
+  {
+    id: "solid", label: "SOLID design", group: "Design", agent: "practice-design", better: "higher",
+    responsibility: "Single responsibility, open/closed, Liskov, interface segregation, dependency inversion. A blind judge scores a sample of tasks.",
+    rule: "SOLID: apply the SOLID principles when writing code. When the work is done, run the practice-design reviewer on the diff.",
+    measure: "Average SOLID score (0-100) from a blind-judged sample",
+  },
+  {
+    id: "requirements", label: "Requirements fully met", group: "Requirements", agent: "practice-requirements", better: "higher",
+    responsibility: "Every requirement captured, implemented and tested before a task is called done.",
+    rule: "Requirements: before calling work done, confirm every requirement is captured, implemented and tested, and run the practice-requirements reviewer.",
+    measure: "Code tasks that end with passing tests written for them",
+  },
+  {
+    id: "research", label: "Research first", group: "Process", agent: null, better: "higher",
+    responsibility: "Read the code and the subject before planning. Measured by research calls before the first edit.",
+    rule: "Research first: study the subject and the overall goal (read the code, search) before you plan or edit.",
+    measure: "Research calls before the first edit",
+  },
+  {
+    id: "plan", label: "Plan first, then clarify", group: "Process", agent: null, better: "higher",
+    responsibility: "Plan before editing and clarify the plan before implementing. Measured by a plan and a question before the first edit.",
+    rule: "Plan first: write a plan and clarify it with me before implementing; make no edits until I approve it.",
+    measure: "Tasks planned and clarified before the first edit",
+  },
+  {
+    id: "mockup", label: "Playable mockup before UI work", group: "Process", agent: null, better: "higher",
+    responsibility: "For visual work, a clickable mockup is approved before any implementation.",
+    rule: "Mockups: for visual or UI work, build a playable mockup and get my approval before implementing.",
+    measure: "UI tasks with an approved mockup before the first edit",
+  },
+  {
+    id: "parallel", label: "Parallelise non-conflicting work", group: "Process", agent: null, better: "lower",
+    responsibility: "Run independent tasks side by side when they touch different files. Measured by duration and file conflicts.",
+    rule: "Parallel: run independent tasks in parallel (separate subagents) when they touch different files and can't conflict; keep conflicting work sequential.",
+    measure: "Duration of multi-part tasks",
+  },
+];
+
+export const practiceById = (id        ) => PRACTICES.find((p) => p.id === id);
+
+export const practicesDir = () => join(home(), "practices");
+
+                         
+              
+                
+ 
+                                                   
+
+/** What is switched on; a missing or broken file means everything is off. */
+export function readState()                {
+  try {
+    const raw = JSON.parse(readFileSync(join(practicesDir(), "state.json"), "utf8"));
+    const out                = {};
+    for (const p of PRACTICES) {
+      const s = raw?.[p.id];
+      if (s && typeof s === "object" && s.on === true) out[p.id] = { on: true, since: Number(s.since) || 0 };
+    }
+    return out;
+  } catch {
+    return {};
+  }
+}
+
+/** Which side of the holdout a session is on for a practice: stable for the pair, about 1 in 5 "without". */
+export function armOf(session        , id        )      {
+  const n = createHash("sha256").update(`${session}:${id}`).digest().readUInt32BE(0);
+  return n % HOLDOUT_EVERY === 0 ? "without" : "with";
+}
+
+/**
+ * The rules to add to this session's prompt: those of the practices that are on and whose arm for
+ * the session is "with". The first prompt that finds a practice on records its arm (once per
+ * session), so Wit can later compare tasks with and without it. Null when nothing applies.
+ */
+export function practiceRules(session        )                {
+  const state = readState();
+  const on = PRACTICES.filter((p) => p.rule && state[p.id]?.on === true);
+  if (!on.length) return null;
+  const sid = h(session);
+  const s = loadState(sid);
+  const arms = (s.arms ?? {})                       ;
+  const fresh = on.filter((p) => !Object.hasOwn(arms, p.id));
+  if (fresh.length) {
+    mkdirSync(practicesDir(), { recursive: true });
+    const ts = Math.floor(Date.now() / 1000);
+    for (const p of fresh) {
+      arms[p.id] = armOf(session, p.id);
+      appendFileSync(join(practicesDir(), "arms.jsonl"), JSON.stringify({ ts, s: session, id: p.id, arm: arms[p.id] }) + "\n");
+    }
+    s.arms = arms;
+    saveState(sid, s);
+  }
+  const lines = on.filter((p) => arms[p.id] === "with").map((p) => `- ${p.rule}`);
+  return lines.length ? `Wit practices (switched on):\n${lines.join("\n")}` : null;
+}
+
+                            
+             
+            
+             
+           
+ 
+
+/** Every recorded arm (session, practice, arm); broken lines are skipped. */
+export function readArms()              {
+  let text = "";
+  try {
+    text = readFileSync(join(practicesDir(), "arms.jsonl"), "utf8");
+  } catch {
+    return [];
+  }
+  const out              = [];
+  for (const line of text.split("\n")) {
+    try {
+      const r = JSON.parse(line);
+      if (typeof r.s === "string" && typeof r.id === "string" && (r.arm === "with" || r.arm === "without")) out.push(r);
+    } catch {
+      /* a partial or blank line */
+    }
+  }
+  return out;
+}

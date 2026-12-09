@@ -509,7 +509,7 @@ export function renderRouter(d, state = {}) {
   const q = d.quality;
   const seg = (action, current, items) =>
     `<div class="seg" role="group" aria-label="${esc(items.label)}">${items.list.map(([k, label]) => `<button type="button" data-action="${action}" data-path="${k}" aria-pressed="${current === k}">${esc(label)}</button>`).join("")}</div>`;
-  const power = `<div class="pwr"><button type="button" role="switch" aria-checked="${d.enabled}" data-act="router-toggle" data-on="${!d.enabled}"${state.canToggle ? "" : " disabled"}>Router ${d.enabled ? "on" : "off"}</button><span class="meta">${
+  const power = `<div class="pwr"><span class="meta">${
     state.canToggle
       ? "Off by default. Turning it on adds its hook to your Claude Code settings (backed up first); while on, each prompt may be sent to Haiku to pick a model."
       : "Open the dashboard with wit serve to switch it, or run wit router on or wit router off."
@@ -551,4 +551,110 @@ export function renderRouter(d, state = {}) {
   ${lists}
   ${section("Newest first · each scored by what happened next", "Where the router sent your prompts", record)}
   ${section(`${list.length} prompts · biggest saving first`, "Every prompt, and what it would have cost", every)}`;
+}
+
+// ---------- Practices (PRAC-8, PRAC-10) ----------
+export const PRACTICE_GROUPS = ["Cost", "Testing", "Design", "Requirements", "Process"];
+const PRACTICE_FMT = {
+  "%": (v) => `${Math.round(v)}%`,
+  $: fmtMoney,
+  min: (v) => `${Math.round(v)} min`,
+  n: (v) => v.toFixed(1),
+  score: (v) => String(Math.round(v)),
+};
+/** A practice value in its unit; null is a dash. */
+export const fmtPractice = (v, unit) => (v == null ? "–" : (PRACTICE_FMT[unit] ?? PRACTICE_FMT.n)(v));
+const rangeUsd = ([lo, hi]) => `${fmtMoney(lo)}–${fmtMoney(hi)}`;
+const rangeTime = ([lo, hi]) => (hi >= 60 ? `about ${(lo / 60).toFixed(1)}–${(hi / 60).toFixed(1)} h` : `about ${Math.round(lo)}–${Math.round(hi)} min`);
+const VERDICT = { helping: ["good", "Helping"], hurting: ["bad", "Hurting"], none: ["warn", "No clear difference"] };
+
+function practiceVerdict(c) {
+  if (c.verdict === "early") return pill("unknown", `Too early (${Math.min(c.nWith, c.nWithout)} of ${c.needed})`);
+  return pill(...VERDICT[c.verdict]);
+}
+
+function practiceBars(c) {
+  if (c.with == null && c.without == null) return `<p class="note">No measurements yet.</p>`;
+  const mx = Math.max(c.with ?? 0, c.without ?? 0, 0.001);
+  const row = (label, v, cls) =>
+    `<div class="pr-bar"><span>${label}</span><div class="pr-track"><div class="pr-fill ${cls}" style="width:${v == null ? 0 : Math.max(3, (v / mx) * 100)}%"></div></div><b>${esc(fmtPractice(v, c.unit))}</b></div>`;
+  return `<div class="pr-bars">${row("With", c.with, "pr-with")}${row("Without", c.without, "pr-without")}</div>`;
+}
+
+function practiceSoFar(c, state) {
+  if (c.gain) {
+    const g = c.gain;
+    return `<div class="pr-sofar"><div><span>Saved</span><b>${esc(rangeUsd(g.usd))}</b></div><div><span>Time</span><b>${esc(rangeTime(g.minutes))}</b></div>${
+      g.avoided ? `<div><span>${esc(g.avoided.label)}</span><b>${esc(String(g.avoided.n))}</b></div>` : ""
+    }</div>`;
+  }
+  if (c.needsScore) {
+    return `<div class="pr-sofar"><div class="pr-wait">Not scored yet. SOLID needs a blind judge to read a sample of your tasks. Scoring sends diffs to Claude and spends tokens.</div>
+      <div class="pr-wait"><button type="button" class="btn" data-act="practice-score"${state.scoring ? " disabled" : ""}>${state.scoring ? "Scoring…" : "Score SOLID now"}</button></div></div>`;
+  }
+  return `<div class="pr-sofar"><div class="pr-wait">Not enough data to claim a gain yet: ${Math.min(c.nWith, c.nWithout)} of ${c.needed} runs without it. No savings are claimed.</div></div>`;
+}
+
+function practiceShared(c) {
+  const cell = (label, [w, wo], f) => {
+    const cls = w == null || wo == null || w === wo ? "" : w < wo ? "good" : "bad";
+    return `<div><span>${label}</span><i class="${cls}">${esc(f(w))}</i> <em>vs ${esc(f(wo))}</em></div>`;
+  };
+  const s = c.shared;
+  return `<div class="pr-shared">${cell("Corrected after", s.corrected, (v) => fmtPractice(v, "%"))}${cell("Rework", s.rework, (v) => fmtPractice(v, "%"))}${cell("Cost / task", s.cost, (v) => fmtPractice(v, "$"))}${cell("Duration", s.minutes, (v) => fmtPractice(v, "min"))}</div>`;
+}
+
+function practiceTrend(c) {
+  const weeks = c.weeks;
+  const vals = weeks.flatMap((w) => [w.with, w.without]).filter((v) => v != null);
+  if (!vals.length) return `<p class="note">The weekly trend appears once there are numbers to compare.</p>`;
+  const top = Math.max(...vals, 1) * 1.1;
+  const W = 520, H = 130, L = 40;
+  const x = (i) => (weeks.length > 1 ? L + (i * (W - L - 10)) / (weeks.length - 1) : L);
+  const y = (v) => H - (v / top) * (H - 14) - 4;
+  const line = (k, color) => {
+    const pts = weeks.map((w, i) => [i, w[k], w.week]).filter((p) => p[1] != null);
+    return `${pts.length > 1 ? `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${pts.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}"/>` : ""}${pts
+      .map((p) => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4" fill="${color}"><title>week of ${esc(p[2])} · ${k}: ${esc(fmtPractice(p[1], c.unit))}</title></circle>`)
+      .join("")}`;
+  };
+  return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="${esc(c.label)}: ${esc(c.measure)}, with versus without, by week"><line x1="${L}" x2="${W - 4}" y1="${H}" y2="${H}" stroke="var(--line)"/><text x="${L - 6}" y="${(y(top / 1.1) + 4).toFixed(1)}" text-anchor="end">${esc(fmtPractice(top / 1.1, c.unit))}</text><text x="${L - 6}" y="${H + 3}" text-anchor="end">0</text>${line("without", "var(--muted)")}${line("with", "var(--ok)")}<text x="${L}" y="146">week of ${esc(weeks[0].week)}</text><text x="${W - 6}" y="146" text-anchor="end">latest</text></svg>
+  <div class="pr-legend"><span><i class="pr-with"></i>With</span><span><i class="pr-without"></i>Without (random holdout)</span></div>`;
+}
+
+function practiceDetails(c) {
+  const rows = c.tasks.length
+    ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Task</th><th>Arm</th><th class="num">Value</th></tr></thead><tbody>${c.tasks
+        .map((t) => `<tr><td>${esc(fmtDate(t.at))} ${esc(fmtClock(t.at))}</td><td class="prompt">${esc(t.prompt)}</td><td>${esc(t.arm)}</td><td class="num">${esc(fmtPractice(t.value, c.unit))}</td></tr>`)
+        .join("")}</tbody></table></div>`
+    : `<p class="note">No tasks measured yet.</p>`;
+  const reviewer = c.reviewer ? `<p class="note">Reviewer findings: ${esc(String(c.reviewer.pass))} of ${esc(String(c.reviewer.verdicts))} verdicts passed.</p>` : "";
+  const rule = c.rule ? `<p class="note">Rule: ${esc(c.rule)}</p>` : "";
+  return `<details><summary class="meta">Details: the tasks behind these numbers</summary>${rule}${reviewer}${rows}</details>`;
+}
+
+function practiceCard(c, state) {
+  const tag = c.agent === "hook" ? `<span class="pr-tag">hook</span>` : c.agent ? `<span class="pr-tag ag">agent: ${esc(c.agent)}</span>` : `<span class="pr-tag">rule only</span>`;
+  const switchOf = (act) => `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" data-act="${act}" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
+  const head = (sw) => `<div class="pr-head"><div><h3>${esc(c.label)} ${tag}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
+  if (c.id === "router") return `<article class="pr-card${c.on ? "" : " off"}" data-id="router">${head(switchOf("router-toggle"))}<div class="pr-router">${state.routerHtml ?? ""}</div></article>`;
+  const sw = switchOf("practice-toggle");
+  const n = `${c.nWith} tasks with · ${c.nWithout} tasks without${c.on ? "" : " · paused: last measured numbers"}`;
+  const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
+  const contrast = c.needsScore
+    ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}`
+    : `${practiceBars(c)}<div class="note">${esc(n)} ${practiceVerdict(c)}</div>${practiceSoFar(c, state)}${practiceShared(c)}`;
+  const mid = `<div class="pr-contrast"><div class="eyebrow">${esc(c.measure)}</div>${contrast}</div>`;
+  return `<article class="pr-card${c.on ? "" : " off"}" data-id="${esc(c.id)}">${head(sw)}<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}</article>`;
+}
+
+/** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
+export function renderPractices(d, state = {}) {
+  if (!d) return empty("Waiting for the first numbers…");
+  const note = state.canToggle ? "" : `<p class="note">Open the dashboard with wit serve to switch practices on or off.</p>`;
+  const groups = PRACTICE_GROUPS.map((g) => ({ g, cards: d.cards.filter((c) => c.group === g) }))
+    .filter((x) => x.cards.length)
+    .map((x) => `<section class="pr-group"><div class="eyebrow">${esc(x.g)}</div>${x.cards.map((c) => practiceCard(c, state)).join("")}</section>`)
+    .join("");
+  return `${note}${groups}`;
 }

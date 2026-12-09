@@ -1,0 +1,228 @@
+// The practice tools, the dashboard's POST, the CLI, the reviewer agents and the blind SOLID judge (PRAC-3, PRAC-9, PRAC-11, PRAC-12).
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { practicesReport } from "../src/analyze/practices.ts";
+import { openStore } from "../src/core/store.ts";
+import { practicesDir, readState } from "../src/hooks/practices.ts";
+import { judgeSolid, parseScores, SAMPLE, solidPrompt } from "../src/improve/solidJudge.ts";
+import { claudeRunner } from "../src/improve/promptJudge.ts";
+import { project, TOOLS } from "../src/surfaces/api.ts";
+import { main } from "../src/surfaces/cli.ts";
+import { handle } from "../src/surfaces/mcp.ts";
+import { practicesSummary } from "../src/surfaces/practices.ts";
+import { serveWeb } from "../src/surfaces/server.ts";
+import { PLUGIN } from "./hooks-helpers.ts";
+
+const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "CLAUDE_CONFIG_DIR", "WIT_PORT", "CLAUDE_PROJECT_DIR", "WIT_CLAUDE_BIN"] as const;
+const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-practices-surface-")));
+const NOW = Date.UTC(2026, 11, 9, 12);
+const MIN = 60_000;
+let n = 0;
+const reset = () => {
+  process.env.WIT_HOME = join(tmp, `home${++n}`);
+};
+
+before(() => {
+  process.env.WIT_DB = ":memory:";
+  process.env.CLAUDE_CONFIG_DIR = join(tmp, "claude");
+  for (const k of ["WIT_PROJECT", "WIT_PORT", "CLAUDE_PROJECT_DIR", "WIT_CLAUDE_BIN"]) delete process.env[k];
+  mkdirSync(join(tmp, "claude"), { recursive: true });
+  reset();
+});
+after(() => {
+  for (const k of ENV) {
+    if (saved[k] === undefined) delete process.env[k];
+    else process.env[k] = saved[k];
+  }
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+// @req PRAC-3
+test("the testing, design and requirements reviewers are read-only Sonnet agents that end with a verdict line", () => {
+  for (const [name, item] of [["practice-tests", "tdd=pass|fail"], ["practice-design", "solid=pass|fail"], ["practice-requirements", "requirements=pass|fail"]] as const) {
+    const text = readFileSync(join(PLUGIN, "agents", `${name}.md`), "utf8");
+    const front = /^---\n([\s\S]*?)\n---\n/.exec(text)![1]!;
+    assert.match(front, new RegExp(`^name: ${name}$`, "m"));
+    assert.match(front, /^model: sonnet$/m);
+    const tools = /^tools: (.*)$/m.exec(front)![1]!.split(/,\s*/);
+    assert.ok(!tools.some((t) => /^(Edit|Write|MultiEdit|NotebookEdit)$/.test(t)), `${name} has no edit tools`);
+    assert.match(text, /PRACTICE-VERDICT/);
+    assert.ok(text.includes(item), name);
+    assert.match(text, /never edit/);
+  }
+});
+
+// @req PRAC-11
+test("reading the practices is read-only; switching and scoring are write tools that never reach MCP", () => {
+  assert.ok(!TOOLS.find((t) => t.name === "wit_practices")!.write);
+  const list = handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as any;
+  const names = list.result.tools.map((t: any) => t.name);
+  assert.ok(names.includes("wit_practices"));
+  for (const name of ["wit_practice_toggle", "wit_practice_score"]) {
+    const t = TOOLS.find((x) => x.name === name)!;
+    assert.deepEqual([t.write, t.mcp], [true, false], name);
+    assert.ok(!names.includes(name), `${name} listed over MCP`);
+    const call = handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name, arguments: { id: "tdd", on: true } } }, { call: () => assert.fail("must not run") }) as any;
+    assert.equal(call.result.isError, true);
+  }
+  reset();
+  const root = join(tmp, "proj");
+  mkdirSync(root, { recursive: true });
+  const p = project(root);
+  const report = TOOLS.find((t) => t.name === "wit_practices")!.run(p, {}, NOW) as ReturnType<typeof practicesReport>;
+  assert.deepEqual([report.cards.length, report.on, report.adherence], [10, 0, null]);
+  const toggle = TOOLS.find((t) => t.name === "wit_practice_toggle")!;
+  assert.deepEqual(toggle.run(p, { id: "plan", on: true }, NOW), { id: "plan", on: true, changed: true });
+  assert.deepEqual(Object.keys(readState()), ["plan"]);
+  assert.deepEqual(toggle.run(p, { id: "plan", on: "yes" }, NOW), { id: "plan", on: false, changed: true }, "only a real true switches it on");
+  assert.throws(() => toggle.run(p, { id: "nope", on: true }, NOW), /Unknown practice/);
+  assert.deepEqual(TOOLS.find((t) => t.name === "wit_practice_score")!.run(p, {}, NOW), { judged: 0, skipped: 0 });
+});
+
+// @req PRAC-11
+test("the dashboard switches a practice only by a same-origin POST with Wit's header", async () => {
+  reset();
+  const root = join(tmp, "web");
+  mkdirSync(root, { recursive: true });
+  const s = await serveWeb({ root, port: 0 });
+  const port = (s.address() as { port: number }).port;
+  const url = `http://127.0.0.1:${port}/api/wit_practice_toggle`;
+  const hdr = { "content-type": "application/json", "x-wit": "1" };
+  const body = JSON.stringify({ id: "tdd", on: true });
+  assert.equal((await fetch(url)).status, 405);
+  assert.equal((await fetch(url, { method: "POST", body })).status, 403);
+  assert.equal((await fetch(url, { method: "POST", headers: { ...hdr, origin: "https://evil.example" }, body })).status, 403);
+  assert.deepEqual(readState(), {});
+  const ok = await fetch(url, { method: "POST", headers: { ...hdr, origin: `http://localhost:${port}` }, body });
+  assert.equal(ok.status, 200);
+  assert.deepEqual(await ok.json(), { id: "tdd", on: true, changed: true });
+  const view = await (await fetch(`http://127.0.0.1:${port}/api/wit_practices`)).json();
+  assert.equal(view.cards.find((c: any) => c.id === "tdd").on, true);
+  const bad = await fetch(url, { method: "POST", headers: hdr, body: JSON.stringify({ id: "nope", on: true }) });
+  assert.equal(bad.status, 500);
+  assert.match((await bad.json()).error, /Unknown practice/);
+  s.closeAllConnections();
+  await new Promise((r) => s.close(r));
+});
+
+// @req PRAC-12
+test("wit practices prints each practice, switches them and refuses what it can't do", async () => {
+  reset();
+  const root = join(tmp, "cli");
+  mkdirSync(root, { recursive: true });
+  const out: string[] = [];
+  const err: string[] = [];
+  const codes: number[] = [];
+  const io = { log: (l: string) => void out.push(l), error: (l: string) => void err.push(l), status: () => {}, open: () => {}, exit: (c: number) => void codes.push(c) };
+  const run = (...argv: string[]) => main([...argv, "--project", root], io);
+  await run("practices");
+  const first = out.pop()!;
+  assert.match(first, /^0 of 10 practices on, gain so far \$0\.00\.\n\[off\] router +see `wit router`\n\[off\] tdd +with 0 · without 0 · too early \(0 of 10\)/);
+  await run("practices", "on", "tdd");
+  assert.equal(out.pop(), "tdd on.");
+  await run("practices", "on", "tdd");
+  assert.equal(out.pop(), "tdd on (no change).");
+  await run("practices", "status");
+  assert.match(out.pop()!, /^1 of 10 practices on\.? ?.*\n\[off\] router[^\n]*\n\[on\]  tdd/s);
+  await run("practices", "off", "tdd");
+  assert.equal(out.pop(), "tdd off.");
+  await run("practices", "score");
+  assert.equal(out.pop(), "SOLID: scored 0 tasks, skipped 0.");
+  await run("practices", "on");
+  assert.deepEqual([err.pop(), codes.pop()], ["Usage: wit practices [status | on <id> | off <id> | score]", 2]);
+  await run("practices", "nonsense");
+  assert.deepEqual([err.pop(), codes.pop()], ["Usage: wit practices [status | on <id> | off <id> | score]", 2]);
+  await run("practices", "on", "nope");
+  assert.match(err.pop()!, /Unknown practice "nope"/);
+  assert.equal(codes.pop(), 1);
+});
+
+// @req PRAC-12
+test("the summary shows adherence, a verdict word for each proven practice and the router's pointer", () => {
+  const card = (id: string, over: object) => ({ id, on: true, nWith: 12, nWithout: 11, needed: 10, verdict: "helping", ...over });
+  const text = practicesSummary({ on: 3, total: 10, adherence: 81, gain: { usd: 12.5, minutes: 30 }, tooEarly: 0, now: NOW, cards: [card("router", {}), card("tdd", {}), card("plan", { verdict: "hurting" }), card("solid", { verdict: "none", on: false })] } as any);
+  assert.equal(text.split("\n")[0], "3 of 10 practices on, adherence 81%, gain so far $12.50.");
+  assert.match(text, /\[on\]  router +see `wit router`/);
+  assert.match(text, /\[on\]  tdd +with 12 · without 11 · Helping/);
+  assert.match(text, /\[on\]  plan +with 12 · without 11 · Hurting/);
+  assert.match(text, /\[off\] solid +with 12 · without 11 · No clear difference/);
+});
+
+const judged = () => {
+  const db = openStore(":memory:");
+  const code = join(tmp, "judge-src");
+  mkdirSync(code, { recursive: true });
+  writeFileSync(join(code, "a.ts"), "export const a = 1;\n".repeat(400));
+  const prompt = db.prepare("insert into prompts (session, at, text) values (?, ?, ?)");
+  const run = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger) values (?, 'tool', 'Edit', ?, ?, 5, 'ok', ?)");
+  const arms: string[] = [];
+  for (let i = 0; i < SAMPLE + 6; i++) {
+    const s = `j${i}`;
+    prompt.run(s, NOW - (i + 1) * 60 * MIN, `change ${i}`);
+    run.run(`${s}-e`, s, NOW - (i + 1) * 60 * MIN + 1000, i === 3 ? join(code, "missing.ts") : join(code, "a.ts"));
+    arms.push(JSON.stringify({ ts: 1, s, id: "solid", arm: i % 2 ? "with" : "without" }));
+  }
+  prompt.run("other", NOW - MIN, "no arm for this one");
+  run.run("other-e", "other", NOW - MIN + 1000, join(code, "a.ts"));
+  mkdirSync(practicesDir(), { recursive: true });
+  writeFileSync(join(practicesDir(), "arms.jsonl"), arms.join("\n") + "\n");
+  return db;
+};
+
+// @req PRAC-9
+test("the judge's answer is five scores in a JSON object, or nothing", () => {
+  assert.deepEqual(parseScores('Sure: {"S":80,"O":60,"L":100,"I":40,"D":70} done'), { principles: { S: 80, O: 60, L: 100, I: 40, D: 70 }, score: 70 });
+  assert.equal(parseScores('{"S":150,"O":-5,"L":0,"I":0,"D":0}')!.principles.S, 100, "clamped");
+  assert.equal(parseScores('{"S":150,"O":-5,"L":0,"I":0,"D":0}')!.principles.O, 0);
+  assert.equal(parseScores("no scores here"), null);
+  assert.equal(parseScores('{"S":1,"O":2}'), null);
+  assert.equal(parseScores('{"S":"a","O":1,"L":1,"I":1,"D":1}'), null);
+  assert.equal(parseScores("{not json}"), null);
+  const prompt = solidPrompt([{ path: "/p/a.ts", text: "code" }]);
+  assert.match(prompt, /SOLID/);
+  assert.match(prompt, /--- \/p\/a\.ts\ncode/);
+  assert.doesNotMatch(prompt, /\bwith(out)? (the )?practice|\barm\b/i, "the judge isn't told which arm");
+});
+
+// @req PRAC-9
+test("the judge scores a sample of unjudged coding tasks without being told their arm, once each", () => {
+  reset();
+  const db = judged();
+  const seen: string[] = [];
+  const answers = ['{"S":90,"O":80,"L":70,"I":60,"D":50}', "garbage"];
+  const r1 = judgeSolid(db, NOW, (input) => (seen.push(input), answers[seen.length === 2 ? 1 : 0]!));
+  assert.deepEqual(r1, { judged: SAMPLE - 2, skipped: 2 }, "one unreadable file and one unscorable answer are skipped");
+  assert.equal(seen.length, SAMPLE - 1, "no call for a task whose files can't be read");
+  assert.ok(seen.every((s) => !/export const a = 1;\n(.*\n){150}/.test(s)), "at most 150 lines of a file");
+  assert.ok(seen.every((s) => s.includes("a.ts")));
+  const lines = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.equal(lines.length, SAMPLE - 2);
+  assert.deepEqual([lines[0].score, lines[0].principles.S, lines[0].at], [70, 90, NOW]);
+  assert.ok(lines.every((l) => l.arm === "with" || l.arm === "without"));
+  assert.ok(!lines.some((l) => l.session === "other"), "a session with no SOLID arm isn't judged");
+  const r2 = judgeSolid(db, NOW, () => '{"S":50,"O":50,"L":50,"I":50,"D":50}');
+  assert.equal(r2.judged + r2.skipped, 8, "the rest next time; judged ones are not judged again");
+  assert.equal(practicesReport(db, NOW).cards.find((c) => c.id === "solid")!.needsScore, false);
+});
+
+// @req PRAC-9
+test("the default judge runs Sonnet through the claude CLI and says so when it can't", () => {
+  reset();
+  const db = judged();
+  const bin = join(tmp, "fake-claude.sh");
+  writeFileSync(bin, '#!/bin/sh\ncat >/dev/null\nif [ "$2" = "--model" ] && [ "$3" = "sonnet" ]; then echo \'{"S":10,"O":20,"L":30,"I":40,"D":50}\'; else echo wrong-model; fi\n', { mode: 0o755 });
+  process.env.WIT_CLAUDE_BIN = bin;
+  try {
+    assert.deepEqual(judgeSolid(db, NOW), { judged: SAMPLE - 1, skipped: 1 });
+    assert.equal(claudeRunner("x", bin, "sonnet").trim(), '{"S":10,"O":20,"L":30,"I":40,"D":50}');
+    assert.equal(claudeRunner("x", bin).trim(), "wrong-model", "Haiku stays the default");
+    process.env.WIT_CLAUDE_BIN = join(tmp, "no-such-claude");
+    assert.throws(() => judgeSolid(judged(), NOW), /Couldn't run/);
+  } finally {
+    delete process.env.WIT_CLAUDE_BIN;
+  }
+});

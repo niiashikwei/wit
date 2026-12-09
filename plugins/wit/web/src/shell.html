@@ -365,6 +365,35 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .top-imps{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;gap:10px}
 .top-imps h2{font-size:18px}
 .top-imps ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.pr-group{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+.pr-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.pr-card.off{border-style:dashed;background:transparent}
+.pr-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
+.pr-head p{margin:2px 0 0;max-width:62ch}
+.pr-tag{font:11.5px var(--mono);padding:2px 8px;border-radius:99px;background:var(--code-bg);color:var(--muted);white-space:nowrap;font-weight:400}
+.pr-tag.ag{background:var(--agent-bg,var(--code-bg));color:var(--agent,var(--muted))}
+.pr-sw{position:relative;width:52px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);flex:none;padding:0;cursor:pointer}
+.pr-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.15s}
+.pr-sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
+.pr-sw[aria-checked="true"]::after{left:25px;background:var(--surface)}
+.pr-sw:disabled{cursor:not-allowed;opacity:.6}
+.pr-sw:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.pr-body{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}@media(max-width:820px){.pr-body{grid-template-columns:1fr}}
+.pr-contrast,.pr-trend{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pr-bars{display:flex;flex-direction:column;gap:8px}
+.pr-bar{display:grid;grid-template-columns:62px 1fr 70px;gap:10px;align-items:center;font-size:13.5px}
+.pr-track{height:12px;border-radius:99px;background:var(--code-bg);overflow:hidden}.pr-fill{height:100%;border-radius:99px}
+.pr-bar b{text-align:right;font-variant-numeric:tabular-nums}
+.pr-with{background:var(--ok)}.pr-without{background:var(--muted)}
+.pr-sofar{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 12px}
+.pr-sofar div{display:flex;flex-direction:column}.pr-sofar span{font:11px var(--mono);text-transform:uppercase;color:var(--muted)}.pr-sofar b{font-size:19px}
+.pr-sofar .pr-wait{grid-column:1/-1;color:var(--muted);font-size:13.5px}
+.pr-shared{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12.5px}@media(max-width:560px){.pr-shared{grid-template-columns:repeat(2,1fr)}}
+.pr-shared div{background:var(--code-bg);border-radius:8px;padding:6px 8px}.pr-shared span{display:block;color:var(--muted);font-size:11.5px}
+.pr-shared i{font-style:normal;font-variant-numeric:tabular-nums}.pr-shared em{font-style:normal;color:var(--muted)}.pr-shared .good{color:var(--ok)}.pr-shared .bad{color:var(--miss)}
+.pr-trend svg{width:100%;height:150px;display:block}.pr-trend svg text{fill:var(--muted);font:10px var(--mono)}
+.pr-legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}.pr-legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.pr-router{display:flex;flex-direction:column;gap:24px}
 .details{display:flex;flex-direction:column;gap:40px;border-top:1px dashed var(--line);padding-top:28px}
 .legacy{display:flex;flex-direction:column;gap:40px}
 .empty{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
@@ -506,7 +535,11 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
-    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div><div class="view" id="v-router"></div><div class="err" id="err-router" role="alert" hidden></div></div>
+    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="practices" role="tabpanel" aria-labelledby="tab-practices" hidden>
+    <div class="summary" id="sum-practices"></div><div class="err" id="err-sum-practices" role="alert" hidden></div>
+    <div class="details" id="det-practices"><div class="view" id="v-practices"></div><div class="err" id="err-practices" role="alert" hidden></div><div class="err" id="err-router" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
     <div class="summary" id="sum-setup"></div><div class="err" id="err-sum-setup" role="alert" hidden></div>
@@ -665,6 +698,7 @@ const state = {
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
+  practices: { scoring: false },
   sdlc: {},
 };
 
@@ -758,7 +792,8 @@ const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
-  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), router: () => W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) },
+  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
+  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
@@ -792,7 +827,7 @@ function showView(resubscribe) {
   $("#tab-lede").textContent = v.question;
   $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs);
   const det = document.getElementById(`det-${state.view}`);
-  if (det) det.hidden = !state.details;
+  if (det) det.hidden = !state.details && state.view !== "practices";
   document.title = `${v.label} · Wit`;
   renderScope();
   if (resubscribe) subscribe(); else renderSdlc();
@@ -815,7 +850,7 @@ function renderSummary() {
 }
 function renderSdlc() {
   renderSummary();
-  if (state.view !== "glossary" && !state.details) return;
+  if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
   for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
     const el = document.getElementById(`v-${key}`);
     const open = [...el.querySelectorAll("details[open]")].map((x) => x.querySelector("summary")?.textContent);
@@ -831,7 +866,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
-  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router") return {};
+  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -866,6 +901,8 @@ function onAct(el, e) {
   else if (act.startsWith("coach-")) coachAct(act, el);
   else if (act.startsWith("action-")) actionAct(act, el);
   else if (act === "router-toggle") routerToggle(el);
+  else if (act === "practice-toggle") practiceToggle(el);
+  else if (act === "practice-score") practiceScore();
 }
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
@@ -929,6 +966,29 @@ async function routerToggle(el) {
     subscribe();
   } catch (e) {
     handleError(e, "err-router");
+  }
+}
+async function practiceToggle(el) {
+  try {
+    const r = await state.http.post("wit_practice_toggle", withProject({ id: el.dataset.id, on: el.dataset.on === "true" }));
+    toast(r?.on ? "Practice on." : "Practice off.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-practices");
+  }
+}
+async function practiceScore() {
+  state.practices.scoring = true;
+  renderSdlc();
+  try {
+    await state.http.post("wit_practice_score", withProject({}));
+    toast("Scored.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-practices");
+  } finally {
+    state.practices.scoring = false;
+    renderSdlc();
   }
 }
 async function actionAct(act, el) {

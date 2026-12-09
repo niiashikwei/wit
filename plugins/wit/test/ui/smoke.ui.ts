@@ -23,7 +23,7 @@ const CHROME = [
   "/usr/bin/chromium-browser",
 ].find((p) => p && existsSync(p));
 
-const VIEWS = ["overview", "flow", "quality", "cost", "setup", "coach", "improvements", "glossary"];
+const VIEWS = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "improvements", "glossary"];
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-ui-")));
 const shots = process.env.WIT_UI_SHOTS;
 let server: import("node:http").Server | undefined;
@@ -144,11 +144,12 @@ test("every view renders its headline, key numbers and ⓘ with no console error
       if (v !== "glossary") {
         const n = await page.$$eval(`#sum-${v} .num`, (els) => els.length);
         assert.ok(n >= 3 && n <= 4, `${v} shows 3–4 key numbers (got ${n})`);
-        assert.equal(await page.$eval(`#det-${v}`, (d) => (d as HTMLElement).hidden), true, `${v} details hidden by default`);
+        // The Practices view opens with its cards showing: its switches are what it is for.
+        assert.equal(await page.$eval(`#det-${v}`, (d) => (d as HTMLElement).hidden), v === "practices" ? false : true, `${v} details ${v === "practices" ? "shown" : "hidden"} by default`);
       }
       for (const b of await axe(page)) problems.push(`${v} ${dark ? "dark" : "light"} (summary): ${b}`);
       // Details too: every chart and table is checked, not just the top levels.
-      if (v !== "glossary") {
+      if (v !== "glossary" && v !== "practices") {
         await page.click(`#sum-${v} [data-act=details]`);
         await page.waitForFunction((x: string) => !(document.getElementById(`det-${x}`) as HTMLElement).hidden, {}, v);
         await new Promise((r) => setTimeout(r, 600));

@@ -51,8 +51,8 @@ export const isCorrection = (prompt: string) =>
   /^\s*(no\b|nope|stop\b|wait\b|undo|revert|that'?s (not|wrong)|wrong\b|don'?t\b|actually\b|not what|instead\b|you (broke|missed|forgot))/i.test(prompt) ||
   /^\[request interrupted/i.test(prompt);
 
-const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
-const READ_TOOLS = new Set(["Read", "Grep", "Glob", "WebFetch", "WebSearch", "LS"]);
+export const EDIT_TOOLS = new Set(["Edit", "Write", "MultiEdit", "NotebookEdit"]);
+export const READ_TOOLS = new Set(["Read", "Grep", "Glob", "WebFetch", "WebSearch", "LS"]);
 
 export interface Task {
   id: string;
@@ -151,7 +151,7 @@ export function bashEdits(cmd: string): string[] {
 }
 /** Commands that only talk to git or GitHub: their commits are the work of earlier tasks. */
 const GIT_ONLY = /^\s*(git|gh)\b/;
-const TEST_RUN = /\b(npm (run )?test|npm run test:\w+|pnpm test|yarn test|pytest|go test|cargo test|jest|vitest|node --test|mvn test|gradle test)\b/;
+export const TEST_RUN = /\b(npm (run )?test|npm run test:\w+|pnpm test|yarn test|pytest|go test|cargo test|jest|vitest|node --test|mvn test|gradle test)\b/;
 
 interface PromptRow { session: string; at: number; text: string }
 interface UsageRow { session: string; at: number; model: string | null; tokens_in: number; tokens_out: number; tokens_cached: number; tokens_write: number; tokens_write_1h: number; work: number; orchestration: number; speed?: string | null; effort?: string | null }

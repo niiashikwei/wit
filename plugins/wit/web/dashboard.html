@@ -365,6 +365,35 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .top-imps{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;gap:10px}
 .top-imps h2{font-size:18px}
 .top-imps ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+.pr-group{display:flex;flex-direction:column;gap:12px;margin-top:22px}
+.pr-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
+.pr-card.off{border-style:dashed;background:transparent}
+.pr-head{display:flex;gap:14px;align-items:flex-start;justify-content:space-between}
+.pr-head p{margin:2px 0 0;max-width:62ch}
+.pr-tag{font:11.5px var(--mono);padding:2px 8px;border-radius:99px;background:var(--code-bg);color:var(--muted);white-space:nowrap;font-weight:400}
+.pr-tag.ag{background:var(--agent-bg,var(--code-bg));color:var(--agent,var(--muted))}
+.pr-sw{position:relative;width:52px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);flex:none;padding:0;cursor:pointer}
+.pr-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.15s}
+.pr-sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
+.pr-sw[aria-checked="true"]::after{left:25px;background:var(--surface)}
+.pr-sw:disabled{cursor:not-allowed;opacity:.6}
+.pr-sw:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.pr-body{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}@media(max-width:820px){.pr-body{grid-template-columns:1fr}}
+.pr-contrast,.pr-trend{display:flex;flex-direction:column;gap:10px;min-width:0}
+.pr-bars{display:flex;flex-direction:column;gap:8px}
+.pr-bar{display:grid;grid-template-columns:62px 1fr 70px;gap:10px;align-items:center;font-size:13.5px}
+.pr-track{height:12px;border-radius:99px;background:var(--code-bg);overflow:hidden}.pr-fill{height:100%;border-radius:99px}
+.pr-bar b{text-align:right;font-variant-numeric:tabular-nums}
+.pr-with{background:var(--ok)}.pr-without{background:var(--muted)}
+.pr-sofar{border:1px solid var(--line);border-radius:10px;padding:10px 12px;display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px 12px}
+.pr-sofar div{display:flex;flex-direction:column}.pr-sofar span{font:11px var(--mono);text-transform:uppercase;color:var(--muted)}.pr-sofar b{font-size:19px}
+.pr-sofar .pr-wait{grid-column:1/-1;color:var(--muted);font-size:13.5px}
+.pr-shared{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12.5px}@media(max-width:560px){.pr-shared{grid-template-columns:repeat(2,1fr)}}
+.pr-shared div{background:var(--code-bg);border-radius:8px;padding:6px 8px}.pr-shared span{display:block;color:var(--muted);font-size:11.5px}
+.pr-shared i{font-style:normal;font-variant-numeric:tabular-nums}.pr-shared em{font-style:normal;color:var(--muted)}.pr-shared .good{color:var(--ok)}.pr-shared .bad{color:var(--miss)}
+.pr-trend svg{width:100%;height:150px;display:block}.pr-trend svg text{fill:var(--muted);font:10px var(--mono)}
+.pr-legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}.pr-legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
+.pr-router{display:flex;flex-direction:column;gap:24px}
 .details{display:flex;flex-direction:column;gap:40px;border-top:1px dashed var(--line);padding-top:28px}
 .legacy{display:flex;flex-direction:column;gap:40px}
 .empty{border:1px dashed var(--line);border-radius:10px;padding:14px 16px;display:flex;flex-direction:column;gap:4px}
@@ -506,7 +535,11 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
-    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div><div class="view" id="v-router"></div><div class="err" id="err-router" role="alert" hidden></div></div>
+    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="practices" role="tabpanel" aria-labelledby="tab-practices" hidden>
+    <div class="summary" id="sum-practices"></div><div class="err" id="err-sum-practices" role="alert" hidden></div>
+    <div class="details" id="det-practices"><div class="view" id="v-practices"></div><div class="err" id="err-practices" role="alert" hidden></div><div class="err" id="err-router" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
     <div class="summary" id="sum-setup"></div><div class="err" id="err-sum-setup" role="alert" hidden></div>
@@ -1477,7 +1510,7 @@ function renderRouter(d, state = {}) {
   const q = d.quality;
   const seg = (action, current, items) =>
     `<div class="seg" role="group" aria-label="${esc(items.label)}">${items.list.map(([k, label]) => `<button type="button" data-action="${action}" data-path="${k}" aria-pressed="${current === k}">${esc(label)}</button>`).join("")}</div>`;
-  const power = `<div class="pwr"><button type="button" role="switch" aria-checked="${d.enabled}" data-act="router-toggle" data-on="${!d.enabled}"${state.canToggle ? "" : " disabled"}>Router ${d.enabled ? "on" : "off"}</button><span class="meta">${
+  const power = `<div class="pwr"><span class="meta">${
     state.canToggle
       ? "Off by default. Turning it on adds its hook to your Claude Code settings (backed up first); while on, each prompt may be sent to Haiku to pick a model."
       : "Open the dashboard with wit serve to switch it, or run wit router on or wit router off."
@@ -1521,6 +1554,112 @@ function renderRouter(d, state = {}) {
   ${section(`${list.length} prompts · biggest saving first`, "Every prompt, and what it would have cost", every)}`;
 }
 
+// ---------- Practices (PRAC-8, PRAC-10) ----------
+const PRACTICE_GROUPS = ["Cost", "Testing", "Design", "Requirements", "Process"];
+const PRACTICE_FMT = {
+  "%": (v) => `${Math.round(v)}%`,
+  $: fmtMoney,
+  min: (v) => `${Math.round(v)} min`,
+  n: (v) => v.toFixed(1),
+  score: (v) => String(Math.round(v)),
+};
+/** A practice value in its unit; null is a dash. */
+const fmtPractice = (v, unit) => (v == null ? "–" : (PRACTICE_FMT[unit] ?? PRACTICE_FMT.n)(v));
+const rangeUsd = ([lo, hi]) => `${fmtMoney(lo)}–${fmtMoney(hi)}`;
+const rangeTime = ([lo, hi]) => (hi >= 60 ? `about ${(lo / 60).toFixed(1)}–${(hi / 60).toFixed(1)} h` : `about ${Math.round(lo)}–${Math.round(hi)} min`);
+const VERDICT = { helping: ["good", "Helping"], hurting: ["bad", "Hurting"], none: ["warn", "No clear difference"] };
+
+function practiceVerdict(c) {
+  if (c.verdict === "early") return pill("unknown", `Too early (${Math.min(c.nWith, c.nWithout)} of ${c.needed})`);
+  return pill(...VERDICT[c.verdict]);
+}
+
+function practiceBars(c) {
+  if (c.with == null && c.without == null) return `<p class="note">No measurements yet.</p>`;
+  const mx = Math.max(c.with ?? 0, c.without ?? 0, 0.001);
+  const row = (label, v, cls) =>
+    `<div class="pr-bar"><span>${label}</span><div class="pr-track"><div class="pr-fill ${cls}" style="width:${v == null ? 0 : Math.max(3, (v / mx) * 100)}%"></div></div><b>${esc(fmtPractice(v, c.unit))}</b></div>`;
+  return `<div class="pr-bars">${row("With", c.with, "pr-with")}${row("Without", c.without, "pr-without")}</div>`;
+}
+
+function practiceSoFar(c, state) {
+  if (c.gain) {
+    const g = c.gain;
+    return `<div class="pr-sofar"><div><span>Saved</span><b>${esc(rangeUsd(g.usd))}</b></div><div><span>Time</span><b>${esc(rangeTime(g.minutes))}</b></div>${
+      g.avoided ? `<div><span>${esc(g.avoided.label)}</span><b>${esc(String(g.avoided.n))}</b></div>` : ""
+    }</div>`;
+  }
+  if (c.needsScore) {
+    return `<div class="pr-sofar"><div class="pr-wait">Not scored yet. SOLID needs a blind judge to read a sample of your tasks. Scoring sends diffs to Claude and spends tokens.</div>
+      <div class="pr-wait"><button type="button" class="btn" data-act="practice-score"${state.scoring ? " disabled" : ""}>${state.scoring ? "Scoring…" : "Score SOLID now"}</button></div></div>`;
+  }
+  return `<div class="pr-sofar"><div class="pr-wait">Not enough data to claim a gain yet: ${Math.min(c.nWith, c.nWithout)} of ${c.needed} runs without it. No savings are claimed.</div></div>`;
+}
+
+function practiceShared(c) {
+  const cell = (label, [w, wo], f) => {
+    const cls = w == null || wo == null || w === wo ? "" : w < wo ? "good" : "bad";
+    return `<div><span>${label}</span><i class="${cls}">${esc(f(w))}</i> <em>vs ${esc(f(wo))}</em></div>`;
+  };
+  const s = c.shared;
+  return `<div class="pr-shared">${cell("Corrected after", s.corrected, (v) => fmtPractice(v, "%"))}${cell("Rework", s.rework, (v) => fmtPractice(v, "%"))}${cell("Cost / task", s.cost, (v) => fmtPractice(v, "$"))}${cell("Duration", s.minutes, (v) => fmtPractice(v, "min"))}</div>`;
+}
+
+function practiceTrend(c) {
+  const weeks = c.weeks;
+  const vals = weeks.flatMap((w) => [w.with, w.without]).filter((v) => v != null);
+  if (!vals.length) return `<p class="note">The weekly trend appears once there are numbers to compare.</p>`;
+  const top = Math.max(...vals, 1) * 1.1;
+  const W = 520, H = 130, L = 40;
+  const x = (i) => (weeks.length > 1 ? L + (i * (W - L - 10)) / (weeks.length - 1) : L);
+  const y = (v) => H - (v / top) * (H - 14) - 4;
+  const line = (k, color) => {
+    const pts = weeks.map((w, i) => [i, w[k], w.week]).filter((p) => p[1] != null);
+    return `${pts.length > 1 ? `<polyline fill="none" stroke="${color}" stroke-width="2.2" points="${pts.map((p) => `${x(p[0]).toFixed(1)},${y(p[1]).toFixed(1)}`).join(" ")}"/>` : ""}${pts
+      .map((p) => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4" fill="${color}"><title>week of ${esc(p[2])} · ${k}: ${esc(fmtPractice(p[1], c.unit))}</title></circle>`)
+      .join("")}`;
+  };
+  return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="${esc(c.label)}: ${esc(c.measure)}, with versus without, by week"><line x1="${L}" x2="${W - 4}" y1="${H}" y2="${H}" stroke="var(--line)"/><text x="${L - 6}" y="${(y(top / 1.1) + 4).toFixed(1)}" text-anchor="end">${esc(fmtPractice(top / 1.1, c.unit))}</text><text x="${L - 6}" y="${H + 3}" text-anchor="end">0</text>${line("without", "var(--muted)")}${line("with", "var(--ok)")}<text x="${L}" y="146">week of ${esc(weeks[0].week)}</text><text x="${W - 6}" y="146" text-anchor="end">latest</text></svg>
+  <div class="pr-legend"><span><i class="pr-with"></i>With</span><span><i class="pr-without"></i>Without (random holdout)</span></div>`;
+}
+
+function practiceDetails(c) {
+  const rows = c.tasks.length
+    ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Task</th><th>Arm</th><th class="num">Value</th></tr></thead><tbody>${c.tasks
+        .map((t) => `<tr><td>${esc(fmtDate(t.at))} ${esc(fmtClock(t.at))}</td><td class="prompt">${esc(t.prompt)}</td><td>${esc(t.arm)}</td><td class="num">${esc(fmtPractice(t.value, c.unit))}</td></tr>`)
+        .join("")}</tbody></table></div>`
+    : `<p class="note">No tasks measured yet.</p>`;
+  const reviewer = c.reviewer ? `<p class="note">Reviewer findings: ${esc(String(c.reviewer.pass))} of ${esc(String(c.reviewer.verdicts))} verdicts passed.</p>` : "";
+  const rule = c.rule ? `<p class="note">Rule: ${esc(c.rule)}</p>` : "";
+  return `<details><summary class="meta">Details: the tasks behind these numbers</summary>${rule}${reviewer}${rows}</details>`;
+}
+
+function practiceCard(c, state) {
+  const tag = c.agent === "hook" ? `<span class="pr-tag">hook</span>` : c.agent ? `<span class="pr-tag ag">agent: ${esc(c.agent)}</span>` : `<span class="pr-tag">rule only</span>`;
+  const switchOf = (act) => `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" data-act="${act}" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
+  const head = (sw) => `<div class="pr-head"><div><h3>${esc(c.label)} ${tag}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
+  if (c.id === "router") return `<article class="pr-card${c.on ? "" : " off"}" data-id="router">${head(switchOf("router-toggle"))}<div class="pr-router">${state.routerHtml ?? ""}</div></article>`;
+  const sw = switchOf("practice-toggle");
+  const n = `${c.nWith} tasks with · ${c.nWithout} tasks without${c.on ? "" : " · paused: last measured numbers"}`;
+  const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
+  const contrast = c.needsScore
+    ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}`
+    : `${practiceBars(c)}<div class="note">${esc(n)} ${practiceVerdict(c)}</div>${practiceSoFar(c, state)}${practiceShared(c)}`;
+  const mid = `<div class="pr-contrast"><div class="eyebrow">${esc(c.measure)}</div>${contrast}</div>`;
+  return `<article class="pr-card${c.on ? "" : " off"}" data-id="${esc(c.id)}">${head(sw)}<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}</article>`;
+}
+
+/** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
+function renderPractices(d, state = {}) {
+  if (!d) return empty("Waiting for the first numbers…");
+  const note = state.canToggle ? "" : `<p class="note">Open the dashboard with wit serve to switch practices on or off.</p>`;
+  const groups = PRACTICE_GROUPS.map((g) => ({ g, cards: d.cards.filter((c) => c.group === g) }))
+    .filter((x) => x.cards.length)
+    .map((x) => `<section class="pr-group"><div class="eyebrow">${esc(x.g)}</div>${x.cards.map((c) => practiceCard(c, state)).join("")}</section>`)
+    .join("");
+  return `${note}${groups}`;
+}
+
 // nav.js
 // The dashboard's information architecture and disclosure model: five views, the Coach, Improvements
 // and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
@@ -1532,7 +1671,8 @@ const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_router"] },
+  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions"] },
+  { key: "practices", label: "Practices", question: "Which working practices are on, and are they paying off?", tools: ["wit_practices", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions"] },
   { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts", "wit_actions"] },
   { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements", "wit_actions"] },
@@ -1675,6 +1815,12 @@ const KEY_NUMBERS = {
     { id: "coach.successCheckRate", get: (d) => d.wit_prompts?.successCheckRate, driver: (d) => (d.wit_prompts?.focus?.skill === "success" ? focusCard(d.wit_prompts) : `<p class="meta">${esc(GAP_SUCCESS)}</p>`) },
     { id: "model.fit", get: (d) => d.wit_prompts?.modelFit?.score, show: (d) => { const m = d.wit_prompts?.modelFit; return m?.calibrating ? (m.judged ? `Calibrating ${m.judged}/${m.needed}` : "–") : fmtMetric({ unit: "score" }, m?.score); }, driver: (d) => playbook(d.wit_prompts?.modelFit), empty: "No prompts with a model to judge yet." },
   ],
+  practices: [
+    { id: "practices.on", get: (d) => d.wit_practices?.on, show: (d) => (d.wit_practices ? `${d.wit_practices.on} of ${d.wit_practices.total}` : "–"), driver: (d) => listOf((d.wit_practices?.cards ?? []).filter((c) => c.on).map((c) => esc(c.label))) },
+    { id: "practices.adherence", get: (d) => (d.wit_practices?.adherence == null ? null : d.wit_practices.adherence / 100), driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.on && c.unit === "%" && c.with != null).map((c) => ({ label: c.label, value: c.with, sub: `${c.nWith} tasks with it` }))) },
+    { id: "practices.gain", get: (d) => d.wit_practices?.gain.usd, driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.gain).map((c) => ({ label: c.label, value: Math.round(((c.gain.usd[0] + c.gain.usd[1]) / 2) * 100) / 100, sub: "saved so far" }))), empty: "No practice has a proven difference yet; each needs ten tasks with it and ten without." },
+    { id: "router.wouldSave", get: (d) => d.wit_router?.would.b.week, driver: (d) => (d.wit_router ? `<p class="meta">Router + Sonnet over the last 7 days. Switch it and see every prompt in the Router card below.</p>` : "") },
+  ],
   glossary: [],
 };
 
@@ -1740,7 +1886,7 @@ function keyNumbers(view, data, defs) {
   });
 }
 
-const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", cost: "Spend", setup: "Your setup", improvements: "The backlog" };
+const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog" };
 const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attention" };
 const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 /** One plain sentence about a view, generated from its key numbers. */
@@ -1759,6 +1905,9 @@ function headline(view, nums, data = {}) {
     const r = data.wit_status?.inFlight.length ?? 0;
     s = `${w ? `${w} thing${w === 1 ? "" : "s"} wait${w === 1 ? "s" : ""} on you` : "Nothing waits on you"}, ${r ? `${r} running now` : "nothing running"}`;
     s += worst ? `; ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} (${worst.display}).` : worsening ? `; ${drift(worsening)}.` : ".";
+  } else if (view === "practices" && data.wit_practices) {
+    const p = data.wit_practices;
+    s = `${p.on} of ${p.total} practices on${p.tooEarly ? `; ${p.tooEarly} still too early to judge` : ""}.`;
   } else if (view === "improvements" && data.wit_improvements?.backlog.ranked.length) {
     const r = data.wit_improvements.backlog.ranked;
     s = `${r.length} improvement${r.length === 1 ? "" : "s"} ranked; start with “${r[0].title}”${data.wit_improvements.guardrails.ok === false ? ", but a quality guardrail broke" : ""}.`;
@@ -1835,7 +1984,7 @@ function renderSummary(view, data, defs, s = {}) {
   <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
   ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : ""}
   ${extra}
-  <button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`;
+  ${view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`}`;
 }
 
 function topImprovements(list) {
@@ -2057,7 +2206,7 @@ function applyDialog(a) {
     <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
 })();
 </script>
 <script>
@@ -2082,6 +2231,7 @@ const state = {
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
+  practices: { scoring: false },
   sdlc: {},
 };
 
@@ -2175,7 +2325,8 @@ const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
-  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), router: () => W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) },
+  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
+  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
@@ -2209,7 +2360,7 @@ function showView(resubscribe) {
   $("#tab-lede").textContent = v.question;
   $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs);
   const det = document.getElementById(`det-${state.view}`);
-  if (det) det.hidden = !state.details;
+  if (det) det.hidden = !state.details && state.view !== "practices";
   document.title = `${v.label} · Wit`;
   renderScope();
   if (resubscribe) subscribe(); else renderSdlc();
@@ -2232,7 +2383,7 @@ function renderSummary() {
 }
 function renderSdlc() {
   renderSummary();
-  if (state.view !== "glossary" && !state.details) return;
+  if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
   for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
     const el = document.getElementById(`v-${key}`);
     const open = [...el.querySelectorAll("details[open]")].map((x) => x.querySelector("summary")?.textContent);
@@ -2248,7 +2399,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions") return {};
-  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router") return {};
+  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -2283,6 +2434,8 @@ function onAct(el, e) {
   else if (act.startsWith("coach-")) coachAct(act, el);
   else if (act.startsWith("action-")) actionAct(act, el);
   else if (act === "router-toggle") routerToggle(el);
+  else if (act === "practice-toggle") practiceToggle(el);
+  else if (act === "practice-score") practiceScore();
 }
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
@@ -2346,6 +2499,29 @@ async function routerToggle(el) {
     subscribe();
   } catch (e) {
     handleError(e, "err-router");
+  }
+}
+async function practiceToggle(el) {
+  try {
+    const r = await state.http.post("wit_practice_toggle", withProject({ id: el.dataset.id, on: el.dataset.on === "true" }));
+    toast(r?.on ? "Practice on." : "Practice off.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-practices");
+  }
+}
+async function practiceScore() {
+  state.practices.scoring = true;
+  renderSdlc();
+  try {
+    await state.http.post("wit_practice_score", withProject({}));
+    toast("Scored.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-practices");
+  } finally {
+    state.practices.scoring = false;
+    renderSdlc();
   }
 }
 async function actionAct(act, el) {

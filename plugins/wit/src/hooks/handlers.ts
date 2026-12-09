@@ -22,6 +22,7 @@ import {
 } from "./store.ts";
 import { notice } from "./update.ts";
 import { latestModel, lightAsk, modelHint } from "./modelHint.ts";
+import { practiceRules } from "./practices.ts";
 
 /** The live model hint is opt-in. */
 const hintOn = () => (process.env.WIT_MODEL_HINT ?? "").toLowerCase() === "on";
@@ -206,10 +207,13 @@ export function user_prompt(inp: Input, _t: Tuning) {
   const prompt = pyStr(get(inp, "prompt", ""));
   // l: a light question (a class from cheap regexes, never the text), for the tuner's routing tip.
   log({ e: "prompt", s: sid, b: pyLen(prompt), l: lightAsk(prompt) ? 1 : 0 });
-  if (!hintOn()) return;
   // The latest model: the transcript's last reply or `/model` switch, else the last one seen, else the default.
-  const hint = modelHint(prompt, latestModel(get(inp, "transcript_path")) ?? (loadState(sid).model as string | undefined) ?? process.env.ANTHROPIC_MODEL);
-  if (hint) emit("UserPromptSubmit", hint);
+  const hint = hintOn()
+    ? modelHint(prompt, latestModel(get(inp, "transcript_path")) ?? (loadState(sid).model as string | undefined) ?? process.env.ANTHROPIC_MODEL)
+    : null;
+  // The rules of the working practices that are switched on, for sessions in their "with" arm (PRAC-5).
+  const rules = practiceRules(pyStr(get(inp, "session_id", "")));
+  if (hint || rules) emit("UserPromptSubmit", hint, rules ? { additionalContext: rules } : {});
 }
 
 export function pre_compact(inp: Input, _t: Tuning) {

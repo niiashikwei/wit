@@ -8,7 +8,7 @@
 /** Which way is better: more, less, or neither (a count to read in context). */
 export type Direction = "higher" | "lower" | "neutral";
 /** The dashboard view a metric lives in. */
-export type View = "overview" | "flow" | "quality" | "cost" | "setup" | "coach";
+export type View = "overview" | "flow" | "quality" | "cost" | "practices" | "setup" | "coach";
 export type Unit = "percent" | "ms" | "count" | "tokens" | "usd" | "per week" | "bytes" | "ratio" | "minutes" | "hours" | "score" | "status";
 
 /**
@@ -47,6 +47,7 @@ const GH = "GitHub Actions through the gh CLI (when turned on)";
 const HOOKLOG = "Wit's hook timing and decision logs, else the transcripts";
 const PS = "process samples from ps and the operating system";
 const PROMPTS = "your prompts in Claude Code's transcripts, scored by Wit's rules";
+const PRACTICES = "the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts";
 const ROUTER = "the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts";
 const MODELS = "the model, effort and tool calls of each reply in Claude Code's transcripts, priced at list prices";
 
@@ -723,7 +724,27 @@ export const DEFINITIONS: Definition[] = [
       unit: "count", direction: "lower", related: ["model.fit", "process.corrections"],
     },
   }),
-  ...group("cost", "Router", {
+  ...group("practices", "Practices", {
+    "practices.on": {
+      name: "Practices on", short: "How many working practices are switched on.",
+      definition: "The working practices (TDD, coverage, pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the model router that are switched on. A practice that is off does nothing and adds no rule to your prompts.",
+      formula: "count of switches on ÷ practices", source: PRACTICES,
+      unit: "count", direction: "higher", related: ["practices.adherence", "practices.gain"],
+    },
+    "practices.adherence": {
+      name: "Practice adherence", short: "How often tasks followed the practices that are on.",
+      definition: "The share of tasks that did what each switched-on practice asks, in sessions that were given its rule. It is measured from what the session did (the order of edits, test runs and reads), not from what it said.",
+      formula: "mean over the percentage practices that are on of tasks that followed the practice ÷ tasks it applied to, in the with arm", source: PRACTICES,
+      unit: "percent", direction: "higher", related: ["practices.on", "practices.gain"],
+    },
+    "practices.gain": {
+      name: "Gain so far", short: "What the practices saved, once they are proven.",
+      definition: "Dollars saved by practices whose with-versus-without difference is significant, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.",
+      formula: "Σ over proven practices of (mean task cost without − mean with) × tasks with, as the middle of a range", source: PRACTICES,
+      unit: "usd", direction: "higher", related: ["practices.on", "practices.adherence", "router.saved"],
+    },
+  }),
+  ...group("practices", "Router", {
     "router.saved": {
       name: "Router saved", short: "What routing prompts to cheaper models really saved.",
       definition: "For each prompt the router sent to Haiku, Sonnet or Opus, the agents that ran for it priced on the session's own model, less what they and the prompt really cost. Only prompts whose route the router logged are counted.",
@@ -802,7 +823,7 @@ const fmtBand = (d: Definition) => {
 
 /** docs/glossary.md, generated from the registry. */
 export function glossary(): string {
-  const views: View[] = ["overview", "flow", "quality", "cost", "setup", "coach"];
+  const views: View[] = ["overview", "flow", "quality", "cost", "practices", "setup", "coach"];
   const out = [
     "# Wit glossary",
     "",

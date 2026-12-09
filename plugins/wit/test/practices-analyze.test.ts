@@ -1,0 +1,195 @@
+// How each practice is measured from a session, and the with/without contrast (PRAC-7, PRAC-8, PRAC-9).
+import assert from "node:assert/strict";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { concurrency, type Ev, NEEDED, practicesReport, savingRange, taskValues, verdictOf } from "../src/analyze/practices.ts";
+import { openStore } from "../src/core/store.ts";
+import { practicesDir } from "../src/hooks/practices.ts";
+
+const MIN = 60_000;
+const DAY = 86_400_000;
+const T0 = Date.UTC(2026, 11, 1, 9);
+const saved = process.env.WIT_HOME;
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-practice-an-")));
+before(() => {
+  process.env.WIT_HOME = join(tmp, "home");
+});
+after(() => {
+  if (saved === undefined) delete process.env.WIT_HOME;
+  else process.env.WIT_HOME = saved;
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+const ev = (at: number, name: string, trigger: string | null = null, outcome = "ok", kind = "tool", dur = 5): Ev => ({ at: T0 + at, kind, name, trigger, outcome, dur });
+const task = { at: T0 + 10 * MIN, endAt: T0 + 20 * MIN, durationMs: 10 * MIN };
+const at = (m: number, s = 0) => 10 * MIN + m * MIN + s;
+const values = (evs: Ev[], from = 0) => taskValues(task, evs, T0 + from);
+
+// @req PRAC-7
+test("TDD: a failing test run before the first source edit, not an edit first", () => {
+  const red = values([ev(at(1), "Bash", "npm test", "error"), ev(at(2), "Edit", "/p/src/a.ts"), ev(at(3), "Bash", "npm test")]);
+  assert.equal(red.values.tdd, 100);
+  assert.equal(red.coded, true);
+  assert.equal(values([ev(at(1), "Edit", "/p/src/a.ts"), ev(at(2), "Bash", "npm test", "error")]).values.tdd, 0);
+  assert.equal(values([ev(at(1), "Bash", "npm test"), ev(at(2), "Edit", "/p/src/a.ts")]).values.tdd, 0, "a passing run first is not red");
+  assert.equal(values([ev(at(1), "Bash", "sed -i '' 's/a/b/' src/a.ts")]).values.tdd, 0, "an edit through the shell counts");
+  const none = values([ev(at(1), "Edit", "/p/docs/readme.md"), ev(at(2), "Edit", "/p/src/page.html")]);
+  assert.deepEqual([none.coded, none.values.tdd], [false, undefined], "docs and html are not code");
+});
+
+// @req PRAC-7
+test("coverage and requirements: tests green (and coverage measured) after the last source edit, with tests written", () => {
+  const done = values([ev(at(1), "Edit", "/p/src/a.ts"), ev(at(2), "Edit", "/p/test/a.test.ts"), ev(at(3), "Bash", "node --test --experimental-test-coverage"), ev(at(4), "Edit", "/p/src/b.ts")]);
+  assert.deepEqual([done.values.coverage, done.values.requirements], [0, 0], "a later edit un-verifies it");
+  const ok = values([ev(at(1), "Edit", "/p/src/a.ts"), ev(at(2), "Edit", "/p/test/a.test.ts"), ev(at(3), "Bash", "npm test -- --coverage")]);
+  assert.deepEqual([ok.values.coverage, ok.values.requirements], [100, 100]);
+  const failed = values([ev(at(1), "Edit", "/p/src/a.ts"), ev(at(2), "Edit", "/p/test/a.test.ts"), ev(at(3), "Bash", "npm test", "error")]);
+  assert.deepEqual([failed.values.coverage, failed.values.requirements], [0, 0]);
+  const untested = values([ev(at(1), "Edit", "/p/src/a.ts"), ev(at(3), "Bash", "npm test")]);
+  assert.deepEqual([untested.values.coverage, untested.values.requirements], [0, 0], "no test written: requirements not shown met");
+});
+
+// @req PRAC-7
+test("pyramid: the share of the tests a task touches that are unit-level", () => {
+  const mix = values([ev(at(1), "Write", "/p/test/a.test.ts"), ev(at(2), "Write", "/p/test/b.test.ts"), ev(at(3), "Write", "/p/e2e/flow.e2e.ts"), ev(at(4), "Edit", "/p/test/a.test.ts")]);
+  assert.ok(Math.abs(mix.values.pyramid! - 200 / 3) < 1e-9, "a file counts once");
+  assert.equal(mix.coded, false, "tests alone are not a code task");
+  assert.equal(values([ev(at(1), "Edit", "/p/src/a.ts")]).values.pyramid, undefined);
+});
+
+// @req PRAC-7
+test("research and plan: reads and agents before the first source edit, and a plan with a question since the last coding task", () => {
+  const evs = [ev(-5 * MIN, "ExitPlanMode"), ev(-4 * MIN, "AskUserQuestion"), ev(at(1), "Read"), ev(at(1, 1), "Grep"), ev(at(1, 2), "Task", null, "ok", "agent"), ev(at(2), "Bash", "ls"), ev(at(3), "Edit", "/p/src/a.ts"), ev(at(4), "Read")];
+  const planned = values(evs, -10 * MIN);
+  assert.deepEqual([planned.values.research, planned.values.plan], [3, 100]);
+  assert.equal(values(evs, -3 * MIN).values.plan, 0, "the plan is from an earlier work item");
+  assert.equal(values([ev(at(1), "ExitPlanMode"), ev(at(2), "Edit", "/p/src/a.ts")]).values.plan, 0, "a plan without a question is not clarified");
+  assert.equal(values([ev(at(1), "AskUserQuestion"), ev(at(2), "Edit", "/p/src/a.ts")]).values.plan, 0);
+  assert.equal(values([ev(at(1), "Edit", "/p/src/a.ts")]).values.research, 0);
+});
+
+// @req PRAC-7
+test("mockup: UI work needs a mockup shown and approved before the first source edit", () => {
+  const ui = (...evs: Ev[]) => values([...evs, ev(at(5), "Edit", "/p/web/src/views.js")], -30 * MIN).values.mockup;
+  assert.equal(ui(), 0, "no mockup");
+  assert.equal(ui(ev(at(1), "Write", null)), 0, "a write with no path is not a mockup");
+  assert.equal(ui(ev(-20 * MIN, "Write", "/s/mockup.html")), 100, "mockup in an earlier prompt, approved by the next");
+  assert.equal(ui(ev(at(1), "Write", "/s/mockup.html")), 0, "mockup in this prompt with no approval");
+  assert.equal(ui(ev(at(1), "Write", "/s/mockup.html"), ev(at(2), "AskUserQuestion")), 100, "approved by a question");
+  assert.equal(ui(ev(at(1), "mcp__claude-artifacts__publish_version"), ev(at(2), "AskUserQuestion")), 100, "an artifact counts as a mockup");
+  assert.equal(ui(ev(at(2), "AskUserQuestion"), ev(at(3), "Write", "/s/mockup.html")), 0, "a question before the mockup approves nothing");
+  assert.equal(values([ev(at(1), "Edit", "/p/src/a.ts")]).values.mockup, undefined, "not UI work");
+});
+
+// @req PRAC-7
+test("parallel: how long a task took when two or more agents ran, with how many ran at once", () => {
+  const agent = (m: number, dur: number) => ev(at(m), "Task", null, "ok", "agent", dur * MIN);
+  assert.equal(values([agent(1, 5), agent(2, 5)]).values.parallel, 10);
+  assert.equal(values([agent(1, 5)]).values.parallel, undefined, "one agent is not parallel work");
+  assert.equal(concurrency([]), 0);
+  assert.equal(concurrency([agent(1, 5), agent(2, 1), agent(8, 1)]), 2);
+  assert.equal(concurrency([agent(1, 1), agent(8, 1)]), 1);
+  assert.equal(concurrency([ev(at(1), "Read")]), 0, "tools are not agents");
+});
+
+// @req PRAC-8
+test("the verdict needs ten tasks on each side, then a significant gain that is big enough", () => {
+  const lo = Array.from({ length: NEEDED }, (_, i) => 10 + i);
+  const hi = lo.map((x) => x + 50);
+  assert.equal(verdictOf(hi.slice(1), lo, "higher"), "early");
+  assert.equal(verdictOf(hi, lo.slice(1), "higher"), "early");
+  assert.equal(verdictOf(hi, lo, "higher"), "helping");
+  assert.equal(verdictOf(lo, hi, "higher"), "hurting");
+  assert.equal(verdictOf(lo, hi, "lower"), "helping");
+  assert.equal(verdictOf(hi, lo, "lower"), "hurting");
+  assert.equal(verdictOf(lo, lo.map((x) => x + 0.001), "higher"), "none", "significant but tiny is no difference");
+  assert.equal(verdictOf(lo, [...lo].reverse(), "higher"), "none", "the same numbers");
+});
+
+// @req PRAC-8
+test("so far is a range from the per-task difference, never below zero", () => {
+  const [lo, hi] = savingRange([1, 1, 1, 1], [3, 3, 3, 3]);
+  assert.deepEqual([lo, hi], [8, 8]);
+  const noisy = savingRange([1, 5, 1, 5], [2, 6, 2, 6]);
+  assert.ok(noisy[0] < noisy[1] && noisy[0] >= 0);
+  assert.deepEqual(savingRange([5], [1]), [0, 0], "worse: nothing saved");
+  assert.deepEqual(savingRange([2], [2, 2]), [0, 0], "a single sample has no spread");
+});
+
+const seed = (corrected: "even" | "without" | "with" = "even") => {
+  const db = openStore(":memory:");
+  const prompt = db.prepare("insert into prompts (session, at, text) values (?, ?, ?)");
+  const run = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger) values (?, ?, ?, ?, ?, 5, ?, ?)");
+  const use = db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values (?, ?, ?, 'claude-sonnet-5-5', ?, ?, 0)");
+  const arms: string[] = [];
+  const ids: string[] = [];
+  for (let i = 0; i < 60; i++) {
+    const s = `sess${i}`;
+    const when = T0 + i * 3 * DAY;
+    const without = i % 3 === 0;
+    ids.push(`${s}:${when}`);
+    arms.push(JSON.stringify({ ts: 1, s, id: "tdd", arm: without ? "without" : "with" }));
+    prompt.run(s, when, `build feature ${i}`);
+    prompt.run(s, when + 40 * MIN, (corrected === "even" ? i % 4 === 0 : corrected === "without" ? without : !without) ? "no, that is wrong" : "thanks");
+    if (i % 7 === 0) run.run(`${s}-again`, "tool", "Edit", s, when + 41 * MIN, "ok", "/p/src/a.ts");
+    use.run(s, `m${i}`, when + 1000, without ? 400_000 : 100_000, without ? 40_000 : 10_000);
+    const steps: [string, string, string, string][] = without
+      ? [["Edit", "ok", "/p/src/a.ts", "e"], ["Edit", "ok", "/p/test/a.test.ts", "t"], ["Bash", "ok", "npm test", "r"]]
+      : [["Bash", "error", "npm test", "r0"], ["Edit", "ok", "/p/src/a.ts", "e"], ["Edit", "ok", "/p/test/a.test.ts", "t"], ["Bash", "ok", "npm test -- --coverage", "r"]];
+    steps.forEach(([name, outcome, trigger, k], j) => run.run(`${s}-${k}`, "tool", name, s, when + (j + 1) * 2000, outcome, trigger));
+    run.run(`${s}-a1`, "agent", "Task", s, when + 9000, "ok", null);
+  }
+  prompt.run("idle", T0, "just a question");
+  db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger) values ('nodur', 'tool', 'Read', 'sess1', ?, 'ok', null)").run(T0 + 3 * DAY + 500);
+  mkdirSync(practicesDir(), { recursive: true });
+  writeFileSync(join(practicesDir(), "arms.jsonl"), arms.join("\n") + "\nnot json\n");
+  writeFileSync(join(practicesDir(), "state.json"), JSON.stringify({ tdd: { on: true, since: 3 }, plan: { on: true, since: 3 } }));
+  return { db, ids };
+};
+
+// @req PRAC-7
+// @req PRAC-8
+test("with and without are compared over sessions that ran side by side, and what it saved is claimed once the verdict is out", () => {
+  const { db } = seed();
+  const r = practicesReport(db, T0 + 400 * DAY);
+  const tdd = r.cards.find((c) => c.id === "tdd")!;
+  assert.deepEqual([tdd.nWith, tdd.nWithout, tdd.with, tdd.without, tdd.verdict], [46, 23, 87, 0, "helping"]);
+  assert.ok(tdd.gain && tdd.gain.usd[1] >= tdd.gain.usd[0] && tdd.gain.usd[1] > 0, "dollars saved");
+  assert.ok(tdd.gain!.minutes.every((m) => m >= 0));
+  assert.deepEqual([tdd.on, tdd.since, tdd.unit, tdd.agent], [true, 3, "%", "practice-tests"]);
+  assert.ok(tdd.shared.cost[0]! < tdd.shared.cost[1]!, "with cost less");
+  assert.ok(tdd.shared.corrected[0] !== null && tdd.shared.rework[0] !== null && tdd.shared.minutes[0] !== null);
+  assert.equal(tdd.weeks.length, 8, "the latest eight weeks");
+  assert.ok(tdd.weeks.every((w, i) => i === 0 || w.week > tdd.weeks[i - 1]!.week));
+  assert.equal(tdd.tasks.length, 8);
+  assert.ok(tdd.tasks[0]!.at > tdd.tasks[7]!.at, "newest first");
+  assert.equal(tdd.needsScore, false);
+  const cov = r.cards.find((c) => c.id === "coverage")!;
+  assert.deepEqual([cov.nWith, cov.verdict, cov.gain], [0, "early", null], "no arms recorded for it: nothing claimed");
+  assert.deepEqual([cov.with, cov.without, cov.weeks, cov.on], [null, null, [], false]);
+  assert.equal(r.cards.find((c) => c.id === "router")!.nWith, 0);
+  assert.equal(r.cards.length, 10);
+  assert.ok(tdd.shared.rework[0]! > 0, "a task whose next one edited the same files is rework");
+  assert.equal(tdd.gain!.avoided!.label, "corrections", "fewer corrections with it");
+  const more = practicesReport(seed("with").db, T0 + 400 * DAY).cards.find((c) => c.id === "tdd")!;
+  assert.equal(more.gain!.avoided, null, "more corrections with it: none avoided");
+  assert.deepEqual([r.on, r.total, r.adherence, r.tooEarly], [2, 10, 87, 1], "plan is on but has no arms yet");
+  assert.ok(r.gain.usd > 0 && r.gain.minutes >= 0);
+  const empty = practicesReport(openStore(":memory:"), T0);
+  assert.deepEqual([empty.cards.length, empty.adherence, empty.gain], [10, null, { usd: 0, minutes: 0 }]);
+});
+
+// @req PRAC-9
+test("SOLID is scored from the blind judge's file, and says so until one exists", () => {
+  const { db, ids } = seed();
+  assert.equal(practicesReport(db, T0 + 400 * DAY).cards.find((c) => c.id === "solid")!.needsScore, true);
+  writeFileSync(
+    join(practicesDir(), "solid.jsonl"),
+    ids.slice(0, 24).map((task, i) => JSON.stringify({ task, session: task.split(":")[0], arm: i % 2 ? "with" : "without", score: i % 2 ? 80 : 50, at: 1 })).join("\n") + "\n{bad\n" + JSON.stringify({ task: "gone:1", arm: "with", score: 70 }) + "\n" + JSON.stringify({ task: "x", arm: "maybe", score: 1 }) + "\n",
+  );
+  const solid = practicesReport(db, T0 + 400 * DAY).cards.find((c) => c.id === "solid")!;
+  assert.deepEqual([solid.needsScore, solid.nWith, solid.nWithout, solid.unit, solid.verdict], [false, 12, 12, "score", "helping"]);
+  assert.deepEqual([solid.with, solid.without], [80, 50]);
+});
