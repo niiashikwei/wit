@@ -633,11 +633,31 @@ function practiceDetails(c) {
   return `<details><summary class="meta">Details: the tasks behind these numbers</summary>${rule}${reviewer}${rows}</details>`;
 }
 
+/** The one-line gist a collapsed card shows: its verdict, the with/without numbers and what it has saved. */
+function practiceGist(c, state) {
+  if (c.id === "router") {
+    const r = state.routerData;
+    if (!r) return `<span class="meta">Waiting for the first numbers…</span>`;
+    const saved = Math.max(0, r.would[state.routerScenario === "a" ? "a" : "b"].all);
+    return `<span class="pr-g"><span>Would have saved</span> <b>${esc(fmtMoney(saved))}</b></span><span class="pr-g"><span>Really saved</span> <b>${esc(fmtMoney(Math.max(0, r.real.saved)))}</b></span><span class="pr-g"><span>Reroute score</span> <b>${r.quality.avg == null ? "–" : `${r.quality.avg}/100`}</b></span>`;
+  }
+  if (c.needsScore) return `<span class="pr-g"><span>Not scored yet</span></span>`;
+  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${c.nWith} with · ${c.nWithout} without</span></span>`;
+  return `${practiceVerdict(c)}<span class="pr-g"><span>With</span> <b>${esc(fmtPractice(c.with, c.unit))}</b> <span>vs without</span> <b>${esc(fmtPractice(c.without, c.unit))}</b></span>${sofar}`;
+}
+
 function practiceCard(c, state) {
+  const open = (state.open ?? []).includes(c.id);
   const tag = c.agent === "hook" ? `<span class="pr-tag">hook</span>` : c.agent ? `<span class="pr-tag ag">agent: ${esc(c.agent)}</span>` : `<span class="pr-tag">rule only</span>`;
+  const bodyId = `pr-body-${esc(c.id)}`;
+  const expander = (cls, label) => `<button type="button" class="${cls}" data-act="practice-open" data-id="${esc(c.id)}" aria-expanded="${open}" aria-controls="${bodyId}">${label}</button>`;
   const switchOf = (act) => `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" data-act="${act}" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
-  const head = (sw) => `<div class="pr-head"><div><h3>${esc(c.label)} ${tag}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
-  if (c.id === "router") return `<article class="pr-card${c.on ? "" : " off"}" data-id="router">${head(switchOf("router-toggle"))}<div class="pr-router">${state.routerHtml ?? ""}</div></article>`;
+  const head = (sw) =>
+    `<div class="pr-head"><div><h3>${expander("pr-exp", `<span class="pr-chev" aria-hidden="true">${open ? "▾" : "▸"}</span>${esc(c.label)} ${tag}`)}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
+  const gist = open ? "" : `<div class="pr-gist">${practiceGist(c, state)}${expander("pr-more", "Show details ▾")}</div>`;
+  const cls = `pr-card${c.on ? "" : " off"}${open ? " open" : ""}`;
+  const wrap = (inner) => `<div class="pr-detail" id="${bodyId}"${open ? "" : " hidden"}>${inner}</div>`;
+  if (c.id === "router") return `<article class="${cls}" data-id="router">${head(switchOf("router-toggle"))}${gist}${wrap(`<div class="pr-router">${state.routerHtml ?? ""}</div>`)}</article>`;
   const sw = switchOf("practice-toggle");
   const n = `${c.nWith} tasks with · ${c.nWithout} tasks without${c.on ? "" : " · paused: last measured numbers"}`;
   const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
@@ -645,7 +665,7 @@ function practiceCard(c, state) {
     ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}`
     : `${practiceBars(c)}<div class="note">${esc(n)} ${practiceVerdict(c)}</div>${practiceSoFar(c, state)}${practiceShared(c)}`;
   const mid = `<div class="pr-contrast"><div class="eyebrow">${esc(c.measure)}</div>${contrast}</div>`;
-  return `<article class="pr-card${c.on ? "" : " off"}" data-id="${esc(c.id)}">${head(sw)}<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}</article>`;
+  return `<article class="${cls}" data-id="${esc(c.id)}">${head(sw)}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
 }
 
 /** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */

@@ -156,3 +156,34 @@ test("the Practices view follows Cost, asks its question and reads wit_practices
   assert.equal(v.question, "Which working practices are on, and are they paying off?");
   assert.deepEqual(v.tools, ["wit_practices", "wit_router"]);
 });
+
+// @req PRAC-13
+test("a collapsed card gives the gist, shows the switch, and says it can be expanded", () => {
+  const html = renderPractices(data([card(), card({ id: "plan", verdict: "early", gain: null }), card({ id: "solid", needsScore: true, gain: null }), routerCard]), {
+    canToggle: true,
+    routerData: { would: { a: { all: 5 }, b: { all: 112 } }, real: { saved: 3 }, quality: { avg: 82 } },
+    routerHtml: "<div>ROUTER BODY</div>",
+  });
+  assert.match(html, /aria-expanded="false" aria-controls="pr-body-tdd"/);
+  assert.match(html, /<div class="pr-detail" id="pr-body-tdd" hidden>/);
+  assert.match(html, /Show details ▾/);
+  assert.match(html, /<div class="pr-gist"><span class="pill p-good"><span aria-hidden="true">✓<\/span> Helping<\/span><span class="pr-g"><span>With<\/span> <b>78%<\/b> <span>vs without<\/span> <b>31%<\/b><\/span><span class="pr-g"><span>Saved so far<\/span> <b>/);
+  assert.match(html, /Too early \(10 of 10\)|Too early \(/);
+  assert.match(html, /46 with · 12 without/);
+  assert.match(html, /Not scored yet/);
+  assert.match(html, /Would have saved<\/span> <b>\$112<\/b>[\s\S]*Really saved<\/span> <b>\$3\.00<\/b>[\s\S]*Reroute score<\/span> <b>82\/100/);
+  assert.match(html, /role="switch" aria-checked="true" aria-label="TDD"/, "the switch stays on a collapsed card");
+});
+
+// @req PRAC-13
+test("an expanded card shows its details and a way back, and a collapsed router waits for data or shows no score", () => {
+  const html = renderPractices(data([card(), routerCard]), { canToggle: true, open: ["tdd", "router"], routerHtml: "<div>ROUTER BODY</div>" });
+  assert.match(html, /aria-expanded="true" aria-controls="pr-body-tdd"/);
+  assert.match(html, /<div class="pr-detail" id="pr-body-tdd">/);
+  assert.match(html, /Hide details ▴/);
+  assert.ok(!/pr-gist/.test(html), "the gist gives way to the details");
+  const closed = (r: unknown) => renderPractices(data([routerCard]), { routerData: r });
+  assert.match(closed(undefined), /Waiting for the first numbers/);
+  assert.match(closed({ would: { a: { all: -4 }, b: { all: -4 } }, real: { saved: -1 }, quality: { avg: null } }), /<b>\$0<\/b>[\s\S]*Reroute score<\/span> <b>–<\/b>/);
+  assert.match(renderPractices(data([routerCard]), { routerScenario: "a", routerData: { would: { a: { all: 7 }, b: { all: 99 } }, real: { saved: 0 }, quality: { avg: 1 } } }), /<b>\$7\.00<\/b>/);
+});

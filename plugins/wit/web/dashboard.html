@@ -372,6 +372,16 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .pr-head p{margin:2px 0 0;max-width:62ch}
 .pr-tag{font:11.5px var(--mono);padding:2px 8px;border-radius:99px;background:var(--code-bg);color:var(--muted);white-space:nowrap;font-weight:400}
 .pr-tag.ag{background:var(--agent-bg,var(--code-bg));color:var(--agent,var(--muted))}
+.pr-head h3{margin:0}
+.pr-exp{all:unset;box-sizing:border-box;cursor:pointer;display:inline-flex;gap:8px;align-items:center;flex-wrap:wrap;font:inherit;color:inherit;border-radius:6px}
+.pr-exp:focus-visible,.pr-more:focus-visible,.pr-less:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.pr-chev{display:inline-block;width:18px;color:var(--muted)}
+.pr-gist{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;font-size:13.5px}
+.pr-g span{color:var(--muted)}.pr-g b{font-weight:600}
+.pr-more,.pr-less{margin-left:auto;font:600 13px var(--body);padding:5px 12px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);cursor:pointer}
+.pr-more:hover,.pr-less:hover{background:var(--code-bg)}
+.pr-less{align-self:flex-start}
+.pr-detail{display:flex;flex-direction:column;gap:14px}.pr-detail[hidden]{display:none}
 .pr-sw{position:relative;width:52px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);flex:none;padding:0;cursor:pointer}
 .pr-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.15s}
 .pr-sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
@@ -1634,11 +1644,31 @@ function practiceDetails(c) {
   return `<details><summary class="meta">Details: the tasks behind these numbers</summary>${rule}${reviewer}${rows}</details>`;
 }
 
+/** The one-line gist a collapsed card shows: its verdict, the with/without numbers and what it has saved. */
+function practiceGist(c, state) {
+  if (c.id === "router") {
+    const r = state.routerData;
+    if (!r) return `<span class="meta">Waiting for the first numbers…</span>`;
+    const saved = Math.max(0, r.would[state.routerScenario === "a" ? "a" : "b"].all);
+    return `<span class="pr-g"><span>Would have saved</span> <b>${esc(fmtMoney(saved))}</b></span><span class="pr-g"><span>Really saved</span> <b>${esc(fmtMoney(Math.max(0, r.real.saved)))}</b></span><span class="pr-g"><span>Reroute score</span> <b>${r.quality.avg == null ? "–" : `${r.quality.avg}/100`}</b></span>`;
+  }
+  if (c.needsScore) return `<span class="pr-g"><span>Not scored yet</span></span>`;
+  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${c.nWith} with · ${c.nWithout} without</span></span>`;
+  return `${practiceVerdict(c)}<span class="pr-g"><span>With</span> <b>${esc(fmtPractice(c.with, c.unit))}</b> <span>vs without</span> <b>${esc(fmtPractice(c.without, c.unit))}</b></span>${sofar}`;
+}
+
 function practiceCard(c, state) {
+  const open = (state.open ?? []).includes(c.id);
   const tag = c.agent === "hook" ? `<span class="pr-tag">hook</span>` : c.agent ? `<span class="pr-tag ag">agent: ${esc(c.agent)}</span>` : `<span class="pr-tag">rule only</span>`;
+  const bodyId = `pr-body-${esc(c.id)}`;
+  const expander = (cls, label) => `<button type="button" class="${cls}" data-act="practice-open" data-id="${esc(c.id)}" aria-expanded="${open}" aria-controls="${bodyId}">${label}</button>`;
   const switchOf = (act) => `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" data-act="${act}" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
-  const head = (sw) => `<div class="pr-head"><div><h3>${esc(c.label)} ${tag}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
-  if (c.id === "router") return `<article class="pr-card${c.on ? "" : " off"}" data-id="router">${head(switchOf("router-toggle"))}<div class="pr-router">${state.routerHtml ?? ""}</div></article>`;
+  const head = (sw) =>
+    `<div class="pr-head"><div><h3>${expander("pr-exp", `<span class="pr-chev" aria-hidden="true">${open ? "▾" : "▸"}</span>${esc(c.label)} ${tag}`)}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
+  const gist = open ? "" : `<div class="pr-gist">${practiceGist(c, state)}${expander("pr-more", "Show details ▾")}</div>`;
+  const cls = `pr-card${c.on ? "" : " off"}${open ? " open" : ""}`;
+  const wrap = (inner) => `<div class="pr-detail" id="${bodyId}"${open ? "" : " hidden"}>${inner}</div>`;
+  if (c.id === "router") return `<article class="${cls}" data-id="router">${head(switchOf("router-toggle"))}${gist}${wrap(`<div class="pr-router">${state.routerHtml ?? ""}</div>`)}</article>`;
   const sw = switchOf("practice-toggle");
   const n = `${c.nWith} tasks with · ${c.nWithout} tasks without${c.on ? "" : " · paused: last measured numbers"}`;
   const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
@@ -1646,7 +1676,7 @@ function practiceCard(c, state) {
     ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}`
     : `${practiceBars(c)}<div class="note">${esc(n)} ${practiceVerdict(c)}</div>${practiceSoFar(c, state)}${practiceShared(c)}`;
   const mid = `<div class="pr-contrast"><div class="eyebrow">${esc(c.measure)}</div>${contrast}</div>`;
-  return `<article class="pr-card${c.on ? "" : " off"}" data-id="${esc(c.id)}">${head(sw)}<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}</article>`;
+  return `<article class="${cls}" data-id="${esc(c.id)}">${head(sw)}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
 }
 
 /** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
@@ -2231,7 +2261,7 @@ const state = {
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
-  practices: { scoring: false },
+  practices: { scoring: false, open: [] },
   sdlc: {},
 };
 
@@ -2326,7 +2356,7 @@ const DETAIL_RENDER = {
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
-  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
+  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
@@ -2435,6 +2465,12 @@ function onAct(el, e) {
   else if (act.startsWith("action-")) actionAct(act, el);
   else if (act === "router-toggle") routerToggle(el);
   else if (act === "practice-toggle") practiceToggle(el);
+  else if (act === "practice-open") {
+    const o = state.practices.open;
+    state.practices.open = o.includes(el.dataset.id) ? o.filter((x) => x !== el.dataset.id) : [...o, el.dataset.id];
+    renderSdlc();
+    document.querySelector(`#v-practices [data-id="${el.dataset.id}"] .pr-exp`)?.focus();
+  }
   else if (act === "practice-score") practiceScore();
 }
 // ---------- Coach ----------
