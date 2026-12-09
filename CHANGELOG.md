@@ -1,5 +1,12 @@
 # Changelog
 
+## 1.5.1 (2026-12-09)
+
+### Changed
+
+- **Practices cards collapse and expand.** Each card starts collapsed, showing a one-line gist (its verdict, the with and without numbers and what it has saved so far; for the router, what it would have saved, really saved and its reroute score), its on/off switch and a "Show details" button. Expanding it shows the full contrast, weekly trend and task details.
+- **The router uses the same switch** as every other practice.
+
 ## 1.5.0 (2026-12-09)
 
 Practices: switch working practices on and off, and see what each one does with and without it.
