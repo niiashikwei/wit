@@ -1,11 +1,12 @@
 /**
  * Targets (TARGET-1..4): what "good" means for this project, so scores are against what you want,
- * not someone else's idea of quality. ai-ted's goals, renamed so they don't clash with `/goal`.
- * Each target is one entry in TARGETS. A project tunes them in `.claude/wit/goals.yml` (ai-ted's
- * `.ai-ted/goals.yml` is read when that is missing); with no file, every target with a default is used.
+ * not someone else's idea of quality. Called targets so they don't clash with `/goal`.
+ * Each target is one entry in TARGETS. A project tunes them in `.claude/wit/goals.yml` (the legacy
+ * folder's goals.yml is read when that is missing); with no file, every target with a default is used.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { LEGACY_DIR } from "./paths.js";
 
 /** Everything targets are measured from, for one window. */
                            
@@ -123,7 +124,7 @@ export function parseYaml(text        )          {
  
 
 export const TARGETS_FILE = join(".claude", "wit", "goals.yml");
-export const AI_TED_FILE = join(".ai-ted", "goals.yml");
+export const LEGACY_TARGETS_FILE = join(LEGACY_DIR, "goals.yml");
 const byId = new Map(TARGETS.map((t) => [t.id, t]));
 const defaults = ()                  => TARGETS.filter((t) => t.defaultTarget !== null).map((def) => ({ def, target: def.defaultTarget , weight: def.defaultWeight }));
 
@@ -155,9 +156,9 @@ export function parseProfile(text               , from                = TARGETS_
   return { targets, warnings, from };
 }
 
-/** The project's profile: `.claude/wit/goals.yml`, else ai-ted's `.ai-ted/goals.yml`, else the defaults. */
+/** The project's profile: `.claude/wit/goals.yml`, else the legacy folder's goals.yml, else the defaults. */
 export function loadProfile(root        )          {
-  for (const f of [TARGETS_FILE, AI_TED_FILE])
+  for (const f of [TARGETS_FILE, LEGACY_TARGETS_FILE])
     if (existsSync(join(root, f))) return parseProfile(readFileSync(join(root, f), "utf8"), f);
   return parseProfile(null);
 }

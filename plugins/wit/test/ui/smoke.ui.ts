@@ -392,6 +392,10 @@ test("Compare opens as a drawer by keyboard from the scope bar and ⌘K, keeps i
     await page.waitForFunction(() => location.hash.includes("compare=products%3Aclaude-code%2Ccodex"));
     await page.waitForSelector("#drawer:not([hidden]) #cmp-a");
     assert.equal(await page.$eval("#cmp-b", (s) => (s as HTMLSelectElement).value), "codex");
+    // A link with the question in it opens the drawer and answers it on load.
+    await page.goto(base + "#cost?compare=products%3A", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#drawer:not([hidden]) .cmp-q");
+    await page.waitForFunction(() => !document.querySelector("#drawer [aria-busy=true]"), { timeout: 15_000 });
     assert.deepEqual(errors, []);
     await page.close();
   }

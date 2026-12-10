@@ -17,7 +17,8 @@
  *   wit actions | apply <id> | undo <id> [--force]          what to do next; apply/undo a config change
  *   wit router [status | on | off | tune]                   the opt-in model router
  *   wit practices [status | on <id> | off <id> | score]     the working practices, switched and measured
- *   wit targets | budget | compare | export                 ai-ted's questions (commands.ts)
+ *   wit targets | budget | compare | export                 targets, Wit's own budget, compare, snapshot
+ *   wit discover | scan | trial | bench                     Discover, trials and benchmarks (commands.ts)
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";

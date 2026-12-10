@@ -1,6 +1,6 @@
 /**
  * Cost size (COACH-13): how expensive one prompt's task was, Light to Very heavy, the one scale
- * every view uses. ai-ted's cost bands, renamed so they don't clash with model fit's demand. A task
+ * every view uses. Cost bands, named so they don't clash with model fit's demand. A task
  * is sized by its cost when every model it used has a price, else by its tokens (never as $0).
  */
 import { isPriced } from "../core/pricing.js";

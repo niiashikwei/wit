@@ -1,4 +1,4 @@
-// Discover's judgement, ported from ai-ted and deduped: listings, trust, evidence, needs, Recommendations, trials (DISC-1..4, TRIAL-1..3).
+// Discover's judgement, deduped: listings, trust, evidence, needs, Recommendations, trials (DISC-1..4, TRIAL-1..3).
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";

@@ -1,7 +1,26 @@
 {
   "name": "wit",
-  "version": "1.5.2",
-  "description": "Self-tuning token optimization (privacy-safe local metrics, adaptive read/bash guards, cheap subagents, audit skills) and a live local dashboard of your hooks, skills, agents and tokens with ranked improvements.",
-  "author": { "name": "Nii (niiashikwei)", "url": "https://github.com/niiashikwei" },
-  "keywords": ["tokens", "cost", "context", "optimization", "observability", "dashboard", "hooks", "skills", "agents"]
+  "version": "2.0.0",
+  "description": "Vendor-neutral AI coding analytics and token optimization: privacy-safe local metrics, adaptive guards and cheap subagents, plus a live local dashboard of every AI product you use (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor) with compare, Discover recommendations, trials and ranked improvements.",
+  "author": {
+    "name": "Nii (niiashikwei)",
+    "url": "https://github.com/niiashikwei"
+  },
+  "keywords": [
+    "tokens",
+    "cost",
+    "context",
+    "optimization",
+    "observability",
+    "dashboard",
+    "hooks",
+    "skills",
+    "agents",
+    "codex",
+    "gemini",
+    "cursor",
+    "copilot",
+    "aider",
+    "compare"
+  ]
 }

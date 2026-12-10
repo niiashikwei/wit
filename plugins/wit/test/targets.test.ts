@@ -9,6 +9,7 @@ import { health } from "../src/analyze/health.ts";
 import { openStore } from "../src/core/store.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
 import { tmp } from "./sdlc-helpers.ts";
+import { LEGACY_DIR } from "../src/core/paths.ts";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 1);
@@ -43,12 +44,12 @@ test("a profile: the file's targets, warnings for unknown ones, the defaults wit
 });
 
 // @req TARGET-1
-test("the project's file is .claude/wit/goals.yml, else ai-ted's .ai-ted/goals.yml; init writes it only when missing", () => {
+test("the project's file is .claude/wit/goals.yml, else the legacy folder's goals.yml; init writes it only when missing", () => {
   const root = tmp();
   assert.equal(loadProfile(root).from, null);
-  mkdirSync(join(root, ".ai-ted"));
-  writeFileSync(join(root, ".ai-ted", "goals.yml"), "cache_hit: 0.5\n");
-  assert.equal(loadProfile(root).from, join(".ai-ted", "goals.yml"));
+  mkdirSync(join(root, LEGACY_DIR));
+  writeFileSync(join(root, LEGACY_DIR, "goals.yml"), "cache_hit: 0.5\n");
+  assert.equal(loadProfile(root).from, join(LEGACY_DIR, "goals.yml"));
   assert.deepEqual(initTargets(root).written, true);
   assert.equal(loadProfile(root).from, join(".claude", "wit", "goals.yml"));
   assert.equal(readFileSync(join(root, ".claude", "wit", "goals.yml"), "utf8"), defaultTargetsFile());

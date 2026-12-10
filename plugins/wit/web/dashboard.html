@@ -1335,7 +1335,7 @@ function renderCompare(c, ui = {}) {
     : `<label>A <select id="cmp-a"><option value="">Busiest</option>${opts(spec.a)}</select></label><label>B <select id="cmp-b"><option value="">Next busiest</option>${opts(spec.b)}</select></label>`;
   const head = `<div class="cmp-q">${mode}<div class="cmp-form">${form}<button type="button" class="btn" data-act="compare-run">Compare</button></div>${ui.label ? `<p class="meta">${esc(ui.label)}</p>` : ""}</div>`;
   if (ui.error) return `${head}<p class="err" role="alert">${esc(ui.error)}</p>`;
-  if (!c) return `${head}<p class="meta" role="status">${spec.mode === "at" && !spec.at ? "Pick the date of the change." : "Comparing…"}</p>`;
+  if (!c) return spec.mode === "at" && !spec.at ? `${head}<p class="meta" role="status">Pick the date of the change.</p>` : `${head}<p class="meta" role="status" aria-busy="true">Comparing…</p>`;
   const rows = (c.metrics ?? []).map((m) => {
     const f = UNIT_FMT[m.unit];
     const diff = m.delta == null ? "–" : `${signed(f, m.delta)}${m.lo == null ? " (too few sessions for an interval)" : ` (90%: ${signed(f, m.lo)} to ${signed(f, m.hi)})`}`;
@@ -3823,7 +3823,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
-    syncCompare();
+    syncCompare(true);
     return;
   }
   if (!claude?.use && location.protocol.startsWith("http") && !location.hostname.endsWith("claude.ai")) {
@@ -3835,7 +3835,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
-    syncCompare();
+    syncCompare(true);
     return;
   }
   if (!claude?.use) { connection("nohost"); return; }
@@ -3847,7 +3847,7 @@ $("#project").addEventListener("change", (e) => {
   loadDefs();
   loadProjects();
   loadLens();
-  syncCompare();
+  syncCompare(true);
 })();
 })();
 </script>

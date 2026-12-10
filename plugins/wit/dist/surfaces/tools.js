@@ -1,5 +1,5 @@
 /**
- * The questions absorbed from ai-ted (UI-16): products, compare, targets, Wit's own budget and the
+ * The vendor-neutral questions (UI-16): products, compare, targets, Wit's own budget and the
  * project switcher's choices, read-only over the API and MCP; their changes (writing the targets
  * file, setting the budget, the folder dialog) only as the page's same-origin POST or the CLI.
  * Discover, Scan, trials and benchmarks join them from discover.ts.
@@ -69,7 +69,7 @@ export const MORE_TOOLS         = [
   },
   {
     name: "wit_targets",
-    description: "Your targets (from .claude/wit/goals.yml, else .ai-ted/goals.yml, else the defaults): each with its value over the range, the window before, how much is reached and whether it is met, close, missed or not measured, plus how many are met.",
+    description: "Your targets (from .claude/wit/goals.yml, else the defaults): each with its value over the range, the window before, how much is reached and whether it is met, close, missed or not measured, plus how many are met.",
     inputSchema: { type: "object", properties: { days, project } },
     run: (p, input, now) => targetsReport(p.db, p.root, now, daysOf(input)),
   },

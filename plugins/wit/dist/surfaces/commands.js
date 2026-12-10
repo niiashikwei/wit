@@ -1,5 +1,5 @@
 /**
- * The CLI commands absorbed from ai-ted's `/ted` (UI-17): targets, budget, compare and export here;
+ * The CLI's vendor-neutral commands (UI-17): targets, budget, compare and export here;
  * discover, scan, trial and bench in benchCommands.ts. Each prints text, exits 2 on bad usage and 1
  * on an error.
  */

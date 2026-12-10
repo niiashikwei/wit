@@ -12,7 +12,13 @@ const testDir = join(root, "plugins", "wit", "test");
 /** Requirement ID → its text. */
 export function requirements(): Map<string, string> {
   const text = readFileSync(join(root, "REQUIREMENTS.md"), "utf8");
-  return new Map([...text.matchAll(/^\| ([A-Z]+-\d+) \| (.+?) \|$/gm)].map((m) => [m[1]!, m[2]!]));
+  return new Map([...text.matchAll(/^\| ([A-Z]+-\d+) \| (.+?) \|$/gm)].filter((m) => !m[1]!.startsWith("AT-")).map((m) => [m[1]!, m[2]!]));
+}
+
+/** The absorbed-requirements table: each AT row with the Wit requirement IDs that meet it (PKG-7). */
+export function absorbed(): { id: string; was: string; ids: string[] }[] {
+  const text = readFileSync(join(root, "REQUIREMENTS.md"), "utf8");
+  return [...text.matchAll(/^\| (AT-\d+) \| (.+?) \| (.*?) \| .+? \|$/gm)].map((m) => ({ id: m[1]!, was: m[2]!, ids: m[3]!.match(/[A-Z]+-\d+/g) ?? [] }));
 }
 
 /** Every test as [file, name, requirement IDs]; an untagged test has none. */
@@ -47,4 +53,6 @@ if (import.meta.main) {
   }
   const all = tests();
   console.log(`\n${reqs.size} requirements, ${all.length} tests, ${[...reqs.keys()].filter((r) => !by.has(r)).length} untested`);
+  const at = absorbed();
+  console.log(`${at.length} absorbed requirements, ${at.filter((a) => !a.ids.length || a.ids.some((r) => !by.has(r))).length} unmet`);
 }

@@ -1961,7 +1961,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
-    syncCompare();
+    syncCompare(true);
     return;
   }
   if (!claude?.use && location.protocol.startsWith("http") && !location.hostname.endsWith("claude.ai")) {
@@ -1973,7 +1973,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
-    syncCompare();
+    syncCompare(true);
     return;
   }
   if (!claude?.use) { connection("nohost"); return; }
@@ -1985,7 +1985,7 @@ $("#project").addEventListener("change", (e) => {
   loadDefs();
   loadProjects();
   loadLens();
-  syncCompare();
+  syncCompare(true);
 })();
 })();
 </script>

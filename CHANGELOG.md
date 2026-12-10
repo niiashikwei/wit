@@ -1,19 +1,38 @@
 # Changelog
 
-## Unreleased (2.0.0 in progress)
+## 2.0.0 (2026-12-10)
 
-### Changed
-
-- **One compare engine behind every verdict.** Experiments, practice arms and Actions measuring now use a seeded bootstrap (a 90% interval of the change, a minimum effect worth calling one, and confounders always listed) with Wit's labels: Helping, No difference, Hurting, Too early. The Mann–Whitney test is gone. The same engine compares one AI product's sessions with another's: cost and tokens per prompt, cache use and tool errors.
+Wit becomes vendor-neutral: every AI coding product you use, one compare engine, and a Discover view that says what to try, keep, switch or drop. It absorbs a separate AI tool evaluation dashboard; REQUIREMENTS.md maps each of its requirements to Wit's (PKG-7).
 
 ### Added
 
-- **Every AI product behind one port.** Claude Code's transcript reader is now the first adapter in a product registry; every usage row, tool run and prompt records the product that wrote it (store version 11, so the store is read again once).
-- **Codex, Gemini CLI, Aider, GitHub Copilot and Cursor are read too**, each through its own adapter (ported from ai-ted with its contract suite), into the same store, tagged with the product. Each product's sessions, prompts, replies, tokens and honest cost are summed per range.
-- **Every vendor's commits count as AI-written**: Co-Authored-By trailers from Claude, Copilot, Cursor, Codex, Gemini, Windsurf and Aider are recognised per commit, with whether the commit touches tests (store version 12).
-- **The AI products a project uses are detected** from the files they leave in the project and your home folder, with whether each is set up in the project or only for you, and what its rule files add to every session.
-- **What changed, and when**: the toolset is snapshotted when it changes, and one timeline joins what was added, updated and removed, each tool's and product's first use, the tuner's changes and the practices switched on.
-- **A price book for every vendor.** OpenAI and Google list prices join Anthropic's; a model priced as its family is marked approximate (≈), usage with no price is counted apart (never $0), and `~/.claude/wit/prices.json` adds or overrides prices.
+- **Every AI product behind one port.** Claude Code's transcript reader is now the first adapter in a product registry, and Codex, Gemini CLI, Aider, GitHub Copilot and Cursor are read too. Every adapter passes one contract suite. Every usage row, tool run and prompt records the product that wrote it (store versions 11 and 12, so the store is read again once). Each product's sessions, prompts, replies, tokens and honest cost are summed per range.
+- **A product lens** in the dashboard's scope bar: All, then each product, in fixed colour-blind-safe identity colours with names, kept in the URL. Cost and Setup narrow to one product. Views not split by product say so.
+- **Every vendor's commits count as AI-written.** Co-Authored-By trailers from Claude, Copilot, Cursor, Codex, Gemini, Windsurf and Aider are recognised, with whether the commit touches tests.
+- **AI products are detected** from the files they leave in the project and your home folder, with their scope and what their rule files add to every session. Setup ranks the most used tools, skills, agents, hooks and MCP servers across products.
+- **What changed, and when.** One timeline joins additions, updates, removals and first uses with the tuner's changes and the practices switched on. Setup shows it, `wit_what_changed` serves it, and each change opens a before/after comparison.
+- **A price book for every vendor.** OpenAI and Google list prices join Anthropic's. A model priced as its family is marked ≈, usage with no price is counted apart as unpriced (never $0), and `~/.claude/wit/prices.json` adds or overrides prices.
+- **Targets** (`.claude/wit/goals.yml`, `wit targets [init]`): what good means for this project. They grade the health metrics they cover, and the Overview's headline opens with "3 of 5 targets met".
+- **Discover**, a new view and `wit discover`. It finds needs in the project's own data and ranks Recommendations to remove, keep, reconsider, switch to or try a tool. Each has an evidence grade (A–D), a trust score, a switching cost with its undo, and a value a month. One decision card leads, and the rest sit under More.
+- **Scan** (`wit scan`, or the button after a dialog that names the hosts): Wit's only network call. It sends HTTPS GET to registry.modelcontextprotocol.io, registry.npmjs.org, api.npmjs.org and api.github.com with Wit's own topic words, and caches the answers 7 days. PRIV-5 is amended to allow exactly this.
+- **Trials** (`wit trial start|end`, or the decision card): a tool is compared before and since it arrived, and after 14 days (or 5 sessions a side) the trial says keep, revert or inconclusive, with its confounders.
+- **Benchmarks** (`.claude/wit/bench.json`, `wit bench [init | plan | run --yes]`, and the Discover view's Bench panel behind a confirm). Tasks and arms run in fresh clones outside the project, checked against the budget before every run, and are compared with the baseline. CLI and dashboard only, never MCP.
+- **Wit's own spend and budget** (`wit budget`, and the Cost view): what the judges, benchmark runs and scans cost, with a rolling budget that warns at 80% and blocks benchmark runs when over.
+- **A Compare drawer** opens from a metric's Why?, the scope bar, What changed and ⌘K ("compare Claude vs Codex", "before/after enabling X"). It compares two products or before/after a date and shows each metric with its 90% interval, the confounders and a mixed flag, and it says "too early" plainly. Also `wit compare` and `wit_compare`.
+- **A project switcher** (Switch… in the scope bar): sibling git projects, recent projects, your system's folder dialog and a pasted path, with the project kept in the URL.
+- **`wit export`**: one offline HTML snapshot of the dashboard, with your home folder shown as `~` and prompt text only with `--with-prompts`.
+- **Prompt clarity checks** (names the target, pastes the error, says what done looks like, one ask, not just "fix it", trims pasted logs) are folded into the Coach's skills, each prompt shows its **Cost size**, and **`/wit:coach`** rewrites a prompt in your own session for free.
+- **TDD episodes** (test-first, red→green, verified) and **SOLID's free git layer** (files per commit, new-file share, large-file growth, 30-day AI survival) feed the practices.
+- New read-only tools: `wit_products`, `wit_what_changed`, `wit_compare`, `wit_targets`, `wit_budget`, `wit_project_choices` and `wit_discover`, plus `wit_bench` on Wit's own page only. Changes (`wit_scan`, `wit_trial_start`, `wit_trial_end`, `wit_bench_run`, `wit_budget_set`, `wit_targets_init`, `wit_pick_folder`) are same-origin POSTs only.
+- New commands: `/wit:discover`, `/wit:compare`, `/wit:bench`, `/wit:export` and `/wit:coach`.
+- `docs/design-checklist.md`: hierarchy, density, copy and focus order, walked for every new surface.
+
+### Changed
+
+- **One compare engine behind every verdict.** Experiments, practice arms, Actions measuring, trials, benchmarks and Compare use a seeded bootstrap: a 90% interval of the change, a minimum effect worth calling one, and confounders always listed. Verdicts use Wit's labels: Helping, No difference, Hurting, Too early. The Mann–Whitney test is gone.
+- The Overview's fourth key number is now Targets met. Dashboard views: Overview, Flow, Quality, Cost, Practices, Setup, Coach, Discover, Improvements and the Glossary.
+- Live dashboard updates keep keyboard focus on the control you were on.
+- An older tool's `goals.yml` and `bench.json` are read for one release when Wit's own files are missing.
 
 ## 1.5.2 (2026-12-09)
 

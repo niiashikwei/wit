@@ -1,4 +1,4 @@
-// ai-ted's questions inside Wit: products, compare, the snapshot export and the CLI commands (UI-16, UI-17, CMP-7, SNAP-1..3).
+// The vendor-neutral questions inside Wit: products, compare, the snapshot export and the CLI commands (UI-16, UI-17, CMP-7, SNAP-1..3).
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";

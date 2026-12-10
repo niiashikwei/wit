@@ -544,7 +544,7 @@ export function rank(x: Inputs): Improvement[] {
   for (const m of x.modelFit ?? [])
     out.push(make({ id: m.id, title: m.title, evidence: m.evidence, how: m.how, area: m.link ? "agent" : "tokens", minutesPerWeek: m.promptsPerWeek * 0.25, risk: 0, effortHours: 0.25, link: m.link }));
 
-  // ai-ted's insights, merged here (IMPR-8): an idle product, and Wit's own spend near its budget.
+  // Product and budget insights (IMPR-8): an idle product, and Wit's own spend near its budget.
   for (const p of x.idleProducts ?? [])
     out.push(
       make({

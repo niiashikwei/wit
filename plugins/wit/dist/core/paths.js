@@ -57,6 +57,9 @@ export function projectDirs(root        , base = projectsBase())           {
 }
 
 /** Wit's one data home, shared with the token optimizer's hooks: WIT_HOME, else ~/.claude/wit. */
+/** The folder an earlier, separate tool kept its goals and bench suite in; read for one release when Wit's own file is missing. */
+export const LEGACY_DIR = ".ai-ted"; // @legacy
+
 export const witHome = () => process.env.WIT_HOME ?? join(homedir(), ".claude", "wit");
 
 /**

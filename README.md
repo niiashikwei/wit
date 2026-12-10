@@ -1,6 +1,6 @@
 # Wit
 
-**Wit** is a Claude Code plugin that cuts the tokens Claude spends without slowing you down, and shows you, in a live local dashboard, how your project is delivered and what it costs. It works in any project, in any language, and keeps everything on your machine.
+**Wit** is a Claude Code plugin that cuts the tokens Claude spends without slowing you down, and shows you, in a live local dashboard, how your project is delivered and what it costs. It is vendor-neutral: it reads Claude Code, Codex, Gemini CLI, Aider, GitHub Copilot and Cursor side by side, compares them on your own work, and tells you what to try, keep, switch or drop. It works in any project, in any language, and keeps everything on your machine.
 
 Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 
@@ -12,6 +12,7 @@ Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 - [Prompt Coach](#prompt-coach)
 - [Model fit](#model-fit)
 - [Actions: do this next](#actions-do-this-next)
+- [Every AI product, Discover and Compare](#every-ai-product-discover-and-compare)
 - [Privacy](#privacy)
 - [Reference](#reference): commands, CLI, MCP tools, configuration, data location
 - [Testing and contributing](#testing-and-contributing)
@@ -48,11 +49,14 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 | **Flow** | How fast does work get from idea to production, and where does it wait? |
 | **Quality** | Is quality holding? |
 | **Cost** | Where do tokens and money go, and what did Wit save? |
-| **Setup** | Are my hooks, skills and agents helping? |
+| **Practices** | Which working practices are on, and are they paying off? |
+| **Setup** | Are my hooks, skills and agents helping? (plus the AI products found, the most used tools across them, and what changed when) |
+| **Coach** | How good are my prompts, and what is the one thing to improve? |
+| **Discover** | What should I try, keep, switch or drop, and is a trial working? |
 | **Improvements** | What should I change next, and did past changes work? |
 | **Glossary** | What does each number mean? |
 
-Each view leads with a few headline numbers; click one to see what drives it, and open **Details** for the full tables. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?".
+Each view leads with a few headline numbers; click one to see what drives it, and open **Details** for the full tables. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?" or "compare Claude vs Codex". The scope bar holds the project (**Switch…** for another), the AI product lens, the branch, the range and **Compare…**.
 
 **Optional: time every hook run.** Claude Code only records hooks that print something. To time every run, in the project run `npx github:niiashikwei/wit init` (`--dry-run` to preview, `--undo` to revert). It copies a small bash timer into `.claude/hooks/`, routes simple hook commands through it, and keeps a `.wit-bak` backup of each settings file. Restart your sessions afterwards.
 
@@ -137,9 +141,23 @@ Every finding comes with what to do about it.
 
 `wit actions` lists them, `wit apply <id>` shows the diff and applies it, `wit undo <id>` restores the file.
 
+## Every AI product, Discover and Compare
+
+**Every product, one store.** Wit reads each AI coding product through its own adapter: Claude Code's transcripts, Codex's rollouts, Gemini CLI's chats, Aider's chat history, Copilot's VS Code chats and Cursor's conversations (opened read-only). Every row is tagged with its product, so cost, tokens and tasks can be read for all of them or one at a time with the product lens. Prices cover Anthropic, OpenAI and Google. A price from a model family shows ≈, and usage with no price shows as unpriced, never $0.
+
+**Targets.** `.claude/wit/goals.yml` says what good means for this project (`wit targets init` writes the defaults). The Overview leads with "3 of 5 targets met".
+
+**Compare.** Two products on your own sessions, or the sessions before and after a change. Each metric (cost and tokens per prompt, cache use, tool errors) gets its 90% interval, and the result lists what else might explain it. It says "too early" when there is too little data. Open it from the scope bar, a metric's Why?, What changed or ⌘K, or run `/wit:compare`.
+
+**Discover.** Wit finds what the project could use more of, from its own data, and ranks recommendations: remove an unused skill, keep one that pays, reconsider, switch to something better, or try something new. Each comes with an evidence grade (A measured here to D claims only), a trust score, the switching cost and its undo, and a value a month. **Start a 14-day trial** and Wit compares your sessions before and since, then says keep, revert or inconclusive. **Scan** is opt-in and asks four public registries (details under Privacy).
+
+**Benchmarks.** `.claude/wit/bench.json` lists tasks and arms (a product, model or files). `wit bench run --yes` runs them in fresh clones outside the project and compares each arm with the baseline. Every run is checked against **Wit's own budget** first (`wit budget 10 month`). The Cost view shows what Wit itself spends.
+
+**Snapshot.** `wit export` (or `/wit:export`) writes one offline HTML page of the dashboard, with your home folder shown as `~` and prompt text only with `--with-prompts`.
+
 ## Privacy
 
-Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI, or you click the Coach's "Show a better version", which sends that one prompt through your own `claude` CLI.
+Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI, or you click the Coach's "Show a better version", which sends that one prompt through your own `claude` CLI, or you ask for a **Scan**. Scan sends HTTPS GET requests to registry.modelcontextprotocol.io, registry.npmjs.org, api.npmjs.org and api.github.com, with Wit's own topic words only (never your project's name, paths, code or prompts). It makes at most 30 GitHub requests and keeps the answers 7 days. Benchmark runs and the judges use your own CLIs and count toward Wit's budget.
 
 | | Recorded | Never recorded |
 |---|---|---|
@@ -158,6 +176,11 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `/wit:process-report [1h\|today\|7d\|30d\|all]` | command | Text summary of hooks, skills, agents and tokens, with top improvements |
 | `/wit:token-audit` | command and skill | Audit setup and metrics for token waste; propose fixes |
 | `/wit:update [auto [off]]` | command | Install a newer Wit, or turn automatic updates on or off |
+| `/wit:coach [prompt]` | command | Free prompt coaching in this session: a strength, a gap and a better version |
+| `/wit:discover [scan]` | command | Discover's recommendations and open trials (Scan only after you say yes) |
+| `/wit:compare [a b \| --at date]` | command | Compare two products, or before and after a change, with intervals and confounders |
+| `/wit:bench [plan\|init\|run]` | command | The benchmark plan and likely cost, and past rounds; you start a run yourself |
+| `/wit:export [--out file] [--with-prompts]` | command | Write an offline snapshot of the dashboard |
 | `process-review` | skill | Answers "how is my Claude Code setup working?" from Wit's MCP tools |
 | `api-cost-review` | skill | Cost review of code that calls the Claude API |
 | `scout`, `implementer`, `token-steward` | agents | Cheap exploration, routine implementation, audit-to-fixes |
@@ -183,10 +206,20 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit actions` | What to do next: every Action with its impact, status and id |
 | `wit apply <id>` | Show an Action's diff and make the change (backed up first) |
 | `wit undo <id> [--force]` | Restore the file exactly as it was before `wit apply` |
+| `wit router [status \| on \| off \| tune]` | The opt-in model router |
+| `wit practices [status \| on <id> \| off <id> \| score]` | The working practices, switched and measured |
+| `wit targets [init]` | Your targets and how many are met; `init` writes `.claude/wit/goals.yml` |
+| `wit budget [<dollars> [day\|week\|month\|year] \| off]` | What Wit itself spent, and its budget |
+| `wit compare [<a> <b> \| --at <date>] [--days n]` | Compare two products, or before and after a moment |
+| `wit export [--out file] [--with-prompts]` | An offline HTML snapshot of the dashboard |
+| `wit discover` | Needs, recommendations and trials (this machine and the cache only) |
+| `wit scan` | Ask the four public registries (the only network call Wit makes) |
+| `wit trial start <listing-id> \| end <id> keep\|revert` | Start or end a trial |
+| `wit bench [init \| plan \| run --yes [--round n]]` | The benchmark suite, its plan and cost, and rounds |
 
 ### MCP tools
 
-The plugin's `wit` MCP server is read-only, except the Coach's judge and feedback (it never offers resetting your history). Without the plugin: `claude mcp add wit -- npx -y github:niiashikwei/wit mcp`. The dashboard page also runs as an artifact in the Claude desktop app, reading these tools.
+The plugin's `wit` MCP server is read-only, except the Coach's judge and feedback (it never offers resetting your history, scanning, trials, benchmarks or budget changes: those are the dashboard's same-origin POSTs or the CLI). Without the plugin: `claude mcp add wit -- npx -y github:niiashikwei/wit mcp`. The dashboard page also runs as an artifact in the Claude desktop app, reading these tools.
 
 | Tool | Answers |
 |---|---|
@@ -214,6 +247,14 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_coverage` | Which defined hooks, skills and agents run, are missed or idle |
 | `wit_inventory` | What the project has set up and where |
 | `wit_projects` | Every project with Claude Code history |
+| `wit_router`, `wit_practices` | The model router's would-have-saved numbers; the working practices with and without |
+| `wit_products` | Each AI product's sessions, prompts, tokens and honest cost, where it is set up, and the most used tools across products |
+| `wit_what_changed` | The toolset's changes, newest first |
+| `wit_compare` | Two products, or before and after a moment: each metric with its interval, the verdict and confounders |
+| `wit_targets` | Your targets, each with its value, how much is reached and whether it is met |
+| `wit_budget` | What Wit itself spent, by part, and its budget |
+| `wit_project_choices` | Where the project switcher can go |
+| `wit_discover` | Needs, recommendations and trials (this machine and the cache only) |
 
 ### Configuration
 

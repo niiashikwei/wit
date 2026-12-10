@@ -5,7 +5,8 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { AI_TED_BENCH, BENCH_FILE, EXAMPLE_SUITE, initSuite, loadSuite, parseSuite, type BenchSuite } from "../src/improve/bench/suite.ts";
+import { LEGACY_DIR } from "../src/core/paths.ts";
+import { LEGACY_BENCH_FILE, BENCH_FILE, EXAMPLE_SUITE, initSuite, loadSuite, parseSuite, type BenchSuite } from "../src/improve/bench/suite.ts";
 import { BENCH_PRODUCTS, RUNNERS } from "../src/improve/bench/runners.ts";
 import { gitSandbox, nodeRunner, type ProcessRunner, type Sandbox } from "../src/improve/bench/sandbox.ts";
 import { benchResults, estimateFor, order, planBench, readRounds, roundsFile, runBench, type BenchDeps, type Round } from "../src/improve/bench/run.ts";
@@ -47,12 +48,12 @@ test("a suite reads with its defaults, and every problem is named by its field a
 });
 
 // @req BENCH-1
-test("the suite is read from .claude/wit/bench.json, else ai-ted's; init writes the example only when there is none", () => {
+test("the suite is read from .claude/wit/bench.json, else the legacy folder's; init writes the example only when there is none", () => {
   const root = join(tmp, "suite");
-  mkdirSync(join(root, ".ai-ted"), { recursive: true });
+  mkdirSync(join(root, LEGACY_DIR), { recursive: true });
   assert.equal(loadSuite(root, BENCH_PRODUCTS), null);
-  writeFileSync(join(root, AI_TED_BENCH), JSON.stringify({ tasks: [{ id: "a", prompt: "p", check: "c" }], arms: [{ id: "old", product: "codex" }] }));
-  assert.deepEqual([loadSuite(root, BENCH_PRODUCTS)!.from, loadSuite(root, BENCH_PRODUCTS)!.suite.arms[0]!.id], [AI_TED_BENCH, "old"]);
+  writeFileSync(join(root, LEGACY_BENCH_FILE), JSON.stringify({ tasks: [{ id: "a", prompt: "p", check: "c" }], arms: [{ id: "old", product: "codex" }] }));
+  assert.deepEqual([loadSuite(root, BENCH_PRODUCTS)!.from, loadSuite(root, BENCH_PRODUCTS)!.suite.arms[0]!.id], [LEGACY_BENCH_FILE, "old"]);
   assert.deepEqual(initSuite(root), { path: join(root, BENCH_FILE), wrote: true });
   assert.deepEqual(initSuite(root).wrote, false);
   assert.equal(loadSuite(root, BENCH_PRODUCTS)!.from, BENCH_FILE);

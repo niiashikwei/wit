@@ -1,11 +1,12 @@
 /**
- * A benchmark suite (BENCH-1), from `.claude/wit/bench.json` (else ai-ted's `.ai-ted/bench.json`):
+ * A benchmark suite (BENCH-1), from `.claude/wit/bench.json` (else the legacy folder's bench.json):
  * the tasks to run, each with a check that says whether it's done, and the arms to run them with
  * (a product, a model, files written first, more arguments). The first arm is the baseline the
  * others are compared with. Every problem is reported at once, named by its field.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { LEGACY_DIR } from "../../core/paths.js";
 
                             
              
@@ -35,7 +36,7 @@ import { dirname, join } from "node:path";
  
 
 export const BENCH_FILE = join(".claude", "wit", "bench.json");
-export const AI_TED_BENCH = join(".ai-ted", "bench.json");
+export const LEGACY_BENCH_FILE = join(LEGACY_DIR, "bench.json");
 
 const ID = /^[A-Za-z0-9_-]+$/;
 const isObject = (v         )                               => typeof v === "object" && v !== null && !Array.isArray(v);
@@ -96,7 +97,7 @@ export function parseSuite(text        , products          )             {
 
 /** The project's suite and where it came from; null when there is none. */
 export function loadSuite(root        , products          )                                             {
-  for (const f of [BENCH_FILE, AI_TED_BENCH]) if (existsSync(join(root, f))) return { suite: parseSuite(readFileSync(join(root, f), "utf8"), products), from: f };
+  for (const f of [BENCH_FILE, LEGACY_BENCH_FILE]) if (existsSync(join(root, f))) return { suite: parseSuite(readFileSync(join(root, f), "utf8"), products), from: f };
   return null;
 }
 

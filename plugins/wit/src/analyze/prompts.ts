@@ -124,7 +124,7 @@ export function detect(text: string, intent: Intent, repeated = false): Skills {
       out[skill] = { score: level(hits.length, none, one), hits: repeated && fired.length && skill !== "context" ? ["repeated"] : hits };
     }
   }
-  // ai-ted's clarity checks (clarity.ts): a pass adds the detector a skill lacked, a fail marks it down.
+  // The clarity checks (clarity.ts): a pass adds the detector a skill lacked, a fail marks it down.
   for (const c of clarityChecks(text)) {
     const k = out[c.skill];
     if (!k) continue;
@@ -261,7 +261,7 @@ export function nearDuplicate(a: Set<string>, b: Set<string>): boolean {
 }
 
 export interface Scored {
-  /** ai-ted's clarity checks that applied, each passed or failed (COACH-12). */
+  /** The clarity checks that applied, each passed or failed (COACH-12). */
   checks: ReturnType<typeof clarityChecks>;
   intent: Intent;
   score: number | null;

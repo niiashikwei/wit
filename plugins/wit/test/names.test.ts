@@ -11,8 +11,9 @@ const walk = (dir: string): string[] =>
 
 // @req PKG-3
 test("no shipped file names a retired product, outside lines marked @legacy", () => {
-  const retired = new RegExp(["mor", "pheus|retro", "spect"].join(""), "i");
-  const files = [...walk(join(repo, "plugins", "wit")), join(repo, "README.md")].filter(
+  // The old dashboard and CI products, and the separate tool Wit 2.0 absorbed (its name and its command).
+  const retired = new RegExp(["mor", "pheus|retro", "spect|\\bai[-_ ]?t", "ed\\b|(^|[\\s`(/])\\/t", "ed\\b"].join(""), "i");
+  const files = [...walk(join(repo, "plugins", "wit")), join(repo, "README.md"), join(repo, "CHANGELOG.md")].filter(
     (f) => basename(f) !== "names.test.ts" && !f.includes("__pycache__"),
   );
   const found: string[] = [];

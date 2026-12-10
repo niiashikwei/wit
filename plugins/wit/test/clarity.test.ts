@@ -1,4 +1,4 @@
-// ai-ted's six clarity checks, merged into the Coach's skills (COACH-12).
+// The six clarity checks, merged into the Coach's skills (COACH-12).
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { asks, CHECKS, clarityChecks } from "../src/analyze/clarity.ts";

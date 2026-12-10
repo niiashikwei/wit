@@ -1,5 +1,5 @@
 /**
- * ai-ted's six local clarity checks, merged into the Coach (COACH-12). Each check applies to some
+ * Six local clarity checks in the Coach (COACH-12). Each check applies to some
  * prompts and passes or fails; each belongs to one of the Coach's skills, where it adds the
  * detector Wit lacked or marks the skill down:
  *   names-target → context, pastes-error → context, says-done → success check,
