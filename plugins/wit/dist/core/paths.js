@@ -4,7 +4,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { closeSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
-import { homedir, platform } from "node:os";
+import { homedir, platform, userInfo } from "node:os";
 import { dirname, join, resolve } from "node:path";
 
 /** The retired name, read only to carry old settings and data over for one release. */
@@ -14,7 +14,20 @@ const OLD = "MORPHEUS"; // @legacy
 export const env = (name        )                     => process.env[`WIT_${name}`] ?? process.env[`${OLD}_${name}`];
 
 /** Claude Code's home: ~/.claude, or CLAUDE_CONFIG_DIR when set. */
-export const claudeHome = () => process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude");
+export const claudeHome = () => guarded(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"));
+
+/**
+ * Under the test runner, a path inside the account's real ~/.claude is refused, so a test can never read or
+ * write the user's own data (PRIV-7). The real folder comes from the account database, not from $HOME, which
+ * the test preload overrides. Outside the test runner nothing is checked.
+ */
+function guarded(path        )         {
+  if (!process.env.NODE_TEST_CONTEXT) return path;
+  const real = join(userInfo().homedir, ".claude");
+  const p = resolve(path);
+  if (p === real || p.startsWith(real + "/")) throw new Error(`a test reached the real data folder: ${path}`);
+  return path;
+}
 
 /** Claude Code's transcripts, one folder per project path. */
 export const projectsBase = () => join(claudeHome(), "projects");
@@ -63,7 +76,7 @@ export function projectDirs(root        , base = projectsBase())           {
 /** The folder an earlier, separate tool kept its goals and bench suite in; read for one release when Wit's own file is missing. */
 export const LEGACY_DIR = ".ai-ted"; // @legacy
 
-export const witHome = () => process.env.WIT_HOME ?? join(homedir(), ".claude", "wit");
+export const witHome = () => guarded(process.env.WIT_HOME ?? join(homedir(), ".claude", "wit"));
 
 /**
  * Where a project's hook logs (runs.jsonl, events.jsonl) live: WIT_LOG_DIR, else

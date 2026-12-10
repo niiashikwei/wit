@@ -87,6 +87,8 @@ before(async () => {
   process.env.CLAUDE_CONFIG_DIR = join(tmp, "claude");
   process.env.WIT_UPDATE_CHECK = "off";
   delete process.env.WIT_PROJECT;
+  // A second product for the lens chips: Codex set up in this test's own (throwaway) home, never the machine's.
+  mkdirSync(join(process.env.HOME as string, ".codex"), { recursive: true });
   const root = await seed();
   const { serveWeb } = await import("../../src/surfaces/server.ts");
   server = await serveWeb({ root, port: 0, pollMs: 60_000, beatMs: 60_000 });
