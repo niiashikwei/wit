@@ -70,7 +70,7 @@ test("the scope and disclosure state round-trip through the URL hash, defaults l
   assert.equal(parseHash("#tests/unit").view, "quality", "old tab links land on the view that absorbed them");
   assert.equal(parseHash("#live").view, "setup");
   const s = parseHash("#flow?range=30d&branch=main&session=abc&project=%2Fx&metric=dora.leadTime&details=1");
-  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic" });
+  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic", alt: null });
   assert.equal(toHash(s), "#flow?range=30d&project=%2Fx&branch=main&session=abc&metric=dora.leadTime&details=1");
   assert.deepEqual(parseHash(toHash(s)), s);
   assert.equal(parseHash("#cost?range=forever").range, "7d", "an unknown range falls back to 7 days");

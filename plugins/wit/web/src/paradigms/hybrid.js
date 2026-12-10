@@ -410,7 +410,7 @@ ${HYB} .hyb-sk-row .hyb-sk{height:124px}
 ${HYB} .details{border-top:1px solid var(--line)}
 ${HYB} .panel, ${HYB} .why, ${HYB} .budget, ${HYB} .focus, ${HYB} .dcard, ${HYB} .act, ${HYB} .top-imps, ${HYB} .pr-card, ${HYB} .g-item{border-radius:12px}
 @media (min-width:1100px){
-${HYB} .top{position:fixed;inset:0 auto 0 0;width:224px;border-bottom:0;border-right:1px solid var(--line);background:var(--surface);overflow-y:auto}
+${HYB} .top{position:fixed;inset:var(--dbar-h,0px) auto 0 0;width:224px;border-bottom:0;border-right:1px solid var(--line);background:var(--surface);overflow-y:auto}
 ${HYB} .top-in{flex-direction:column;align-items:stretch;height:100%;max-width:none;padding:22px 14px 18px;gap:14px}
 ${HYB} .brand{padding:0 10px 8px;font-size:19px}
 ${HYB} .top nav{flex:none}

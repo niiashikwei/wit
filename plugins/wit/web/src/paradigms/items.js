@@ -1,0 +1,160 @@
+// The items feed: the rows behind a view's numbers (sessions and tasks, deploys and CI runs,
+// failing and slow tests, prompts, hook runs, recommendations, actions), for a paradigm to list
+// when asked (ctx.items, loaded on demand by the page). Pure: a source says which local tool to
+// read; itemsOf shapes its answer. A row shows only what the view's Classic details already show
+// (test/paradigm-items.test.ts checks every cell against Classic's page). Cells are plain text:
+// the paradigm escapes them. Names here are item-prefixed: the page bundle shares one scope.
+import { fmtAgo, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
+import { DEFAULTS, toHash } from "../nav.js";
+import { ASK_LABEL, INTENT_LABEL, KIND_LABEL, TASK_PAGE } from "../views.js";
+
+/** The most rows one list returns; `more` counts the rest. */
+export const ITEM_LIMIT = 50;
+
+const itemWho = (x) => x.title ?? (x.session ? x.session.slice(0, 8) : "–");
+const itemList = (v) => (Array.isArray(v) ? v : []);
+/** Setup's hook, skill and agent table (wit_items): the columns every kind of it shows. */
+const itemRuns = (kind, title) => ({
+  tool: "wit_items",
+  input: { kind },
+  title,
+  columns: ["Name", "Runs", "p50", "p95"],
+  rows: (a) => itemList(a).map((r) => ({ id: r.name, cells: [r.name, fmtNum(r.runs), fmtMs(r.p50), fmtMs(r.p95)] })),
+});
+
+/**
+ * Every list a view can show, by kind: the tool that answers (and its input beyond the page's
+ * scope), a title, the columns, and how an answer becomes rows { id, cells, href?, why? }.
+ */
+export const ITEM_SOURCES = Object.fromEntries(Object.entries({
+  status: {
+    tool: "wit_status",
+    title: "Waiting on you and running now",
+    columns: ["What", "Kind", "Session", "Since"],
+    rows: (a, now) => [
+      ...itemList(a?.waiting).map((w, i) => ({ id: `wait:${i}:${w.since}`, cells: [w.text ?? "", ASK_LABEL[w.kind] ?? w.kind, itemWho(w), fmtAgo(w.since, now)] })),
+      ...itemList(a?.inFlight).map((f, i) => ({ id: `run:${i}:${f.startedAt}`, cells: [f.label ?? "–", KIND_LABEL[f.kind] ?? f.kind, f.session ? itemWho(f) : "GitHub", fmtAgo(f.startedAt, now)] })),
+    ],
+  },
+  deploys: {
+    tool: "wit_dora",
+    title: "Recent deploys",
+    columns: ["When", "Change", "What", "Lead time", "Result"],
+    rows: (a) => itemList(a?.recent).map((r) => ({
+      id: r.id,
+      cells: [fmtDate(r.at), r.sha ?? r.id, r.subject ?? "", fmtMs(r.leadMs), r.failed ? `${r.failed.cause}${r.failed.restoreMs != null ? ` · fixed in ${fmtMs(r.failed.restoreMs)}` : ""}` : r.status === "pending" ? "pending" : "ok"],
+    })),
+  },
+  "ci-runs": {
+    tool: "wit_ci",
+    title: "CI runs and their critical path",
+    columns: ["When", "Workflow", "Critical path", "Jobs"],
+    rows: (a) => itemList(a?.paths).map((p) => ({ id: String(p.runId ?? p.startedAt), cells: [fmtDate(p.startedAt), p.workflow, fmtMs(p.totalMs), p.segments.map((s) => `${s.job} ${fmtMs(s.ms)}`).join(" › ")] })),
+  },
+  "tests-unstable": {
+    tool: "wit_tests",
+    title: "Failing and flaky tests",
+    columns: ["Test", "File", "Result"],
+    rows: (a) => [...itemList(a?.failing).map((t) => [t, "failing"]), ...itemList(a?.flaky).map((t) => [t, "flaky"])].map(([t, result]) => ({ id: `${result}:${t.id ?? t.name}`, cells: [t.name, t.file, result] })),
+  },
+  "tests-slowest": {
+    tool: "wit_tests",
+    title: "Slowest tests",
+    columns: ["Test", "Time"],
+    rows: (a) => itemList(a?.slowest).map((t) => ({ id: t.id ?? t.name, cells: [t.name, fmtMs(t.durationMs)] })),
+  },
+  "changed-coverage": {
+    tool: "wit_quality",
+    title: "Changed code, least covered first",
+    columns: ["File", "Lines covered"],
+    rows: (a) => itemList(a?.changedCoverage?.lowest).map((l) => ({ id: l.path, cells: [l.path, fmtPct(l.lines)] })),
+  },
+  guardrails: {
+    tool: "wit_improvements",
+    title: "Guardrails",
+    columns: ["Rule", "State", "Detail"],
+    rows: (a) => itemList(a?.guardrails?.results).map((r) => ({ id: r.rule, cells: [r.rule, r.ok ? "holds" : "broken", r.detail] })),
+  },
+  tasks: {
+    tool: "wit_tasks",
+    title: "Tasks",
+    columns: ["When", "Category", "Prompt", "Cost", "Time"],
+    limit: TASK_PAGE,
+    rows: (a) => itemList(a?.list).map((x) => ({
+      id: x.id,
+      cells: [new Date(x.at).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }), x.category, x.prompt, fmtMoney(x.cost), fmtMs(x.durationMs)],
+      href: toHash({ ...DEFAULTS, view: "cost", session: x.session, details: true }),
+      ...(x.fit && x.fit.verdict !== "unknown" ? { why: x.fit.why } : {}),
+    })),
+  },
+  practices: {
+    tool: "wit_practices",
+    title: "Practices",
+    columns: ["Practice", "Group", "State"],
+    rows: (a) => itemList(a?.cards).map((c) => ({ id: c.id, cells: [c.label, c.group, c.on ? "On" : "Off"], href: "#practices" })),
+  },
+  hooks: itemRuns("hook", "Hook runs"),
+  skills: itemRuns("skill", "Skill loads"),
+  agents: itemRuns("agent", "Agent runs"),
+  prompts: {
+    tool: "wit_prompts",
+    title: "Your prompts, newest first",
+    columns: ["Prompt", "For", "Score", "When"],
+    rows: (a, now) => itemList(a?.prompts).map((p) => ({ id: `${p.session}:${p.at}`, cells: [p.excerpt, INTENT_LABEL[p.intent] ?? p.intent, p.score == null ? "–" : String(p.score), fmtAgo(p.at, now)], href: "#coach?details=1" })),
+  },
+  recommendations: {
+    tool: "wit_discover",
+    title: "Recommendations",
+    columns: ["Recommendation", "Evidence"],
+    rows: (a) => itemList(a?.recommendations).map((r) => ({ id: r.id, cells: [r.title, r.evidence.label], why: r.why, href: "#discover" })),
+  },
+  actions: {
+    tool: "wit_actions",
+    title: "Actions",
+    columns: ["Action", "Worth", "Confidence"],
+    rows: (a) => itemList(a?.actions).map((x) => ({ id: x.id, cells: [x.what, x.impact.text, `${Math.round(x.confidence * 100)}% sure`], why: x.why, href: "#improvements?details=1" })),
+  },
+  backlog: {
+    tool: "wit_improvements",
+    title: "Improvement backlog",
+    columns: ["Improvement", "Area", "Score", "Min/wk"],
+    rows: (a) => itemList(a?.backlog?.ranked).map((i) => ({ id: i.id ?? i.title, cells: [i.title, i.area, String(Math.round(i.score)), fmtNum(i.minutesPerWeek)], why: i.evidence, href: "#improvements?details=1" })),
+  },
+  experiments: {
+    tool: "wit_improvements",
+    title: "Experiments",
+    columns: ["Experiment", "Verdict", "What changed"],
+    rows: (a) => itemList(a?.experiments).map((e) => ({ id: e.name, cells: [e.name, e.verdict, e.summary ?? e.detail ?? ""] })),
+  },
+}).map(([kind, s]) => [kind, { kind, input: {}, ...s }]));
+
+/** Each view's list, and the metrics whose "Why?" is closer to another of its lists. */
+const ITEM_VIEWS = {
+  overview: ["status", { "health.score": "backlog", "targets.met": "backlog" }],
+  flow: ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
+  quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails" }],
+  cost: ["tasks", {}],
+  practices: ["practices", {}],
+  setup: ["hooks", { "agents.runs": "agents", "hints.followed": "skills" }],
+  coach: ["prompts", {}],
+  discover: ["recommendations", {}],
+  improvements: ["actions", { "improvements.score": "backlog", "improvements.minutesPerWeek": "backlog", "guardrails.ok": "guardrails", "savings.developerHours": "experiments" }],
+};
+
+/**
+ * Where a view's items come from (for its open "Why?" metric, when it has a closer list), or null (the Glossary).
+ * @param {string} view
+ * @param {string | null} [metric]
+ */
+export function itemsSource(view, metric = null) {
+  const v = ITEM_VIEWS[view];
+  return v ? ITEM_SOURCES[v[1][metric] ?? v[0]] : null;
+}
+
+/** A tool's answer as a list: { title, columns, rows, more }. No source (the Glossary) is an empty list. */
+export function itemsOf(src, answer, now = Date.now()) {
+  if (!src) return { title: "", columns: [], rows: [], more: 0 };
+  const all = src.rows(answer, now);
+  const limit = src.limit ?? ITEM_LIMIT;
+  return { title: src.title, columns: src.columns, rows: all.slice(0, limit), more: Math.max(0, all.length - limit) };
+}

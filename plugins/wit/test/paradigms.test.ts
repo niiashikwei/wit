@@ -5,8 +5,9 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bundle, MODULES } from "../build/inline.ts";
-import { DEFAULTS, parseHash, toHash, VIEWS } from "../web/src/nav.js";
-import { cssFor, DEFAULT_PARADIGM, navFor, nextParadigm, paradigmFrom, paradigmOf, PARADIGMS, paradigmStage, paradigmSwitcher, presentView } from "../web/src/paradigms/index.js";
+import { esc } from "../web/src/format.js";
+import { DEFAULTS, parseHash, renderResults, search, searchIndex, toHash, VIEWS, withAsk } from "../web/src/nav.js";
+import { addAnswer, ANSWER_LIMIT, cssFor, DEFAULT_PARADIGM, navFor, nextParadigm, paradigmFrom, paradigmOf, PARADIGMS, paradigmStage, paradigmSwitcher, presentView } from "../web/src/paradigms/index.js";
 
 const SRC = join(import.meta.dirname, "..", "web", "src");
 const DEFS_STUB = [{ id: "x" }];
@@ -63,13 +64,14 @@ test("the switcher is a labelled radiogroup with one checked, focusable radio; a
   const html = paradigmSwitcher("earth");
   assert.match(html, /role="radiogroup"/);
   assert.match(html, /aria-labelledby="paradigm-l"/);
-  assert.match(html, /<span[^>]*id="paradigm-l"[^>]*>Design<\/span>/);
+  assert.match(html, /<[a-z]+[^>]*id="paradigm-l"[^>]*>Design<\/[a-z]+>/);
   assert.equal((html.match(/role="radio"/g) ?? []).length, 4);
   assert.equal((html.match(/aria-checked="true"/g) ?? []).length, 1);
   assert.match(html, /data-paradigm="earth" aria-checked="true" tabindex="0"/);
+  assert.match(html, /role="radiogroup"[^>]*style="--n:4;--i:2"/, "the sliding indicator sits under the checked lens");
   assert.equal((html.match(/tabindex="-1"/g) ?? []).length, 3, "roving tabindex: only the checked radio is in the tab order");
   assert.match(paradigmSwitcher("bogus"), /data-paradigm="classic" aria-checked="true"/);
-  for (const p of PARADIGMS as any[]) assert.ok(html.includes(`title="${p.blurb}"`) || html.includes(p.label), p.id);
+  for (const p of PARADIGMS as any[]) assert.ok(html.includes(p.blurb) && html.includes(p.label), p.id);
   assert.deepEqual(["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End", "x", "Enter"].map((k) => nextParadigm("classic", k)), ["samsara", "samsara", "hybrid", "hybrid", "classic", "hybrid", null, null]);
   assert.equal(nextParadigm("hybrid", "ArrowRight"), "classic", "wraps round");
   assert.equal(nextParadigm("bogus", "ArrowRight"), "samsara", "an unknown current is Classic");
@@ -172,7 +174,10 @@ test("ctx: nav gets only {view, defs}; present and frame get the page state plus
   // The contract's own words say the same.
   const doc = readFileSync(join(SRC, "paradigms", "index.js"), "utf8");
   assert.match(doc, /nav\(views, \{ view, defs \}\)/);
-  assert.match(doc, /mount\?\(doc, win\) -> dispose\(\)/);
+  assert.match(doc, /mount\?\(doc, win, page\) -> dispose\(\)/);
+  assert.match(doc, /items\(view, metric\?\) -> Promise<\{ title, columns, rows, more \}>/);
+  assert.match(doc, /ask\?\(text, ctx\) -> \{ answer, evidence \} \| null/);
+  assert.match(doc, /askSlot\?\(ctx\) -> html/);
   assert.match(doc, /frame\?\(view, contentHtml, ctx, model\)/);
 });
 
@@ -192,4 +197,101 @@ test("the URL accepts exactly the registry's ids, so a fifth paradigm is one reg
   } finally {
     (PARADIGMS as any[]).pop();
   }
+});
+
+// @req UX-11
+test("the design bar: four lens tiles, each a drawn glyph, its name and its one line; never a .btn, and no paradigm token", () => {
+  const html = paradigmSwitcher("samsara");
+  assert.doesNotMatch(html, /class="[^"]*\bbtn\b/, "not styled as a button among buttons");
+  assert.doesNotMatch(html, /class="[^"]*\bseg\b/, "not the range buttons' segmented look");
+  const tiles = [...html.matchAll(/<button [^>]*class="lens"[^>]*>([\s\S]*?)<\/button>/g)];
+  assert.equal(tiles.length, PARADIGMS.length);
+  const glyphs = new Set<string>();
+  for (const [i, p] of (PARADIGMS as any[]).entries()) {
+    const t = tiles[i]![0];
+    assert.match(t, new RegExp(`data-paradigm="${p.id}"`));
+    assert.match(t, /<svg class="lens-g" viewBox="0 0 32 32" aria-hidden="true" focusable="false">/, `${p.id}: a drawn glyph, hidden from screen readers`);
+    const g = t.match(/<svg[\s\S]*?<\/svg>/)![0];
+    glyphs.add(g);
+    assert.match(t, new RegExp(`<span class="lens-n">${p.label}</span>`), `${p.id}: its name is the radio's accessible name`);
+    assert.match(t, new RegExp(`aria-describedby="lens-d-${p.id}"`));
+    assert.match(t, new RegExp(`<span class="lens-d" id="lens-d-${p.id}" aria-hidden="true">${esc(p.blurb).replace(/[.?*+()]/g, "\\$&")}</span>`), `${p.id}: its one line describes it`);
+  }
+  assert.equal(glyphs.size, PARADIGMS.length, "a different glyph for each lens");
+  assert.match(html, /<span class="lens-ind" aria-hidden="true"><\/span>/, "one sliding indicator");
+  assert.doesNotMatch(html, /var\(--(?!dbar-)/, "the bar reads no paradigm token");
+  assert.match(paradigmSwitcher("bogus"), /style="--n:4;--i:0"/);
+  // A paradigm with no glyph of its own gets the plain grid.
+  (PARADIGMS as any[]).push({ ...paradigmOf("classic"), id: "fifth", label: "Fifth", blurb: "Another." });
+  try {
+    const h = paradigmSwitcher("fifth");
+    assert.match(h, /style="--n:5;--i:4"/);
+    const svgs = [...h.matchAll(/<svg[\s\S]*?<\/svg>/g)].map((m) => m[0]);
+    assert.equal(svgs[4], svgs[0], "the grid");
+  } finally {
+    (PARADIGMS as any[]).pop();
+  }
+});
+
+// ---------- the hooks the shell gives a paradigm: its own place in the URL, the page API, Ask ----------
+
+// @req UX-15 UI-11
+test("`alt` is a paradigm's own place in the URL (Earth's altitude and focus): kept when set, left out when not, a bad value dropped", () => {
+  assert.equal(DEFAULTS.alt, null);
+  assert.equal(parseHash("#cost").alt, null);
+  assert.equal(parseHash("#cost?alt=3:cost.estimated&paradigm=earth").alt, "3:cost.estimated");
+  for (const bad of ["", "<x>", "a b", "x".repeat(61), "-1"]) assert.equal(parseHash(`#cost?alt=${encodeURIComponent(bad)}`).alt, null, bad);
+  assert.equal(toHash({ ...parseHash("#flow"), alt: "4" }), "#flow?alt=4");
+  assert.equal(toHash({ ...parseHash("#flow?details=1&paradigm=earth"), alt: "1,2.5" }), "#flow?details=1&paradigm=earth&alt=1%2C2.5");
+  assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "earth" })), { ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "earth" });
+});
+
+// @req UX-15 UX-5
+test("mount gets the page: the stage hands every mount the same page API, and Classic's pipeline ignores the hooks in ctx", () => {
+  const c = listenerCounter();
+  const page = { items: async () => ({ title: "", columns: [], rows: [], more: 0 }), go: () => {}, state: () => ({}), rerender: () => {}, ask: () => {} };
+  const got: unknown[][] = [];
+  const p = { id: "spy", nav: () => "", present: () => null, mount: (...a: unknown[]) => { got.push(a); return () => {}; } };
+  paradigmStage(c.doc, c.win, page).show(p);
+  assert.deepEqual(got, [[c.doc, c.win, page]]);
+  paradigmStage(c.doc, c.win).show(p);
+  assert.deepEqual(got[1], [c.doc, c.win, undefined], "a page with no hooks (a test) passes none");
+  const s = { metric: null, details: false, items: page.items, answers: [{ q: "q", answer: "<p>a</p>", evidence: [], at: 1 }], alt: "2" };
+  const seen: any[] = [];
+  presentView({ id: "x", nav: () => "", present: (_v: unknown, m: any, ctx: any) => { seen.push([m, ctx]); return ""; } }, "cost", {}, [], s);
+  assert.equal(seen[0][1].items, page.items, "ctx.items is the page's feed");
+  assert.deepEqual(seen[0][1].answers, s.answers);
+  assert.deepEqual(seen[0][0].answers, s.answers, "the model carries the answers too");
+  assert.equal(seen[0][1].alt, "2");
+  presentView({ id: "x", nav: () => "", present: (_v: unknown, m: any) => { seen.push([m]); return ""; } }, "cost", {}, [], {});
+  assert.deepEqual(seen[1][0].answers, [], "no answers: an empty list");
+});
+
+// @req UX-15
+test("answers: a paradigm's Ask answer joins the list newest first with its question and evidence; null or a malformed one is no answer", () => {
+  const a1 = { answer: "<p>Cost is up.</p>", evidence: [{ view: "cost", metric: "cost.estimated" }, { view: "nowhere" }, { view: "flow", metric: 7 }, null, { view: "flow" }] };
+  const one = addAnswer([], " why is cost up? ", a1, 5);
+  assert.deepEqual(one, [{ q: "why is cost up?", answer: "<p>Cost is up.</p>", evidence: [{ view: "cost", metric: "cost.estimated" }, { view: "flow" }], at: 5 }], "evidence names known views (a metric only as text)");
+  const two = addAnswer(one, "and flow?", { answer: "<p>Flow.</p>" }, 6);
+  assert.deepEqual(two.map((x: any) => [x.q, x.evidence]), [["and flow?", []], ["why is cost up?", one[0]!.evidence]]);
+  for (const bad of [null, undefined, {}, { answer: 3 }, { answer: "" }, "text"]) assert.equal(addAnswer(two, "q", bad as any, 7), two, JSON.stringify(bad));
+  assert.equal(addAnswer(two, "  ", a1, 7), two, "no question, no answer");
+  let list: any[] = [];
+  for (let i = 0; i < ANSWER_LIMIT + 3; i++) list = addAnswer(list, `q${i}`, { answer: "<p>a</p>" }, i);
+  assert.equal(list.length, ANSWER_LIMIT);
+  assert.equal(list[0].q, `q${ANSWER_LIMIT + 2}`);
+});
+
+// @req UX-15 UI-10
+test("⌘K offers \"Ask: <text>\" first only when the design answers questions; otherwise its results are as before", () => {
+  const index = searchIndex([], [], []);
+  const plain = search(index, "why is ci slow");
+  assert.equal(withAsk(plain, "why is ci slow", false), plain, "no ask: the same results");
+  const asked = withAsk(plain, "  why is ci slow ", true);
+  assert.deepEqual(asked[0], { kind: "ask", label: "Ask: why is ci slow", hint: "Answered from your data", terms: "", target: { ask: "why is ci slow" } });
+  assert.deepEqual(asked.slice(1), plain);
+  assert.equal(withAsk(plain, "   ", true), plain, "nothing typed: nothing to ask");
+  assert.match(renderResults(asked, 0), /<li role="option" id="pal-0" data-i="0" aria-selected="true"><span class="k k-ask">ask<\/span><b>Ask: why is ci slow<\/b>/);
+  assert.equal((PARADIGMS as any[]).filter((p) => p.ask).length, 0, "no design answers questions yet (Hybrid will)");
+  for (const p of PARADIGMS as any[]) for (const f of ["ask", "askSlot"]) assert.ok(p[f] === undefined || typeof p[f] === "function", `${p.id}.${f} is optional`);
 });

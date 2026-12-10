@@ -538,13 +538,34 @@ dialog.confirm code{overflow-wrap:anywhere}
 #proj-body li:last-child{border-bottom:0} #proj-body > .btn{align-self:flex-start}
 #proj-body h3.sub{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
-/* The paradigm switcher: a radiogroup styled like the range buttons. */
-.paradigm-pick{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
-.seg button[role="radio"][aria-checked="true"]{background:var(--ink);color:var(--bg)}
+/* The design bar: a dark stage strip above the header and tabs, one identity in every design and
+   theme. It reads only its own --dbar-* colours and fonts, never a paradigm's tokens. */
+.dbar{--dbar-bg:#0c1117;--dbar-tile:#161d26;--dbar-on:#222c38;--dbar-ink:#f3f6f8;--dbar-muted:#aab5c0;--dbar-accent:#ffc15e;--dbar-line:#2b3542;--dbar-font:ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  display:block;background:var(--dbar-bg);color:var(--dbar-ink);border-bottom:1px solid var(--dbar-line);font:400 14px/1.35 var(--dbar-font);color-scheme:dark;letter-spacing:normal;text-transform:none}
+.dbar-in{max-width:1180px;margin:0 auto;padding:10px max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;gap:16px;align-items:center}
+.dbar .dbar-l{margin:0;flex:none;max-width:none;font:700 11px/1 ui-monospace,"SF Mono",Menlo,Consolas,monospace;letter-spacing:.14em;text-transform:uppercase;color:var(--dbar-muted)}
+.dbar .lenses{position:relative;flex:1;min-width:0;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:8px;padding-bottom:7px}
+.dbar .lens{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;min-width:0;min-height:48px;padding:9px 14px;border-radius:12px;background:var(--dbar-tile);color:var(--dbar-ink);border:1px solid var(--dbar-line);cursor:pointer;font:400 14px/1.3 var(--dbar-font)}
+.dbar .lens:hover{border-color:var(--dbar-muted)}
+.dbar .lens[aria-checked="true"]{background:var(--dbar-on);border-color:var(--dbar-accent)}
+.dbar .lens:focus-visible{outline:2px solid var(--dbar-accent);outline-offset:3px}
+.dbar .lens-g{flex:none;width:30px;height:30px;color:var(--dbar-muted)}
+.dbar .lens[aria-checked="true"] .lens-g{color:var(--dbar-accent)}
+.dbar .lens-t{display:flex;flex-direction:column;gap:1px;min-width:0}
+.dbar .lens-n{font:700 15px/1.2 var(--dbar-font);color:var(--dbar-ink)}
+.dbar .lens-d{font:400 12.5px/1.3 var(--dbar-font);color:var(--dbar-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dbar .lens-ind{position:absolute;left:0;bottom:0;height:3px;border-radius:3px;background:var(--dbar-accent);width:calc((100% - (var(--n) - 1) * 8px) / var(--n));transform:translateX(calc(var(--i) * (100% + 8px)));transition:transform .28s cubic-bezier(.3,.7,.2,1)}
+@media (prefers-reduced-motion: reduce){.dbar .lens-ind{transition:none}}
+/* The #ask slot takes no room (no gap in .wrap) until a design draws in it. */
+.ask-slot:empty{display:none}
+/* Narrow screens: an icon row; each lens keeps its name for screen readers. */
+@media (max-width:720px){.dbar-in{gap:8px;padding-block:6px}.dbar .lens{justify-content:center;padding:7px}.dbar .dbar-l,.dbar .lens-t{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}}
 </style>
 <!-- The chosen paradigm's tokens and CSS (paradigms/index.js cssFor); empty for Classic. -->
 <style id="paradigm-style"></style>
 <a class="skip" href="#main">Skip to content</a>
+<!-- The design bar (paradigms/index.js paradigmSwitcher): above the header and the tabs, the same in every design. -->
+<section class="dbar" id="paradigm-pick" aria-labelledby="paradigm-l"></section>
 <header class="top"><div class="top-in">
   <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
   <nav aria-label="Views"><div class="views" role="tablist" aria-label="Dashboard views" id="tabbar"><!-- views --></div></nav>
@@ -573,11 +594,12 @@ dialog.confirm code{overflow-wrap:anywhere}
       </div>
       <button class="btn" type="button" id="open-cmp" aria-haspopup="dialog">Compare…</button>
       <button class="btn" type="button" id="refresh">Refresh</button>
-      <div id="paradigm-pick"></div>
       <span class="stamp" id="stamp" aria-live="polite">Not connected yet</span>
     </div>
   </header>
 
+  <!-- The #ask slot: the shown design's askSlot draws here (paradigms/index.js); empty otherwise. -->
+  <div id="ask" class="ask-slot"></div>
   <div class="notice" id="nohost" hidden>
     <h3>This view reads Wit on your machine</h3>
     <p id="nohost-why">Start Wit in your project and open the address it prints.</p>
@@ -798,6 +820,7 @@ const state = {
   discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false },
   bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null },
   sdlc: {},
+  answers: [], // the shown design's Ask answers, newest first (paradigms/index.js addAnswer)
 };
 
 // ---------- formatting ----------
@@ -902,20 +925,26 @@ const DETAIL_RENDER = {
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt });
 // The paradigm (Classic, Samsara, Google Earth, Hybrid): saved in wit-paradigm and kept in the URL;
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
-const paradigmStage = W.paradigmStage(document, window);
+// A paradigm's mount gets the page's hooks: the items feed, the URL state (go, state), a redraw and Ask.
+const paradigmStage = W.paradigmStage(document, window, { items, go, state: () => hashState(), rerender: () => renderSdlc(), ask: (text) => askNow(text) });
 function applyParadigm() {
   const p = W.paradigmOf(state.paradigm);
   if (!paradigmStage.show(p)) return;
+  state.answers = [];
+  $("#ask").innerHTML = "";
   document.documentElement.dataset.paradigm = p.id;
   $("#paradigm-style").textContent = W.cssFor(p);
   $("#tabbar").innerHTML = W.navFor(p, W.VIEWS, state);
   for (const b of document.querySelectorAll("#paradigms [role=radio]")) { const on = b.dataset.paradigm === p.id; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
+  $("#paradigms").style.setProperty("--i", W.PARADIGMS.indexOf(p));
 }
-function pickParadigm(id) { store.set("wit-paradigm", id); go({ paradigm: id }); }
+// The design bar's height as --dbar-h on <html>, for a design that fixes something to the page's top edge.
+new ResizeObserver(() => document.documentElement.style.setProperty("--dbar-h", `${$("#paradigm-pick").offsetHeight}px`)).observe($("#paradigm-pick"));
+function pickParadigm(id) { store.set("wit-paradigm", id); go({ paradigm: id, alt: null }); }
 $("#paradigm-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-paradigm]"); if (b) pickParadigm(b.dataset.paradigm); });
 // The radiogroup pattern: arrows (and Home/End) move the choice and the focus together.
 $("#paradigm-pick").addEventListener("keydown", (e) => {
@@ -971,10 +1000,35 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.focus();
   t.click();
 });
+/** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt });
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+  el.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], pageState());
+}
+/** The #ask slot: what the shown design's askSlot draws there (its Ask bar and answers), else nothing. */
+function renderAskSlot() {
+  const p = W.paradigmOf(state.paradigm);
+  const html = p.askSlot ? p.askSlot({ ...pageState(), defs: state.defs ?? [], view: state.view }) : "";
+  if ($("#ask").innerHTML !== html) $("#ask").innerHTML = html;
+}
+// ---------- items: the rows behind a view's numbers, read on demand (ctx.items) ----------
+/** A view's items (for its open metric, when it has a closer list), from the same tool and scope Classic reads. */
+function items(view, metric = null) {
+  const src = W.itemsSource(view, metric);
+  if (!src) return Promise.resolve(W.itemsOf(null));
+  if (!state.mcp) return Promise.reject(new Error("Wit isn't connected yet."));
+  return call(src.tool, { ...sdlcArgs(src.tool), ...src.input }).then((a) => W.itemsOf(src, a, Date.now()));
+}
+// ---------- Ask: a design that answers plain questions (its ask), from ⌘K or its own Ask bar ----------
+async function askNow(text) {
+  const p = W.paradigmOf(state.paradigm);
+  if (!p.ask) return;
+  const a = await p.ask(text, { ...pageState(), defs: state.defs ?? [], view: state.view, data: state.sdlc });
+  if (W.paradigmOf(state.paradigm) !== p) return;
+  state.answers = W.addAnswer(state.answers, text, a, Date.now());
+  renderSdlc();
 }
 /** A selector that finds the focused control again after a re-render, so live updates never drop keyboard focus. */
 function focusKey() {
@@ -990,6 +1044,7 @@ function renderSdlc() {
   if (fk && (document.activeElement === document.body || !document.activeElement)) document.querySelector(`#main ${fk}`)?.focus({ preventScroll: true });
 }
 function renderSdlcNow() {
+  renderAskSlot();
   renderSummary();
   if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
   for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
@@ -1406,7 +1461,7 @@ function openPal() {
 }
 function closePal() { $("#pal").hidden = true; $("#pal-scrim").hidden = true; pal.from?.focus?.(); }
 function palSearch() {
-  pal.results = W.search(palIndex(), $("#pal-q").value);
+  pal.results = W.withAsk(W.search(palIndex(), $("#pal-q").value), $("#pal-q").value, !!W.paradigmOf(state.paradigm).ask);
   pal.active = 0;
   palDraw();
 }
@@ -1419,6 +1474,7 @@ function palPick(i) {
   const r = pal.results[i];
   if (!r) return;
   closePal();
+  if (r.target.ask) return askNow(r.target.ask);
   if (r.target.compare) return openCompare(r.target.compare === "at" ? "at:" : r.target.compare);
   if (r.target.switcher) return openSwitcher();
   if (r.target.item) {

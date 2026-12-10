@@ -371,11 +371,12 @@ test("Practices cards in every state (too early, helping, hurting, no difference
 const paradigmState = (page: import("puppeteer-core").Page) =>
   page.evaluate(() => [document.documentElement.dataset.paradigm, localStorage.getItem("wit-paradigm"), document.querySelector("#paradigms [aria-checked=true]")?.getAttribute("data-paradigm"), location.hash]);
 
-// @req UI-11 UI-13 UX-1
-test("the design switcher: a labelled radiogroup in the scope bar; arrows switch by keyboard; kept in the URL and wit-paradigm; view, range and Why? stay", { skip }, async () => {
+// @req UI-11 UI-13 UX-1 UX-11
+test("the design switcher: a labelled radiogroup in the design bar; arrows switch by keyboard; kept in the URL and wit-paradigm; view, range and Why? stay", { skip }, async () => {
   const { page, errors } = await open("#flow?range=30d&metric=dora.leadTime");
   assert.equal(await page.$eval("#paradigms", (g) => [g.getAttribute("role"), document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent].join(" ")), "radiogroup Design");
-  assert.ok(await page.$(".scopebar #paradigms"), "in the scope bar");
+  assert.ok(await page.$(".dbar #paradigms"), "in the design bar");
+  assert.equal(await page.$(".scopebar #paradigms"), null, "no longer in the scope bar");
   const first = await paradigmState(page);
   assert.deepEqual([first[0], first[2], [null, "classic"].includes(first[1] as string | null)], ["classic", "classic", true], "Classic by default");
   assert.equal(await page.$eval("#paradigm-style", (s) => s.textContent), "", "Classic injects nothing");

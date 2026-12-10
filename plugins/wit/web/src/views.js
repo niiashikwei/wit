@@ -298,8 +298,8 @@ export function renderAI(q, tasks) {
 }
 
 // ---------- Status ----------
-const ASK_LABEL = { question: "Question", plan: "Plan to approve", ask: "Go-ahead", api: "Sign-in" };
-const KIND_LABEL = { command: "Command", agent: "Agent", monitor: "Monitor", ci: "CI", deploy: "Deploy" };
+export const ASK_LABEL = { question: "Question", plan: "Plan to approve", ask: "Go-ahead", api: "Sign-in" };
+export const KIND_LABEL = { command: "Command", agent: "Agent", monitor: "Monitor", ci: "CI", deploy: "Deploy" };
 const STATE_PILL = { waiting: ["warn", "Waiting on you"], working: ["good", "Working"], idle: ["unknown", "Idle"] };
 const who = (x) => esc(x.title ?? (x.session ? x.session.slice(0, 8) : "–"));
 
@@ -406,7 +406,7 @@ export function renderAgentFit(m) {
 }
 
 // ---------- Coach ----------
-const INTENT_LABEL = { explore: "explore", question: "question", fix: "fix", feature: "feature", refactor: "refactor", review: "review", ops: "ops", reply: "reply (not scored)" };
+export const INTENT_LABEL = { explore: "explore", question: "question", fix: "fix", feature: "feature", refactor: "refactor", review: "review", ops: "ops", reply: "reply (not scored)" };
 const BAND_CLASS = { Sharp: "good", Solid: "good", Developing: "warn", "Needs work": "bad" };
 /** A prompt's score as a dot with its number and band in words (colour is never the only cue). */
 export const scoreDot = (score, band) =>

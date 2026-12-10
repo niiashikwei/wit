@@ -6,7 +6,7 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { renderGlossary, renderSummary, renderTabs, VIEWS } from "../web/src/nav.js";
-import { paradigmOf, presentView } from "../web/src/paradigms/index.js";
+import { paradigmOf, paradigmSwitcher, presentView } from "../web/src/paradigms/index.js";
 import { DEFS, FIXTURES, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
 import { repinMode } from "./helpers/repin.ts";
 
@@ -19,6 +19,8 @@ function classicPages(): Record<string, string> {
   pages.glossary = renderGlossary(DEFS);
   pages["glossary?q=cache&metric=tokens.cacheHitRate"] = (renderGlossary as any)(DEFS, "cache", "tokens.cacheHitRate");
   pages.tabs = renderTabs(VIEWS);
+  // The page's own structure: the design bar above the header (UX-11), as a Classic page opens.
+  pages["design-bar"] = paradigmSwitcher("classic");
   return pages;
 }
 
@@ -35,6 +37,13 @@ test("Classic is pinned: every view's summary at every level, and the Glossary, 
   assert.deepEqual(Object.keys(now), Object.keys(pinned));
   for (const k of Object.keys(pinned)) assert.equal(now[k], pinned[k], k);
   assert.ok(Object.keys(pinned).length >= 9 * 6, "every view in several states");
+});
+
+// @req UX-11 UX-3
+test("the design bar is pinned with Classic: its markup as a Classic page opens is the committed one", () => {
+  const pinned = JSON.parse(readFileSync(SNAP, "utf8"));
+  assert.equal(pinned["design-bar"], paradigmSwitcher("classic"));
+  assert.match(pinned["design-bar"], /role="radiogroup"/);
 });
 
 // @req UI-9 UI-3

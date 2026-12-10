@@ -2,6 +2,7 @@
 // numbers, "Why?", details, actions) as plain values by metric id, derived from the same parts
 // Classic renders (nav.js summaryParts). Every paradigm renders from it, so parity is checkable.
 import { actionFor, summaryParts, VIEWS } from "../nav.js";
+import { itemsSource } from "./items.js";
 
 /** The detail sections each view's "Show details" reveals, in the page's order (shell.html DETAIL_RENDER). */
 export const DETAIL_SECTIONS = {
@@ -37,7 +38,9 @@ function viewActions(view, data, nums) {
 export function viewModel(view, data, ctx = {}) {
   const v = VIEWS.find((x) => x.key === view);
   const defs = ctx.defs ?? [];
-  const base = { view, label: v.label, question: v.question };
+  // Where the view's items come from (a descriptor, not data): a paradigm asks for them through ctx.items.
+  const src = itemsSource(view);
+  const base = { view, label: v.label, question: v.question, items: src ? { kind: src.kind, tool: src.tool } : null, answers: ctx.answers ?? [] };
   const details = { open: view === "glossary" || !!ctx.details, toggle: view !== "practices" && view !== "glossary", sections: DETAIL_SECTIONS[view] };
   if (view === "glossary") return { ...base, loading: false, headline: v.question, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
   const p = summaryParts(view, data, defs, ctx);

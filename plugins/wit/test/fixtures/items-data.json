@@ -1,0 +1,3971 @@
+{
+ "now": 1796936000000,
+ "data": {
+  "wit_tasks": {
+   "totals": {
+    "tasks": 12,
+    "tokensNew": 43200,
+    "tokensCached": 360000,
+    "cost": 0.3132000000000001,
+    "perTask": 3600,
+    "costPerTask": 0.02610000000000001,
+    "cacheHit": 0.9036144578313253,
+    "corrected": 0,
+    "avoidable": 0,
+    "avoidableLow": 0
+   },
+   "byCategory": [
+    {
+     "category": "feature",
+     "tasks": 6,
+     "tokensNew": 21600,
+     "tokensCached": 180000,
+     "cost": 0.15660000000000002,
+     "durationMs": 280000,
+     "corrected": 0,
+     "toolErrors": 0,
+     "toolCalls": 0
+    },
+    {
+     "category": "bugfix",
+     "tasks": 6,
+     "tokensNew": 21600,
+     "tokensCached": 180000,
+     "cost": 0.15660000000000002,
+     "durationMs": 200000,
+     "corrected": 0,
+     "toolErrors": 0,
+     "toolCalls": 0
+    }
+   ],
+   "byModel": [
+    {
+     "model": "claude-sonnet-4-5",
+     "tokensNew": 43200,
+     "cost": 0.3132000000000001,
+     "rightSized": 0.3132000000000001
+    }
+   ],
+   "byBranch": [
+    {
+     "branch": "feature/x",
+     "replies": 6,
+     "tokensNew": 21600,
+     "tokensCached": 180000,
+     "cost": 0.1566,
+     "sessions": 1,
+     "lastAt": 1796932399864
+    },
+    {
+     "branch": "main",
+     "replies": 6,
+     "tokensNew": 21600,
+     "tokensCached": 180000,
+     "cost": 0.1566,
+     "sessions": 1,
+     "lastAt": 1796932399864
+    }
+   ],
+   "days": [
+    {
+     "day": "2026-12-03"
+    },
+    {
+     "day": "2026-12-04"
+    },
+    {
+     "day": "2026-12-05"
+    },
+    {
+     "day": "2026-12-06"
+    },
+    {
+     "day": "2026-12-07"
+    },
+    {
+     "day": "2026-12-08"
+    },
+    {
+     "day": "2026-12-09"
+    },
+    {
+     "day": "2026-12-10",
+     "feature": 21600,
+     "bugfix": 21600
+    }
+   ],
+   "list": [
+    {
+     "id": "s1:1796932079864",
+     "session": "s1",
+     "at": 1796932079864,
+     "endAt": 1796932099864,
+     "prompt": "add a feature to the parser",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s2:1796932079864",
+     "session": "s2",
+     "at": 1796932079864,
+     "endAt": 1796932099864,
+     "prompt": "fix <the> \"parser\" & tests",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s1:1796932139864",
+     "session": "s1",
+     "at": 1796932139864,
+     "endAt": 1796932199864,
+     "prompt": "fix the failing test",
+     "category": "bugfix",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 0,
+     "skills": [
+      "ship"
+     ],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 60000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "light",
+      "demandLabel": "Light",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Light task (0 tool calls) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000000",
+     "session": "s9",
+     "at": 1796900000000,
+     "endAt": 1796932099864,
+     "prompt": "task 0",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000001",
+     "session": "s9",
+     "at": 1796900001000,
+     "endAt": 1796932099864,
+     "prompt": "task 1",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000002",
+     "session": "s9",
+     "at": 1796900002000,
+     "endAt": 1796932099864,
+     "prompt": "task 2",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000003",
+     "session": "s9",
+     "at": 1796900003000,
+     "endAt": 1796932099864,
+     "prompt": "task 3",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000004",
+     "session": "s9",
+     "at": 1796900004000,
+     "endAt": 1796932099864,
+     "prompt": "task 4",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000005",
+     "session": "s9",
+     "at": 1796900005000,
+     "endAt": 1796932099864,
+     "prompt": "task 5",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000006",
+     "session": "s9",
+     "at": 1796900006000,
+     "endAt": 1796932099864,
+     "prompt": "task 6",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000007",
+     "session": "s9",
+     "at": 1796900007000,
+     "endAt": 1796932099864,
+     "prompt": "task 7",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000008",
+     "session": "s9",
+     "at": 1796900008000,
+     "endAt": 1796932099864,
+     "prompt": "task 8",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000009",
+     "session": "s9",
+     "at": 1796900009000,
+     "endAt": 1796932099864,
+     "prompt": "task 9",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000010",
+     "session": "s9",
+     "at": 1796900010000,
+     "endAt": 1796932099864,
+     "prompt": "task 10",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000011",
+     "session": "s9",
+     "at": 1796900011000,
+     "endAt": 1796932099864,
+     "prompt": "task 11",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000012",
+     "session": "s9",
+     "at": 1796900012000,
+     "endAt": 1796932099864,
+     "prompt": "task 12",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000013",
+     "session": "s9",
+     "at": 1796900013000,
+     "endAt": 1796932099864,
+     "prompt": "task 13",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000014",
+     "session": "s9",
+     "at": 1796900014000,
+     "endAt": 1796932099864,
+     "prompt": "task 14",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000015",
+     "session": "s9",
+     "at": 1796900015000,
+     "endAt": 1796932099864,
+     "prompt": "task 15",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000016",
+     "session": "s9",
+     "at": 1796900016000,
+     "endAt": 1796932099864,
+     "prompt": "task 16",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000017",
+     "session": "s9",
+     "at": 1796900017000,
+     "endAt": 1796932099864,
+     "prompt": "task 17",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000018",
+     "session": "s9",
+     "at": 1796900018000,
+     "endAt": 1796932099864,
+     "prompt": "task 18",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000019",
+     "session": "s9",
+     "at": 1796900019000,
+     "endAt": 1796932099864,
+     "prompt": "task 19",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000020",
+     "session": "s9",
+     "at": 1796900020000,
+     "endAt": 1796932099864,
+     "prompt": "task 20",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000021",
+     "session": "s9",
+     "at": 1796900021000,
+     "endAt": 1796932099864,
+     "prompt": "task 21",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000022",
+     "session": "s9",
+     "at": 1796900022000,
+     "endAt": 1796932099864,
+     "prompt": "task 22",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000023",
+     "session": "s9",
+     "at": 1796900023000,
+     "endAt": 1796932099864,
+     "prompt": "task 23",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000024",
+     "session": "s9",
+     "at": 1796900024000,
+     "endAt": 1796932099864,
+     "prompt": "task 24",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000025",
+     "session": "s9",
+     "at": 1796900025000,
+     "endAt": 1796932099864,
+     "prompt": "task 25",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    },
+    {
+     "id": "s9:1796900000026",
+     "session": "s9",
+     "at": 1796900026000,
+     "endAt": 1796932099864,
+     "prompt": "task 26",
+     "category": "feature",
+     "corrected": false,
+     "tokensNew": 3600,
+     "tokensIn": 3200,
+     "tokensOut": 400,
+     "tokensCached": 30000,
+     "cost": 0.0261,
+     "work": 0,
+     "orchestration": 3600,
+     "toolCalls": 0,
+     "toolErrors": 0,
+     "agents": 1,
+     "skills": [],
+     "files": [],
+     "models": {
+      "claude-sonnet-4-5": 3600
+     },
+     "durationMs": 20000,
+     "main": {
+      "tokensIn": 3200,
+      "tokensOut": 400,
+      "tokensCached": 30000,
+      "tokensWrite": 2000,
+      "tokensWrite1h": 0,
+      "cost": 0.0261,
+      "context": 33200,
+      "model": "claude-sonnet-4-5",
+      "effort": null,
+      "fast": false
+     },
+     "dirs": 0,
+     "tests": 0,
+     "subagents": [],
+     "switches": 0,
+     "fit": {
+      "model": "claude-sonnet-4-5",
+      "modelLabel": "Sonnet 4.5",
+      "tier": 2,
+      "effort": null,
+      "fast": false,
+      "demand": "moderate",
+      "demandLabel": "Moderate",
+      "verdict": "right",
+      "verdictLabel": "Right-sized",
+      "why": "Moderate task (0 tool calls, 1 agent) on Sonnet 4.5: a good fit.",
+      "tip": null,
+      "effortNote": null,
+      "saving": 0,
+      "savingLow": 0,
+      "held": false
+     }
+    }
+   ],
+   "overpowered": [],
+   "count": 30
+  },
+  "wit_dora": {
+   "range": "7d",
+   "source": "git",
+   "rule": "main",
+   "ruleDetected": true,
+   "deploys": 4,
+   "frequency": {
+    "perDay": 0.5714285714285714,
+    "perWeek": 4,
+    "band": "high"
+   },
+   "leadTime": {
+    "p50": 0,
+    "p90": 0,
+    "samples": 4,
+    "band": "elite"
+   },
+   "failureRate": {
+    "rate": 0,
+    "failed": 0,
+    "band": "elite"
+   },
+   "restore": {
+    "p50": null,
+    "samples": 0,
+    "band": null
+   },
+   "weeks": [
+    {
+     "week": 1796330860043,
+     "deploys": 4,
+     "failed": 0,
+     "leadP50": 0
+    }
+   ],
+   "leadHistogram": [
+    {
+     "label": "< 1 h",
+     "count": 4
+    },
+    {
+     "label": "< 1 day",
+     "count": 0
+    },
+    {
+     "label": "< 1 week",
+     "count": 0
+    },
+    {
+     "label": "< 1 month",
+     "count": 0
+    },
+    {
+     "label": "longer",
+     "count": 0
+    }
+   ],
+   "recent": [
+    {
+     "id": "git:3459cc5e9a06185779f78bf1096ec0391b7d492c",
+     "at": 1796935659000,
+     "sha": "3459cc5e9a",
+     "status": "success",
+     "leadMs": 0,
+     "subject": "feat: change 0",
+     "ai": false,
+     "failed": null
+    },
+    {
+     "id": "git:de8466507a03b9ef4394046909db25d5a972d07a",
+     "at": 1796935659000,
+     "sha": "de8466507a",
+     "status": "success",
+     "leadMs": 0,
+     "subject": "feat: change 1",
+     "ai": false,
+     "failed": null
+    },
+    {
+     "id": "git:9767e79a21a1d8c20b5307695c78f31b8283070f",
+     "at": 1796935659000,
+     "sha": "9767e79a21",
+     "status": "success",
+     "leadMs": 0,
+     "subject": "feat: change 2",
+     "ai": false,
+     "failed": null
+    },
+    {
+     "id": "git:bd9df1871ac463ba2bae9bc03fb9596c3a3fefaa",
+     "at": 1796935659000,
+     "sha": "bd9df1871a",
+     "status": "success",
+     "leadMs": 0,
+     "subject": "feat: change 3",
+     "ai": false,
+     "failed": null
+    }
+   ],
+   "ci": {
+    "runs": 0,
+    "passRate": null,
+    "p50": null,
+    "workflows": []
+   },
+   "pipeline": {
+    "runs": 0,
+    "failed": 0,
+    "stopped": 0,
+    "failRate": null,
+    "ms": 0,
+    "lostMs": 0,
+    "steps": []
+   },
+   "cost": {
+    "total": 0.3132,
+    "perDeploy": 0.0783
+   }
+  },
+  "wit_ci": {
+   "range": "7d",
+   "runs": 3,
+   "medianPathMs": 420000,
+   "bottlenecks": [
+    {
+     "stage": "test",
+     "shareOfCriticalPath": 0.6,
+     "minutesPerWeek": 42,
+     "trend": "rising"
+    }
+   ],
+   "heatmap": {
+    "granularity": "day",
+    "periods": [],
+    "stages": [],
+    "minutes": []
+   },
+   "paths": [
+    {
+     "runId": 11,
+     "workflow": "CI",
+     "startedAt": 1796928800000,
+     "totalMs": 420000,
+     "segments": [
+      {
+       "job": "queue",
+       "stage": "queue",
+       "ms": 60000
+      },
+      {
+       "job": "unit tests",
+       "stage": "test",
+       "ms": 360000
+      }
+     ]
+    },
+    {
+     "runId": 12,
+     "workflow": "Release",
+     "startedAt": 1796932400000,
+     "totalMs": 90000,
+     "segments": [
+      {
+       "job": "build",
+       "stage": "build",
+       "ms": 90000
+      }
+     ]
+    }
+   ],
+   "recentRuns": []
+  },
+  "wit_tests": {
+   "grouping": "layer",
+   "path": [],
+   "levels": [
+    "layer",
+    "module",
+    "file",
+    "suite",
+    "test"
+   ],
+   "node": {
+    "key": "",
+    "label": "All tests",
+    "level": "pyramid",
+    "tests": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "notRun": 0,
+    "flaky": 0,
+    "durationMs": 0,
+    "coverage": null,
+    "coverageScope": null,
+    "children": [
+     {
+      "key": "unit",
+      "label": "unit",
+      "level": "layer",
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "flaky": 0,
+      "durationMs": 0,
+      "coverage": null,
+      "coverageScope": null
+     },
+     {
+      "key": "integration",
+      "label": "integration",
+      "level": "layer",
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "flaky": 0,
+      "durationMs": 0,
+      "coverage": null,
+      "coverageScope": null
+     },
+     {
+      "key": "e2e",
+      "label": "e2e",
+      "level": "layer",
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "flaky": 0,
+      "durationMs": 0,
+      "coverage": null,
+      "coverageScope": null
+     }
+    ]
+   },
+   "pyramid": {
+    "key": "",
+    "label": "All tests",
+    "level": "pyramid",
+    "tests": 0,
+    "passed": 0,
+    "failed": 0,
+    "skipped": 0,
+    "notRun": 0,
+    "flaky": 0,
+    "durationMs": 0,
+    "coverage": null,
+    "coverageScope": null,
+    "children": [
+     {
+      "key": "unit",
+      "label": "unit",
+      "level": "layer",
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "flaky": 0,
+      "durationMs": 0,
+      "coverage": null,
+      "coverageScope": null
+     },
+     {
+      "key": "integration",
+      "label": "integration",
+      "level": "layer",
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "flaky": 0,
+      "durationMs": 0,
+      "coverage": null,
+      "coverageScope": null
+     },
+     {
+      "key": "e2e",
+      "label": "e2e",
+      "level": "layer",
+      "tests": 0,
+      "passed": 0,
+      "failed": 0,
+      "skipped": 0,
+      "notRun": 0,
+      "flaky": 0,
+      "durationMs": 0,
+      "coverage": null,
+      "coverageScope": null
+     }
+    ]
+   },
+   "history": {
+    "runs": [],
+    "coverage": []
+   },
+   "slowest": [
+    {
+     "id": "t3",
+     "name": "end to end",
+     "file": "test/e2e.test.ts",
+     "layer": "e2e",
+     "durationMs": 12500
+    },
+    {
+     "id": "t2",
+     "name": "server restarts",
+     "file": "test/server.test.ts",
+     "layer": "integration",
+     "durationMs": 3200
+    }
+   ],
+   "flaky": [
+    {
+     "id": "t2",
+     "name": "server restarts",
+     "file": "test/server.test.ts",
+     "layer": "integration"
+    }
+   ],
+   "failing": [
+    {
+     "id": "t1",
+     "name": "parses <tags>",
+     "file": "test/parse.test.ts",
+     "layer": "unit"
+    }
+   ],
+   "reports": []
+  },
+  "wit_quality": {
+   "range": "7d",
+   "commits": 4,
+   "ai": {
+    "commits": 0,
+    "share": 0,
+    "linesAdded": 0,
+    "lineShare": 0
+   },
+   "rework": {
+    "ai": {
+     "added": 0,
+     "reworked": 0,
+     "rate": null
+    },
+    "human": {
+     "added": 4,
+     "reworked": 0,
+     "rate": 0
+    }
+   },
+   "efficiency": {
+    "tokensNew": 43200,
+    "cost": 0.3132000000000001,
+    "tokensPerCommit": null,
+    "costPerCommit": null,
+    "tokensPerLine": null,
+    "cacheHit": 0.9036144578313253,
+    "contextPerReply": 33200,
+    "cacheReadCost": 0.10800000000000001,
+    "reported": null,
+    "cacheReadShare": 0.3448275862068965,
+    "heavySessions": []
+   },
+   "process": {
+    "sessions": 2,
+    "compactions": 0,
+    "compactionsPerSession": 0,
+    "denials": 0,
+    "interrupts": 0,
+    "corrections": 0,
+    "correctionRate": 0,
+    "toolCalls": 0,
+    "toolErrorRate": null,
+    "hookWaitMs": 0,
+    "hookWaitPerPrompt": null,
+    "apiErrors": 0,
+    "silentTurns": 0,
+    "prs": 0
+   },
+   "waiting": {
+    "asks": 0,
+    "blocking": 0,
+    "answered": 0,
+    "totalMs": 0,
+    "p50": null,
+    "p90": null,
+    "longest": null,
+    "slow": 0
+   },
+   "levers": {
+    "context": {
+     "replies": 12,
+     "cost": 0.3132000000000001,
+     "bands": [
+      {
+       "min": 0,
+       "max": 100000,
+       "replies": 12,
+       "cost": 0.3132000000000001
+      },
+      {
+       "min": 100000,
+       "max": 200000,
+       "replies": 0,
+       "cost": 0
+      },
+      {
+       "min": 200000,
+       "max": 400000,
+       "replies": 0,
+       "cost": 0
+      },
+      {
+       "min": 400000,
+       "max": 800000,
+       "replies": 0,
+       "cost": 0
+      },
+      {
+       "min": 800000,
+       "max": null,
+       "replies": 0,
+       "cost": 0
+      }
+     ],
+     "heavyReplies": 0,
+     "heavyShare": 0,
+     "overCap": 0,
+     "overCapShare": 0
+    },
+    "ci": {
+     "calls": 0,
+     "mainCalls": 0,
+     "share": null,
+     "cost": 0,
+     "perCall": null,
+     "contextPerCall": null,
+     "kinds": []
+    },
+    "hooks": []
+   },
+   "orchestration": {
+    "main": 0.3132,
+    "agents": 0,
+    "mainShare": 1,
+    "sessions": []
+   },
+   "reviewers": [],
+   "tests": {
+    "all": {
+     "test": 0,
+     "src": 4,
+     "ratio": 0
+    },
+    "ai": {
+     "test": 0,
+     "src": 0,
+     "ratio": null
+    }
+   },
+   "hotspots": [
+    {
+     "path": "f3.ts",
+     "commits": 1,
+     "churn": 1,
+     "aiCommits": 0,
+     "lines": 2
+    },
+    {
+     "path": "f2.ts",
+     "commits": 1,
+     "churn": 1,
+     "aiCommits": 0,
+     "lines": 2
+    },
+    {
+     "path": "f1.ts",
+     "commits": 1,
+     "churn": 1,
+     "aiCommits": 0,
+     "lines": 2
+    },
+    {
+     "path": "f0.ts",
+     "commits": 1,
+     "churn": 1,
+     "aiCommits": 0,
+     "lines": 2
+    }
+   ],
+   "changedCoverage": {
+    "files": 4,
+    "measured": 0,
+    "lines": null,
+    "lowest": [
+     {
+      "path": "src/parse.ts",
+      "lines": 0.42,
+      "linesTotal": 120
+     },
+     {
+      "path": "src/io.ts",
+      "lines": 0.9,
+      "linesTotal": 40
+     }
+    ]
+   },
+   "weeks": [
+    {
+     "week": 1796330860044,
+     "commits": 4,
+     "aiCommits": 0,
+     "tokens": 43200
+    }
+   ]
+  },
+  "wit_prompts": {
+   "calibrating": false,
+   "scored": 12,
+   "needed": 10,
+   "score": 46,
+   "band": "Needs work",
+   "change": null,
+   "best": 47,
+   "days": [
+    {
+     "day": "2026-11-27",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-11-28",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-11-29",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-11-30",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-01",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-02",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-03",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-04",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-05",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-06",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-07",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-08",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-09",
+     "score": null,
+     "prompts": 0
+    },
+    {
+     "day": "2026-12-10",
+     "score": 38,
+     "prompts": 12
+    }
+   ],
+   "skills": [
+    {
+     "skill": "context",
+     "label": "Context",
+     "score": 20,
+     "level": "Learning",
+     "samples": 12
+    },
+    {
+     "skill": "success",
+     "label": "Success check",
+     "score": 15,
+     "level": "Learning",
+     "samples": 12
+    },
+    {
+     "skill": "specificity",
+     "label": "Specificity",
+     "score": 65,
+     "level": "Practising",
+     "samples": 12
+    },
+    {
+     "skill": "scope",
+     "label": "Scope & constraints",
+     "score": 35,
+     "level": "Learning",
+     "samples": 12
+    },
+    {
+     "skill": "examples",
+     "label": "Examples & preferences",
+     "score": 40,
+     "level": "Learning",
+     "samples": 6
+    },
+    {
+     "skill": "fit",
+     "label": "Fit",
+     "score": 69,
+     "level": "Practising",
+     "samples": 12
+    }
+   ],
+   "weakest": {
+    "skill": "success",
+    "label": "Success check",
+    "score": 15,
+    "level": "Learning",
+    "samples": 12
+   },
+   "successCheckRate": 0,
+   "focus": {
+    "skill": "success",
+    "label": "Success check",
+    "tip": "Say how to check it worked: a test to run, a command, or the expected output.",
+    "example": {
+     "before": "fix the failing test",
+     "added": " Then run `npm run verify` and confirm it passes.",
+     "note": null
+    },
+    "good": null,
+    "worth": null
+   },
+   "prompts": [
+    {
+     "session": "s2",
+     "at": 1796932379864,
+     "intent": "fix",
+     "score": 37,
+     "band": "Needs work",
+     "excerpt": "fix the failing test",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s1",
+     "at": 1796932379864,
+     "intent": "fix",
+     "score": 37,
+     "band": "Needs work",
+     "excerpt": "fix the failing test",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s2",
+     "at": 1796932319864,
+     "intent": "feature",
+     "score": 38,
+     "band": "Needs work",
+     "excerpt": "add a feature to the parser",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s1",
+     "at": 1796932319864,
+     "intent": "feature",
+     "score": 38,
+     "band": "Needs work",
+     "excerpt": "add a feature to the parser",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s2",
+     "at": 1796932259864,
+     "intent": "fix",
+     "score": 37,
+     "band": "Needs work",
+     "excerpt": "fix the failing test",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s1",
+     "at": 1796932259864,
+     "intent": "fix",
+     "score": 37,
+     "band": "Needs work",
+     "excerpt": "fix the failing test",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s2",
+     "at": 1796932199864,
+     "intent": "feature",
+     "score": 38,
+     "band": "Needs work",
+     "excerpt": "add a feature to the parser",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s1",
+     "at": 1796932199864,
+     "intent": "feature",
+     "score": 38,
+     "band": "Needs work",
+     "excerpt": "add a feature to the parser",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s2",
+     "at": 1796932139864,
+     "intent": "fix",
+     "score": 37,
+     "band": "Needs work",
+     "excerpt": "fix the failing test",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s1",
+     "at": 1796932139864,
+     "intent": "fix",
+     "score": 37,
+     "band": "Needs work",
+     "excerpt": "fix the failing test",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s2",
+     "at": 1796932079864,
+     "intent": "feature",
+     "score": 38,
+     "band": "Needs work",
+     "excerpt": "add a feature to the parser",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    },
+    {
+     "session": "s1",
+     "at": 1796932079864,
+     "intent": "feature",
+     "score": 38,
+     "band": "Needs work",
+     "excerpt": "add a feature to the parser",
+     "gap": "success",
+     "verify": false,
+     "judged": false,
+     "model": {
+      "label": "Sonnet 4.5",
+      "tier": 2,
+      "verdict": "right"
+     },
+     "size": "light"
+    }
+   ],
+   "selected": null,
+   "recap": {
+    "weekOf": "2026-12-07",
+    "gain": null,
+    "best": 47,
+    "focus": "Success check"
+   },
+   "modelFit": {
+    "calibrating": false,
+    "judged": 12,
+    "needed": 10,
+    "score": 90,
+    "counts": {
+     "right": 12,
+     "over": 0,
+     "under": 0
+    },
+    "avoidable": 0,
+    "avoidablePerWeek": 0,
+    "avoidableLow": 0,
+    "avoidablePerWeekLow": 0,
+    "byModel": [
+     {
+      "model": "claude-sonnet-4-5",
+      "label": "Sonnet 4.5",
+      "cost": 0.3132000000000001,
+      "rightSized": 0.3132000000000001
+     }
+    ],
+    "playbook": [
+     {
+      "kind": "small",
+      "label": "Fixes in 1–2 files",
+      "prompts": 12,
+      "model": "Sonnet",
+      "matched": 1,
+      "held": false
+     }
+    ],
+    "agents": [],
+    "patterns": [],
+    "top": [],
+    "underpowered": [],
+    "sentence": "Model fit is 90: 0 of 12 prompts were overpowered."
+   },
+   "range": "7d",
+   "costSizes": [
+    {
+     "id": "light",
+     "label": "Light",
+     "count": 12
+    },
+    {
+     "id": "typical",
+     "label": "Typical",
+     "count": 0
+    },
+    {
+     "id": "heavy",
+     "label": "Heavy",
+     "count": 0
+    },
+    {
+     "id": "very-heavy",
+     "label": "Very heavy",
+     "count": 0
+    }
+   ],
+   "cost": {
+    "prompts": 12,
+    "priced": 12,
+    "median": 0.0261,
+    "top10": 0.0261,
+    "sizes": [
+     {
+      "id": "light",
+      "label": "Light",
+      "cost": 0.05,
+      "tokens": 250000
+     },
+     {
+      "id": "typical",
+      "label": "Typical",
+      "cost": 0.5,
+      "tokens": 1000000
+     },
+     {
+      "id": "heavy",
+      "label": "Heavy",
+      "cost": 2,
+      "tokens": 5000000
+     },
+     {
+      "id": "very-heavy",
+      "label": "Very heavy",
+      "cost": null,
+      "tokens": null
+     }
+    ]
+   },
+   "suggestions": [
+    {
+     "skill": "success",
+     "label": "Success check",
+     "tip": "Say how to check it worked: a test to run, a command, or the expected output.",
+     "example": {
+      "before": "fix the failing test",
+      "added": " Then run `npm run verify` and confirm it passes.",
+      "note": null
+     },
+     "good": null,
+     "worth": null
+    },
+    {
+     "skill": "context",
+     "label": "Context",
+     "tip": "Work on context.",
+     "example": null,
+     "good": null,
+     "worth": null
+    },
+    {
+     "skill": "scope",
+     "label": "Scope & constraints",
+     "tip": "Work on scope & constraints.",
+     "example": null,
+     "good": null,
+     "worth": null
+    }
+   ],
+   "moments": [
+    {
+     "kind": "level",
+     "text": "Specificity is now Practising.",
+     "at": 1796932199864
+    },
+    {
+     "kind": "level",
+     "text": "Fit is now Practising.",
+     "at": 1796932199864
+    }
+   ],
+   "sentence": "Prompting is Needs work (46). Next step up: success checks.",
+   "resetAt": null
+  },
+  "wit_resources": {
+   "sampledAt": 1796935999000,
+   "machine": {
+    "cores": 8,
+    "memTotal": 16000000000,
+    "diskTotal": 500000000000,
+    "diskFree": 200000000000,
+    "now": {
+     "at": 1796936000000,
+     "scope": "machine",
+     "cpu": 120,
+     "rss": 8000000000,
+     "procs": 300
+    }
+   },
+   "now": {
+    "claude": {
+     "at": 1796935660047,
+     "scope": "claude",
+     "cpu": 1.5,
+     "rss": 100000000,
+     "procs": 2
+    },
+    "mcp": {
+     "at": 1796935660047,
+     "scope": "mcp",
+     "cpu": 1.5,
+     "rss": 100000000,
+     "procs": 2
+    },
+    "hook": {
+     "at": 1796935660047,
+     "scope": "hook",
+     "cpu": 1.5,
+     "rss": 100000000,
+     "procs": 2
+    },
+    "tools": {
+     "at": 1796935660047,
+     "scope": "tools",
+     "cpu": 1.5,
+     "rss": 100000000,
+     "procs": 2
+    },
+    "wit": {
+     "at": 1796935660047,
+     "scope": "wit",
+     "cpu": 1.5,
+     "rss": 100000000,
+     "procs": 2
+    }
+   },
+   "cpu": {
+    "claude": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "mcp": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "hook": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "tools": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "wit": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "machine": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ]
+   },
+   "memory": {
+    "claude": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "mcp": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "hook": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "tools": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "wit": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ],
+    "machine": [
+     {
+      "at": 1796935660047,
+      "v": 1
+     }
+    ]
+   },
+   "peak": {
+    "claude": 100000000,
+    "mcp": 100000000,
+    "hook": 100000000,
+    "tools": 100000000,
+    "wit": 100000000
+   },
+   "disk": {
+    "at": 1796932400000,
+    "latest": {
+     "node_modules": 200000000,
+     ".git": 10000000
+    },
+    "unmeasured": []
+   },
+   "commands": {
+    "test": {
+     "runs": 0,
+     "failed": 0,
+     "p50": null,
+     "p95": null,
+     "totalMs": 0
+    },
+    "build": {
+     "runs": 0,
+     "failed": 0,
+     "p50": null,
+     "p95": null,
+     "totalMs": 0
+    },
+    "recent": [
+     {
+      "kind": "test",
+      "outcome": "error",
+      "command": "npm test -- --grep <x>",
+      "durationMs": 42000,
+      "peakRss": 300000000,
+      "at": 1796935100000
+     },
+     {
+      "kind": "build",
+      "outcome": "ok",
+      "command": "npm run build",
+      "durationMs": 8000,
+      "peakRss": null,
+      "at": 1796934200000
+     }
+    ]
+   }
+  },
+  "wit_practices": {
+   "now": 1796935660102,
+   "on": 0,
+   "total": 10,
+   "adherence": null,
+   "gain": {
+    "usd": 0,
+    "minutes": 0,
+    "rule": "each task once"
+   },
+   "tooEarly": 0,
+   "cards": [
+    {
+     "id": "router",
+     "label": "Model router",
+     "group": "Cost",
+     "responsibility": "Sends each prompt to the cheapest model that can do it. Free rules go first, then Haiku classifies.",
+     "rule": null,
+     "agent": "hook",
+     "measure": "Spend per task",
+     "better": "lower",
+     "unit": "$",
+     "on": false,
+     "since": null,
+     "state": "counterfactual",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "tdd",
+     "label": "TDD",
+     "group": "Testing",
+     "responsibility": "Write a failing test first, then the code. Measured from the order of edits and test runs in each task.",
+     "rule": "TDD: write a failing test first and watch it fail, then write the code that makes it pass. When the work is done, run the practice-tests reviewer on the diff.",
+     "agent": "practice-tests",
+     "measure": "Code episodes (refactors under green tests aside) with a new test seen failing before the code changed",
+     "better": "higher",
+     "unit": "%",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "coverage",
+     "label": "100% coverage, every requirement and path",
+     "group": "Testing",
+     "responsibility": "Every change ships with tests covering all its requirements and all logical paths (lines and branches).",
+     "rule": "Coverage: cover every requirement and every logical path (lines and branches) of the code you change with tests; don't call it done below 100% on that code.",
+     "agent": "practice-tests",
+     "measure": "Code tasks that end with a passing coverage run, every changed file at 100% where a report shows it",
+     "better": "higher",
+     "unit": "%",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "pyramid",
+     "label": "Healthy testing pyramid",
+     "group": "Testing",
+     "responsibility": "Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task writes or changes.",
+     "rule": "Testing pyramid: add mostly fast unit tests, fewer integration tests and the fewest end-to-end tests.",
+     "agent": "practice-tests",
+     "measure": "Tests written or changed that are unit-level",
+     "better": "higher",
+     "unit": "%",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "solid",
+     "label": "SOLID design",
+     "group": "Design",
+     "responsibility": "Single responsibility, open/closed, Liskov, interface segregation, dependency inversion. A blind judge scores a sample of tasks.",
+     "rule": "SOLID: apply the SOLID principles when writing code. When the work is done, run the practice-design reviewer on the diff.",
+     "agent": "practice-design",
+     "measure": "Average SOLID score (0-100) from a blind-judged sample",
+     "better": "higher",
+     "unit": "score",
+     "on": false,
+     "since": null,
+     "state": "not-scored",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": true,
+     "proxies": {
+      "commits": 4,
+      "filesPerCommit": 1,
+      "newFileShare": 1,
+      "largeFileGrowth": 0,
+      "survivalAi": null,
+      "survivalOther": 1
+     },
+     "reviewer": null
+    },
+    {
+     "id": "requirements",
+     "label": "Requirements fully met",
+     "group": "Requirements",
+     "responsibility": "Every requirement captured, implemented and tested before a task is called done.",
+     "rule": "Requirements: before calling work done, confirm every requirement is captured, implemented and tested, and run the practice-requirements reviewer.",
+     "agent": "practice-requirements",
+     "measure": "Code tasks that end with passing tests named for the files they changed",
+     "better": "higher",
+     "unit": "%",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "research",
+     "label": "Research first",
+     "group": "Process",
+     "responsibility": "Read the code and the subject before planning. Measured by research calls before the first edit.",
+     "rule": "Research first: study the subject and the overall goal (read the code, search) before you plan or edit.",
+     "agent": null,
+     "measure": "Research calls before the first edit (up to 10)",
+     "better": "higher",
+     "unit": "n",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "plan",
+     "label": "Plan first, then clarify",
+     "group": "Process",
+     "responsibility": "Plan before editing and clarify the plan before implementing. Measured by a plan and a question before the first edit.",
+     "rule": "Plan first: write a plan and clarify it with me before implementing; make no edits until I approve it.",
+     "agent": null,
+     "measure": "Tasks planned and clarified before the first edit",
+     "better": "higher",
+     "unit": "%",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "mockup",
+     "label": "Playable mockup before UI work",
+     "group": "Process",
+     "responsibility": "For visual work, a clickable mockup is approved before any implementation.",
+     "rule": "Mockups: for visual or UI work, build a playable mockup and get my approval before implementing.",
+     "agent": null,
+     "measure": "UI tasks with a mockup shown and then approved (a question or plan approval) before the first edit",
+     "better": "higher",
+     "unit": "%",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    },
+    {
+     "id": "parallel",
+     "label": "Parallelise non-conflicting work",
+     "group": "Process",
+     "responsibility": "Run independent tasks side by side when they touch different files. Measured by how much the agents' time overlapped.",
+     "rule": "Parallel: run independent tasks in parallel (separate subagents) when they touch different files and can't conflict; keep conflicting work sequential.",
+     "agent": null,
+     "measure": "Wall time of a task's agents as a share of their summed time (lower is more parallel)",
+     "better": "lower",
+     "unit": "%",
+     "on": false,
+     "since": null,
+     "state": "off",
+     "with": null,
+     "without": null,
+     "nWith": 0,
+     "nWithout": 0,
+     "sWith": 0,
+     "sWithout": 0,
+     "needed": 10,
+     "neededSessions": 8,
+     "typicalSessions": 16,
+     "holdoutEvery": 5,
+     "verdict": "early",
+     "shared": {
+      "corrected": [
+       null,
+       null
+      ],
+      "rework": [
+       null,
+       null
+      ],
+      "cost": [
+       null,
+       null
+      ],
+      "minutes": [
+       null,
+       null
+      ]
+     },
+     "gain": null,
+     "history": null,
+     "weeks": [],
+     "tasks": [],
+     "needsScore": false,
+     "proxies": null,
+     "reviewer": null
+    }
+   ]
+  },
+  "wit_discover": {
+   "recommendations": [
+    {
+     "id": "try:Playwright MCP",
+     "kind": "try",
+     "title": "Playwright MCP",
+     "evidence": {
+      "grade": "B",
+      "label": "tried here",
+      "basis": "b"
+     },
+     "value": {
+      "monthly": 12,
+      "low": null,
+      "high": null,
+      "basis": ""
+     },
+     "why": "w",
+     "listing": null,
+     "trust": null,
+     "switching": {
+      "label": "A minute",
+      "steps": [],
+      "undo": []
+     }
+    },
+    {
+     "id": "remove:Old hook",
+     "kind": "remove",
+     "title": "Old hook",
+     "evidence": {
+      "grade": "B",
+      "label": "tried here",
+      "basis": "b"
+     },
+     "value": {
+      "monthly": null,
+      "low": null,
+      "high": null,
+      "basis": ""
+     },
+     "why": "w",
+     "listing": null,
+     "trust": null,
+     "switching": {
+      "label": "A minute",
+      "steps": [],
+      "undo": []
+     }
+    },
+    {
+     "id": "try:Linter",
+     "kind": "try",
+     "title": "Linter",
+     "evidence": {
+      "grade": "B",
+      "label": "tried here",
+      "basis": "b"
+     },
+     "value": {
+      "monthly": 3,
+      "low": null,
+      "high": null,
+      "basis": ""
+     },
+     "why": "w",
+     "listing": null,
+     "trust": null,
+     "switching": {
+      "label": "A minute",
+      "steps": [],
+      "undo": []
+     }
+    }
+   ],
+   "trials": [
+    {
+     "name": "Zod",
+     "status": "running",
+     "startedAt": 1795626400000,
+     "arrived": null,
+     "sessions": {
+      "before": 4,
+      "since": 2
+     }
+    }
+   ],
+   "catalog": {
+    "fetchedAt": 1796040000000,
+    "stale": false,
+    "listings": 12
+   },
+   "topics": [],
+   "needs": []
+  },
+  "wit_actions": {
+   "actions": [
+    {
+     "id": "success-check",
+     "kind": "success",
+     "what": "Have Claude verify with `npm run verify`",
+     "why": "Only 0% of your fixes and features said how to check them.",
+     "evidence": [
+      {
+       "text": "12 fix and feature prompts in the last 14 days."
+      }
+     ],
+     "principle": "A success check lets Claude prove its own work instead of you finding what broke.",
+     "glossary": "coach.successCheckRate",
+     "impact": {
+      "unit": "points",
+      "low": 7,
+      "high": 18,
+      "text": "success checks 0% → 70%+"
+     },
+     "confidence": 0.7,
+     "effortHours": 0.1,
+     "do": "apply",
+     "change": {
+      "file": "/tmp/proj/CLAUDE.md",
+      "scope": "project",
+      "before": null,
+      "after": "## Checking work\n\nVerify every change with `npm run verify` before calling it done.\n",
+      "diff": "+ ## Checking work\n+ \n+ Verify every change with `npm run verify` before calling it done.",
+      "hash": "none"
+     },
+     "snippet": "Then run `npm run verify` and confirm it passes.",
+     "tip": null,
+     "measure": {
+      "metric": "coach.skill.success",
+      "label": "success-check score per prompt",
+      "better": "higher"
+     },
+     "metrics": [
+      "coach.successCheckRate"
+     ],
+     "score": 126,
+     "status": "suggested",
+     "appliedAt": null,
+     "result": null
+    },
+    {
+     "id": "context-template",
+     "kind": "context",
+     "what": "Point Claude at the file and paste the error",
+     "why": "Your prompts' context score is 20 over the last 14 days: Claude starts by searching for what you already know.",
+     "evidence": [
+      {
+       "text": "“fix the failing test”",
+       "session": "s2",
+       "at": 1796932379864
+      }
+     ],
+     "principle": "Context is what Claude can't find on its own: the file (@path) and the exact error save a round of searching.",
+     "glossary": "coach.skillContext",
+     "impact": {
+      "unit": "points",
+      "low": 15,
+      "high": 30,
+      "text": "up to +30 prompt score"
+     },
+     "confidence": 0.6,
+     "effortHours": 0.5,
+     "do": "practise",
+     "change": null,
+     "snippet": "fix the failing test\n\nIn @<file>. The error:\n```\n<paste the error or output>\n```",
+     "tip": "Name the file with @ and paste the error you saw.",
+     "measure": {
+      "metric": "coach.skill.context",
+      "label": "context score per prompt",
+      "better": "higher"
+     },
+     "metrics": [
+      "coach.weakestSkill",
+      "coach.promptScore"
+     ],
+     "score": 24,
+     "status": "suggested",
+     "appliedAt": null,
+     "result": null
+    }
+   ],
+   "next": [
+    "success-check",
+    "context-template"
+   ],
+   "open": 2,
+   "brief": "Wit, do this next: Have Claude verify with `npm run verify`, success checks 0% → 70%+ (`wit apply success-check` or the dashboard's Overview)."
+  },
+  "wit_improvements": {
+   "backlog": {
+    "ranked": [
+     {
+      "id": "review-verdicts",
+      "title": "Have reviewer end on a verdict line",
+      "evidence": "No \"VERDICT: …\" line in reviewer (4 runs), so approvals and change requests can't be counted.",
+      "how": "End each one's instructions with: finish with one line, VERDICT: approve or VERDICT: changes-required.",
+      "area": "agent",
+      "minutesPerWeek": 0,
+      "risk": 1,
+      "effortHours": 0.25,
+      "link": {
+       "kind": "agent",
+       "name": "reviewer"
+      },
+      "roi": 120,
+      "score": 60
+     }
+    ],
+    "held": [
+     {
+      "title": "Split the parser",
+      "why": "too big for one change"
+     }
+    ]
+   },
+   "guardrails": {
+    "ok": true,
+    "before": {
+     "lines": null,
+     "branches": null,
+     "testCount": null
+    },
+    "after": {
+     "lines": null,
+     "branches": null,
+     "testCount": null
+    },
+    "results": [
+     {
+      "rule": "coverage holds",
+      "ok": true,
+      "detail": "100% lines"
+     },
+     {
+      "rule": "no skipped tests",
+      "ok": false,
+      "detail": "1 test skipped"
+     }
+    ]
+   },
+   "experiments": [
+    {
+     "name": "cache prompts",
+     "verdict": "adopt",
+     "summary": "tokens down 20%"
+    }
+   ],
+   "savings": {
+    "tokens": null,
+    "developerHours": {
+     "perWeek": 0,
+     "allTime": 0
+    }
+   }
+  },
+  "wit_status": {
+   "now": 1796936000000,
+   "waiting": [
+    {
+     "kind": "plan",
+     "session": "s1abcdef99",
+     "title": null,
+     "label": "Plan",
+     "since": 1796935400000,
+     "blocked": true,
+     "text": "Approve the <plan>?"
+    }
+   ],
+   "inFlight": [
+    {
+     "kind": "command",
+     "label": "npm test",
+     "detail": null,
+     "session": "s2abcdef99",
+     "title": "Parser work",
+     "startedAt": 1796935880000,
+     "eta": 1796936060000,
+     "p50": 180000,
+     "p90": 300000,
+     "overdue": false,
+     "samples": 4
+    },
+    {
+     "kind": "ci",
+     "label": "CI on main",
+     "detail": null,
+     "session": null,
+     "title": null,
+     "startedAt": 1796935970000,
+     "eta": null,
+     "p50": null,
+     "p90": null,
+     "overdue": false,
+     "samples": 0
+    }
+   ],
+   "unreported": 0,
+   "sessions": [
+    {
+     "session": "s1",
+     "title": null,
+     "branch": "main",
+     "worktree": null,
+     "lastAt": 1796932399864,
+     "prompt": "fix the failing test",
+     "promptAt": 1796932379864,
+     "state": "idle",
+     "running": 0
+    },
+    {
+     "session": "s2",
+     "title": null,
+     "branch": "feature/x",
+     "worktree": null,
+     "lastAt": 1796932399864,
+     "prompt": "fix the failing test",
+     "promptAt": 1796932379864,
+     "state": "idle",
+     "running": 0
+    }
+   ],
+   "recent": [
+    {
+     "kind": "deploy",
+     "label": "3459cc5e9a06185779f78bf1096ec0391b7d492c",
+     "session": "",
+     "title": null,
+     "at": 1796935659000,
+     "durationMs": null,
+     "status": "success"
+    },
+    {
+     "kind": "deploy",
+     "label": "de8466507a03b9ef4394046909db25d5a972d07a",
+     "session": "",
+     "title": null,
+     "at": 1796935659000,
+     "durationMs": null,
+     "status": "success"
+    },
+    {
+     "kind": "deploy",
+     "label": "9767e79a21a1d8c20b5307695c78f31b8283070f",
+     "session": "",
+     "title": null,
+     "at": 1796935659000,
+     "durationMs": null,
+     "status": "success"
+    },
+    {
+     "kind": "deploy",
+     "label": "bd9df1871ac463ba2bae9bc03fb9596c3a3fefaa",
+     "session": "",
+     "title": null,
+     "at": 1796935659000,
+     "durationMs": null,
+     "status": "success"
+    }
+   ],
+   "updates": []
+  },
+  "wit_items?hook": [
+   {
+    "name": "guard.sh",
+    "runs": 40,
+    "p50": 35,
+    "p95": 90,
+    "max": 120,
+    "totalMs": 1600,
+    "outcomes": {
+     "ok": 38,
+     "block": 2
+    },
+    "lastAt": 1796935940000
+   }
+  ],
+  "wit_items?skill": [
+   {
+    "name": "ship",
+    "runs": 8,
+    "p50": 40000,
+    "p95": 40000,
+    "max": 40000,
+    "totalMs": 240000,
+    "outcomes": {
+     "ok": 8
+    },
+    "lastAt": 1796932399864,
+    "hintedNotLoaded": 0
+   }
+  ],
+  "wit_items?agent": [
+   {
+    "name": "reviewer",
+    "runs": 4,
+    "p50": null,
+    "p95": null,
+    "max": null,
+    "totalMs": 0,
+    "outcomes": {
+     "ok": 4
+    },
+    "lastAt": 1796932279864,
+    "tokens": 0,
+    "tokensCached": 0,
+    "verdicts": {}
+   }
+  ]
+ }
+}

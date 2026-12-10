@@ -25,11 +25,13 @@ export const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 export const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic" };
+export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 /** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
 const paradigmIdOf = (v) => (/^[a-z][a-z0-9-]{0,30}$/.test(v ?? "") ? v : DEFAULTS.paradigm);
+/** A paradigm's own place from a link (Google Earth: its altitude and focus), by shape only: short, plain characters. */
+const altOf = (v) => (/^[a-z0-9][\w.:,-]{0,59}$/i.test(v ?? "") ? v : null);
 
 // ---------- URL state ----------
 /** Page state from a URL hash: `#flow?range=30d&branch=main&metric=ci.criticalPath&details=1`. */
@@ -51,6 +53,7 @@ export function parseHash(hash) {
     metric: q.get("metric") || null,
     details: q.get("details") === "1",
     paradigm: paradigmIdOf(q.get("paradigm")),
+    alt: altOf(q.get("alt")),
   };
 }
 
@@ -61,6 +64,7 @@ export function toHash(s) {
   for (const k of ["project", "product", "branch", "session", "metric", "compare"]) if (s[k]) q.set(k, s[k]);
   if (s.details) q.set("details", "1");
   if (s.paradigm && s.paradigm !== DEFAULTS.paradigm) q.set("paradigm", s.paradigm);
+  if (s.alt) q.set("alt", s.alt);
   const qs = q.toString();
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
 }
@@ -503,6 +507,12 @@ export function search(index, query, limit = 12) {
     if (ok) scored.push({ e, score: score + (e.kind === "intent" && all.length > 1 ? 1 : 0) });
   }
   return scored.sort((a, b) => b.score - a.score || KIND_RANK[a.e.kind] - KIND_RANK[b.e.kind]).slice(0, limit).map((x) => x.e);
+}
+
+/** The results with "Ask: <text>" first, when the design answers questions (its `ask`) and something is typed. */
+export function withAsk(results, text, canAsk) {
+  const q = String(text ?? "").trim();
+  return canAsk && q ? [{ kind: "ask", label: `Ask: ${q}`, hint: "Answered from your data", terms: "", target: { ask: q } }, ...results] : results;
 }
 
 /** The palette's result list (a listbox; the active row is aria-selected). */
