@@ -2875,6 +2875,31 @@ function easeInOutCubic(t) {
   return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
 }
 
+// paradigms/shared.js
+// What the paradigms word the same way: a trend's size, a band's word, how much a verdict needs a
+// look, and verdicts tallied in words. Samsara, Google Earth and Hybrid read these instead of
+// keeping their own copies. Plain names (no paradigm prefix): the page bundle shares one scope.
+
+/** A trend's size in words: a whole percentage either way round, or "sharply" past 300%. */
+const pctText = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
+
+/** A judged band's word. */
+const BAND_WORD = { good: "Good", warn: "Needs a look", bad: "Bad" };
+
+/** How much a verdict needs a look: bad most, then warn and good; unknown (not judged) least. */
+const SEVERITY = { bad: 3, warn: 2, good: 1, unknown: 0 };
+
+/**
+ * Verdicts counted in words, in the order of `words`, zeros left out: [[verdict, "2 helping"], …].
+ * A word may be a function of the count, to agree with it ("1 needs a look", "2 need a look").
+ */
+function tallyOf(verdicts, words) {
+  return Object.entries(words)
+    .map(([k, w]) => [k, verdicts.filter((v) => v === k).length, w])
+    .filter(([, n]) => n)
+    .map(([k, n, w]) => [k, `${n} ${typeof w === "function" ? w(n) : w}`]);
+}
+
 // paradigms/model.js
 // The shared view model: for one view, everything Classic shows at levels 1–3 (headline, 3–4 key
 // numbers, "Why?", details, actions) as plain values by metric id, derived from the same parts
@@ -2962,6 +2987,7 @@ const classicParadigm = {
 
 
 
+
 const SAM_REALMS = ["flow", "quality", "cost", "practices", "setup", "coach"];
 const SAM_NEXT = ["discover", "improvements"];
 const SAM_ORDER = VIEWS.map((v) => v.key);
@@ -2969,9 +2995,8 @@ const SAM_ORDER = VIEWS.map((v) => v.key);
 const samRole = (k) => (k === "overview" ? "hub" : SAM_REALMS.includes(k) ? "realm" : SAM_NEXT.includes(k) ? "next" : "rim");
 const samLabel = (k) => VIEWS.find((v) => v.key === k).label;
 
-const SAM_TALLY = [["good", "helping"], ["warn", "worth a look"], ["bad", "hurting"], ["unknown", "not judged"]];
-const SAM_BAND = { good: ["✓", "Good"], warn: ["!", "Needs a look"], bad: ["✕", "Bad"] };
-const samPct = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
+const SAM_TALLY = { good: "helping", warn: "worth a look", bad: "hurting", unknown: "not judged" };
+const SAM_GLYPH = { good: "✓", warn: "!", bad: "✕" };
 
 /** What each view looked like when last read this visit: the wheel fills in as you go round it. */
 const samSeen = new Map();
@@ -2981,9 +3006,7 @@ function samForget() {
 }
 
 /** The key numbers' verdicts counted, in words, zeros left out: [[verdict, "2 helping"], …]. */
-function samTally(verdicts) {
-  return SAM_TALLY.map(([k, word]) => [k, verdicts.filter((v) => v === k).length, word]).filter(([, n]) => n).map(([k, n, word]) => [k, `${n} ${word}`]);
-}
+const samTally = (verdicts) => tallyOf(verdicts, SAM_TALLY);
 
 // ---------- the picture ----------
 const SAM_C = 320;
@@ -3094,15 +3117,15 @@ function samEyebrow(view) {
 /** What moved over the range, in words: the rim's text. */
 function samMoved(nums) {
   const moved = nums.filter((n) => n.trend && n.trend.dir !== "flat");
-  const words = moved.map((n, i) => `${i ? n.label.toLowerCase() : n.label} ${n.trend.dir === "up" ? "rose" : "fell"} ${samPct(n.trend.pct)}`);
+  const words = moved.map((n, i) => `${i ? n.label.toLowerCase() : n.label} ${n.trend.dir === "up" ? "rose" : "fell"} ${pctText(n.trend.pct)}`);
   return `<p class="sam-moved"><b>What changed</b> ${esc(words.length ? `${words.join("; ")}.` : "No key number moved by 5% or more over the range.")}</p>`;
 }
 
 /** One key number as a bead: opens "Why?", with its ⓘ beside it. */
 function samBead(n, i) {
   const t = n.trend;
-  const trend = t ? `<span class="trend t-${t.status}" title="${esc(`Trend: ${t.dir} ${samPct(t.pct)}`)}"><span aria-hidden="true">${t.arrow}</span><span class="sr">${esc(`trend ${t.dir} ${samPct(t.pct)}`)}</span></span>` : "";
-  const band = n.value == null ? "No data yet" : SAM_BAND[n.verdict] ? `<span aria-hidden="true">${SAM_BAND[n.verdict][0]}</span> ${SAM_BAND[n.verdict][1]}` : "";
+  const trend = t ? `<span class="trend t-${t.status}" title="${esc(`Trend: ${t.dir} ${pctText(t.pct)}`)}"><span aria-hidden="true">${t.arrow}</span><span class="sr">${esc(`trend ${t.dir} ${pctText(t.pct)}`)}</span></span>` : "";
+  const band = n.value == null ? "No data yet" : SAM_GLYPH[n.verdict] ? `<span aria-hidden="true">${SAM_GLYPH[n.verdict]}</span> ${BAND_WORD[n.verdict]}` : "";
   return `<div class="num sam-bead s-${n.verdict}${n.open ? " open" : ""}" data-metric="${esc(n.id)}" id="m-${esc(n.id.replace(/\./g, "-"))}" style="--sam-i:${i}">
     <button type="button" class="num-main" data-act="why" data-metric="${esc(n.id)}" aria-expanded="${n.open}" aria-controls="why-panel"><span class="sam-dot" aria-hidden="true"></span><span class="num-label">${esc(n.label)}</span><span class="num-val">${esc(n.display)}${trend}</span><span class="num-band">${band}</span><span class="sam-why">Why?</span></button>
     <button type="button" class="info" data-act="info" data-metric="${esc(n.id)}" aria-haspopup="dialog" aria-label="${esc(`What is ${n.label}?`)}">ⓘ</button>
@@ -3437,6 +3460,7 @@ const samsaraParadigm = {
 
 
 
+
 /** Where each view sits on the globe (degrees). The globe always looks straight down on the current one. */
 const EARTH_PLACES = {
   overview: { lon: 10, lat: 22 },
@@ -3465,7 +3489,6 @@ function earthAltitude(view, ctx) {
   return s.metric ? "region" : "orbit";
 }
 
-const earthBandText = { good: "Good", warn: "Needs a look", bad: "Bad" };
 const earthCoord = (p) => `${Math.abs(p.lat)}°${p.lat >= 0 ? "N" : "S"} ${Math.abs(p.lon)}°${p.lon >= 0 ? "E" : "W"}`;
 const earthPlaceOf = (view) => EARTH_PLACES[view];
 
@@ -3529,9 +3552,8 @@ const earthGraticule = [
   ...earthRange(-60, 60, 30).map((lat) => earthRange(-180, 180, 5).map((lon) => [lon, lat])),
 ];
 
-const earthSeverity = { bad: 3, warn: 2, good: 1, unknown: 0 };
 /** How high a placemark stands: the more it needs a look, the higher (elevation is attention). */
-const earthHeight = (verdict) => [18, 24, 36, 48][earthSeverity[verdict]];
+const earthHeight = (verdict) => [18, 24, 36, 48][SEVERITY[verdict]];
 
 /** Contour lines round the place: one more ring for each key number that needs a look. */
 function earthContours(at, nums) {
@@ -3595,7 +3617,7 @@ function earthProfile(view, m) {
   if (nums.length < 2) return "";
   const W = 640;
   const base = 84;
-  const pts = nums.map((k, i) => ({ x: 60 + (i * (W - 120)) / (nums.length - 1), y: base - [8, 18, 44, 66][earthSeverity[k.verdict]], k }));
+  const pts = nums.map((k, i) => ({ x: 60 + (i * (W - 120)) / (nums.length - 1), y: base - [8, 18, 44, 66][SEVERITY[k.verdict]], k }));
   const all = [{ x: 0, y: base - 4 }, ...pts, { x: W, y: base - 4 }];
   let d = `M${earthPt(all[0])}`;
   for (let i = 1; i < all.length; i++) {
@@ -3649,7 +3671,7 @@ function earthTour(view, m) {
   const first = m.actions[0];
   const stops = [
     { k: "Start here", t: m.headline },
-    ...m.keyNumbers.map((k) => ({ k: k.label, t: earthBandText[k.verdict] ? `${k.display} · ${earthBandText[k.verdict]}` : k.display })),
+    ...m.keyNumbers.map((k) => ({ k: k.label, t: BAND_WORD[k.verdict] ? `${k.display} · ${BAND_WORD[k.verdict]}` : k.display })),
     { k: "Next", t: first ? `${first.what} (${first.impact})` : "Descend to street level for the full detail." },
   ];
   return `<section class="earth-tour" aria-labelledby="earth-tour-${esc(view)}"><div class="earth-tour-h"><span class="earth-eyebrow">Voyager</span><h2 id="earth-tour-${esc(view)}">${title}</h2></div><ol class="earth-stops">${stops.map((s, i) => `<li class="earth-stop${i === 0 ? " earth-first" : ""}"><span class="earth-stop-n" aria-hidden="true">${i + 1}</span><span class="earth-stop-k">${esc(s.k)}</span><span class="earth-stop-t">${esc(s.t)}</span></li>`).join("")}</ol></section>`;
@@ -3667,10 +3689,9 @@ function earthPlacemarks(view, m) {
 
 // ---------- the view ----------
 /** The placemarks counted by band, in words: "4 placemarks · 1 bad · 2 need a look". */
+const EARTH_TALLY = { bad: "bad", warn: (n) => (n === 1 ? "needs a look" : "need a look"), good: "good" };
 function earthTally(nums) {
-  const n = (v) => nums.filter((k) => k.verdict === v).length;
-  const [bad, warn, good] = [n("bad"), n("warn"), n("good")];
-  const parts = [bad && `${bad} bad`, warn && `${warn} need${warn === 1 ? "s" : ""} a look`, good && `${good} good`].filter(Boolean);
+  const parts = tallyOf(nums.map((k) => k.verdict), EARTH_TALLY).map(([, t]) => t);
   return `<p class="earth-tally">${nums.length} placemarks${parts.map((x) => ` · ${x}`).join("")}</p>`;
 }
 
@@ -4001,12 +4022,13 @@ const earthParadigm = {
 
 
 
+
 /** A number's state: its band, or "none" when it has no value yet. Rank orders "most urgent first", no data last. */
 const HYB_STATES = {
-  bad: { word: "Bad", rank: 0 },
-  warn: { word: "Needs a look", rank: 1 },
+  bad: { word: BAND_WORD.bad, rank: 0 },
+  warn: { word: BAND_WORD.warn, rank: 1 },
   unknown: { word: "Read in context", rank: 2 },
-  good: { word: "Good", rank: 3 },
+  good: { word: BAND_WORD.good, rank: 3 },
   none: { word: "No data yet", rank: 4 },
 };
 /** The view's verdict words: never stronger than its evidence (see hybVerdict). */
@@ -4061,7 +4083,6 @@ function hybBandScale(def) {
 }
 /** A threshold in the unit the tile shows (deploy frequency's bands are per day, its tile per week). */
 const hybFmt = (def, v) => (def.unit === "per week" ? fmtUnit(v * 7, "perWeek") : fmtMetric(def, v));
-const hybPct = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 
 /** What can be drawn for a number: a bullet (banded), parts of a whole, progress (calibrating), a share, or nothing. */
 function hybMarkOf(n, def) {
@@ -4086,7 +4107,7 @@ function hybRow(n, def) {
     mark,
     good: mark?.kind === "bullet" ? `${def.direction === "lower" ? "at or below" : "at or above"} ${hybFmt(def, mark.scale.goodAt)}` : "",
     progress: mark?.kind === "progress" ? `${mark.a} of ${mark.b} so far` : "",
-    trend: t ? (t.dir === "flat" ? "steady" : `${t.dir} ${hybPct(t.pct)}`) : "",
+    trend: t ? (t.dir === "flat" ? "steady" : `${t.dir} ${pctText(t.pct)}`) : "",
   };
 }
 /** The one sentence a row's chart speaks: the same values its table row holds. */
@@ -4557,7 +4578,7 @@ function nextParadigm(current, key) {
   return j == null ? null : ids[(j + ids.length) % ids.length];
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samMount, samsaraParadigm, EARTH_PLACES, earthAltitude, earthGlobe, earthProfile, earthZoom, earthTour, earthPlacemarks, earthNavIcon, earthParadigm, hybBandScale, hybRow, hybDescribe, hybVerdict, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samMount, samsaraParadigm, EARTH_PLACES, earthAltitude, earthGlobe, earthProfile, earthZoom, earthTour, earthPlacemarks, earthNavIcon, earthParadigm, hybBandScale, hybRow, hybDescribe, hybVerdict, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm };
 })();
 </script>
 <script>

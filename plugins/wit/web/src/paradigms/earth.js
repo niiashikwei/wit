@@ -11,6 +11,7 @@
 import { esc } from "../format.js";
 import { numberTile } from "../nav.js";
 import { orthographic, pathNum, polarToXY, TAU } from "./geometry.js";
+import { BAND_WORD, SEVERITY, tallyOf } from "./shared.js";
 
 /** Where each view sits on the globe (degrees). The globe always looks straight down on the current one. */
 export const EARTH_PLACES = {
@@ -40,7 +41,6 @@ export function earthAltitude(view, ctx) {
   return s.metric ? "region" : "orbit";
 }
 
-const earthBandText = { good: "Good", warn: "Needs a look", bad: "Bad" };
 const earthCoord = (p) => `${Math.abs(p.lat)}°${p.lat >= 0 ? "N" : "S"} ${Math.abs(p.lon)}°${p.lon >= 0 ? "E" : "W"}`;
 const earthPlaceOf = (view) => EARTH_PLACES[view];
 
@@ -104,9 +104,8 @@ const earthGraticule = [
   ...earthRange(-60, 60, 30).map((lat) => earthRange(-180, 180, 5).map((lon) => [lon, lat])),
 ];
 
-const earthSeverity = { bad: 3, warn: 2, good: 1, unknown: 0 };
 /** How high a placemark stands: the more it needs a look, the higher (elevation is attention). */
-const earthHeight = (verdict) => [18, 24, 36, 48][earthSeverity[verdict]];
+const earthHeight = (verdict) => [18, 24, 36, 48][SEVERITY[verdict]];
 
 /** Contour lines round the place: one more ring for each key number that needs a look. */
 function earthContours(at, nums) {
@@ -170,7 +169,7 @@ export function earthProfile(view, m) {
   if (nums.length < 2) return "";
   const W = 640;
   const base = 84;
-  const pts = nums.map((k, i) => ({ x: 60 + (i * (W - 120)) / (nums.length - 1), y: base - [8, 18, 44, 66][earthSeverity[k.verdict]], k }));
+  const pts = nums.map((k, i) => ({ x: 60 + (i * (W - 120)) / (nums.length - 1), y: base - [8, 18, 44, 66][SEVERITY[k.verdict]], k }));
   const all = [{ x: 0, y: base - 4 }, ...pts, { x: W, y: base - 4 }];
   let d = `M${earthPt(all[0])}`;
   for (let i = 1; i < all.length; i++) {
@@ -224,7 +223,7 @@ export function earthTour(view, m) {
   const first = m.actions[0];
   const stops = [
     { k: "Start here", t: m.headline },
-    ...m.keyNumbers.map((k) => ({ k: k.label, t: earthBandText[k.verdict] ? `${k.display} · ${earthBandText[k.verdict]}` : k.display })),
+    ...m.keyNumbers.map((k) => ({ k: k.label, t: BAND_WORD[k.verdict] ? `${k.display} · ${BAND_WORD[k.verdict]}` : k.display })),
     { k: "Next", t: first ? `${first.what} (${first.impact})` : "Descend to street level for the full detail." },
   ];
   return `<section class="earth-tour" aria-labelledby="earth-tour-${esc(view)}"><div class="earth-tour-h"><span class="earth-eyebrow">Voyager</span><h2 id="earth-tour-${esc(view)}">${title}</h2></div><ol class="earth-stops">${stops.map((s, i) => `<li class="earth-stop${i === 0 ? " earth-first" : ""}"><span class="earth-stop-n" aria-hidden="true">${i + 1}</span><span class="earth-stop-k">${esc(s.k)}</span><span class="earth-stop-t">${esc(s.t)}</span></li>`).join("")}</ol></section>`;
@@ -242,10 +241,9 @@ export function earthPlacemarks(view, m) {
 
 // ---------- the view ----------
 /** The placemarks counted by band, in words: "4 placemarks · 1 bad · 2 need a look". */
+const EARTH_TALLY = { bad: "bad", warn: (n) => (n === 1 ? "needs a look" : "need a look"), good: "good" };
 function earthTally(nums) {
-  const n = (v) => nums.filter((k) => k.verdict === v).length;
-  const [bad, warn, good] = [n("bad"), n("warn"), n("good")];
-  const parts = [bad && `${bad} bad`, warn && `${warn} need${warn === 1 ? "s" : ""} a look`, good && `${good} good`].filter(Boolean);
+  const parts = tallyOf(nums.map((k) => k.verdict), EARTH_TALLY).map(([, t]) => t);
   return `<p class="earth-tally">${nums.length} placemarks${parts.map((x) => ` · ${x}`).join("")}</p>`;
 }
 

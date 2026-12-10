@@ -9,13 +9,14 @@
 import { esc, fmtUnit } from "../format.js";
 import { byId, fmtMetric } from "../nav.js";
 import { arcPath, clamp, pathNum, polarToXY, segmentAngles, TAU } from "./geometry.js";
+import { BAND_WORD, pctText } from "./shared.js";
 
 /** A number's state: its band, or "none" when it has no value yet. Rank orders "most urgent first", no data last. */
 const HYB_STATES = {
-  bad: { word: "Bad", rank: 0 },
-  warn: { word: "Needs a look", rank: 1 },
+  bad: { word: BAND_WORD.bad, rank: 0 },
+  warn: { word: BAND_WORD.warn, rank: 1 },
   unknown: { word: "Read in context", rank: 2 },
-  good: { word: "Good", rank: 3 },
+  good: { word: BAND_WORD.good, rank: 3 },
   none: { word: "No data yet", rank: 4 },
 };
 /** The view's verdict words: never stronger than its evidence (see hybVerdict). */
@@ -70,7 +71,6 @@ export function hybBandScale(def) {
 }
 /** A threshold in the unit the tile shows (deploy frequency's bands are per day, its tile per week). */
 const hybFmt = (def, v) => (def.unit === "per week" ? fmtUnit(v * 7, "perWeek") : fmtMetric(def, v));
-const hybPct = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 
 /** What can be drawn for a number: a bullet (banded), parts of a whole, progress (calibrating), a share, or nothing. */
 function hybMarkOf(n, def) {
@@ -95,7 +95,7 @@ export function hybRow(n, def) {
     mark,
     good: mark?.kind === "bullet" ? `${def.direction === "lower" ? "at or below" : "at or above"} ${hybFmt(def, mark.scale.goodAt)}` : "",
     progress: mark?.kind === "progress" ? `${mark.a} of ${mark.b} so far` : "",
-    trend: t ? (t.dir === "flat" ? "steady" : `${t.dir} ${hybPct(t.pct)}`) : "",
+    trend: t ? (t.dir === "flat" ? "steady" : `${t.dir} ${pctText(t.pct)}`) : "",
   };
 }
 /** The one sentence a row's chart speaks: the same values its table row holds. */

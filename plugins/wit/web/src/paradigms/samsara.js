@@ -10,6 +10,7 @@
 import { esc } from "../format.js";
 import { parseHash, RANGES, toHash, VIEWS } from "../nav.js";
 import { pathNum, polarToXY, ringSegment, segmentAngles, TAU } from "./geometry.js";
+import { BAND_WORD, pctText, tallyOf } from "./shared.js";
 
 const SAM_REALMS = ["flow", "quality", "cost", "practices", "setup", "coach"];
 const SAM_NEXT = ["discover", "improvements"];
@@ -18,9 +19,8 @@ const SAM_ORDER = VIEWS.map((v) => v.key);
 const samRole = (k) => (k === "overview" ? "hub" : SAM_REALMS.includes(k) ? "realm" : SAM_NEXT.includes(k) ? "next" : "rim");
 const samLabel = (k) => VIEWS.find((v) => v.key === k).label;
 
-const SAM_TALLY = [["good", "helping"], ["warn", "worth a look"], ["bad", "hurting"], ["unknown", "not judged"]];
-const SAM_BAND = { good: ["✓", "Good"], warn: ["!", "Needs a look"], bad: ["✕", "Bad"] };
-const samPct = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
+const SAM_TALLY = { good: "helping", warn: "worth a look", bad: "hurting", unknown: "not judged" };
+const SAM_GLYPH = { good: "✓", warn: "!", bad: "✕" };
 
 /** What each view looked like when last read this visit: the wheel fills in as you go round it. */
 const samSeen = new Map();
@@ -30,9 +30,7 @@ export function samForget() {
 }
 
 /** The key numbers' verdicts counted, in words, zeros left out: [[verdict, "2 helping"], …]. */
-function samTally(verdicts) {
-  return SAM_TALLY.map(([k, word]) => [k, verdicts.filter((v) => v === k).length, word]).filter(([, n]) => n).map(([k, n, word]) => [k, `${n} ${word}`]);
-}
+const samTally = (verdicts) => tallyOf(verdicts, SAM_TALLY);
 
 // ---------- the picture ----------
 const SAM_C = 320;
@@ -143,15 +141,15 @@ function samEyebrow(view) {
 /** What moved over the range, in words: the rim's text. */
 function samMoved(nums) {
   const moved = nums.filter((n) => n.trend && n.trend.dir !== "flat");
-  const words = moved.map((n, i) => `${i ? n.label.toLowerCase() : n.label} ${n.trend.dir === "up" ? "rose" : "fell"} ${samPct(n.trend.pct)}`);
+  const words = moved.map((n, i) => `${i ? n.label.toLowerCase() : n.label} ${n.trend.dir === "up" ? "rose" : "fell"} ${pctText(n.trend.pct)}`);
   return `<p class="sam-moved"><b>What changed</b> ${esc(words.length ? `${words.join("; ")}.` : "No key number moved by 5% or more over the range.")}</p>`;
 }
 
 /** One key number as a bead: opens "Why?", with its ⓘ beside it. */
 function samBead(n, i) {
   const t = n.trend;
-  const trend = t ? `<span class="trend t-${t.status}" title="${esc(`Trend: ${t.dir} ${samPct(t.pct)}`)}"><span aria-hidden="true">${t.arrow}</span><span class="sr">${esc(`trend ${t.dir} ${samPct(t.pct)}`)}</span></span>` : "";
-  const band = n.value == null ? "No data yet" : SAM_BAND[n.verdict] ? `<span aria-hidden="true">${SAM_BAND[n.verdict][0]}</span> ${SAM_BAND[n.verdict][1]}` : "";
+  const trend = t ? `<span class="trend t-${t.status}" title="${esc(`Trend: ${t.dir} ${pctText(t.pct)}`)}"><span aria-hidden="true">${t.arrow}</span><span class="sr">${esc(`trend ${t.dir} ${pctText(t.pct)}`)}</span></span>` : "";
+  const band = n.value == null ? "No data yet" : SAM_GLYPH[n.verdict] ? `<span aria-hidden="true">${SAM_GLYPH[n.verdict]}</span> ${BAND_WORD[n.verdict]}` : "";
   return `<div class="num sam-bead s-${n.verdict}${n.open ? " open" : ""}" data-metric="${esc(n.id)}" id="m-${esc(n.id.replace(/\./g, "-"))}" style="--sam-i:${i}">
     <button type="button" class="num-main" data-act="why" data-metric="${esc(n.id)}" aria-expanded="${n.open}" aria-controls="why-panel"><span class="sam-dot" aria-hidden="true"></span><span class="num-label">${esc(n.label)}</span><span class="num-val">${esc(n.display)}${trend}</span><span class="num-band">${band}</span><span class="sam-why">Why?</span></button>
     <button type="button" class="info" data-act="info" data-metric="${esc(n.id)}" aria-haspopup="dialog" aria-label="${esc(`What is ${n.label}?`)}">ⓘ</button>
