@@ -3,10 +3,11 @@
  * The router keeps its own flag and settings hook (ROUTE-9), so switching it hands over to
  * `setRouter`; every other practice is a line in practices/state.json that the prompt hook reads.
  */
-import { appendFileSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
                                                                
 import { PRACTICES, practiceById, practicesDir, readState,               } from "../hooks/practices.js";
+export { readHistory } from "../hooks/practices.js";
 import { isEnabled, setRouter } from "./router.js";
 
                                                
@@ -59,26 +60,6 @@ export function setAllPractices(on         , now        ) {
     }
   }
   return { on, changed, errors };
-}
-
-/** The recorded switches, oldest first; broken lines are skipped. */
-export function readHistory()                                            {
-  let text = "";
-  try {
-    text = readFileSync(join(practicesDir(), "history.jsonl"), "utf8");
-  } catch {
-    return [];
-  }
-  const out                                            = [];
-  for (const line of text.split("\n")) {
-    try {
-      const r = JSON.parse(line);
-      if (typeof r.ts === "number" && typeof r.id === "string" && typeof r.on === "boolean") out.push(r);
-    } catch {
-      /* a partial or blank line */
-    }
-  }
-  return out;
 }
 
 const VERDICT                         = { helping: "Helping", hurting: "Hurting", none: "No clear difference" };

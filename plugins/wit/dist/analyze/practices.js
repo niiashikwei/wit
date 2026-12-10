@@ -11,8 +11,8 @@
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
                                                 
-import { compareValues,              } from "../improve/compare.js";
-import { PRACTICES, practicesDir, readArms, readState,          } from "../hooks/practices.js";
+import { compareValues, PERIOD_CONFOUNDER,              } from "../improve/compare.js";
+import { PRACTICES, practicesDir, readArms, readHistory, readState,          } from "../hooks/practices.js";
 import { layerOf, subjectOf } from "./pyramid.js";
 import { isTestCode, isTestCommand } from "../core/code.js";
 import { loadConfig } from "../core/config.js";
@@ -325,15 +325,66 @@ export function reviewerFindings(db              )                              
   return out;
 }
 
+/** The products whose prompts the practice rules reach (the Claude Code prompt hook): only their tasks are a "before". */
+const RULE_PRODUCTS = new Set(["claude-code"]);
+
+/**
+ * When a practice was on, as [from, to) spans in ms, from its switches (practices/history.jsonl).
+ * `since` is the state file's own switch-on time (seconds; null when off): with no switch-on in
+ * the history after the last switch-off, it opens the last span.
+ */
+export function onPeriods(id        , since               , history = readHistory())                     {
+  const out                     = [];
+  let open                = null;
+  for (const h of history.filter((x) => x.id === id).sort((a, b) => a.ts - b.ts)) {
+    if (h.on && open === null) open = h.ts * 1000;
+    else if (!h.on && open !== null) (out.push([open, h.ts * 1000]), (open = null));
+  }
+  if (since === null) return out;
+  out.push([open ?? since * 1000, Infinity]);
+  return out;
+}
+
+/**
+ * History before/after (PRAC-18): tasks while the practice was off (before it was first switched
+ * on, or in a spell it was off) against tasks while it was on in sessions of its with-arm. Weaker
+ * than the holdout (the periods differ, so anything else that changed then may explain it), so it
+ * is labelled so, carries the period confounder, and the holdout's verdict wins when both have one.
+ */
+function beforeAfter(p                                            , pct         , periods                    , tasks                 , valueOf                                 , armOf                              , productOf                     , holdout         ) {
+  if (!periods.length) return null;
+  const B         = [], S         = [];
+  for (const t of tasks) {
+    if (valueOf(t) === undefined || !RULE_PRODUCTS.has(productOf(t))) continue;
+    const inOn = periods.some(([a, b]) => t.at >= a && t.at < b);
+    if (!inOn) B.push(t);
+    else if (armOf(t) === "with") S.push(t);
+  }
+  const v = (xs        ) => xs.map((t) => valueOf(t) );
+  const ses = (xs        ) => xs.map((t) => t.session);
+  const c = contrast(v(S), v(B), p.better, { with: ses(S), without: ses(B) }, { pct });
+  return {
+    label: "since you switched it on"         ,
+    evidence: "weaker"         ,
+    at: periods[periods.length - 1] [0],
+    nBefore: B.length, nSince: S.length, sBefore: new Set(ses(B)).size, sSince: new Set(ses(S)).size,
+    before: avg(v(B)), since: avg(v(S)),
+    verdict: c.verdict,
+    confounders: [PERIOD_CONFOUNDER],
+    disagrees: holdout !== "early" && c.verdict !== "early" && holdout !== c.verdict,
+  };
+}
+
 /** The unit each card's measure is shown in. */
 const UNIT                         = { router: "$", tdd: "%", coverage: "%", pyramid: "%", solid: "score", requirements: "%", research: "n", plan: "%", mockup: "%", parallel: "%" };
 
 /**
  * Where a card's evidence stands: a holdout verdict (helping, hurting, none, early), SOLID before
  * its first scoring (not-scored), the router, which has no holdout (counterfactual: what each
- * prompt would have cost), or a practice that is off with nothing measured (off).
+ * prompt would have cost), a holdout still too early beside a before/after verdict (before-after),
+ * or a practice that is off with nothing measured (off).
  */
-                                                                          
+                                                                                           
 
 /**
  * The total saving, each task once (PRAC-16): practices' with-arms overlap (most sessions are in
@@ -362,6 +413,8 @@ export function practicesReport(db              , now        , routerOn = false,
   const state = readState();
   const judged = readJudged();
   const findings = reviewerFindings(db);
+  const products = new Map((db.prepare("select session, min(product) as product from prompts group by session").all()                                          ).map((r) => [r.session, r.product]));
+  const productOf = (t      ) => products.get(t.session) ;
   const built = PRACTICES.map((p) => {
     const obs        = [];
     if (p.id === "solid")
@@ -402,7 +455,12 @@ export function practicesReport(db              , now        , routerOn = false,
     }
     const on = p.id === "router" ? routerOn : p.id in state;
     const needsScore = p.id === "solid" && judged.length === 0;
-    const cardState            = p.id === "router" ? "counterfactual" : needsScore ? "not-scored" : !on && !obs.length ? "off" : verdict;
+    const history =
+      p.id === "router" || p.id === "solid"
+        ? null
+        : beforeAfter(p, unit === "%" && p.better === "higher", onPeriods(p.id, state[p.id]?.since ?? null), tasks, (t) => per.get(t.id)?.values[p.id], (t) => arms.get(`${t.session}|${p.id}`), productOf, verdict);
+    const cardState            =
+      p.id === "router" ? "counterfactual" : needsScore ? "not-scored" : verdict === "early" && history && history.verdict !== "early" ? "before-after" : !on && !obs.length ? "off" : verdict;
     const card = {
       id: p.id, label: p.label, group: p.group, responsibility: p.responsibility, rule: p.rule, agent: p.agent, measure: p.measure, better: p.better,
       unit, on, since: state[p.id]?.since ?? null, state: cardState,
@@ -410,6 +468,7 @@ export function practicesReport(db              , now        , routerOn = false,
       needed: NEEDED, neededSessions: NEEDED_SESSIONS, typicalSessions: TYPICAL_SESSIONS, verdict,
       shared: { corrected: pair(col(w, corr), col(o, corr)), rework: pair(col(w, rew), col(o, rew)), cost: pair(col(w, cost), col(o, cost)), minutes: pair(col(w, min), col(o, min)) },
       gain,
+      history,
       weeks: [...weeks].sort(([a], [b]) => a.localeCompare(b)).slice(-8).map(([week, b]) => ({ week, with: avg(b.w), without: avg(b.o) })),
       tasks: [...obs].sort((a, b) => b.task.at - a.task.at).slice(0, 8).map((x) => ({ at: x.task.at, prompt: x.task.prompt.slice(0, 80), arm: x.arm, value: x.value })),
       needsScore,

@@ -190,3 +190,23 @@ export function readArms(): ArmRecord[] {
   }
   return out;
 }
+
+/** The recorded switches, oldest first; broken lines are skipped. */
+export function readHistory(): { ts: number; id: string; on: boolean }[] {
+  let text = "";
+  try {
+    text = readFileSync(join(practicesDir(), "history.jsonl"), "utf8");
+  } catch {
+    return [];
+  }
+  const out: { ts: number; id: string; on: boolean }[] = [];
+  for (const line of text.split("\n")) {
+    try {
+      const r = JSON.parse(line);
+      if (typeof r.ts === "number" && typeof r.id === "string" && typeof r.on === "boolean") out.push(r);
+    } catch {
+      /* a partial or blank line */
+    }
+  }
+  return out;
+}
