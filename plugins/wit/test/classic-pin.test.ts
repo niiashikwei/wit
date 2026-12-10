@@ -1,6 +1,6 @@
 // Classic is pinned: the HTML every view produces for a seeded model is byte-identical to the
 // committed snapshot (test/fixtures/classic-views.json), so the paradigm work never moves it.
-// Re-pin on purpose only: WIT_UPDATE_SNAPSHOT=1 node --test --import ./plugins/wit/test/setup.ts plugins/wit/test/classic-pin.test.ts
+// Re-pin on purpose only, never on CI (refused when CI is set): WIT_UPDATE_SNAPSHOT=1 node --test --import ./plugins/wit/test/setup.ts plugins/wit/test/classic-pin.test.ts
 import assert from "node:assert/strict";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { renderGlossary, renderSummary, renderTabs, VIEWS } from "../web/src/nav.js";
 import { paradigmOf, presentView } from "../web/src/paradigms/index.js";
 import { DEFS, FIXTURES, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
+import { repinMode } from "./helpers/repin.ts";
 
 const SNAP = join(FIXTURES, "classic-views.json");
 
@@ -21,7 +22,11 @@ function classicPages(): Record<string, string> {
   return pages;
 }
 
-if (process.env.WIT_UPDATE_SNAPSHOT) writeFileSync(SNAP, JSON.stringify(classicPages(), null, 1) + "\n");
+const repin = repinMode(process.env);
+if (repin.write) {
+  console.warn(repin.notice);
+  writeFileSync(SNAP, JSON.stringify(classicPages(), null, 1) + "\n");
+}
 
 // @req UI-9 UI-3 UX-3
 test("Classic is pinned: every view's summary at every level, and the Glossary, match the committed snapshot byte for byte", () => {
@@ -38,4 +43,17 @@ test("Classic through the paradigm pipeline (present, frame, nav) is the same by
   const classic = paradigmOf("classic") as any;
   for (const v of SUMMARY_VIEWS) for (const { key, s, data } of states(v)) assert.equal(presentView(classic, v, data, DEFS, s), pinned[key], key);
   assert.equal(classic.nav(VIEWS, { view: "overview", defs: DEFS }), pinned.tabs);
+});
+
+// @req UX-3
+test("re-pinning is on purpose only: refused when CI is set, and loud when it writes", () => {
+  assert.deepEqual(repinMode({}), { write: false, notice: null });
+  assert.deepEqual(repinMode({ CI: "true" }), { write: false, notice: null }, "CI alone just checks");
+  for (const CI of ["true", "1", "yes"]) assert.throws(() => repinMode({ WIT_UPDATE_SNAPSHOT: "1", CI }), /refused in CI/, CI);
+  for (const CI of ["", "0", "false"]) assert.equal(repinMode({ WIT_UPDATE_SNAPSHOT: "1", CI }).write, true, `CI=${JSON.stringify(CI)} is not CI`);
+  const m = repinMode({ WIT_UPDATE_SNAPSHOT: "1" });
+  assert.equal(m.write, true);
+  assert.match(m.notice!, /RE-PINNING/);
+  assert.match(m.notice!, /classic-views\.json/);
+  assert.match(m.notice!, /review the diff/i);
 });
