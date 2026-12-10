@@ -150,6 +150,9 @@ export function npmSearch(get: HttpGet, base = "https://registry.npmjs.org"): Ca
   };
 }
 
+/** Every registry a scan asks, as factories over the one allowed GET; a new one keeps the contract its test checks (DISC-8). */
+export const SCAN_SOURCES: ((get: HttpGet) => CatalogSource)[] = [(get) => mcpRegistry(get), (get) => npmSearch(get)];
+
 export interface RepoFacts {
   stars: number | null;
   archived: boolean | null;

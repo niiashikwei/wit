@@ -150,6 +150,9 @@ export function npmSearch(get         , base = "https://registry.npmjs.org")    
   };
 }
 
+/** Every registry a scan asks, as factories over the one allowed GET; a new one keeps the contract its test checks (DISC-8). */
+export const SCAN_SOURCES                                      = [(get) => mcpRegistry(get), (get) => npmSearch(get)];
+
                             
                        
                            

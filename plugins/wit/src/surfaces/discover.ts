@@ -13,7 +13,7 @@ import { PRODUCT_LABEL, type Family } from "../collect/products/port.ts";
 import { toolset } from "../collect/snapshots.ts";
 import { catalogOf, freshness, readScan, scan } from "../collect/scan/catalog.ts";
 import { type Fetch, httpGet } from "../collect/scan/net.ts";
-import { githubFacts, marketplaceListings, mcpRegistry, npmSearch, productListings } from "../collect/scan/sources.ts";
+import { githubFacts, marketplaceListings, productListings, SCAN_SOURCES } from "../collect/scan/sources.ts";
 import { byProduct } from "../analyze/products.ts";
 import { targetsReport } from "../analyze/targets.ts";
 import { firstUse, whatChanged } from "../analyze/timeline.ts";
@@ -118,7 +118,7 @@ export async function scanView(p: Project, input: Record<string, unknown>, now: 
   const topics = discoverView(p, input, now, home).topics;
   // The repositories of what Discover would suggest trying, given what the registries listed.
   const pick = (found: Listing[]) => [...new Set(discoverView(p, input, now, home, found).recommendations.flatMap((x) => (x.kind === "try" && x.listing?.repository ? [x.listing.repository] : [])))];
-  await scan(topics, { sources: [mcpRegistry(get), npmSearch(get)], repos: githubFacts(get), pick, now, requests: () => requests });
+  await scan(topics, { sources: SCAN_SOURCES.map((source) => source(get)), repos: githubFacts(get), pick, now, requests: () => requests });
   return discoverView(p, input, now, home);
 }
 

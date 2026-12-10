@@ -13,7 +13,7 @@ import { PRODUCT_LABEL,             } from "../collect/products/port.js";
 import { toolset } from "../collect/snapshots.js";
 import { catalogOf, freshness, readScan, scan } from "../collect/scan/catalog.js";
 import {             httpGet } from "../collect/scan/net.js";
-import { githubFacts, marketplaceListings, mcpRegistry, npmSearch, productListings } from "../collect/scan/sources.js";
+import { githubFacts, marketplaceListings, productListings, SCAN_SOURCES } from "../collect/scan/sources.js";
 import { byProduct } from "../analyze/products.js";
 import { targetsReport } from "../analyze/targets.js";
 import { firstUse, whatChanged } from "../analyze/timeline.js";
@@ -118,7 +118,7 @@ export async function scanView(p         , input                         , now  
   const topics = discoverView(p, input, now, home).topics;
   // The repositories of what Discover would suggest trying, given what the registries listed.
   const pick = (found           ) => [...new Set(discoverView(p, input, now, home, found).recommendations.flatMap((x) => (x.kind === "try" && x.listing?.repository ? [x.listing.repository] : [])))];
-  await scan(topics, { sources: [mcpRegistry(get), npmSearch(get)], repos: githubFacts(get), pick, now, requests: () => requests });
+  await scan(topics, { sources: SCAN_SOURCES.map((source) => source(get)), repos: githubFacts(get), pick, now, requests: () => requests });
   return discoverView(p, input, now, home);
 }
 

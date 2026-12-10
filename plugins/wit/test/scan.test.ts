@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { after, before, test } from "node:test";
 import { httpGet, SCAN_HOSTS, TIMEOUT_MS } from "../src/collect/scan/net.ts";
-import { githubFacts, marketplaceListings, mcpRegistry, npmSearch, perTopic, productListings, REVIEWED_MARKETPLACES } from "../src/collect/scan/sources.ts";
+import { githubFacts, marketplaceListings, mcpRegistry, npmSearch, perTopic, productListings, REVIEWED_MARKETPLACES, SCAN_SOURCES } from "../src/collect/scan/sources.ts";
 import { catalogOf, freshness, MAX_LOOKUPS, readScan, scan, type Scanned, withRepoFacts } from "../src/collect/scan/catalog.ts";
 import { listing } from "../src/improve/discover/listing.ts";
 import { readSpend } from "../src/core/budget.ts";
@@ -179,4 +179,27 @@ test("a repository's facts fill a listing in; a monorepo lends none of its listi
   const two = [l, listing({ id: "b", kind: "plugin", name: "b", source: "s", repository: "https://github.com/m/r" }), listing({ id: "c", kind: "plugin", name: "c", source: "s", repository: "https://github.com/s/r" }), listing({ id: "d", kind: "plugin", name: "d", source: "s" })];
   assert.deepEqual(catalogOf([two], scanned).map((x) => x.signals.stars), [null, null, 7, null]);
   assert.equal(catalogOf([two], null).length, 4);
+});
+
+// @req DISC-8
+test("every registry source keeps the CatalogSource contract: one host, topics encoded, odd answers skipped, fails only when every topic fails", async () => {
+  assert.equal(SCAN_SOURCES.length, 2);
+  const ids = new Set<string>();
+  for (const make of SCAN_SOURCES) {
+    const asked: string[] = [];
+    const odd = make(async (u) => (asked.push(u), { servers: [null, 7, { server: {} }], objects: ["x", { package: { name: 3 } }] }));
+    assert.ok(odd.id && odd.label, "an id and a label");
+    assert.ok(!ids.has(odd.id), "ids are unique");
+    ids.add(odd.id);
+    assert.deepEqual(await odd.list(["a b&c", "lsp"]), [], `${odd.id}: rows it can't read are skipped, not thrown`);
+    assert.equal(asked.length, 2, `${odd.id}: one request a topic`);
+    assert.ok(asked.every((u) => new URL(u).protocol === "https:" && SCAN_HOSTS.includes(new URL(u).hostname)), `${odd.id}: only the allowed hosts, over HTTPS`);
+    assert.ok(asked[0]!.includes(encodeURIComponent("a b&c")), `${odd.id}: the topic is encoded`);
+    assert.deepEqual(await make(async () => null).list(["x"]), [], `${odd.id}: an empty answer is no listings`);
+    assert.deepEqual(await make(async () => { throw new Error("down"); }).list([]), [], `${odd.id}: no topics, no requests`);
+    await assert.rejects(make(async () => { throw new Error("down"); }).list(["x", "y"]), /down/, `${odd.id}: every topic failing is an error`);
+    let n = 0;
+    const half = make(async () => { if (n++ === 0) throw new Error("down"); return null; });
+    assert.deepEqual(await half.list(["x", "y"]), [], `${odd.id}: one topic failing still answers`);
+  }
 });

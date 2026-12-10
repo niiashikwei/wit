@@ -59,3 +59,32 @@ test("modules import one another without cycles; shared types live in leaf modul
   assert.match(readFileSync(join(SRC, "surfaces", "project.ts"), "utf8"), /^import type/m);
   assert.doesNotMatch(readFileSync(join(SRC, "surfaces", "project.ts"), "utf8"), /^import (?!type)/m, "project.ts imports types only");
 });
+
+// @req PKG-8 QUAL-4
+test("strict test-first with a 100% coverage gate is wired: the rule is written down, and the test script enforces every file", () => {
+  const root = join(import.meta.dirname, "..", "..", "..");
+  assert.match(readFileSync(join(root, "CLAUDE.md"), "utf8"), /No production code without a test that demanded it/);
+  const script = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts.test as string;
+  for (const k of ["lines", "branches", "functions"]) assert.ok(script.includes(`--test-coverage-${k}=100`), k);
+  for (const glob of ["plugins/wit/src/**", "plugins/wit/web/src/**", "plugins/wit/build/inline.ts"]) assert.ok(script.includes(`--test-coverage-include='${glob}'`), glob);
+  assert.ok(script.includes("plugins/wit/test/*.test.ts"), "every test file runs under the gate");
+  assert.doesNotMatch(script, /--test-coverage-exclude/, "nothing is excluded from the gate");
+  const src = join(import.meta.dirname, "..", "src");
+  // The only lines the gate skips are a program's entry point, which no test imports as a program.
+  const ignored = (dir: string): string[] => readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+    if (e.isDirectory()) return ignored(join(dir, e.name));
+    const lines = readFileSync(join(dir, e.name), "utf8").split("\n");
+    return lines.flatMap((l, i) => (/(c8|istanbul|node:coverage) ignore/.test(l) && !/^if \(import\.meta\.main\)/.test(lines[i + 1] ?? "") ? [`${e.name}:${i + 1}`] : []));
+  });
+  assert.deepEqual(ignored(src), [], "coverage-ignore comments only on an entry point's import.meta.main guard");
+});
+
+// @req PKG-11
+test("TypeScript uses erasable syntax only, so Node runs the source as it is", () => {
+  const root = join(import.meta.dirname, "..", "..", "..");
+  const cfg = JSON.parse(readFileSync(join(root, "tsconfig.json"), "utf8")).compilerOptions;
+  assert.equal(cfg.erasableSyntaxOnly, true, "no enums, namespaces or parameter properties");
+  assert.equal(cfg.verbatimModuleSyntax, true, "type-only imports are marked, so stripping them is safe");
+  assert.equal(cfg.allowImportingTsExtensions, true);
+  assert.match(JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts.check, /^npm run typecheck && /, "verify starts with the typecheck that enforces it");
+});
