@@ -242,6 +242,21 @@ export const HANDLERS                                                  = {
   snapshot,
 };
 
+/**
+ * Whether this project switched this Wit hook off (PRAC-27): its name in the project's
+ * .claude/wit.json `disabled_hooks`. The project is CLAUDE_PROJECT_DIR, else the event's cwd.
+ */
+export function disabledHere(event        , inp       )          {
+  const root = process.env.CLAUDE_PROJECT_DIR || (typeof inp.cwd === "string" ? inp.cwd : null);
+  if (!root) return false;
+  try {
+    const list = JSON.parse(readFileSync(join(root, ".claude", "wit.json"), "utf8")).disabled_hooks;
+    return Array.isArray(list) && list.includes(event);
+  } catch {
+    return false;
+  }
+}
+
 /** Runs one event's handler on the JSON Claude Code sent on stdin. Never throws. */
 export function run(event                    ) {
   let inp         ;
@@ -253,6 +268,7 @@ export function run(event                    ) {
   try {
     const handler = HANDLERS[event ?? ""];
     if (!handler || !Object.hasOwn(HANDLERS, event )) return;
+    if (disabledHere(event , isDict(inp) ? (inp         ) : {})) return;
     handler(inp         , loadTuning());
   } catch {
     /* hooks never break the session */

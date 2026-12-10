@@ -73,6 +73,10 @@ export interface ActionRecord {
   snapshot?: Action;
   /** The bytes Wit wrote, to refuse an undo over later edits. */
   wrote?: string;
+  /** For a change to several files (an item switch): each file's text as Wit wrote it, null where it removed it. */
+  wroteFiles?: Record<string, string | null>;
+  /** For an item switch: whether it switched the item on. */
+  on?: boolean;
 }
 export interface ActionState {
   items: Record<string, ActionRecord>;

@@ -77,21 +77,32 @@ function pluginRoots(base: string, depth = 5): string[] {
   return out;
 }
 
+/** One installed plugin: its folder, its `name@marketplace` key and install scope when the install list names them. */
+export interface InstalledPlugin {
+  path: string;
+  key: string | null;
+  scope: string | null;
+  projectPath: string | null;
+}
+
 /**
  * Installed plugins only, not every plugin a marketplace offers: the install paths in
  * installed_plugins.json, else what's under cache/ and synced/ (marketplaces/ holds the catalogues).
  */
-export function installedPlugins(base: string): string[] {
+export function installedPluginList(base: string): InstalledPlugin[] {
   const listed = json(join(base, "installed_plugins.json")).plugins;
   if (listed && typeof listed === "object") {
-    const paths = Object.values(listed)
-      .flatMap((v) => (Array.isArray(v) ? v : [v]))
-      .map((e: any) => e?.installPath)
-      .filter((p): p is string => typeof p === "string" && existsSync(p));
-    if (paths.length) return paths;
+    const found = Object.entries(listed)
+      .flatMap(([key, v]) => (Array.isArray(v) ? v : [v]).map((e: any) => ({ key, e })))
+      .filter(({ e }) => typeof e?.installPath === "string" && existsSync(e.installPath))
+      .map(({ key, e }) => ({ path: e.installPath as string, key, scope: typeof e.scope === "string" ? e.scope : null, projectPath: typeof e.projectPath === "string" ? e.projectPath : null }));
+    if (found.length) return found;
   }
-  return [...pluginRoots(join(base, "cache")), ...pluginRoots(join(base, "synced"))];
+  return [...pluginRoots(join(base, "cache")), ...pluginRoots(join(base, "synced"))].map((path) => ({ path, key: null, scope: null, projectPath: null }));
 }
+
+/** The installed plugins' folders. */
+export const installedPlugins = (base: string): string[] => installedPluginList(base).map((p) => p.path);
 
 export function inventory(root: string, home = claudeHome()): Defined {
   const where: Record<string, Scope> = {};
