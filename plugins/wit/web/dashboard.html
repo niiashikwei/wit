@@ -392,6 +392,20 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .pr-sw[aria-checked="true"]::after{left:25px;background:var(--surface)}
 .pr-sw:disabled{cursor:not-allowed;opacity:.6}
 .pr-sw:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.it-wrap{margin-top:28px;display:flex;flex-direction:column;gap:6px}
+.it-wrap h3{margin:0;font-size:17px}
+.it-group{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:12px}
+.it-group h4{margin:0 0 4px;font-size:15px}.it-group h5{margin:12px 0 6px;font-size:13px}
+.it-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.it-row{display:flex;gap:12px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}
+.it-main{flex:1;min-width:0}
+.it-name{font-weight:600;overflow-wrap:anywhere}
+.it-ev{font:12px var(--mono);color:var(--muted)}
+.it-file{display:block;font:12px var(--mono);color:var(--muted);overflow-wrap:anywhere}
+.it-cmd{display:block;font:12px var(--mono);color:var(--ink);overflow-wrap:anywhere}
+.it-notes{margin:2px 0 0;font-size:12.5px;color:var(--muted)}
+.it-warn,.it-lock{color:var(--ink)}
+.it-word{font:12.5px var(--mono);min-width:2.2em;text-align:right}
 .pr-body{display:grid;grid-template-columns:1.05fr 1fr;gap:18px}@media(max-width:820px){.pr-body{grid-template-columns:1fr}}
 .pr-contrast,.pr-trend{display:flex;flex-direction:column;gap:10px;min-width:0}
 .pr-bars{display:flex;flex-direction:column;gap:8px}
@@ -2187,6 +2201,33 @@ function practicesAll(d, state) {
   return `<div class="pr-all"><div><h3>All practices</h3><p class="meta">${esc(line)}</p></div><button type="button" class="pr-sw" role="switch" aria-checked="${checked}" aria-label="All practices" data-act="practice-all" data-on="${n < total}"${state.canToggle ? "" : " disabled"}></button></div>`;
 }
 
+/** One hook, skill or agent with its switch: the state as a word, the file, what off does (PRAC-23). */
+function itemRow(i, g, state) {
+  const where = [i.event, i.matcher].filter(Boolean).join(" · ");
+  const label = { hook: "hook", skill: "skill", agent: "agent" }[i.kind];
+  const also = i.also.length ? `<span class="it-also">Also in ${esc(i.also.map((k) => GROUP_NAME[k]).join(", "))}${i.used ? "" : `. Not used: the one in ${esc(GROUP_NAME[i.also[0]])} wins`}.</span>` : "";
+  const notes = [i.locked ? `<span class="it-lock">${esc(i.locked)}</span>` : "", i.capture ? `<span class="it-warn">Off stops Wit collecting what it records for this project.</span>` : "", g.readOnly ? "" : `<span class="it-off">${esc(i.off)}</span>`, also].filter(Boolean).join(" ");
+  const disabled = g.readOnly ? ` disabled aria-describedby="it-ro-${esc(g.key)}"` : !state.canToggle || i.locked ? " disabled" : "";
+  return `<li class="it-row"><div class="it-main"><span class="it-name">${esc(i.name)}</span>${where ? ` <span class="it-ev">${esc(where)}</span>` : ""} <span class="it-file">${esc(i.file)}</span>${i.command && g.key !== "wit" ? `<code class="it-cmd">${esc(i.command)}</code>` : ""}<p class="it-notes">${notes}</p></div><span class="it-word">${i.on ? "on" : "off"}</span><button type="button" class="pr-sw" role="switch" aria-checked="${i.on}" aria-label="${esc(`${g.label} ${label} ${i.name}`)}" data-act="item-toggle" data-id="${esc(i.id)}" data-on="${!i.on}" data-expect="${esc(i.expect)}"${disabled}></button></li>`;
+}
+const GROUP_NAME = { wit: "Wit", project: "This project", home: "Home directory" };
+
+/** The hook, skill and agent switches: Wit's, this project's and the home folder's (read-only), each by kind (PRAC-23). */
+function renderItems(d, state = {}) {
+  if (!d) return "";
+  const ro = (g) => (g.readOnly ? `<p class="note it-ro" id="it-ro-${esc(g.key)}">Set in your home folder: shown, not changed here.</p>` : "");
+  const groups = d.groups
+    .map((g) => {
+      const kinds = g.kinds
+        .map((k) => `<div class="it-kind"><h5>${esc(k.label)} <span class="meta">(${k.items.length})</span></h5>${k.items.length ? `<ul class="it-list">${k.items.map((i) => itemRow(i, g, state)).join("")}</ul>` : `<p class="meta">None.</p>`}</div>`)
+        .join("");
+      return `<section class="it-group" data-group="${esc(g.key)}" aria-labelledby="it-g-${esc(g.key)}"><h4 id="it-g-${esc(g.key)}">${esc(g.label)} <span class="meta">${g.on} of ${g.total} on</span></h4><p class="note">${esc(g.note)}</p>${ro(g)}${kinds}</section>`;
+    })
+    .join("");
+  const cant = state.canToggle ? "" : `<p class="note">Open the dashboard with wit serve to switch these on or off.</p>`;
+  return `<section class="it-wrap" aria-labelledby="it-head"><h3 id="it-head">Hooks, skills and agents</h3><p class="meta"><span data-metric="practices.itemsOn">${d.on} of ${d.total} on</span></p><p class="note">${esc(d.note)}</p>${cant}${groups}</section>`;
+}
+
 /** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
 function renderPractices(d, state = {}) {
   if (!d) return empty("Waiting for the first numbers…");
@@ -2195,7 +2236,7 @@ function renderPractices(d, state = {}) {
     .filter((x) => x.cards.length)
     .map((x) => `<section class="pr-group"><div class="eyebrow">${esc(x.g)}</div>${x.cards.map((c) => practiceCard(c, state)).join("")}</section>`)
     .join("");
-  return `${d.cards.length ? practicesAll(d, state) : ""}${note}${groups}`;
+  return `${d.cards.length ? practicesAll(d, state) : ""}${note}${groups}${renderItems(d.items, state)}`;
 }
 
 // nav.js
@@ -3010,7 +3051,11 @@ const ITEM_SOURCES = Object.fromEntries(Object.entries({
     tool: "wit_practices",
     title: "Practices",
     columns: ["Practice", "Group", "State"],
-    rows: (a) => itemList(a?.cards).map((c) => ({ id: c.id, cells: [c.label, c.group, c.on ? "On" : "Off"], href: "#practices" })),
+    rows: (a) => [
+      ...itemList(a?.cards).map((c) => ({ id: c.id, cells: [c.label, c.group, c.on ? "On" : "Off"], href: "#practices" })),
+      // Every hook, skill and agent switch, Wit's, the project's and the home folder's (read-only).
+      ...itemList(a?.items?.groups).flatMap((g) => g.kinds.flatMap((k) => k.items.map((i) => ({ id: i.id, cells: [i.name, g.label, `${i.on ? "On" : "Off"}${g.readOnly ? " (read-only)" : ""}`], href: "#practices" })))),
+    ],
   },
   hooks: itemRuns("hook", "Hook runs"),
   skills: itemRuns("skill", "Skill loads"),
@@ -6178,7 +6223,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>
@@ -6489,6 +6534,7 @@ function onAct(el, e) {
   else if (act === "router-toggle") routerToggle(el);
   else if (act === "practice-toggle") practiceToggle(el);
   else if (act === "practice-all") practiceAll(el);
+  else if (act === "item-toggle") itemToggle(el);
   else if (act === "practice-open") {
     const o = state.practices.open;
     state.practices.open = o.includes(el.dataset.id) ? o.filter((x) => x !== el.dataset.id) : [...o, el.dataset.id];
@@ -6716,6 +6762,16 @@ async function practiceToggle(el) {
   try {
     const r = await state.http.post("wit_practice_toggle", withProject({ id: el.dataset.id, on: el.dataset.on === "true" }));
     toast(r?.on ? "Practice on." : "Practice off.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-practices");
+  }
+}
+async function itemToggle(el) {
+  try {
+    const on = el.dataset.on === "true";
+    const r = await state.http.post("wit_item_toggle", withProject({ id: el.dataset.id, on, expect: el.dataset.expect }));
+    toast(`${r.warning ? `${r.warning} ` : ""}${on ? "On" : "Off"} for this project; takes effect in your next session. Switch it back to undo.`);
     subscribe();
   } catch (e) {
     handleError(e, "err-practices");

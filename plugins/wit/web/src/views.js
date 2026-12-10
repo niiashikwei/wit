@@ -762,6 +762,33 @@ function practicesAll(d, state) {
   return `<div class="pr-all"><div><h3>All practices</h3><p class="meta">${esc(line)}</p></div><button type="button" class="pr-sw" role="switch" aria-checked="${checked}" aria-label="All practices" data-act="practice-all" data-on="${n < total}"${state.canToggle ? "" : " disabled"}></button></div>`;
 }
 
+/** One hook, skill or agent with its switch: the state as a word, the file, what off does (PRAC-23). */
+function itemRow(i, g, state) {
+  const where = [i.event, i.matcher].filter(Boolean).join(" · ");
+  const label = { hook: "hook", skill: "skill", agent: "agent" }[i.kind];
+  const also = i.also.length ? `<span class="it-also">Also in ${esc(i.also.map((k) => GROUP_NAME[k]).join(", "))}${i.used ? "" : `. Not used: the one in ${esc(GROUP_NAME[i.also[0]])} wins`}.</span>` : "";
+  const notes = [i.locked ? `<span class="it-lock">${esc(i.locked)}</span>` : "", i.capture ? `<span class="it-warn">Off stops Wit collecting what it records for this project.</span>` : "", g.readOnly ? "" : `<span class="it-off">${esc(i.off)}</span>`, also].filter(Boolean).join(" ");
+  const disabled = g.readOnly ? ` disabled aria-describedby="it-ro-${esc(g.key)}"` : !state.canToggle || i.locked ? " disabled" : "";
+  return `<li class="it-row"><div class="it-main"><span class="it-name">${esc(i.name)}</span>${where ? ` <span class="it-ev">${esc(where)}</span>` : ""} <span class="it-file">${esc(i.file)}</span>${i.command && g.key !== "wit" ? `<code class="it-cmd">${esc(i.command)}</code>` : ""}<p class="it-notes">${notes}</p></div><span class="it-word">${i.on ? "on" : "off"}</span><button type="button" class="pr-sw" role="switch" aria-checked="${i.on}" aria-label="${esc(`${g.label} ${label} ${i.name}`)}" data-act="item-toggle" data-id="${esc(i.id)}" data-on="${!i.on}" data-expect="${esc(i.expect)}"${disabled}></button></li>`;
+}
+const GROUP_NAME = { wit: "Wit", project: "This project", home: "Home directory" };
+
+/** The hook, skill and agent switches: Wit's, this project's and the home folder's (read-only), each by kind (PRAC-23). */
+export function renderItems(d, state = {}) {
+  if (!d) return "";
+  const ro = (g) => (g.readOnly ? `<p class="note it-ro" id="it-ro-${esc(g.key)}">Set in your home folder: shown, not changed here.</p>` : "");
+  const groups = d.groups
+    .map((g) => {
+      const kinds = g.kinds
+        .map((k) => `<div class="it-kind"><h5>${esc(k.label)} <span class="meta">(${k.items.length})</span></h5>${k.items.length ? `<ul class="it-list">${k.items.map((i) => itemRow(i, g, state)).join("")}</ul>` : `<p class="meta">None.</p>`}</div>`)
+        .join("");
+      return `<section class="it-group" data-group="${esc(g.key)}" aria-labelledby="it-g-${esc(g.key)}"><h4 id="it-g-${esc(g.key)}">${esc(g.label)} <span class="meta">${g.on} of ${g.total} on</span></h4><p class="note">${esc(g.note)}</p>${ro(g)}${kinds}</section>`;
+    })
+    .join("");
+  const cant = state.canToggle ? "" : `<p class="note">Open the dashboard with wit serve to switch these on or off.</p>`;
+  return `<section class="it-wrap" aria-labelledby="it-head"><h3 id="it-head">Hooks, skills and agents</h3><p class="meta"><span data-metric="practices.itemsOn">${d.on} of ${d.total} on</span></p><p class="note">${esc(d.note)}</p>${cant}${groups}</section>`;
+}
+
 /** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
 export function renderPractices(d, state = {}) {
   if (!d) return empty("Waiting for the first numbers…");
@@ -770,5 +797,5 @@ export function renderPractices(d, state = {}) {
     .filter((x) => x.cards.length)
     .map((x) => `<section class="pr-group"><div class="eyebrow">${esc(x.g)}</div>${x.cards.map((c) => practiceCard(c, state)).join("")}</section>`)
     .join("");
-  return `${d.cards.length ? practicesAll(d, state) : ""}${note}${groups}`;
+  return `${d.cards.length ? practicesAll(d, state) : ""}${note}${groups}${renderItems(d.items, state)}`;
 }

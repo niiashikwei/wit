@@ -91,7 +91,11 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     tool: "wit_practices",
     title: "Practices",
     columns: ["Practice", "Group", "State"],
-    rows: (a) => itemList(a?.cards).map((c) => ({ id: c.id, cells: [c.label, c.group, c.on ? "On" : "Off"], href: "#practices" })),
+    rows: (a) => [
+      ...itemList(a?.cards).map((c) => ({ id: c.id, cells: [c.label, c.group, c.on ? "On" : "Off"], href: "#practices" })),
+      // Every hook, skill and agent switch, Wit's, the project's and the home folder's (read-only).
+      ...itemList(a?.items?.groups).flatMap((g) => g.kinds.flatMap((k) => k.items.map((i) => ({ id: i.id, cells: [i.name, g.label, `${i.on ? "On" : "Off"}${g.readOnly ? " (read-only)" : ""}`], href: "#practices" })))),
+    ],
   },
   hooks: itemRuns("hook", "Hook runs"),
   skills: itemRuns("skill", "Skill loads"),

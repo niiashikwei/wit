@@ -67,7 +67,7 @@ test("each list has a title, its columns, and rows of plain-text cells with a un
     }
     sizes[kind] = out.rows.length;
   }
-  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1 });
+  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length + DATA.wit_practices.items.total, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1 });
   const tasks = itemsOf((ITEM_SOURCES as any).tasks, DATA.wit_tasks, NOW);
   assert.equal(tasks.more, DATA.wit_tasks.list.length - TASK_PAGE, "the tasks past the first page, as Classic's Show more");
   assert.equal(itemsOf((ITEM_SOURCES as any).deploys, DATA.wit_dora, NOW).more, 0);
@@ -113,7 +113,7 @@ const CLASSIC: Record<string, (d: Record<string, any>) => string> = {
 /** Setup's hook, skill and agent table is drawn by the page itself: name, runs, p50 and p95 in every kind (shell.html columns()). */
 const SETUP_TABLE = (r: any) => [r.name, fmtNum(r.runs), fmtMs(r.p50), fmtMs(r.p95)];
 
-// @req UX-14
+// @req UX-14 PRAC-28
 test("an item never shows more than its view's Classic details: every cell (and each part of one) is already on Classic's page", () => {
   for (const [kind, src] of Object.entries(ITEM_SOURCES as Record<string, any>)) {
     const out = itemsOf(src, answerFor(src), NOW);
@@ -124,11 +124,23 @@ test("an item never shows more than its view's Classic details: every cell (and 
     const html = CLASSIC[kind]!(DATA);
     if (kind === "practices") {
       // On or off is the card's switch, not a word on the page.
-      out.rows.forEach((r: any, i: number) => {
-        const c = answerFor(src).cards[i];
+      const a = answerFor(src);
+      const cards = a.cards.length;
+      out.rows.slice(0, cards).forEach((r: any, i: number) => {
+        const c = a.cards[i];
         assert.deepEqual(r.cells, [c.label, c.group, c.on ? "On" : "Off"]);
         assert.ok(html.includes(`role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}"`), c.id);
         assert.ok(html.includes(esc(c.label)) && html.includes(esc(c.group)), c.id);
+      });
+      // Then every hook, skill and agent switch (PRAC-28), its state and whether it is read-only as Classic shows it.
+      const its = a.items.groups.flatMap((g: any) => g.kinds.flatMap((k: any) => k.items.map((i: any) => ({ i, g }))));
+      assert.equal(out.rows.length, cards + its.length);
+      out.rows.slice(cards).forEach((r: any, n: number) => {
+        const { i, g } = its[n];
+        assert.equal(r.id, i.id);
+        assert.deepEqual(r.cells, [i.name, g.label, `${i.on ? "On" : "Off"}${g.readOnly ? " (read-only)" : ""}`]);
+        assert.ok(html.includes(`aria-checked="${i.on}" aria-label="${esc(`${g.label} ${i.kind} ${i.name}`)}" data-act="item-toggle" data-id="${esc(i.id)}"`), i.id);
+        if (g.readOnly) assert.ok(html.includes(`data-id="${esc(i.id)}" data-on="${!i.on}" data-expect="${esc(i.expect)}" disabled`), i.id);
       });
       continue;
     }

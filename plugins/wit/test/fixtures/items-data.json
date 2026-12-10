@@ -3556,7 +3556,154 @@
      "proxies": null,
      "reviewer": null
     }
-   ]
+   ],
+   "items": {
+    "groups": [
+     {
+      "key": "wit",
+      "label": "Wit",
+      "readOnly": false,
+      "note": "Wit note",
+      "on": 1,
+      "total": 1,
+      "kinds": [
+       {
+        "kind": "hook",
+        "label": "Hooks",
+        "items": [
+         {
+          "id": "hook:wit:111111111111",
+          "kind": "hook",
+          "group": "wit",
+          "name": "session_start",
+          "file": "wit: hooks/hooks.json",
+          "on": true,
+          "readOnly": false,
+          "locked": null,
+          "used": true,
+          "also": [],
+          "capture": true,
+          "expect": "0123456789abcdef",
+          "off": "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks).",
+          "event": "SessionStart"
+         }
+        ]
+       },
+       {
+        "kind": "skill",
+        "label": "Skills",
+        "items": []
+       },
+       {
+        "kind": "agent",
+        "label": "Agents",
+        "items": []
+       }
+      ]
+     },
+     {
+      "key": "project",
+      "label": "This project",
+      "readOnly": false,
+      "note": "This project note",
+      "on": 1,
+      "total": 2,
+      "kinds": [
+       {
+        "kind": "hook",
+        "label": "Hooks",
+        "items": []
+       },
+       {
+        "kind": "skill",
+        "label": "Skills",
+        "items": [
+         {
+          "id": "skill:project:aaaaaaaaaaaa",
+          "kind": "skill",
+          "group": "project",
+          "name": "lint",
+          "file": ".claude/skills/lint/SKILL.md",
+          "on": true,
+          "readOnly": false,
+          "locked": null,
+          "used": true,
+          "also": [],
+          "capture": false,
+          "expect": "0123456789abcdef",
+          "off": "Off: Wit adds the deny rule `Skill(lint)` to .claude/settings.json."
+         }
+        ]
+       },
+       {
+        "kind": "agent",
+        "label": "Agents",
+        "items": [
+         {
+          "id": "agent:project:222222222222",
+          "kind": "agent",
+          "group": "project",
+          "name": "reviewer",
+          "file": ".claude/agents/reviewer.md",
+          "on": false,
+          "readOnly": false,
+          "locked": null,
+          "used": true,
+          "also": [],
+          "capture": false,
+          "expect": "0123456789abcdef",
+          "off": "Off: Wit adds the deny rule `Agent(reviewer)` to .claude/settings.json."
+         }
+        ]
+       }
+      ]
+     },
+     {
+      "key": "home",
+      "label": "Home directory",
+      "readOnly": true,
+      "note": "Home directory note",
+      "on": 1,
+      "total": 1,
+      "kinds": [
+       {
+        "kind": "hook",
+        "label": "Hooks",
+        "items": []
+       },
+       {
+        "kind": "skill",
+        "label": "Skills",
+        "items": [
+         {
+          "id": "skill:home:333333333333",
+          "kind": "skill",
+          "group": "home",
+          "name": "notes",
+          "file": "~/.claude/skills/notes/SKILL.md",
+          "on": true,
+          "readOnly": true,
+          "locked": null,
+          "used": true,
+          "also": [],
+          "capture": false,
+          "expect": "0123456789abcdef",
+          "off": "Off: Wit adds the deny rule `Skill(lint)` to .claude/settings.json."
+         }
+        ]
+       },
+       {
+        "kind": "agent",
+        "label": "Agents",
+        "items": []
+       }
+      ]
+     }
+    ],
+    "on": 3,
+    "total": 4,
+    "note": "Every switch is backed up and can be undone. Changes take effect in your next session."
+   }
   },
   "wit_discover": {
    "recommendations": [

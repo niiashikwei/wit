@@ -42,6 +42,8 @@ export type SeedOptions = {
   otherProject?: boolean;
   /** A real Codex session in this project, for the product lens. */
   codex?: boolean;
+  /** More set-up before the server starts: the project's root and the throwaway folder (its Claude home is <tmp>/claude). */
+  extra?: (root: string, tmp: string) => void;
 };
 
 /** A git project with four commits and a tag, a reviewer agent, and two Claude Code sessions that used skills and agents. */
@@ -103,6 +105,7 @@ export async function seedProject(tmp: string, opts: SeedOptions = {}): Promise<
       cx(3000, "event_msg", { type: "token_count", info: { last_token_usage: { input_tokens: 900, output_tokens: 200 }, total_token_usage: { total_tokens: 1100 } } }),
     ].join("\n") + "\n");
   }
+  opts.extra?.(root, tmp);
   return root;
 }
 
