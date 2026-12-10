@@ -109,7 +109,7 @@ function listenerCounter() {
 
 // @req UX-4 UX-5
 test("lifecycle: a paradigm's mount is optional; the stage disposes the one before, mounts the new one once, and leaves no listener behind", () => {
-  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara"], "only Samsara wires the page");
+  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "earth"], "Samsara and Google Earth wire the page (Earth's is tested in paradigm-earth.test.ts)");
   const c = listenerCounter();
   const stage = paradigmStage(c.doc, c.win);
   assert.equal(stage.show(paradigmOf("classic")), true, "Classic has no mount: nothing wired");
@@ -119,7 +119,7 @@ test("lifecycle: a paradigm's mount is optional; the stage disposes the one befo
   assert.ok(wired >= 5, `Samsara wires the page (${wired} listeners)`);
   assert.equal(stage.show(paradigmOf("samsara")), false, "the same paradigm again changes nothing");
   assert.equal(c.live.length, wired, "no double wiring");
-  stage.show(paradigmOf("earth"));
+  stage.show(paradigmOf("classic"));
   assert.deepEqual(c.live, [], "switching away removes every Samsara listener");
   stage.show(paradigmOf("samsara"));
   assert.equal(c.live.length, wired, "switching back mounts once");
