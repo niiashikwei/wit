@@ -582,6 +582,20 @@ test("the design switcher: a labelled radiogroup in the scope bar; arrows switch
   await page.close();
 });
 
+// @req UX-1 UI-11
+test("a link that names a design makes it the saved choice, so a bare tab click keeps it", { skip }, async () => {
+  const { page, errors } = await open("#flow?paradigm=earth");
+  await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "earth" && !!document.querySelector("#tab-quality"));
+  assert.equal(await page.evaluate(() => localStorage.getItem("wit-paradigm")), "earth", "saved from the link");
+  await page.$eval("#tab-quality", (a) => (a as HTMLElement).click());
+  await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("paradigm=earth"));
+  assert.deepEqual(errors, []);
+  await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
+  await page.close();
+});
+
 // @req UI-13 UI-9 UX-4
 test("each paradigm on Overview, in light and dark: 3–4 visible key numbers with Why?, every tab reachable, axe clean, no console error", { skip }, async () => {
   const problems: string[] = [];

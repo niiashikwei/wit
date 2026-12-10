@@ -1874,6 +1874,7 @@ const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
 state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"));
+store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice from now on, so a bare tab click keeps it
 if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
 $("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
 applyParadigm();
