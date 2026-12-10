@@ -91,7 +91,7 @@ test("a fixture repo: failing-first (missing module, and a failed assertion that
       "test/add.test.ts": `import assert from "node:assert/strict";\nimport { test } from "node:test";\nimport { add } from "../src/add.ts";\ntest("adds", () => assert.equal(add(1, 2), 3));\ntest("adds three", () => {\n  const open = setInterval(() => {}, 1000);\n  assert.equal(add(1, 2, 3), 6);\n  clearInterval(open);\n});\n`,
     });
     const before = git(root, "worktree", "list");
-    const out = await evidence({ repo: root, range: `${base}..HEAD`, setup: join(REPO, "plugins", "wit", "test", "setup.ts") });
+    const out = await evidence({ repo: root, range: `${base}..HEAD`, setup: join(REPO, "plugins", "wit", "test", "setup.ts"), runLimitMs: 8000 });
     assert.equal(git(root, "worktree", "list"), before, "no worktree left behind");
 
     const by = new Map(out.map((c) => [c.subject, c]));
@@ -103,7 +103,8 @@ test("a fixture repo: failing-first (missing module, and a failed assertion that
     assert.deepEqual([a.verdict, a.red, a.green], ["tests already passed without the change", [], ["test/add.test.ts > adds"]]);
     assert.equal(by.get("Docs only")!.verdict, "no tests");
     const c = by.get("Add takes a third number")!;
-    assert.deepEqual([c.verdict, c.tests, c.added, c.red, c.unloaded], ["red-then-green", ["test/add.test.ts > adds", "test/add.test.ts > adds three"], ["test/add.test.ts > adds three"], ["test/add.test.ts > adds three"], []]);
+    // The failed assertion left its timer running: the file never exits against the parent and is stopped, but the failure it reported first still counts.
+    assert.deepEqual([c.verdict, c.tests, c.added, c.red, c.unloaded, c.hung], ["red-then-green", ["test/add.test.ts > adds", "test/add.test.ts > adds three"], ["test/add.test.ts > adds three"], ["test/add.test.ts > adds three"], [], ["test/add.test.ts"]]);
 
     const md = renderEvidence(out, `${base}..HEAD`);
     assert.equal(md, renderEvidence(out, `${base}..HEAD`), "deterministic");
@@ -131,7 +132,7 @@ test("rendering lists UI tests that were not run and shortens long subjects", ()
   assert.match(md, /not run \(UI\): `t\/ui\/s\.ui\.ts`/);
   assert.match(md, /Tests added: none \(1 changed\)/);
   const hung = renderEvidence([{ ...c, hung: ["t/b.test.ts"], verdict: "inconclusive: a test run hung" }], "a..b");
-  assert.match(hung, /- Test files whose run did not finish within 2 minutes \(stopped; their tests are neither red nor green\): `t\/b\.test\.ts`/);
+  assert.match(hung, /- Test files that did not exit within the time limit \(stopped; tests they had not reported are neither red nor green\): `t\/b\.test\.ts`/);
   assert.match(hung, /\| inconclusive: a test run hung \| 1 \|/);
 });
 

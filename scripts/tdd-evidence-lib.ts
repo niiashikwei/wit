@@ -32,7 +32,7 @@ export type CommitEvidence = {
   green: string[];
   /** Test files that failed to load against the parent's code. */
   unloaded: string[];
-  /** Test files whose run (against the parent or at the commit) did not finish within RUN_LIMIT_MS: their tests are neither red nor green. */
+  /** Test files stopped at the time limit (against the parent or at the commit): tests they had not reported are neither red nor green. */
   hung: string[];
   verdict: Verdict;
 };
@@ -89,14 +89,14 @@ export const verdictOf = (c: { tests: string[]; red: string[]; green: string[]; 
   return c.green.length ? "tests already passed without the change" : "tests did not pass at the commit";
 };
 
-/** How long one test file's run may take. */
+/** How long one test file's run may take by default. */
 export const RUN_LIMIT_MS = 2 * 60_000;
 
 /**
- * Runs node --test in its own process group and kills the whole group at RUN_LIMIT_MS: the runner
+ * Runs node --test in its own process group and kills the whole group at the limit: the runner
  * ignores SIGTERM while it waits on a stuck file process, so the runner and its file process both get SIGKILL.
  */
-const runGroup = (args: string[], cwd: string, env: NodeJS.ProcessEnv): Promise<{ stdout: string; killed: boolean }> =>
+const runGroup = (args: string[], cwd: string, env: NodeJS.ProcessEnv, limitMs: number): Promise<{ stdout: string; killed: boolean }> =>
   new Promise((done, fail) => {
     const child = spawn(process.execPath, args, { cwd, env, detached: true, stdio: ["ignore", "pipe", "ignore"] });
     const chunks: Buffer[] = [];
@@ -104,7 +104,7 @@ const runGroup = (args: string[], cwd: string, env: NodeJS.ProcessEnv): Promise<
     const timer = setTimeout(() => {
       killed = true;
       try { process.kill(-child.pid!, "SIGKILL"); } catch { /* already gone */ }
-    }, RUN_LIMIT_MS);
+    }, limitMs);
     child.stdout.on("data", (b: Buffer) => chunks.push(b));
     child.on("error", (e) => (clearTimeout(timer), fail(e)));
     child.on("close", () => (clearTimeout(timer), done({ stdout: Buffer.concat(chunks).toString(), killed })));
@@ -147,26 +147,23 @@ const overlayOf = async (repo: string, rev: string, changed: string[]): Promise<
 const FILES_AT_ONCE = 4;
 
 /**
- * Runs the given test files in a checkout, one process each, and returns their leaf results. A file
- * whose run passes RUN_LIMIT_MS is killed and listed in `hung`; its partial results are dropped.
- * --test-force-exit: a test that fails against the parent can leave a server or timer open; the file must still end.
- * Files keep the runner's usual subprocess (as npm test runs them: code may check NODE_TEST_CONTEXT). A large
- * assertion diff sent back to the runner was seen to stall it for good (names.test.ts against 959a19a's
- * parent), hence the per-file limit.
+ * Runs the given test files in a checkout, one process each, and returns their leaf results.
+ * A test that fails against the parent can leave a server or timer open, so its file never exits: at
+ * the limit the file is stopped and listed in `hung`, keeping the results it had already reported
+ * (the runner reports each test as it ends). --test-force-exit would end such files, but it was seen
+ * to drop reported results under load, so the run would not be deterministic.
+ * Files keep the runner's usual subprocess, as npm test runs them (code may check NODE_TEST_CONTEXT).
  */
-const runTests = async (cwd: string, files: string[], setup?: string) => {
+const runTests = async (cwd: string, files: string[], setup: string | undefined, limitMs: number) => {
   const tests = new Map<string, boolean>(), unloaded = new Set<string>(), hung = new Set<string>();
   const env = { ...process.env };
   for (const k of ["NODE_TEST_CONTEXT", "NODE_V8_COVERAGE", "NODE_OPTIONS"]) delete env[k];
   const queue = [...files];
   const worker = async () => {
     for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
-      const args = ["--test", "--test-timeout=60000", "--test-force-exit", `--test-reporter=${REPORTER}`, ...(setup ? ["--import", setup] : []), file];
-      const { stdout, killed } = await runGroup(args, cwd, env);
-      if (killed) {
-        hung.add(file);
-        continue;
-      }
+      const args = ["--test", "--test-timeout=60000", `--test-reporter=${REPORTER}`, ...(setup ? ["--import", setup] : []), file];
+      const { stdout, killed } = await runGroup(args, cwd, env, limitMs);
+      if (killed) hung.add(file);
       const r = leafResults(stdout.split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l) as TestEvent), cwd);
       for (const [k, v] of r.tests) tests.set(k, v);
       for (const f of r.unloaded) unloaded.add(f);
@@ -197,7 +194,8 @@ const worktree = async (repo: string, dir: string, rev: string, nodeModules?: st
 };
 
 /** One commit's evidence. Its worktrees live in a temporary folder and are removed whatever happens. */
-export const commitEvidence = async (repo: string, hash: string, opts: { setup?: string; nodeModules?: string } = {}): Promise<CommitEvidence> => {
+export const commitEvidence = async (repo: string, hash: string, opts: { setup?: string; nodeModules?: string; runLimitMs?: number } = {}): Promise<CommitEvidence> => {
+  const limit = opts.runLimitMs ?? RUN_LIMIT_MS;
   const [short, subject, parents] = (await git(repo, "show", "-s", "--format=%h%x00%s%x00%P", hash)).split("\0") as [string, string, string];
   const parent = parents.split(" ")[0];
   const changed = (await git(repo, "diff-tree", "--no-commit-id", "-r", "--name-only", "--diff-filter=AMRC", "--root", hash)).split("\n").filter(Boolean);
@@ -211,18 +209,21 @@ export const commitEvidence = async (repo: string, hash: string, opts: { setup?:
   live.set(tmp, repo);
   try {
     await Promise.all([worktree(repo, before, parent, opts.nodeModules), worktree(repo, at, hash, opts.nodeModules)]);
-    const atCommit = runTests(at, files, opts.setup);
+    const atCommit = runTests(at, files, opts.setup, limit);
     // The parent's own tests first (for which names are new), then the commit's tests laid over its code.
-    const own = await runTests(before, files.filter((f) => existsSync(join(before, f))), opts.setup);
+    const own = await runTests(before, files.filter((f) => existsSync(join(before, f))), opts.setup, limit);
     for (const p of await overlayOf(repo, hash, changed)) {
       mkdirSync(dirname(join(before, p)), { recursive: true });
       writeFileSync(join(before, p), (await run("git", ["show", `${hash}:${p}`], repo)).stdout);
     }
-    const [red0, green0] = [await runTests(before, files, opts.setup), await atCommit];
+    const [red0, green0] = [await runTests(before, files, opts.setup, limit), await atCommit];
     const hung = [...new Set([...red0.hung, ...green0.hung])].sort();
-    const inHung = (t: string) => hung.some((f) => t.startsWith(`${f} > `));
-    const tests = [...green0.tests.keys()].filter((t) => !inHung(t)).sort();
-    const red = tests.filter((t) => red0.tests.get(t) !== true);
+    const tests = [...green0.tests.keys()].sort();
+    // A test the parent run never reported is red only if its file ended (not stopped at the limit).
+    const red = tests.filter((t) => {
+      const v = red0.tests.get(t);
+      return v === undefined ? !red0.hung.has(t.slice(0, t.indexOf(" > "))) : !v;
+    });
     const green = tests.filter((t) => green0.tests.get(t));
     const c = { ...base, tests, added: tests.filter((t) => !own.tests.has(t)), red, green, unloaded: [...red0.unloaded].sort(), hung };
     return { ...c, verdict: verdictOf(c) };
@@ -235,7 +236,7 @@ export const commitEvidence = async (repo: string, hash: string, opts: { setup?:
 };
 
 /** Evidence for every non-merge commit in a range, oldest first, a few commits at a time. */
-export const evidence = async (opts: { repo: string; range: string; setup?: string; nodeModules?: string; concurrency?: number }): Promise<CommitEvidence[]> => {
+export const evidence = async (opts: { repo: string; range: string; setup?: string; nodeModules?: string; concurrency?: number; runLimitMs?: number }): Promise<CommitEvidence[]> => {
   const hashes = (await git(opts.repo, "rev-list", "--reverse", "--no-merges", opts.range)).split("\n").filter(Boolean);
   const out: CommitEvidence[] = new Array(hashes.length);
   let next = 0;
@@ -289,7 +290,7 @@ export const renderEvidence = (commits: CommitEvidence[], range: string): string
       if (c.red.length) lines.push(list(c.red));
       if (c.unloaded.length) lines.push(`- Test files that failed to load against the parent: ${code(c.unloaded)}`);
       lines.push(`- Green at the commit: ${c.green.length} of ${c.tests.length}`);
-      if (c.hung.length) lines.push(`- Test files whose run did not finish within ${RUN_LIMIT_MS / 60_000} minutes (stopped; their tests are neither red nor green): ${code(c.hung)}`);
+      if (c.hung.length) lines.push(`- Test files that did not exit within the time limit (stopped; tests they had not reported are neither red nor green): ${code(c.hung)}`);
     }
     lines.push("", `Verdict: ${c.verdict}`, "");
   }
