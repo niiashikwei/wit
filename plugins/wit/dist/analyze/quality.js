@@ -16,7 +16,7 @@ import { orchestration, reviewers, waitedOnYou } from "./flow.js";
 import { levers } from "./levers.js";
 
 const DAY = 86_400_000;
-export const REWORK_WINDOW = 14 * DAY;
+export const REWORK_WINDOW = 30 * DAY;
 const isCode = (p        ) => /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|scala|rb|php|cs|swift|c|cc|cpp|h|hpp|m|vue|svelte|ex|exs|dart|sh)$/.test(p);
 
 
@@ -52,7 +52,7 @@ export function contextBySession(db              , from        , now        ) {
                                                                                                        
 
 /**
- * Lines redone within two weeks: for each commit's added lines in a file, the lines later commits
+ * Lines redone within 30 days (QUAL-2, one survival window shared with the SOLID proxies): for each commit's added lines in a file, the lines later commits
  * deleted from that file within the window (at most what it added). An estimate at file level.
  */
 export function rework(rows           , from        ) {
@@ -77,7 +77,7 @@ export function rework(rows           , from        ) {
 }
 
 /** Lines in a file now (0 when it's gone or unreadable). */
-function linesIn(root        , path        )         {
+export function linesIn(root        , path        )         {
   try {
     const text = readFileSync(join(root, path), "utf8");
     return text ? text.split("\n").length : 0;

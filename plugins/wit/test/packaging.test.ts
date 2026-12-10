@@ -89,7 +89,7 @@ test("the MCP server, dashboard and commands point at shipped files", () => {
         .map((f) => relative(top, join(top, f)).slice(0, -ext.length)),
     );
   assert.deepEqual(tree(join(PLUGIN, "dist"), ".js"), tree(join(PLUGIN, "src"), ".ts"), "dist/ has one built file per source, in the same folders");
-  for (const name of ["dashboard.md", "process-report.md"])
+  for (const name of ["dashboard.md", "process-report.md", "coach.md"])
     assert.ok(readFileSync(join(PLUGIN, "commands", name), "utf8").includes("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js"));
   assert.ok(readFileSync(join(PLUGIN, "commands", "update.md"), "utf8").includes("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/update.js"));
   assert.ok(readFileSync(join(PLUGIN, "skills", "token-audit", "SKILL.md"), "utf8").includes("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js audit"));

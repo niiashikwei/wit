@@ -5,6 +5,7 @@
  * is allowed to be loose: a question is never marked down for having no test to run.
  */
 import { categorise } from "./tasks.ts";
+import { clarityChecks } from "./clarity.ts";
 
 export const INTENTS = ["explore", "question", "fix", "feature", "refactor", "review", "ops", "opinion", "reply"] as const;
 export type Intent = (typeof INTENTS)[number];
@@ -123,6 +124,17 @@ export function detect(text: string, intent: Intent, repeated = false): Skills {
       out[skill] = { score: level(hits.length, none, one), hits: repeated && fired.length && skill !== "context" ? ["repeated"] : hits };
     }
   }
+  // ai-ted's clarity checks (clarity.ts): a pass adds the detector a skill lacked, a fail marks it down.
+  for (const c of clarityChecks(text)) {
+    const k = out[c.skill];
+    if (!k) continue;
+    if (c.passed) {
+      if (!k.hits.length && (c.id === "names-target" || (c.id === "says-done" && !repeated))) out[c.skill] = { score: c.skill === "context" ? 70 : 75, hits: [c.id === "names-target" ? "target" : "done"] };
+    } else if (c.id === "trims-logs") out.fit = { score: Math.min(k.score, 40), hits: ["long", "logs"] };
+    else if (c.id === "not-vague") out.specificity = { score: Math.min(k.score, 40), hits: [...k.hits.filter((h) => h !== "vague"), "vague"] };
+    else if (c.id === "one-ask") out.scope = { score: Math.min(k.score, 35), hits: [...k.hits, "many-asks"] };
+    else if (c.id === "pastes-error") out.context = { score: Math.min(k.score, 70), hits: [...k.hits, "no-error"] };
+  }
   return out;
 }
 
@@ -148,6 +160,8 @@ const STRENGTH: Record<string, string> = {
   "context.path": "You named the file, so Claude could go straight to it.",
   "context.symbol": "You named the function or symbol to work on.",
   "context.error": "You pasted the error, so Claude could see exactly what failed.",
+  "context.target": "You named the code to work on, so Claude didn't have to search for it.",
+  "success.done": "You said what done looks like, so Claude knew when to stop.",
   "success.command": "You named the test or command to run, so Claude could verify its work.",
   "success.expected": "You said what the result should be, so Claude knew when it was done.",
   "success.repro": "You gave steps to reproduce, so Claude could confirm the fix.",
@@ -247,6 +261,8 @@ export function nearDuplicate(a: Set<string>, b: Set<string>): boolean {
 }
 
 export interface Scored {
+  /** ai-ted's clarity checks that applied, each passed or failed (COACH-12). */
+  checks: ReturnType<typeof clarityChecks>;
   intent: Intent;
   score: number | null;
   skills: Skills;
@@ -260,7 +276,7 @@ export function scorePrompt(text: string, opts: { repeated?: boolean; tune?: Par
   const intent = intentOf(text);
   const skills = detect(text, intent, !!opts.repeated);
   const score = scoreOf(skills, opts.tune);
-  return { intent, score, skills, coaching: coach(text, skills), verify: score != null && score >= 85 };
+  return { intent, score, skills, coaching: coach(text, skills), verify: score != null && score >= 85, checks: clarityChecks(text) };
 }
 
 /** A headline score: the mean shrunk toward a prior while there are only a few prompts. */

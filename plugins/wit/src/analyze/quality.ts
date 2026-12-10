@@ -16,7 +16,7 @@ import { orchestration, reviewers, waitedOnYou } from "./flow.ts";
 import { levers } from "./levers.ts";
 
 const DAY = 86_400_000;
-export const REWORK_WINDOW = 14 * DAY;
+export const REWORK_WINDOW = 30 * DAY;
 const isCode = (p: string) => /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|scala|rb|php|cs|swift|c|cc|cpp|h|hpp|m|vue|svelte|ex|exs|dart|sh)$/.test(p);
 
 
@@ -52,7 +52,7 @@ export function contextBySession(db: DatabaseSync, from: number, now: number) {
 interface FileRow { sha: string; path: string; added: number; deleted: number; at: number; ai: number }
 
 /**
- * Lines redone within two weeks: for each commit's added lines in a file, the lines later commits
+ * Lines redone within 30 days (QUAL-2, one survival window shared with the SOLID proxies): for each commit's added lines in a file, the lines later commits
  * deleted from that file within the window (at most what it added). An estimate at file level.
  */
 export function rework(rows: FileRow[], from: number) {
@@ -77,7 +77,7 @@ export function rework(rows: FileRow[], from: number) {
 }
 
 /** Lines in a file now (0 when it's gone or unreadable). */
-function linesIn(root: string, path: string): number {
+export function linesIn(root: string, path: string): number {
   try {
     const text = readFileSync(join(root, path), "utf8");
     return text ? text.split("\n").length : 0;

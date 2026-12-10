@@ -28,12 +28,13 @@ const at = (m: number, s = 0) => 10 * MIN + m * MIN + s;
 const values = (evs: Ev[], from = 0) => taskValues(task, evs, T0 + from);
 
 // @req PRAC-7
-test("TDD: a failing test run before the first source edit, not an edit first", () => {
-  const red = values([ev(at(1), "Bash", "npm test", "error"), ev(at(2), "Edit", "/p/src/a.ts"), ev(at(3), "Bash", "npm test")]);
+test("TDD: the share of a task's code episodes where a new test was seen failing first", () => {
+  const red = values([ev(at(1), "Edit", "/p/test/a.test.ts"), ev(at(2), "Bash", "npm test", "error"), ev(at(3), "Edit", "/p/src/a.ts"), ev(at(4), "Bash", "npm test")]);
   assert.equal(red.values.tdd, 100);
-  assert.equal(red.coded, true);
+  assert.deepEqual([red.coded, red.tdd], [true, { episodes: 1, testFirst: 1, redFirst: 1, verified: 1 }]);
+  assert.equal(values([ev(at(1), "Bash", "npm test", "error"), ev(at(2), "Edit", "/p/src/a.ts")]).values.tdd, 0, "a broken suite before any new test is not red");
   assert.equal(values([ev(at(1), "Edit", "/p/src/a.ts"), ev(at(2), "Bash", "npm test", "error")]).values.tdd, 0);
-  assert.equal(values([ev(at(1), "Bash", "npm test"), ev(at(2), "Edit", "/p/src/a.ts")]).values.tdd, 0, "a passing run first is not red");
+  assert.equal(values([ev(at(1), "Edit", "/p/test/a.test.ts"), ev(at(2), "Bash", "npm test", "error"), ev(at(3), "Edit", "/p/src/a.ts"), ev(at(4), "Bash", "npm test"), ev(at(5), "Edit", "/p/src/b.ts")]).values.tdd, 50, "two episodes, one red-first");
   assert.equal(values([ev(at(1), "Bash", "sed -i '' 's/a/b/' src/a.ts")]).values.tdd, 0, "an edit through the shell counts");
   const none = values([ev(at(1), "Edit", "/p/docs/readme.md"), ev(at(2), "Edit", "/p/src/page.html")]);
   assert.deepEqual([none.coded, none.values.tdd], [false, undefined], "docs and html are not code");
@@ -137,7 +138,7 @@ const seed = (corrected: "even" | "without" | "with" = "even") => {
     use.run(s, `m${i}`, when + 1000, without ? 400_000 : 100_000, without ? 40_000 : 10_000);
     const steps: [string, string, string, string][] = without
       ? [["Edit", "ok", "/p/src/a.ts", "e"], ["Edit", "ok", "/p/test/a.test.ts", "t"], ["Bash", "ok", "npm test", "r"]]
-      : [["Bash", "error", "npm test", "r0"], ["Edit", "ok", "/p/src/a.ts", "e"], ["Edit", "ok", "/p/test/a.test.ts", "t"], ["Bash", "ok", "npm test -- --coverage", "r"]];
+      : [["Edit", "ok", "/p/test/a.test.ts", "t"], ["Bash", "error", "npm test", "r0"], ["Edit", "ok", "/p/src/a.ts", "e"], ["Bash", "ok", "npm test -- --coverage", "r"]];
     steps.forEach(([name, outcome, trigger, k], j) => run.run(`${s}-${k}`, "tool", name, s, when + (j + 1) * 2000, outcome, trigger));
     run.run(`${s}-a1`, "agent", "Task", s, when + 9000, "ok", null);
   }

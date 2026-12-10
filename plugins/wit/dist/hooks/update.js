@@ -97,7 +97,9 @@ function marketplace()                                        {
   const known = readJson(join(cfg, "plugins", "known_marketplaces.json"), {});
   if (!isDict(known)) throw new TypeError("'list' object has no attribute 'items'");
   for (const [name, m] of Object.entries(known)) {
-    const loc = get(m, "installLocation") || "";
+    const loc = get(m, "installLocation");
+    // No install location: nothing on disk to read (never the current folder).
+    if (!loc) continue;
     const listing = readJson(join(loc, ".claude-plugin", "marketplace.json"), {});
     const entry = (get(listing, "plugins", [])             ).find((p) => get(p, "name") === NAME);
     if (!entry || typeof get(entry, "source") !== "string") continue;

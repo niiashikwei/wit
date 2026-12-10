@@ -16,6 +16,8 @@ import { PRACTICES, practicesDir, readArms, readState, type Arm } from "../hooks
 import { layerOf } from "./pyramid.ts";
 import { isTestFile } from "../core/code.ts";
 import { bashEdits, buildTasks, EDIT_TOOLS, READ_TOOLS, TEST_RUN, type Task } from "./tasks.ts";
+import { designProxies } from "./design.ts";
+import { editStep, runStep, type Step, tddOf, type TddStats } from "./tdd.ts";
 
 export const NEEDED = 10;
 const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|rb|php|cs|kt|swift|c|cc|cpp|h|vue|svelte)$/;
@@ -49,7 +51,7 @@ export function concurrency(evs: readonly Ev[]): number {
  * order; the task spans [task.at, task.endAt]; the work item began at `from` (the end of the
  * session's previous coding task), so a plan or mockup approved in an earlier prompt still counts.
  */
-export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs: readonly Ev[], from: number): { values: Values; coded: boolean } {
+export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs: readonly Ev[], from: number): { values: Values; coded: boolean; tdd?: TddStats } {
   const inTask = evs.filter((e) => e.at >= task.at && e.at <= task.endAt);
   const edits = inTask.flatMap((e) =>
     EDIT_TOOLS.has(e.name) && e.trigger ? [{ at: e.at, file: e.trigger }] : e.name === "Bash" && e.trigger ? bashEdits(e.trigger).map((file) => ({ at: e.at, file })) : [],
@@ -67,7 +69,10 @@ export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs:
   const last = Math.max(...src.map((x) => x.at));
   const before = evs.filter((e) => e.at >= from && e.at < first);
   const run = (rx: RegExp, ok?: boolean) => bash.filter((e) => rx.test(e.trigger!) && (ok === undefined || (e.outcome !== "error") === ok));
-  values.tdd = run(TEST_RUN, false).some((e) => e.at < first) ? 100 : 0;
+  // TDD by episodes (analyze/tdd.ts): the share of this task's code episodes that saw a new test fail first.
+  const steps: Step[] = [...edits.map((x) => editStep(x.at, x.file)), ...bash.filter((e) => TEST_RUN.test(e.trigger!)).map((e) => runStep(e.at, e.outcome !== "error"))];
+  const tdd = tddOf(steps.sort((a, b) => a.at - b.at));
+  values.tdd = (100 * tdd.redFirst) / tdd.episodes;
   values.coverage = run(COVERAGE_RUN, true).some((e) => e.at > last) ? 100 : 0;
   values.requirements = tests.length > 0 && run(TEST_RUN, true).some((e) => e.at > last) ? 100 : 0;
   values.research = before.filter((e) => READ_TOOLS.has(e.name) || e.kind === "agent").length;
@@ -78,7 +83,7 @@ export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs:
     const asked = m !== null && before.some((e) => e.name === "AskUserQuestion" && e.at > m);
     values.mockup = m !== null && (m < task.at || asked) ? 100 : 0;
   }
-  return { values, coded: true };
+  return { values, coded: true, tdd };
 }
 
 /**
@@ -171,8 +176,10 @@ export function solidCandidates(db: DatabaseSync, now: number): { task: Task; ar
 }
 
 /** `routerOn` is the router's own flag: it lives apart from the other practices' state file. */
-export function practicesReport(db: DatabaseSync, now: number, routerOn = false) {
+export function practicesReport(db: DatabaseSync, now: number, routerOn = false, root: string | null = null) {
   const { tasks, per } = measure(db, now);
+  // SOLID's free layer: git proxies over the last 30 days, whenever the project's folder is known (PRAC-15).
+  const proxies = root === null ? null : designProxies(db, root, now - 30 * DAY, now);
   const arms = new Map<string, Arm>();
   for (const a of readArms()) arms.set(`${a.s}|${a.id}`, a.arm);
   const state = readState();
@@ -222,6 +229,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false)
       weeks: [...weeks].sort(([a], [b]) => a.localeCompare(b)).slice(-8).map(([week, b]) => ({ week, with: avg(b.w), without: avg(b.o) })),
       tasks: [...obs].sort((a, b) => b.task.at - a.task.at).slice(0, 8).map((x) => ({ at: x.task.at, prompt: x.task.prompt.slice(0, 80), arm: x.arm, value: x.value })),
       needsScore: p.id === "solid" && judged.length === 0,
+      proxies: p.id === "solid" ? proxies : null,
       reviewer: null,
     };
   });

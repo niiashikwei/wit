@@ -439,11 +439,11 @@ Share of commits Claude helped write. Commits with a Claude Co-Authored-By trail
 - **Group:** AI effectiveness
 - **Related:** `ai.rework`, `cost.perCommit`
 
-### AI lines redone within 14 days (`ai.rework`)
+### AI lines redone within 30 days (`ai.rework`)
 
-Share of Claude-written lines changed again within two weeks. Lines added in AI co-authored commits that were rewritten or deleted within 14 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.
+Share of AI-written lines changed again within 30 days. Lines added in AI co-authored commits that were rewritten or deleted within 30 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.
 
-- **Formula:** AI lines reworked within 14 days ÷ AI lines added
+- **Formula:** AI lines reworked within 30 days ÷ AI lines added
 - **Source:** the project's git history
 - **Unit:** percent · **Better:** lower
 - **Bands:** good ≤ 10%, needs a look ≤ 20%, else bad

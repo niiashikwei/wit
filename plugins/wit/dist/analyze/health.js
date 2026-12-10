@@ -111,7 +111,7 @@ export function health(db              , range       , now        , x           
     },
     {
       key: "code", label: "Code", question: "Does AI-written code stick?",
-      metrics: [m("ai.rework", "AI lines redone within 14 days", x.quality.rework.ai.rate, "pct", "≤ 10%", g("ai.rework", x.quality.rework.ai.rate))],
+      metrics: [m("ai.rework", "AI lines redone within 30 days", x.quality.rework.ai.rate, "pct", "≤ 10%", g("ai.rework", x.quality.rework.ai.rate))],
       hint: x.quality.rework.ai.rate == null ? "No Claude co-authored commits yet: Claude Code adds a Co-Authored-By trailer when it commits." : null, status: "unknown",
     },
     {

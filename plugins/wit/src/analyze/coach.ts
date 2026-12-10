@@ -12,6 +12,7 @@ import { type Cuts, DEFAULT_CUTS, DEMANDS, type Demand, type Fit, fitAll, fitVie
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { estimateTokens, judgePrompt, type Judged } from "../improve/promptJudge.ts";
+import { sizeCounts, taskSize } from "./costSize.ts";
 import {
   bandOf, coach, fillRewrite, type Intent, type RewriteContext, testCommandOf, LEVELS, masteryOf, nearDuplicate, scoreOf, scorePrompt, shingles, shrink,
   SKILL_LABEL, SKILLS, type Skill, type Skills,
@@ -242,6 +243,8 @@ export function coachReport(db: DatabaseSync, now: number, input: Record<string,
   // Model fit: each prompt's verdict, read with the tasks of the last 30 days.
   const judgedTasks = fitAll(buildTasks(db, { range: "30d" }, now), modelCuts(db));
   const fits = new Map(judgedTasks.map((j) => [j.task.id, j.fit]));
+  // Cost size (COACH-13): each prompt's task, Light to Very heavy.
+  const sizes = new Map(judgedTasks.map((j) => [j.task.id, taskSize(j.task)]));
   const modelFit = modelFitReport(judgedTasks, now);
   // Model fit takes the week's one focus when it is further behind than the weakest skill.
   const fitFocus = modelFit.score != null && modelFit.score < 85 && (!weakest || modelFit.score < weakest.score!);
@@ -257,7 +260,7 @@ export function coachReport(db: DatabaseSync, now: number, input: Record<string,
     return { day: new Date(end).toISOString().slice(0, 10), score: xs.length ? Math.round(mean(xs)!) : null, prompts: xs.length };
   });
   const limit = Math.min(200, Math.max(1, Number(input.limit) || 40));
-  const prompts = all.slice(-limit).reverse().map((p) => ({ session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, excerpt: excerpt(p.text), gap: coach(p.text, p.skills).gap, verify: p.score != null && p.score >= 85, judged: !!p.judged, model: dot(fits.get(`${p.session}:${p.at}`)) }));
+  const prompts = all.slice(-limit).reverse().map((p) => ({ session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, excerpt: excerpt(p.text), gap: coach(p.text, p.skills).gap, verify: p.score != null && p.score >= 85, judged: !!p.judged, model: dot(fits.get(`${p.session}:${p.at}`)), size: sizes.get(`${p.session}:${p.at}`) ?? null }));
   const pick = typeof input.session === "string" && input.at != null ? all.find((p) => p.session === input.session && p.at === Number(input.at)) : undefined;
   const dismissed = new Set(json<string[]>(getState(db, "dismissed"), []));
   return {
@@ -277,6 +280,7 @@ export function coachReport(db: DatabaseSync, now: number, input: Record<string,
     selected: pick ? { ...selected(pick, dismissed.has(`${pick.session}:${pick.at}`), fill), fit: fitOf(fits.get(`${pick.session}:${pick.at}`)) } : null,
     recap: { weekOf: new Date(now - ((new Date(now).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10), gain, best: m.best, focus: focus ? focus.label : null },
     modelFit,
+    costSizes: sizeCounts([...sizes.values()]),
     moments: m.list,
     sentence: sentence(scored.length, calibrating, score, change, gain?.skill ?? null, weakest?.skill ?? null),
     resetAt: resetPoint(db).at || null,

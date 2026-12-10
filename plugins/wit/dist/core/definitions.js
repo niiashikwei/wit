@@ -306,9 +306,9 @@ export const DEFINITIONS               = [
       unit: "percent", direction: "neutral", related: ["ai.rework", "cost.perCommit"],
     },
     "ai.rework": {
-      name: "AI lines redone within 14 days", short: "Share of Claude-written lines changed again within two weeks.",
-      definition: "Lines added in AI co-authored commits that were rewritten or deleted within 14 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.",
-      formula: "AI lines reworked within 14 days ÷ AI lines added", source: GIT,
+      name: "AI lines redone within 30 days", short: "Share of AI-written lines changed again within 30 days.",
+      definition: "Lines added in AI co-authored commits that were rewritten or deleted within 30 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.",
+      formula: "AI lines reworked within 30 days ÷ AI lines added", source: GIT,
       unit: "percent", direction: "lower", bands: { good: 0.1, ok: 0.2 }, related: ["ai.commitShare", "quality.hotspots", "process.corrections"],
     },
     "quality.hotspots": {

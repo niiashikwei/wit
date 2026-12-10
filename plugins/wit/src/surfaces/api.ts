@@ -661,7 +661,7 @@ export const TOOLS: Tool[] = [
     description:
       "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved so far once the difference is proven.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
-    run: (p, _input, now) => practicesReport(p.db, now, isEnabled()),
+    run: (p, _input, now) => practicesReport(p.db, now, isEnabled(), p.root),
   },
   {
     name: "wit_practice_toggle",

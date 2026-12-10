@@ -293,11 +293,11 @@ test("resources: latest per scope, chart series, peaks, disk footprint and timed
 });
 
 // @req QUAL-2
-test("rework counts AI and other lines removed again within 14 days, at most the lines added", () => {
+test("rework counts AI and other lines removed again within 30 days, at most the lines added", () => {
   const r = rework([
     { sha: "a", path: "src/x.ts", added: 10, deleted: 0, at: 0, ai: 1 },
     { sha: "b", path: "src/x.ts", added: 2, deleted: 4, at: DAY, ai: 0 },
-    { sha: "c", path: "src/x.ts", added: 0, deleted: 50, at: 20 * DAY, ai: 0 },
+    { sha: "c", path: "src/x.ts", added: 0, deleted: 50, at: 32 * DAY, ai: 0 },
     { sha: "d", path: "src/y.ts", added: 5, deleted: 0, at: 0, ai: 0 },
     { sha: "d", path: "src/y.ts", added: 0, deleted: 9, at: 0, ai: 0 },
     { sha: "e", path: "README.md", added: 5, deleted: 0, at: 0, ai: 1 },
