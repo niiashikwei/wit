@@ -41,7 +41,7 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 
 **Open the dashboard.** Run `/wit:dashboard` (or ask Claude "how are my hooks doing?"). It opens http://localhost:4673. The first load reads the project's Claude Code history (a few seconds per GB); after that it updates live. Without the plugin: `npx github:niiashikwei/wit`.
 
-**Choose a design.** The scope bar's *Design* switch changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel), **Google Earth** (a globe with altitude as the level of detail) or **Hybrid** (answer-first, with a level dial and bullet-graph targets). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `?paradigm=` in a link.
+**Choose a design.** The scope bar's *Design* switch changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel), **Matrix** (green on black: follow the code down six levels, from every project to the real items) or **Hybrid** (answer-first, with a level dial and bullet-graph targets). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `?paradigm=` in a link.
 
 **The views**, each answering one question:
 

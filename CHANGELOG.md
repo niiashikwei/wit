@@ -2,12 +2,12 @@
 
 ## 2.4.0 (2026-12-10)
 
-A design bar, a Google Earth you can zoom into, and a Hybrid that is a different product.
+A design bar, a Matrix you can follow the code down into, and a Hybrid that is a different product.
 
 ### Added
 
 - **A design bar** (UX-11) above the header and the view tabs: four lens tiles with drawn glyphs, the same in every design and theme, unlike any other control.
-- **Google Earth as a six-level semantic zoom** (UX-12): Planet, Continent, Region, City, District and Street. Each level shows more going in; Street lists the real items behind a number (UX-14). Wheel, pinch, drag, keys, buttons, an altitude ruler and a breadcrumb; the level is kept in the URL (`alt`).
+- **Matrix as a six-level semantic zoom** (UX-12, UX-7): Construct, Mainframe, Operator, Source, Code and Wire, green on black with a low-contrast digital rain of its own glyphs. Each level shows more going in; the Wire lists the real items behind a number as a log (UX-14). Wheel, pinch, drag, keys, a blue pill (back) and a red pill (deeper), a depth gauge and a breadcrumb; numbers decode from glyphs as they arrive; the level is kept in the URL (`alt`).
 - **Hybrid is now a briefing with questions** (UX-8, UX-13): one editorial column of sentences made only from your data, most pressing first, and an Ask bar and ⌘K that answer from your data, offline, labelled, stacked newest first, and say so when they can't answer.
 - Contract hooks for designs (UX-15): `ctx.items`, `ask`, `askSlot`, a page API for `mount`.
 
@@ -22,13 +22,13 @@ Four designs for the dashboard, one switch away.
 
 ### Added
 
-- **A Design switcher in the scope bar** (UX-1): Classic (today's look, still the default and pinned byte for byte, UX-3), **Samsara** (a wheel: the answer at the hub, six realms, the timeline as the rim), **Google Earth** (each view a place on a globe, altitude as the level of detail, placemarks for key numbers, a time slider) and **Hybrid** (an answer line capped by the strength of the evidence, a level dial, bullet-graph targets, a table twin for every chart). The choice is saved in `wit-paradigm` and kept in the URL as `paradigm`.
+- **A Design switcher in the scope bar** (UX-1): Classic (today's look, still the default and pinned byte for byte, UX-3), **Samsara** (a wheel: the answer at the hub, six realms, the timeline as the rim), **Matrix** (follow the code down: green on black, six levels from every project to the real items, a blue pill and a red pill) and **Hybrid** (an answer line capped by the strength of the evidence, a level dial, bullet-graph targets, a table twin for every chart). The choice is saved in `wit-paradigm` and kept in the URL as `paradigm`.
 - **A parity gate** (UX-2): every paradigm shows every number, "Why?", detail, action and control that Classic does, from one shared view model, and passes axe in light and dark, by keyboard, with reduced motion and at 360 px (UX-4, UX-5).
 - `docs/ux-research.md` and `docs/hybrid-design.md`: the research and spec behind Hybrid, with sources and what was adopted or rejected.
 
 ### Fixed
 
-- A link that names a design (`?paradigm=earth`) now becomes the saved choice, so clicking a tab afterwards keeps it.
+- A link that names a design (`?paradigm=matrix`) now becomes the saved choice, so clicking a tab afterwards keeps it.
 - A branch of the transcript parser that only a timing accident covered is now covered by a test.
 
 ## 2.2.1 (2026-12-10)
