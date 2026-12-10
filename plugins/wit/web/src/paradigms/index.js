@@ -1,14 +1,20 @@
 // The paradigm registry: ways to present the same views (Classic, Samsara, Google Earth, Hybrid).
-// A paradigm changes presentation only, never the data. The contract each one meets:
+// A paradigm changes presentation only, never the data. It is the only list of paradigms: the URL,
+// the switcher and the arrow keys all read it, so a new paradigm is one entry here. The contract:
 //   { id, label, blurb,
 //     tokens: { light: {"--var": value}, dark: {same keys} },  CSS variables, scoped by cssFor
 //     css: string,                                              its own rules, scoped to :root[data-paradigm="<id>"]
-//     frame(view, contentHtml, ctx) -> html,                    wraps a view's content
-//     nav(views, ctx) -> html,                                  the view tabs: one <a role="tab" id="tab-<key>" data-view="<key>" href="#<key>"> each
-//     present(view, model, ctx) -> html | null }                a view from viewModel(); null falls back to Classic's
-// ctx = the page state (metric, details, product, canApply, discover, coachLine) + defs + view.
+//     nav(views, { view, defs }) -> html,                       the view tabs: one <a role="tab" id="tab-<key>" data-view="<key>" href="#<key>"> each;
+//                                                               a pure string function (navFor builds its ctx)
+//     present(view, model, ctx) -> html | null,                 a view from viewModel(); null falls back to Classic's
+//     frame?(view, contentHtml, ctx, model) -> html,            optional: wraps a view's content (default: as it is);
+//                                                               model.loading says the content is Classic's skeleton
+//     mount?(doc, win) -> dispose() }                           optional: wires the page while the paradigm is shown;
+//                                                               paradigmStage calls the previous one's dispose first
+// present's and frame's ctx = the page state (metric, details, product, canApply, discover, coachLine)
+// plus defs and view. nav's ctx is only { view, defs }.
 // test/paradigm-parity.test.ts is the gate: every paradigm offers everything Classic offers.
-import { PARADIGM_IDS, parseHash, renderSummary } from "../nav.js";
+import { parseHash, renderSummary } from "../nav.js";
 import { esc } from "../format.js";
 import { classicParadigm } from "./classic.js";
 import { earthParadigm } from "./earth.js";
@@ -43,17 +49,40 @@ export function cssFor(p) {
   ].filter(Boolean).join("\n");
 }
 
-/** A view's summary in a paradigm: its own presentation of the view model, else Classic's, in its frame. */
+/** A view's summary in a paradigm: its own presentation of the view model, else Classic's, in its frame (if it has one). */
 export function presentView(p, view, data, defs, s = {}) {
   const ctx = { ...s, defs, view };
-  const html = p.present(view, viewModel(view, data, ctx), ctx) ?? renderSummary(view, data, defs, s);
-  return p.frame(view, html, ctx);
+  const model = viewModel(view, data, ctx);
+  const html = p.present(view, model, ctx) ?? renderSummary(view, data, defs, s);
+  return p.frame ? p.frame(view, html, ctx, model) : html;
+}
+
+/** A paradigm's view tabs for the page state: nav gets only the current view and the metric registry. */
+export const navFor = (p, views, state) => p.nav(views, { view: state.view, defs: state.defs ?? [] });
+
+/**
+ * The one paradigm wired to the page: show(p) disposes the one shown before and mounts p (when it
+ * has a mount), so no paradigm's listeners outlive it. Showing the same paradigm again does nothing
+ * and returns false.
+ */
+export function paradigmStage(doc, win) {
+  let shown = null;
+  let dispose = null;
+  return {
+    show(p) {
+      if (p === shown) return false;
+      dispose?.();
+      shown = p;
+      dispose = p.mount?.(doc, win) ?? null;
+      return true;
+    },
+  };
 }
 
 /** The paradigm a page opens in: the link's, when it names one (a bad one is Classic), else the saved choice. */
 export function paradigmFrom(hash, saved) {
   const query = String(hash ?? "").split("?")[1] ?? "";
-  return new URLSearchParams(query).has("paradigm") ? parseHash(hash).paradigm : paradigmOf(saved).id;
+  return paradigmOf(new URLSearchParams(query).has("paradigm") ? parseHash(hash).paradigm : saved).id;
 }
 
 /** The switcher: a labelled radiogroup, one radio per paradigm, only the checked one in the tab order. */
@@ -64,7 +93,7 @@ export function paradigmSwitcher(current) {
 
 /** The radio an arrow, Home or End key moves to from `current` (wrapping), or null for any other key. */
 export function nextParadigm(current, key) {
-  const ids = PARADIGM_IDS;
+  const ids = PARADIGMS.map((p) => p.id);
   const i = ids.indexOf(paradigmOf(current).id);
   const j = key === "ArrowRight" || key === "ArrowDown" ? i + 1 : key === "ArrowLeft" || key === "ArrowUp" ? i - 1 : key === "Home" ? 0 : key === "End" ? ids.length - 1 : null;
   return j == null ? null : ids[(j + ids.length) % ids.length];

@@ -223,49 +223,49 @@ export function samRangeStep(range, steps) {
 }
 
 /**
- * The page's wiring, only while Samsara is the design: a view change marks the turn's direction
- * on <html data-sam-turn> for one turn (the CSS animates it, unless reduced motion), turning links
- * keep the scope, and dragging the wheel turns it.
+ * The page's wiring while Samsara is the design (its `mount`): a view change marks the turn's
+ * direction on <html data-sam-turn> for one turn (the CSS animates it, unless reduced motion),
+ * turning links keep the scope, and dragging the wheel turns it. Returns the dispose that removes
+ * every listener, the pending timer and the turn mark, so nothing outlives the paradigm.
  */
-export function samWire(doc, win) {
+export function samMount(doc, win) {
   const root = doc.documentElement.dataset;
-  const on = () => root.paradigm === "samsara";
   let last = parseHash(win.location.hash).view;
   let timer = null;
   let drag = null;
   let swallow = false;
-  win.addEventListener("hashchange", () => {
+  const onHash = () => {
     const v = parseHash(win.location.hash).view;
-    const dir = on() ? samTurnDir(last, v) : null;
+    const dir = samTurnDir(last, v);
     last = v;
     if (!dir) return;
     root.samTurn = dir;
     win.clearTimeout(timer);
     timer = win.setTimeout(() => { delete root.samTurn; }, 900);
-  });
-  doc.addEventListener("click", (e) => {
+  };
+  const onClick = (e) => {
     if (swallow) {
       swallow = false;
       e.preventDefault();
       e.stopPropagation();
       return;
     }
-    const a = on() && e.target.closest?.("a[data-sam-go]");
+    const a = e.target.closest?.("a[data-sam-go]");
     if (!a) return;
     e.preventDefault();
     win.location.hash = samGoHash(win.location.hash, a.dataset.samGo);
-  }, true);
+  };
   const angle = (d, e) => Math.atan2(e.clientX - d.cx, d.cy - e.clientY);
-  doc.addEventListener("pointerdown", (e) => {
-    const w = on() && e.target.closest?.("[data-sam-wheel]");
+  const onDown = (e) => {
+    const w = e.target.closest?.("[data-sam-wheel]");
     if (!w) return;
     const r = w.querySelector("svg").getBoundingClientRect();
     const d = { w, cx: r.left + r.width / 2, cy: r.top + r.height / 2, x: e.clientX, y: e.clientY, moved: false, delta: 0 };
     d.a0 = angle(d, e);
     d.ring = Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > (r.width / 2) * 0.84 ? "rim" : "realm";
     drag = d;
-  });
-  doc.addEventListener("pointermove", (e) => {
+  };
+  const onMove = (e) => {
     if (!drag) return;
     drag.moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6;
     if (!drag.moved) return;
@@ -273,7 +273,7 @@ export function samWire(doc, win) {
     drag.delta = Math.atan2(Math.sin(raw), Math.cos(raw));
     drag.w.style.setProperty("--sam-drag", `${Math.round((drag.delta * 180) / Math.PI)}deg`);
     drag.w.classList.add(drag.ring === "rim" ? "sam-dragging-rim" : "sam-dragging");
-  });
+  };
   const end = (commit) => {
     if (!drag) return;
     const d = drag;
@@ -294,23 +294,23 @@ export function samWire(doc, win) {
     const cur = Math.max(0, SAM_REALMS.indexOf(parseHash(win.location.hash).view));
     win.location.hash = samGoHash(win.location.hash, SAM_REALMS[(cur + steps + 60) % 6]);
   };
-  doc.addEventListener("pointerup", () => end(true));
-  doc.addEventListener("pointercancel", () => end(false));
-}
-
-let samWired = false;
-/** Wire the page once, when there is one (never in tests or on the server). */
-export function samEnsureWired(g = globalThis) {
-  if (samWired || !g.document) return false;
-  samWired = true;
-  samWire(g.document, g);
-  return true;
+  const onUp = () => end(true);
+  const onCancel = () => end(false);
+  const docListeners = [["click", onClick, true], ["pointerdown", onDown, false], ["pointermove", onMove, false], ["pointerup", onUp, false], ["pointercancel", onCancel, false]];
+  win.addEventListener("hashchange", onHash);
+  for (const [k, f, capture] of docListeners) doc.addEventListener(k, f, capture);
+  return () => {
+    win.removeEventListener("hashchange", onHash);
+    for (const [k, f, capture] of docListeners) doc.removeEventListener(k, f, capture);
+    win.clearTimeout(timer);
+    delete root.samTurn;
+    drag = null;
+  };
 }
 
 // ---------- tabs ----------
 /** The view tabs, each with a glyph of its place: a dot for the hub, its sixth for a realm, rings for the rest. */
 function samNav(views) {
-  samEnsureWired();
   return views
     .map((v) => {
       const role = samRole(v.key);
@@ -469,4 +469,5 @@ export const samsaraParadigm = {
   frame: (view, html) => `<div class="sam" data-sam-view="${esc(view)}">${html}</div>`,
   nav: (views) => samNav(views),
   present: (view, model, ctx) => samPresent(view, model, ctx),
+  mount: samMount,
 };

@@ -290,7 +290,10 @@ test("css: every rule is scoped to the earth paradigm, keyframes are earth-named
 // @req UI-13
 test("the frame marks the altitude and the view, and every view at every state renders without throwing", () => {
   for (const v of SUMMARY_VIEWS) for (const { s, data } of states(v)) assert.match(presentView(P, v, data, DEFS, s), /^<div class="earth-scene earth-alt-(orbit|region|street)" data-earth-view=/);
-  assert.match(P.frame("glossary", "<p>x</p>", { view: "glossary" }), /earth-alt-street" data-earth-view="glossary"><p>x<\/p>/);
+  assert.match(P.frame("glossary", "<p>x</p>", { view: "glossary" }, { loading: false }), /earth-alt-street" data-earth-view="glossary"><p>x<\/p>/);
+  // The "acquiring imagery" overlay follows the model's loading flag, not the shape of the html.
+  assert.doesNotMatch(P.frame("flow", '<div class="skel">x</div>', { view: "flow" }, { loading: false }), /earth-acquire/);
+  assert.match(P.frame("flow", "<p>anything</p>", { view: "flow" }, { loading: true }), /earth-acquire/);
 });
 
 // @req UI-14

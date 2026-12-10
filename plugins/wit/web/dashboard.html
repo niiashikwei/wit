@@ -2203,11 +2203,11 @@ const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-/** The paradigms (ways of presenting the same views), registered in paradigms/index.js; Classic is today's look. */
-const PARADIGM_IDS = ["classic", "samsara", "earth", "hybrid"];
 const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic" };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
+/** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
+const paradigmIdOf = (v) => (/^[a-z][a-z0-9-]{0,30}$/.test(v ?? "") ? v : DEFAULTS.paradigm);
 
 // ---------- URL state ----------
 /** Page state from a URL hash: `#flow?range=30d&branch=main&metric=ci.criticalPath&details=1`. */
@@ -2228,7 +2228,7 @@ function parseHash(hash) {
     compare: q.get("compare") || null,
     metric: q.get("metric") || null,
     details: q.get("details") === "1",
-    paradigm: PARADIGM_IDS.includes(q.get("paradigm")) ? q.get("paradigm") : DEFAULTS.paradigm,
+    paradigm: paradigmIdOf(q.get("paradigm")),
   };
 }
 
@@ -2936,7 +2936,7 @@ function viewModel(view, data, ctx = {}) {
 }
 
 // paradigms/classic.js
-// Classic: today's dashboard, unchanged. A pass-through: no tokens, no frame, Classic's own tabs,
+// Classic: today's dashboard, unchanged. A pass-through: no tokens, no frame, no mount, Classic's own tabs,
 // and present() returns null so every view falls back to Classic's renderSummary byte for byte.
 
 const classicParadigm = {
@@ -2945,7 +2945,6 @@ const classicParadigm = {
   blurb: "Today's dashboard: headline, key numbers, Why? and details.",
   tokens: { light: {}, dark: {} },
   css: "",
-  frame: (view, html) => html,
   nav: (views) => renderTabs(views),
   present: () => null,
 };
@@ -3175,49 +3174,49 @@ function samRangeStep(range, steps) {
 }
 
 /**
- * The page's wiring, only while Samsara is the design: a view change marks the turn's direction
- * on <html data-sam-turn> for one turn (the CSS animates it, unless reduced motion), turning links
- * keep the scope, and dragging the wheel turns it.
+ * The page's wiring while Samsara is the design (its `mount`): a view change marks the turn's
+ * direction on <html data-sam-turn> for one turn (the CSS animates it, unless reduced motion),
+ * turning links keep the scope, and dragging the wheel turns it. Returns the dispose that removes
+ * every listener, the pending timer and the turn mark, so nothing outlives the paradigm.
  */
-function samWire(doc, win) {
+function samMount(doc, win) {
   const root = doc.documentElement.dataset;
-  const on = () => root.paradigm === "samsara";
   let last = parseHash(win.location.hash).view;
   let timer = null;
   let drag = null;
   let swallow = false;
-  win.addEventListener("hashchange", () => {
+  const onHash = () => {
     const v = parseHash(win.location.hash).view;
-    const dir = on() ? samTurnDir(last, v) : null;
+    const dir = samTurnDir(last, v);
     last = v;
     if (!dir) return;
     root.samTurn = dir;
     win.clearTimeout(timer);
     timer = win.setTimeout(() => { delete root.samTurn; }, 900);
-  });
-  doc.addEventListener("click", (e) => {
+  };
+  const onClick = (e) => {
     if (swallow) {
       swallow = false;
       e.preventDefault();
       e.stopPropagation();
       return;
     }
-    const a = on() && e.target.closest?.("a[data-sam-go]");
+    const a = e.target.closest?.("a[data-sam-go]");
     if (!a) return;
     e.preventDefault();
     win.location.hash = samGoHash(win.location.hash, a.dataset.samGo);
-  }, true);
+  };
   const angle = (d, e) => Math.atan2(e.clientX - d.cx, d.cy - e.clientY);
-  doc.addEventListener("pointerdown", (e) => {
-    const w = on() && e.target.closest?.("[data-sam-wheel]");
+  const onDown = (e) => {
+    const w = e.target.closest?.("[data-sam-wheel]");
     if (!w) return;
     const r = w.querySelector("svg").getBoundingClientRect();
     const d = { w, cx: r.left + r.width / 2, cy: r.top + r.height / 2, x: e.clientX, y: e.clientY, moved: false, delta: 0 };
     d.a0 = angle(d, e);
     d.ring = Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > (r.width / 2) * 0.84 ? "rim" : "realm";
     drag = d;
-  });
-  doc.addEventListener("pointermove", (e) => {
+  };
+  const onMove = (e) => {
     if (!drag) return;
     drag.moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6;
     if (!drag.moved) return;
@@ -3225,7 +3224,7 @@ function samWire(doc, win) {
     drag.delta = Math.atan2(Math.sin(raw), Math.cos(raw));
     drag.w.style.setProperty("--sam-drag", `${Math.round((drag.delta * 180) / Math.PI)}deg`);
     drag.w.classList.add(drag.ring === "rim" ? "sam-dragging-rim" : "sam-dragging");
-  });
+  };
   const end = (commit) => {
     if (!drag) return;
     const d = drag;
@@ -3246,23 +3245,23 @@ function samWire(doc, win) {
     const cur = Math.max(0, SAM_REALMS.indexOf(parseHash(win.location.hash).view));
     win.location.hash = samGoHash(win.location.hash, SAM_REALMS[(cur + steps + 60) % 6]);
   };
-  doc.addEventListener("pointerup", () => end(true));
-  doc.addEventListener("pointercancel", () => end(false));
-}
-
-let samWired = false;
-/** Wire the page once, when there is one (never in tests or on the server). */
-function samEnsureWired(g = globalThis) {
-  if (samWired || !g.document) return false;
-  samWired = true;
-  samWire(g.document, g);
-  return true;
+  const onUp = () => end(true);
+  const onCancel = () => end(false);
+  const docListeners = [["click", onClick, true], ["pointerdown", onDown, false], ["pointermove", onMove, false], ["pointerup", onUp, false], ["pointercancel", onCancel, false]];
+  win.addEventListener("hashchange", onHash);
+  for (const [k, f, capture] of docListeners) doc.addEventListener(k, f, capture);
+  return () => {
+    win.removeEventListener("hashchange", onHash);
+    for (const [k, f, capture] of docListeners) doc.removeEventListener(k, f, capture);
+    win.clearTimeout(timer);
+    delete root.samTurn;
+    drag = null;
+  };
 }
 
 // ---------- tabs ----------
 /** The view tabs, each with a glyph of its place: a dot for the hub, its sixth for a realm, rings for the rest. */
 function samNav(views) {
-  samEnsureWired();
   return views
     .map((v) => {
       const role = samRole(v.key);
@@ -3421,6 +3420,7 @@ const samsaraParadigm = {
   frame: (view, html) => `<div class="sam" data-sam-view="${esc(view)}">${html}</div>`,
   nav: (views) => samNav(views),
   present: (view, model, ctx) => samPresent(view, model, ctx),
+  mount: samMount,
 };
 
 // paradigms/earth.js
@@ -3693,8 +3693,9 @@ ${earthProfile(view, m)}${earthTour(view, m)}${earthPlacemarks(view, m)}${m.extr
 }
 
 const earthAcquire = `<div class="earth-acquire" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4c7 6 7 34 0 40M24 4c-7 6-7 34 0 40"/></svg><span>Acquiring imagery…</span></div>`;
-function earthFrame(view, html, ctx) {
-  const body = html.startsWith('<div class="skel"') ? `${earthAcquire}${html}` : html;
+/** The scene at its altitude; while the view's numbers load (Classic's skeleton inside), the "acquiring imagery" overlay. */
+function earthFrame(view, html, ctx, model) {
+  const body = model.loading ? `${earthAcquire}${html}` : html;
   return `<div class="earth-scene earth-alt-${earthAltitude(view, ctx)}" data-earth-view="${esc(view)}">${body}</div>`;
 }
 
@@ -4457,14 +4458,20 @@ const hybridParadigm = {
 
 // paradigms/index.js
 // The paradigm registry: ways to present the same views (Classic, Samsara, Google Earth, Hybrid).
-// A paradigm changes presentation only, never the data. The contract each one meets:
+// A paradigm changes presentation only, never the data. It is the only list of paradigms: the URL,
+// the switcher and the arrow keys all read it, so a new paradigm is one entry here. The contract:
 //   { id, label, blurb,
 //     tokens: { light: {"--var": value}, dark: {same keys} },  CSS variables, scoped by cssFor
 //     css: string,                                              its own rules, scoped to :root[data-paradigm="<id>"]
-//     frame(view, contentHtml, ctx) -> html,                    wraps a view's content
-//     nav(views, ctx) -> html,                                  the view tabs: one <a role="tab" id="tab-<key>" data-view="<key>" href="#<key>"> each
-//     present(view, model, ctx) -> html | null }                a view from viewModel(); null falls back to Classic's
-// ctx = the page state (metric, details, product, canApply, discover, coachLine) + defs + view.
+//     nav(views, { view, defs }) -> html,                       the view tabs: one <a role="tab" id="tab-<key>" data-view="<key>" href="#<key>"> each;
+//                                                               a pure string function (navFor builds its ctx)
+//     present(view, model, ctx) -> html | null,                 a view from viewModel(); null falls back to Classic's
+//     frame?(view, contentHtml, ctx, model) -> html,            optional: wraps a view's content (default: as it is);
+//                                                               model.loading says the content is Classic's skeleton
+//     mount?(doc, win) -> dispose() }                           optional: wires the page while the paradigm is shown;
+//                                                               paradigmStage calls the previous one's dispose first
+// present's and frame's ctx = the page state (metric, details, product, canApply, discover, coachLine)
+// plus defs and view. nav's ctx is only { view, defs }.
 // test/paradigm-parity.test.ts is the gate: every paradigm offers everything Classic offers.
 
 
@@ -4500,17 +4507,40 @@ function cssFor(p) {
   ].filter(Boolean).join("\n");
 }
 
-/** A view's summary in a paradigm: its own presentation of the view model, else Classic's, in its frame. */
+/** A view's summary in a paradigm: its own presentation of the view model, else Classic's, in its frame (if it has one). */
 function presentView(p, view, data, defs, s = {}) {
   const ctx = { ...s, defs, view };
-  const html = p.present(view, viewModel(view, data, ctx), ctx) ?? renderSummary(view, data, defs, s);
-  return p.frame(view, html, ctx);
+  const model = viewModel(view, data, ctx);
+  const html = p.present(view, model, ctx) ?? renderSummary(view, data, defs, s);
+  return p.frame ? p.frame(view, html, ctx, model) : html;
+}
+
+/** A paradigm's view tabs for the page state: nav gets only the current view and the metric registry. */
+const navFor = (p, views, state) => p.nav(views, { view: state.view, defs: state.defs ?? [] });
+
+/**
+ * The one paradigm wired to the page: show(p) disposes the one shown before and mounts p (when it
+ * has a mount), so no paradigm's listeners outlive it. Showing the same paradigm again does nothing
+ * and returns false.
+ */
+function paradigmStage(doc, win) {
+  let shown = null;
+  let dispose = null;
+  return {
+    show(p) {
+      if (p === shown) return false;
+      dispose?.();
+      shown = p;
+      dispose = p.mount?.(doc, win) ?? null;
+      return true;
+    },
+  };
 }
 
 /** The paradigm a page opens in: the link's, when it names one (a bad one is Classic), else the saved choice. */
 function paradigmFrom(hash, saved) {
   const query = String(hash ?? "").split("?")[1] ?? "";
-  return new URLSearchParams(query).has("paradigm") ? parseHash(hash).paradigm : paradigmOf(saved).id;
+  return paradigmOf(new URLSearchParams(query).has("paradigm") ? parseHash(hash).paradigm : saved).id;
 }
 
 /** The switcher: a labelled radiogroup, one radio per paradigm, only the checked one in the tab order. */
@@ -4521,13 +4551,13 @@ function paradigmSwitcher(current) {
 
 /** The radio an arrow, Home or End key moves to from `current` (wrapping), or null for any other key. */
 function nextParadigm(current, key) {
-  const ids = PARADIGM_IDS;
+  const ids = PARADIGMS.map((p) => p.id);
   const i = ids.indexOf(paradigmOf(current).id);
   const j = key === "ArrowRight" || key === "ArrowDown" ? i + 1 : key === "ArrowLeft" || key === "ArrowUp" ? i - 1 : key === "Home" ? 0 : key === "End" ? ids.length - 1 : null;
   return j == null ? null : ids[(j + ids.length) % ids.length];
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, PARADIGM_IDS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samWire, samEnsureWired, samsaraParadigm, EARTH_PLACES, earthAltitude, earthGlobe, earthProfile, earthZoom, earthTour, earthPlacemarks, earthNavIcon, earthParadigm, hybBandScale, hybRow, hybDescribe, hybVerdict, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, paradigmFrom, paradigmSwitcher, nextParadigm };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samMount, samsaraParadigm, EARTH_PLACES, earthAltitude, earthGlobe, earthProfile, earthZoom, earthTour, earthPlacemarks, earthNavIcon, earthParadigm, hybBandScale, hybRow, hybDescribe, hybVerdict, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm };
 })();
 </script>
 <script>
@@ -4663,15 +4693,15 @@ const DETAIL_RENDER = {
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
 const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm });
 // The paradigm (Classic, Samsara, Google Earth, Hybrid): saved in wit-paradigm and kept in the URL;
-// a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs.
-let shownParadigm = null;
+// a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
+// and wires the page for it (the stage disposes the previous paradigm's wiring first).
+const paradigmStage = W.paradigmStage(document, window);
 function applyParadigm() {
   const p = W.paradigmOf(state.paradigm);
-  if (p.id === shownParadigm) return;
-  shownParadigm = p.id;
+  if (!paradigmStage.show(p)) return;
   document.documentElement.dataset.paradigm = p.id;
   $("#paradigm-style").textContent = W.cssFor(p);
-  $("#tabbar").innerHTML = p.nav(W.VIEWS, { view: state.view, defs: state.defs ?? [] });
+  $("#tabbar").innerHTML = W.navFor(p, W.VIEWS, state);
   for (const b of document.querySelectorAll("#paradigms [role=radio]")) { const on = b.dataset.paradigm === p.id; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
 }
 function pickParadigm(id) { store.set("wit-paradigm", id); go({ paradigm: id }); }

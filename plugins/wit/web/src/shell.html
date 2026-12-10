@@ -904,15 +904,15 @@ const DETAIL_RENDER = {
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
 const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm });
 // The paradigm (Classic, Samsara, Google Earth, Hybrid): saved in wit-paradigm and kept in the URL;
-// a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs.
-let shownParadigm = null;
+// a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
+// and wires the page for it (the stage disposes the previous paradigm's wiring first).
+const paradigmStage = W.paradigmStage(document, window);
 function applyParadigm() {
   const p = W.paradigmOf(state.paradigm);
-  if (p.id === shownParadigm) return;
-  shownParadigm = p.id;
+  if (!paradigmStage.show(p)) return;
   document.documentElement.dataset.paradigm = p.id;
   $("#paradigm-style").textContent = W.cssFor(p);
-  $("#tabbar").innerHTML = p.nav(W.VIEWS, { view: state.view, defs: state.defs ?? [] });
+  $("#tabbar").innerHTML = W.navFor(p, W.VIEWS, state);
   for (const b of document.querySelectorAll("#paradigms [role=radio]")) { const on = b.dataset.paradigm === p.id; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
 }
 function pickParadigm(id) { store.set("wit-paradigm", id); go({ paradigm: id }); }

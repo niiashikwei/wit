@@ -9,13 +9,12 @@ import { cssFor, presentView } from "../web/src/paradigms/index.js";
 import { viewModel } from "../web/src/paradigms/model.js";
 import {
   samDragSteps,
-  samEnsureWired,
   samForget,
   samGoHash,
   samRangeStep,
   samsaraParadigm,
+  samMount,
   samTurnDir,
-  samWire,
 } from "../web/src/paradigms/samsara.js";
 import { DATA, DEFS, NOW, SUMMARY_VIEWS } from "./helpers/paradigmFixture.ts";
 import { attr, tags } from "./helpers/htmlReach.ts";
@@ -254,6 +253,7 @@ function fakePage(paradigm = "samsara") {
   const rootData: Record<string, string> = { paradigm };
   const style: Record<string, string> = {};
   const clicked: string[] = [];
+  const cleared: number[] = [];
   const wheel = {
     dataset: { samWheel: "flow" },
     querySelector: (sel: string) => (sel === "svg" ? { getBoundingClientRect: () => ({ left: 0, top: 0, width: 200, height: 200 }) } : null),
@@ -261,9 +261,11 @@ function fakePage(paradigm = "samsara") {
     classList: { add: (c: string) => { style[`class:${c}`] = "1"; }, remove: (c: string) => { delete style[`class:${c}`]; } },
   };
   const pressed = { dataset: { r: "7d" } };
+  const off = (k: string, f: any) => { listeners[k] = (listeners[k] ?? []).filter((g) => g !== f); };
   const doc = {
     documentElement: { dataset: rootData },
     addEventListener: (k: string, f: any) => (listeners[k] ??= []).push(f),
+    removeEventListener: (k: string, f: any) => off(k, f),
     querySelector: (sel: string) => {
       if (sel === "#ranges [aria-pressed=true]") return pressed.dataset.r ? pressed : null;
       const m = sel.match(/^#ranges \[data-r="(.+)"\]$/);
@@ -273,18 +275,20 @@ function fakePage(paradigm = "samsara") {
   const win = {
     location: { hash: "#flow?range=30d&paradigm=samsara" },
     addEventListener: (k: string, f: any) => (listeners[`win:${k}`] ??= []).push(f),
+    removeEventListener: (k: string, f: any) => off(`win:${k}`, f),
     setTimeout: (f: () => void) => { timers.push(f); return timers.length; },
-    clearTimeout: () => {},
+    clearTimeout: (id: number) => { cleared.push(id); },
   };
   const fire = (k: string, e: any = {}) => { for (const f of listeners[k] ?? []) f(e); };
   const target = (match: Record<string, any>) => ({ closest: (sel: string) => match[sel] ?? null });
-  return { doc, win, fire, target, wheel, style, rootData, clicked, timers, pressed };
+  const live = () => Object.values(listeners).reduce((n, fs) => n + fs.length, 0);
+  return { doc, win, fire, target, wheel, style, rootData, clicked, timers, pressed, cleared, live };
 }
 
 // @req UX-4 UI-13
-test("samsara wiring: a turn marks the wheel's direction for one turn; turning links keep the scope; nothing happens in another design", () => {
+test("samsara wiring: a turn marks the wheel's direction for one turn; turning links keep the scope; once disposed nothing happens", () => {
   const p = fakePage();
-  samWire(p.doc, p.win);
+  const dispose = samMount(p.doc, p.win);
   p.win.location.hash = "#quality?paradigm=samsara";
   p.fire("win:hashchange");
   assert.equal(p.rootData.samTurn, "fwd");
@@ -303,8 +307,9 @@ test("samsara wiring: a turn marks the wheel's direction for one turn; turning l
   // Not a turning link, or no closest() (a text node): left alone.
   p.fire("click", { target: p.target({}), preventDefault: () => assert.fail("left alone") });
   p.fire("click", { target: {}, preventDefault: () => assert.fail("left alone") });
-  // Another design: no marks, links left to the browser.
-  p.rootData.paradigm = "classic";
+  // Switched away (disposed): no marks, links left to the browser.
+  dispose();
+  assert.equal(p.live(), 0, "every listener removed");
   p.win.location.hash = "#flow";
   p.fire("win:hashchange");
   assert.equal(p.rootData.samTurn, undefined);
@@ -314,7 +319,7 @@ test("samsara wiring: a turn marks the wheel's direction for one turn; turning l
 // @req UX-4 UI-13
 test("samsara wiring: dragging the realms turns the view, dragging the rim turns the range, a short drag is a click", () => {
   const p = fakePage();
-  samWire(p.doc, p.win);
+  const dispose = samMount(p.doc, p.win);
   const at = (x: number, y: number, extra: Record<string, any> = {}) => ({ clientX: x, clientY: y, target: p.target({ "[data-sam-wheel]": p.wheel }), ...extra });
   // Not on the wheel, or no drag under way: nothing.
   p.fire("pointerdown", { clientX: 0, clientY: 0, target: p.target({}) });
@@ -369,8 +374,8 @@ test("samsara wiring: dragging the realms turns the view, dragging the rim turns
   p.fire("pointermove", at(170, 100));
   p.fire("pointercancel", at(170, 100));
   assert.equal(p.style["--sam-drag"], undefined);
-  // Another design: the wheel is not there to drag.
-  p.rootData.paradigm = "earth";
+  // Switched away: the wheel is not there to drag.
+  dispose();
   p.fire("pointerdown", at(100, 30));
   p.fire("pointermove", at(170, 100));
   assert.equal(p.style["--sam-drag"], undefined);
@@ -379,10 +384,18 @@ test("samsara wiring: dragging the realms turns the view, dragging the rim turns
 });
 
 // @req UX-4
-test("samsara wires the page once, and only where there is a page", () => {
-  assert.equal(samEnsureWired({} as any), false, "no document (a test, the server)");
+test("samsara mounts its wiring and disposes it whole: no listener, no pending turn and no turn mark outlive it", () => {
   const p = fakePage();
-  assert.equal(samEnsureWired({ document: p.doc, ...p.win } as any), true);
-  assert.equal(samEnsureWired({ document: p.doc, ...p.win } as any), false, "once");
-  assert.equal(typeof P.nav(VIEWS, {}), "string", "nav asks for the wiring (a no-op here)");
+  const dispose = samMount(p.doc, p.win);
+  assert.equal(p.live(), 6, "hashchange on the window; click, pointerdown, pointermove, pointerup and pointercancel on the page");
+  p.win.location.hash = "#quality?paradigm=samsara";
+  p.fire("win:hashchange");
+  assert.equal(p.rootData.samTurn, "fwd");
+  dispose();
+  assert.equal(p.live(), 0);
+  assert.equal(p.rootData.samTurn, undefined, "the turn mark goes with it");
+  assert.ok(p.cleared.length > 0, "the pending timer is cleared");
+  dispose();
+  assert.equal(p.live(), 0, "disposing twice is harmless");
+  assert.equal(typeof P.nav(VIEWS, {}), "string");
 });

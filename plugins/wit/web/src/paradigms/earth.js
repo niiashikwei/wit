@@ -268,8 +268,9 @@ ${earthProfile(view, m)}${earthTour(view, m)}${earthPlacemarks(view, m)}${m.extr
 }
 
 const earthAcquire = `<div class="earth-acquire" aria-hidden="true"><svg viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="20"/><path d="M4 24h40M24 4c7 6 7 34 0 40M24 4c-7 6-7 34 0 40"/></svg><span>Acquiring imagery…</span></div>`;
-function earthFrame(view, html, ctx) {
-  const body = html.startsWith('<div class="skel"') ? `${earthAcquire}${html}` : html;
+/** The scene at its altitude; while the view's numbers load (Classic's skeleton inside), the "acquiring imagery" overlay. */
+function earthFrame(view, html, ctx, model) {
+  const body = model.loading ? `${earthAcquire}${html}` : html;
   return `<div class="earth-scene earth-alt-${earthAltitude(view, ctx)}" data-earth-view="${esc(view)}">${body}</div>`;
 }
 

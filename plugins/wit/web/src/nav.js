@@ -25,11 +25,11 @@ export const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 export const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-/** The paradigms (ways of presenting the same views), registered in paradigms/index.js; Classic is today's look. */
-export const PARADIGM_IDS = ["classic", "samsara", "earth", "hybrid"];
 export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic" };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
+/** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
+const paradigmIdOf = (v) => (/^[a-z][a-z0-9-]{0,30}$/.test(v ?? "") ? v : DEFAULTS.paradigm);
 
 // ---------- URL state ----------
 /** Page state from a URL hash: `#flow?range=30d&branch=main&metric=ci.criticalPath&details=1`. */
@@ -50,7 +50,7 @@ export function parseHash(hash) {
     compare: q.get("compare") || null,
     metric: q.get("metric") || null,
     details: q.get("details") === "1",
-    paradigm: PARADIGM_IDS.includes(q.get("paradigm")) ? q.get("paradigm") : DEFAULTS.paradigm,
+    paradigm: paradigmIdOf(q.get("paradigm")),
   };
 }
 
