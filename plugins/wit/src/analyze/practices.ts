@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { compareValues, PERIOD_CONFOUNDER, type Verdict } from "../improve/compare.ts";
-import { PRACTICES, practicesDir, readArms, readHistory, readState, type Arm } from "../hooks/practices.ts";
+import { HOLDOUT_EVERY, PRACTICES, practicesDir, readArms, readHistory, readState, type Arm } from "../hooks/practices.ts";
 import { layerOf, subjectOf } from "./pyramid.ts";
 import { isTestCode, isTestCommand } from "../core/code.ts";
 import { loadConfig } from "../core/config.ts";
@@ -465,7 +465,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
       id: p.id, label: p.label, group: p.group, responsibility: p.responsibility, rule: p.rule, agent: p.agent, measure: p.measure, better: p.better,
       unit, on, since: state[p.id]?.since ?? null, state: cardState,
       with: avg(vals(w)), without: avg(vals(o)), nWith: w.length, nWithout: o.length, sWith: new Set(clusters.with).size, sWithout: new Set(clusters.without).size,
-      needed: NEEDED, neededSessions: NEEDED_SESSIONS, typicalSessions: TYPICAL_SESSIONS, verdict,
+      needed: NEEDED, neededSessions: NEEDED_SESSIONS, typicalSessions: TYPICAL_SESSIONS, holdoutEvery: HOLDOUT_EVERY, verdict,
       shared: { corrected: pair(col(w, corr), col(o, corr)), rework: pair(col(w, rew), col(o, rew)), cost: pair(col(w, cost), col(o, cost)), minutes: pair(col(w, min), col(o, min)) },
       gain,
       history,

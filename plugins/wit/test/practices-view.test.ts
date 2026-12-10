@@ -9,7 +9,7 @@ const week = (i: number, w: number | null, wo: number | null) => ({ week: `2026-
 const card = (over: Record<string, unknown> = {}) => ({
   id: "tdd", label: "TDD", group: "Testing", responsibility: "Write a failing <test> first.", rule: "tests before code", agent: "practice-tests",
   measure: "Tasks with a failing test first", better: "higher", unit: "%", on: true, since: T,
-  with: 78, without: 31, nWith: 46, nWithout: 12, needed: 10, verdict: "helping",
+  with: 78, without: 31, nWith: 46, nWithout: 12, sWith: 30, sWithout: 9, needed: 10, neededSessions: 8, typicalSessions: 16, holdoutEvery: 5, verdict: "helping", state: "helping", history: null,
   shared: { corrected: [9, 21], rework: [14, 6], cost: [2.1, 2.1], minutes: [null, 14] },
   gain: { usd: [12, 18], minutes: [90, 150], avoided: { n: 9, label: "fewer corrections" } },
   weeks: [week(0, 40, 30), week(1, 60, null), week(2, null, 29), week(3, 78, 31)],
@@ -20,7 +20,11 @@ const card = (over: Record<string, unknown> = {}) => ({
 const data = (cards: unknown[] = [card()], over: Record<string, unknown> = {}) => ({
   now: T, on: 1, total: 2, adherence: 71.4, gain: { usd: 30, minutes: 195 }, tooEarly: 2, cards, ...over,
 });
-const routerCard = { id: "router", label: "Model router", group: "Cost", responsibility: "Routes prompts.", rule: null, agent: "hook", on: true };
+const routerCard = { id: "router", label: "Model router", group: "Cost", responsibility: "Routes prompts.", rule: null, agent: "hook", on: true, state: "counterfactual" };
+const history = (over: Record<string, unknown> = {}) => ({
+  label: "since you switched it on", evidence: "weaker", at: T - 20 * 86_400_000, nBefore: 60, nSince: 36, sBefore: 30, sSince: 18, before: 12, since: 64, verdict: "helping",
+  confounders: ["Before and after are different periods: anything else that changed in that time (models, the work itself, other tools) may explain some of the difference."], disagrees: false, ...over,
+});
 
 // @req PRAC-10
 test("waits for the first numbers, and says how to switch practices when the page can't", () => {
@@ -63,13 +67,78 @@ test("the Router card has the same switch as every practice, wired to the router
 });
 
 // @req PRAC-8
-test("verdicts: too early counts the smaller arm, helping, hurting, no clear difference", () => {
+test("verdicts: too early counts the sessions without it, helping, hurting, no clear difference", () => {
   const v = (over: Record<string, unknown>) => renderPractices(data([card({ gain: null, ...over })]), { canToggle: true });
-  assert.match(v({ verdict: "early", nWith: 9, nWithout: 4 }), /Too early \(4 of 10\)/);
-  assert.match(v({ verdict: "early", nWith: 3, nWithout: 9 }), /Too early \(3 of 10\)/);
+  assert.match(v({ verdict: "early", state: "early", sWithout: 4 }), /Too early \(4 of 8 sessions without\)/);
   assert.match(v({ verdict: "helping" }), /p-good[^>]*>.*Helping/s);
-  assert.match(v({ verdict: "hurting" }), /p-bad[^>]*>.*Hurting/s);
-  assert.match(v({ verdict: "none" }), /p-warn[^>]*>.*No clear difference/s);
+  assert.match(v({ verdict: "hurting", state: "hurting" }), /p-bad[^>]*>.*Hurting/s);
+  assert.match(v({ verdict: "none", state: "none" }), /p-warn[^>]*>.*No clear difference/s);
+});
+
+// @req PRAC-19
+test("too early says why: the sessions and tasks it needs without it, what it has, that the holdout is on purpose, and what a typical effect needs", () => {
+  const early = renderPractices(data([card({ gain: null, verdict: "early", state: "early", nWithout: 12, sWithout: 3 })]), { open: ["tdd"] });
+  assert.match(early, /Needs 8 sessions without it; you have 3\. 1 session in 5 runs without it on purpose\./);
+  assert.match(early, /A typical effect \(20 points\) needs about 16 sessions without it\./);
+  assert.ok(!/tasks without it; you have/.test(early), "tasks enough: not mentioned");
+  const fewTasks = renderPractices(data([card({ gain: null, verdict: "early", state: "early", nWithout: 6, sWithout: 9, nWith: 40, sWith: 30 })]), { open: ["tdd"] });
+  assert.match(fewTasks, /Needs 10 tasks without it; you have 6\./);
+  assert.ok(!/sessions without it; you have/.test(fewTasks), "sessions enough: not mentioned");
+  assert.match(fewTasks, /Too early \(6 of 10 tasks without\)/, "the pill names what is short");
+  assert.match(renderPractices(data([card({ verdict: "early", state: "early", gain: null, sWith: 2 })]), {}), /Too early \(2 of 8 sessions with\)/);
+  assert.match(renderPractices(data([card({ verdict: "early", state: "early", gain: null, nWith: 4 })]), {}), /Too early \(4 of 10 tasks with\)/);
+  assert.match(renderPractices(data([card({ verdict: "early", state: "early", gain: null })]), {}), /Too early<\/span>/, "nothing short by count: just too early");
+  const fewWith = renderPractices(data([card({ gain: null, verdict: "early", state: "early", sWith: 2, nWith: 5 })]), { open: ["tdd"] });
+  assert.match(fewWith, /Needs 8 sessions with it; you have 2\./);
+  assert.match(fewWith, /Needs 10 tasks with it; you have 5\./);
+  assert.match(early, /46 tasks in 30 sessions with · 12 tasks in 3 sessions without/, "the arm counts, sessions and tasks");
+  assert.match(early, /Not enough data to claim a gain yet: no savings are claimed until the holdout has a verdict\./);
+  const decided = renderPractices(data([card()]), { open: ["tdd"] });
+  assert.match(decided, /Judged session by session: 30 sessions with it, 9 without\./);
+});
+
+// @req PRAC-19
+test("before/after shows its result with its weaker-evidence label and the period confounder, and decides the gist when the holdout is too early", () => {
+  const ba = card({ gain: null, verdict: "early", state: "before-after", sWithout: 2, history: history() });
+  const open = renderPractices(data([ba]), { open: ["tdd"] });
+  assert.match(open, /Since you switched it on/);
+  assert.match(open, /weaker evidence than the holdout/);
+  assert.match(open, /Before: <b>12%<\/b> \(60 tasks, 30 sessions\) · since: <b>64%<\/b> \(36 tasks, 18 sessions\)/);
+  assert.match(open, /different periods/);
+  assert.match(open, /p-good[^>]*>.*Helping since you switched it on/s);
+  const gist = renderPractices(data([ba]), {});
+  assert.match(gist, /pr-gist"><span class="pill p-good"><span aria-hidden="true">✓<\/span> Helping since you switched it on<\/span>/);
+  assert.match(gist, /<span>Before<\/span> <b>12%<\/b> <span>vs since<\/span> <b>64%<\/b>/);
+  const flagged = renderPractices(data([card({ verdict: "none", state: "none", history: history({ disagrees: true }) })]), { open: ["tdd"] });
+  assert.match(flagged, /It disagrees with the holdout: the holdout's verdict \(No clear difference\) stands\./);
+  const agrees = renderPractices(data([card({ history: history() })]), { open: ["tdd"] });
+  assert.match(agrees, /It agrees with the holdout\./);
+  const early = renderPractices(data([card({ verdict: "early", state: "early", gain: null, history: history({ verdict: "early", before: null, since: 70 }) })]), { open: ["tdd"] });
+  assert.match(early, /Too early since you switched it on/);
+  assert.match(early, /Before: <b>–<\/b>/);
+  assert.ok(!/agrees|disagrees/.test(early), "nothing to agree with");
+});
+
+// @req PRAC-19
+test("an off practice with nothing measured says how it would start; reviewer findings and the parallel unit are spelled out", () => {
+  const off = renderPractices(data([card({ on: false, state: "off", verdict: "early", gain: null, nWith: 0, nWithout: 0, sWith: 0, sWithout: 0, with: null, without: null })]), { open: ["tdd"] });
+  assert.match(off, /pill p-unknown[^>]*>.*Off</s);
+  assert.match(off, /Off\. Switch it on to start measuring: 1 session in 5 will run without it on purpose, to compare against\./);
+  assert.ok(!/Too early/.test(off));
+  const rev = renderPractices(data([card()]), { open: ["tdd"] });
+  assert.match(rev, /pr-reviewer">Reviewer \(practice-tests\): 3 of 4 verdicts passed/);
+  const noRev = renderPractices(data([card({ reviewer: null })]), { open: ["tdd"] });
+  assert.match(noRev, /pr-reviewer">Reviewer \(practice-tests\): no PRACTICE-VERDICT yet/);
+  assert.ok(!/pr-reviewer/.test(renderPractices(data([card({ agent: null, reviewer: null })]), { open: ["tdd"] })), "a rule-only practice has no reviewer");
+  const par = renderPractices(data([card({ id: "parallel", better: "lower", with: 55, without: 100 })]), { open: ["parallel"] });
+  assert.match(par, /% is the agents' wall time as a share of their summed time: 100% one after another, 50% two side by side\. Lower is more parallel\./);
+  assert.ok(!/wall time as a share/.test(rev));
+});
+
+// @req PRAC-17
+test("the router card says it has no holdout: its numbers are a replay, not a with/without contrast", () => {
+  const html = renderPractices(data([routerCard]), { open: ["router"], routerHtml: "<div>ROUTER BODY</div>" });
+  assert.match(html, /No holdout: the router handles every prompt while it is on, so this card shows what each prompt would have cost under today's rules \(a replay\), not a with\/without contrast\./);
 });
 
 // @req PRAC-8
@@ -81,8 +150,8 @@ test("the So far box shows ranges only with a gain, and otherwise claims nothing
   assert.match(short, /\$1\.00–\$3\.00/);
   assert.match(short, /about 20–45 min/);
   assert.ok(!/fewer corrections/.test(short));
-  const early = renderPractices(data([card({ gain: null, verdict: "early", nWith: 20, nWithout: 6 })]), {});
-  assert.match(early, /Not enough data to claim a gain yet: 6 of 10 runs without it\. No savings are claimed\./);
+  const early = renderPractices(data([card({ gain: null, verdict: "early", state: "early", nWith: 20, nWithout: 6 })]), {});
+  assert.match(early, /Not enough data to claim a gain yet: no savings are claimed until the holdout has a verdict\./);
   assert.ok(!/Saved<\/span>/.test(early));
 });
 
@@ -124,7 +193,6 @@ test("bars, the weekly trend and the Details table cope with empty and partial d
   assert.match(html, /<svg [^>]*role="img" aria-label="TDD: Tasks with a failing test first, with versus without, by week"/);
   assert.match(html, /<title>week of 2026-11-13 · with: 78%<\/title>/);
   assert.match(html, /width:100%/);
-  assert.match(html, /Reviewer findings: 3 of 4 verdicts passed/);
   assert.match(html, /Rule: tests before code/);
   assert.match(html, /fix &lt;login&gt;/);
   assert.match(html, /class="num">80%</);
@@ -133,7 +201,7 @@ test("bars, the weekly trend and the Details table cope with empty and partial d
   assert.match(bare, /No measurements yet/);
   assert.match(bare, /weekly trend appears once there are numbers/);
   assert.match(bare, /No tasks measured yet/);
-  assert.ok(!/Reviewer findings|Rule:/.test(bare));
+  assert.ok(!/Rule:/.test(bare));
   const one = renderPractices(data([card({ weeks: [week(0, 5, null)], with: 5, without: null })]), {});
   assert.ok(!/<polyline/.test(one), "one point draws a dot, not a line");
   assert.match(one, /<circle/);
@@ -159,7 +227,7 @@ test("the Practices view follows Cost, asks its question and reads wit_practices
 
 // @req PRAC-13
 test("a collapsed card gives the gist, shows the switch, and says it can be expanded", () => {
-  const html = renderPractices(data([card(), card({ id: "plan", verdict: "early", gain: null }), card({ id: "solid", needsScore: true, gain: null }), routerCard]), {
+  const html = renderPractices(data([card(), card({ id: "plan", verdict: "early", state: "early", gain: null, sWithout: 3 }), card({ id: "solid", needsScore: true, state: "not-scored", gain: null }), routerCard]), {
     canToggle: true,
     routerData: { would: { a: { all: 5 }, b: { all: 112 } }, real: { saved: 3 }, quality: { avg: 82 } },
     routerHtml: "<div>ROUTER BODY</div>",
@@ -168,8 +236,8 @@ test("a collapsed card gives the gist, shows the switch, and says it can be expa
   assert.match(html, /<div class="pr-detail" id="pr-body-tdd" hidden>/);
   assert.match(html, /Show details ▾/);
   assert.match(html, /<div class="pr-gist"><span class="pill p-good"><span aria-hidden="true">✓<\/span> Helping<\/span><span class="pr-g"><span>With<\/span> <b>78%<\/b> <span>vs without<\/span> <b>31%<\/b><\/span><span class="pr-g"><span>Saved so far<\/span> <b>/);
-  assert.match(html, /Too early \(10 of 10\)|Too early \(/);
-  assert.match(html, /46 with · 12 without/);
+  assert.match(html, /Too early \(3 of 8 sessions without\)/);
+  assert.match(html, /30 sessions with · 3 without/);
   assert.match(html, /Not scored yet/);
   assert.match(html, /Would have saved<\/span> <b>\$112<\/b>[\s\S]*Really saved<\/span> <b>\$3\.00<\/b>[\s\S]*Reroute score<\/span> <b>82\/100/);
   assert.match(html, /role="switch" aria-checked="true" aria-label="TDD"/, "the switch stays on a collapsed card");

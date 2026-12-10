@@ -1974,7 +1974,7 @@ function renderRouter(d, state = {}) {
   ${section(`${list.length} prompts · biggest saving first`, "Every prompt, and what it would have cost", every)}`;
 }
 
-// ---------- Practices (PRAC-8, PRAC-10) ----------
+// ---------- Practices (PRAC-8, PRAC-10, PRAC-19) ----------
 const PRACTICE_GROUPS = ["Cost", "Testing", "Design", "Requirements", "Process"];
 const PRACTICE_FMT = {
   "%": (v) => `${Math.round(v)}%`,
@@ -1994,10 +1994,58 @@ const rangeTime = ([lo, hi]) => {
 };
 const VERDICT = { helping: ["good", "Helping"], hurting: ["bad", "Hurting"], none: ["warn", "No clear difference"] };
 
+/** What a too-early holdout is short of, first the sessions without it (the scarce arm), or null when nothing is short by count. */
+function practiceShort(c) {
+  const short = [
+    [c.sWithout, c.neededSessions, "sessions without"],
+    [c.nWithout, c.needed, "tasks without"],
+    [c.sWith, c.neededSessions, "sessions with"],
+    [c.nWith, c.needed, "tasks with"],
+  ].filter(([have, need]) => have < need);
+  return short.length ? short : null;
+}
+
+/** The card's verdict pill: the holdout's, the before/after's when only it has one, or Off (PRAC-19). */
 function practiceVerdict(c) {
-  if (c.verdict === "early") return pill("unknown", `Too early (${Math.min(c.nWith, c.nWithout)} of ${c.needed})`);
+  if (c.state === "off") return pill("unknown", "Off");
+  if (c.state === "before-after") return pill(...[VERDICT[c.history.verdict][0], `${VERDICT[c.history.verdict][1]} since you switched it on`]);
+  if (c.verdict === "early") {
+    const short = practiceShort(c);
+    return pill("unknown", short ? `Too early (${short[0][0]} of ${short[0][1]} ${short[0][2]})` : "Too early");
+  }
   return pill(...VERDICT[c.verdict]);
 }
+
+/** Why the card says what it says: what a too-early holdout needs, or what the verdict was judged on (PRAC-19). */
+function practiceWhy(c) {
+  if (c.state === "off") return `<p class="note pr-why">Off. Switch it on to start measuring: 1 session in ${c.holdoutEvery} will run without it on purpose, to compare against.</p>`;
+  const arms = `<p class="note pr-arms">${c.nWith} tasks in ${c.sWith} sessions with · ${c.nWithout} tasks in ${c.sWithout} sessions without${c.on ? "" : " · paused: last measured numbers"}</p>`;
+  if (c.verdict !== "early") return `${arms}<p class="note pr-why">Judged session by session: ${c.sWith} sessions with it, ${c.sWithout} without.</p>`;
+  const needs = (practiceShort(c) ?? []).map(([have, need, what]) => `Needs ${need} ${what.replace(/ (with|without)$/, " $1 it")}; you have ${have}.`);
+  const why = [...needs, `1 session in ${c.holdoutEvery} runs without it on purpose.`, `A typical effect (20 points) needs about ${c.typicalSessions} sessions without it.`];
+  return `${arms}<p class="note pr-why">${esc(why.join(" "))}</p>`;
+}
+
+/** The history before/after: its result, labelled as weaker evidence, with the period confounder (PRAC-18, PRAC-19). */
+function practiceHistory(c) {
+  const h = c.history;
+  if (!h) return "";
+  const v = h.verdict === "early" ? pill("unknown", "Too early since you switched it on") : pill(...[VERDICT[h.verdict][0], `${VERDICT[h.verdict][1]} since you switched it on`]);
+  const side = (label, val, n, s) => `${label}: <b>${esc(fmtPractice(val, c.unit))}</b> (${n} tasks, ${s} sessions)`;
+  const agree = h.verdict === "early" || c.verdict === "early" ? "" : h.disagrees ? ` It disagrees with the holdout: the holdout's verdict (${esc(VERDICT[c.verdict][1])}) stands.` : " It agrees with the holdout.";
+  return `<div class="pr-history"><div class="eyebrow">Since you switched it on (${esc(fmtDate(h.at))}) · weaker evidence than the holdout</div><p class="note">${v} ${side("Before", h.before, h.nBefore, h.sBefore)} · ${side("since", h.since, h.nSince, h.sSince)}.${agree}</p><p class="note">${esc(h.confounders.join(" "))}</p></div>`;
+}
+
+/** The reviewer agent's PRACTICE-VERDICT findings on this practice (PRAC-3), for practices that have a reviewer. */
+function practiceReviewer(c) {
+  if (!c.agent || c.agent === "hook") return "";
+  const found = c.reviewer ? `${c.reviewer.pass} of ${c.reviewer.verdicts} verdicts passed` : "no PRACTICE-VERDICT yet";
+  return `<p class="note pr-reviewer">Reviewer (${esc(c.agent)}): ${esc(found)}</p>`;
+}
+
+/** What the unit means where it isn't obvious: parallel's % is a share of time, and lower is better. */
+const practiceUnit = (c) =>
+  c.id === "parallel" ? `<p class="note pr-unit">% is the agents' wall time as a share of their summed time: 100% one after another, 50% two side by side. Lower is more parallel.</p>` : "";
 
 function practiceBars(c) {
   if (c.with == null && c.without == null) return `<p class="note">No measurements yet.</p>`;
@@ -2018,7 +2066,7 @@ function practiceSoFar(c, state) {
     return `<div class="pr-sofar"><div class="pr-wait">Not scored yet. SOLID needs a blind judge to read a sample of your tasks. Scoring sends diffs to Claude and spends tokens.</div>
       <div class="pr-wait"><button type="button" class="btn" data-act="practice-score"${state.scoring ? " disabled" : ""}>${state.scoring ? "Scoring…" : "Score SOLID now"}</button></div></div>`;
   }
-  return `<div class="pr-sofar"><div class="pr-wait">Not enough data to claim a gain yet: ${Math.min(c.nWith, c.nWithout)} of ${c.needed} runs without it. No savings are claimed.</div></div>`;
+  return `<div class="pr-sofar"><div class="pr-wait">Not enough data to claim a gain yet: no savings are claimed until the holdout has a verdict.</div></div>`;
 }
 
 function practiceShared(c) {
@@ -2054,9 +2102,8 @@ function practiceDetails(c) {
         .map((t) => `<tr><td>${esc(fmtDate(t.at))} ${esc(fmtClock(t.at))}</td><td class="prompt">${esc(t.prompt)}</td><td>${esc(t.arm)}</td><td class="num">${esc(fmtPractice(t.value, c.unit))}</td></tr>`)
         .join("")}</tbody></table></div>`
     : `<p class="note">No tasks measured yet.</p>`;
-  const reviewer = c.reviewer ? `<p class="note">Reviewer findings: ${esc(String(c.reviewer.pass))} of ${esc(String(c.reviewer.verdicts))} verdicts passed.</p>` : "";
   const rule = c.rule ? `<p class="note">Rule: ${esc(c.rule)}</p>` : "";
-  return `<details><summary class="meta">Details: the tasks behind these numbers</summary>${rule}${reviewer}${rows}</details>`;
+  return `<details><summary class="meta">Details: the tasks behind these numbers</summary>${rule}${rows}</details>`;
 }
 
 /** The one-line gist a collapsed card shows: its verdict, the with/without numbers and what it has saved. */
@@ -2068,7 +2115,9 @@ function practiceGist(c, state) {
     return `<span class="pr-g"><span>Would have saved</span> <b>${esc(fmtMoney(saved))}</b></span><span class="pr-g"><span>Really saved</span> <b>${esc(fmtMoney(Math.max(0, r.real.saved)))}</b></span><span class="pr-g"><span>Reroute score</span> <b>${r.quality.avg == null ? "–" : `${r.quality.avg}/100`}</b></span>`;
   }
   if (c.needsScore) return `<span class="pr-g"><span>Not scored yet</span></span>`;
-  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${c.nWith} with · ${c.nWithout} without</span></span>`;
+  if (c.state === "before-after")
+    return `${practiceVerdict(c)}<span class="pr-g"><span>Before</span> <b>${esc(fmtPractice(c.history.before, c.unit))}</b> <span>vs since</span> <b>${esc(fmtPractice(c.history.since, c.unit))}</b></span><span class="pr-g"><span>weaker evidence</span></span>`;
+  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${c.sWith} sessions with · ${c.sWithout} without</span></span>`;
   return `${practiceVerdict(c)}<span class="pr-g"><span>With</span> <b>${esc(fmtPractice(c.with, c.unit))}</b> <span>vs without</span> <b>${esc(fmtPractice(c.without, c.unit))}</b></span>${sofar}`;
 }
 
@@ -2083,13 +2132,15 @@ function practiceCard(c, state) {
   const gist = open ? "" : `<div class="pr-gist">${practiceGist(c, state)}${expander("pr-more", "Show details ▾")}</div>`;
   const cls = `pr-card${c.on ? "" : " off"}${open ? " open" : ""}`;
   const wrap = (inner) => `<div class="pr-detail" id="${bodyId}"${open ? "" : " hidden"}>${inner}</div>`;
-  if (c.id === "router") return `<article class="${cls}" data-id="router">${head(switchOf("router-toggle"))}${gist}${wrap(`<div class="pr-router">${state.routerHtml ?? ""}</div>`)}</article>`;
+  if (c.id === "router") {
+    const replay = `<p class="note">No holdout: the router handles every prompt while it is on, so this card shows what each prompt would have cost under today's rules (a replay), not a with/without contrast.</p>`;
+    return `<article class="${cls}" data-id="router">${head(switchOf("router-toggle"))}${gist}${wrap(`${replay}<div class="pr-router">${state.routerHtml ?? ""}</div>`)}</article>`;
+  }
   const sw = switchOf("practice-toggle");
-  const n = `${c.nWith} tasks with · ${c.nWithout} tasks without${c.on ? "" : " · paused: last measured numbers"}`;
   const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
   const contrast = c.needsScore
-    ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}`
-    : `${practiceBars(c)}<div class="note">${esc(n)} ${practiceVerdict(c)}</div>${practiceSoFar(c, state)}${practiceShared(c)}`;
+    ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}${practiceReviewer(c)}`
+    : `${practiceBars(c)}${practiceUnit(c)}<div class="note">${practiceVerdict(c)}</div>${practiceWhy(c)}${practiceHistory(c)}${practiceReviewer(c)}${practiceSoFar(c, state)}${practiceShared(c)}`;
   const mid = `<div class="pr-contrast"><div class="eyebrow">${esc(c.measure)}</div>${contrast}</div>`;
   return `<article class="${cls}" data-id="${esc(c.id)}">${head(sw)}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
 }
@@ -2280,7 +2331,7 @@ const KEY_NUMBERS = {
   practices: [
     { id: "practices.on", get: (d) => d.wit_practices?.on, show: (d) => (d.wit_practices ? `${d.wit_practices.on} of ${d.wit_practices.total}` : "–"), driver: (d) => listOf((d.wit_practices?.cards ?? []).filter((c) => c.on).map((c) => esc(c.label))) },
     { id: "practices.adherence", get: (d) => (d.wit_practices?.adherence == null ? null : d.wit_practices.adherence / 100), driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.on && c.unit === "%" && c.with != null).map((c) => ({ label: c.label, value: c.with, sub: `${c.nWith} tasks with it` }))) },
-    { id: "practices.gain", get: (d) => d.wit_practices?.gain.usd, driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.gain).map((c) => ({ label: c.label, value: Math.round(((c.gain.usd[0] + c.gain.usd[1]) / 2) * 100) / 100, sub: "saved so far" }))), empty: "No practice has a proven difference yet; each needs ten tasks with it and ten without." },
+    { id: "practices.gain", get: (d) => d.wit_practices?.gain.usd, driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.gain).map((c) => ({ label: c.label, value: Math.round(((c.gain.usd[0] + c.gain.usd[1]) / 2) * 100) / 100, sub: "saved so far" }))), empty: "No practice has a proven difference yet; each needs 8 sessions and 10 tasks with it and as many without (1 session in 5 runs without it on purpose)." },
     { id: "router.wouldSave", get: (d) => d.wit_router?.would.b.week, driver: (d) => (d.wit_router ? `<p class="meta">Router + Sonnet over the last 7 days. Switch it and see every prompt in the Router card below.</p>` : "") },
   ],
   discover: [

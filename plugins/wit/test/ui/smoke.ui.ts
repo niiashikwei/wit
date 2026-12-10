@@ -483,3 +483,41 @@ test("keyboard only: the scope bar's order is project, switch, lens, branch, ran
   assert.deepEqual(errors, []);
   await warm.close();
 });
+
+// @req PRAC-19 UI-13
+test("Practices cards in every state (too early, helping, hurting, no difference, before/after only, not scored, off, the router's replay) render expanded and pass axe in light and dark", { skip }, async () => {
+  const T = Date.now();
+  const base = {
+    group: "Testing", responsibility: "A practice.", rule: "A rule.", agent: "practice-tests", measure: "Tasks that did it", better: "higher", unit: "%", on: true, since: T,
+    with: 70, without: 30, nWith: 40, nWithout: 12, sWith: 30, sWithout: 9, needed: 10, neededSessions: 8, typicalSessions: 16, holdoutEvery: 5,
+    shared: { corrected: [9, 21], rework: [14, 6], cost: [2.1, 2.4], minutes: [10, 14] }, gain: null, history: null,
+    weeks: [{ week: "2026-11-30", with: 60, without: 30 }, { week: "2026-12-07", with: 70, without: 31 }],
+    tasks: [{ at: T, prompt: "a task", arm: "with", value: 100 }], needsScore: false, reviewer: { pass: 3, verdicts: 4 }, proxies: null,
+  };
+  const history = { label: "since you switched it on", evidence: "weaker", at: T - 9e8, nBefore: 60, nSince: 36, sBefore: 30, sSince: 18, before: 12, since: 64, verdict: "helping", confounders: ["Before and after are different periods."], disagrees: false };
+  const cards = [
+    { ...base, id: "router", label: "Model router", group: "Cost", agent: "hook", rule: null, state: "counterfactual", verdict: "early" },
+    { ...base, id: "tdd", label: "Too early", state: "early", verdict: "early", sWithout: 3, history: { ...history, verdict: "early" } },
+    { ...base, id: "coverage", label: "Helping", state: "helping", verdict: "helping", gain: { usd: [4, 9], minutes: [30, 80], avoided: { n: 2, label: "corrections" } }, history },
+    { ...base, id: "pyramid", label: "Hurting", state: "hurting", verdict: "hurting" },
+    { ...base, id: "requirements", label: "No difference", group: "Requirements", state: "none", verdict: "none", history: { ...history, disagrees: true } },
+    { ...base, id: "plan", label: "Before/after only", group: "Process", agent: null, state: "before-after", verdict: "early", sWithout: 2, history },
+    { ...base, id: "solid", label: "Not scored", group: "Design", agent: "practice-design", state: "not-scored", verdict: "early", needsScore: true, with: null, without: null, weeks: [], tasks: [] },
+    { ...base, id: "parallel", label: "Off", group: "Process", agent: null, on: false, better: "lower", state: "off", verdict: "early", with: null, without: null, nWith: 0, nWithout: 0, sWith: 0, sWithout: 0, weeks: [], tasks: [] },
+  ];
+  const data = { now: T, on: 7, total: 8, adherence: 70, gain: { usd: 6.5, minutes: 55, rule: "each task once" }, tooEarly: 1, cards };
+  for (const dark of [false, true]) {
+    const { page, errors } = await open("#practices", { dark });
+    const text = await page.evaluate((d: unknown, ids: string[]) => {
+      const el = document.querySelector("#v-practices")!;
+      // @ts-expect-error W is the page's module namespace
+      el.innerHTML = W.renderPractices(d, { canToggle: true, open: ids, routerHtml: "" });
+      return el.textContent ?? "";
+    }, data, cards.map((c) => c.id));
+    for (const t of ["Needs 8 sessions without it; you have 3.", "Helping since you switched it on", "weaker evidence than the holdout", "It disagrees with the holdout", "Not scored yet", "Switch it on to start measuring", "No holdout: the router", "Reviewer (practice-tests): 3 of 4 verdicts passed"]) assert.ok(text.includes(t), t);
+    assert.deepEqual(await axe(page), [], `practice states ${dark ? "dark" : "light"}`);
+    if (shots) await page.screenshot({ path: join(shots, `practice-states${dark ? "-dark" : ""}.png`), fullPage: true });
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});

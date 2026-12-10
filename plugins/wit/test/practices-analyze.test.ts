@@ -205,7 +205,7 @@ test("SOLID is scored from the blind judge's file, and says so until one exists"
 test("each card counts sessions as well as tasks on each side, and judges by session", () => {
   const { db } = seed();
   const tdd = practicesReport(db, T0 + 400 * DAY).cards.find((c) => c.id === "tdd")!;
-  assert.deepEqual([tdd.sWith, tdd.sWithout, tdd.neededSessions, tdd.needed], [40, 20, NEEDED_SESSIONS, NEEDED]);
+  assert.deepEqual([tdd.sWith, tdd.sWithout, tdd.neededSessions, tdd.needed, tdd.holdoutEvery], [40, 20, NEEDED_SESSIONS, NEEDED, 5]);
   // The same tasks, but every "without" session folded into three: too few sessions for a verdict.
   const arms = Array.from({ length: 60 }, (_, i) => JSON.stringify({ ts: 1, s: `sess${i}`, id: "tdd", arm: i % 3 === 0 && i < 9 ? "without" : "with" }));
   writeFileSync(join(practicesDir(), "arms.jsonl"), arms.join("\n") + "\n");
