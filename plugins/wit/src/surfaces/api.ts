@@ -21,7 +21,7 @@ import {
   tokens,
   toolsTable,
 } from "../analyze/metrics.ts";
-import { dbPath, listProjects, projectRoot } from "../core/paths.ts";
+import { dbPath, listProjects, mainCheckout, projectRoot } from "../core/paths.ts";
 import { openStore } from "../core/store.ts";
 import { loadConfig } from "../core/config.ts";
 import { ingestGit, resolveDeploy } from "../collect/git.ts";
@@ -78,8 +78,13 @@ export function scopeOf(input: Record<string, unknown> = {}): Scope {
 const open = new Map<string, Project>();
 
 /** The project at `root` (opened once and kept), or the default one. */
+/** Each folder asked for and the project it belongs to, found once. */
+const checkouts = new Map<string, string>();
+
 export function project(root?: string | null, opts: { db?: string; projectsDir?: string } = {}) {
-  const r = resolve(root ?? projectRoot());
+  // A sub-folder or worktree opens its repository's main checkout (UI-6).
+  const asked = resolve(root ?? projectRoot());
+  const r = checkouts.get(asked) ?? checkouts.set(asked, mainCheckout(asked)).get(asked)!;
   let p = open.get(r);
   if (!p) {
     const file = opts.db ?? dbPath(r);

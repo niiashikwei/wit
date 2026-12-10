@@ -268,3 +268,24 @@ test("changes (judge, feedback, reset) are taken only as a same-origin POST with
   await assert.rejects(fetch(url, { method: "POST", headers: hdr, body: "x".repeat(70_000) }), "an oversized body is cut off");
   await stop(s);
 });
+
+// @req PRIV-6
+test("a project that isn't an existing absolute folder answers 400, for reads, the stream and changes alike", async () => {
+  const { root } = repo("pguard");
+  const file = join(root, "a-file.txt");
+  writeFileSync(file, "x");
+  const s = await serveWeb({ root, port: 0 });
+  const port = portOf(s);
+  for (const bad of [join(tmp, "missing"), "relative/dir", file]) {
+    const q = `?project=${encodeURIComponent(bad)}`;
+    const r = await fetch(`http://127.0.0.1:${port}/api/overview${q}`);
+    assert.equal(r.status, 400, bad);
+    assert.match((await r.json()).error, /an existing folder/);
+    assert.equal((await fetch(`http://127.0.0.1:${port}/api/stream${q}`)).status, 400);
+    const w = await fetch(`http://127.0.0.1:${port}/api/wit_prompt_feedback`, { method: "POST", headers: { "x-wit": "1", "content-type": "application/json" }, body: JSON.stringify({ project: bad }) });
+    assert.equal(w.status, 400);
+  }
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/overview?project=${encodeURIComponent(root)}`)).status, 200);
+  assert.equal((await fetch(`http://127.0.0.1:${port}/api/overview?project=`)).status, 200, "empty means the server's own project");
+  await stop(s);
+});

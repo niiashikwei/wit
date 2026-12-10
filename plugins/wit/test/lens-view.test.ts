@@ -4,6 +4,8 @@
 // (TIME-3), targets (TARGET-5) and the project switcher (UI-19).
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   benchConfirm, budgetCard, compareInput, compareSentence, compareSpec, decisionCard, discoverExtra, gradeBadge, honestCost, LENS_VIEWS, lensChips, lensNote,
   lensProducts, parseCompare, PRODUCT_ORDER, productColor, productLabel, renderBench, renderChanges, renderCompare, renderNeeds, renderProducts, renderRanking,
@@ -41,13 +43,21 @@ test("the product lens: fixed identity colours by product, chips with names, URL
     ["tokens not recorded", "unpriced", "≈$1.75", "$2.00 + 4.0k tokens unpriced"], "unpriced is never $0; ≈ marks family prices");
 });
 
+// @req UI-23
+test("where something is set up reads the same everywhere: This project, Home folder · all projects, a plugin, or built-in", async () => {
+  const { scopeLabel } = await import("../web/src/format.js");
+  assert.deepEqual(["project", "user", "plugin", "other", undefined].map(scopeLabel), ["This project", "Home folder · all projects", "A plugin", "Built-in or elsewhere", "Built-in or elsewhere"]);
+  const shell = readFileSync(join(import.meta.dirname, "..", "web", "src", "shell.html"), "utf8");
+  assert.ok(shell.includes("W.scopeLabel(r.scope)"), "the Setup table uses the same words");
+});
+
 // @req INV-3 PROD-12
 test("Setup lists each product's activity honestly, where each is set up, and one ranking across products", () => {
   has(renderProducts(null), "Waiting");
   const d = { days: 30, products: [{ family: "claude-code", label: "Claude Code", sessions: 2, prompts: 4, tokens: 1000, cost: 3, approx: false, unpriced: 0 }, { family: "copilot", label: "GitHub Copilot", sessions: 1, prompts: 2, tokens: null, cost: null, approx: false, unpriced: 0 }],
     found: [{ family: "cursor", label: "Cursor", scope: "project", standingTokens: 120 }, { family: "codex", label: "Codex CLI", scope: "user", standingTokens: 0 }] };
   const html = renderProducts(d);
-  has(html, "AI products", "Last 30 days", "Claude Code", "$3.00", "not recorded", "tokens not recorded", "set up in this project", "about 120 tokens of rules", "home folder · every project", '<th scope="col" class="num">Sessions</th>');
+  has(html, "AI products", "Last 30 days", "Claude Code", "$3.00", "not recorded", "tokens not recorded", "This project", "about 120 tokens of rules", "Home folder · all projects", '<th scope="col" class="num">Sessions</th>');
   has(renderProducts({ days: 7, products: [], found: [] }), "No AI product worked here");
   not(renderProducts({ days: 7, products: [], found: [] }), "Set up here");
   assert.equal(renderRanking(null), "");

@@ -41,10 +41,13 @@ export function gitCommonDir(from: string): string | null {
  */
 export function projectRoot(from = process.cwd()): string {
   const set = env("PROJECT");
-  if (set) return resolve(set);
-  const common = gitCommonDir(from);
-  if (common && common.endsWith(".git")) return dirname(common);
-  return resolve(from);
+  return set ? resolve(set) : mainCheckout(from);
+}
+
+/** A folder's project: the main checkout of the git repository it is in (from a sub-folder or a worktree), else the folder. */
+export function mainCheckout(dir: string): string {
+  const common = gitCommonDir(dir);
+  return common && common.endsWith(".git") ? dirname(common) : resolve(dir);
 }
 
 /** The transcript folders for a project and each of its worktrees (their paths start with it). */

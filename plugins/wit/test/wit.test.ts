@@ -1678,6 +1678,10 @@ test("the project is the git repository's main checkout, so a worktree counts as
   git("worktree", "add", "-q", tree);
   assert.equal(projectRoot(tree), repo);
   assert.equal(projectRoot(repo), repo);
+  mkdirSync(join(repo, "src", "deep"), { recursive: true });
+  assert.equal(projectRoot(join(repo, "src", "deep")), repo, "a sub-folder opens the main checkout");
+  assert.equal(project(tree, { db: ":memory:" }).root, repo, "so does a worktree given as the project");
+  assert.equal(project(join(repo, "src"), { db: ":memory:" }).root, repo);
   rmSync(repo, { recursive: true, force: true });
 });
 

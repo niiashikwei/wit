@@ -4,9 +4,9 @@
  * Code writes its transcripts). It listens on 127.0.0.1 only and answers only requests addressed
  * to localhost, so other machines and other web pages can't read it.
  */
-import { existsSync, readFileSync, watch, type FSWatcher } from "node:fs";
+import { existsSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { answer, project, refresh, TOOLS } from "./api.ts";
 import { logDirs, projectDirs } from "../core/paths.ts";
 
@@ -32,6 +32,10 @@ export function inputOf(url: URL): Record<string, unknown> {
   for (const [k, v] of url.searchParams) if (v !== "") input[k] = v;
   return input;
 }
+
+/** A project asked for that isn't an existing absolute folder (PRIV-6); empty or none means the server's own. */
+export const badProject = (v: unknown) => typeof v === "string" && v !== "" && !(isAbsolute(v) && statSync(v, { throwIfNoEntry: false })?.isDirectory());
+const BAD_PROJECT = '{"error":"The project must be an existing folder, given as an absolute path."}';
 
 /** A POST's JSON body as an object (at most 64 KB); anything else is an empty one. */
 export function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -135,13 +139,15 @@ export function serveWeb(opts: ServeOptions) {
         return send(res, 403, '{"error":"same-origin requests only"}');
       // A change may take a while (a scan, a folder dialog): its answer can be a promise.
       return readBody(req)
-        .then((body) => answer(write.name, { ...inputOf(url), ...body }, { root: opts.root }))
-        .then(
-          (out) => send(res, 200, JSON.stringify(out)),
-          (e) => send(res, 500, JSON.stringify({ error: (e as Error).message })),
-        );
+        .then((body) => {
+          const input = { ...inputOf(url), ...body };
+          if (badProject(input.project)) return send(res, 400, BAD_PROJECT);
+          return Promise.resolve(answer(write.name, input, { root: opts.root })).then((out) => send(res, 200, JSON.stringify(out)));
+        })
+        .catch((e) => send(res, 500, JSON.stringify({ error: (e as Error).message })));
     }
     if (req.method !== "GET") return send(res, 405, '{"error":"GET only"}');
+    if (badProject(url.searchParams.get("project"))) return send(res, 400, BAD_PROJECT);
     if (url.pathname === "/" || url.pathname === "/index.html")
       return send(res, 200, readFileSync(pagePath(), "utf8"), "text/html");
     if (url.pathname === "/api/stream") {

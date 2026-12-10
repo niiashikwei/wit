@@ -82,6 +82,9 @@ export function fmtUnit(value, unit) {
   return fmtNum(value);
 }
 
+/** Where something is set up, in the words every view uses (UI-23). */
+export const SCOPE_WORDS = { project: "This project", user: "Home folder · all projects", plugin: "A plugin", other: "Built-in or elsewhere" };
+export const scopeLabel = (s) => SCOPE_WORDS[s] ?? SCOPE_WORDS.other;
 export const STATUS_LABEL = { good: "Good", warn: "Needs a look", bad: "Bad", unknown: "No data" };
 export const STATUS_ICON = { good: "✓", warn: "!", bad: "✕", unknown: "–" };
 export const BAND_LABEL = { elite: "Elite", high: "High", medium: "Medium", low: "Low" };

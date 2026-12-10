@@ -2,7 +2,7 @@
 // trials, benchmarks, the Compare drawer, Wit's own budget, products and their ranking, "What
 // changed" and the project switcher. Pure functions (tool data in, HTML out), unit-tested like the
 // rest; the page wires their data-act buttons.
-import { esc, fmtAgo, fmtDate, fmtMoney, fmtNum, fmtPct, pill } from "./format.js";
+import { esc, fmtAgo, fmtDate, fmtMoney, fmtNum, fmtPct, pill, scopeLabel } from "./format.js";
 
 // ---------- products: identity and the lens ----------
 /** Every product in a fixed order: its identity colour is its slot, never its rank (validated CVD-safe). */
@@ -52,7 +52,7 @@ const table = (caption, head, rows) => `<div class="ltbl"><table><caption class=
 export function renderProducts(d) {
   if (!d) return wait;
   const rows = d.products.map((p) => `<tr><th scope="row">${swatch(p.family)}${esc(p.label)}</th><td class="num">${fmtNum(p.sessions)}</td><td class="num">${fmtNum(p.prompts)}</td><td class="num">${p.tokens == null ? "not recorded" : fmtNum(p.tokens)}</td><td class="num">${esc(honestCost(p))}</td></tr>`).join("");
-  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${f.scope === "project" ? "set up in this project" : "home folder · every project"}${f.standingTokens ? ` · about ${fmtNum(f.standingTokens)} tokens of rules in every session` : ""}</span></li>`).join("");
+  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${esc(scopeLabel(f.scope))}${f.standingTokens ? ` · about ${fmtNum(f.standingTokens)} tokens of rules in every session` : ""}</span></li>`).join("");
   return sec("prod-h", "AI products", `${rows ? table("Each AI product's activity", ["Product", "#Sessions", "#Prompts", "#Tokens", "#Cost"], rows) : box("No AI product worked here in this range", "Sessions from Claude Code, Codex, Gemini CLI, Aider, Copilot and Cursor show up as soon as they run in this project.")}${found ? `<h3 class="sub">Set up here</h3><ul class="plain">${found}</ul>` : ""}`, `Last ${esc(d.days)} days. ≈ marks a cost partly priced by model family; unpriced tokens are never counted as $0.`);
 }
 
