@@ -2951,22 +2951,476 @@ const classicParadigm = {
 };
 
 // paradigms/samsara.js
-// Samsara: a wheel (hub = the headline, six spokes = the views, outer ring = what changed over the
-// range). STUB: re-skins through tokens only and falls back to Classic's content and tabs.
-// Owned by the Samsara agent: replace this file (keep the export name and the contract in index.js).
+// Samsara: the dashboard as a wheel, in abstract geometry only. The hub holds the view's answer;
+// the inner ring is its light and dark paths (each key number helping or hurting); the six realms
+// are the six views (Flow, Quality, Cost, Practices, Setup, Coach), the current one turned to the
+// top; the rim's twelve segments show how each key number moved over the range. Discover and
+// Improvements are the next turn, a second wheel of two halves; the Glossary is the rim's legend.
+// The picture is decorative (aria-hidden, out of the tab order): every number and every way round
+// the wheel is also real text and real links beside it. Turning: the tabs (arrow keys), the turn
+// links, a click on a realm, or dragging the wheel (realms turn the view, the rim turns the range).
+// Every top-level name starts with "sam": the page bundles all paradigms into one scope.
+
+
+
+const SAM_REALMS = ["flow", "quality", "cost", "practices", "setup", "coach"];
+const SAM_NEXT = ["discover", "improvements"];
+const SAM_ORDER = VIEWS.map((v) => v.key);
+/** Each view's place on the wheel. */
+const samRole = (k) => (k === "overview" ? "hub" : SAM_REALMS.includes(k) ? "realm" : SAM_NEXT.includes(k) ? "next" : "rim");
+const samLabel = (k) => VIEWS.find((v) => v.key === k).label;
+
+const SAM_TALLY = [["good", "helping"], ["warn", "worth a look"], ["bad", "hurting"], ["unknown", "not judged"]];
+const SAM_BAND = { good: ["✓", "Good"], warn: ["!", "Needs a look"], bad: ["✕", "Bad"] };
+const samPct = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
+
+/** What each view looked like when last read this visit: the wheel fills in as you go round it. */
+const samSeen = new Map();
+/** Forget the visit (tests start each from an empty wheel). */
+function samForget() {
+  samSeen.clear();
+}
+
+/** The key numbers' verdicts counted, in words, zeros left out: [[verdict, "2 helping"], …]. */
+function samTally(verdicts) {
+  return SAM_TALLY.map(([k, word]) => [k, verdicts.filter((v) => v === k).length, word]).filter(([, n]) => n).map(([k, n, word]) => [k, `${n} ${word}`]);
+}
+
+// ---------- the picture ----------
+const SAM_C = 320;
+const SAM_R = { hub: 92, path0: 104, path1: 132, realm0: 146, realm1: 262, label: 232, bead: 180, rim0: 276, rim1: 300 };
+const samXY = (r, a) => polarToXY(SAM_C, SAM_C, r, a);
+const samText = (r, a, cls, text) => {
+  const p = samXY(r, a);
+  return `<text x="${pathNum(p.x)}" y="${pathNum(p.y)}" class="${cls}">${esc(text)}</text>`;
+};
+
+/** Small beads for a realm's key numbers (hollow ones when the realm is unread). */
+function samMiniBeads(k, mid) {
+  const seen = samSeen.get(k);
+  const vs = seen ? seen.verdicts : ["none", "none", "none"];
+  const step = 0.11;
+  return vs.map((v, i) => {
+    const p = samXY(SAM_R.bead, mid + (i - (vs.length - 1) / 2) * step);
+    return `<circle cx="${pathNum(p.x)}" cy="${pathNum(p.y)}" r="6" class="sam-bead-mini s-${v}"/>`;
+  }).join("");
+}
+
+/** One realm (or half of the next turn): a sector linking to its view, its label and its beads. */
+function samSector(k, a0, a1, on) {
+  const mid = (a0 + a1) / 2;
+  const v = VIEWS.find((x) => x.key === k);
+  return `<a href="#${k}" data-sam-go="${k}" tabindex="-1" class="sam-sector${on ? " on" : ""}"><title>${esc(`${v.label}: ${v.question}`)}</title><path d="${ringSegment(SAM_C, SAM_C, SAM_R.realm0, SAM_R.realm1, a0, a1)}"/>${samText(SAM_R.label, mid, `sam-rl${on ? " on" : ""}`, v.label)}${samMiniBeads(k, mid)}</a>`;
+}
+
+/** Spokes between the sectors. */
+const samSpokes = (angles) =>
+  angles.map((a) => {
+    const p0 = samXY(SAM_R.realm0 - 6, a);
+    const p1 = samXY(SAM_R.realm1 + 6, a);
+    return `<line x1="${pathNum(p0.x)}" y1="${pathNum(p0.y)}" x2="${pathNum(p1.x)}" y2="${pathNum(p1.y)}" class="sam-spoke"/>`;
+  }).join("");
+
+/** The realms ring: the six realms with `view` turned to the top (Flow at the top off the realms). */
+function samRealmRing(view) {
+  const cur = Math.max(0, SAM_REALMS.indexOf(view));
+  const w = TAU / 6;
+  const gap = 0.035;
+  const sectors = SAM_REALMS.map((k, i) => {
+    const mid = (i - cur) * w;
+    return samSector(k, mid - w / 2 + gap / 2, mid + w / 2 - gap / 2, k === view);
+  }).join("");
+  return `<g class="sam-realm-ring">${sectors}${samSpokes(SAM_REALMS.map((_, i) => (i - cur) * w - w / 2))}</g>`;
+}
+
+/** The next turn: Discover and Improvements as two halves, the current one at the top. */
+function samNextRing(view) {
+  const gap = 0.035;
+  const sectors = SAM_NEXT.map((k) => {
+    const mid = k === view ? 0 : Math.PI;
+    return samSector(k, mid - Math.PI / 2 + gap / 2, mid + Math.PI / 2 - gap / 2, k === view);
+  }).join("");
+  return `<g class="sam-next-wheel">${sectors}${samSpokes([-Math.PI / 2, Math.PI / 2])}</g>`;
+}
+
+/** The light and dark paths: one arc per key number, coloured by its verdict. */
+function samPaths(nums) {
+  return segmentAngles(nums.length, 0.06)
+    .map((s, i) => `<path d="${ringSegment(SAM_C, SAM_C, SAM_R.path0, SAM_R.path1, s.a0, s.a1)}" class="sam-path s-${nums[i].verdict}"/>`)
+    .join("");
+}
+
+/**
+ * The rim's twelve segments: each key number owns an equal run of them, in the same order as the
+ * paths. A rising number brightens clockwise, a falling one fades, a flat one holds; a number with
+ * no trend leaves its run empty. The colour is the trend's verdict.
+ */
+function samRimSegments(nums) {
+  const n = nums.length;
+  return segmentAngles(12, 0.03).map((s, j) => {
+    const i = Math.floor((j * n) / 12);
+    const t = nums[i]?.trend;
+    const own = Array.from({ length: 12 }, (_, x) => x).filter((x) => Math.floor((x * n) / 12) === i);
+    const at = own.indexOf(j);
+    const ramp = (at + 1) / own.length;
+    const o = !t ? 0 : t.dir === "up" ? 0.3 + 0.7 * ramp : t.dir === "down" ? 1 - 0.7 * (ramp - 1 / own.length) : 0.6;
+    return `<path d="${ringSegment(SAM_C, SAM_C, SAM_R.rim0, SAM_R.rim1, s.a0, s.a1)}" class="sam-seg ${t ? `t-${t.status}` : "none"}" style="--sam-o:${pathNum(o)}"/>`;
+  }).join("");
+}
+
+/** The whole wheel for a view's model. */
+function samWheel(view, m) {
+  const verdicts = m.keyNumbers.map((n) => n.verdict);
+  const tally = samTally(verdicts).map(([, t]) => t).join(" · ");
+  const ring = samRole(view) === "next" ? samNextRing(view) : samRealmRing(view);
+  const hubOn = view === "overview" ? " on" : "";
+  return `<figure class="sam-wheel" aria-hidden="true" data-sam-wheel="${view}"><svg viewBox="0 0 640 640" focusable="false">
+<g class="sam-rot"><g class="sam-rim"><circle cx="${SAM_C}" cy="${SAM_C}" r="${SAM_R.rim1 + 8}" class="sam-rim-bg"/>${samRimSegments(m.keyNumbers)}</g>${ring}<g class="sam-paths">${samPaths(m.keyNumbers)}</g></g>
+<a href="#overview" data-sam-go="overview" tabindex="-1" class="sam-hub-a"><title>Overview: the hub</title><circle cx="${SAM_C}" cy="${SAM_C}" r="${SAM_R.hub}" class="sam-hub${hubOn}"/><circle cx="${SAM_C}" cy="${SAM_C}" r="${SAM_R.hub - 7}" class="sam-hub-ring"/>${samText(-4, 0, "sam-hub-l", samLabel(view))}${samText(-28, 0, "sam-hub-t", tally)}</a>
+</svg><figcaption>Click a realm to visit it. Drag the wheel to turn it; drag the rim to change the time range.</figcaption></figure>`;
+}
+
+/** The outline shown while a view's first numbers load. */
+const samGhost = () =>
+  `<figure class="sam-wheel sam-ghost" aria-hidden="true"><svg viewBox="0 0 640 640" focusable="false">${[SAM_R.rim1, SAM_R.realm1, SAM_R.realm0, SAM_R.path0, SAM_R.hub].map((r) => `<circle cx="${SAM_C}" cy="${SAM_C}" r="${r}"/>`).join("")}</svg></figure>`;
+
+// ---------- the words beside it ----------
+function samEyebrow(view) {
+  const role = samRole(view);
+  if (role === "hub") return `The hub · ${SAM_REALMS.filter((k) => samSeen.has(k)).length} of 6 realms read`;
+  if (role === "realm") return `Realm ${SAM_REALMS.indexOf(view) + 1} of 6 · ${samLabel(view)}`;
+  return `${role === "next" ? "The next turn" : "The rim"} · ${samLabel(view)}`;
+}
+
+/** What moved over the range, in words: the rim's text. */
+function samMoved(nums) {
+  const moved = nums.filter((n) => n.trend && n.trend.dir !== "flat");
+  const words = moved.map((n, i) => `${i ? n.label.toLowerCase() : n.label} ${n.trend.dir === "up" ? "rose" : "fell"} ${samPct(n.trend.pct)}`);
+  return `<p class="sam-moved"><b>What changed</b> ${esc(words.length ? `${words.join("; ")}.` : "No key number moved by 5% or more over the range.")}</p>`;
+}
+
+/** One key number as a bead: opens "Why?", with its ⓘ beside it. */
+function samBead(n, i) {
+  const t = n.trend;
+  const trend = t ? `<span class="trend t-${t.status}" title="${esc(`Trend: ${t.dir} ${samPct(t.pct)}`)}"><span aria-hidden="true">${t.arrow}</span><span class="sr">${esc(`trend ${t.dir} ${samPct(t.pct)}`)}</span></span>` : "";
+  const band = n.value == null ? "No data yet" : SAM_BAND[n.verdict] ? `<span aria-hidden="true">${SAM_BAND[n.verdict][0]}</span> ${SAM_BAND[n.verdict][1]}` : "";
+  return `<div class="num sam-bead s-${n.verdict}${n.open ? " open" : ""}" data-metric="${esc(n.id)}" id="m-${esc(n.id.replace(/\./g, "-"))}" style="--sam-i:${i}">
+    <button type="button" class="num-main" data-act="why" data-metric="${esc(n.id)}" aria-expanded="${n.open}" aria-controls="why-panel"><span class="sam-dot" aria-hidden="true"></span><span class="num-label">${esc(n.label)}</span><span class="num-val">${esc(n.display)}${trend}</span><span class="num-band">${band}</span><span class="sam-why">Why?</span></button>
+    <button type="button" class="info" data-act="info" data-metric="${esc(n.id)}" aria-haspopup="dialog" aria-label="${esc(`What is ${n.label}?`)}">ⓘ</button>
+  </div>`;
+}
+
+/** Back one view and on one, round the whole wheel. */
+function samTurn(view) {
+  const i = SAM_ORDER.indexOf(view);
+  const prev = SAM_ORDER[(i + SAM_ORDER.length - 1) % SAM_ORDER.length];
+  const next = SAM_ORDER[(i + 1) % SAM_ORDER.length];
+  return `<nav class="sam-turn" aria-label="Turn the wheel"><a href="#${prev}" data-sam-go="${prev}" rel="prev"><span aria-hidden="true">←</span> ${esc(samLabel(prev))}</a><a href="#${next}" data-sam-go="${next}" rel="next">${esc(samLabel(next))} <span aria-hidden="true">→</span></a></nav>`;
+}
+
+/** The wheel as a list: every view by its place, the current one marked, with what was last read. */
+function samRealmList(view) {
+  const item = (k, i) => {
+    const v = VIEWS.find((x) => x.key === k);
+    const role = samRole(k);
+    const seen = samSeen.get(k);
+    const tally = role === "rim" ? "" : `<span class="sam-tally">${esc(seen ? samTally(seen.verdicts).map(([, t]) => t).join(" · ") : "Not read yet this visit")}</span>`;
+    return `<li class="sam-r sam-${role}"${role === "realm" ? ` style="--sam-i:${i}"` : ""}><a href="#${k}" data-sam-go="${k}"${k === view ? ' aria-current="page"' : ""}><span class="sam-glyph" aria-hidden="true"></span>${esc(v.label)}</a><span class="sam-q">${esc(v.question)}</span>${tally}</li>`;
+  };
+  const group = (cls, title, keys) => `<section class="sam-group sam-g-${cls}"><h3 class="sam-gh">${title}</h3><ul class="sam-list">${keys.map(item).join("")}</ul></section>`;
+  return `<nav class="sam-realms" aria-label="Around the wheel"><h2 class="sam-h">Around the wheel</h2><div class="sam-groups">${group("hub", "The hub", ["overview"])}${group("realms", "Six realms", SAM_REALMS)}${group("next", "The next turn", SAM_NEXT)}${group("rim", "The rim", ["glossary"])}</div></nav>`;
+}
+
+/** A view's summary: the wheel and its answer, the beads, Classic's Why?, extras and details, the list. */
+function samPresent(view, m, ctx) {
+  if (m.loading) return `<div class="sam-loading" role="status" aria-busy="true">${samGhost()}<p class="meta">Turning the wheel…</p></div>`;
+  samSeen.set(view, { verdicts: m.keyNumbers.map((n) => n.verdict) });
+  const tally = samTally(m.keyNumbers.map((n) => n.verdict));
+  const balance = tally.length ? `<p class="sam-balance">${tally.map(([k, t]) => `<span class="sam-k k-${k}">${esc(t)}</span>`).join("")}</p>` : "";
+  const coach = m.coachLine ? `<p class="coach-line"><a href="#coach">${esc(m.coachLine)}</a></p>` : "";
+  const details = m.details.toggle ? `<button type="button" class="btn more" data-act="details" aria-expanded="${!!ctx.details}" aria-controls="det-${esc(view)}">${ctx.details ? "Hide details" : "Show details"}</button>` : "";
+  return `<div class="sam-stage">${samWheel(view, m)}<div class="sam-answer"><p class="sam-eyebrow">${esc(samEyebrow(view))}</p>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${balance}${samMoved(m.keyNumbers)}${coach}${samTurn(view)}</div></div>
+<div class="sam-beads">${m.keyNumbers.map(samBead).join("")}</div>
+${m.why.html}
+${m.extraHtml}
+${details}
+${samRealmList(view)}`;
+}
+
+// ---------- turning ----------
+/** The hash for turning to `view`: the scope and design kept, the Why? and details left behind. */
+const samGoHash = (hash, view) => toHash({ ...parseHash(hash), view, metric: null, details: false });
+
+/** Which way the wheel turns from one view to another, the short way round; null for no turn. */
+function samTurnDir(from, to) {
+  const n = SAM_ORDER.length;
+  const [a, b] = [SAM_ORDER.indexOf(from), SAM_ORDER.indexOf(to)];
+  if (a < 0 || b < 0 || a === b) return null;
+  return (b - a + n) % n <= n / 2 ? "fwd" : "back";
+}
+
+/**
+ * Whole steps for a drag of `delta` radians (clockwise positive). The realms: a clockwise drag
+ * brings the realm on the left to the top, one step back per sixth of a turn. The rim: clockwise
+ * is a longer range, one step per twelfth.
+ */
+function samDragSteps(delta, ring) {
+  return (ring === "rim" ? Math.round(delta / (TAU / 12)) : -Math.round(delta / (TAU / 6))) || 0;
+}
+
+/** The range `steps` along from `range` (an unknown one reads as 7 days), held at the ends. */
+function samRangeStep(range, steps) {
+  const i = RANGES.includes(range) ? RANGES.indexOf(range) : RANGES.indexOf("7d");
+  return RANGES[Math.min(RANGES.length - 1, Math.max(0, i + steps))];
+}
+
+/**
+ * The page's wiring, only while Samsara is the design: a view change marks the turn's direction
+ * on <html data-sam-turn> for one turn (the CSS animates it, unless reduced motion), turning links
+ * keep the scope, and dragging the wheel turns it.
+ */
+function samWire(doc, win) {
+  const root = doc.documentElement.dataset;
+  const on = () => root.paradigm === "samsara";
+  let last = parseHash(win.location.hash).view;
+  let timer = null;
+  let drag = null;
+  let swallow = false;
+  win.addEventListener("hashchange", () => {
+    const v = parseHash(win.location.hash).view;
+    const dir = on() ? samTurnDir(last, v) : null;
+    last = v;
+    if (!dir) return;
+    root.samTurn = dir;
+    win.clearTimeout(timer);
+    timer = win.setTimeout(() => { delete root.samTurn; }, 900);
+  });
+  doc.addEventListener("click", (e) => {
+    if (swallow) {
+      swallow = false;
+      e.preventDefault();
+      e.stopPropagation();
+      return;
+    }
+    const a = on() && e.target.closest?.("a[data-sam-go]");
+    if (!a) return;
+    e.preventDefault();
+    win.location.hash = samGoHash(win.location.hash, a.dataset.samGo);
+  }, true);
+  const angle = (d, e) => Math.atan2(e.clientX - d.cx, d.cy - e.clientY);
+  doc.addEventListener("pointerdown", (e) => {
+    const w = on() && e.target.closest?.("[data-sam-wheel]");
+    if (!w) return;
+    const r = w.querySelector("svg").getBoundingClientRect();
+    const d = { w, cx: r.left + r.width / 2, cy: r.top + r.height / 2, x: e.clientX, y: e.clientY, moved: false, delta: 0 };
+    d.a0 = angle(d, e);
+    d.ring = Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > (r.width / 2) * 0.84 ? "rim" : "realm";
+    drag = d;
+  });
+  doc.addEventListener("pointermove", (e) => {
+    if (!drag) return;
+    drag.moved ||= Math.hypot(e.clientX - drag.x, e.clientY - drag.y) >= 6;
+    if (!drag.moved) return;
+    const raw = angle(drag, e) - drag.a0;
+    drag.delta = Math.atan2(Math.sin(raw), Math.cos(raw));
+    drag.w.style.setProperty("--sam-drag", `${Math.round((drag.delta * 180) / Math.PI)}deg`);
+    drag.w.classList.add(drag.ring === "rim" ? "sam-dragging-rim" : "sam-dragging");
+  });
+  const end = (commit) => {
+    if (!drag) return;
+    const d = drag;
+    drag = null;
+    d.w.style.removeProperty("--sam-drag");
+    d.w.classList.remove("sam-dragging");
+    d.w.classList.remove("sam-dragging-rim");
+    if (!d.moved) return;
+    swallow = true;
+    win.setTimeout(() => { swallow = false; }, 0);
+    const steps = commit ? samDragSteps(d.delta, d.ring) : 0;
+    if (!steps) return;
+    if (d.ring === "rim") {
+      const r = samRangeStep(doc.querySelector("#ranges [aria-pressed=true]")?.dataset.r, steps);
+      doc.querySelector(`#ranges [data-r="${r}"]`).click();
+      return;
+    }
+    const cur = Math.max(0, SAM_REALMS.indexOf(parseHash(win.location.hash).view));
+    win.location.hash = samGoHash(win.location.hash, SAM_REALMS[(cur + steps + 60) % 6]);
+  };
+  doc.addEventListener("pointerup", () => end(true));
+  doc.addEventListener("pointercancel", () => end(false));
+}
+
+let samWired = false;
+/** Wire the page once, when there is one (never in tests or on the server). */
+function samEnsureWired(g = globalThis) {
+  if (samWired || !g.document) return false;
+  samWired = true;
+  samWire(g.document, g);
+  return true;
+}
+
+// ---------- tabs ----------
+/** The view tabs, each with a glyph of its place: a dot for the hub, its sixth for a realm, rings for the rest. */
+function samNav(views) {
+  samEnsureWired();
+  return views
+    .map((v) => {
+      const role = samRole(v.key);
+      const i = SAM_REALMS.indexOf(v.key);
+      return `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" class="sam-tab sam-${role}"${role === "realm" ? ` style="--sam-i:${i}"` : ""} aria-controls="panel-${v.key}"><span class="sam-glyph" aria-hidden="true"></span>${esc(v.label)}</a>`;
+    })
+    .join("");
+}
+
+// ---------- look ----------
+const SAM_P = ':root[data-paradigm="samsara"]';
+const SAM_EASE = "cubic-bezier(.65,0,.35,1)";
+const SAM_CSS = `
+${SAM_P} body{background:radial-gradient(1100px 520px at 50% -8%,var(--sam-glow),transparent 70%) no-repeat,var(--bg)}
+${SAM_P} .top{background:var(--bg)}
+${SAM_P} .views{gap:2px;align-items:center;padding-block:6px}
+${SAM_P} .views a.sam-tab{display:inline-flex;align-items:center;gap:5px;padding:6px 8px;border:0;border-radius:999px;color:var(--muted);font:600 13px var(--body)}
+${SAM_P} .views a.sam-tab:hover{color:var(--ink);background:var(--sam-wash)}
+${SAM_P} .views a.sam-tab[aria-selected="true"]{color:var(--ink);background:var(--surface);box-shadow:inset 0 0 0 1.5px var(--sam-accent)}
+${SAM_P} .views a.sam-tab:focus-visible{outline:2px solid var(--new);outline-offset:1px}
+${SAM_P} #tab-flow,${SAM_P} #tab-discover,${SAM_P} #tab-glossary{margin-left:9px;position:relative;overflow:visible}
+${SAM_P} #tab-flow::before,${SAM_P} #tab-discover::before,${SAM_P} #tab-glossary::before{content:"";position:absolute;left:-6px;top:25%;bottom:25%;width:1px;background:var(--line)}
+${SAM_P} .sam-glyph{flex:none;display:inline-block;width:11px;height:11px;border-radius:50%}
+${SAM_P} .sam-hub .sam-glyph{background:radial-gradient(circle,var(--sam-accent) 0 2.5px,transparent 3px);box-shadow:inset 0 0 0 1.5px var(--sam-accent)}
+${SAM_P} .sam-realm .sam-glyph{background:conic-gradient(from calc(var(--sam-i) * 60deg - 30deg),var(--sam-accent) 0 60deg,var(--sam-faint) 60deg 360deg)}
+${SAM_P} .sam-next .sam-glyph{box-shadow:inset 0 0 0 1.5px var(--sam-accent),inset 0 0 0 3.5px transparent;background:radial-gradient(circle,transparent 0 2px,var(--sam-accent) 2.5px 3.5px,transparent 4px)}
+${SAM_P} .sam-rim .sam-glyph{border:1.5px dashed var(--muted)}
+${SAM_P} .wrap{gap:44px;max-width:1320px}
+${SAM_P} .top-in{max-width:1320px}
+${SAM_P} h1{font-weight:600;letter-spacing:-.01em}
+${SAM_P} .lede{font-family:var(--display);font-style:italic;color:var(--ink-2)}
+${SAM_P} .btn,${SAM_P} .scopebar select{border-radius:999px}
+${SAM_P} .seg{border-radius:14px}
+${SAM_P} .seg button[aria-pressed="true"],${SAM_P} .seg button[role="radio"][aria-checked="true"]{background:var(--sam-accent);color:var(--surface)}
+${SAM_P} .sam{display:flex;flex-direction:column;gap:30px}
+${SAM_P} .sam-stage{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:clamp(24px,4.5vw,64px);align-items:center}
+${SAM_P} .sam-wheel{margin:0;width:100%;max-width:520px;justify-self:center;display:flex;flex-direction:column;align-items:center;gap:10px;user-select:none;-webkit-user-select:none}
+${SAM_P} .sam-wheel svg{width:100%;height:auto;display:block;overflow:visible;touch-action:none;cursor:grab}
+${SAM_P} .sam-wheel figcaption{font-size:12.5px;color:var(--muted);text-align:center;max-width:40ch}
+${SAM_P} .sam-dragging svg,${SAM_P} .sam-dragging-rim svg{cursor:grabbing}
+${SAM_P} .sam-rim-bg{fill:none;stroke:var(--sam-line);stroke-width:1}
+${SAM_P} .sam-seg{fill:var(--sam-rim);fill-opacity:var(--sam-o)}
+${SAM_P} .sam-seg.t-good{fill:var(--sam-help)}
+${SAM_P} .sam-seg.t-bad{fill:var(--sam-hurt)}
+${SAM_P} .sam-seg.none{fill:none;stroke:var(--sam-faint);stroke-width:1;stroke-dasharray:2 4}
+${SAM_P} .sam-sector{cursor:pointer}
+${SAM_P} .sam-sector path{fill:var(--sam-realm);stroke:var(--sam-line);stroke-width:1;transition:fill .25s}
+${SAM_P} .sam-sector:hover path{fill:var(--sam-realm-hover)}
+${SAM_P} .sam-sector.on path{fill:var(--sam-realm-on);stroke:var(--sam-accent);stroke-width:1.5}
+${SAM_P} .sam-rl{font:650 13px var(--body);letter-spacing:.16em;text-transform:uppercase;fill:var(--ink-2);text-anchor:middle;dominant-baseline:middle}
+${SAM_P} .sam-rl.on{fill:var(--ink)}
+${SAM_P} .sam-spoke{stroke:var(--sam-spoke);stroke-width:1.2}
+${SAM_P} .sam-bead-mini{stroke:var(--surface);stroke-width:2}
+${SAM_P} .sam-bead-mini.s-good,${SAM_P} .sam-path.s-good{fill:var(--sam-help)}
+${SAM_P} .sam-bead-mini.s-warn,${SAM_P} .sam-path.s-warn{fill:var(--sam-warn)}
+${SAM_P} .sam-bead-mini.s-bad,${SAM_P} .sam-path.s-bad{fill:var(--sam-hurt)}
+${SAM_P} .sam-bead-mini.s-unknown,${SAM_P} .sam-path.s-unknown{fill:var(--sam-faint)}
+${SAM_P} .sam-bead-mini.s-none{fill:none;stroke:var(--sam-faint);stroke-width:1.5;stroke-dasharray:2 2.4}
+${SAM_P} .sam-path{stroke:var(--bg);stroke-width:2}
+${SAM_P} .sam-hub{fill:var(--ink)}
+${SAM_P} .sam-hub.on{fill:var(--sam-accent)}
+${SAM_P} .sam-hub-ring{fill:none;stroke:var(--bg);stroke-opacity:.35;stroke-width:1}
+${SAM_P} .sam-hub-a{cursor:pointer}
+${SAM_P} .sam-hub-l{font:600 25px var(--display);fill:var(--bg);text-anchor:middle;dominant-baseline:middle}
+${SAM_P} .sam-hub-t{font:500 11.5px var(--body);fill:var(--bg);fill-opacity:.82;text-anchor:middle;dominant-baseline:middle}
+${SAM_P} .sam-rot,${SAM_P} .sam-rim{transform-origin:320px 320px;transform-box:view-box}
+${SAM_P} .sam-dragging .sam-rot,${SAM_P} .sam-dragging-rim .sam-rim{transform:rotate(var(--sam-drag,0deg))}
+${SAM_P}[data-sam-turn="fwd"] .sam-rot{animation:sam-turn-fwd .9s ${SAM_EASE}}
+${SAM_P}[data-sam-turn="back"] .sam-rot{animation:sam-turn-back .9s ${SAM_EASE}}
+${SAM_P}[data-sam-turn] .sam-answer,${SAM_P}[data-sam-turn] .sam-beads{animation:sam-rise .7s ease-out}
+${SAM_P} .sam-ghost circle{fill:none;stroke:var(--sam-line);stroke-width:1.5}
+${SAM_P} .sam-ghost svg{animation:sam-breathe 2.4s ease-in-out infinite alternate;max-width:320px}
+${SAM_P} .sam-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding-block:24px}
+@keyframes sam-turn-fwd{from{transform:rotate(60deg)}to{transform:rotate(0deg)}}
+@keyframes sam-turn-back{from{transform:rotate(-60deg)}to{transform:rotate(0deg)}}
+@keyframes sam-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes sam-breathe{from{opacity:.45}to{opacity:1}}
+${SAM_P} .sam-answer{display:flex;flex-direction:column;gap:14px;min-width:0}
+${SAM_P} .sam-eyebrow{margin:0;font:700 12px/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--sam-accent)}
+${SAM_P} .sam .headline{margin:0;font:500 clamp(21px,2.5vw,29px)/1.32 var(--display);max-width:34ch;color:var(--ink);text-wrap:pretty}
+${SAM_P} .sam-balance{margin:0;display:flex;flex-wrap:wrap;gap:8px}
+${SAM_P} .sam-k{display:inline-flex;align-items:center;gap:7px;font:600 13px var(--body);padding:4px 12px 4px 9px;border-radius:999px;background:var(--surface);border:1px solid var(--line);color:var(--ink-2)}
+${SAM_P} .sam-k::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--sam-faint)}
+${SAM_P} .sam-k.k-good::before{background:var(--sam-help)}
+${SAM_P} .sam-k.k-warn::before{background:var(--sam-warn)}
+${SAM_P} .sam-k.k-bad::before{background:var(--sam-hurt)}
+${SAM_P} .sam-moved{margin:0;color:var(--ink-2);font-size:14.5px;max-width:58ch}
+${SAM_P} .sam-moved b{display:block;font:700 11.5px/1.6 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted)}
+${SAM_P} .sam .coach-line{margin:0}
+${SAM_P} .sam-turn{display:flex;gap:10px;flex-wrap:wrap;margin-top:4px}
+${SAM_P} .sam-turn a{display:inline-flex;gap:8px;align-items:center;font:600 13.5px var(--body);color:var(--ink);text-decoration:none;padding:8px 15px;border-radius:999px;border:1px solid var(--line);background:var(--surface)}
+${SAM_P} .sam-turn a:hover{border-color:var(--sam-accent)}
+${SAM_P} .sam-beads{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,215px),1fr));gap:14px}
+${SAM_P} .sam .num{background:var(--surface);border:1px solid var(--line);border-radius:22px;box-shadow:0 1px 0 var(--sam-line)}
+${SAM_P} .sam .num.s-good,${SAM_P} .sam .num.s-warn,${SAM_P} .sam .num.s-bad{border-left:1px solid var(--line)}
+${SAM_P} .sam .num.open{border-color:var(--sam-accent);box-shadow:0 0 0 1.5px var(--sam-accent)}
+${SAM_P} .sam .num-main{padding:18px 46px 16px 20px;border-radius:22px;gap:6px}
+${SAM_P} .sam .num-main:hover{background:var(--sam-wash)}
+${SAM_P} .sam-dot{width:14px;height:14px;border-radius:50%;background:var(--sam-faint);box-shadow:0 0 0 4px var(--sam-wash);margin-bottom:4px}
+${SAM_P} .sam .s-good .sam-dot{background:var(--sam-help)}
+${SAM_P} .sam .s-warn .sam-dot{background:var(--sam-warn)}
+${SAM_P} .sam .s-bad .sam-dot{background:var(--sam-hurt)}
+${SAM_P} .sam .num-val{font:600 30px/1.1 var(--display)}
+${SAM_P} .sam-why{font:650 12px var(--body);color:var(--sam-accent);letter-spacing:.06em;margin-top:4px}
+${SAM_P} .sam .info{top:12px;right:12px}
+${SAM_P} .sam .why,${SAM_P} .sam .do-next,${SAM_P} .sam .top-imps,${SAM_P} .details .panel{border-radius:20px}
+${SAM_P} .sam .btn.more{align-self:flex-start}
+${SAM_P} .sam-realms{border-top:1px solid var(--line);padding-top:26px;display:flex;flex-direction:column;gap:18px}
+${SAM_P} .sam-h{font:600 21px var(--display)}
+${SAM_P} .sam-groups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"hub realms" "next realms" "rim realms";gap:18px 28px;align-items:start}
+${SAM_P} .sam-g-hub{grid-area:hub}
+${SAM_P} .sam-g-realms{grid-area:realms}
+${SAM_P} .sam-g-next{grid-area:next}
+${SAM_P} .sam-g-rim{grid-area:rim}
+${SAM_P} .sam-gh{font:700 11.5px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+${SAM_P} .sam-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+${SAM_P} .sam-g-realms .sam-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+${SAM_P} .sam-r{position:relative;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
+${SAM_P} .sam-r:hover{border-color:var(--sam-accent)}
+${SAM_P} .sam-r:has(a[aria-current]){border-color:var(--sam-accent);box-shadow:inset 0 0 0 1px var(--sam-accent);background:var(--sam-wash)}
+${SAM_P} .sam-r a{display:inline-flex;align-items:center;gap:9px;font:650 15px var(--body);color:var(--ink);text-decoration:none;align-self:flex-start}
+${SAM_P} .sam-r a::after{content:"";position:absolute;inset:0;border-radius:16px}
+${SAM_P} .sam-q{font-size:13.5px;color:var(--muted);line-height:1.4}
+${SAM_P} .sam-tally{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+${SAM_P} .num-val,${SAM_P} .sam-tally,${SAM_P} .sam-k{font-variant-numeric:tabular-nums}
+@media (max-width:860px){${SAM_P} .sam-stage{grid-template-columns:1fr}${SAM_P} .sam-wheel{max-width:440px}${SAM_P} .sam-groups{grid-template-columns:1fr;grid-template-areas:"hub" "realms" "next" "rim"}}
+@media (max-width:560px){${SAM_P} .sam-wheel{display:none}${SAM_P} .sam .headline{font-size:21px}${SAM_P} .sam .num-val{font-size:26px}${SAM_P} .sam-g-realms .sam-list{grid-template-columns:1fr}${SAM_P} .sam-beads{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}${SAM_P} .sam .num-main{padding:14px 34px 12px 14px}${SAM_P} .sam .info{top:6px;right:6px}}
+@media (prefers-reduced-motion: reduce){${SAM_P} *,${SAM_P} *::before,${SAM_P} *::after{animation:none!important;transition:none!important}}
+`;
 
 const samsaraParadigm = {
   id: "samsara",
   label: "Samsara",
-  blurb: "A wheel: the answer at the hub, each view a spoke, time as the rim.",
+  blurb: "A wheel: the answer at the hub, each view a realm, time as the rim.",
   tokens: {
-    light: { "--bg": "#f7f3ec", "--surface": "#fffdf9", "--line": "#e2d8c8" },
-    dark: { "--bg": "#17131a", "--surface": "#211b24", "--line": "#3a3040" },
+    light: {
+      "--bg": "#f6f0e6", "--surface": "#fffbf4", "--ink": "#2a1f17", "--ink-2": "#4a3a2c", "--muted": "#6b5848", "--line": "#e2d5c0",
+      "--new": "#b3461b", "--ok": "#3d6929", "--ok-bg": "#e9efd8", "--part": "#875000", "--part-bg": "#f8ebd0", "--miss": "#a3311a", "--miss-bg": "#f9e3da",
+      "--shadow": "0 12px 32px rgba(74,52,30,.16)",
+      "--display": '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
+      "--sam-accent": "#94540f", "--sam-help": "#d39a2b", "--sam-hurt": "#4b2a52", "--sam-warn": "#b86e2c", "--sam-faint": "#d8c8af",
+      "--sam-realm": "#f1e7d6", "--sam-realm-hover": "#ecdcc1", "--sam-realm-on": "#f6dba4", "--sam-line": "#dccbb1", "--sam-spoke": "#bba88b",
+      "--sam-rim": "#8c6a3c", "--sam-wash": "#f5ead8", "--sam-glow": "#fbe6bf",
+    },
+    dark: {
+      "--bg": "#16120f", "--surface": "#211b16", "--ink": "#f3e9da", "--ink-2": "#dccdb7", "--muted": "#b4a38c", "--line": "#3b3027",
+      "--new": "#f2945a", "--ok": "#9ccb82", "--ok-bg": "#1f2a18", "--part": "#eab75b", "--part-bg": "#33270f", "--miss": "#f4957f", "--miss-bg": "#3a1c12",
+      "--shadow": "0 12px 32px rgba(0,0,0,.5)",
+      "--display": '"Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif',
+      "--sam-accent": "#f0b45e", "--sam-help": "#f2bd55", "--sam-hurt": "#774a93", "--sam-warn": "#d98f4a", "--sam-faint": "#4c3f33",
+      "--sam-realm": "#241d17", "--sam-realm-hover": "#2e251d", "--sam-realm-on": "#4a3619", "--sam-line": "#3f3329", "--sam-spoke": "#5d4c3b",
+      "--sam-rim": "#e3a64b", "--sam-wash": "#2a2119", "--sam-glow": "#2b2013",
+    },
   },
-  css: "",
-  frame: (view, html) => html,
-  nav: (views) => renderTabs(views),
-  present: () => null,
+  css: SAM_CSS,
+  frame: (view, html) => `<div class="sam" data-sam-view="${esc(view)}">${html}</div>`,
+  nav: (views) => samNav(views),
+  present: (view, model, ctx) => samPresent(view, model, ctx),
 };
 
 // paradigms/earth.js
@@ -3079,7 +3533,7 @@ function nextParadigm(current, key) {
   return j == null ? null : ids[(j + ids.length) % ids.length];
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, PARADIGM_IDS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, DETAIL_SECTIONS, viewModel, classicParadigm, samsaraParadigm, earthParadigm, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, paradigmFrom, paradigmSwitcher, nextParadigm };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, PARADIGM_IDS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samWire, samEnsureWired, samsaraParadigm, earthParadigm, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, paradigmFrom, paradigmSwitcher, nextParadigm };
 })();
 </script>
 <script>
