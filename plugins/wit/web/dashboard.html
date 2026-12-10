@@ -385,6 +385,10 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .pr-sw{position:relative;width:52px;height:30px;border-radius:99px;border:1px solid var(--line);background:var(--code-bg);flex:none;padding:0;cursor:pointer}
 .pr-sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--muted);transition:.15s}
 .pr-sw[aria-checked="true"]{background:var(--ok);border-color:var(--ok)}
+.pr-sw[aria-checked="mixed"]{border-color:var(--ok)}
+.pr-sw[aria-checked="mixed"]::after{left:14px;background:var(--ok)}
+.pr-all{display:flex;gap:14px;align-items:center;justify-content:space-between;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:18px}
+.pr-all h3{margin:0;font-size:16px}.pr-all p{margin:2px 0 0}
 .pr-sw[aria-checked="true"]::after{left:25px;background:var(--surface)}
 .pr-sw:disabled{cursor:not-allowed;opacity:.6}
 .pr-sw:focus-visible{outline:2px solid var(--new);outline-offset:2px}
@@ -1679,6 +1683,15 @@ function practiceCard(c, state) {
   return `<article class="${cls}" data-id="${esc(c.id)}">${head(sw)}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
 }
 
+/** One switch for every practice: on when all are, off when none, half when some (PRAC-14). */
+function practicesAll(d, state) {
+  const n = d.cards.filter((c) => c.on).length;
+  const total = d.cards.length;
+  const checked = n === total ? "true" : n === 0 ? "false" : "mixed";
+  const line = n === total ? `All ${total} are on. Switch off to pause every practice.` : n === 0 ? `All ${total} are off. Switch on to turn every practice on.` : `${n} of ${total} are on. Switch on to turn the rest on.`;
+  return `<div class="pr-all"><div><h3>All practices</h3><p class="meta">${esc(line)}</p></div><button type="button" class="pr-sw" role="switch" aria-checked="${checked}" aria-label="All practices" data-act="practice-all" data-on="${n < total}"${state.canToggle ? "" : " disabled"}></button></div>`;
+}
+
 /** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
 function renderPractices(d, state = {}) {
   if (!d) return empty("Waiting for the first numbers…");
@@ -1687,7 +1700,7 @@ function renderPractices(d, state = {}) {
     .filter((x) => x.cards.length)
     .map((x) => `<section class="pr-group"><div class="eyebrow">${esc(x.g)}</div>${x.cards.map((c) => practiceCard(c, state)).join("")}</section>`)
     .join("");
-  return `${note}${groups}`;
+  return `${d.cards.length ? practicesAll(d, state) : ""}${note}${groups}`;
 }
 
 // nav.js
@@ -2465,6 +2478,7 @@ function onAct(el, e) {
   else if (act.startsWith("action-")) actionAct(act, el);
   else if (act === "router-toggle") routerToggle(el);
   else if (act === "practice-toggle") practiceToggle(el);
+  else if (act === "practice-all") practiceAll(el);
   else if (act === "practice-open") {
     const o = state.practices.open;
     state.practices.open = o.includes(el.dataset.id) ? o.filter((x) => x !== el.dataset.id) : [...o, el.dataset.id];
@@ -2535,6 +2549,16 @@ async function routerToggle(el) {
     subscribe();
   } catch (e) {
     handleError(e, "err-router");
+  }
+}
+async function practiceAll(el) {
+  try {
+    const on = el.dataset.on === "true";
+    const r = await state.http.post("wit_practices_all", withProject({ on }));
+    toast(r.errors.length ? `Done, except ${r.errors.map((x) => x.id).join(", ")}: ${r.errors[0].message}` : on ? "All practices on." : "All practices off.");
+    subscribe();
+  } catch (e) {
+    handleError(e, "err-practices");
   }
 }
 async function practiceToggle(el) {

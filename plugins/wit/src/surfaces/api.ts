@@ -56,7 +56,7 @@ import { join } from "node:path";
 import { learn, routerReport } from "../analyze/router.ts";
 import { practicesReport } from "../analyze/practices.ts";
 import { judgeSolid } from "../improve/solidJudge.ts";
-import { setPractice } from "./practices.ts";
+import { setAllPractices, setPractice } from "./practices.ts";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.ts";
 
 const RANGES: Range[] = ["1h", "today", "7d", "30d", "all"];
@@ -653,7 +653,7 @@ export const TOOLS: Tool[] = [
     description:
       "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved so far once the difference is proven.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
-    run: (p, _input, now) => practicesReport(p.db, now),
+    run: (p, _input, now) => practicesReport(p.db, now, isEnabled()),
   },
   {
     name: "wit_practice_toggle",
@@ -662,6 +662,14 @@ export const TOOLS: Tool[] = [
     description: "Switches one working practice on or off. While on, its rule is added to your prompts, except in about one session in five that is held out to measure it.",
     inputSchema: { type: "object", properties: { id: { type: "string" }, on: { type: "boolean" }, project: scopeProps.project }, required: ["id", "on"] },
     run: (_p, input, now) => setPractice(String(input.id), input.on === true, now),
+  },
+  {
+    name: "wit_practices_all",
+    write: true,
+    mcp: false,
+    description: "Switches every working practice, the model router included, on or off in one go.",
+    inputSchema: { type: "object", properties: { on: { type: "boolean" }, project: scopeProps.project }, required: ["on"] },
+    run: (_p, input, now) => setAllPractices(input.on === true, now),
   },
   {
     name: "wit_practice_score",
