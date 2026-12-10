@@ -81,7 +81,7 @@ test("the measures come from the sessions, git and usage of the window; unpriced
   db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values ('s', 'm', ?, 'claude-sonnet-4-5', 100, 10, 300)").run(NOW - DAY);
   db.prepare("insert into prompts (session, at, text) values ('s', ?, 'hi'), ('s', ?, 'more')").run(NOW - DAY, NOW - DAY + 1);
   db.prepare("insert into runs (id, kind, name, session, started_at, outcome) values ('r1', 'tool', 'Read', 's', ?, 'ok'), ('r2', 'tool', 'Read', 's', ?, 'error')").run(NOW - DAY, NOW - DAY);
-  const m = measures(db, "/nowhere", NOW - 30 * DAY, NOW, [{ at: NOW - DAY, tdd: { episodes: 2, testFirst: 1, redFirst: 1, verified: 2 } }, { at: NOW - DAY }]);
+  const m = measures(db, "/nowhere", NOW - 30 * DAY, NOW, [{ at: NOW - DAY, tdd: { episodes: 2, testFirst: 1, redFirst: 1, verified: 2, refactors: 0 } }, { at: NOW - DAY }]);
   assert.deepEqual([m.testTouchAi, m.cacheHit, m.toolErrorRate, m.days, m.tdd.testFirstRate], [0.5, 0.75, 0.5, 30, 0.5]);
   assert.ok(m.spend! > 0 && m.costPerPrompt === m.spend! / 2);
   db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values ('s', 'x', ?, 'mystery-model', 100, 10, 0)").run(NOW - 40 * DAY);

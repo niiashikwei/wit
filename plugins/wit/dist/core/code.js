@@ -20,12 +20,17 @@ const TEST_PATH = [
 
 export const isTestFile = (path        ) => TEST_PATH.some((re) => re.test(path));
 
+/** A test written in code: a test-named code file. Fixtures and data beside the tests (test/fixtures/users.json) are not tests. */
+export const isTestCode = (path        ) => isTestFile(path) && isCodeFile(path);
+
                                                  
 
 export const editKind = (path        )           => (isTestFile(path) ? "test" : isCodeFile(path) ? "code" : "other");
 
 const TEST_COMMANDS = [
   /\b(?:npm|pnpm|yarn|bun)\s+(?:run\s+)?test(?::[\w-]+)?\b/,
+  // A project's whole-gate script runs its tests too (CLAUDE.md often says "run npm run verify").
+  /\b(?:npm|pnpm|yarn|bun)\s+run\s+(?:verify|check)\b/,
   /\bnpx\s+(?:jest|vitest|mocha|ava|playwright\s+test)\b/,
   /(?:^|[\s;&|(])(?:jest|vitest|mocha|pytest|rspec|phpunit|ava)(?=\s|$)/,
   /\bpython3?\s+-m\s+(?:pytest|unittest)\b/,

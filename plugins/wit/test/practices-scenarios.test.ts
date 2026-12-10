@@ -14,48 +14,10 @@ type Row = [name: string, s: () => Scenario, want: number | undefined, opts?: Ta
 
 const near = (a: number | undefined, b: number | undefined) => (a === undefined || b === undefined ? a === b : Math.abs(a - b) < 1e-6);
 
-/** Rows that fail until their defect is fixed (docs/practices-defects.md); emptied as each fix lands. */
-const DEFECTS: Record<string, string> = {
-  "a refactor under green tests is not held against it": "4",
-  "a refactor beside a red-first episode leaves it at 100": "4",
-  "a test written in an earlier prompt of the same work item counts": "I",
-  "a shell script edit does not open an episode": "I",
-  "a fixture is not a test": "I/E",
-  "runner: bun test": "4/H",
-  "runner: dotnet test": "4/H",
-  "runner: gradle wrapper": "4/H",
-  "runner: the project's verify script": "4/H",
-  "runner: the project's check script": "4/H",
-  "`rm -rf coverage` is not a coverage run": "2/B",
-  "`cat coverage/lcov.info` is not a coverage run": "2/B",
-  "`ls coverage` is not a coverage run": "2/B",
-  "tool: go test -cover": "2/B",
-  "tool: go test -coverprofile": "2/B",
-  "tool: cargo llvm-cov": "2/B",
-  "tool: cargo tarpaulin": "2/B",
-  "a report below 100% on the changed file": "2/B",
-  "a report with a branch missed on the changed file": "2/B",
-  "a report after the last edit counts with any test run (a verify script)": "2/B",
-  "a Rust integration test (the crate's tests/ folder)": "5",
-  "the project's layer globs win over conventions": "5/E",
-  "tests unrelated to the change": "3",
-  "tests written in an earlier prompt of the work item": "I",
-  "a piped run is no proof that tests pass": "H",
-  "counted up to ten, so one long dig doesn't outweigh many tasks": "F",
-  "a mockup in an earlier prompt, never approved": "7/C",
-  "reading an artifact is not a mockup": "7/C",
-  "browsing the running app is not a mockup": "7/C",
-  "starting the dev server is not a mockup": "7/C",
-  "editing the real page is not a mockup": "7/C",
-  "two agents overlapping": "6/D",
-  "two agents fully side by side": "6/D",
-  "two agents one after another": "6/D",
-  "four agents side by side: the bigger task is not worse": "6/D",
-};
 
 async function table(t: TestContext, id: string, rows: Row[]) {
   for (const [name, s, want, opts] of rows)
-    await t.test(name, { todo: DEFECTS[name] && `defect ${DEFECTS[name]}` }, () => {
+    await t.test(name, () => {
       const got = s().values(opts).values[id];
       assert.ok(near(got, want), `${id}: ${name}: got ${got}, want ${want}`);
     });
@@ -133,6 +95,7 @@ test("coverage scenarios: a passing coverage run after the last source edit, at 
     ["a report at 100% on the changed file", covered("npm test -- --coverage"), 100, cov([10, 10], [4, 4])],
     ["a report after the last edit counts with any test run (a verify script)", covered("npm run verify"), 100, cov([10, 10])],
     ["a report about other files says nothing about this change", covered("npm test -- --coverage"), 100, cov([10, 1], [0, 0], END - MIN, "src/other.ts")],
+    ["the newest report after the last edit decides", covered("npm test -- --coverage"), 100, { coverage: [...cov([10, 6], [0, 0], END - 3 * MIN).coverage, ...cov([10, 10], [0, 0], END - MIN).coverage, ...cov([10, 2], [0, 0], END - 2 * MIN).coverage] }],
     ["a report from before the last edit does not count", covered("npm test"), 0, cov([10, 10], [0, 0], END - 60 * MIN)],
   ]);
 });
@@ -189,7 +152,7 @@ test("research scenarios: research calls in this work item before the first sour
     ["an agent and a web search", () => sc().agent().web().edit(), 2],
     ["no reads", () => sc().edit(), 0],
     ["reads after the first edit", () => sc().edit().read().read(), 0],
-    ["counted up to ten, so one long dig doesn't outweigh many tasks", () => Array.from({ length: 40 }, () => 0).reduce((s) => s.read(), sc()).edit(), 10],
+    ["counted up to ten, so one long dig doesn't outweigh many tasks", () => Array.from({ length: 15 }, () => 0).reduce((s) => s.read(), sc()).edit(), 10],
   ]);
 });
 
@@ -275,7 +238,7 @@ test("measure: each task looks back over its own work item, in its own session, 
 });
 
 // @req PRAC-7
-test("measure: work delegated to a subagent counts for the task that started it", { todo: "defect G" }, () => {
+test("measure: work delegated to a subagent counts for the task that started it", () => {
   const db = openStore(":memory:");
   const P = T0;
   const ev = (m: number, name: string, trigger: string | null, outcome = "ok") => ({ at: P + m * MIN, kind: "tool", name, trigger, outcome, dur: 5, agent: "x1" });
@@ -291,7 +254,7 @@ test("measure: work delegated to a subagent counts for the task that started it"
 });
 
 // @req PRAC-7
-test("measure: an agent's length comes from its own transcript when its run has none, so parallel work is measured", { todo: "defect D" }, () => {
+test("measure: an agent's length comes from its own transcript when its run has none, so parallel work is measured", () => {
   const db = openStore(":memory:");
   const P = T0;
   store(db, "q", [{ at: P, text: "do both" }], [

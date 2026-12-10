@@ -31,7 +31,7 @@ const values = (evs: Ev[], from = 0) => taskValues(task, evs, T0 + from);
 test("TDD: the share of a task's code episodes where a new test was seen failing first", () => {
   const red = values([ev(at(1), "Edit", "/p/test/a.test.ts"), ev(at(2), "Bash", "npm test", "error"), ev(at(3), "Edit", "/p/src/a.ts"), ev(at(4), "Bash", "npm test")]);
   assert.equal(red.values.tdd, 100);
-  assert.deepEqual([red.coded, red.tdd], [true, { episodes: 1, testFirst: 1, redFirst: 1, verified: 1 }]);
+  assert.deepEqual([red.coded, red.tdd], [true, { episodes: 1, testFirst: 1, redFirst: 1, verified: 1, refactors: 0 }]);
   assert.equal(values([ev(at(1), "Bash", "npm test", "error"), ev(at(2), "Edit", "/p/src/a.ts")]).values.tdd, 0, "a broken suite before any new test is not red");
   assert.equal(values([ev(at(1), "Edit", "/p/src/a.ts"), ev(at(2), "Bash", "npm test", "error")]).values.tdd, 0);
   assert.equal(values([ev(at(1), "Edit", "/p/test/a.test.ts"), ev(at(2), "Bash", "npm test", "error"), ev(at(3), "Edit", "/p/src/a.ts"), ev(at(4), "Bash", "npm test"), ev(at(5), "Edit", "/p/src/b.ts")]).values.tdd, 50, "two episodes, one red-first");
@@ -76,7 +76,8 @@ test("mockup: UI work needs a mockup shown and approved before the first source 
   const ui = (...evs: Ev[]) => values([...evs, ev(at(5), "Edit", "/p/web/src/views.js")], -30 * MIN).values.mockup;
   assert.equal(ui(), 0, "no mockup");
   assert.equal(ui(ev(at(1), "Write", null)), 0, "a write with no path is not a mockup");
-  assert.equal(ui(ev(-20 * MIN, "Write", "/s/mockup.html")), 100, "mockup in an earlier prompt, approved by the next");
+  assert.equal(ui(ev(-20 * MIN, "Write", "/s/mockup.html")), 0, "a mockup in an earlier prompt is not approved by a later prompt alone");
+  assert.equal(ui(ev(-20 * MIN, "Write", "/s/mockup.html"), ev(-19 * MIN, "AskUserQuestion")), 100, "approved in an earlier prompt of the work item");
   assert.equal(ui(ev(at(1), "Write", "/s/mockup.html")), 0, "mockup in this prompt with no approval");
   assert.equal(ui(ev(at(1), "Write", "/s/mockup.html"), ev(at(2), "AskUserQuestion")), 100, "approved by a question");
   assert.equal(ui(ev(at(1), "mcp__claude-artifacts__publish_version"), ev(at(2), "AskUserQuestion")), 100, "an artifact counts as a mockup");
@@ -85,9 +86,9 @@ test("mockup: UI work needs a mockup shown and approved before the first source 
 });
 
 // @req PRAC-7
-test("parallel: how long a task took when two or more agents ran, with how many ran at once", () => {
+test("parallel: the wall time of two or more agents as a share of their summed time, with how many ran at once", () => {
   const agent = (m: number, dur: number) => ev(at(m), "Task", null, "ok", "agent", dur * MIN);
-  assert.equal(values([agent(1, 5), agent(2, 5)]).values.parallel, 10);
+  assert.equal(values([agent(1, 5), agent(2, 5)]).values.parallel, 60);
   assert.equal(values([agent(1, 5)]).values.parallel, undefined, "one agent is not parallel work");
   assert.equal(concurrency([]), 0);
   assert.equal(concurrency([agent(1, 5), agent(2, 1), agent(8, 1)]), 2);

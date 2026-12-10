@@ -6,6 +6,7 @@
  */
                                                 
 import { costOf } from "../core/pricing.js";
+import { isTestCommand } from "../core/code.js";
 import { PROMPT_EXCERPT } from "../core/store.js";
 import { dayKey, dayKeys,             since } from "./metrics.js";
 import { fitAll, fitView } from "./modelFit.js";
@@ -118,7 +119,6 @@ export function bashEdits(cmd        )           {
 }
 /** Commands that only talk to git or GitHub: their commits are the work of earlier tasks. */
 const GIT_ONLY = /^\s*(git|gh)\b/;
-export const TEST_RUN = /\b(npm (run )?test|npm run test:\w+|pnpm test|yarn test|pytest|go test|cargo test|jest|vitest|node --test|mvn test|gradle test)\b/;
 
                                                                  
                                                                                                                                                                                                                                                                          
@@ -264,7 +264,7 @@ export function buildTasks(db              , scope       , now        )         
     const mm = Object.entries(mainModels.get(task.id) ?? {}).sort((a, b) => b[1] - a[1]);
     task.main.model = mm.length ? mm[0] [0] : null;
     task.dirs = new Set(task.files.map((f) => f.replace(/\/[^/]*$/, ""))).size;
-    task.tests = t.bash.filter((c) => TEST_RUN.test(c)).length;
+    task.tests = t.bash.filter(isTestCommand).length;
   }
   for (const [key, sub] of subs) tasks.get(key.split("|")[0] ) .subagents.push(sub);
   return out;

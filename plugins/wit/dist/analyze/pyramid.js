@@ -116,7 +116,8 @@ export function layerOf(file        , cfg                           )        {
   for (const [l, globs] of Object.entries(cfg.layers)) if (!LAYERS.includes(l         ) && matches(file, globs)) return "integration";
   if (/(^|\/)(e2e|end-to-end|cypress|playwright|acceptance|ui-tests?|features|journeys)\//i.test(file) || /\.(e2e|cy|pw)\.[cm]?[jt]sx?$/.test(file) || /_e2e_test\./.test(file))
     return "e2e";
-  if (/(^|\/)(integration|integration-tests?|it|functional|api-tests?|contract)\//i.test(file) || /\.(int|integration)\.[^.]+$|IT\.(java|kt)$|_integration_test\./.test(file))
+  // Rust: unit tests live beside the code (src/); files in a crate's tests/ folder are integration tests.
+  if (/(^|\/)(integration|integration-tests?|it|functional|api-tests?|contract)\//i.test(file) || /\.(int|integration)\.[^.]+$|IT\.(java|kt)$|_integration_test\./.test(file) || /(^|\/)tests\/[^/]+\.rs$/.test(file))
     return "integration";
   return "unit";
 }

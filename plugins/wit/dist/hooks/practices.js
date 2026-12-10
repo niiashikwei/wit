@@ -45,19 +45,19 @@ export const PRACTICES                      = [
     id: "tdd", label: "TDD", group: "Testing", agent: "practice-tests", better: "higher",
     responsibility: "Write a failing test first, then the code. Measured from the order of edits and test runs in each task.",
     rule: "TDD: write a failing test first and watch it fail, then write the code that makes it pass. When the work is done, run the practice-tests reviewer on the diff.",
-    measure: "Code tasks with a failing test before the first source edit",
+    measure: "Code episodes (refactors under green tests aside) with a new test seen failing before the code changed",
   },
   {
     id: "coverage", label: "100% coverage, every requirement and path", group: "Testing", agent: "practice-tests", better: "higher",
     responsibility: "Every change ships with tests covering all its requirements and all logical paths (lines and branches).",
     rule: "Coverage: cover every requirement and every logical path (lines and branches) of the code you change with tests; don't call it done below 100% on that code.",
-    measure: "Code tasks that end with a passing coverage run",
+    measure: "Code tasks that end with a passing coverage run, every changed file at 100% where a report shows it",
   },
   {
     id: "pyramid", label: "Healthy testing pyramid", group: "Testing", agent: "practice-tests", better: "higher",
-    responsibility: "Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task adds.",
+    responsibility: "Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task writes or changes.",
     rule: "Testing pyramid: add mostly fast unit tests, fewer integration tests and the fewest end-to-end tests.",
-    measure: "Tests added that are unit-level",
+    measure: "Tests written or changed that are unit-level",
   },
   {
     id: "solid", label: "SOLID design", group: "Design", agent: "practice-design", better: "higher",
@@ -69,13 +69,13 @@ export const PRACTICES                      = [
     id: "requirements", label: "Requirements fully met", group: "Requirements", agent: "practice-requirements", better: "higher",
     responsibility: "Every requirement captured, implemented and tested before a task is called done.",
     rule: "Requirements: before calling work done, confirm every requirement is captured, implemented and tested, and run the practice-requirements reviewer.",
-    measure: "Code tasks that end with passing tests written for them",
+    measure: "Code tasks that end with passing tests named for the files they changed",
   },
   {
     id: "research", label: "Research first", group: "Process", agent: null, better: "higher",
     responsibility: "Read the code and the subject before planning. Measured by research calls before the first edit.",
     rule: "Research first: study the subject and the overall goal (read the code, search) before you plan or edit.",
-    measure: "Research calls before the first edit",
+    measure: "Research calls before the first edit (up to 10)",
   },
   {
     id: "plan", label: "Plan first, then clarify", group: "Process", agent: null, better: "higher",
@@ -87,13 +87,13 @@ export const PRACTICES                      = [
     id: "mockup", label: "Playable mockup before UI work", group: "Process", agent: null, better: "higher",
     responsibility: "For visual work, a clickable mockup is approved before any implementation.",
     rule: "Mockups: for visual or UI work, build a playable mockup and get my approval before implementing.",
-    measure: "UI tasks with an approved mockup before the first edit",
+    measure: "UI tasks with a mockup shown and then approved (a question or plan approval) before the first edit",
   },
   {
     id: "parallel", label: "Parallelise non-conflicting work", group: "Process", agent: null, better: "lower",
-    responsibility: "Run independent tasks side by side when they touch different files. Measured by duration and file conflicts.",
+    responsibility: "Run independent tasks side by side when they touch different files. Measured by how much the agents' time overlapped.",
     rule: "Parallel: run independent tasks in parallel (separate subagents) when they touch different files and can't conflict; keep conflicting work sequential.",
-    measure: "Duration of multi-part tasks",
+    measure: "Wall time of a task's agents as a share of their summed time (lower is more parallel)",
   },
 ];
 

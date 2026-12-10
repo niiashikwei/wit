@@ -7,6 +7,8 @@
  *   test-first: was a test written (since the previous episode) before the code changed?
  *   red-first:  did a test run fail after that test was written, before the code changed?
  *   verified:   did a passing test run follow, before the next episode began?
+ *   refactor:   did it start under a passing run with no new test, and end with a passing run?
+ *               Changing code under green tests is TDD's third step, not a skipped test.
  * A failing run before any new test (an already broken suite) is not red.
  */
 import { editKind,               } from "../core/code.js";
@@ -16,6 +18,7 @@ import { editKind,               } from "../core/code.js";
                     
                    
                    
+                    
  
 
                              
@@ -33,8 +36,8 @@ export const runStep = (at        , passed         )       => ({ at, edit: null,
 
 /** The episodes in steps already in time order. */
 export function tddOf(steps                 )           {
-  const s           = { episodes: 0, testFirst: 0, redFirst: 0, verified: 0 };
-  let testEdited = false, red = false, inEpisode = false, awaitingGreen = false;
+  const s           = { episodes: 0, testFirst: 0, redFirst: 0, verified: 0, refactors: 0 };
+  let testEdited = false, red = false, inEpisode = false, awaitingGreen = false, green = false, refactoring = false;
   for (const step of steps) {
     if (step.edit === "test") {
       testEdited = true;
@@ -43,14 +46,17 @@ export function tddOf(steps                 )           {
       if (!step.passed && testEdited) red = true;
       if (step.passed && awaitingGreen) {
         s.verified++;
+        if (refactoring) s.refactors++;
         awaitingGreen = false;
       }
+      green = step.passed;
       inEpisode = false;
     } else if (step.edit === "code" && !inEpisode) {
       s.episodes++;
       if (testEdited) s.testFirst++;
       if (testEdited && red) s.redFirst++;
-      testEdited = red = false;
+      refactoring = green && !testEdited;
+      testEdited = red = green = false;
       inEpisode = awaitingGreen = true;
     }
   }
@@ -59,7 +65,7 @@ export function tddOf(steps                 )           {
 
 /** The rates over many sessions' or tasks' stats; null where there were no episodes. */
 export function tddSummary(stats                    )             {
-  const t           = { episodes: 0, testFirst: 0, redFirst: 0, verified: 0 };
+  const t           = { episodes: 0, testFirst: 0, redFirst: 0, verified: 0, refactors: 0 };
   for (const s of stats) {
     t.episodes += s.episodes;
     t.testFirst += s.testFirst;
