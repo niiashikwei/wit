@@ -13,6 +13,7 @@ export const SNAPSHOT_TOOLS = [
   "wit_definitions", "wit_inventory", "wit_overview", "wit_live", "wit_coverage", "wit_tokens", "wit_health", "wit_dora", "wit_tests", "wit_tasks",
   "wit_resources", "wit_quality", "wit_status", "wit_ci", "wit_improvements", "wit_prompts", "wit_model_fit", "wit_router", "wit_practices", "wit_actions",
   "wit_products", "wit_targets", "wit_budget", "wit_timeline", "wit_what_changed", "wit_discover", "wit_compare", "wit_bench",
+  "wit_overhead",
 ];
 /** Tools whose answers follow the range: kept for 7, 30 and 90 days (SNAP-4). */
 export const RANGED_TOOLS = ["wit_overview", "wit_tokens", "wit_tasks", "wit_prompts", "wit_discover", "wit_products", "wit_budget", "wit_compare"];

@@ -45,7 +45,7 @@ test("each spend is recorded by part; unpriced spend is counted apart, never as 
   assert.equal(readSpend().length, 5);
   const c = selfCost(NOW - 30 * DAY, NOW);
   assert.equal(c.cost, 0.01);
-  assert.deepEqual(c.parts.map((p) => [p.id, p.count, p.unpriced]), [["judge", 1, 0], ["solid", 0, 0], ["bench", 1, 1], ["scan", 12, 0], ["reads", 0, 0]]);
+  assert.deepEqual(c.parts.map((p) => [p.id, p.count, p.unpriced]), [["judge", 1, 0], ["solid", 0, 0], ["bench", 1, 1], ["scan", 12, 0], ["reads", 0, 0], ["inject", 0, 0]]);
 });
 
 // @req BUD-3
@@ -97,6 +97,7 @@ test("Wit's own tool results read in your sessions count as an estimated part: t
   assert.equal(r.length, 2, "only Wit's own tools, only in range");
   assert.ok(r.every((x) => x.part === "reads" && x.count === 1 && x.usd! > 0));
   assert.ok(r[0]!.usd! > r[1]!.usd!, "priced by size: 1,000 tokens cost more than 100");
+  assert.deepEqual(r.map((x) => [x.tokens, x.est]), [[1000, true], [100, true]], "their tokens, an estimate at about 4 characters a token (BUD-7)");
   db.prepare("update usage set model = 'mystery-model'").run();
   assert.ok(witReads(db, NOW - 30 * DAY, NOW).every((x) => x.usd === null), "an unpriced model leaves it unpriced, never $0");
   const c = selfCost(NOW - 30 * DAY, NOW, [], r);

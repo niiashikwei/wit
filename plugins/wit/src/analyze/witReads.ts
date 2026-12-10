@@ -20,6 +20,6 @@ export function witReads(db: DatabaseSync, from: number, to: number): Spend[] {
     .map((r) => {
       const model = (reader.get(r.session, r.at) as { model: string } | undefined)?.model ?? null;
       const tokensIn = Math.round(r.chars / 4);
-      return { at: r.at, part: "reads" as const, usd: model && isPriced(model) ? costOf(model, { tokensIn, tokensOut: 0, tokensCached: 0 }) : null, count: 1 };
+      return { at: r.at, part: "reads" as const, usd: model && isPriced(model) ? costOf(model, { tokensIn, tokensOut: 0, tokensCached: 0 }) : null, count: 1, tokens: tokensIn, est: true };
     });
 }

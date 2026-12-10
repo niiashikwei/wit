@@ -1,0 +1,9 @@
+{"at":1796903700000,"part":"inject","usd":null,"count":1,"tokens":1000,"est":true,"event":"SessionStart"}
+{"at":1796902200000,"part":"inject","usd":null,"count":1,"tokens":712,"est":true,"event":"UserPromptSubmit"}
+{"at":1796896800000,"part":"judge","usd":0.0034,"count":1,"tokens":1500,"est":true}
+{"at":1796893200000,"part":"inject","usd":null,"count":1,"tokens":2000,"est":true,"event":"UserPromptSubmit"}
+{"at":1796882400000,"part":"bench","usd":0.9,"count":1,"tokens":150000,"est":false}
+{"at":1796832000000,"part":"inject","usd":null,"count":1,"tokens":2000,"est":true,"event":"PreToolUse"}
+{"at":1795176000000,"part":"solid","usd":3,"count":1}
+not json
+

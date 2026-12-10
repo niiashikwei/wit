@@ -186,7 +186,7 @@ test("a round runs every task with every arm, the arms' order rotated each repet
   assert.deepEqual([round.id, round.status, round.sha, round.runs.length, seen], [1, "done", "sha1", 4, [14, 24, 34, 44]]);
   assert.deepEqual(round.runs.map((r) => [r.arm, r.outcome, r.cost, r.tokens, r.files]), [["base", "passed", 0.1, 10, 1], ["haiku", "failed", 0.1, 10, 1], ["haiku", "failed", 0.1, 10, 1], ["base", "passed", 0.1, 10, 1]]);
   assert.equal(f.removed.length, 4);
-  assert.deepEqual(readSpend().filter((s) => s.part === "bench").map((s) => s.usd), [0.1, 0.1, 0.1, 0.1]);
+  assert.deepEqual(readSpend().filter((s) => s.part === "bench").map((s) => [s.usd, s.tokens, s.est]), [[0.1, 10, false], [0.1, 10, false], [0.1, 10, false], [0.1, 10, false]], "the tokens the agent reported, measured (BUD-7)");
   assert.deepEqual(readRounds("/p1").map((r) => r.id), [1]);
   const kept = fakes();
   const second = await runBench(suite({ runs: 1, arms: suite().arms.slice(0, 1) }), deps("/p1", kept, { keep: true }));

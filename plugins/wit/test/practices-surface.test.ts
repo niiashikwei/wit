@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { practicesReport } from "../src/analyze/practices.ts";
-import { recordSpend, setBudget } from "../src/core/budget.ts";
+import { readSpend, recordSpend, setBudget } from "../src/core/budget.ts";
 import { openStore } from "../src/core/store.ts";
 import { practicesDir, readState } from "../src/hooks/practices.ts";
 import { judgeSolid, parseScores, SAMPLE, solidPrompt } from "../src/improve/solidJudge.ts";
@@ -206,6 +206,8 @@ test("the judge scores a sample of unjudged coding tasks without being told thei
   assert.equal(seen.length, SAMPLE - 1, "no call for a task whose files can't be read");
   assert.ok(seen.every((s) => !/export const a = 1;\n(.*\n){150}/.test(s)), "at most 150 lines of a file");
   assert.ok(seen.every((s) => s.includes("a.ts")));
+  // Each prompt sent is Wit's own tokens (BUD-7): its size at about 4 characters a token plus the reply's allowance, an estimate.
+  assert.deepEqual(readSpend().filter((s) => s.part === "solid").map((s) => [s.tokens, s.est]), seen.map((s) => [Math.ceil(s.length / 4) + 300, true]));
   const lines = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((l) => !l.skipped);
   assert.equal(lines.length, SAMPLE - 2);
   assert.deepEqual([lines[0].score, lines[0].principles.S, lines[0].at], [70, 90, NOW]);

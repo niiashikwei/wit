@@ -1,14 +1,14 @@
 /**
  * The dashboard's web server: the page, a JSON API over the same questions as the MCP server, and
  * a live stream that says when something new was written (Server-Sent Events, pushed as Claude
- * Code writes its transcripts). It listens on 127.0.0.1 only and answers only requests addressed
+ * Code writes its transcripts, and as Wit's own spend log grows, BUD-11). It listens on 127.0.0.1 only and answers only requests addressed
  * to localhost, so other machines and other web pages can't read it.
  */
-import { existsSync, readFileSync, statSync, watch,                } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, statSync, watch,                } from "node:fs";
 import { createServer,                                           } from "node:http";
 import { isAbsolute, join } from "node:path";
 import { answer, project, refresh, TOOLS } from "./api.js";
-import { logDirs, projectDirs } from "../core/paths.js";
+import { logDirs, projectDirs, witHome } from "../core/paths.js";
 
 /** The page: web/dashboard.html next to src/ (or dist/), two levels up from src/surfaces/. */
 export function pagePath(from = import.meta.dirname)         {
@@ -103,6 +103,22 @@ export function serveWeb(opts              ) {
       }
     watchers.set(root, list);
   };
+  /**
+   * Wit's spend log (hook injections, judges, benchmark runs, scans) is one for every project: a line
+   * added there tells every open page, so Wit's own tokens move without a reload (BUD-11).
+   */
+  let spendWatch                   = null;
+  const watchSpend = () => {
+    if (spendWatch) return;
+    try {
+      mkdirSync(witHome(), { recursive: true });
+      spendWatch = watch(witHome(), (_event, file) => {
+        if (file === "spend.jsonl") for (const root of new Set([...clients].map((c) => c.root))) soon(root);
+      });
+    } catch {
+      /* a data home that can't be watched: the poll below still catches up */
+    }
+  };
   const unwatch = (root        ) => {
     if ([...clients].some((c) => c.root === root)) return;
     for (const w of watchers.get(root) ) w.close();
@@ -161,6 +177,7 @@ export function serveWeb(opts              ) {
       const c = { res, root };
       clients.add(c);
       watchProject(root);
+      watchSpend();
       req.on("close", () => {
         clients.delete(c);
         unwatch(root);
@@ -183,6 +200,7 @@ export function serveWeb(opts              ) {
     clearInterval(poll);
     clearInterval(beat);
     for (const list of watchers.values()) for (const w of list) w.close();
+    spendWatch?.close();
   });
   return new Promise               ((ok, fail) => {
     server.once("error", fail);

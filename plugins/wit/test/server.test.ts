@@ -210,6 +210,37 @@ test("the live stream says hello, then pushes a changed event when a transcript 
   await stop(quick);
 });
 
+// @req BUD-11 DATA-1
+test("a line appended to Wit's spend log (a hook injection, a judge) pushes a changed event to every open page; other files there don't", async () => {
+  const a = repo("spend-a");
+  const b = repo("spend-b");
+  const s = await serveWeb({ root: a.root, port: 0, debounceMs: 10, pollMs: 60_000, beatMs: 60_000 });
+  const port = portOf(s);
+  const one = await stream(port);
+  const two = await stream(port, `?project=${encodeURIComponent(b.root)}`);
+  await one.until(/event: hello/);
+  await two.until(/event: hello/);
+  appendFileSync(join(process.env.WIT_HOME!, "notes.txt"), "x\n");
+  await wait(300);
+  assert.doesNotMatch(one.text() + two.text(), /event: changed/, "only the spend log counts");
+  appendFileSync(join(process.env.WIT_HOME!, "spend.jsonl"), `${JSON.stringify({ at: Date.now(), part: "inject", usd: null, count: 1, tokens: 12, est: true })}\n`);
+  await one.until(/event: changed/);
+  await two.until(/event: changed/);
+  await one.close();
+  await two.close();
+  await wait(50);
+  await stop(s);
+  // A data home that can't be watched (it is a file): the page still opens; the poll catches up.
+  const saved = process.env.WIT_HOME;
+  process.env.WIT_HOME = join(tmp, "data", "spend.jsonl");
+  const broken = await serveWeb({ root: a.root, port: 0, pollMs: 60_000 });
+  const three = await stream(portOf(broken));
+  await three.until(/event: hello/);
+  await three.close();
+  await stop(broken);
+  process.env.WIT_HOME = saved;
+});
+
 // @req DATA-1 PRIV-5
 test("a project that can't be read answers 500, and its stream stays quiet instead of failing", async () => {
   const c = repo("broken");

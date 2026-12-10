@@ -4,7 +4,7 @@
  * file, setting the budget, the folder dialog) only as the page's same-origin POST or the CLI.
  * Discover, Scan, trials and benchmarks join them from discover.ts.
  */
-import { budgetStatus, PERIODS, readBudget, readSpend, selfCost, setBudget } from "../core/budget.js";
+import { budgetStatus, overhead, PERIODS, readBudget, readSpend, selfCost, setBudget, WINDOWS } from "../core/budget.js";
 import { witReads } from "../analyze/witReads.js";
 import { initTargets } from "../core/targets.js";
 import { detectProducts } from "../collect/inventory.js";
@@ -96,6 +96,13 @@ export const MORE_TOOLS         = [
     description: "What Wit itself has spent (the Coach's judge, the SOLID judge, benchmark runs, Scan's requests) over the range, by part, and your budget for it when one is set: spent, left, share used, a warning from 80% and over (which blocks benchmark runs).",
     inputSchema: { type: "object", properties: { days, project } },
     run: (p, input, now) => ({ budget: budgetStatus(now), set: readBudget(), periods: Object.keys(PERIODS), days: daysOf(input), ...selfCost(now - daysOf(input) * DAY, now, readSpend(), witReads(p.db, now - daysOf(input) * DAY, now)) }),
+  },
+  {
+    name: "wit_overhead",
+    description: "Wit's own tokens over the rolling last hour, day and 30 days: the context its hooks added to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spent, by part, with dollars (unpriced apart, never $0), whether any figure is an estimate (≈: about 4 characters a token) and when it was computed (now).",
+    inputSchema: { type: "object", properties: { project } },
+    metrics: { "hour.tokens": "budget.witTokens", "day.tokens": "budget.witTokens", "month.tokens": "budget.witTokens", "usd": "budget.spent", "parts[].tokens": "budget.injected" },
+    run: (p, _input, now) => overhead(now, readSpend(), witReads(p.db, now - WINDOWS.month, now)),
   },
   {
     name: "wit_budget_set",

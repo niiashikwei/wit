@@ -77,7 +77,7 @@ export function judgeSolid(db: DatabaseSync, now: number, run: (input: string) =
     const input = files.length ? solidPrompt(files) : null;
     const scored = input === null ? null : parseScores(run(input));
     // Wit's own spend (BUD-2): an estimate at Sonnet's list price for each prompt sent.
-    if (input !== null) recordSpend({ at: now, part: "solid", usd: costOf("claude-sonnet-4-5", { tokensIn: Math.ceil(input.length / 4), tokensOut: 300, tokensCached: 0 }), count: 1 });
+    if (input !== null) recordSpend({ at: now, part: "solid", usd: costOf("claude-sonnet-4-5", { tokensIn: Math.ceil(input.length / 4), tokensOut: 300, tokensCached: 0 }), count: 1, tokens: Math.ceil(input.length / 4) + 300, est: true });
     if (!scored) {
       skipped++;
       record({ task: task.id, session: task.session, arm, skipped: input === null ? "unreadable" : "unscored" });

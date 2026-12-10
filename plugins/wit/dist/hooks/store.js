@@ -99,11 +99,31 @@ export function log(event                         ) {
   appendFileSync(metricsFile(), pyCompact(event) + "\n");
 }
 
-/** Writes a hook's answer to Claude Code; `systemMessage` is shown to the user, not the model. */
+/**
+ * Writes a hook's answer to Claude Code; `systemMessage` is shown to the user, not the model. What
+ * the model does read (added context, a deny's reason) is recorded as Wit's own tokens (BUD-8).
+ */
 export function emit(eventName        , systemMessage                = null, fields                          = {}) {
   const out                          = { hookSpecificOutput: { hookEventName: eventName, ...fields } };
   if (systemMessage) out.systemMessage = systemMessage;
   process.stdout.write(pyDumps(out));
+  const read = [fields.additionalContext, fields.permissionDecisionReason].filter((v) => typeof v === "string").join("");
+  if (read) recordInjection(eventName, read.length);
+}
+
+/**
+ * One injection in Wit's spend log (spend.jsonl, read by core/budget.ts): its time, event and size in
+ * tokens (about 4 characters a token, rounded up: an estimate), never its text, and unpriced (the
+ * hook isn't told the model). Off with WIT_METRICS=off; a failure never breaks the hook.
+ */
+export function recordInjection(eventName        , chars        ) {
+  if ((process.env.WIT_METRICS ?? "on").toLowerCase() === "off") return;
+  try {
+    mkdirSync(home(), { recursive: true });
+    appendFileSync(join(home(), "spend.jsonl"), `${JSON.stringify({ at: Date.now(), part: "inject", usd: null, count: 1, tokens: Math.ceil(chars / 4), est: true, event: eventName })}\n`);
+  } catch {
+    /* hooks never break the session */
+  }
 }
 
                         

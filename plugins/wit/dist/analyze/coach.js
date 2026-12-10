@@ -417,7 +417,8 @@ export function judge(db              , session        , at        , now        
   if (r.judged && now - r.judged_at  < DAY) return { cached: true, at: r.judged_at , ...(JSON.parse(r.judged)          ) };
   const j = judgePrompt(r.text, r.intent);
   // Wit's own spend (BUD-2): an estimate at Haiku's list price, as the judge's cost was shown.
-  recordSpend({ at: now, part: "judge", usd: costOf("claude-haiku-4-5", { tokensIn: estimateTokens(r.text), tokensOut: 300, tokensCached: 0 }), count: 1 });
+  // Its tokens (BUD-7) are the same estimate: the rubric and prompt at about 4 characters a token, plus the reply.
+  recordSpend({ at: now, part: "judge", usd: costOf("claude-haiku-4-5", { tokensIn: estimateTokens(r.text), tokensOut: 300, tokensCached: 0 }), count: 1, tokens: estimateTokens(r.text), est: true });
   db.prepare("update prompt_scores set judged = ?, judged_at = ? where session = ? and at = ?").run(JSON.stringify(j), now, session, at);
   return { cached: false, at: now, ...j };
 }

@@ -125,6 +125,6 @@ export async function scan(topics: string[], d: ScanDeps): Promise<Scanned> {
   const out: Scanned = { fetchedAt: d.now, topics: { ...previous?.topics, ...Object.fromEntries(topics.map((t) => [t, d.now])) }, sources: statuses, listings, repos, requests: d.requests() };
   mkdirSync(witHome(), { recursive: true });
   writeFileSync(scanFile(), JSON.stringify(out));
-  recordSpend({ at: d.now, part: "scan", usd: 0, count: out.requests });
+  recordSpend({ at: d.now, part: "scan", usd: 0, count: out.requests, tokens: 0, est: false });
   return out;
 }

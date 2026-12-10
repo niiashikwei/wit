@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 131 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 133 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -880,6 +880,28 @@ How much of Wit's own budget is used this period. When you set a budget for Wit'
 - **Bands:** good ≤ 50%, needs a look ≤ 80%, else bad
 - **Group:** Wit's own spend
 - **Related:** `budget.spent`
+
+### Wit's own tokens (`budget.witTokens`)
+
+Tokens Wit itself added or spent: last hour, day, 30 days. Model tokens that exist because of Wit, over the rolling last hour, day and 30 days: the context its hooks add to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend. Only benchmark runs that report their usage are measured; the rest is an estimate at about 4 characters a token (a line written before 2.5.0 from its dollars at its model's input price), and a figure with any estimate in it is shown with ≈, never as measured.
+
+- **Formula:** Σ tokens recorded in each window, now − 1 h, 24 h or 30 days up to now, by part
+- **Source:** Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans) and this project's transcripts (Wit's tool results)
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Wit's own spend
+- **Related:** `budget.injected`, `budget.spent`
+
+### Context Wit injected (`budget.injected`)
+
+Tokens of context Wit's hooks added to your sessions. Each hook answer the model reads (SessionStart's etiquette, a working practice's rules, the read guard's warning or reason) counted when the hook ran at about 4 characters a token, rounded up: an estimate, and unpriced because a hook isn't told the model. Only the size and event are kept, never the text.
+
+- **Formula:** Σ ⌈characters the model reads ÷ 4⌉ per hook answer
+- **Source:** Wit's spend log in its data home (spend.jsonl), written by its hooks
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Wit's own spend
+- **Related:** `budget.witTokens`, `tokens.hookContext`
 
 ## Practices
 

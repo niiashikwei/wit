@@ -180,6 +180,7 @@ test("the judge runs only when asked, through claude -p with Haiku, and is cache
   const a = judge(db, "s", NOW - 1000, NOW);
   assert.deepEqual([a.cached, a.score, a.rewrite], [false, 100, "Add a CSV export… Run npm test."]);
   assert.ok(readSpend().some((x) => x.part === "judge" && x.at === NOW && x.usd! > 0), "the judging is recorded as Wit's own spend");
+  assert.deepEqual(readSpend().filter((x) => x.part === "judge").map((x) => [x.tokens, x.est]), [[estimateTokens(MID(1)), true]], "with its tokens, an estimate (BUD-7)");
   const b = judge(db, "s", NOW - 1000, NOW + 1000);
   assert.deepEqual([b.cached, calls], [true, 1], "asked again within a day: no second spend");
   judge(db, "s", NOW - 1000, NOW + 2 * DAY);

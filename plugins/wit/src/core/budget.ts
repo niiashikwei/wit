@@ -7,12 +7,16 @@
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { witHome } from "./paths.ts";
+import { costOf } from "./pricing.ts";
 
 /** Each period's length in days: rolling, so time zones and calendar months don't matter. */
 export const PERIODS = { day: 1, week: 7, month: 30, year: 365 } as const;
 export type Period = keyof typeof PERIODS;
 export const WARN_SHARE = 0.8;
-const DAY = 86_400_000;
+const HOUR = 3_600_000;
+const DAY = 24 * HOUR;
+/** The rolling windows Wit's own tokens are shown over (BUD-9): the last hour, day and 30 days. */
+export const WINDOWS = { hour: HOUR, day: DAY, month: 30 * DAY } as const;
 
 export interface Budget {
   /** Dollars. */
@@ -21,11 +25,12 @@ export interface Budget {
 }
 
 export const PARTS = [
-  { id: "judge", label: "The Coach's judge", unit: "prompt" },
-  { id: "solid", label: "The SOLID judge", unit: "task" },
-  { id: "bench", label: "Benchmark runs", unit: "run" },
-  { id: "scan", label: "Scans of the public registries", unit: "request" },
-  { id: "reads", label: "Wit's tool results read in your sessions (estimate)", unit: "result" },
+  { id: "judge", label: "The Coach's judge", short: "Judged (Coach)", unit: "prompt" },
+  { id: "solid", label: "The SOLID judge", short: "Judged (SOLID)", unit: "task" },
+  { id: "bench", label: "Benchmark runs", short: "Benchmarks", unit: "run" },
+  { id: "scan", label: "Scans of the public registries", short: "Scans", unit: "request" },
+  { id: "reads", label: "Wit's tool results read in your sessions (estimate)", short: "Read (tool results)", unit: "result" },
+  { id: "inject", label: "Context Wit's hooks added to your sessions (estimate)", short: "Injected (hooks)", unit: "injection" },
 ] as const;
 export type Part = (typeof PARTS)[number]["id"];
 
@@ -36,6 +41,27 @@ export interface Spend {
   usd: number | null;
   /** How many of the part's unit (requests for a scan). */
   count: number;
+  /** Model tokens it took (BUD-7); missing on lines written before 2.5.0, then estimated from the dollars. */
+  tokens?: number;
+  /** Whether `tokens` is an estimate rather than counts the model reported. */
+  est?: boolean;
+}
+
+/**
+ * The part's model, for a line with no tokens: Haiku for the Coach's judge, Sonnet for the SOLID
+ * judge and benchmark runs. Scans and the rest spend no model tokens of their own.
+ */
+const LEGACY_MODEL: Partial<Record<Part, string>> = { judge: "claude-haiku-4-5", solid: "claude-sonnet-4-5", bench: "claude-sonnet-4-5" };
+
+/**
+ * Tokens for a line that has only dollars (written before 2.5.0, or a run that reported no tokens):
+ * its dollars as if all of them were input at the part's model list price, so at most the real count
+ * (output costs more); 0 with no price or no model. Always an estimate.
+ */
+export function tokensFromUsd(part: Part, usd: number | null): number {
+  const model = LEGACY_MODEL[part];
+  if (!model || usd === null || !(usd > 0)) return 0;
+  return Math.round((usd / costOf(model, { tokensIn: 1_000_000, tokensOut: 0, tokensCached: 0 })) * 1_000_000);
 }
 
 const budgetFile = () => join(witHome(), "budget.json");
@@ -80,7 +106,10 @@ export function readSpend(): Spend[] {
   return text.split("\n").flatMap((l) => {
     try {
       const s = JSON.parse(l);
-      return typeof s.at === "number" && PARTS.some((p) => p.id === s.part) ? [{ at: s.at, part: s.part, usd: typeof s.usd === "number" ? s.usd : null, count: Number(s.count) || 1 }] : [];
+      if (typeof s.at !== "number" || !PARTS.some((p) => p.id === s.part)) return [];
+      const usd = typeof s.usd === "number" ? s.usd : null;
+      const known = typeof s.tokens === "number" && s.tokens >= 0;
+      return [{ at: s.at, part: s.part, usd, count: Number(s.count) || 1, tokens: known ? s.tokens : tokensFromUsd(s.part, usd), est: known ? s.est === true : true }];
     } catch {
       return [];
     }
@@ -96,6 +125,49 @@ export function selfCost(from: number, to: number, spend: Spend[] = readSpend(),
   });
   return { cost: parts.reduce((n, p) => n + p.cost, 0), parts };
 }
+
+/** A spend's tokens and whether they are estimated: a line without tokens is estimated from its dollars. */
+const tokensOf = (s: Spend) => (s.tokens === undefined ? { tokens: tokensFromUsd(s.part, s.usd), est: true } : { tokens: s.tokens, est: s.est === true });
+
+/**
+ * Wit's own tokens (BUD-9) over the rolling last hour, day and 30 days ending `now` (each from
+ * now − its span to now, both ends in), by part, with dollars (unpriced apart, never $0) and whether
+ * any of it is an estimate. `since` is the oldest line, so a short history reads as one. Pure: the
+ * same lines and moment give the same answer.
+ */
+export function overhead(now: number, spend: Spend[] = readSpend(), reads: Spend[] = []) {
+  const all = [...spend, ...reads].map((s) => ({ ...s, ...tokensOf(s) }));
+  const window = (span: number) => {
+    const from = now - span;
+    const mine = all.filter((s) => s.at >= from && s.at <= now);
+    const parts = PARTS.map((p) => {
+      const xs = mine.filter((s) => s.part === p.id);
+      return {
+        part: p.id,
+        label: p.short,
+        count: xs.reduce((n, s) => n + s.count, 0),
+        tokens: xs.reduce((n, s) => n + s.tokens, 0),
+        usd: xs.reduce((n, s) => n + (s.usd ?? 0), 0),
+        unpriced: xs.filter((s) => s.usd === null).length,
+        est: xs.some((s) => s.est),
+      };
+    });
+    const sum = (k: "tokens" | "usd" | "unpriced") => parts.reduce((n, p) => n + p[k], 0);
+    return { from, to: now, tokens: sum("tokens"), usd: sum("usd"), unpriced: sum("unpriced"), estimated: parts.some((p) => p.est), parts };
+  };
+  const month = window(WINDOWS.month);
+  return {
+    now,
+    since: all.length ? all.reduce((n, s) => Math.min(n, s.at), Infinity) : null,
+    hour: window(WINDOWS.hour),
+    day: window(WINDOWS.day),
+    month,
+    parts: month.parts,
+    usd: month.usd,
+    estimated: month.estimated,
+  };
+}
+export type Overhead = ReturnType<typeof overhead>;
 
 export interface BudgetStatus extends Budget {
   days: number;

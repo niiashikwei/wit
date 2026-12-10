@@ -154,7 +154,7 @@ test("a scan asks every registry, looks up at most 30 repositories (none fresh w
   assert.deepEqual(first.sources.map((s) => [s.id, s.ok, s.listings, s.error]), [["ok", true, 1, null], ["bad", false, 0, "down"], ["odd", false, 0, "plain"], ["github", false, 28, "rate limited"]]);
   assert.deepEqual([Object.keys(first.repos).length, first.requests, first.topics], [28, 7, { review: NOW }]);
   assert.deepEqual(readScan()!.listings.map((l) => l.id), ["mcp:review"]);
-  assert.deepEqual(readSpend().map((s) => [s.part, s.usd, s.count]), [["scan", 0, 7]]);
+  assert.deepEqual(readSpend().map((s) => [s.part, s.usd, s.count, s.tokens, s.est]), [["scan", 0, 7, 0, false]], "requests, not model tokens (BUD-7)");
   assert.deepEqual(freshness(readScan(), NOW + 6 * DAY, ["review"]), { fetchedAt: NOW, stale: false });
   assert.deepEqual(freshness(readScan(), NOW + 8 * DAY, ["review"]).stale, true);
   assert.deepEqual(freshness(readScan(), NOW, ["other"]), { fetchedAt: null, stale: true });
