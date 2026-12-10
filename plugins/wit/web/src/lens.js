@@ -232,7 +232,7 @@ export function snapshotKey(tool, input = {}) {
   if (tool === "wit_items") return `wit_items?kind=${input.kind ?? "hook"}`;
   if (!RANGED_TOOLS.includes(tool)) return tool;
   const q = tool !== "wit_compare" ? "" : input.at ? `?at=${input.at}` : input.mode === "tool" || input.tool ? `?tool=${input.tool ?? ""}` : input.a || input.b ? `?a=${input.a ?? ""}&b=${input.b ?? ""}` : "";
-  const range = input.range ?? DAYS_RANGE[Number(input.days)] ?? "7d";
+  const range = input.range ?? (input.days === undefined ? "7d" : (DAYS_RANGE[Number(input.days)] ?? `${input.days}d`));
   return `${tool}${q}${range === "7d" ? "" : `@${range}`}`;
 }
 /** A snapshot's answer to what the page asks; an error saying what it holds when it has none. */
@@ -241,7 +241,7 @@ export function snapshotAnswer(snap, tool, input) {
   const v = snap.answers[key];
   if (v?.error) throw new Error(v.error);
   if (v) return v;
-  throw new Error(/@(1h|today|all)$/.test(key) ? "This snapshot has the last 7, 30 and 90 days." : "Not in this snapshot.");
+  throw new Error(key.includes("@") ? "This snapshot has the last 7, 30 and 90 days." : "Not in this snapshot.");
 }
 
 export const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : c.mode === "tool" ? { days, mode: "tool", ...(c.tool ? { tool: c.tool } : {}) } : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });

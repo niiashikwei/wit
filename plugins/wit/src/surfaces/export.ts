@@ -29,7 +29,7 @@ export function snapshotKey(tool: string, input: Record<string, unknown>): strin
   if (tool === "wit_items") return `wit_items?kind=${input.kind ?? "hook"}`;
   if (!RANGED_TOOLS.includes(tool)) return tool;
   const q = tool !== "wit_compare" ? "" : input.at ? `?at=${input.at}` : input.mode === "tool" || input.tool ? `?tool=${input.tool ?? ""}` : input.a || input.b ? `?a=${input.a ?? ""}&b=${input.b ?? ""}` : "";
-  const range = (input.range as string | undefined) ?? DAYS_RANGE[Number(input.days)] ?? "7d";
+  const range = (input.range as string | undefined) ?? (input.days === undefined ? "7d" : (DAYS_RANGE[Number(input.days)] ?? `${input.days}d`));
   return `${tool}${q}${range === "7d" ? "" : `@${range}`}`;
 }
 

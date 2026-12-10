@@ -145,6 +145,11 @@ test("a snapshot keeps 7, 30 and 90 days, bench rounds, and Compare for the top 
   // What the page asks, mapped back to what the snapshot holds.
   for (const [name, input] of inputs) assert.ok(pageKey(name, input) in data, `${name} ${JSON.stringify(input)}`);
   for (const [name, input] of inputs) assert.equal(pageKey(name, input), snapshotKey(name, input));
+  const matrix: [string, Record<string, unknown>][] = [["wit_items", {}], ["wit_items", { kind: "skill" }], ["wit_overview", {}], ["wit_overview", { range: "1h" }], ["wit_discover", { days: 365 }], ["wit_tests", { grouping: "layer" }],
+    ["wit_compare", { days: 30, a: "codex", b: "claude-code" }], ["wit_compare", { a: "codex" }], ["wit_compare", { b: "codex" }], ["wit_compare", { days: 30, at: "5" }], ["wit_compare", { tool: "mcp:x" }], ["wit_compare", { mode: "tool" }], ["wit_compare", {}]];
+  for (const [name, input] of matrix) assert.equal(snapshotKey(name, input), pageKey(name, input), `${name} ${JSON.stringify(input)}`);
+  assert.deepEqual(matrix.slice(6).map(([n, i]) => pageKey(n, i)), ["wit_compare?a=codex&b=claude-code@30d", "wit_compare?a=codex&b=", "wit_compare?a=&b=codex", "wit_compare?at=5@30d", "wit_compare?tool=mcp:x", "wit_compare?tool=", "wit_compare"]);
+  assert.equal(pageKey("wit_discover", { days: 365 }), "wit_discover@365d", "everything recorded is a range of its own");
   assert.equal(pageKey("wit_items", {}), "wit_items?kind=hook");
   assert.equal(pageKey("wit_overview", { range: "1h" }), "wit_overview@1h");
   assert.equal(pageKey("wit_compare", { days: 30, a: "codex", b: "claude-code" }), "wit_compare?a=codex&b=claude-code@30d");
@@ -153,6 +158,7 @@ test("a snapshot keeps 7, 30 and 90 days, bench rounds, and Compare for the top 
   const snap = { answers: data };
   assert.deepEqual(snapshotAnswer(snap, "wit_overview", { range: "90d" }), { name: "wit_overview", range: "90d", days: 90 });
   assert.throws(() => snapshotAnswer(snap, "wit_overview", { range: "1h" }), /7, 30 and 90 days/);
+  assert.throws(() => snapshotAnswer(snap, "wit_discover", { days: 365 }), /7, 30 and 90 days/);
   assert.throws(() => snapshotAnswer({ answers: { wit_ci: { error: "no CI" } } }, "wit_ci", {}), /no CI/);
   assert.throws(() => snapshotAnswer(snap, "wit_nope", {}), /Not in this snapshot/);
 });
