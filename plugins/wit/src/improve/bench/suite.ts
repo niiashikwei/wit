@@ -24,6 +24,10 @@ export interface BenchArm {
   /** Files written into the sandbox before the run, such as a CLAUDE.md to try. */
   files: Record<string, string>;
   args: string[];
+  /** "all" lets the agent run without asking (each product's own skip-permissions switch); "default" accepts edits only. */
+  permissions: "default" | "all";
+  /** Environment variables set for the agent only, on top of Wit's own (a key file, a base URL). */
+  env: Record<string, string>;
 }
 
 export interface BenchSuite {
@@ -88,6 +92,8 @@ export function parseSuite(text: string, products: string[]): BenchSuite {
       model: optional<string | null>(o.model, isText, `${at}.model`, "a model name, or leave it out", null),
       files: files as Record<string, string>,
       args: optional<string[]>(o.args, (v) => Array.isArray(v) && v.every((x) => typeof x === "string"), `${at}.args`, "a list of arguments", []),
+      permissions: optional<"default" | "all">(o.permissions, (v) => v === "default" || v === "all", `${at}.permissions`, '"default" or "all"', "default"),
+      env: optional<Record<string, string>>(o.env, (v) => isObject(v) && Object.entries(v).every(([k, x]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && typeof x === "string"), `${at}.env`, "an object of NAME → text", {}),
     }];
   });
   unique(arms.map((a) => a.id), "arms");

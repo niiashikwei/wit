@@ -19,7 +19,8 @@ import { isTestFile } from "../../core/code.js";
                     
  
                                 
-                                                                                                  
+                                                                       
+                                                                                                                                
  
 
 export const shell = (proc               , command        , o                                    ) => proc.run("sh", ["-c", command], o);
@@ -33,7 +34,7 @@ export function nodeRunner(graceMs = 2_000, maxBytes = 16 * 1024 * 1024)        
         let stdout = "", stderr = "", timedOut = false, finished = false;
         let kill                            ;
         const take = (text        , chunk        ) => (text + chunk.toString()).slice(0, maxBytes);
-        const child = spawn(cmd, args, { cwd: o.cwd, stdio: ["ignore", "pipe", "pipe"] });
+        const child = spawn(cmd, args, { cwd: o.cwd, stdio: ["ignore", "pipe", "pipe"], ...(o.env ? { env: { ...process.env, ...o.env } } : {}) });
         const timer = setTimeout(() => {
           timedOut = true;
           child.kill("SIGTERM");

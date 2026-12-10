@@ -19,7 +19,8 @@ export interface ProcessResult {
   timedOut: boolean;
 }
 export interface ProcessRunner {
-  run(cmd: string, args: string[], o: { cwd: string; timeoutMs: number }): Promise<ProcessResult>;
+  /** `env` is added to Wit's own environment for this program only. */
+  run(cmd: string, args: string[], o: { cwd: string; timeoutMs: number; env?: Record<string, string> }): Promise<ProcessResult>;
 }
 
 export const shell = (proc: ProcessRunner, command: string, o: { cwd: string; timeoutMs: number }) => proc.run("sh", ["-c", command], o);
@@ -33,7 +34,7 @@ export function nodeRunner(graceMs = 2_000, maxBytes = 16 * 1024 * 1024): Proces
         let stdout = "", stderr = "", timedOut = false, finished = false;
         let kill: NodeJS.Timeout | undefined;
         const take = (text: string, chunk: Buffer) => (text + chunk.toString()).slice(0, maxBytes);
-        const child = spawn(cmd, args, { cwd: o.cwd, stdio: ["ignore", "pipe", "pipe"] });
+        const child = spawn(cmd, args, { cwd: o.cwd, stdio: ["ignore", "pipe", "pipe"], ...(o.env ? { env: { ...process.env, ...o.env } } : {}) });
         const timer = setTimeout(() => {
           timedOut = true;
           child.kill("SIGTERM");

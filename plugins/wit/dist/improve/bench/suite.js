@@ -24,6 +24,10 @@ import { LEGACY_DIR } from "../../core/paths.js";
                                                                                    
                                 
                  
+                                                                                                                            
+                                 
+                                                                                                    
+                              
  
 
                              
@@ -88,6 +92,8 @@ export function parseSuite(text        , products          )             {
       model: optional               (o.model, isText, `${at}.model`, "a model name, or leave it out", null),
       files: files                          ,
       args: optional          (o.args, (v) => Array.isArray(v) && v.every((x) => typeof x === "string"), `${at}.args`, "a list of arguments", []),
+      permissions: optional                   (o.permissions, (v) => v === "default" || v === "all", `${at}.permissions`, '"default" or "all"', "default"),
+      env: optional                        (o.env, (v) => isObject(v) && Object.entries(v).every(([k, x]) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(k) && typeof x === "string"), `${at}.env`, "an object of NAME → text", {}),
     }];
   });
   unique(arms.map((a) => a.id), "arms");

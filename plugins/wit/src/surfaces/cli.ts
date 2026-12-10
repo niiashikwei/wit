@@ -61,6 +61,7 @@ Usage:
   wit practices [status|on|off|score] the working practices: switch each, and how it does with and without
   wit targets [init]                  your targets and how many are met; init writes .claude/wit/goals.yml
   wit budget [<dollars> [period]|off] what Wit itself spends, and a budget for it
+  wit ask [--range 7d]                the overview, prompts and Discover as one small JSON answer
   wit compare [<a> <b> | --tool <id> | --at <date>] one AI product against another, a tool with and without, or before and after a moment
   wit export [--out f] [--with-prompts] one offline HTML page of this project's dashboard
   wit discover                 Recommendations: what to remove, keep, reconsider, switch to or try

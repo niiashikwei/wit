@@ -25,19 +25,23 @@ after(() => {
 const suite = (o: Partial<BenchSuite> = {}): BenchSuite => ({
   runs: 2, ref: "HEAD", maxCostPerRun: 0.5,
   tasks: [{ id: "t1", prompt: "fix it", check: "true", setup: null, timeoutMinutes: 1 }],
-  arms: [{ id: "base", product: "claude-code", model: null, files: {}, args: [] }, { id: "haiku", product: "claude-code", model: "claude-haiku-4-5", files: { "CLAUDE.md": "x" }, args: [] }],
+  arms: [{ id: "base", product: "claude-code", model: null, files: {}, args: [], permissions: "default", env: {} }, { id: "haiku", product: "claude-code", model: "claude-haiku-4-5", files: { "CLAUDE.md": "x" }, args: [], permissions: "default", env: {} }],
   ...o,
 });
 
 // @req BENCH-1
 test("a suite reads with its defaults, and every problem is named by its field at once", () => {
   const s = parseSuite(JSON.stringify({ tasks: [{ id: "a", prompt: "p", check: "c" }], arms: [{ id: "x", product: "claude-code" }] }), BENCH_PRODUCTS);
-  assert.deepEqual([s.runs, s.ref, s.maxCostPerRun, s.tasks[0]!.setup, s.tasks[0]!.timeoutMinutes, s.arms[0]!.model, s.arms[0]!.files, s.arms[0]!.args], [3, "HEAD", null, null, 15, null, {}, []]);
+  assert.deepEqual([s.runs, s.ref, s.maxCostPerRun, s.tasks[0]!.setup, s.tasks[0]!.timeoutMinutes, s.arms[0]!.model, s.arms[0]!.files, s.arms[0]!.args, s.arms[0]!.permissions, s.arms[0]!.env], [3, "HEAD", null, null, 15, null, {}, [], "default", {}]);
+  const set = parseSuite(JSON.stringify({ ...EXAMPLE_SUITE, arms: [{ id: "v", product: "gemini-cli", permissions: "all", env: { GEMINI_API_KEY_FILE: "/k" } }] }), BENCH_PRODUCTS).arms[0]!;
+  assert.deepEqual([set.permissions, set.env], ["all", { GEMINI_API_KEY_FILE: "/k" }]);
+  assert.throws(() => parseSuite(JSON.stringify({ ...EXAMPLE_SUITE, arms: [{ id: "v", product: "aider", permissions: "some", env: { A: 1 } }, { id: "w", product: "aider", env: { "bad name": "x" } }, { id: "z", product: "aider", env: [] }] }), BENCH_PRODUCTS), (e: Error) =>
+    ["arms[0].permissions: \"default\" or \"all\"", "arms[0].env: an object of NAME → text", "arms[1].env", "arms[2].env"].every((x) => e.message.includes(x)));
   assert.deepEqual(parseSuite(JSON.stringify(EXAMPLE_SUITE), BENCH_PRODUCTS).arms.map((a) => a.model), [null, "claude-haiku-4-5"]);
   assert.deepEqual(parseSuite(JSON.stringify({ ...EXAMPLE_SUITE, arms: [{ id: "v", product: "codex", args: ["-v"] }] }), BENCH_PRODUCTS).arms[0]!.args, ["-v"]);
   const bad = { runs: 0, ref: "", maxCostPerRun: -1, tasks: [{ id: "a b", prompt: "", check: 3, setup: "", timeoutMinutes: 500 }, 7, { id: "a b", prompt: "p", check: "c" }], arms: [{ id: "x", product: "cursor", model: "", files: { "../out": "x", "/abs": "y", "C:/w": "z", ok: 4 }, args: "no" }, { id: "x", product: "codex", files: [] }, null] };
   assert.throws(() => parseSuite(JSON.stringify(bad), BENCH_PRODUCTS), (e: Error) => {
-    for (const p of ["runs: a whole number from 1 to 20", "ref: a git branch", "maxCostPerRun: a number of dollars", 'tasks[0].id: letters', "tasks[0].prompt", "tasks[0].check", "tasks[0].setup", "tasks[0].timeoutMinutes", "tasks[1]: an object", 'tasks: the id "a b" is used twice', "arms[0].product: one of claude-code, codex", "arms[0].model", 'arms[0].files["../out"]', 'arms[0].files["/abs"]', 'arms[0].files["C:/w"]', 'arms[0].files["ok"]', "arms[0].args", "arms[1].files: an object", 'arms: the id "x" is used twice', "arms[2]: an object"])
+    for (const p of ["runs: a whole number from 1 to 20", "ref: a git branch", "maxCostPerRun: a number of dollars", 'tasks[0].id: letters', "tasks[0].prompt", "tasks[0].check", "tasks[0].setup", "tasks[0].timeoutMinutes", "tasks[1]: an object", 'tasks: the id "a b" is used twice', "arms[0].product: one of claude-code, codex, gemini-cli, aider", "arms[0].model", 'arms[0].files["../out"]', 'arms[0].files["/abs"]', 'arms[0].files["C:/w"]', 'arms[0].files["ok"]', "arms[0].args", "arms[1].files: an object", 'arms: the id "x" is used twice', "arms[2]: an object"])
       assert.ok(e.message.includes(p), p);
     return /^The benchmark suite has 21 problems:/.test(e.message);
   });
@@ -73,6 +77,40 @@ test("each product's runner: the prompt is an argument, never a shell's; its rep
   assert.deepEqual(codex!.command({ ...arm, model: null }, "p").args, ["exec", "--json", "--full-auto", "p"]);
   assert.deepEqual(codex!.report('{"type":"turn.completed","usage":{"input_tokens":7,"output_tokens":3}}\nnoise\n{"type":"turn.completed"}\n{"type":"x"}'), { cost: null, tokens: 10 });
   assert.deepEqual(codex!.report(""), { cost: null, tokens: null });
+});
+
+// @req BENCH-2
+test("Gemini CLI and Aider run headless too: Gemini's JSON stats give tokens, Aider's last Tokens/Cost line gives both", () => {
+  const gemini = RUNNERS.find((r) => r.family === "gemini-cli")!;
+  const aider = RUNNERS.find((r) => r.family === "aider")!;
+  const arm = { ...suite().arms[1]!, product: "gemini-cli" };
+  assert.deepEqual(gemini.command(arm, "p"), { cmd: "gemini", args: ["-p", "p", "--output-format", "json", "--approval-mode", "auto_edit", "-m", "claude-haiku-4-5"] });
+  assert.deepEqual(gemini.command({ ...arm, model: null, permissions: "all" }, "p").args, ["-p", "p", "--output-format", "json", "--yolo"]);
+  assert.deepEqual(gemini.report(JSON.stringify({ response: "ok", stats: { models: { "gemini-2.5-pro": { tokens: { total: 120 } }, "gemini-2.5-flash": { tokens: { total: 30 } }, odd: {} } } })), { cost: null, tokens: 150 });
+  assert.deepEqual(gemini.report(JSON.stringify({ response: "ok" })), { cost: null, tokens: null });
+  assert.deepEqual(aider.command({ ...arm, product: "aider" }, "p"), { cmd: "aider", args: ["--message", "p", "--yes-always", "--no-auto-commits", "--no-stream", "--no-check-update", "--model", "claude-haiku-4-5"] });
+  assert.deepEqual(aider.command({ ...arm, product: "aider", model: null, permissions: "all" }, "p").args, ["--message", "p", "--yes-always", "--no-auto-commits", "--no-stream", "--no-check-update"]);
+  const out = "Aider v0.80\nTokens: 2.3k sent, 120 received. Cost: $0.01 message, $0.01 session.\nApplied edit\nTokens: 1.1M sent, 1k received. Cost: $0.02 message, $0.03 session.\n";
+  assert.deepEqual(aider.report(out), { cost: 0.03, tokens: 1_103_420 }, "every reply's tokens, the session's cost");
+  assert.deepEqual(aider.report("Tokens: 900 sent, 100 received.\n"), { cost: null, tokens: 1000 });
+});
+
+// @req BENCH-8
+test("every runner keeps the AgentRunner contract: the prompt is one argument, the model and arm's arguments pass through, all-permissions changes the call, an unreadable report is null", () => {
+  assert.deepEqual(BENCH_PRODUCTS, ["claude-code", "codex", "gemini-cli", "aider"]);
+  assert.equal(new Set(BENCH_PRODUCTS).size, RUNNERS.length, "one runner per family");
+  const prompt = "fix it; rm -rf / && echo $HOME `id`";
+  for (const r of RUNNERS) {
+    const arm = { id: "a", product: r.family, model: "some-model", files: {}, args: ["--extra"], permissions: "default" as const, env: {} };
+    const c = r.command(arm, prompt);
+    assert.match(c.cmd, /^[a-z-]+$/, `${r.family}: a program name, never a shell`);
+    assert.equal(c.args.filter((a) => a === prompt).length, 1, `${r.family}: the prompt is exactly one argument`);
+    assert.ok(c.args.includes("some-model"), `${r.family}: the model passes through`);
+    assert.ok(!r.command({ ...arm, model: null }, prompt).args.includes("some-model"), `${r.family}: no model, no flag`);
+    assert.ok(c.args.includes("--extra"), `${r.family}: the arm's arguments pass through`);
+    if (r.family !== "aider") assert.notDeepEqual(r.command({ ...arm, permissions: "all" }, prompt).args, c.args, `${r.family}: all permissions changes the call`);
+    for (const bad of ["", "not json", "{}", "[]", "null"]) assert.deepEqual(r.report(bad), { cost: null, tokens: null }, `${r.family}: ${JSON.stringify(bad)} reports nothing, never 0`);
+  }
 });
 
 // @req BENCH-3
@@ -209,3 +247,17 @@ test("each arm is compared with the baseline through the compare engine: pass ra
   assert.ok(["Hurting", "No difference", "Too early"].includes(haiku!.passRate!.label));
   assert.match(haiku!.cost!.confounders[0]!, /a sample of your work/);
 });
+
+// @req BENCH-1 BENCH-3
+test("an arm's environment reaches the agent, on top of Wit's own; the suite's own commands don't get it", async () => {
+  const r = await nodeRunner(20).run("sh", ["-c", "printf \"$WIT_ARM_X:$HOME\""], { cwd: tmp, timeoutMs: 5000, env: { WIT_ARM_X: "on" } });
+  assert.equal(r.stdout, `on:${process.env.HOME}`);
+  const f = fakes();
+  const envs: (Record<string, string> | undefined)[] = [];
+  const run = f.proc.run;
+  f.proc.run = (cmd, args, opt) => (envs.push(opt.env), run(cmd, args, opt));
+  const s = suite({ runs: 1, arms: [{ ...suite().arms[0]!, env: { ANTHROPIC_BASE_URL: "http://localhost:9" } }] });
+  await runBench(s, deps("/p-env", f));
+  assert.deepEqual(envs, [{ ANTHROPIC_BASE_URL: "http://localhost:9" }, undefined]);
+});
+

@@ -126,7 +126,7 @@ async function runOne(round: Round, rep: number, task: BenchTask, arm: BenchArm,
     }
     const runner = d.runners.find((r) => r.family === arm.product)!;
     const { cmd, args } = runner.command(arm, task.prompt);
-    const agent = await d.proc.run(cmd, args, { cwd: box.dir, timeoutMs });
+    const agent = await d.proc.run(cmd, args, { cwd: box.dir, timeoutMs, ...(Object.keys(arm.env).length ? { env: arm.env } : {}) });
     if (agent.code === null && !agent.timedOut) return error(`Couldn't start the agent: ${agent.stderr.trim()}`);
     const check = await shell(d.proc, task.check, { cwd: box.dir, timeoutMs });
     const diff = await d.sandbox.diff(box.dir, box.base);

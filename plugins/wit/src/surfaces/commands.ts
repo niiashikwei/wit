@@ -53,6 +53,25 @@ export function compareText(c: any): string {
 }
 
 /** Runs one of these commands; false when `cmd` isn't one of them. */
+const ASK_RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
+
+/**
+ * A small JSON answer (UI-22), as the MCP tools would give Claude: each list's first five (with how
+ * many more), numbers to three significant figures, long text cut at 200 characters.
+ */
+export function compact(v: unknown): unknown {
+  if (Array.isArray(v)) return v.slice(0, 5).map(compact);
+  if (typeof v === "number") return Number.isInteger(v) && Math.abs(v) < 1000 ? v : Number(v.toPrecision(3));
+  if (typeof v === "string") return v.length > 200 ? `${v.slice(0, 199)}…` : v;
+  if (!v || typeof v !== "object") return v;
+  const out: Record<string, unknown> = {};
+  for (const [k, x] of Object.entries(v)) {
+    out[k] = compact(x);
+    if (Array.isArray(x) && x.length > 5) out[`${k}More`] = x.length - 5;
+  }
+  return out;
+}
+
 export async function runMore(cmd: string, args: string[], flags: Flags, root: string, io: CliIo): Promise<boolean> {
   const { log, error, exit } = io;
   const usage = (text: string) => (error(`Usage: ${text}`), exit(2), true);
@@ -67,6 +86,14 @@ export async function runMore(cmd: string, args: string[], flags: Flags, root: s
         if (args[0]) return usage("wit targets [init]");
         refresh(project(root), 0);
         log(targetsText(answer("wit_targets", {}, { root }) as any));
+        return true;
+      }
+      case "ask": {
+        const range = flags.range ?? "7d";
+        if (!ASK_RANGES.includes(range as string)) return usage(`wit ask [--range ${ASK_RANGES.join("|")}]`);
+        refresh(project(root), 0);
+        const days = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 }[range as string];
+        log(JSON.stringify(compact({ range, overview: answer("wit_overview", { range }, { root }), prompts: answer("wit_prompts", { range, limit: 5 }, { root }), discover: answer("wit_discover", { days }, { root }) })));
         return true;
       }
       case "budget": {

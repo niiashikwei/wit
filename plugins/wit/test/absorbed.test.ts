@@ -210,3 +210,25 @@ test("the CLI's text: every target's value and mark, warnings, budget states and
   assert.deepEqual(one.products, ["mystery"], "one product is not enough to compare");
   assert.equal((compareView(p, { a: "mystery", b: "claude-code" }, NOW) as any).labelA, "mystery", "an unknown product is shown by its id");
 });
+
+// @req UI-22
+test("wit ask prints the overview, prompts and Discover together as one small JSON answer", async () => {
+  const { compact } = await import("../src/surfaces/commands.ts");
+  assert.deepEqual(compact({ a: [1, 2, 3, 4, 5, 6, 7], b: 0.123456, c: 123456.7, d: "x".repeat(300), e: null, f: { g: [{ h: 1 / 3 }] }, i: true, j: 42 }), {
+    a: [1, 2, 3, 4, 5], aMore: 2, b: 0.123, c: 123000, d: `${"x".repeat(199)}…`, e: null, f: { g: [{ h: 0.333 }] }, i: true, j: 42,
+  });
+  assert.deepEqual(compact([1, 2]), [1, 2]);
+  const root = join(tmp, "ask");
+  mkdirSync(root, { recursive: true });
+  const out: string[] = [], err: string[] = [], codes: number[] = [];
+  const io = { log: (l: string) => void out.push(l), error: (l: string) => void err.push(l), exit: (c: number) => void codes.push(c), status: () => {} };
+  await main(["ask", "--project", root], io);
+  const a = JSON.parse(out.pop()!);
+  assert.deepEqual(Object.keys(a), ["range", "overview", "prompts", "discover"]);
+  assert.equal(a.range, "7d");
+  assert.ok(a.prompts.sentence && "recommendations" in a.discover && "kpis" in a.overview);
+  await main(["ask", "--project", root, "--range", "90d"], io);
+  assert.equal(JSON.parse(out.pop()!).range, "90d");
+  await main(["ask", "--project", root, "--range", "fortnight"], io);
+  assert.deepEqual([err.pop(), codes.pop()], ["Usage: wit ask [--range 1h|today|7d|30d|90d|all]", 2]);
+});
