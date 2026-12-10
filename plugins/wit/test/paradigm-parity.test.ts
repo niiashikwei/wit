@@ -67,7 +67,7 @@ test("the parity gate catches a paradigm that drops or hides what Classic shows"
   assert.ok(parityProblems(headless).some((x) => x.endsWith("no headline")));
 });
 
-// @req UI-8 UI-14 UI-13
+// @req UI-8 UI-14 UI-13 UX-4
 test("parity: every paradigm's nav reaches every view as a tab (the Glossary included), never hidden", () => {
   for (const p of PARADIGMS as any[]) {
     const nav = p.nav(VIEWS, { view: "overview", defs: DEFS });

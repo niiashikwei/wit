@@ -40,7 +40,7 @@ test("a paradigm's tokens become CSS scoped to <html data-paradigm>, light, dark
   for (const q of PARADIGMS as any[]) assert.doesNotThrow(() => cssFor(q), q.id);
 });
 
-// @req UI-11
+// @req UI-11 UX-1
 test("the paradigm lives in the URL as `paradigm`: Classic is left out, a bad value is Classic, the saved choice fills a link without one", () => {
   assert.equal(DEFAULTS.paradigm, "classic");
   assert.equal(parseHash("#cost?paradigm=earth").paradigm, "earth");
