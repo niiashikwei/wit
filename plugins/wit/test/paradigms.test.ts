@@ -276,6 +276,7 @@ test("answers: a paradigm's Ask answer joins the list newest first with its ques
   assert.deepEqual(two.map((x: any) => [x.q, x.evidence]), [["and flow?", []], ["why is cost up?", one[0]!.evidence]]);
   for (const bad of [null, undefined, {}, { answer: 3 }, { answer: "" }, "text"]) assert.equal(addAnswer(two, "q", bad as any, 7), two, JSON.stringify(bad));
   assert.equal(addAnswer(two, "  ", a1, 7), two, "no question, no answer");
+  assert.equal(addAnswer(two, undefined, a1, 7), two);
   let list: any[] = [];
   for (let i = 0; i < ANSWER_LIMIT + 3; i++) list = addAnswer(list, `q${i}`, { answer: "<p>a</p>" }, i);
   assert.equal(list.length, ANSWER_LIMIT);
@@ -291,6 +292,7 @@ test("⌘K offers \"Ask: <text>\" first only when the design answers questions; 
   assert.deepEqual(asked[0], { kind: "ask", label: "Ask: why is ci slow", hint: "Answered from your data", terms: "", target: { ask: "why is ci slow" } });
   assert.deepEqual(asked.slice(1), plain);
   assert.equal(withAsk(plain, "   ", true), plain, "nothing typed: nothing to ask");
+  assert.equal(withAsk(plain, undefined, true), plain);
   assert.match(renderResults(asked, 0), /<li role="option" id="pal-0" data-i="0" aria-selected="true"><span class="k k-ask">ask<\/span><b>Ask: why is ci slow<\/b>/);
   assert.equal((PARADIGMS as any[]).filter((p) => p.ask).length, 0, "no design answers questions yet (Hybrid will)");
   for (const p of PARADIGMS as any[]) for (const f of ["ask", "askSlot"]) assert.ok(p[f] === undefined || typeof p[f] === "function", `${p.id}.${f} is optional`);

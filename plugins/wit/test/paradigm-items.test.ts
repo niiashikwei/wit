@@ -183,3 +183,19 @@ test("the view model names its items' source (a descriptor, never the data), loa
   const loading = viewModel("cost", {}, { defs: [] });
   assert.deepEqual(loading.items, { kind: "tasks", tool: "wit_tasks" }, "known before any answer");
 });
+
+// @req UX-14
+test("rows cope with the optional parts of an answer: no id, no fit or an unknown one, an unknown intent, a practice on, an experiment's detail or none", () => {
+  const S = ITEM_SOURCES as any;
+  const rows = (k: string, a: unknown) => itemsOf(S[k], a, NOW).rows;
+  assert.equal(rows("ci-runs", { paths: [{ workflow: "CI", startedAt: 7, totalMs: 1000, segments: [] }] })[0].id, "7", "no run id: its start");
+  assert.deepEqual(rows("tests-unstable", { failing: [{ name: "a", file: "f" }], flaky: [] }).map((r: any) => r.id), ["failing:a"]);
+  assert.equal(rows("tests-slowest", { slowest: [{ name: "b", durationMs: 5 }] })[0].id, "b");
+  const task = { ...DATA.wit_tasks.list[0] };
+  assert.equal(rows("tasks", { list: [{ ...task, fit: { ...task.fit, verdict: "unknown" } }] })[0].why, undefined, "an unknown fit has no reason, as Classic shows none");
+  assert.equal(rows("tasks", { list: [{ ...task, fit: null }] })[0].why, undefined);
+  assert.equal(rows("practices", { cards: [{ id: "a", label: "A", group: "Cost", on: true }] })[0].cells[2], "On");
+  assert.deepEqual(rows("prompts", { prompts: [{ session: "s", at: 1, intent: "new", score: 80, excerpt: "e" }] })[0].cells.slice(1, 3), ["new", "80"]);
+  assert.equal(rows("backlog", { backlog: { ranked: [{ title: "T", area: "a", score: 1, minutesPerWeek: 2 }] } })[0].id, "T");
+  assert.deepEqual(rows("experiments", { experiments: [{ name: "x", verdict: "adopt", detail: "d" }, { name: "y", verdict: "reject" }] }).map((r: any) => r.cells[2]), ["d", ""]);
+});
