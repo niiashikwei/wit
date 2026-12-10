@@ -35,6 +35,23 @@ const DAY = 86_400_000;
               
  
 
+/** One file's coverage in a report the project wrote, as the store keeps it (coverage_files). */
+                              
+             
+               
+                     
+                   
+                        
+                      
+ 
+
+/** What a task's measures can use beyond its events: the project's folder, its layer globs and its coverage reports. */
+                              
+                
+                                    
+                                    
+ 
+
 /** A value for each practice that applies to a task (absent when it doesn't), 0/1 flags in percent. */
                                                      
 
@@ -51,7 +68,7 @@ export function concurrency(evs               )         {
  * order; the task spans [task.at, task.endAt]; the work item began at `from` (the end of the
  * session's previous coding task), so a plan or mockup approved in an earlier prompt still counts.
  */
-export function taskValues(task                                           , evs               , from        )                                                     {
+export function taskValues(task                                           , evs               , from        , _opts              = {})                                                     {
   const inTask = evs.filter((e) => e.at >= task.at && e.at <= task.endAt);
   const edits = inTask.flatMap((e) =>
     EDIT_TOOLS.has(e.name) && e.trigger ? [{ at: e.at, file: e.trigger }] : e.name === "Bash" && e.trigger ? bashEdits(e.trigger).map((file) => ({ at: e.at, file })) : [],

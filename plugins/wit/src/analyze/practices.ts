@@ -35,6 +35,23 @@ export interface Ev {
   dur: number;
 }
 
+/** One file's coverage in a report the project wrote, as the store keeps it (coverage_files). */
+export interface CoverageRow {
+  at: number;
+  file: string;
+  linesTotal: number;
+  linesHit: number;
+  branchesTotal: number;
+  branchesHit: number;
+}
+
+/** What a task's measures can use beyond its events: the project's folder, its layer globs and its coverage reports. */
+export interface TaskOptions {
+  root?: string;
+  layers?: Record<string, string[]>;
+  coverage?: readonly CoverageRow[];
+}
+
 /** A value for each practice that applies to a task (absent when it doesn't), 0/1 flags in percent. */
 export type Values = Partial<Record<string, number>>;
 
@@ -51,7 +68,7 @@ export function concurrency(evs: readonly Ev[]): number {
  * order; the task spans [task.at, task.endAt]; the work item began at `from` (the end of the
  * session's previous coding task), so a plan or mockup approved in an earlier prompt still counts.
  */
-export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs: readonly Ev[], from: number): { values: Values; coded: boolean; tdd?: TddStats } {
+export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs: readonly Ev[], from: number, _opts: TaskOptions = {}): { values: Values; coded: boolean; tdd?: TddStats } {
   const inTask = evs.filter((e) => e.at >= task.at && e.at <= task.endAt);
   const edits = inTask.flatMap((e) =>
     EDIT_TOOLS.has(e.name) && e.trigger ? [{ at: e.at, file: e.trigger }] : e.name === "Bash" && e.trigger ? bashEdits(e.trigger).map((file) => ({ at: e.at, file })) : [],
