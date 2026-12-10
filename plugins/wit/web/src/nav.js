@@ -167,7 +167,7 @@ export const KEY_NUMBERS = {
   ],
   discover: [
     { id: "discover.recommendations", get: (d) => d.wit_discover?.recommendations.length, driver: (d) => bars(Object.entries(countBy(d.wit_discover?.recommendations ?? [], (r) => REC_WORD[r.kind])).map(([label, value]) => ({ label, value })), fmtNum), empty: "No recommendations yet: they come from this project's sessions and, after a scan, the registries." },
-    { id: "discover.value", get: (d) => d.wit_discover?.recommendations[0]?.value.monthly ?? null, show: (d) => { const r = d.wit_discover?.recommendations[0]; return r ? valueText(r).replace(/ a month.*$/, "/mo") : "–"; }, driver: (d) => bars((d.wit_discover?.recommendations ?? []).filter((r) => r.value.monthly != null).slice(0, 6).map((r) => ({ label: r.title, value: r.value.monthly, sub: `${valueText(r)} · ${r.evidence.grade} evidence` })), fmtMoney), empty: "No recommendation has a value yet: one needs a measured difference or a need with an estimate." },
+    { id: "discover.value", get: (d) => d.wit_discover?.recommendations[0]?.value.monthly ?? null, show: (d) => { const r = d.wit_discover?.recommendations[0]; return r?.value.monthly != null ? valueText(r).replace(/ a month.*$/, "/mo") : "–"; }, driver: (d) => bars((d.wit_discover?.recommendations ?? []).filter((r) => r.value.monthly != null).slice(0, 6).map((r) => ({ label: r.title, value: r.value.monthly, sub: `${valueText(r)} · ${r.evidence.grade} evidence` })), fmtMoney), empty: "No recommendation has a value yet: one needs a measured difference or a need with an estimate." },
     { id: "trials.open", get: (d) => (d.wit_discover ? d.wit_discover.trials.filter((t) => t.status !== "ended").length : null), driver: (d) => listOf((d.wit_discover?.trials ?? []).filter((t) => t.status !== "ended").map((t) => `${esc(t.name)} <span class="meta">${esc(t.status)} · ${t.sessions.before} sessions before, ${t.sessions.since} since</span>`), "No trial is running. Start one from a recommendation.") },
   ],
   glossary: [],
@@ -263,7 +263,7 @@ export function headline(view, nums, data = {}) {
   } else if (view === "discover" && data.wit_discover) {
     const top = data.wit_discover.recommendations[0];
     const n = data.wit_discover.recommendations.length;
-    s = top ? `${n} recommendation${n === 1 ? "" : "s"}; start with “${top.title}” (${top.evidence.grade} evidence, ${valueText(top).toLowerCase()}).` : "Nothing to recommend yet: scan the registries, or come back after more sessions.";
+    s = top ? `${n} recommendation${n === 1 ? "" : "s"}; start with “${top.title}” (${top.evidence.grade} evidence${top.value.monthly == null ? "" : `, ${valueText(top).toLowerCase()}`}).` : "Nothing to recommend yet: scan the registries, or come back after more sessions.";
   } else if (view === "improvements" && data.wit_improvements?.backlog.ranked.length) {
     const r = data.wit_improvements.backlog.ranked;
     s = `${r.length} improvement${r.length === 1 ? "" : "s"} ranked; start with “${r[0].title}”${data.wit_improvements.guardrails.ok === false ? ", but a quality guardrail broke" : ""}.`;

@@ -252,7 +252,7 @@ export function renderCompare(c, ui = {}) {
   }).join("");
   const verdict = c.metrics ? `<p class="cmp-v">${pill(CMP_STATUS[c.verdict], c.label)}${c.mixed ? ` ${pill("warn", "Mixed")}` : ""}</p>` : "";
   const conf = (c.confounders ?? []).length ? `<h3 class="sub">What else might explain it</h3><ul class="plain">${c.confounders.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">Sessions per side: ${c.unitsA ?? 0} and ${c.unitsB ?? 0}. A difference counts only when its 90% interval clears zero and it is big enough to matter; per prompt, never per session.</p>`;
+  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">${c.unitsA == null ? "" : `Sessions per side: ${c.unitsA} and ${c.unitsB}. `}A difference counts only when its 90% interval clears zero and it is big enough to matter; per prompt, never per session.</p>`;
 }
 
 // ---------- the project switcher ----------

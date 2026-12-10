@@ -350,7 +350,7 @@ test("Discover's key numbers, headline and Why? read the recommendations, their 
   assert.equal(headline("discover", keyNumbers("discover", none, defs), none), "Nothing to recommend yet: scan the registries, or come back after more sessions.");
   assert.equal(keyNumbers("discover", none, defs)[1].display, "–");
   const one = data({ wit_discover: { recommendations: [rec("keep", "X", null)], trials: [] } });
-  assert.match(headline("discover", keyNumbers("discover", one, defs), one), /^1 recommendation; start with “X” \(B evidence, not known yet\)\.$/);
+  assert.match(headline("discover", keyNumbers("discover", one, defs), one), /^1 recommendation; start with “X” \(B evidence\)\.$/);
   has(renderSummary("discover", data({ wit_discover: { ...d.wit_discover, catalog: { fetchedAt: null, stale: false, listings: 0 }, topics: [] } }), defs, { discover: { dismissed: [] } }), "dcard primary", "Playwright MCP");
   has(renderSummary("cost", data({ wit_budget: { days: 7, cost: 0, parts: [], budget: null } }), defs, { canApply: true, product: "codex" }), "Wit's own spend", 'data-act="budget-set"');
   has(renderSummary("flow", data(), defs, { product: "codex" }), "Showing every product here");

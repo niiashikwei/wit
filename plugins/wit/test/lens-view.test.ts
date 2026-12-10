@@ -216,7 +216,8 @@ test("Compare: the question lives in the URL, the verdict has its interval and c
   has(renderCompare(null), "Busiest", "Comparing…");
   has(renderCompare(null, { error: "boom" }), 'role="alert"', "boom");
   const early = renderCompare({ mode: "products", verdict: "early", note: "Comparing products needs sessions in two of them in the range.", products: [] }, {});
-  has(early, "needs sessions in two of them", "Sessions per side: 0 and 0");
+  has(early, "needs sessions in two of them");
+  not(early, "Sessions per side");
   not(early, "What else might explain it", "<table");
   not(renderCompare(comparison({ confounders: [] }), {}), "What else might explain it");
 });
