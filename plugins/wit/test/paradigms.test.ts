@@ -109,7 +109,7 @@ function listenerCounter() {
 
 // @req UX-4 UX-5
 test("lifecycle: a paradigm's mount is optional; the stage disposes the one before, mounts the new one once, and leaves no listener behind", () => {
-  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "earth"], "Samsara and Google Earth wire the page (Earth's is tested in paradigm-earth.test.ts)");
+  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "earth", "hybrid"], "Samsara, Google Earth and Hybrid wire the page");
   const c = listenerCounter();
   const stage = paradigmStage(c.doc, c.win);
   assert.equal(stage.show(paradigmOf("classic")), true, "Classic has no mount: nothing wired");
@@ -294,6 +294,6 @@ test("⌘K offers \"Ask: <text>\" first only when the design answers questions; 
   assert.equal(withAsk(plain, "   ", true), plain, "nothing typed: nothing to ask");
   assert.equal(withAsk(plain, undefined, true), plain);
   assert.match(renderResults(asked, 0), /<li role="option" id="pal-0" data-i="0" aria-selected="true"><span class="k k-ask">ask<\/span><b>Ask: why is ci slow<\/b>/);
-  assert.equal((PARADIGMS as any[]).filter((p) => p.ask).length, 0, "no design answers questions yet (Hybrid will)");
+  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.ask).map((p) => p.id), ["hybrid"], "Hybrid answers questions; the others do not");
   for (const p of PARADIGMS as any[]) for (const f of ["ask", "askSlot"]) assert.ok(p[f] === undefined || typeof p[f] === "function", `${p.id}.${f} is optional`);
 });
