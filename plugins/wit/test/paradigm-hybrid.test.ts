@@ -167,11 +167,12 @@ test("other marks: part of a whole as segments, an unbanded share as a bar, noth
 });
 
 // @req UX-2 UI-9 UI-13
-test("the level dial: four steps, the current one marked; 3 opens Why? on the most urgent number, 4 toggles details", () => {
+test("the level dial: four steps, the current one marked; 3 closes an open Why? (a number opens it), 4 toggles details", () => {
   const two = render("flow");
   assert.match(two, /<div class="hyb-dial" role="group" aria-label="Reading level, 2 of 4">/);
   assert.match(two, /<li><span class="hyb-step" aria-current="step"><b>2<\/b> Numbers<\/span><\/li>/);
-  assert.match(two, /<button type="button" class="hyb-step" id="hyb-dial3-flow" data-act="why" data-metric="dora.changeFailureRate"><b>3<\/b> Why\?<span class="sr">: Change failure rate<\/span><\/button>/);
+  assert.match(two, /<li><span class="hyb-step"><b>3<\/b> Why\?<span class="sr">: choose a key number<\/span><\/span><\/li>/, "only the numbers open Why?: one Why? control per number");
+  assert.equal((two.match(/data-act="why"/g) ?? []).length, 4);
   assert.match(two, /<button type="button" class="hyb-step" id="hyb-dial4-flow" data-act="details" aria-expanded="false" aria-controls="det-flow"><b>4<\/b> Details<\/button>/);
   const three = render("flow", { metric: "dora.leadTime" });
   assert.match(three, /aria-label="Reading level, 3 of 4"/);

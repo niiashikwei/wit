@@ -152,13 +152,16 @@ function hybTile(view, r) {
   </li>`;
 }
 
-/** The reading-level dial: 1 and 2 are always shown; 3 opens Why? on the most urgent number; 4 toggles details. */
-function hybDial(view, m, top, ctx) {
+/**
+ * The reading-level dial: 1 and 2 are always shown; a key number opens 3 (Why?) and the dial closes it; 4 toggles
+ * details. Step 3 opens nothing itself, so each number keeps the one Why? control the smoke test counts.
+ */
+function hybDial(view, m, ctx) {
   const level = ctx.metric ? 3 : 2;
   const cur = (k) => (k === (m.details.open && m.details.toggle ? 4 : level) ? ' aria-current="step"' : "");
   const three = ctx.metric
     ? `<button type="button" class="hyb-step" id="hyb-dial3-${view}" data-act="close-why"${cur(3)}><b>3</b> Why?<span class="sr">: close ${esc(byId(ctx.defs, ctx.metric)?.name ?? ctx.metric)}</span></button>`
-    : `<button type="button" class="hyb-step" id="hyb-dial3-${view}" data-act="why" data-metric="${esc(top.n.id)}"><b>3</b> Why?<span class="sr">: ${esc(top.n.label)}</span></button>`;
+    : `<span class="hyb-step"><b>3</b> Why?<span class="sr">: choose a key number</span></span>`;
   const four = m.details.toggle
     ? `<button type="button" class="hyb-step" id="hyb-dial4-${view}" data-act="details" aria-expanded="${m.details.open}" aria-controls="det-${view}"${cur(4)}><b>4</b> Details</button>`
     : `<span class="hyb-step"><b>4</b> Details below</span>`;
@@ -236,7 +239,7 @@ function hybPresent(view, m, ctx) {
   const list = (overview ? ranked : rows).map((r) => hybTile(view, r)).join("");
   const tag = overview ? "ol" : "ul";
   const open = rows.find((r) => r.n.open && r.n.interval);
-  return `${hybDial(view, m, ranked[0], ctx)}
+  return `${hybDial(view, m, ctx)}
   <section class="hyb-l1" aria-labelledby="hyb-a-${view}"><h2 class="sr" id="hyb-a-${view}">Answer</h2>${m.lens}
     <p class="headline hyb-answer" aria-live="polite">${esc(m.headline)}</p>
     <p class="hyb-verdict"><span class="hyb-chip hyb-c-${v.state}">${hybGlyph(v.state)}${v.word}</span><span class="hyb-evidence">Evidence: ${evidence}</span></p>${early}

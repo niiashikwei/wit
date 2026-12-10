@@ -146,8 +146,8 @@ test("hybrid: every view in light and dark passes axe at the answer, Why? and de
       if (v !== "glossary") {
         const seen = await page.$$eval(`#sum-${v} .hyb-num`, (els) => els.filter((e) => (e as HTMLElement).checkVisibility({ checkVisibilityCSS: true } as never)).length);
         if (seen < 3 || seen > 4) problems.push(`${tag}: ${seen} visible key numbers`);
-        // Level 3: the dial's Why? opens the most urgent number.
-        await page.click(`#hyb-dial3-${v}`);
+        // Level 3: the first key number opens its Why?.
+        await page.click(`#sum-${v} .hyb-num`);
         await page.waitForSelector(`#sum-${v} #why-panel`);
         await new Promise((r) => setTimeout(r, 300));
         for (const b of await axe(page)) problems.push(`${tag} (why): ${b}`);
@@ -174,7 +174,7 @@ test("hybrid by keyboard: Tab reaches the dial, every Why? and ⓘ with a visibl
     await page.keyboard.press("Tab");
     stops.push(await focused(page));
   }
-  const inSummary = stops.slice(stops.findIndex((s) => s.id === "hyb-dial3-flow"));
+  const inSummary = stops.slice(stops.findIndex((s) => s.id === "hyb-dial4-flow"));
   assert.ok(inSummary.length > 1, `reached the dial: ${stops.map((s) => s.id || s.act || s.tag).join(" ")}`);
   for (const s of inSummary) assert.ok(s.ring, `a focus ring on ${s.id || s.act}`);
   const metrics = ["dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate", "ci.criticalPath"];
@@ -182,7 +182,7 @@ test("hybrid by keyboard: Tab reaches the dial, every Why? and ⓘ with a visibl
     assert.ok(inSummary.some((s) => s.act === "why" && s.metric === m && s.id === `hyb-why-flow-${m.replace(/\./g, "-")}`), `Why? ${m}`);
     assert.ok(inSummary.some((s) => s.act === "info" && s.metric === m), `ⓘ ${m}`);
   }
-  assert.deepEqual(inSummary.slice(0, 2).map((s) => s.id), ["hyb-dial3-flow", "hyb-dial4-flow"], "the dial comes first");
+  assert.equal(inSummary[0]!.id, "hyb-dial4-flow", "the dial comes first");
   // Enter on a key number opens its Why?; the re-render keeps focus on the same number.
   await page.focus("#hyb-why-flow-dora-leadTime");
   await page.keyboard.press("Enter");
@@ -214,7 +214,7 @@ test("hybrid motion: reduced motion runs no animation or transition; without the
       return { animations: document.getAnimations().length, moving: moving.length, longest: Math.max(0, ...els.map((e) => Math.max(...getComputedStyle(e).transitionDuration.split(",").map((d) => parseFloat(d))))) };
     });
   const { page, errors } = await open("#overview");
-  await page.click("#hyb-dial3-overview");
+  await page.click("#sum-overview .hyb-num");
   await page.waitForSelector("#sum-overview #why-panel");
   const reduced = await motion(page);
   assert.deepEqual([reduced.animations, reduced.moving], [0, 0], "nothing moves under prefers-reduced-motion: reduce");
