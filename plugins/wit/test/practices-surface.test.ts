@@ -226,3 +226,55 @@ test("the default judge runs Sonnet through the claude CLI and says so when it c
     delete process.env.WIT_CLAUDE_BIN;
   }
 });
+
+// @req PRAC-14
+test("the router card follows the router's own flag, and one tool switches every practice, router included", () => {
+  reset();
+  const root = join(tmp, "all");
+  mkdirSync(root, { recursive: true });
+  const p = project(root);
+  const tool = (name: string) => TOOLS.find((t) => t.name === name)!;
+  const router = (on: boolean) => (tool("wit_router_toggle").run(p, { on }, NOW), (tool("wit_practices").run(p, {}, NOW) as ReturnType<typeof practicesReport>).cards.find((c) => c.id === "router")!.on);
+  assert.equal(router(true), true, "switching the router on shows on");
+  assert.equal(router(false), false);
+  const all = tool("wit_practices_all");
+  assert.deepEqual([all.write, all.mcp], [true, false]);
+  assert.deepEqual(all.run(p, { on: true }, NOW), { on: true, changed: 10, errors: [] });
+  const report = tool("wit_practices").run(p, {}, NOW) as ReturnType<typeof practicesReport>;
+  assert.deepEqual([report.on, report.total], [10, 10]);
+  assert.deepEqual(all.run(p, { on: true }, NOW), { on: true, changed: 0, errors: [] }, "already on changes nothing");
+  assert.deepEqual(all.run(p, { on: false }, NOW), { on: false, changed: 10, errors: [] });
+  assert.deepEqual(Object.keys(readState()), []);
+  assert.equal((tool("wit_practices").run(p, {}, NOW) as ReturnType<typeof practicesReport>).on, 0);
+  // A router that can't be switched is reported and the nine practices still go.
+  writeFileSync(join(tmp, "claude", "settings.json"), "{not json");
+  const partial = all.run(p, { on: true }, NOW) as { changed: number; errors: { id: string; message: string }[] };
+  assert.equal(partial.changed, 9);
+  assert.deepEqual(partial.errors.map((e) => e.id), ["router"]);
+  assert.match(partial.errors[0]!.message, /not valid JSON/);
+  rmSync(join(tmp, "claude", "settings.json"));
+});
+
+// @req PRAC-14
+test("wit practices on all and off all switch everything, and say what they couldn't", async () => {
+  reset();
+  const root = join(tmp, "cli-all");
+  mkdirSync(root, { recursive: true });
+  const out: string[] = [];
+  const err: string[] = [];
+  const codes: number[] = [];
+  const io = { log: (l: string) => void out.push(l), error: (l: string) => void err.push(l), status: () => {}, open: () => {}, exit: (c: number) => void codes.push(c) };
+  const run = (...argv: string[]) => main([...argv, "--project", root], io);
+  await run("practices", "on", "all");
+  assert.equal(out.pop(), "All practices on.");
+  assert.equal(Object.keys(readState()).length, 9);
+  await run("practices", "off", "all");
+  assert.equal(out.pop(), "All practices off.");
+  assert.deepEqual(codes, []);
+  writeFileSync(join(tmp, "claude", "settings.json"), "{not json");
+  await run("practices", "on", "all");
+  assert.equal(out.pop(), "All practices on, except router.");
+  assert.match(err.pop()!, /^router: Refused/);
+  assert.equal(codes.pop(), 1);
+  rmSync(join(tmp, "claude", "settings.json"));
+});

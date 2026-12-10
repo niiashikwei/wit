@@ -28,7 +28,10 @@ export function practiceRows(): PracticeRow[] {
 export function setPractice(id: string, on: boolean, now: number) {
   const p = practiceById(id);
   if (!p) throw new Error(`Unknown practice "${id}". Known: ${PRACTICES.map((x) => x.id).join(", ")}.`);
-  if (p.id === "router") return { id, on: setRouter(on, now).enabled, changed: true };
+  if (p.id === "router") {
+    const was = isEnabled();
+    return { id, on: setRouter(on, now).enabled, changed: was !== on };
+  }
   const state = readState();
   const changed = (id in state) !== on;
   if (changed) {
@@ -39,6 +42,20 @@ export function setPractice(id: string, on: boolean, now: number) {
     appendFileSync(join(practicesDir(), "history.jsonl"), JSON.stringify({ ts: Math.floor(now / 1000), id, on }) + "\n");
   }
   return { id, on, changed };
+}
+
+/** Switches every practice, the router included. A practice that can't be switched is reported and the rest still go. */
+export function setAllPractices(on: boolean, now: number) {
+  const errors: { id: string; message: string }[] = [];
+  let changed = 0;
+  for (const p of PRACTICES) {
+    try {
+      if (setPractice(p.id, on, now).changed) changed++;
+    } catch (e) {
+      errors.push({ id: p.id, message: (e as Error).message });
+    }
+  }
+  return { on, changed, errors };
 }
 
 /** The recorded switches, oldest first; broken lines are skipped. */

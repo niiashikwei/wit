@@ -668,6 +668,15 @@ function practiceCard(c, state) {
   return `<article class="${cls}" data-id="${esc(c.id)}">${head(sw)}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
 }
 
+/** One switch for every practice: on when all are, off when none, half when some (PRAC-14). */
+function practicesAll(d, state) {
+  const n = d.cards.filter((c) => c.on).length;
+  const total = d.cards.length;
+  const checked = n === total ? "true" : n === 0 ? "false" : "mixed";
+  const line = n === total ? `All ${total} are on. Switch off to pause every practice.` : n === 0 ? `All ${total} are off. Switch on to turn every practice on.` : `${n} of ${total} are on. Switch on to turn the rest on.`;
+  return `<div class="pr-all"><div><h3>All practices</h3><p class="meta">${esc(line)}</p></div><button type="button" class="pr-sw" role="switch" aria-checked="${checked}" aria-label="All practices" data-act="practice-all" data-on="${n < total}"${state.canToggle ? "" : " disabled"}></button></div>`;
+}
+
 /** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
 export function renderPractices(d, state = {}) {
   if (!d) return empty("Waiting for the first numbers…");
@@ -676,5 +685,5 @@ export function renderPractices(d, state = {}) {
     .filter((x) => x.cards.length)
     .map((x) => `<section class="pr-group"><div class="eyebrow">${esc(x.g)}</div>${x.cards.map((c) => practiceCard(c, state)).join("")}</section>`)
     .join("");
-  return `${note}${groups}`;
+  return `${d.cards.length ? practicesAll(d, state) : ""}${note}${groups}`;
 }

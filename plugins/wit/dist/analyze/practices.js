@@ -169,7 +169,8 @@ export function solidCandidates(db              , now        )                  
     .map((task) => ({ task, arm: arms.get(task.session)  }));
 }
 
-export function practicesReport(db              , now        ) {
+/** `routerOn` is the router's own flag: it lives apart from the other practices' state file. */
+export function practicesReport(db              , now        , routerOn = false) {
   const { tasks, per } = measure(db, now);
   const arms = new Map             ();
   for (const a of readArms()) arms.set(`${a.s}|${a.id}`, a.arm);
@@ -213,7 +214,7 @@ export function practicesReport(db              , now        ) {
     return {
       id: p.id, label: p.label, group: p.group, responsibility: p.responsibility, rule: p.rule, agent: p.agent, measure: p.measure, better: p.better,
       unit: ({ router: "$", tdd: "%", coverage: "%", pyramid: "%", solid: "score", requirements: "%", research: "n", plan: "%", mockup: "%", parallel: "min" }                          )[p.id] ,
-      on: p.id in state, since: state[p.id]?.since ?? null,
+      on: p.id === "router" ? routerOn : p.id in state, since: state[p.id]?.since ?? null,
       with: avg(vals(w)), without: avg(vals(o)), nWith: w.length, nWithout: o.length, needed: NEEDED, verdict,
       shared: { corrected: pair(col(w, corr), col(o, corr)), rework: pair(col(w, rew), col(o, rew)), cost: pair(col(w, cost), col(o, cost)), minutes: pair(col(w, min), col(o, min)) },
       gain,

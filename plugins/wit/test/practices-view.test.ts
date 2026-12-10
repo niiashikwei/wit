@@ -187,3 +187,19 @@ test("an expanded card shows its details and a way back, and a collapsed router 
   assert.match(closed({ would: { a: { all: -4 }, b: { all: -4 } }, real: { saved: -1 }, quality: { avg: null } }), /<b>\$0<\/b>[\s\S]*Reroute score<\/span> <b>–<\/b>/);
   assert.match(renderPractices(data([routerCard]), { routerScenario: "a", routerData: { would: { a: { all: 7 }, b: { all: 99 } }, real: { saved: 0 }, quality: { avg: 1 } } }), /<b>\$7\.00<\/b>/);
 });
+
+// @req PRAC-14
+test("one switch above the cards turns every practice on or off, and shows a half state when only some are on", () => {
+  const sw = (cards: unknown[], state: object = { canToggle: true }) => renderPractices(data(cards), state);
+  const on = sw([card(), card({ id: "plan" })]);
+  assert.match(on, /role="switch" aria-checked="true" aria-label="All practices" data-act="practice-all" data-on="false">/);
+  assert.match(on, /All 2 are on\. Switch off to pause every practice\./);
+  const none = sw([card({ on: false }), card({ id: "plan", on: false })]);
+  assert.match(none, /aria-checked="false" aria-label="All practices" data-act="practice-all" data-on="true">/);
+  assert.match(none, /All 2 are off\. Switch on to turn every practice on\./);
+  const some = sw([card(), card({ id: "plan", on: false })]);
+  assert.match(some, /aria-checked="mixed" aria-label="All practices" data-act="practice-all" data-on="true">/);
+  assert.match(some, /1 of 2 are on\. Switch on to turn the rest on\./);
+  assert.match(sw([card()], {}), /data-act="practice-all" data-on="false" disabled>/);
+  assert.ok(!/practice-all/.test(sw([])), "no cards, no master switch");
+});

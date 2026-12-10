@@ -29,7 +29,7 @@ import { serveMcp, VERSION } from "./mcp.js";
 import { env, listProjects, projectRoot } from "../core/paths.js";
 import { serveWeb } from "./server.js";
 import { routerSummary, setRouter } from "./router.js";
-import { practicesSummary, setPractice } from "./practices.js";
+import { practicesSummary, setAllPractices, setPractice } from "./practices.js";
                                                                
                                                          
 
@@ -247,6 +247,12 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
           if (!args[1]) {
             error("Usage: wit practices [status | on <id> | off <id> | score]");
             return exit(2);
+          }
+          if (args[1] === "all") {
+            const a = setAllPractices(sub === "on", Date.now());
+            for (const x of a.errors) error(`${x.id}: ${x.message}`);
+            log(`All practices ${a.on ? "on" : "off"}${a.errors.length ? `, except ${a.errors.map((x) => x.id).join(", ")}` : ""}.`);
+            return a.errors.length ? exit(1) : undefined;
           }
           const r = setPractice(args[1], sub === "on", Date.now());
           return log(`${r.id} ${r.on ? "on" : "off"}${r.changed ? "" : " (no change)"}.`);

@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.5.2 (2026-12-09)
+
+### Added
+
+- **An "All practices" switch** above the Practices cards turns every practice on or off in one go, the model router included. It shows a half state when only some are on. Also `wit practices on all` and `wit practices off all`. A practice that can't be switched is reported and the rest still change.
+
+### Fixed
+
+- **The Router card now turns green when you switch the router on.** The page said "Router on", but the report behind it never read the router's own flag, so the card stayed off.
+
 ## 1.5.1 (2026-12-09)
 
 ### Changed
