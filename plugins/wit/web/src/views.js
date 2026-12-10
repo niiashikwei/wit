@@ -4,7 +4,7 @@
 import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedBars, treemap } from "./charts.js";
 import { playbook, skillBars } from "./nav.js";
 import {
-  BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, fmtUntil, pill,
+  BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtSpan, fmtUnit, fmtUntil, pill,
 } from "./format.js";
 
 /** Task categories in a fixed colour order; the last two share the muted "other" colour. */
@@ -590,8 +590,13 @@ const PRACTICE_FMT = {
 };
 /** A practice value in its unit; null is a dash. */
 export const fmtPractice = (v, unit) => (v == null ? "–" : (PRACTICE_FMT[unit] ?? PRACTICE_FMT.n)(v));
-const rangeUsd = ([lo, hi]) => `${fmtMoney(lo)}–${fmtMoney(hi)}`;
-const rangeTime = ([lo, hi]) => (hi >= 60 ? `about ${(lo / 60).toFixed(1)}–${(hi / 60).toFixed(1)} h` : `about ${Math.round(lo)}–${Math.round(hi)} min`);
+export const rangeUsd = ([lo, hi]) => fmtSpan(lo, hi, fmtMoney);
+export const rangeTime = ([lo, hi]) => {
+  const [unit, scale, digits] = hi >= 60 ? ["h", 60, 1] : ["min", 1, 0];
+  const f = (m) => (m / scale).toFixed(digits);
+  const [a, b] = [f(lo), f(hi)];
+  return `about ${a === b ? a : `${a}–${b}`} ${unit}`;
+};
 const VERDICT = { helping: ["good", "Helping"], hurting: ["bad", "Hurting"], none: ["warn", "No clear difference"] };
 
 function practiceVerdict(c) {

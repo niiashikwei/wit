@@ -802,6 +802,13 @@ function fmtBytes(v) {
   return `${n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)} ${units[i]}`;
 }
 
+/** A low–high range as text; one value when the two ends read the same, whichever end is missing is left out. */
+function fmtSpan(lo, hi, f) {
+  if (lo == null && hi == null) return "–";
+  if (lo == null || hi == null) return f(lo ?? hi);
+  const a = f(lo), b = f(hi);
+  return a === b ? a : `${a}–${b}`;
+}
 function fmtMoney(v) {
   if (v == null || !Number.isFinite(v)) return "–";
   if (v === 0) return "$0";
@@ -1204,7 +1211,8 @@ const gradeBadge = (e) => `<span class="grade g-${esc(e.grade)}${e.grade === "C"
 function valueText(r) {
   const v = r.value;
   if (v.monthly == null) return "Not known yet";
-  const range = v.low != null && v.high != null ? ` (${fmtMoney(v.low)}–${fmtMoney(v.high)})` : "";
+  const span = v.low != null && v.high != null ? fmtSpan(v.low, v.high, fmtMoney) : "";
+  const range = span && span !== fmtMoney(v.monthly) ? ` (${span})` : "";
   return `${r.evidence.grade === "A" ? "" : "≈"}${fmtMoney(v.monthly)} a month${range}`;
 }
 
@@ -1977,8 +1985,13 @@ const PRACTICE_FMT = {
 };
 /** A practice value in its unit; null is a dash. */
 const fmtPractice = (v, unit) => (v == null ? "–" : (PRACTICE_FMT[unit] ?? PRACTICE_FMT.n)(v));
-const rangeUsd = ([lo, hi]) => `${fmtMoney(lo)}–${fmtMoney(hi)}`;
-const rangeTime = ([lo, hi]) => (hi >= 60 ? `about ${(lo / 60).toFixed(1)}–${(hi / 60).toFixed(1)} h` : `about ${Math.round(lo)}–${Math.round(hi)} min`);
+const rangeUsd = ([lo, hi]) => fmtSpan(lo, hi, fmtMoney);
+const rangeTime = ([lo, hi]) => {
+  const [unit, scale, digits] = hi >= 60 ? ["h", 60, 1] : ["min", 1, 0];
+  const f = (m) => (m / scale).toFixed(digits);
+  const [a, b] = [f(lo), f(hi)];
+  return `about ${a === b ? a : `${a}–${b}`} ${unit}`;
+};
 const VERDICT = { helping: ["good", "Helping"], hurting: ["bad", "Hurting"], none: ["warn", "No clear difference"] };
 
 function practiceVerdict(c) {
@@ -2687,7 +2700,7 @@ function applyDialog(a) {
     <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
 })();
 </script>
 <script>

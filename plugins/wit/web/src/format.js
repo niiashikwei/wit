@@ -32,6 +32,13 @@ export function fmtBytes(v) {
   return `${n >= 100 || i === 0 ? Math.round(n) : n.toFixed(1)} ${units[i]}`;
 }
 
+/** A low–high range as text; one value when the two ends read the same, whichever end is missing is left out. */
+export function fmtSpan(lo, hi, f) {
+  if (lo == null && hi == null) return "–";
+  if (lo == null || hi == null) return f(lo ?? hi);
+  const a = f(lo), b = f(hi);
+  return a === b ? a : `${a}–${b}`;
+}
 export function fmtMoney(v) {
   if (v == null || !Number.isFinite(v)) return "–";
   if (v === 0) return "$0";

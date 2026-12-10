@@ -2,7 +2,7 @@
 // trials, benchmarks, the Compare drawer, Wit's own budget, products and their ranking, "What
 // changed" and the project switcher. Pure functions (tool data in, HTML out), unit-tested like the
 // rest; the page wires their data-act buttons.
-import { esc, fmtAgo, fmtDate, fmtMoney, fmtNum, fmtPct, pill, scopeLabel } from "./format.js";
+import { esc, fmtAgo, fmtDate, fmtMoney, fmtNum, fmtPct, fmtSpan, pill, scopeLabel } from "./format.js";
 
 // ---------- products: identity and the lens ----------
 /** Every product in a fixed order: its identity colour is its slot, never its rank (validated CVD-safe). */
@@ -109,7 +109,8 @@ export const gradeBadge = (e) => `<span class="grade g-${esc(e.grade)}${e.grade 
 export function valueText(r) {
   const v = r.value;
   if (v.monthly == null) return "Not known yet";
-  const range = v.low != null && v.high != null ? ` (${fmtMoney(v.low)}–${fmtMoney(v.high)})` : "";
+  const span = v.low != null && v.high != null ? fmtSpan(v.low, v.high, fmtMoney) : "";
+  const range = span && span !== fmtMoney(v.monthly) ? ` (${span})` : "";
   return `${r.evidence.grade === "A" ? "" : "≈"}${fmtMoney(v.monthly)} a month${range}`;
 }
 

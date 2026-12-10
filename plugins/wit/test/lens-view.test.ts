@@ -284,3 +284,22 @@ test("a product lens with no sessions in the range says so, instead of $0 and a 
   const some = { ...none, wit_tasks: { ...none.wit_tasks, totals: { ...none.wit_tasks.totals, tasks: 3, cost: 1.5 } } };
   assert.ok(!renderSummary("cost", some, defs, { product: "codex" }).includes("No sessions for"));
 });
+
+// @req UI-24
+test("a range is shown only when its two ends differ as displayed; equal ends are one value", async () => {
+  const { fmtSpan, fmtMoney } = await import("../web/src/format.js");
+  assert.equal(fmtSpan(5, 20, fmtMoney), "$5.00–$20.00");
+  assert.equal(fmtSpan(106, 106, fmtMoney), "$106");
+  assert.equal(fmtSpan(105.999, 106.001, fmtMoney), "$106", "ends that round to the same text are one value");
+  assert.equal(fmtSpan(null, 20, fmtMoney), "$20.00", "a missing end is not invented");
+  assert.equal(fmtSpan(null, null, fmtMoney), "–");
+  const same = rec({ evidence: { grade: "A", label: "measured here", basis: "" }, value: { monthly: 106, low: 106, high: 106, basis: "" } });
+  assert.equal(valueText(same), "$106 a month", "no ($106–$106)");
+});
+
+// @req UI-24
+test("Practices saved/time spans collapse equal ends too", async () => {
+  const { rangeUsd, rangeTime } = await import("../web/src/views.js");
+  assert.deepEqual([rangeUsd([1, 3]), rangeUsd([2, 2]), rangeTime([5, 12]), rangeTime([7, 7]), rangeTime([72, 120]), rangeTime([90, 90])],
+    ["$1.00–$3.00", "$2.00", "about 5–12 min", "about 7 min", "about 1.2–2.0 h", "about 1.5 h"]);
+});
