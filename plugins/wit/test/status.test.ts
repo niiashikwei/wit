@@ -44,6 +44,7 @@ test("session titles, background work, its notices and the questions Claude asks
 
   assert.deepEqual(parseTranscriptLine(JSON.stringify(result(NOW, "t1", "Command running in background with ID: bx9. Output is being written to: /x"))).bgIds, [{ toolUseId: "t1", taskId: "bx9" }]);
   assert.deepEqual(parseTranscriptLine(JSON.stringify(result(NOW, "t4", "Monitor started (task bov1, expires in 30m)"))).bgIds, [{ toolUseId: "t4", taskId: "bov1" }]);
+  assert.deepEqual(parseTranscriptLine(JSON.stringify(result(NOW, undefined as never, "Command running in background with ID: nob1."))).bgIds, [], "a result with no tool use id can not be linked to its task");
   assert.deepEqual(parseTranscriptLine(JSON.stringify(result(NOW, "t9", "done"))).bgIds, []);
   const mixed = at(NOW, { type: "user", message: { content: [{ type: "tool_result", tool_use_id: "t7", is_error: true, content: ["Command running in background with ID: z1", { type: "text", text: "and more" }, { type: "image" }] }] } });
   const m = parseTranscriptLine(JSON.stringify(mixed));

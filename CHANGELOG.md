@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.3.0 (2026-12-10)
+
+Four designs for the dashboard, one switch away.
+
+### Added
+
+- **A Design switcher in the scope bar** (UX-1): Classic (today's look, still the default and pinned byte for byte, UX-3), **Samsara** (a wheel: the answer at the hub, six realms, the timeline as the rim), **Google Earth** (each view a place on a globe, altitude as the level of detail, placemarks for key numbers, a time slider) and **Hybrid** (an answer line capped by the strength of the evidence, a level dial, bullet-graph targets, a table twin for every chart). The choice is saved in `wit-paradigm` and kept in the URL as `paradigm`.
+- **A parity gate** (UX-2): every paradigm shows every number, "Why?", detail, action and control that Classic does, from one shared view model, and passes axe in light and dark, by keyboard, with reduced motion and at 360 px (UX-4, UX-5).
+- `docs/ux-research.md` and `docs/hybrid-design.md`: the research and spec behind Hybrid, with sources and what was adopted or rejected.
+
+### Fixed
+
+- A link that names a design (`?paradigm=earth`) now becomes the saved choice, so clicking a tab afterwards keeps it.
+- A branch of the transcript parser that only a timing accident covered is now covered by a test.
+
 ## 2.2.1 (2026-12-10)
 
 The last audit items.
