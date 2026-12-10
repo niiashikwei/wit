@@ -3140,20 +3140,21 @@ function samTurn(view) {
   return `<nav class="sam-turn" aria-label="Turn the wheel"><a href="#${prev}" data-sam-go="${prev}" rel="prev"><span aria-hidden="true">←</span> ${esc(samLabel(prev))}</a><a href="#${next}" data-sam-go="${next}" rel="next">${esc(samLabel(next))} <span aria-hidden="true">→</span></a></nav>`;
 }
 
-/** The wheel as a list: every view by its place, the current one marked, with what was last read. */
+/**
+ * The wheel as a list, for narrow screens where the wheel is hidden (the CSS shows it only there):
+ * every view as a link by its place, the current one marked, with what was last read of it.
+ */
 function samRealmList(view) {
-  const item = (k, i) => {
-    const v = VIEWS.find((x) => x.key === k);
+  const item = (k) => {
     const role = samRole(k);
     const seen = samSeen.get(k);
     const tally = role === "rim" ? "" : `<span class="sam-tally">${esc(seen ? samTally(seen.verdicts).map(([, t]) => t).join(" · ") : "Not read yet this visit")}</span>`;
-    return `<li class="sam-r sam-${role}"${role === "realm" ? ` style="--sam-i:${i}"` : ""}><a href="#${k}" data-sam-go="${k}"${k === view ? ' aria-current="page"' : ""}><span class="sam-glyph" aria-hidden="true"></span>${esc(v.label)}</a><span class="sam-q">${esc(v.question)}</span>${tally}</li>`;
+    return `<li class="sam-r sam-${role}"${role === "realm" ? ` style="--sam-i:${SAM_REALMS.indexOf(k)}"` : ""}><a href="#${k}" data-sam-go="${k}"${k === view ? ' aria-current="page"' : ""}><span class="sam-glyph" aria-hidden="true"></span>${esc(samLabel(k))}</a>${tally}</li>`;
   };
-  const group = (cls, title, keys) => `<section class="sam-group sam-g-${cls}"><h3 class="sam-gh">${title}</h3><ul class="sam-list">${keys.map(item).join("")}</ul></section>`;
-  return `<nav class="sam-realms" aria-label="Around the wheel"><h2 class="sam-h">Around the wheel</h2><div class="sam-groups">${group("hub", "The hub", ["overview"])}${group("realms", "Six realms", SAM_REALMS)}${group("next", "The next turn", SAM_NEXT)}${group("rim", "The rim", ["glossary"])}</div></nav>`;
+  return `<nav class="sam-realms" aria-label="Around the wheel"><ul class="sam-list">${SAM_ORDER.map(item).join("")}</ul></nav>`;
 }
 
-/** A view's summary: the wheel and its answer, the beads, Classic's Why?, extras and details, the list. */
+/** A view's summary: the wheel and its answer, the beads, Classic's Why?, extras and details, the narrow screens' list. */
 function samPresent(view, m, ctx) {
   if (m.loading) return `<div class="sam-loading" role="status" aria-busy="true">${samGhost()}<p class="meta">Turning the wheel…</p></div>`;
   samSeen.set(view, { verdicts: m.keyNumbers.map((n) => n.verdict) });
@@ -3196,26 +3197,97 @@ function samRangeStep(range, steps) {
   return RANGES[Math.min(RANGES.length - 1, Math.max(0, i + steps))];
 }
 
+/** Where a view puts the wheel: which ring it shows and how far round that ring its layout stands, in degrees. */
+function samRingAt(view) {
+  if (samRole(view) === "next") return { ring: "next", deg: SAM_NEXT.indexOf(view) * 180 };
+  return { ring: "realms", deg: Math.max(0, SAM_REALMS.indexOf(view)) * 60 };
+}
+
 /**
- * The page's wiring while Samsara is the design (its `mount`): a view change marks the turn's
- * direction on <html data-sam-turn> for one turn (the CSS animates it, unless reduced motion),
- * turning links keep the scope, and dragging the wheel turns it. Returns the dispose that removes
- * every listener, the pending timer and the turn mark, so nothing outlives the paradigm.
+ * The angle (degrees, clockwise) a new view's wheel starts at so that it picks up where the old one
+ * stood, then turns to rest at 0: how far round the ring the new view's realm was, the short way.
+ * Onto the other ring (the next turn) it is a sixth either way; no turn is 0.
+ */
+function samTurnFrom(from, to) {
+  const dir = samTurnDir(from, to);
+  if (!dir) return 0;
+  const [a, b] = [samRingAt(from), samRingAt(to)];
+  if (a.ring !== b.ring) return dir === "fwd" ? 60 : -60;
+  return ((((b.deg - a.deg) % 360) + 540) % 360) - 180;
+}
+
+/** How long a turn of the wheel takes, in ms; the answer beside it rises a little faster. */
+const SAM_TURN_MS = 900;
+const SAM_RISE_MS = 700;
+
+/**
+ * The page's wiring while Samsara is the design (its `mount`): turning links keep the scope,
+ * dragging the wheel turns it, and a turn plays from script on one clock. The shell re-renders a
+ * view's summary (new nodes) each time its data arrives and every ten seconds on Overview, so the
+ * turn is kept here, not in the DOM: each new wheel of the turned-to view is animated from the
+ * turn's start angle with its clock set to the time already gone, so a re-render mid-turn carries
+ * on where it was and one after the turn plays nothing. A drag let go turns on from where it was
+ * let go. Returns the dispose that removes every listener, the observer and any turn.
  */
 function samMount(doc, win) {
-  const root = doc.documentElement.dataset;
   let last = parseHash(win.location.hash).view;
-  let timer = null;
   let drag = null;
   let swallow = false;
+  let turn = null;
+  let held = null;
+  const still = () => win.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clearDrag = (w) => {
+    w.style.removeProperty("--sam-drag");
+    w.classList.remove("sam-dragging", "sam-dragging-rim");
+  };
+  const paintDrag = () => {
+    drag.w.style.setProperty("--sam-drag", `${Math.round((drag.delta * 180) / Math.PI)}deg`);
+    drag.w.classList.add(drag.ring === "rim" ? "sam-dragging-rim" : "sam-dragging");
+  };
+  /** Lets go of a wheel held where a drag left it; returns the angle it was held at. */
+  const release = () => {
+    if (!held) return 0;
+    const h = held;
+    held = null;
+    clearDrag(h.w);
+    return h.deg;
+  };
+  /** Plays the turn on a wheel of its view, on the turn's clock, once per node. */
+  const spin = (w) => {
+    if (w.dataset.samWheel !== turn.view || turn.done.has(w)) return;
+    turn.done.add(w);
+    const now = win.performance.now();
+    turn.t0 ??= now;
+    const t = now - turn.t0;
+    if (t >= SAM_TURN_MS) return;
+    const play = (el, frames, duration, easing) => {
+      el.animate(frames, { duration, easing }).currentTime = t;
+    };
+    if (turn.from) play(w.querySelector(turn.part), [{ transform: `rotate(${turn.from}deg)` }, { transform: "rotate(0deg)" }], SAM_TURN_MS, SAM_EASE);
+    if (turn.rise) for (const el of w.closest(".sam").querySelectorAll(".sam-answer, .sam-beads")) play(el, [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], SAM_RISE_MS, "ease-out");
+  };
+  /** After any change to the page: a drag whose wheel was re-rendered carries on on the new one; the turn plays on new wheels. */
+  const scan = () => {
+    if (drag && !drag.w.isConnected) {
+      const w = doc.querySelector(`[data-sam-wheel="${drag.view}"]`);
+      if (w) {
+        drag.w = w;
+        if (drag.moved) paintDrag();
+      }
+    }
+    if (turn) for (const w of doc.querySelectorAll("[data-sam-wheel]")) spin(w);
+  };
+  /** Starts a turn of `part` (the whole wheel or the rim) on `view`'s wheel from `from` degrees; under reduced motion, none. */
+  const turnTo = (view, part, from, rise) => {
+    turn = still() ? null : { view, part, from: Math.round(from * 10) / 10, rise, t0: null, done: new WeakSet() };
+    scan();
+  };
   const onHash = () => {
     const v = parseHash(win.location.hash).view;
-    const dir = samTurnDir(last, v);
+    const from = samTurnFrom(last, v) + release();
+    const moved = v !== last;
     last = v;
-    if (!dir) return;
-    root.samTurn = dir;
-    win.clearTimeout(timer);
-    timer = win.setTimeout(() => { delete root.samTurn; }, 900);
+    if (moved) turnTo(v, ".sam-rot", from, true);
   };
   const onClick = (e) => {
     if (swallow) {
@@ -3233,8 +3305,13 @@ function samMount(doc, win) {
   const onDown = (e) => {
     const w = e.target.closest?.("[data-sam-wheel]");
     if (!w) return;
+    // A press mid-turn stops the turn there, so the drag and the turn never fight over the wheel.
+    if (turn) {
+      turn = null;
+      for (const a of w.getAnimations({ subtree: true })) a.cancel();
+    }
     const r = w.querySelector("svg").getBoundingClientRect();
-    const d = { w, cx: r.left + r.width / 2, cy: r.top + r.height / 2, x: e.clientX, y: e.clientY, moved: false, delta: 0 };
+    const d = { w, view: w.dataset.samWheel, cx: r.left + r.width / 2, cy: r.top + r.height / 2, x: e.clientX, y: e.clientY, moved: false, delta: 0 };
     d.a0 = angle(d, e);
     d.ring = Math.hypot(e.clientX - d.cx, e.clientY - d.cy) > (r.width / 2) * 0.84 ? "rim" : "realm";
     drag = d;
@@ -3245,39 +3322,44 @@ function samMount(doc, win) {
     if (!drag.moved) return;
     const raw = angle(drag, e) - drag.a0;
     drag.delta = Math.atan2(Math.sin(raw), Math.cos(raw));
-    drag.w.style.setProperty("--sam-drag", `${Math.round((drag.delta * 180) / Math.PI)}deg`);
-    drag.w.classList.add(drag.ring === "rim" ? "sam-dragging-rim" : "sam-dragging");
+    paintDrag();
   };
   const end = (commit) => {
     if (!drag) return;
     const d = drag;
     drag = null;
-    d.w.style.removeProperty("--sam-drag");
-    d.w.classList.remove("sam-dragging");
-    d.w.classList.remove("sam-dragging-rim");
-    if (!d.moved) return;
+    if (!d.moved) return clearDrag(d.w);
+    const deg = (d.delta * 180) / Math.PI;
+    const steps = commit ? samDragSteps(d.delta, d.ring) : 0;
+    if (steps && d.ring === "realm") {
+      // Held where it was let go until the new view is shown; the new wheel turns on from there.
+      held = { w: d.w, deg };
+      const cur = Math.max(0, SAM_REALMS.indexOf(parseHash(win.location.hash).view));
+      win.location.hash = samGoHash(win.location.hash, SAM_REALMS[(cur + steps + 60) % 6]);
+    } else {
+      // The rim (or a drag that turned nothing) eases back from where it was let go.
+      clearDrag(d.w);
+      turnTo(d.view, d.ring === "rim" ? ".sam-rim" : ".sam-rot", deg, false);
+      if (steps) doc.querySelector(`#ranges [data-r="${samRangeStep(doc.querySelector("#ranges [aria-pressed=true]")?.dataset.r, steps)}"]`).click();
+    }
+    // Only then swallow the click the browser sends after the drag (never the range button's own).
     swallow = true;
     win.setTimeout(() => { swallow = false; }, 0);
-    const steps = commit ? samDragSteps(d.delta, d.ring) : 0;
-    if (!steps) return;
-    if (d.ring === "rim") {
-      const r = samRangeStep(doc.querySelector("#ranges [aria-pressed=true]")?.dataset.r, steps);
-      doc.querySelector(`#ranges [data-r="${r}"]`).click();
-      return;
-    }
-    const cur = Math.max(0, SAM_REALMS.indexOf(parseHash(win.location.hash).view));
-    win.location.hash = samGoHash(win.location.hash, SAM_REALMS[(cur + steps + 60) % 6]);
   };
   const onUp = () => end(true);
   const onCancel = () => end(false);
   const docListeners = [["click", onClick, true], ["pointerdown", onDown, false], ["pointermove", onMove, false], ["pointerup", onUp, false], ["pointercancel", onCancel, false]];
+  // Re-renders are seen by an observer where there is one; without it the turn still plays on the wheel already shown.
+  const observer = win.MutationObserver ? new win.MutationObserver(scan) : null;
+  observer?.observe(doc.documentElement, { childList: true, subtree: true });
   win.addEventListener("hashchange", onHash);
   for (const [k, f, capture] of docListeners) doc.addEventListener(k, f, capture);
   return () => {
     win.removeEventListener("hashchange", onHash);
     for (const [k, f, capture] of docListeners) doc.removeEventListener(k, f, capture);
-    win.clearTimeout(timer);
-    delete root.samTurn;
+    observer?.disconnect();
+    turn = null;
+    release();
     drag = null;
   };
 }
@@ -3352,15 +3434,9 @@ ${SAM_P} .sam-hub-l{font:600 25px var(--display);fill:var(--bg);text-anchor:midd
 ${SAM_P} .sam-hub-t{font:500 11.5px var(--body);fill:var(--bg);fill-opacity:.82;text-anchor:middle;dominant-baseline:middle}
 ${SAM_P} .sam-rot,${SAM_P} .sam-rim{transform-origin:320px 320px;transform-box:view-box}
 ${SAM_P} .sam-dragging .sam-rot,${SAM_P} .sam-dragging-rim .sam-rim{transform:rotate(var(--sam-drag,0deg))}
-${SAM_P}[data-sam-turn="fwd"] .sam-rot{animation:sam-turn-fwd .9s ${SAM_EASE}}
-${SAM_P}[data-sam-turn="back"] .sam-rot{animation:sam-turn-back .9s ${SAM_EASE}}
-${SAM_P}[data-sam-turn] .sam-answer,${SAM_P}[data-sam-turn] .sam-beads{animation:sam-rise .7s ease-out}
 ${SAM_P} .sam-ghost circle{fill:none;stroke:var(--sam-line);stroke-width:1.5}
 ${SAM_P} .sam-ghost svg{animation:sam-breathe 2.4s ease-in-out infinite alternate;max-width:320px}
 ${SAM_P} .sam-loading{display:flex;flex-direction:column;align-items:center;gap:12px;padding-block:24px}
-@keyframes sam-turn-fwd{from{transform:rotate(60deg)}to{transform:rotate(0deg)}}
-@keyframes sam-turn-back{from{transform:rotate(-60deg)}to{transform:rotate(0deg)}}
-@keyframes sam-rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 @keyframes sam-breathe{from{opacity:.45}to{opacity:1}}
 ${SAM_P} .sam-answer{display:flex;flex-direction:column;gap:14px;min-width:0}
 ${SAM_P} .sam-eyebrow{margin:0;font:700 12px/1.3 var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--sam-accent)}
@@ -3392,26 +3468,16 @@ ${SAM_P} .sam-why{font:650 12px var(--body);color:var(--sam-accent);letter-spaci
 ${SAM_P} .sam .info{top:12px;right:12px}
 ${SAM_P} .sam .why,${SAM_P} .sam .do-next,${SAM_P} .sam .top-imps,${SAM_P} .details .panel{border-radius:20px}
 ${SAM_P} .sam .btn.more{align-self:flex-start}
-${SAM_P} .sam-realms{border-top:1px solid var(--line);padding-top:26px;display:flex;flex-direction:column;gap:18px}
-${SAM_P} .sam-h{font:600 21px var(--display)}
-${SAM_P} .sam-groups{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);grid-template-areas:"hub realms" "next realms" "rim realms";gap:18px 28px;align-items:start}
-${SAM_P} .sam-g-hub{grid-area:hub}
-${SAM_P} .sam-g-realms{grid-area:realms}
-${SAM_P} .sam-g-next{grid-area:next}
-${SAM_P} .sam-g-rim{grid-area:rim}
-${SAM_P} .sam-gh{font:700 11.5px var(--body);letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
-${SAM_P} .sam-list{list-style:none;margin:0;padding:0;display:grid;gap:10px}
-${SAM_P} .sam-g-realms .sam-list{grid-template-columns:repeat(2,minmax(0,1fr))}
-${SAM_P} .sam-r{position:relative;display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:16px;border:1px solid var(--line);background:var(--surface)}
-${SAM_P} .sam-r:hover{border-color:var(--sam-accent)}
+${SAM_P} .sam-realms{display:none}
+${SAM_P} .sam-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+${SAM_P} .sam-r{position:relative;display:flex;flex-direction:column;gap:2px;padding:9px 12px;border-radius:14px;border:1px solid var(--line);background:var(--surface)}
 ${SAM_P} .sam-r:has(a[aria-current]){border-color:var(--sam-accent);box-shadow:inset 0 0 0 1px var(--sam-accent);background:var(--sam-wash)}
-${SAM_P} .sam-r a{display:inline-flex;align-items:center;gap:9px;font:650 15px var(--body);color:var(--ink);text-decoration:none;align-self:flex-start}
-${SAM_P} .sam-r a::after{content:"";position:absolute;inset:0;border-radius:16px}
-${SAM_P} .sam-q{font-size:13.5px;color:var(--muted);line-height:1.4}
-${SAM_P} .sam-tally{font-size:12.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+${SAM_P} .sam-r a{display:inline-flex;align-items:center;gap:8px;font:650 14px var(--body);color:var(--ink);text-decoration:none;align-self:flex-start}
+${SAM_P} .sam-r a::after{content:"";position:absolute;inset:0;border-radius:14px}
+${SAM_P} .sam-tally{font-size:12px;color:var(--ink-2)}
 ${SAM_P} .num-val,${SAM_P} .sam-tally,${SAM_P} .sam-k{font-variant-numeric:tabular-nums}
-@media (max-width:860px){${SAM_P} .sam-stage{grid-template-columns:1fr}${SAM_P} .sam-wheel{max-width:440px}${SAM_P} .sam-groups{grid-template-columns:1fr;grid-template-areas:"hub" "realms" "next" "rim"}}
-@media (max-width:560px){${SAM_P} .sam-wheel{display:none}${SAM_P} .sam .headline{font-size:21px}${SAM_P} .sam .num-val{font-size:26px}${SAM_P} .sam-g-realms .sam-list{grid-template-columns:1fr}${SAM_P} .sam-beads{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}${SAM_P} .sam .num-main{padding:14px 34px 12px 14px}${SAM_P} .sam .info{top:6px;right:6px}}
+@media (max-width:860px){${SAM_P} .sam-stage{grid-template-columns:1fr}${SAM_P} .sam-wheel{max-width:440px}}
+@media (max-width:560px){${SAM_P} .sam-wheel{display:none}${SAM_P} .sam-realms{display:block}${SAM_P} .sam .headline{font-size:21px}${SAM_P} .sam .num-val{font-size:26px}${SAM_P} .sam-beads{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}${SAM_P} .sam .num-main{padding:14px 34px 12px 14px}${SAM_P} .sam .info{top:6px;right:6px}}
 @media (prefers-reduced-motion: reduce){${SAM_P} *,${SAM_P} *::before,${SAM_P} *::after{animation:none!important;transition:none!important}}
 `;
 
@@ -4578,7 +4644,7 @@ function nextParadigm(current, key) {
   return j == null ? null : ids[(j + ids.length) % ids.length];
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samMount, samsaraParadigm, EARTH_PLACES, earthAltitude, earthGlobe, earthProfile, earthZoom, earthTour, earthPlacemarks, earthNavIcon, earthParadigm, hybBandScale, hybRow, hybDescribe, hybVerdict, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, EARTH_PLACES, earthAltitude, earthGlobe, earthProfile, earthZoom, earthTour, earthPlacemarks, earthNavIcon, earthParadigm, hybBandScale, hybRow, hybDescribe, hybVerdict, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm };
 })();
 </script>
 <script>
