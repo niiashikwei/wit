@@ -209,7 +209,7 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit apply <id>` | Show an Action's diff and make the change (backed up first) |
 | `wit undo <id> [--force]` | Restore the file exactly as it was before `wit apply` |
 | `wit router [status \| on \| off \| tune]` | The opt-in model router |
-| `wit practices [status \| on <id> \| off <id> \| score]` | The working practices, switched and measured |
+| `wit practices [status \| on <id> \| off <id> \| score]` | The working practices, switched and measured: sessions and tasks with and without each (1 session in 5 runs without it on purpose), a verdict once there are 8 sessions and 10 tasks a side, and a weaker before/after since you switched it on |
 | `wit targets [init]` | Your targets and how many are met; `init` writes `.claude/wit/goals.yml` |
 | `wit budget [<dollars> [day\|week\|month\|year] \| off]` | What Wit itself spent, and its budget |
 | `wit compare [<a> <b> \| --tool <id> \| --at <date>] [--days n]` | Compare two products, a tool with and without, or before and after a moment |

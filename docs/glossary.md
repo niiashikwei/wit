@@ -907,9 +907,9 @@ How often tasks followed the practices that are on. The share of tasks that did 
 
 ### Gain so far (`practices.gain`)
 
-What the practices saved, once they are proven. Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.
+What the practices saved, once they are proven. Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost (the same 90% interval as the verdict, resampled by session) times the tasks that ran with the practice. Each task counts once: a task in the with-arm of several helping practices is credited only the largest of their per-task savings. Practices still too early to tell add nothing, and before/after results never claim a saving.
 
-- **Formula:** Σ over proven practices of (mean task cost without − mean with) × tasks with, as the middle of a range
+- **Formula:** Σ over tasks with a helping practice of the largest per-task saving among them (the middle of each practice's range)
 - **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
 - **Unit:** usd · **Better:** higher
 - **Bands:** –

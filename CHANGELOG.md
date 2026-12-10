@@ -1,5 +1,28 @@
 # Changelog
 
+## 2.1.0 (2026-12-10)
+
+The Practices view now proves what it claims. Every practice was tested scenario by scenario, the
+measures that were wrong were fixed, the with/without verdict was made honest about how much
+evidence it has, and each card says in words why it says what it says. The defect log
+(`docs/practices-defects.md`) lists every suspected bug and the test that settled it.
+
+### Changed
+
+- **Verdicts are judged by session, not by task.** A practice's arm is a session's, so a session's tasks are resampled together (the compare engine takes a cluster per unit, CMP-10). A verdict needs 8 sessions and 10 tasks on each side. On data with no real difference, Helping or Hurting came up in about 45% of runs when tasks were treated as independent; now about 13% at most (property-tested).
+- **One confidence level.** "So far" ranges come from the same 90% bootstrap interval as the verdict, not ±1 standard error.
+- **The total saving counts each task once**: a task in the with-arm of several helping practices gets only the largest of their savings (PRAC-16).
+- **Shares where higher is better** (TDD, coverage, pyramid, requirements, plan, mockup) need a 2-point difference, the compare engine's rule for rates.
+- **The measures were fixed**: coverage needs a real coverage tool, flag or one of the project's npm scripts that runs one (never `rm -rf coverage`), and 100% of lines and branches on the changed files where a report shows them; requirements need tests named for the changed files; TDD knows every common runner, leaves refactors under green tests out and treats a piped run as unknown; the pyramid uses the project's layer globs and Rust's `tests/` folder; parallel is the agents' wall time as a share of their summed time; a mockup is an artifact or a mockup page followed by an approval; research is capped at 10 calls; a subagent's work counts for the task that started it; files in an agent's scratchpad or outside the project are not source edits.
+- **Reviewer verdicts are read.** The `PRACTICE-VERDICT` line the practice reviewers end with is parsed, stored, counted among reviewers' verdicts and shown on each card.
+- **The prompt hook runs synchronously**, so the practice rules reach the prompt they are for, and a failure to record the arm never costs the prompt its rules.
+
+### Added
+
+- **History before/after** (PRAC-18): beside the 1-in-5 holdout, tasks before a practice was switched on (or while it was off) against its with-arm tasks since, labelled "since you switched it on" and graded as weaker evidence, with the period confounder always listed. The holdout's verdict wins when both have one, and a disagreement is flagged.
+- **Cards explain themselves** (PRAC-19): "Needs 8 sessions without it; you have 3. 1 session in 5 runs without it on purpose.", what a typical effect needs, the sessions and tasks in each arm, the before/after result, the reviewer's findings, what parallel's % means, and states for off, not scored (SOLID) and the router, which has no holdout and says its numbers are a replay (PRAC-17).
+- Dev scripts (not shipped): `scripts/practices-power.ts` (sessions a practice needs at 1 in 5, which set the minimums) and `scripts/practices-replay.ts` (the measures over real stores, distributions only).
+
 ## 2.0.0 (2026-12-10)
 
 Wit becomes vendor-neutral: every AI coding product you use, one compare engine, and a Discover view that says what to try, keep, switch or drop. It absorbs a separate AI tool evaluation dashboard; REQUIREMENTS.md maps each of its requirements to Wit's (PKG-7).

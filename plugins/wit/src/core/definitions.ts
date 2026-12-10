@@ -739,8 +739,8 @@ export const DEFINITIONS: Definition[] = [
     },
     "practices.gain": {
       name: "Gain so far", short: "What the practices saved, once they are proven.",
-      definition: "Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.",
-      formula: "Σ over proven practices of (mean task cost without − mean with) × tasks with, as the middle of a range", source: PRACTICES,
+      definition: "Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost (the same 90% interval as the verdict, resampled by session) times the tasks that ran with the practice. Each task counts once: a task in the with-arm of several helping practices is credited only the largest of their per-task savings. Practices still too early to tell add nothing, and before/after results never claim a saving.",
+      formula: "Σ over tasks with a helping practice of the largest per-task saving among them (the middle of each practice's range)", source: PRACTICES,
       unit: "usd", direction: "higher", related: ["practices.on", "practices.adherence", "router.saved"],
     },
   }),
