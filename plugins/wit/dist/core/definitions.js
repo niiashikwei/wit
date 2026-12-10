@@ -743,6 +743,12 @@ export const DEFINITIONS               = [
       formula: "Σ over tasks with a helping practice of the largest per-task saving among them (the middle of each practice's range)", source: PRACTICES,
       unit: "usd", direction: "higher", related: ["practices.on", "practices.adherence", "router.saved"],
     },
+    "practices.itemsOn": {
+      name: "Hooks, skills and agents on", short: "How many hooks, skills and agents affecting this project are on.",
+      definition: "Every hook, skill and agent the project sees, in three groups: Wit's own, the project's (.claude/ and plugins enabled for it) and your home folder's (~/.claude and plugins installed for you, shown but never changed). A skill or agent is off when a permissions.deny rule (Skill(name), Agent(name) or its old name Task(name)) in the project's, its local or your settings matches it, or its plugin is off in enabledPlugins; a project hook when Wit moved it into .claude/wit-disabled-hooks.json; one of Wit's hooks when .claude/wit.json lists it in disabled_hooks. Changes take effect in your next session.",
+      formula: "count of items on ÷ items, over the three groups", source: "the project's .claude/ settings, skills, commands and agents, your ~/.claude ones, installed plugins and Wit's own plugin",
+      unit: "count", direction: "higher", related: ["practices.on"],
+    },
   }),
   ...group("practices", "Router", {
     "router.saved": {

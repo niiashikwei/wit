@@ -18,12 +18,13 @@
  *   wit actions | apply <id> | undo <id> [--force]          what to do next; apply/undo a config change
  *   wit router [status | on | off | tune]                   the opt-in model router
  *   wit practices [status | on <id> | off <id> | score]     the working practices, switched and measured
+ *   wit items [list | on <id> | off <id>]                    the hooks, skills and agents, switched for this project
  *   wit targets | budget | compare | export                 targets, Wit's own budget, compare, snapshot
  *   wit discover | scan | trial | bench                     Discover, trials and benchmarks (commands.ts)
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { actionsView, answer, applyOne, project, refresh, refreshSdlc, undoOne } from "./api.js";
+import { actionsView, answer, applyOne, project, refresh, refreshSdlc, toggleOne, undoOne } from "./api.js";
 import { readSnapshots } from "../collect/snapshots.js";
 import { audit, tokenReport } from "./audit.js";
 import { guard } from "./guard.js";
@@ -35,6 +36,7 @@ import { serveWeb } from "./server.js";
 import { runMore } from "./commands.js";
 import { routerSummary, setRouter } from "./router.js";
 import { practicesSummary, setAllPractices, setPractice } from "./practices.js";
+import { itemsSummary, itemsView } from "./items.js";
                                                                
                                                          
 
@@ -59,6 +61,7 @@ Usage:
   wit undo <id> [--force]             put the file back exactly as it was
   wit router [status|on|off|tune]     the opt-in model router: what it saved and would have saved; switch it; let it learn
   wit practices [status|on|off|score] the working practices: switch each, and how it does with and without
+  wit items [list|on|off <id>]        every hook, skill and agent for this project, on or off; switch Wit's and the project's
   wit targets [init]                  your targets and how many are met; init writes .claude/wit/goals.yml
   wit budget [<dollars> [period]|off] what Wit itself spends, and a budget for it
   wit ask [--range 7d]                the overview, prompts and Discover as one small JSON answer
@@ -286,6 +289,23 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
           return exit(2);
         }
         return log(practicesSummary(answer("wit_practices", {}, { root })                                      ));
+      } catch (e) {
+        error((e         ).message);
+        return exit(1);
+      }
+    }
+    case "items": {
+      const sub = args[0] ?? "list";
+      const usage = () => (error("Usage: wit items [list | on <id> | off <id>]"), exit(2));
+      if (sub === "list") return log(itemsSummary((answer("wit_practices", {}, { root })                                           ).items));
+      if ((sub !== "on" && sub !== "off") || !args[1]) return usage();
+      try {
+        const p = project(root);
+        const name = itemsView(p.root).groups.flatMap((g) => g.kinds.flatMap((k) => k.items)).find((i) => i.id === args[1])?.name ?? args[1];
+        const r = toggleOne(p, args[1], sub === "on", Date.now());
+        if (r.warning) error(r.warning);
+        if (!r.changed) return log(`${name} is ${sub} already.`);
+        return log(`${name} ${sub} in this project (${r.files.join(", ")}). Takes effect in your next session. Undo: wit undo item:${r.id}`);
       } catch (e) {
         error((e         ).message);
         return exit(1);

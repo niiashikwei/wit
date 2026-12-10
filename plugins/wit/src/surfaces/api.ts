@@ -53,6 +53,7 @@ import { learn, routerReport } from "../analyze/router.ts";
 import { practicesReport } from "../analyze/practices.ts";
 import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
+import { itemsView, toggleItem } from "./items.ts";
 import { MORE_TOOLS } from "./tools.ts";
 import { discoverTools } from "./discover.ts";
 import { targetsReport } from "../analyze/targets.ts";
@@ -237,6 +238,13 @@ export function undoOne(p: Project, id: string, now: number, force = false, home
   const r = undoAction(id, { root: p.root, home, now, state: actionState(p) }, { force });
   saveActions(p, r.state);
   return { id, file: r.file, restored: r.restored };
+}
+
+/** Switches one item for the project, keeping its backup in the actions' record so `wit undo item:<id>` works. */
+export function toggleOne(p: Project, id: string, on: boolean, now: number, expect?: string, home = claudeHome()) {
+  const { state, ...r } = toggleItem(id, on, { root: p.root, home, now, state: actionState(p) }, expect);
+  saveActions(p, state);
+  return r;
 }
 
 /** The Overview's headline against your targets (TARGET-4): how many are met, of those measured. */
@@ -577,11 +585,19 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_practices",
-    metrics: { on: "practices.on", adherence: "practices.adherence", "gain.usd": "practices.gain" },
+    metrics: { on: "practices.on", adherence: "practices.adherence", "gain.usd": "practices.gain", "items.on": "practices.itemsOn" },
     description:
       "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved so far once the difference is proven.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
-    run: (p, _input, now) => practicesReport(p.db, now, isEnabled(), p.root),
+    run: (p, _input, now) => ({ ...practicesReport(p.db, now, isEnabled(), p.root), items: itemsView(p.root) }),
+  },
+  {
+    name: "wit_item_toggle",
+    write: true,
+    mcp: false,
+    description: "Switches one hook, skill or agent of Wit's or this project's on or off for the project (never one set in your home folder): a deny rule in .claude/settings.json, a hook moved into .claude/wit-disabled-hooks.json, or one of Wit's hooks listed in .claude/wit.json. Backed up first; `expect` is the hash the view showed.",
+    inputSchema: { type: "object", properties: { id: { type: "string" }, on: { type: "boolean" }, expect: { type: "string" }, project: scopeProps.project }, required: ["id", "on"] },
+    run: (p, input, now) => toggleOne(p, String(input.id), input.on === true, now, typeof input.expect === "string" ? input.expect : undefined),
   },
   {
     name: "wit_practice_toggle",

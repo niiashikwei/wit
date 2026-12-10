@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 130 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 131 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -915,6 +915,17 @@ What the practices saved, once they are proven. Dollars saved by practices whose
 - **Bands:** –
 - **Group:** Practices
 - **Related:** `practices.on`, `practices.adherence`, `router.saved`
+
+### Hooks, skills and agents on (`practices.itemsOn`)
+
+How many hooks, skills and agents affecting this project are on. Every hook, skill and agent the project sees, in three groups: Wit's own, the project's (.claude/ and plugins enabled for it) and your home folder's (~/.claude and plugins installed for you, shown but never changed). A skill or agent is off when a permissions.deny rule (Skill(name), Agent(name) or its old name Task(name)) in the project's, its local or your settings matches it, or its plugin is off in enabledPlugins; a project hook when Wit moved it into .claude/wit-disabled-hooks.json; one of Wit's hooks when .claude/wit.json lists it in disabled_hooks. Changes take effect in your next session.
+
+- **Formula:** count of items on ÷ items, over the three groups
+- **Source:** the project's .claude/ settings, skills, commands and agents, your ~/.claude ones, installed plugins and Wit's own plugin
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.on`
 
 ### Router saved (`router.saved`)
 
