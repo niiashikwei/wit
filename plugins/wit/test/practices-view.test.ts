@@ -93,6 +93,10 @@ test("too early says why: the sessions and tasks it needs without it, what it ha
   assert.match(fewWith, /Needs 10 tasks with it; you have 5\./);
   assert.match(early, /46 tasks in 30 sessions with · 12 tasks in 3 sessions without/, "the arm counts, sessions and tasks");
   assert.match(early, /Not enough data to claim a gain yet: no savings are claimed until the holdout has a verdict\./);
+  const one = renderPractices(data([card({ gain: null, verdict: "early", state: "early", nWith: 1, sWith: 1, nWithout: 1, sWithout: 1, history: history({ nBefore: 1, sBefore: 1 }) })]), { open: ["tdd"] });
+  assert.match(one, /1 task in 1 session with · 1 task in 1 session without/, "one is singular");
+  assert.match(one, /\(1 task, 1 session\)/);
+  assert.match(renderPractices(data([card({ gain: null, verdict: "early", state: "early", sWith: 1 })]), {}), /1 session with · 9 without/);
   const decided = renderPractices(data([card()]), { open: ["tdd"] });
   assert.match(decided, /Judged session by session: 30 sessions with it, 9 without\./);
 });

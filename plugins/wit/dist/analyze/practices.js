@@ -75,7 +75,40 @@ const DAY = 86_400_000;
                 
                                     
                                     
+                                                                                                                 
+                                      
  
+
+/** An agent's scratchpad: scripts written there are tools for the task, not its code. */
+const SCRATCH = /(^|\/)scratchpad\//;
+/** Whether an edited file is the project's own: not in a scratch folder, and inside the project when its folder is known. */
+const inProject = (f        , root         ) => !SCRATCH.test(f) && (!root || !f.startsWith("/") || f.startsWith(`${root}/`));
+
+/**
+ * The project's npm scripts that measure coverage: those that run a coverage tool or flag, and those
+ * that run such a script (`verify` → `check` → `test`), so `npm test` or `npm run verify` counts
+ * when the project's own script runs coverage. Nothing when there is no readable package.json.
+ */
+export function coverageScripts(root        )           {
+  let scripts                          = {};
+  try {
+    scripts = JSON.parse(readFileSync(join(root, "package.json"), "utf8")).scripts ?? {};
+  } catch {
+    return [];
+  }
+  const cmds = Object.entries(scripts).filter((e)                        => typeof e[1] === "string");
+  const out = new Set(cmds.filter(([, c]) => COVERAGE_RUN.test(c)).map(([k]) => k));
+  for (let grew = true; grew; ) {
+    grew = false;
+    for (const [k, c] of cmds)
+      if (!out.has(k) && [...out].some((x) => new RegExp(`\\bnpm\\s+(?:run\\s+${x}\\b${x === "test" ? "|test\\b|t\\b" : ""})`).test(c))) (out.add(k), (grew = true));
+  }
+  return [...out];
+}
+
+/** Whether a command runs coverage: a coverage tool or flag, or one of the project's coverage scripts. */
+const isCoverageRun = (cmd        , scripts                   ) =>
+  COVERAGE_RUN.test(cmd) || scripts.some((x) => new RegExp(`\\b(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+${x}\\b${x === "test" ? "|test\\b|t\\b" : ""})`).test(cmd));
 
 /** A value for each practice that applies to a task (absent when it doesn't), 0/1 flags in percent. */
                                                      
@@ -101,13 +134,20 @@ export function runResult(cmd        , outcome        )                 {
   return outcome !== "error";
 }
 
-const stem = (f        ) => subjectOf(f).replace(/\.[^.]+$/, "").toLowerCase();
-/** Whether a test is about one of the changed files, by name: a.test.ts, test_a.py, a_test.go, a-topic.test.ts are about a. */
+/** A file's subject, lower case, each word singular: `views.js` and `practices-view.test.ts` share `view`. */
+const stem = (f        ) =>
+  subjectOf(f)
+    .replace(/\.[^.]+$/, "")
+    .toLowerCase()
+    .split(/[-_]/)
+    .map((w) => w.replace(/(?<=[a-z]{3})s$/, ""))
+    .join("-");
+/** Whether a test is about one of the changed files, by name: a.test.ts, test_a.py, a_test.go, a-topic.test.ts, topic-as.test.ts are about a. */
 const about = (test        , sources                   ) => {
   const t = stem(test);
   return sources.some((f) => {
     const s = stem(f);
-    return t === s || t.startsWith(`${s}-`) || t.startsWith(`${s}_`) || t.endsWith(`-${s}`) || t.endsWith(`_${s}`);
+    return t === s || t.startsWith(`${s}-`) || t.endsWith(`-${s}`);
   });
 };
 
@@ -133,7 +173,7 @@ export function taskValues(task                                           , evs 
   const work = evs.filter((e) => e.at >= from && e.at <= task.endAt);
   const editsOf = (xs               ) =>
     xs.flatMap((e) => (EDIT_TOOLS.has(e.name) && e.trigger ? [{ at: e.at, file: e.trigger }] : e.name === "Bash" && e.trigger ? bashEdits(e.trigger).map((file) => ({ at: e.at, file })) : []));
-  const edits = editsOf(work);
+  const edits = editsOf(work).filter((x) => inProject(x.file, opts.root));
   const mine = edits.filter((x) => x.at >= task.at);
   const inTask = work.filter((e) => e.at >= task.at);
   const src = mine.filter((x) => isSource(x.file));
@@ -167,7 +207,7 @@ export function taskValues(task                                           , evs 
     return rows.length ? [rows.reduce((a, b) => (b.at > a.at ? b : a))] : [];
   });
   const full = report.every((r) => r.linesHit >= r.linesTotal && r.branchesHit >= r.branchesTotal);
-  values.coverage = (report.length ? full : greenAfter(bash((c) => COVERAGE_RUN.test(c)))) ? 100 : 0;
+  values.coverage = (report.length ? full : greenAfter(bash((c) => isCoverageRun(c, opts.coverageScripts ?? [])))) ? 100 : 0;
   const tests = [...new Set(edits.filter((x) => isTestCode(x.file)).map((x) => x.file))];
   values.requirements = tests.some((t) => about(t, changed)) && greenAfter(runs) ? 100 : 0;
   values.research = Math.min(RESEARCH_CAP, before.filter((e) => READ_TOOLS.has(e.name) || e.kind === "agent").length);
@@ -278,7 +318,7 @@ export function measure(db              , now        , root                = nul
     const s = r.session.split("/agent-")[0] ;
     (bySession.get(s) ?? bySession.set(s, []).get(s) ).push({ at: r.started_at, kind: r.kind, name: r.name, trigger: r.trigger, outcome: r.outcome, dur: r.duration_ms ?? 0 });
   }
-  const opts              = { coverage: coverageRows(db), ...(root === null ? {} : { root, layers: loadConfig(root).layers }) };
+  const opts              = { coverage: coverageRows(db), ...(root === null ? {} : { root, layers: loadConfig(root).layers, coverageScripts: coverageScripts(root) }) };
   // Per task: what it did about each practice, and whether the next task in its session edited the same files again.
   const seen = new Map                ();
   for (const t of tasks) (seen.get(t.session) ?? seen.set(t.session, []).get(t.session) ).push(t);

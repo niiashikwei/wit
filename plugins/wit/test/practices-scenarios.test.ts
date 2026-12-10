@@ -2,9 +2,12 @@
 // give (PRAC-7). Undefined means the practice does not apply to the task. The defect log
 // (docs/practices-defects.md) names the rows that failed before their fix.
 import assert from "node:assert/strict";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import type { DatabaseSync } from "node:sqlite";
-import { measure, type TaskOptions } from "../src/analyze/practices.ts";
+import { coverageScripts, measure, type TaskOptions } from "../src/analyze/practices.ts";
 import { openStore } from "../src/core/store.ts";
 import { END, MIN, type Scenario, sc, store, T0 } from "./helpers/scenarios.ts";
 
@@ -90,6 +93,9 @@ test("coverage scenarios: a passing coverage run after the last source edit, at 
     ["tool: cargo tarpaulin", covered("cargo tarpaulin"), 100],
     ["tool: vitest --coverage", covered("npx vitest run --coverage"), 100],
     ["tool: an npm coverage script", covered("npm run coverage"), 100],
+    ["the project's test script runs coverage", covered("npm test"), 100, { coverageScripts: ["test"] }],
+    ["the project's verify script runs coverage through its chain", covered("npm run verify"), 100, { coverageScripts: ["verify", "check", "test"] }],
+    ["npm test whose script doesn't run coverage", covered("npm test"), 0, { coverageScripts: ["coverage"] }],
     ["a report below 100% on the changed file", covered("npm test -- --coverage"), 0, cov([10, 6])],
     ["a report with a branch missed on the changed file", covered("npm test -- --coverage"), 0, cov([10, 10], [4, 3])],
     ["a report at 100% on the changed file", covered("npm test -- --coverage"), 100, cov([10, 10], [4, 4])],
@@ -140,6 +146,12 @@ test("requirements scenarios: tests written for the change pass after its last s
     ["a Go test beside its file", () => sc().edit("/p/pkg/users.go").test("/p/pkg/users_test.go").run("go test ./..."), 100],
     ["tests written in an earlier prompt of the work item", () => sc().before((b) => b.test()).edit().run(), 100],
     ["a piped run is no proof that tests pass", () => sc().edit().test().run("npm test | tail -n 5"), 0],
+    ["a test named for the singular of a plural module", () => sc().edit("/p/web/src/views.js").test("/p/test/practices-view.test.ts").run(), 100],
+    ["a scratch script written after the run is not a source edit", () => sc().edit().test().run().write("/private/tmp/claude-501/s/1/scratchpad/ed1.py"), 100],
+    ["a script in a temp folder outside the project is not a source edit", () => sc().edit().test().run().write("/var/folders/7t/x/T/fix.py"), 100, { root: "/p" }],
+    ["without the project's folder, a temp script still counts (a project may live in a temp folder)", () => sc().edit().test().run().write("/var/folders/7t/x/T/fix.py"), 0],
+    ["a file outside the project is not a source edit", () => sc().edit().test().run().write("/elsewhere/tool.ts"), 100, { root: "/p" }],
+    ["a file inside the project still is", () => sc().edit().test().run().write("/p/src/b.ts"), 0, { root: "/p" }],
   ]);
 });
 
@@ -262,4 +274,20 @@ test("measure: an agent's length comes from its own transcript when its run has 
     { at: P + 2 * MIN, kind: "agent", name: "Task", trigger: null, outcome: "ok", dur: 0, agent: "q2", agentEnd: P + 7 * MIN },
   ]);
   assert.equal(sessionOf(db, P + DAY).per.get(`q:${P}`)!.values.parallel, 60);
+});
+
+// @req PRAC-7
+test("the project's npm scripts that run coverage, directly or through another script", () => {
+  const dir = mkdtempSync(join(tmpdir(), "wit-covscripts-"));
+  try {
+    assert.deepEqual(coverageScripts(dir), [], "no package.json");
+    writeFileSync(join(dir, "package.json"), "{ not json");
+    assert.deepEqual(coverageScripts(dir), [], "a broken package.json");
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "x" }));
+    assert.deepEqual(coverageScripts(dir), [], "no scripts");
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { test: "node --test --experimental-test-coverage t/", check: "npm run typecheck && npm test", verify: "npm run check", typecheck: "tsc", lint: "eslint .", cov: "c8 mocha", ci: "npm run cov", odd: 3 } }));
+    assert.deepEqual(coverageScripts(dir).sort(), ["check", "ci", "cov", "test", "verify"]);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
 });

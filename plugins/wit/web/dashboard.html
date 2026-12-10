@@ -1994,6 +1994,9 @@ const rangeTime = ([lo, hi]) => {
 };
 const VERDICT = { helping: ["good", "Helping"], hurting: ["bad", "Hurting"], none: ["warn", "No clear difference"] };
 
+/** A count and its noun, plural unless one: "1 session", "3 sessions". */
+const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 /** What a too-early holdout is short of, first the sessions without it (the scarce arm), or null when nothing is short by count. */
 function practiceShort(c) {
   const short = [
@@ -2019,8 +2022,8 @@ function practiceVerdict(c) {
 /** Why the card says what it says: what a too-early holdout needs, or what the verdict was judged on (PRAC-19). */
 function practiceWhy(c) {
   if (c.state === "off") return `<p class="note pr-why">Off. Switch it on to start measuring: 1 session in ${c.holdoutEvery} will run without it on purpose, to compare against.</p>`;
-  const arms = `<p class="note pr-arms">${c.nWith} tasks in ${c.sWith} sessions with · ${c.nWithout} tasks in ${c.sWithout} sessions without${c.on ? "" : " · paused: last measured numbers"}</p>`;
-  if (c.verdict !== "early") return `${arms}<p class="note pr-why">Judged session by session: ${c.sWith} sessions with it, ${c.sWithout} without.</p>`;
+  const arms = `<p class="note pr-arms">${count(c.nWith, "task")} in ${count(c.sWith, "session")} with · ${count(c.nWithout, "task")} in ${count(c.sWithout, "session")} without${c.on ? "" : " · paused: last measured numbers"}</p>`;
+  if (c.verdict !== "early") return `${arms}<p class="note pr-why">Judged session by session: ${count(c.sWith, "session")} with it, ${c.sWithout} without.</p>`;
   const needs = (practiceShort(c) ?? []).map(([have, need, what]) => `Needs ${need} ${what.replace(/ (with|without)$/, " $1 it")}; you have ${have}.`);
   const why = [...needs, `1 session in ${c.holdoutEvery} runs without it on purpose.`, `A typical effect (20 points) needs about ${c.typicalSessions} sessions without it.`];
   return `${arms}<p class="note pr-why">${esc(why.join(" "))}</p>`;
@@ -2031,7 +2034,7 @@ function practiceHistory(c) {
   const h = c.history;
   if (!h) return "";
   const v = h.verdict === "early" ? pill("unknown", "Too early since you switched it on") : pill(...[VERDICT[h.verdict][0], `${VERDICT[h.verdict][1]} since you switched it on`]);
-  const side = (label, val, n, s) => `${label}: <b>${esc(fmtPractice(val, c.unit))}</b> (${n} tasks, ${s} sessions)`;
+  const side = (label, val, n, s) => `${label}: <b>${esc(fmtPractice(val, c.unit))}</b> (${count(n, "task")}, ${count(s, "session")})`;
   const agree = h.verdict === "early" || c.verdict === "early" ? "" : h.disagrees ? ` It disagrees with the holdout: the holdout's verdict (${esc(VERDICT[c.verdict][1])}) stands.` : " It agrees with the holdout.";
   return `<div class="pr-history"><div class="eyebrow">Since you switched it on (${esc(fmtDate(h.at))}) · weaker evidence than the holdout</div><p class="note">${v} ${side("Before", h.before, h.nBefore, h.sBefore)} · ${side("since", h.since, h.nSince, h.sSince)}.${agree}</p><p class="note">${esc(h.confounders.join(" "))}</p></div>`;
 }
@@ -2117,7 +2120,7 @@ function practiceGist(c, state) {
   if (c.needsScore) return `<span class="pr-g"><span>Not scored yet</span></span>`;
   if (c.state === "before-after")
     return `${practiceVerdict(c)}<span class="pr-g"><span>Before</span> <b>${esc(fmtPractice(c.history.before, c.unit))}</b> <span>vs since</span> <b>${esc(fmtPractice(c.history.since, c.unit))}</b></span><span class="pr-g"><span>weaker evidence</span></span>`;
-  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${c.sWith} sessions with · ${c.sWithout} without</span></span>`;
+  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${count(c.sWith, "session")} with · ${c.sWithout} without</span></span>`;
   return `${practiceVerdict(c)}<span class="pr-g"><span>With</span> <b>${esc(fmtPractice(c.with, c.unit))}</b> <span>vs without</span> <b>${esc(fmtPractice(c.without, c.unit))}</b></span>${sofar}`;
 }
 

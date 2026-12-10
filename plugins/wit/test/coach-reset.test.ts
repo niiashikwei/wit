@@ -327,4 +327,5 @@ test("the Coach's sentence names the biggest gain, else the weakest skill, else 
   assert.match(sentence(20, false, 74, 6, "success", "context"), /up 6 this fortnight\. Biggest gain: success checks\.$/);
   assert.match(sentence(20, false, 74, null, null, "context"), /Next step up: context\.$/);
   assert.equal(sentence(20, false, 90, null, null, null), "Prompting is Sharp (90).");
+  assert.match(sentence(20, false, 60, -4, null, null), / and down 4 this fortnight\.$/, "a fall reads down, whatever the date the suite runs on");
 });
