@@ -326,10 +326,15 @@ const whyAction = (a, ui) => (a ? `<div class="why-act"><span><b>Fix this:</b> $
 const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
 
 /** Levels 1–3 of a view: headline, key numbers, the open "Why?" and the details toggle. */
+/** A product lens on a view with nothing from that product in the range: no figures to show, not zeros. */
+const lensEmpty = (view, data, product) =>
+  !!product && (view === "cost" ? data.wit_tasks?.totals.tasks === 0 : view === "setup" ? data.wit_overview?.kpis.sessions === 0 : false);
+
 export function renderSummary(view, data, defs, s = {}) {
-  const nums = keyNumbers(view, data, defs);
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
   if (loading) return skeleton();
+  const none = lensEmpty(view, data, s.product);
+  const nums = keyNumbers(view, data, defs).map((n) => (none ? { ...n, value: null, display: "–", status: "unknown", trend: null } : n));
   const ui = { canApply: !!s.canApply };
   const extra = view === "overview"
     ? doNextCard(data.wit_actions, ui) + topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? [])
@@ -340,7 +345,7 @@ export function renderSummary(view, data, defs, s = {}) {
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
           : "";
-  return `${lensNote(view, s.product)}<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
+  return `${lensNote(view, s.product)}<p class="headline" aria-live="polite">${esc(none ? `No sessions for ${productLabel(s.product)} in this range.` : headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
   <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
   ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : ""}
   ${extra}

@@ -377,6 +377,7 @@ How people and Claude reach the numbers.
 | UI-21 | Every number on Overview, Coach and Discover follows the range picked (7, 30 or 90 days), unless a test's range-free list names it with its reason (the prompt score's 14 days, skills' last 20 prompts, the weekly recap, model fit's 30 days, targets, trials, needs, the scan's catalog, the 7-day Improvements backlog, all-time milestones). The Coach takes the range for its prompt list, cost sizes and cost header. |
 | UI-22 | `wit ask [--range …]` prints the overview, the Coach and Discover together as one small JSON answer, as the MCP tools give Claude: each list's first five with how many more, numbers to three significant figures, long text cut at 200 characters. It is for when the MCP server isn't loaded. |
 | UI-23 | Where something is set up reads the same in every view: "This project", "Home folder · all projects", "A plugin" or "Built-in or elsewhere". A product whose tokens Wit can't read says "tokens not recorded", never 0 or $0. |
+| UI-24 | A product lens with nothing from that product in the range (Cost with no tasks, Setup with no sessions) says "No sessions for <product> in this range." with no figures, never $0 or a healthy headline. Counts read right for one ("1 run", "Project agent scout never ran"), never "1 project agents". |
 
 ## Targets (TARGET)
 

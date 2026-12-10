@@ -127,6 +127,8 @@ const make = (i: Omit<Improvement, "roi" | "score">): Improvement => ({
 
 const secs = (ms: number | null) =>
   ms == null ? "–" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
+/** A count with its noun, singular for one: "1 run", "3 runs". */
+export const count = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const k = (n: number) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`);
 const fresh = (s: Split) => s.work + s.orchestration + s.replies;
 
@@ -144,7 +146,7 @@ export function rank(x: Inputs): Improvement[] {
       make({
         id: `hot-hook-${h.name}`,
         title: `Cut the time ${h.name} adds to every call`,
-        evidence: `It runs on ${h.event} and adds ${secs(h.p50)} to each of ${h.runs} calls (p50): ${(h.lostMs / 3_600_000).toFixed(1)} h of waiting above what a fast hook takes.`,
+        evidence: `It runs on ${h.event} and adds ${secs(h.p50)} to each of ${count(h.runs, "call")} (p50): ${(h.lostMs / 3_600_000).toFixed(1)} h of waiting above what a fast hook takes.`,
         how: "Exit at the top when the call can't matter to it (match on the tool input first), replace jq, git and node subprocesses with one process, and narrow its matcher so it runs on fewer calls.",
         area: "hook",
         minutesPerWeek: perWeek(h.lostMs) / 60_000,
@@ -161,7 +163,7 @@ export function rank(x: Inputs): Improvement[] {
         make({
           id: `slow-hook-${h.name}`,
           title: `Make ${h.name} faster`,
-          evidence: `p95 ${secs(h.p95)} against a ${secs(budget)} budget for ${event} over ${h.runs} runs (p50 ${secs(h.p50)}).`,
+          evidence: `p95 ${secs(h.p95)} against a ${secs(budget)} budget for ${event} over ${count(h.runs, "run")} (p50 ${secs(h.p50)}).`,
           how: "Profile its slowest branch (subprocesses like jq, git and node add up); exit early when the tool call can't be affected; narrow its matcher.",
           area: "hook",
           minutesPerWeek: (perWeek(h.runs) * Math.max(0, (h.p50 ?? 0) - budget / 2)) / 60_000,
@@ -176,7 +178,7 @@ export function rank(x: Inputs): Improvement[] {
         make({
           id: `failing-hook-${h.name}`,
           title: `Stop ${h.name} timing out or erroring`,
-          evidence: `${failed} of ${h.runs} runs timed out or failed: those calls went unchecked.`,
+          evidence: `${failed} of ${count(h.runs, "run")} timed out or failed: those calls went unchecked.`,
           how: "Read the failed runs in the drill-down; raise the hook's timeout or move the slow part out of it.",
           area: "hook",
           minutesPerWeek: perWeek(failed) * 2,
@@ -244,7 +246,7 @@ export function rank(x: Inputs): Improvement[] {
         make({
           id: `costly-agent-${a.name}`,
           title: `Cut ${a.name}'s token use`,
-          evidence: `${k(perRun)} new tokens a run over ${a.runs} runs (p50 ${secs(a.p50)}).`,
+          evidence: `${k(perRun)} new tokens a run over ${count(a.runs, "run")} (p50 ${secs(a.p50)}).`,
           how: "Brief it with the files or diff that matter and the shape of the answer; trim its tools; don't use it to wait on long commands.",
           area: "agent",
           minutesPerWeek: perWeek(a.runs) * 3,
@@ -324,7 +326,7 @@ export function rank(x: Inputs): Improvement[] {
       make({
         id: `pipeline:${st.step}`,
         title: `Make "${st.label ?? st.step}" pass first time`,
-        evidence: `It failed ${st.failed} of ${st.runs} background runs: ${Math.round(st.lostMs / 60_000)} minutes of runs that had to be done again.`,
+        evidence: `It failed ${st.failed} of ${count(st.runs, "background run")}: ${Math.round(st.lostMs / 60_000)} minutes of runs that had to be done again.`,
         how: "Read the failures for a common cause (a flaky test, a missing step before it, a timeout), run the quick part first so it fails fast, and fix the flakiest test before the next run.",
         area: "flow",
         minutesPerWeek: perWeek(st.lostMs / 60_000),
@@ -362,7 +364,7 @@ export function rank(x: Inputs): Improvement[] {
           silent.length === 1
             ? `Have ${silent[0]!.name} end on a verdict line`
             : `Have ${silent.length} review agents end on a verdict line`,
-        evidence: `No "VERDICT: …" line in ${silent.map((a) => `${a.name} (${a.runs} runs)`).join(", ")}, so approvals and change requests can't be counted.`,
+        evidence: `No "VERDICT: …" line in ${silent.map((a) => `${a.name} (${count(a.runs, "run")})`).join(", ")}, so approvals and change requests can't be counted.`,
         how: "End each one's instructions with: finish with one line, VERDICT: approve or VERDICT: changes-required.",
         area: "agent",
         minutesPerWeek: 0,
@@ -380,7 +382,7 @@ export function rank(x: Inputs): Improvement[] {
         make({
           id: `orchestrating-agent-${a.type}`,
           title: `${a.type} spends most of its tokens coordinating`,
-          evidence: `${Math.round((100 * a.own.orchestration) / total)}% of its ${k(total)} new tokens went to orchestration (polling, messages, task lists) over ${a.runs} runs.`,
+          evidence: `${Math.round((100 * a.own.orchestration) / total)}% of its ${k(total)} new tokens went to orchestration (polling, messages, task lists) over ${count(a.runs, "run")}.`,
           how: "Replace polling loops with one blocking wait (a background command notifies when done); give it fewer, larger steps.",
           area: "tokens",
           minutesPerWeek: perWeek(a.runs) * 2,
@@ -398,7 +400,7 @@ export function rank(x: Inputs): Improvement[] {
         make({
           id: `chatty-hook-${h.name}`,
           title: `Make ${h.name} say less`,
-          evidence: `About ${k(perWeek(h.tokens))} tokens a week of output added to the conversation over ${h.runs} runs (estimate).`,
+          evidence: `About ${k(perWeek(h.tokens))} tokens a week of output added to the conversation over ${count(h.runs, "run")} (estimate).`,
           how: "Print only when something needs Claude's attention; keep routine success silent (exit 0, no output).",
           area: "tokens",
           minutesPerWeek: 2,
@@ -432,7 +434,7 @@ export function rank(x: Inputs): Improvement[] {
         make({
           id: `failing-tool-${t.name}`,
           title: `${t.name} fails ${Math.round((100 * failed) / t.runs)}% of the time`,
-          evidence: `${failed} of ${t.runs} calls came back as an error or were refused.`,
+          evidence: `${failed} of ${count(t.runs, "call")} came back as an error or were refused.`,
           how: "Look at the failing calls; a missing permission, a hook block or a wrong default path usually explains most of them.",
           area: "tool",
           minutesPerWeek: perWeek(failed) * 0.5,
@@ -451,7 +453,7 @@ export function rank(x: Inputs): Improvement[] {
     out.push(
       make({
         id: "unused-skills",
-        title: `${unusedSkills.length} project skills were never loaded`,
+        title: unusedSkills.length === 1 ? `Project skill ${unusedSkills[0]} was never loaded` : `${unusedSkills.length} project skills were never loaded`,
         evidence: `Never loaded in range: ${unusedSkills.slice(0, 6).join(", ")}${unusedSkills.length > 6 ? "…" : ""}. Every skill's description costs context on every turn.`,
         how: "Sharpen each description to say when to use it, merge it into a skill that is used, or delete it.",
         area: "skill",
@@ -469,7 +471,7 @@ export function rank(x: Inputs): Improvement[] {
     out.push(
       make({
         id: "unused-agents",
-        title: `${unusedAgents.length} project agents never ran`,
+        title: unusedAgents.length === 1 ? `Project agent ${unusedAgents[0]} never ran` : `${unusedAgents.length} project agents never ran`,
         evidence: `Never run in range: ${unusedAgents.slice(0, 6).join(", ")}.`,
         how: "Have the skill or instruction that should dispatch each one name it as a step, or retire it.",
         area: "agent",
@@ -530,7 +532,7 @@ export function rank(x: Inputs): Improvement[] {
       make({
         id: "setup-timing",
         title: "Time every hook run",
-        evidence: `${x.defined.hooks.length} hooks are wired, but transcripts only keep runs that printed something, so quiet runs and their time are missing.`,
+        evidence: `${count(x.defined.hooks.length, "hook is", "hooks are")} wired, but transcripts only keep runs that printed something, so quiet runs and their time are missing.`,
         how: "Run `npx github:niiashikwei/wit init` in the project (or `wit init`): it routes each hook through hooks/wit-time.sh, which logs every run's time and exit code.",
         area: "setup",
         minutesPerWeek: 0,

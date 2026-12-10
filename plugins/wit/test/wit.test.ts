@@ -486,6 +486,18 @@ test("unused skills and agents count only the project's own", () => {
   assert.match(r.find((i) => i.id === "unused-skills")?.evidence ?? "", /mine\./);
 });
 
+// @req IMPR-1 UI-24
+test("counts read right for one: a single unused skill or agent is named, never '1 project agents'", async () => {
+  const { count } = await import("../src/improve/improvements.ts");
+  assert.deepEqual([count(1, "run"), count(2, "run"), count(0, "run"), count(1, "child", "children")], ["1 run", "2 runs", "0 runs", "1 child"]);
+  const one = rank({ ...quiet, defined: { hooks: ["h"], skills: ["mine"], agents: ["solo"], where: { "skill:mine": "project", "agent:solo": "project" } } });
+  assert.equal(one.find((i) => i.id === "unused-skills")?.title, "Project skill mine was never loaded");
+  assert.equal(one.find((i) => i.id === "unused-agents")?.title, "Project agent solo never ran");
+  const two = rank({ ...quiet, defined: { hooks: ["h", "g"], skills: ["a", "b"], agents: ["c", "d"], where: { "skill:a": "project", "skill:b": "project", "agent:c": "project", "agent:d": "project" } } });
+  assert.equal(two.find((i) => i.id === "unused-agents")?.title, "2 project agents never ran");
+  assert.equal(two.find((i) => i.id === "unused-skills")?.title, "2 project skills were never loaded");
+});
+
 // @req IMPR-1
 test("work done without its skill or agent, and reviews without verdicts, become improvements", () => {
   const r = rank({

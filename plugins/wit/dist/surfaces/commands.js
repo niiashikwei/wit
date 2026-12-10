@@ -3,6 +3,7 @@
  * discover, scan, trial and bench in benchCommands.ts. Each prints text, exits 2 on bad usage and 1
  * on an error.
  */
+import { count } from "../improve/improvements.js";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { witHome } from "../core/paths.js";
@@ -195,7 +196,7 @@ export function benchText(v                              )         {
     p.blocked ? `Blocked: ${p.blocked}` : v.budget ? `Wit's budget has ${money(v.budget.left)} left.` : "No budget set: nothing caps the round but its runs.",
   ];
   for (const r of v.rounds) {
-    lines.push(`Round ${r.id} (${r.status}, ${r.runs} runs)${r.note ? `: ${r.note}` : ""}`);
+    lines.push(`Round ${r.id} (${r.status}, ${count(r.runs, "run")})${r.note ? `: ${r.note}` : ""}`);
     for (const a of r.results) lines.push(`  ${a.arm}: ${a.passed}/${a.runs} passed${a.passRate ? ` · pass rate ${a.passRate.label} · cost ${a.cost .label} · time ${a.minutes .label}` : " (baseline)"}`);
   }
   return lines.join("\n");

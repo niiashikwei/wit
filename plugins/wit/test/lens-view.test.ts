@@ -269,3 +269,18 @@ test("the design checklist covers hierarchy, density, copy and focus order, and 
     assert.equal(row!.split("|").slice(2, 6).map((c) => c.trim()).join(""), "✓✓✓✓", `${s} passes every group`);
   }
 });
+
+// @req UI-24
+test("a product lens with no sessions in the range says so, instead of $0 and a healthy headline", async () => {
+  const { renderSummary } = await import("../web/src/nav.js");
+  const { DEFINITIONS } = await import("../src/core/definitions.ts");
+  const defs = DEFINITIONS as any[];
+  const none = { wit_tasks: { totals: { tasks: 0, cost: 0, cacheHit: null, costPerTask: null, avoidable: 0, tokensCached: 0, tokensNew: 0 }, days: [], byCategory: [], byModel: [], overpowered: [] }, wit_overview: { kpis: { sessions: 0, hookRuns: 0, hookP95: null, hints: 0, hintsConverted: 0, skillLoads: 0, agentRuns: 0 }, days: [] } };
+  const cost = renderSummary("cost", none, defs, { product: "codex" });
+  assert.ok(cost.includes("No sessions for Codex CLI in this range."), cost.slice(0, 300));
+  assert.ok(!cost.includes("$0.00") && !/healthy/.test(cost), "no $0 and no healthy headline");
+  assert.ok(renderSummary("setup", none, defs, { product: "codex" }).includes("No sessions for Codex CLI in this range."));
+  assert.ok(!renderSummary("cost", none, defs, {}).includes("No sessions for"), "without a lens it is the whole project's numbers");
+  const some = { ...none, wit_tasks: { ...none.wit_tasks, totals: { ...none.wit_tasks.totals, tasks: 3, cost: 1.5 } } };
+  assert.ok(!renderSummary("cost", some, defs, { product: "codex" }).includes("No sessions for"));
+});
