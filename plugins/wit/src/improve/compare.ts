@@ -13,6 +13,7 @@
  * confounders are always listed beside the verdict.
  */
 import type { DatabaseSync } from "node:sqlite";
+import { isCodeFile, isTestFile } from "../core/code.ts";
 import { costOf, isPriced } from "../core/pricing.ts";
 
 export type Verdict = "helping" | "none" | "hurting" | "early";
@@ -160,7 +161,7 @@ export function median(xs: readonly number[]): number | null {
 /** Before and after a moment are different times: anything else that changed then may explain a difference. */
 export const PERIOD_CONFOUNDER = "Before and after are different periods: anything else that changed in that time (models, the work itself, other tools) may explain some of the difference.";
 
-// ---------------------------------------------------------------- one product against another
+// ---------------------------------------------------------------- sessions and commits compared
 
 const DAY = 86_400_000;
 
@@ -176,27 +177,66 @@ interface SessionFact {
   calls: number;
   errors: number;
   models: Map<string, number>;
+  /** The skills, agents and MCP servers it used: skill:x, agent:x, mcp:server. */
+  tools: Set<string>;
+}
+
+/** One commit: its code files, whether it touched tests, whether a later commit reverted it, and who co-wrote it. */
+interface CommitFact {
+  at: number;
+  codeFiles: number;
+  tests: boolean;
+  reverted: boolean;
+  products: string[];
 }
 
 export interface MetricComparison extends Comparison {
   id: string;
   name: string;
-  unit: "usd" | "tokens" | "pct";
+  unit: "usd" | "tokens" | "pct" | "count";
+  /** What one unit of evidence is: a session (its metric per prompt or per call) or a commit. */
+  per: "session" | "commit";
 }
 
-const METRICS: { id: string; name: string; unit: MetricComparison["unit"]; better: "higher" | "lower"; unitOf: (s: SessionFact) => Unit }[] = [
+interface MetricDef<T> {
+  id: string;
+  name: string;
+  unit: MetricComparison["unit"];
+  better: "higher" | "lower";
+  unitOf: (x: T) => Unit;
+}
+
+/**
+ * The units are sessions, but every metric is normalised per prompt or per tool call, never per
+ * session: cost per session swings with the mix of short and long sessions.
+ */
+export const SESSION_METRICS: MetricDef<SessionFact>[] = [
   { id: "costPerPrompt", name: "Cost per prompt", unit: "usd", better: "lower", unitOf: (s) => (s.priced && s.replies ? { num: s.cost, den: s.prompts } : { num: 0, den: 0 }) },
   { id: "tokensPerPrompt", name: "Tokens per prompt", unit: "tokens", better: "lower", unitOf: (s) => (s.replies ? { num: s.tokens, den: s.prompts } : { num: 0, den: 0 }) },
   { id: "cacheHit", name: "Input served from cache", unit: "pct", better: "higher", unitOf: (s) => ({ num: s.cached, den: s.input }) },
   { id: "toolErrors", name: "Tool calls that fail", unit: "pct", better: "lower", unitOf: (s) => ({ num: s.errors, den: s.calls }) },
 ];
 
+/** Per commit: each product's commits are those it co-wrote (its Co-Authored-By trailer or mark). */
+export const COMMIT_METRICS: MetricDef<CommitFact>[] = [
+  { id: "filesPerCommit", name: "Code files per commit", unit: "count", better: "lower", unitOf: (c) => ({ num: c.codeFiles, den: 1 }) },
+  { id: "testsInCommits", name: "Commits that include tests", unit: "pct", better: "higher", unitOf: (c) => ({ num: c.tests ? 1 : 0, den: 1 }) },
+  { id: "revertedCommits", name: "Commits later reverted", unit: "pct", better: "lower", unitOf: (c) => ({ num: c.reverted ? 1 : 0, den: 1 }) },
+];
+
+/** The tool id a run counts toward, if any: a skill, an agent, or an MCP tool's server. */
+function toolOf(kind: string, name: string): string | null {
+  if (kind === "skill" || kind === "agent") return `${kind}:${name}`;
+  const m = kind === "tool" ? name.match(/^mcp__(.+?)__/) : null;
+  return m ? `mcp:${m[1]}` : null;
+}
+
 /** Each session in the range, of one product or (null) of any: its facts, from the store. */
 function sessions(db: DatabaseSync, product: string | null, from: number, to: number): SessionFact[] {
   const facts = new Map<string, SessionFact>();
   const get = (id: string, at: number) => {
     let f = facts.get(id);
-    if (!f) facts.set(id, (f = { start: at, prompts: 0, replies: 0, tokens: 0, cost: 0, priced: true, input: 0, cached: 0, calls: 0, errors: 0, models: new Map() }));
+    if (!f) facts.set(id, (f = { start: at, prompts: 0, replies: 0, tokens: 0, cost: 0, priced: true, input: 0, cached: 0, calls: 0, errors: 0, models: new Map(), tools: new Set() }));
     f.start = Math.min(f.start, at);
     return f;
   };
@@ -215,12 +255,32 @@ function sessions(db: DatabaseSync, product: string | null, from: number, to: nu
     f.models.set(model, (f.models.get(model) ?? 0) + t);
   }
   for (const p of db.prepare("select session, at from prompts where (:p is null or product = :p) and at >= :from and at <= :to").all(q) as { session: string; at: number }[]) get(p.session, p.at).prompts++;
-  for (const c of db.prepare("select session, started_at as at, outcome from runs where kind = 'tool' and (:p is null or product = :p) and started_at >= :from and started_at <= :to and outcome in ('ok', 'error')").all(q) as { session: string; at: number; outcome: string }[]) {
+  for (const c of db.prepare("select session, started_at as at, kind, name, outcome from runs where kind in ('tool', 'skill', 'agent') and (:p is null or product = :p) and started_at >= :from and started_at <= :to").all(q) as { session: string; at: number; kind: string; name: string; outcome: string }[]) {
     const f = get(c.session, c.at);
+    const tool = toolOf(c.kind, c.name);
+    if (tool) f.tools.add(tool);
+    if (c.kind !== "tool" || (c.outcome !== "ok" && c.outcome !== "error")) continue;
     f.calls++;
     if (c.outcome === "error") f.errors++;
   }
   return [...facts.values()];
+}
+
+/** Each commit in the range (merges left out), of one product's (null: any). */
+function commits(db: DatabaseSync, product: string | null, from: number, to: number): CommitFact[] {
+  // A revert names what it reverts by a full or short sha ("?" when it doesn't say).
+  const reverts = (db.prepare("select revert_of from commits where length(revert_of) >= 7").all() as { revert_of: string }[]).map((r) => r.revert_of);
+  const rows = db.prepare("select sha, at, products, tests from commits where is_merge = 0 and at >= ? and at <= ? order by at").all(from, to) as { sha: string; at: number; products: string; tests: number }[];
+  const files = db.prepare("select path from commit_files where sha = ?");
+  return rows
+    .map((c) => ({
+      at: c.at,
+      codeFiles: (files.all(c.sha) as { path: string }[]).filter((f) => isCodeFile(f.path) && !isTestFile(f.path)).length,
+      tests: c.tests === 1,
+      reverted: reverts.some((r) => c.sha.startsWith(r)),
+      products: c.products ? c.products.split(",") : [],
+    }))
+    .filter((c) => product === null || c.products.includes(product));
 }
 
 function topModel(facts: SessionFact[]): { model: string; share: number } | null {
@@ -231,46 +291,84 @@ function topModel(facts: SessionFact[]): { model: string; share: number } | null
   return top && total ? { model: top[0], share: top[1] / total } : null;
 }
 
-/** What else differs between two products' sessions, beside the products themselves. */
-function productConfounders(A: SessionFact[], B: SessionFact[], la: string, lb: string): string[] {
+/**
+ * What else differs between two sets of sessions, beside what is being compared. `among` puts a
+ * side's label in a sentence ("in Codex CLI", "with github").
+ */
+function confoundersOf(A: SessionFact[], B: SessionFact[], la: string, lb: string, o: { among: (l: string) => string; work: string }): string[] {
   const out: string[] = [];
   const ma = median(A.map((s) => s.start)), mb = median(B.map((s) => s.start));
   if (ma !== null && mb !== null && Math.abs(mb - ma) > 14 * DAY)
-    out.push(`${lb}'s sessions are mostly ${mb > ma ? "more recent" : "earlier"} (by about ${Math.round(Math.abs(mb - ma) / DAY)} days), so other changes in that time may explain some of the difference.`);
+    out.push(`Sessions ${o.among(lb)} are mostly ${mb > ma ? "more recent" : "earlier"} (by about ${Math.round(Math.abs(mb - ma) / DAY)} days), so other changes in that time may explain some of the difference.`);
   const ta = topModel(A), tb = topModel(B);
   if (ta && tb && (ta.model !== tb.model || Math.abs(ta.share - tb.share) > 0.3))
-    out.push(`The model mix differs: ${la} is ${Math.round(ta.share * 100)}% ${ta.model}, ${lb} is ${Math.round(tb.share * 100)}% ${tb.model}. The model changes cost and quality as much as the product does.`);
+    out.push(`The model mix differs: ${o.among(la)} it is ${Math.round(ta.share * 100)}% ${ta.model}, ${o.among(lb)} ${Math.round(tb.share * 100)}% ${tb.model}. The model changes cost and quality as much as anything compared here.`);
   const pa = median(A.map((s) => s.prompts)), pb = median(B.map((s) => s.prompts));
   if (pa && pb && (pa / pb > 2 || pb / pa > 2))
-    out.push(`Sessions differ in size: a typical session has ${pa} prompts in ${la} and ${pb} in ${lb}. Different kinds of work cost differently.`);
-  out.push("The two products may have been used for different kinds of work.");
+    out.push(`Sessions differ in size: a typical session has ${pa} prompts ${o.among(la)} and ${pb} ${o.among(lb)}. Different kinds of work cost differently.`);
+  out.push(o.work);
   return out;
 }
 
-/** A side-by-side of two sets of sessions, metric by metric, with one overall verdict about B. */
-function byMetric(A: SessionFact[], B: SessionFact[], confounders: string[], o: Pick<Options, "seed" | "resamples" | "minUnits">) {
-  const metrics: MetricComparison[] = METRICS.map((m) => ({ id: m.id, name: m.name, unit: m.unit, ...compareUnits(A.map(m.unitOf), B.map(m.unitOf), { ...o, better: m.better, rate: m.unit === "pct" }, confounders) }));
+/** A side-by-side of two sets of sessions (and, when given, commits), metric by metric, with one overall verdict about B. */
+function byMetric(A: SessionFact[], B: SessionFact[], confounders: string[], o: Pick<Options, "seed" | "resamples" | "minUnits">, commitsAB: [CommitFact[], CommitFact[]] | null = null) {
+  const compare = <T,>(m: MetricDef<T>, a: T[], b: T[], per: MetricComparison["per"]): MetricComparison => ({ id: m.id, name: m.name, unit: m.unit, per, ...compareUnits(a.map(m.unitOf), b.map(m.unitOf), { ...o, better: m.better, rate: m.unit === "pct" }, confounders) });
+  const metrics: MetricComparison[] = [
+    ...SESSION_METRICS.map((m) => compare(m, A, B, "session")),
+    ...(commitsAB ? COMMIT_METRICS.map((m) => compare(m, commitsAB[0], commitsAB[1], "commit")) : []),
+  ];
   const decided = metrics.filter((m) => m.verdict !== "early");
   const gains = metrics.filter((m) => m.verdict === "helping").map((m) => m.name);
   const losses = metrics.filter((m) => m.verdict === "hurting").map((m) => m.name);
   const verdict: Verdict = !decided.length ? "early" : gains.length && !losses.length ? "helping" : losses.length && !gains.length ? "hurting" : "none";
-  return { unitsA: A.length, unitsB: B.length, metrics, verdict, label: VERDICT_LABEL[verdict], mixed: gains.length > 0 && losses.length > 0, gains, losses, confounders };
+  return {
+    unitsA: A.length, unitsB: B.length,
+    commitsA: commitsAB ? commitsAB[0].length : null, commitsB: commitsAB ? commitsAB[1].length : null,
+    metrics, verdict, label: VERDICT_LABEL[verdict], mixed: gains.length > 0 && losses.length > 0, gains, losses, confounders,
+  };
 }
 
 /**
- * Sessions since a moment (B) against the same span before it (A), across products, or one (CMP-7):
- * what Discover's trials and "before/after" questions are judged by. The periods always differ.
+ * Sessions and commits since a moment (B) against the same span before it (A), across products, or
+ * one product's (CMP-7): what Discover's trials and "before/after" questions are judged by. The
+ * periods always differ.
  */
 export function comparePeriods(db: DatabaseSync, at: number, from: number, to: number, o: Pick<Options, "seed" | "resamples" | "minUnits"> & { product?: string | null } = {}) {
-  const A = sessions(db, o.product ?? null, from, at - 1), B = sessions(db, o.product ?? null, at, to);
-  return { at, labelA: "Before", labelB: "Since", ...byMetric(A, B, [PERIOD_CONFOUNDER], o) };
+  const p = o.product ?? null;
+  const A = sessions(db, p, from, at - 1), B = sessions(db, p, at, to);
+  return { at, labelA: "Before", labelB: "Since", ...byMetric(A, B, [PERIOD_CONFOUNDER], o, [commits(db, p, from, at - 1), commits(db, p, at, to)]) };
 }
 
 /**
- * One product's sessions (B) against another's (A) in the same range, metric by metric: cost and
- * tokens per prompt, cache use and tool errors. A verdict is about B: Helping means B does better.
+ * One product's sessions and commits (B) against another's (A) in the same range, metric by metric:
+ * per prompt (cost, tokens), per call (cache use, tool errors) and per commit (each product's commits
+ * by its co-author trailer). A verdict is about B: Helping means B does better.
  */
 export function compareProducts(db: DatabaseSync, a: string, b: string, from: number, to: number, labels: { a: string; b: string } = { a, b }, o: Pick<Options, "seed" | "resamples" | "minUnits"> = {}) {
   const A = sessions(db, a, from, to), B = sessions(db, b, from, to);
-  return { a, b, labelA: labels.a, labelB: labels.b, ...byMetric(A, B, productConfounders(A, B, labels.a, labels.b), o) };
+  const confounders = confoundersOf(A, B, labels.a, labels.b, { among: (l) => `in ${l}`, work: "The two products may have been used for different kinds of work." });
+  return { a, b, labelA: labels.a, labelB: labels.b, ...byMetric(A, B, confounders, o, [commits(db, a, from, to), commits(db, b, from, to)]) };
+}
+
+/**
+ * Sessions in the range that used a tool (B: a skill, an agent or an MCP server) against those that
+ * didn't (A). Commits can't be told apart by the tools their sessions used, so only session metrics.
+ */
+export function compareTool(db: DatabaseSync, tool: string, from: number, to: number, label = tool.replace(/^\w+:/, ""), o: Pick<Options, "seed" | "resamples" | "minUnits"> = {}) {
+  const all = sessions(db, null, from, to);
+  const B = all.filter((s) => s.tools.has(tool)), A = all.filter((s) => !s.tools.has(tool));
+  const labelA = `Without ${label}`, labelB = `With ${label}`;
+  const confounders = confoundersOf(A, B, labelA, labelB, { among: (l) => l.charAt(0).toLowerCase() + l.slice(1), work: `Sessions that used ${label} may have been a different kind of work from those that didn't: a tool is picked for the task.` });
+  return { tool, labelA, labelB, ...byMetric(A, B, confounders, o) };
+}
+
+/** Tools that can be compared over a range: used in some sessions but not all, the most evidence a side first. */
+export function comparableTools(db: DatabaseSync, from: number, to: number): { id: string; label: string; with: number; without: number }[] {
+  const all = sessions(db, null, from, to);
+  const counts = new Map<string, number>();
+  for (const s of all) for (const id of s.tools) counts.set(id, (counts.get(id) ?? 0) + 1);
+  return [...counts]
+    .filter(([, n]) => n < all.length)
+    .map(([id, n]) => ({ id, label: id.replace(/^\w+:/, ""), with: n, without: all.length - n }))
+    .sort((x, y) => Math.min(y.with, y.without) - Math.min(x.with, x.without) || y.with - x.with || x.id.localeCompare(y.id));
 }

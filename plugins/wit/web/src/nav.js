@@ -417,6 +417,7 @@ export const INTENTS = [
   { label: "Start fresh (delete prompt history)", terms: "start fresh reset delete forget clear prompt history scores", target: { view: "coach", details: true } },
   { label: "Is caching working?", terms: "cache caching hit rate prompt cache context", target: { view: "cost", metric: "tokens.cacheHitRate" } },
   { label: "Compare Claude Code vs Codex", terms: "compare claude codex versus vs product products against which better", target: { compare: "products:claude-code,codex" } },
+  { label: "Compare with and without a tool", terms: "compare tool with without skill agent mcp server does it help using", target: { compare: "tool:" } },
   { label: "Before/after a change", terms: "before after compare change enabling enabled installed since trial", target: { compare: "at" } },
   { label: "What should I try, keep or drop?", terms: "discover recommendations recommend try remove drop switch keep tools market registry", target: { view: "discover" } },
   { label: "Scan the registries", terms: "scan registries registry market mcp npm github search new tools", target: { view: "discover" } },

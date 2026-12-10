@@ -58,7 +58,7 @@ Usage:
   wit practices [status|on|off|score] the working practices: switch each, and how it does with and without
   wit targets [init]                  your targets and how many are met; init writes .claude/wit/goals.yml
   wit budget [<dollars> [period]|off] what Wit itself spends, and a budget for it
-  wit compare [<a> <b> | --at <date>] one AI product against another, or before and after a moment
+  wit compare [<a> <b> | --tool <id> | --at <date>] one AI product against another, a tool with and without, or before and after a moment
   wit export [--out f] [--with-prompts] one offline HTML page of this project's dashboard
   wit discover                 Recommendations: what to remove, keep, reconsider, switch to or try
   wit scan                     ask the public registries (MCP registry, npm, GitHub) for Discover
@@ -78,7 +78,7 @@ export function parseArgs(argv: string[]) {
     }
     const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
     if (v !== undefined) flags[k] = v;
-    else if (argv[i + 1] && !argv[i + 1]!.startsWith("--") && ["port", "project", "range", "at", "out", "days", "round"].includes(k))
+    else if (argv[i + 1] && !argv[i + 1]!.startsWith("--") && ["port", "project", "range", "at", "out", "days", "round", "tool"].includes(k))
       flags[k] = argv[++i]!;
     else flags[k] = true;
   }

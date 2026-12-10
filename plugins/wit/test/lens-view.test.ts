@@ -197,6 +197,13 @@ test("Compare: the question lives in the URL, the verdict has its interval and c
   assert.equal(compareInput(parseCompare("at:"), 30), null);
   assert.deepEqual(compareInput(parseCompare("products:a,b"), 7), { days: 7, a: "a", b: "b" });
   assert.deepEqual(compareInput(parseCompare("products:"), 7), { days: 7 });
+  // With and without a tool: its id may hold colons of its own.
+  assert.deepEqual(parseCompare("tool:agent:wit:scout"), { mode: "tool", tool: "agent:wit:scout" });
+  assert.deepEqual(parseCompare("tool:"), { mode: "tool", tool: null });
+  assert.equal(compareSpec(parseCompare("tool:mcp:docs")), "tool:mcp:docs");
+  assert.equal(compareSpec({ mode: "tool", tool: null }), "tool:");
+  assert.deepEqual(compareInput(parseCompare("tool:mcp:docs"), 30), { days: 30, mode: "tool", tool: "mcp:docs" });
+  assert.deepEqual(compareInput(parseCompare("tool:"), 30), { days: 30, mode: "tool" });
 
   assert.equal(compareSentence({ note: "Needs two products." }), "Needs two products.");
   assert.equal(compareSentence({}), "Nothing to compare yet.");
@@ -214,6 +221,11 @@ test("Compare: the question lives in the URL, the verdict has its interval and c
   has(renderCompare(null, { spec: parseCompare("at:"), products: ["codex"] }), 'aria-pressed="true">Before / after', 'id="cmp-at" value=""', "Every product", "Pick the date of the change.");
   has(renderCompare(null, { spec: parseCompare(`at:${NOW}:codex`), products: ["codex"] }), `value="${new Date(NOW).getFullYear()}-`, '<option value="codex" selected>', "Comparing…");
   has(renderCompare(null), "Busiest", "Comparing…");
+  const toolUi = { spec: parseCompare("tool:mcp:docs"), tools: [{ id: "mcp:docs", label: "docs", with: 6, without: 18 }, { id: "skill:ship", label: "ship", with: 1, without: 23 }] };
+  has(renderCompare(comparison({ labelA: "Without docs", labelB: "With docs", commitsA: null, metrics: [metric({ id: "filesPerCommit", name: "Code files per commit", unit: "count", a: 2.25, b: 4, delta: 1.75, lo: 1, hi: 2.5 })] }), toolUi),
+    'data-mode="tool" aria-pressed="true">With / without a tool', 'id="cmp-t"', "Most evidence", '<option value="mcp:docs" selected>docs (6 with, 18 without)</option>', "skill:ship", "2.3", ">4<", "+1.8 (90%: +1 to +2.5)", "Sessions per side: 12 and 9. ", "never per session");
+  has(renderCompare(comparison({ commitsA: 3, commitsB: 4 }), {}), "Sessions per side: 12 and 9; commits: 3 and 4.");
+  has(renderCompare(null, { spec: parseCompare("tool:") }), "Most evidence", "Comparing…");
   has(renderCompare(null, { error: "boom" }), 'role="alert"', "boom");
   const early = renderCompare({ mode: "products", verdict: "early", note: "Comparing products needs sessions in two of them in the range.", products: [] }, {});
   has(early, "needs sessions in two of them");

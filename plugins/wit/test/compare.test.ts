@@ -3,7 +3,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { apply } from "../src/collect/write.ts";
-import { bootstrap, compareProducts, compareUnits, compareValues, judge, median, PERIOD_CONFOUNDER, seeded, VERDICT_LABEL } from "../src/improve/compare.ts";
+import { bootstrap, comparableTools, comparePeriods, compareProducts, compareTool, compareUnits, compareValues, judge, median, PERIOD_CONFOUNDER, seeded, VERDICT_LABEL } from "../src/improve/compare.ts";
 import { contrast, verdictOf } from "../src/analyze/practices.ts";
 import { decide } from "../src/improve/experiments.ts";
 import { measure } from "../src/improve/actions.ts";
@@ -83,7 +83,7 @@ test("properties: the interval holds the estimate, a verdict needs the threshold
 });
 
 // @req CMP-5
-test("one product against another: per-session cost, tokens, cache and tool errors, with what else differs", () => {
+test("one product against another: units are sessions and commits, metrics per prompt, per call and per commit, never per session", () => {
   const db = openStore(":memory:");
   const session = (product: string, s: string, at: number, model: string, tokensIn: number, cached: number, prompts: number, errors: number) => {
     apply(db, {
@@ -101,10 +101,12 @@ test("one product against another: per-session cost, tokens, cache and tool erro
   }
   const r = compareProducts(db, "claude-code", "codex", T, T + 30 * DAY, { a: "Claude Code", b: "Codex CLI" });
   const by = Object.fromEntries(r.metrics.map((m) => [m.id, m.verdict]));
-  assert.deepEqual(by, { costPerPrompt: "helping", tokensPerPrompt: "helping", cacheHit: "hurting", toolErrors: "hurting" });
+  assert.deepEqual(by, { costPerPrompt: "helping", tokensPerPrompt: "helping", cacheHit: "hurting", toolErrors: "hurting", filesPerCommit: "early", testsInCommits: "early", revertedCommits: "early" });
+  assert.deepEqual(r.metrics.map((m) => m.per), ["session", "session", "session", "session", "commit", "commit", "commit"]);
+  assert.deepEqual([r.commitsA, r.commitsB], [0, 0]);
   assert.deepEqual([r.unitsA, r.unitsB, r.verdict, r.label, r.mixed], [8, 8, "none", "No difference", true]);
   assert.deepEqual(r.gains, ["Cost per prompt", "Tokens per prompt"]);
-  assert.ok(r.confounders.some((c) => c.startsWith("The model mix differs: Claude Code is 100% claude-opus-5, Codex CLI is 100% gpt-5")));
+  assert.ok(r.confounders.some((c) => c.startsWith("The model mix differs: in Claude Code it is 100% claude-opus-5, in Codex CLI 100% gpt-5")), r.confounders.join("\n"));
   assert.ok(r.metrics.every((m) => m.confounders === r.confounders), "each metric carries them");
   const early = compareProducts(db, "claude-code", "aider", T, T + 30 * DAY);
   assert.deepEqual([early.verdict, early.labelB, early.unitsB], ["early", "aider", 0]);
@@ -112,7 +114,7 @@ test("one product against another: per-session cost, tokens, cache and tool erro
   for (let i = 0; i < 6; i++) session("gemini-cli", `g${i}`, T + (20 + i) * DAY, "mystery-model", 10_000, 0, 5, 0);
   const g = compareProducts(db, "claude-code", "gemini-cli", T, T + 30 * DAY, undefined, { resamples: 100 });
   assert.equal(g.metrics.find((m) => m.id === "costPerPrompt")!.verdict, "early", "unpriced sessions have no cost to compare");
-  assert.ok(g.confounders.some((c) => /mostly more recent \(by about 19 days\)/.test(c)));
+  assert.ok(g.confounders.some((c) => /^Sessions in gemini-cli are mostly more recent \(by about 19 days\)/.test(c)));
   assert.ok(g.confounders.some((c) => /a typical session has 2 prompts in claude-code and 5 in gemini-cli/.test(c)));
   const back = compareProducts(db, "gemini-cli", "claude-code", T, T + 30 * DAY, undefined, { resamples: 100 });
   assert.ok(back.confounders.some((c) => /mostly earlier/.test(c)));
@@ -130,6 +132,73 @@ test("one product against another: per-session cost, tokens, cache and tool erro
   for (const id of ["m1", "m2"]) apply(db2, { runs: [], results: [], prompts: [], usage: [{ session: "u", messageId: id, model: null, branch: null, tokensIn: 5, tokensOut: 1, tokensCached: 0, work: 0, orchestration: 0, text: 0 }], lastText: null, at: T }, undefined, undefined, "codex");
   const odd = compareProducts(db2, "copilot", "codex", T, T + DAY);
   assert.deepEqual([odd.unitsB, odd.metrics.find((m) => m.id === "tokensPerPrompt")!.nB], [8, 6]);
+});
+
+// @req CMP-5 CMP-7
+test("per commit: each product's commits by its co-author trailer, with code files, tests and reverts", () => {
+  const db = openStore(":memory:");
+  const put = db.prepare("insert into commits (sha, at, authored_at, products, tests, is_merge, revert_of) values (?, ?, ?, ?, ?, ?, ?)");
+  const file = db.prepare("insert into commit_files (sha, path) values (?, ?)");
+  for (let i = 0; i < 8; i++) {
+    // Claude Code's commits: one code file and a test each; Codex's: four code files, no tests, two of them reverted.
+    put.run(`aaaa00${i}0`, T + i * DAY, T, "claude-code", 1, 0, null);
+    file.run(`aaaa00${i}0`, "src/a.ts");
+    file.run(`aaaa00${i}0`, "test/a.test.ts");
+    put.run(`bbbb00${i}0`, T + i * DAY, T, "codex", 0, 0, null);
+    for (const f of ["src/b.ts", "src/c.ts", "src/d.go", "lib/e.py", "README.md"]) file.run(`bbbb00${i}0`, f);
+  }
+  put.run("rev1", T + 9 * DAY, T, "", 0, 0, "bbbb0000");
+  put.run("rev2", T + 9 * DAY, T, "", 0, 0, "bbbb0010");
+  put.run("rev3", T + 9 * DAY, T, "", 0, 0, "?");
+  put.run("merge", T + 9 * DAY, T, "claude-code,codex", 0, 1, null);
+  const r = compareProducts(db, "claude-code", "codex", T, T + 30 * DAY, { a: "Claude Code", b: "Codex CLI" }, { resamples: 200 });
+  const m = Object.fromEntries(r.metrics.map((x) => [x.id, x]));
+  assert.deepEqual([r.commitsA, r.commitsB], [8, 8], "merges and commits no product co-wrote are left out");
+  assert.deepEqual([m.filesPerCommit!.a, m.filesPerCommit!.b, m.filesPerCommit!.verdict], [1, 4, "hurting"], "tests and docs aren't code files");
+  assert.deepEqual([m.testsInCommits!.a, m.testsInCommits!.b, m.testsInCommits!.verdict], [1, 0, "hurting"]);
+  assert.deepEqual([m.revertedCommits!.a, m.revertedCommits!.b], [0, 0.25], "a revert names a full or short sha");
+  assert.equal(r.unitsA, 0, "no sessions: the session metrics are too early, the commit ones aren't");
+  assert.equal(r.verdict, "hurting");
+  // Before and after a moment: every product's commits on each side.
+  const p = comparePeriods(db, T + 4 * DAY, T, T + 9 * DAY - 1, { resamples: 100 });
+  assert.deepEqual([p.commitsA, p.commitsB], [8, 8]);
+  const one = comparePeriods(db, T + 4 * DAY, T, T + 9 * DAY - 1, { resamples: 100, product: "codex" });
+  assert.deepEqual([one.commitsA, one.commitsB], [4, 4]);
+});
+
+// @req CMP-9
+test("sessions with a tool against sessions without it: skills, agents and MCP servers, never per session", () => {
+  const db = openStore(":memory:");
+  const session = (s: string, at: number, tools: string[], tokensIn: number) =>
+    apply(db, {
+      runs: tools.map((t, i) => ({ id: `${s}r${i}`, kind: (t.startsWith("skill:") ? "skill" : t.startsWith("agent:") ? "agent" : "tool") as "tool", name: t.replace(/^(skill|agent):/, ""), detail: null, session: s, branch: null, cwd: null, startedAt: at + i, durationMs: 1, outcome: "ok" as const, toolUseId: null, trigger: null, output: null })),
+      results: [],
+      prompts: [{ session: s, at, text: `do ${s}` }],
+      usage: [{ session: s, messageId: `${s}m`, model: "claude-sonnet-4-5", branch: null, tokensIn, tokensOut: 10, tokensCached: 0, work: 0, orchestration: 0, text: 0 }],
+      lastText: null,
+      at,
+    });
+  for (let i = 0; i < 8; i++) {
+    session(`w${i}`, T + i * DAY, ["mcp__github__get_pr", "mcp__github__list", "skill:ship", "Read"], 1000);
+    session(`o${i}`, T + i * DAY, ["Read", "agent:scout"], 5000);
+  }
+  const listed = comparableTools(db, T, T + 30 * DAY);
+  assert.deepEqual(listed.map((t) => [t.id, t.with, t.without]), [["agent:scout", 8, 8], ["mcp:github", 8, 8], ["skill:ship", 8, 8]], "built-in tools aren't compared; a server counts once");
+  const r = compareTool(db, "mcp:github", T, T + 30 * DAY, undefined, { resamples: 200 });
+  assert.deepEqual([r.labelA, r.labelB, r.unitsA, r.unitsB, r.commitsA], ["Without github", "With github", 8, 8, null]);
+  assert.deepEqual(r.metrics.map((m) => m.id), ["costPerPrompt", "tokensPerPrompt", "cacheHit", "toolErrors"], "no commit metrics: a commit has no tools of its own");
+  assert.equal(r.metrics[1]!.verdict, "helping");
+  assert.ok(r.confounders.at(-1)!.startsWith("Sessions that used github may have been a different kind of work"));
+  // Used in every session: nothing to compare it with.
+  const every = openStore(":memory:");
+  apply(every, { runs: [{ id: "x", kind: "skill", name: "ship", detail: null, session: "s", branch: null, cwd: null, startedAt: T, durationMs: 1, outcome: "ok", toolUseId: null, trigger: null, output: null }], results: [], prompts: [], usage: [], lastText: null, at: T });
+  assert.deepEqual(comparableTools(every, T - DAY, T + DAY), []);
+  assert.equal(compareTool(every, "skill:ship", T - DAY, T + DAY, "ship").verdict, "early");
+  // Later sessions on one side, a different model: named in their own words.
+  for (let i = 0; i < 6; i++) apply(db, { runs: [{ id: `l${i}`, kind: "skill", name: "late", detail: null, session: `l${i}`, branch: null, cwd: null, startedAt: T + (25 + i) * DAY, durationMs: 1, outcome: "ok", toolUseId: null, trigger: null, output: null }], results: [], prompts: [{ session: `l${i}`, at: T + (25 + i) * DAY, text: "x" }], usage: [{ session: `l${i}`, messageId: "m", model: "gpt-5", branch: null, tokensIn: 5, tokensOut: 1, tokensCached: 0, work: 0, orchestration: 0, text: 0 }], lastText: null, at: T + (25 + i) * DAY });
+  const late = compareTool(db, "skill:late", T, T + 40 * DAY, "late", { resamples: 100 });
+  assert.ok(late.confounders.some((c) => /^Sessions with late are mostly more recent/.test(c)), late.confounders.join("\n"));
+  assert.ok(late.confounders.some((c) => /^The model mix differs: without late it is 100% claude-sonnet-4-5, with late 100% gpt-5/.test(c)), late.confounders.join("\n"));
 });
 
 // @req CMP-6

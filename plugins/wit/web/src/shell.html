@@ -1027,12 +1027,14 @@ function lensAct(act, el) {
   if (act === "lens") go({ product: el.dataset.product || null });
   else if (act === "compare-open") openCompare(state.compare ?? "products:");
   else if (act === "compare-at") openCompare(`at:${el.dataset.at}`, el.dataset.label);
-  else if (act === "compare-mode") openCompare(el.dataset.mode === "at" ? "at:" : "products:");
+  else if (act === "compare-mode") openCompare(el.dataset.mode === "at" ? "at:" : el.dataset.mode === "tool" ? "tool:" : "products:");
   else if (act === "compare-run") {
     const c = W.parseCompare(state.compare);
     const spec = c.mode === "at"
       ? W.compareSpec({ mode: "at", at: $("#cmp-at").value ? Date.parse(`${$("#cmp-at").value}T00:00:00`) : null, product: $("#cmp-p").value || null })
-      : W.compareSpec({ mode: "products", a: $("#cmp-a").value || null, b: $("#cmp-b").value || null });
+      : c.mode === "tool"
+        ? W.compareSpec({ mode: "tool", tool: $("#cmp-t").value || null })
+        : W.compareSpec({ mode: "products", a: $("#cmp-a").value || null, b: $("#cmp-b").value || null });
     openCompare(spec);
   }
   else if (act === "rec-dismiss" || act === "rec-undismiss") {
@@ -1098,7 +1100,7 @@ async function loadLens() {
 }
 // The Compare drawer: its question lives in the URL (compare=products:a,b or compare=at:<ms>), so it can be linked.
 function openCompare(spec, label) {
-  state.cmp = { data: null, error: null, label: label ?? (spec === state.compare ? state.cmp.label : null) };
+  state.cmp = { data: null, error: null, label: label ?? (spec === state.compare ? state.cmp.label : null), tools: state.cmp.tools };
   if (spec !== state.compare) return go({ compare: spec });
   syncCompare(true);
 }
@@ -1111,7 +1113,7 @@ function syncCompare(force = false) {
   cmpOpen = state.compare;
   const spec = W.parseCompare(state.compare);
   const draw = () => {
-    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${rangeDays()} days</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, label: state.cmp.label, error: state.cmp.error })}`;
+    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${rangeDays()} days</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, tools: state.cmp.tools, label: state.cmp.label, error: state.cmp.error })}`;
     $("#d-close").onclick = closeDrawer;
   };
   d.hidden = false; $("#scrim").hidden = false;
@@ -1119,7 +1121,7 @@ function syncCompare(force = false) {
   $("#d-close").focus();
   const input = W.compareInput(spec, rangeDays());
   if (!input || !state.mcp) return;
-  call("wit_compare", input).then((c) => { state.cmp.data = c; }, (e) => { state.cmp.error = e?.message ?? "Couldn't compare."; }).then(() => { if (cmpOpen === state.compare) { const f = document.activeElement?.id; draw(); (f && document.getElementById(f) || $("#d-close")).focus(); } });
+  call("wit_compare", input).then((c) => { state.cmp.data = c; if (c?.tools) state.cmp.tools = c.tools; }, (e) => { state.cmp.error = e?.message ?? "Couldn't compare."; }).then(() => { if (cmpOpen === state.compare) { const f = document.activeElement?.id; draw(); (f && document.getElementById(f) || $("#d-close")).focus(); } });
 }
 $("#drawer").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) lensAct(a.dataset.act, a); });
 $("#open-cmp").onclick = () => openCompare(state.compare ?? "products:");

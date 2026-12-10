@@ -43,8 +43,9 @@ export function budgetText(b: { budget: BudgetStatus | null; cost: number; days:
 export function compareText(c: any): string {
   if (!c.metrics) return c.note;
   const head = c.mode === "periods" ? `Since ${new Date(c.at).toISOString().slice(0, 10)} against before: ${c.label}${c.mixed ? " (mixed)" : ""}.` : `${c.labelB} against ${c.labelA}: ${c.label}${c.mixed ? " (mixed)" : ""}.`;
+  const units = `${c.unitsA} and ${c.unitsB} sessions${c.commitsA === null ? "" : `, ${c.commitsA} and ${c.commitsB} commits`}`;
   return [
-    `${head} ${c.unitsA} and ${c.unitsB} sessions.`,
+    `${head} ${units}; per prompt, call or commit, never per session.`,
     ...c.metrics.map((m: any) => `  ${m.name}: ${m.a === null ? "–" : m.a.toPrecision(3)} → ${m.b === null ? "–" : m.b.toPrecision(3)} · ${m.label}`),
     "Confounders:",
     ...c.confounders.map((x: string) => `  - ${x}`),
@@ -79,7 +80,7 @@ export async function runMore(cmd: string, args: string[], flags: Flags, root: s
       }
       case "compare": {
         refresh(project(root), 0);
-        const input = typeof flags.at === "string" ? { at: flags.at } : { a: args[0], b: args[1] };
+        const input = typeof flags.at === "string" ? { at: flags.at } : typeof flags.tool === "string" ? { tool: flags.tool } : { a: args[0], b: args[1] };
         log(compareText(answer("wit_compare", { ...input, days: flags.days }, { root })));
         return true;
       }

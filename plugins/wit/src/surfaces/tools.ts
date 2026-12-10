@@ -12,7 +12,7 @@ import { pastedPath, pickFolder, projectChoices } from "../collect/workspace.ts"
 import { byProduct, mostUsed } from "../analyze/products.ts";
 import { whatChanged } from "../analyze/timeline.ts";
 import { targetsReport } from "../analyze/targets.ts";
-import { comparePeriods, compareProducts } from "../improve/compare.ts";
+import { comparableTools, comparePeriods, compareProducts, compareTool } from "../improve/compare.ts";
 import { productInput, type Project, type Tool } from "./project.ts";
 
 const DAY = 86_400_000;
@@ -29,9 +29,18 @@ export function atOf(v: unknown): number {
   return at;
 }
 
-/** Compare two products over the range, or before and after a moment (a change, a trial). */
+/** A tool to compare with and without: a skill, an agent or an MCP server (skill:x, agent:x, mcp:x). */
+export const toolInput = (v: unknown): string | null => (typeof v === "string" && /^(skill|agent|mcp):[\w.:@/-]{1,100}$/.test(v) ? v : null);
+
+/** Compare two products over the range, sessions with a tool and without, or before and after a moment (a change, a trial). */
 export function compareView(p: Project, input: Record<string, unknown>, now: number) {
   const from = now - daysOf(input) * DAY;
+  if (input.mode === "tool" || input.tool !== undefined) {
+    const tools = comparableTools(p.db, from, now);
+    const tool = toolInput(input.tool) ?? tools[0]?.id;
+    if (!tool) return { mode: "tool", verdict: "early", note: "Comparing with and without a tool needs a skill, agent or MCP server used in some sessions in the range but not all.", tools };
+    return { mode: "tool", tools, ...compareTool(p.db, tool, from, now, tools.find((t) => t.id === tool)?.label ?? tool.replace(/^\w+:/, "")) };
+  }
   if (input.at !== undefined && input.at !== "") {
     // The same span on each side of the moment.
     const at = atOf(input.at);
@@ -63,8 +72,8 @@ export const MORE_TOOLS: Tool[] = [
   },
   {
     name: "wit_compare",
-    description: "Compares two AI products' sessions (a, b; default the two busiest) or the sessions before and after a moment (at: a date), metric by metric (cost and tokens per prompt, cache use, tool errors) with a 90% interval, a verdict (Helping, No difference, Hurting, Too early) and the confounders that may explain it.",
-    inputSchema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" }, at: { type: "string", description: "Before/after this date or epoch ms." }, product: { type: "string", description: "With at: only this product's sessions." }, days, project } },
+    description: "Compares two AI products' sessions and commits (a, b; default the two busiest), sessions with a tool against sessions without it (tool: skill:x, agent:x or mcp:server; default the one with most evidence), or the sessions and commits before and after a moment (at: a date), metric by metric (cost and tokens per prompt, cache use and tool errors per call, and per commit code files, tests and reverts; never per session) with a 90% interval, a verdict (Helping, No difference, Hurting, Too early) and the confounders that may explain it.",
+    inputSchema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" }, tool: { type: "string", description: "With and without this tool: skill:x, agent:x or mcp:server." }, mode: { type: "string", enum: ["products", "tool", "at"] }, at: { type: "string", description: "Before/after this date or epoch ms." }, product: { type: "string", description: "With at: only this product's sessions." }, days, project } },
     run: compareView,
   },
   {

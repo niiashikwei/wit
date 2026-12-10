@@ -7,7 +7,7 @@ import { after, before, test } from "node:test";
 import { answer, project, TOOLS } from "../src/surfaces/api.ts";
 import { handle } from "../src/surfaces/mcp.ts";
 import { main } from "../src/surfaces/cli.ts";
-import { atOf, compareView, daysOf } from "../src/surfaces/tools.ts";
+import { atOf, compareView, daysOf, toolInput } from "../src/surfaces/tools.ts";
 import { compareText } from "../src/surfaces/commands.ts";
 import { exportPage, HIDDEN, snapshot, SNAPSHOT_TOOLS, tildeHome, withoutPrompts } from "../src/surfaces/export.ts";
 import { comparePeriods } from "../src/improve/compare.ts";
@@ -90,6 +90,29 @@ test("compare: two products by default the busiest two, or before and after a mo
   assert.match(compareText(per), /^Since \d{4}-\d\d-\d\d against before: /);
   assert.match(compareText({ ...c, mixed: true, metrics: [{ name: "x", a: null, b: 1, label: "Too early" }] }), /\(mixed\)[^]*x: – → 1\.00 · Too early/);
   assert.match(compareText({ ...per, mixed: true }), /\(mixed\)/);
+  assert.match(compareText(c), /12 and 12 sessions, 0 and 0 commits; per prompt, call or commit, never per session\./);
+});
+
+// @req CMP-9 UI-17
+test("compare with and without a tool: the tool asked for, else the one with most evidence; the CLI's --tool", async () => {
+  const p = seeded(join(tmp, "tools"));
+  const run = p.db.prepare("insert into runs (id, kind, name, session, started_at, outcome, product) values (?, ?, ?, ?, ?, 'ok', 'claude-code')");
+  for (let i = 0; i < 12; i++) if (i % 2) run.run(`r${i}`, "tool", "mcp__docs__search", `claude-code-${i}`, NOW - (i + 1) * DAY);
+  run.run("s1", "skill", "ship", "codex-1", NOW - 2 * DAY);
+  const t = compareView(p, { mode: "tool" }, NOW) as any;
+  assert.deepEqual([t.mode, t.tool, t.labelB, t.unitsB, t.unitsA], ["tool", "mcp:docs", "With docs", 6, 18]);
+  assert.deepEqual(t.tools.map((x: any) => x.id), ["mcp:docs", "skill:ship"]);
+  assert.equal((compareView(p, { tool: "skill:ship" }, NOW) as any).labelB, "With ship");
+  assert.equal((compareView(p, { tool: "rm -rf /" }, NOW) as any).tool, "mcp:docs", "only a tool id is taken");
+  assert.equal(toolInput("agent:wit:scout"), "agent:wit:scout");
+  assert.equal(toolInput("hook:x"), null);
+  assert.match(compareText(t), /^With docs against Without docs: [^]*18 and 6 sessions; per prompt/);
+  const none = compareView(project(join(tmp, "notools"), { db: ":memory:", projectsDir: join(tmp, "none") }), { mode: "tool" }, NOW) as any;
+  assert.deepEqual([none.mode, none.tools], ["tool", []]);
+  assert.match(compareText(none), /used in some sessions in the range but not all/);
+  const out: string[] = [];
+  await main(["compare", "--tool", "mcp:docs", "--project", join(tmp, "notools")], { log: (l: string) => void out.push(l), error: () => {}, exit: () => {}, status: () => {} } as never);
+  assert.match(out.pop()!, /^With docs against Without docs: Too early\. 0 and 0 sessions/, "a tool asked for is compared even with nothing to compare yet");
 });
 
 // @req SNAP-1

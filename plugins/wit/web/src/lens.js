@@ -211,19 +211,21 @@ export function benchConfirm(b) {
 }
 
 // ---------- Compare ----------
-/** A compare spec from the URL: `products:a,b`, `at:<ms>[:product]`, or the bare mode. */
+/** A compare spec from the URL: `products:a,b`, `tool:<id>` (with and without it), `at:<ms>[:product]`, or the bare mode. */
 export function parseCompare(spec) {
-  const [mode, a = "", b = ""] = String(spec ?? "").split(":");
+  const text = String(spec ?? "");
+  if (text.startsWith("tool:")) return { mode: "tool", tool: text.slice(5) || null };
+  const [mode, a = "", b = ""] = text.split(":");
   if (mode === "at") return { mode: "at", at: /^\d+$/.test(a) ? Number(a) : null, product: b || null };
   const [x = "", y = ""] = a.split(",");
   return { mode: "products", a: x || null, b: y || null };
 }
 /** The spec back as text for the URL. */
-export const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.product ? `:${c.product}` : ""}` : `products:${c.a ?? ""},${c.b ?? ""}`);
+export const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.product ? `:${c.product}` : ""}` : c.mode === "tool" ? `tool:${c.tool ?? ""}` : `products:${c.a ?? ""},${c.b ?? ""}`);
 /** The tool input for a spec. */
-export const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });
+export const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : c.mode === "tool" ? { days, mode: "tool", ...(c.tool ? { tool: c.tool } : {}) } : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });
 
-const UNIT_FMT = { usd: fmtMoney, tokens: fmtNum, pct: (v) => fmtPct(v, 1) };
+const UNIT_FMT = { usd: fmtMoney, tokens: fmtNum, pct: (v) => fmtPct(v, 1), count: (v) => (v == null ? "–" : String(Math.round(v * 10) / 10)) };
 const signed = (fmt, v) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : fmt(0));
 /** One sentence for a comparison, honest about "too early" and mixed results. */
 export function compareSentence(c) {
@@ -238,10 +240,13 @@ export function compareSentence(c) {
 export function renderCompare(c, ui = {}) {
   const spec = ui.spec ?? { mode: "products", a: null, b: null };
   const opts = (sel) => (ui.products ?? []).map((f) => `<option value="${esc(f)}"${f === sel ? " selected" : ""}>${esc(productLabel(f))}</option>`).join("");
-  const mode = `<div class="seg" role="group" aria-label="Compare"><button type="button" data-act="compare-mode" data-mode="products" aria-pressed="${spec.mode === "products"}">Product vs product</button><button type="button" data-act="compare-mode" data-mode="at" aria-pressed="${spec.mode === "at"}">Before / after</button></div>`;
+  const mode = `<div class="seg" role="group" aria-label="Compare"><button type="button" data-act="compare-mode" data-mode="products" aria-pressed="${spec.mode === "products"}">Product vs product</button><button type="button" data-act="compare-mode" data-mode="tool" aria-pressed="${spec.mode === "tool"}">With / without a tool</button><button type="button" data-act="compare-mode" data-mode="at" aria-pressed="${spec.mode === "at"}">Before / after</button></div>`;
+  const tools = (ui.tools ?? []).map((t) => `<option value="${esc(t.id)}"${t.id === spec.tool ? " selected" : ""}>${esc(t.label)} (${esc(t.with)} with, ${esc(t.without)} without)</option>`).join("");
   const form = spec.mode === "at"
     ? `<label>Since <input type="date" id="cmp-at" value="${spec.at ? esc(fmtDate(spec.at)) : ""}"></label><label>Product <select id="cmp-p"><option value="">Every product</option>${opts(spec.product)}</select></label>`
-    : `<label>A <select id="cmp-a"><option value="">Busiest</option>${opts(spec.a)}</select></label><label>B <select id="cmp-b"><option value="">Next busiest</option>${opts(spec.b)}</select></label>`;
+    : spec.mode === "tool"
+      ? `<label>Tool <select id="cmp-t"><option value="">Most evidence</option>${tools}</select></label>`
+      : `<label>A <select id="cmp-a"><option value="">Busiest</option>${opts(spec.a)}</select></label><label>B <select id="cmp-b"><option value="">Next busiest</option>${opts(spec.b)}</select></label>`;
   const head = `<div class="cmp-q">${mode}<div class="cmp-form">${form}<button type="button" class="btn" data-act="compare-run">Compare</button></div>${ui.label ? `<p class="meta">${esc(ui.label)}</p>` : ""}</div>`;
   if (ui.error) return `${head}<p class="err" role="alert">${esc(ui.error)}</p>`;
   if (!c) return spec.mode === "at" && !spec.at ? `${head}<p class="meta" role="status">Pick the date of the change.</p>` : `${head}<p class="meta" role="status" aria-busy="true">Comparing…</p>`;
@@ -252,7 +257,7 @@ export function renderCompare(c, ui = {}) {
   }).join("");
   const verdict = c.metrics ? `<p class="cmp-v">${pill(CMP_STATUS[c.verdict], c.label)}${c.mixed ? ` ${pill("warn", "Mixed")}` : ""}</p>` : "";
   const conf = (c.confounders ?? []).length ? `<h3 class="sub">What else might explain it</h3><ul class="plain">${c.confounders.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">${c.unitsA == null ? "" : `Sessions per side: ${c.unitsA} and ${c.unitsB}. `}A difference counts only when its 90% interval clears zero and it is big enough to matter; per prompt, never per session.</p>`;
+  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">${c.unitsA == null ? "" : `Sessions per side: ${c.unitsA} and ${c.unitsB}${c.commitsA == null ? "" : `; commits: ${c.commitsA} and ${c.commitsB}`}. `}A difference counts only when its 90% interval clears zero and it is big enough to matter. The units are sessions and commits, but every metric is per prompt, per call or per commit, never per session.</p>`;
 }
 
 // ---------- the project switcher ----------
