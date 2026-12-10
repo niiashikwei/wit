@@ -13,7 +13,8 @@ import { type Judged, type ModelFitReport, money, range } from "../analyze/model
 import { fillRewrite, type RewriteContext } from "../analyze/prompts.ts";
 import { tierOf } from "../core/pricing.ts";
 import { RISK, score } from "./backlog.ts";
-import { decide, MIN_RUNS } from "./experiments.ts";
+import { compareValues, PERIOD_CONFOUNDER } from "./compare.ts";
+import { MIN_RUNS } from "./experiments.ts";
 
 /** Minutes a week a dollar a week stands for, and a point of prompt score, so the two rank together. */
 export const MIN_PER_USD = 2;
@@ -337,7 +338,7 @@ export function measure(a: Pick<Action, "measure" | "impact">, appliedAt: number
   if (after.length < MEASURE_AFTER) return { status: "measuring", result: { verdict: null, before: b, after: af, samples: after.length, text: `Measuring: ${after.length} of ${MEASURE_AFTER} relevant prompts since.` } };
   const sign = a.measure.better === "lower" ? 1 : -1;
   let worked: boolean;
-  if (before.length >= MIN_RUNS) worked = decide(before.map((v) => sign * v), after.map((v) => sign * v), [], 0).kind === "adopt";
+  if (before.length >= MIN_RUNS) worked = compareValues(before, after, { better: a.measure.better, minUnits: MIN_RUNS }, [PERIOD_CONFOUNDER]).verdict === "helping";
   else worked = b != null && sign * (b - af) > Math.abs(b) * 0.05;
   const text = b == null ? `${a.measure.label}: ${fmt(af)} since, with nothing before to compare.` : `Since you applied it: ${a.measure.label} ${fmt(b)} → ${fmt(af)}${worked ? "" : ", not a clear change"}.`;
   return { status: worked ? "worked" : "didnt", result: { verdict: worked ? "worked" : "didnt", before: b, after: af, samples: after.length, text } };

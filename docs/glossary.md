@@ -817,9 +817,9 @@ Time adopted CI changes save developers. Only experiments Wit judged adopted cou
 
 ### Experiment verdict (`experiments.verdict`)
 
-Whether a change made CI (or tokens) measurably better. Compares runs before and after a change. Adopt needs a significant (Mann–Whitney p < 0.05) median gain of at least 30 s and 5%; worse or a failed guardrail rejects; fewer than 10 runs a side is inconclusive.
+Whether a change made CI (or tokens) measurably better. Compares runs before and after a change with the compare engine. Adopt needs a mean gain whose 90% bootstrap interval clears zero and that is at least 30 s and 5%; clearly worse or a failed guardrail rejects; fewer than 10 runs a side is inconclusive. The periods differing is always listed as a confounder.
 
-- **Formula:** Mann–Whitney U on before/after run times
+- **Formula:** 90% bootstrap interval of mean(after) − mean(before), seeded
 - **Source:** GitHub Actions through the gh CLI (when turned on)
 - **Unit:** status · **Better:** neither (read in context)
 - **Bands:** –
@@ -863,7 +863,7 @@ How often tasks followed the practices that are on. The share of tasks that did 
 
 ### Gain so far (`practices.gain`)
 
-What the practices saved, once they are proven. Dollars saved by practices whose with-versus-without difference is significant, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.
+What the practices saved, once they are proven. Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.
 
 - **Formula:** Σ over proven practices of (mean task cost without − mean with) × tasks with, as the middle of a range
 - **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts

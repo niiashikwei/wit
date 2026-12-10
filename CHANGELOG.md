@@ -2,6 +2,10 @@
 
 ## Unreleased (2.0.0 in progress)
 
+### Changed
+
+- **One compare engine behind every verdict.** Experiments, practice arms and Actions measuring now use a seeded bootstrap (a 90% interval of the change, a minimum effect worth calling one, and confounders always listed) with Wit's labels: Helping, No difference, Hurting, Too early. The Mann–Whitney test is gone. The same engine compares one AI product's sessions with another's: cost and tokens per prompt, cache use and tool errors.
+
 ### Added
 
 - **Every AI product behind one port.** Claude Code's transcript reader is now the first adapter in a product registry; every usage row, tool run and prompt records the product that wrote it (store version 11, so the store is read again once).

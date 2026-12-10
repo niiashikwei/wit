@@ -517,8 +517,8 @@ export const DEFINITIONS: Definition[] = [
     },
     "experiments.verdict": {
       name: "Experiment verdict", short: "Whether a change made CI (or tokens) measurably better.",
-      definition: "Compares runs before and after a change. Adopt needs a significant (Mann–Whitney p < 0.05) median gain of at least 30 s and 5%; worse or a failed guardrail rejects; fewer than 10 runs a side is inconclusive.",
-      formula: "Mann–Whitney U on before/after run times", source: GH,
+      definition: "Compares runs before and after a change with the compare engine. Adopt needs a mean gain whose 90% bootstrap interval clears zero and that is at least 30 s and 5%; clearly worse or a failed guardrail rejects; fewer than 10 runs a side is inconclusive. The periods differing is always listed as a confounder.",
+      formula: "90% bootstrap interval of mean(after) − mean(before), seeded", source: GH,
       unit: "status", direction: "neutral", related: ["savings.developerHours", "guardrails.ok"],
     },
   }),
@@ -739,7 +739,7 @@ export const DEFINITIONS: Definition[] = [
     },
     "practices.gain": {
       name: "Gain so far", short: "What the practices saved, once they are proven.",
-      definition: "Dollars saved by practices whose with-versus-without difference is significant, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.",
+      definition: "Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost times the tasks that ran with the practice. Practices still too early to tell add nothing.",
       formula: "Σ over proven practices of (mean task cost without − mean with) × tasks with, as the middle of a range", source: PRACTICES,
       unit: "usd", direction: "higher", related: ["practices.on", "practices.adherence", "router.saved"],
     },

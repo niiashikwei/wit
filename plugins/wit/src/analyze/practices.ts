@@ -5,13 +5,13 @@
  * did (the order of edits, test runs, reads and questions), whichever arm the session was in. A
  * task counts for a practice only when the session recorded an arm for it (practices/arms.jsonl),
  * so "with" and "without" are sessions that ran side by side, not different weeks. The contrast is
- * a Mann-Whitney test on the practice's measure; "so far" is claimed only once that is out of
- * "too early", from the per-task difference in cost, time and corrections.
+ * the one compare engine (improve/compare.ts) on the practice's measure; "so far" is claimed only
+ * once that is out of "too early", from the per-task difference in cost, time and corrections.
  */
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
-import { mannWhitneyU, median } from "../core/stats.ts";
+import { compareValues, type Verdict } from "../improve/compare.ts";
 import { PRACTICES, practicesDir, readArms, readState, type Arm } from "../hooks/practices.ts";
 import { layerOf } from "./pyramid.ts";
 import { isTestFile } from "../core/code.ts";
@@ -81,16 +81,17 @@ export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs:
   return { values, coded: true };
 }
 
-/** The test: a practice helped when the with-arm's median beat the without-arm's, significantly. */
-export function verdictOf(withVals: readonly number[], withoutVals: readonly number[], better: "higher" | "lower"): "early" | "helping" | "hurting" | "none" {
-  if (withVals.length < NEEDED || withoutVals.length < NEEDED) return "early";
-  const p = mannWhitneyU(withVals, withoutVals).p;
-  const w = median(withVals);
-  const o = median(withoutVals);
-  const gain = better === "higher" ? w - o : o - w;
-  const real = Math.abs(gain) >= 0.05 * Math.max(Math.abs(o), 1);
-  if (p < 0.05 && real) return gain > 0 ? "helping" : "hurting";
-  return "none";
+/**
+ * The contrast, from the compare engine: with against without, at least ten tasks a side, and a
+ * difference of at least 5% of the without-arm (never under 0.05).
+ */
+export function contrast(withVals: readonly number[], withoutVals: readonly number[], better: "higher" | "lower") {
+  return compareValues(withoutVals, withVals, { better, minUnits: NEEDED, minEffect: 0.05 });
+}
+
+/** Whether a practice helps: the engine's verdict on its measure. */
+export function verdictOf(withVals: readonly number[], withoutVals: readonly number[], better: "higher" | "lower"): Verdict {
+  return contrast(withVals, withoutVals, better).verdict;
 }
 
 /** A saving per task (without minus with) times the with-tasks, as a range one standard error either side, floored at 0. */

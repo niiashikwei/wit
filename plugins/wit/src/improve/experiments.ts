@@ -1,49 +1,43 @@
 /**
  * Proving a change helped: compare CI run times (or fresh tokens per session) before and after a
- * commit or date. At least 10 samples on each side, a Mann–Whitney p below 0.05, and a gain of at
- * least 30 seconds and 5% to adopt; significantly worse, or a broken guardrail, rejects; anything
- * else is inconclusive. Deterministic: no model decides. Adopted CI changes count as developer
- * hours saved (savings).
+ * commit or date, through the one compare engine (compare.ts). At least 10 runs on each side; to
+ * adopt, the 90% interval of the change must clear zero and the gain must be at least 30 seconds
+ * (none for tokens) and 5%. Clearly worse, or a broken guardrail, rejects; anything else is
+ * inconclusive. Deterministic: no model decides. Adopted CI changes count as developer hours saved.
  */
 import type { DatabaseSync } from "node:sqlite";
 import type { ExperimentSpec } from "../core/config.ts";
-import { mannWhitneyU, median } from "../core/stats.ts";
+import { compareValues, PERIOD_CONFOUNDER } from "./compare.ts";
 import type { GuardrailResult } from "./guardrails.ts";
 
 export const MIN_RUNS = 10;
-export const ALPHA = 0.05;
-export const MIN_GAIN_FRACTION = 0.05;
 export const MIN_GAIN_SEC = 30;
 const WEEK = 7 * 86_400_000;
 
 export interface Verdict {
   kind: "adopt" | "reject" | "inconclusive";
   reasons: string[];
+  /** The mean before and after. */
   before: number;
   after: number;
-  pValue: number;
+  /** The 90% interval for after − before; null with too few runs. */
+  interval: [number, number] | null;
+  confounders: string[];
 }
+
+const round = (n: number) => Math.round(n * 10) / 10;
 
 /** The verdict from before/after samples (seconds, or tokens with minGain 0) and guardrails. */
 export function decide(before: readonly number[], after: readonly number[], guardrails: readonly GuardrailResult[] = [], minGain = MIN_GAIN_SEC): Verdict {
-  if (before.length < MIN_RUNS || after.length < MIN_RUNS)
-    return {
-      kind: "inconclusive",
-      reasons: [`need at least ${MIN_RUNS} runs per side (have ${before.length} and ${after.length})`],
-      before: before.length ? median(before) : 0,
-      after: after.length ? median(after) : 0,
-      pValue: 1,
-    };
-  const b = median(before);
-  const a = median(after);
-  const pValue = Math.round(mannWhitneyU(before, after).p * 10_000) / 10_000;
-  const base = { before: b, after: a, pValue };
+  const c = compareValues(before, after, { better: "lower", minEffect: minGain, minUnits: MIN_RUNS }, [PERIOD_CONFOUNDER]);
+  const base = { before: round(c.a ?? 0), after: round(c.b ?? 0), interval: c.lo === null ? null : ([round(c.lo), round(c.hi!)] as [number, number]), confounders: c.confounders };
+  if (c.verdict === "early") return { kind: "inconclusive", reasons: [`need at least ${MIN_RUNS} runs per side (have ${before.length} and ${after.length})`], ...base };
   const failed = guardrails.filter((g) => !g.ok);
   if (failed.length) return { kind: "reject", reasons: failed.map((g) => `guardrail ${g.rule} failed: ${g.detail}`), ...base };
-  const gain = b - a;
-  if (pValue < ALPHA && gain >= minGain && gain >= b * MIN_GAIN_FRACTION) return { kind: "adopt", reasons: [`median ${b} -> ${a} (p=${pValue})`], ...base };
-  if (pValue < ALPHA && a > b) return { kind: "reject", reasons: [`worse: median ${b} -> ${a} (p=${pValue})`], ...base };
-  return { kind: "inconclusive", reasons: [`no significant gain large enough to keep (p=${pValue}, gain ${gain})`], ...base };
+  const change = `mean ${base.before} -> ${base.after} (90% interval ${base.interval![0]} to ${base.interval![1]})`;
+  if (c.verdict === "helping") return { kind: "adopt", reasons: [change], ...base };
+  if (c.verdict === "hurting") return { kind: "reject", reasons: [`worse: ${change}`], ...base };
+  return { kind: "inconclusive", reasons: [`no clear gain large enough to keep: ${change}`], ...base };
 }
 
 /** A commit's time (from git, else the first CI run on it), or an ISO date; null when unknown. */
@@ -74,7 +68,7 @@ export function samples(db: DatabaseSync, t: number, spec: Pick<ExperimentSpec, 
 /** One experiment's result, with runs a week after the change for the savings. */
 export function experiment(db: DatabaseSync, spec: ExperimentSpec, now: number, guardrailsFor: (t: number) => GuardrailResult[] = () => []) {
   const t = momentOf(db, spec.at);
-  if (t == null) return { ...spec, metric: spec.metric ?? "ci", t: null, verdict: { kind: "inconclusive" as const, reasons: [`unknown commit or date ${spec.at}`], before: 0, after: 0, pValue: 1 }, runsPerWeek: 0 };
+  if (t == null) return { ...spec, metric: spec.metric ?? "ci", t: null, verdict: { kind: "inconclusive" as const, reasons: [`unknown commit or date ${spec.at}`], before: 0, after: 0, interval: null, confounders: [] } as Verdict, runsPerWeek: 0 };
   const s = samples(db, t, spec, now);
   const verdict = decide(s.before, s.after, guardrailsFor(t), spec.metric === "tokens" ? 0 : MIN_GAIN_SEC);
   return { ...spec, metric: spec.metric ?? "ci", t, verdict, runsPerWeek: Math.round((s.after.length / (s.afterSpanMs / WEEK)) * 10) / 10 };

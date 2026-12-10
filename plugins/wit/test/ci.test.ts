@@ -13,7 +13,6 @@ import { backlog, checkSmallBatch, ciCandidates, MAX_CHANGED_LINES, RISK, score,
 import { type Improvement, type Inputs, rank } from "../src/improve/improvements.ts";
 import { coverageHolds, guardrails, snapshotAt, testCountHolds, testsNotWeakened } from "../src/improve/guardrails.ts";
 import { decide, experiment, hoursPerWeek, hoursSaved, hoursSince, MIN_RUNS, momentOf, samples } from "../src/improve/experiments.ts";
-import { mannWhitneyU, median, normalCdf } from "../src/core/stats.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
 import { renderCi, renderDelivery } from "../web/src/views.js";
 import { VIEWS } from "../web/src/nav.js";
@@ -243,7 +242,12 @@ const slow = Array.from({ length: 12 }, (_, i) => 300 + i);
 // @req IMPR-4
 test("experiments adopt only significant, large-enough gains over 10+ runs a side; worse or a broken guardrail rejects", () => {
   assert.equal(decide(slow.slice(0, MIN_RUNS - 1), fast).kind, "inconclusive");
-  assert.deepEqual(decide([], []), { kind: "inconclusive", reasons: ["need at least 10 runs per side (have 0 and 0)"], before: 0, after: 0, pValue: 1 });
+  const none = decide([], []);
+  assert.deepEqual([none.kind, none.reasons, none.before, none.after, none.interval], ["inconclusive", ["need at least 10 runs per side (have 0 and 0)"], 0, 0, null]);
+  assert.equal(none.confounders.length, 1, "a before/after comparison always lists that the periods differ");
+  const adopted = decide(slow, fast);
+  assert.deepEqual([adopted.before, adopted.after], [305.5, 105.5], "means");
+  assert.ok(adopted.interval![0] <= -200 && adopted.interval![1] >= -200 && adopted.interval![1] < 0, "the 90% interval holds the change and clears zero");
   assert.equal(decide(slow, fast).kind, "adopt");
   assert.equal(decide(fast, slow).kind, "reject");
   const failed = decide(slow, fast, [{ rule: "coverage.lines", ok: false, detail: "90% -> 80%" }]);
@@ -276,22 +280,18 @@ test("experiments adopt only significant, large-enough gains over 10+ runs a sid
 });
 
 // @req IMPR-5
-test("Mann–Whitney U and its tie-corrected p match known results; the median handles odd and even counts", () => {
-  assert.deepEqual([median([3, 1, 2]), median([4, 1, 3, 2])], [2, 2.5]);
-  assert.throws(() => median([]), /empty/);
-  const { u, p } = mannWhitneyU([1, 2, 3, 4, 5], [6, 7, 8, 9, 10]);
-  assert.equal(u, 0);
-  assert.ok(Math.abs(p - 0.0119) < 0.002, String(p));
-  assert.deepEqual(mannWhitneyU([1, 1], [1, 1]), { u: 2, p: 1 });
-  assert.ok(mannWhitneyU([1, 2, 2, 3], [2, 3, 3, 4]).p > 0.05);
-  assert.throws(() => mannWhitneyU([], [1]), /both samples/);
-  assert.ok(Math.abs(normalCdf(0) - 0.5) < 1e-6);
-  assert.ok(Math.abs(normalCdf(-1.96) - 0.025) < 1e-3);
+test("experiments are judged only by the compare engine: the same runs always give the same verdict", () => {
+  const noisy = Array.from({ length: 12 }, (_, i) => 280 + ((i * 37) % 50));
+  assert.deepEqual(decide(slow, noisy), decide(slow, noisy));
+  assert.equal(decide(slow, fast, [], 0).kind, "adopt");
+  const spread = Array.from({ length: 12 }, (_, i) => (i % 2 ? 520 : 100));
+  assert.equal(decide(slow, spread).kind, "inconclusive", "an interval that spans zero is no proof");
+  assert.match(decide(fast, slow).reasons[0]!, /^worse: mean 105.5 -> 305.5 \(90% interval /);
 });
 
 // @req SAVE-3
 test("developer hours saved count only adopted CI experiments: seconds per run × runs a week since the change", () => {
-  const e = (kind: "adopt" | "reject", metric = "ci", t: number | null = T0) => ({ name: "x", at: "x", metric, t, runsPerWeek: 36, verdict: { kind, reasons: [], before: 300, after: 200, pValue: 0.01 } }) as any;
+  const e = (kind: "adopt" | "reject", metric = "ci", t: number | null = T0) => ({ name: "x", at: "x", metric, t, runsPerWeek: 36, verdict: { kind, reasons: [], before: 300, after: 200, interval: [-110, -90], confounders: [] } }) as any;
   assert.equal(hoursPerWeek(e("adopt")), 1);
   assert.equal(hoursPerWeek(e("reject")), 0);
   assert.equal(hoursPerWeek(e("adopt", "tokens")), 0);
