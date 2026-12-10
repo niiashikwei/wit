@@ -143,6 +143,26 @@ Every finding comes with what to do about it.
 
 `wit actions` lists them, `wit apply <id>` shows the diff and applies it, `wit undo <id>` restores the file.
 
+## Practices: switch any hook, skill or agent
+
+Below the working-practice switches, the Practices view lists every hook, skill and agent that affects the project, each with a switch and its state as a word (on or off), the file it comes from and what off does. Three groups, each split into Hooks, Skills and Agents with counts:
+
+- **Wit**: the hooks, skills and agents Wit's own plugin brings. Switchable, for this project only.
+- **This project**: the project's `.claude/` settings hooks, skills, commands and agents, and plugins enabled for the project. Switchable.
+- **Home directory (read-only)**: your `~/.claude` settings hooks, skills and agents, and plugins installed for you. They show on or off, but their switches are disabled: Wit never writes your home folder. Change them in `~/.claude` yourself.
+
+On or off is read the way Claude Code reads it: a skill is off when a `permissions.deny` rule `Skill(name)` matches it, an agent when `Agent(name)` (or the older `Task(name)`) does, in the project's `settings.json`, its `settings.local.json` or your user `settings.json` (a deny anywhere wins); a plugin's items go with the plugin's `enabledPlugins` switch. Switching writes only the project's files:
+
+| Item | Off | On |
+|---|---|---|
+| A skill or agent | adds `Skill(name)` or `Agent(name)` to `.claude/settings.json` | takes that exact rule out again |
+| A project hook | moves its exact entry into `.claude/wit-disabled-hooks.json` | puts it back where it was |
+| One of Wit's hooks | adds its name to `.claude/wit.json`'s `disabled_hooks` (the hook skips; no plugin file is edited) | takes the name out |
+
+Every switch is backed up first (exact bytes), refuses if the file changed since you saw it, and is undone by switching it back or `wit undo item:<id>`. Switching off a Wit hook that records sessions, tool calls or prompts warns that Wit stops collecting it for the project. An item turned off by a broader rule, a home-folder rule or its plugin shows why and can't be switched on here. Changes take effect in your next session. The switches are only on the dashboard and the CLI (`wit items list`, `wit items on|off <id>`), never over MCP. Every design (Classic, Samsara, Matrix, Hybrid) shows the same switches.
+
+Not yet confirmed: that a deny rule with a plugin's `plugin:name` form (for example `Skill(wit:coach)`) turns off that plugin's skill or agent. Claude Code's docs show the rule with a plain name; if the prefixed form doesn't match, the switch is written but the item stays available.
+
 ## Every AI product, Discover and Compare
 
 **Every product, one store.** Wit reads each AI coding product through its own adapter: Claude Code's transcripts, Codex's rollouts, Gemini CLI's chats, Aider's chat history, Copilot's VS Code chats and Cursor's conversations (opened read-only). Every row is tagged with its product, so cost, tokens and tasks can be read for all of them or one at a time with the product lens. Prices cover Anthropic, OpenAI and Google. A price from a model family shows ≈, and usage with no price shows as unpriced, never $0.
@@ -212,6 +232,7 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit undo <id> [--force]` | Restore the file exactly as it was before `wit apply` |
 | `wit router [status \| on \| off \| tune]` | The opt-in model router |
 | `wit practices [status \| on <id> \| off <id> \| score]` | The working practices, switched and measured: sessions and tasks with and without each (1 session in 5 runs without it on purpose), a verdict once there are 8 sessions and 10 tasks a side, and a weaker before/after since you switched it on |
+| `wit items [list \| on <id> \| off <id>]` | Every hook, skill and agent for this project in three groups (Wit, this project, your home folder) with its state, id and file; switch one of Wit's or the project's on or off (backed up; `wit undo item:<id>` undoes it) |
 | `wit targets [init]` | Your targets and how many are met; `init` writes `.claude/wit/goals.yml` |
 | `wit budget [<dollars> [day\|week\|month\|year] \| off]` | What Wit itself spent, and its budget |
 | `wit compare [<a> <b> \| --tool <id> \| --at <date>] [--days n]` | Compare two products, a tool with and without, or before and after a moment |
@@ -278,6 +299,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `sampleSeconds` | `5` | Seconds between resource samples |
 | `ciStages` | built-in naming rules | CI job name → pipeline stage |
 | `experiments` | none | `{ name, at, workflow?, metric? }` changes to measure |
+| `disabled_hooks` | none | Wit hook names (e.g. `pre_read`) that skip in this project; the Practices switches write it |
 
 **`~/.claude/wit/tuning.json`** (written by the tuner; safe to edit): `read_guard.mode` (`off`/`warn`/`nudge`), `read_guard.max_lines`, `bash.noisy_bytes`, `claude_md_max_lines`, `pinned`, `update.check`, and the `history` of changes.
 

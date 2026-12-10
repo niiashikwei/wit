@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.5.0 (2026-12-10)
+
+Switches for every hook, skill and agent in the Practices view.
+
+### Added
+
+- **Hook, skill and agent switches** (PRAC-23..PRAC-28) below the practice switches, in three groups: **Wit** (its own hooks, skills and agents), **This project** (`.claude/` and plugins enabled for it) and **Home directory** (`~/.claude` and plugins installed for you), split by kind with counts, each with its state as a word, its file, its command for a hook and what off does. Home switches show on or off but are disabled: Wit never writes your home folder.
+- On or off is read as Claude Code reads it: `permissions.deny` rules `Skill(name)`, `Agent(name)` or `Task(name)` merged from the project's, its local and your settings, and `enabledPlugins` for a plugin's items.
+- Switching writes only the project's files: a deny rule in `.claude/settings.json`, a hook's exact entry moved into `.claude/wit-disabled-hooks.json` and back, or one of Wit's hooks named in `.claude/wit.json`'s new `disabled_hooks` (Wit's hook runner skips it). Every switch is backed up, refuses a file changed since you saw it, and is undone by switching back (exact bytes) or `wit undo item:<id>`. Switching off a Wit hook that records what happens warns first.
+- `wit items [list | on <id> | off <id>]`; `wit_practices` answers with an `items` section; the write tool `wit_item_toggle` is the dashboard's POST only, never MCP. New metric `practices.itemsOn`.
+- Every design (Classic, Samsara, Matrix, Hybrid) shows the same switches; the Practices list in each includes every item with its group and state.
+
+### Not yet confirmed
+
+- That a deny rule in a plugin's `plugin:name` form (`Skill(wit:coach)`) turns that plugin's skill or agent off; Claude Code's docs show the rule with a plain name.
+
 ## 2.4.0 (2026-12-10)
 
 A design bar, a Matrix you can follow the code down into, and a Hybrid that is a different product.
