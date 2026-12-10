@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.4.0 (2026-12-10)
+
+A design bar, a Google Earth you can zoom into, and a Hybrid that is a different product.
+
+### Added
+
+- **A design bar** (UX-11) above the header and the view tabs: four lens tiles with drawn glyphs, the same in every design and theme, unlike any other control.
+- **Google Earth as a six-level semantic zoom** (UX-12): Planet, Continent, Region, City, District and Street. Each level shows more going in; Street lists the real items behind a number (UX-14). Wheel, pinch, drag, keys, buttons, an altitude ruler and a breadcrumb; the level is kept in the URL (`alt`).
+- **Hybrid is now a briefing with questions** (UX-8, UX-13): one editorial column of sentences made only from your data, most pressing first, and an Ask bar and ⌘K that answer from your data, offline, labelled, stacked newest first, and say so when they can't answer.
+- Contract hooks for designs (UX-15): `ctx.items`, `ask`, `askSlot`, a page API for `mount`.
+
+### Fixed
+
+- **Samsara's wheel turns smoothly** from where it stood, instead of restarting its animation on every re-render; the duplicate "Around the wheel" list is gone on wide screens.
+- Dragging Samsara's rim now changes the time range.
+
 ## 2.3.0 (2026-12-10)
 
 Four designs for the dashboard, one switch away.
