@@ -107,7 +107,7 @@ test("a project's facts: its top folder, its packages and its git remote's host"
 
 const ctx = (o: Partial<NeedContext> = {}): NeedContext => ({
   facts: { files: new Set(["tsconfig.json"]), dependencies: new Set(["react"]), remoteHost: "gitlab.com" },
-  installed: [], listings: [], reads: 80, aiCommits: 6, testFirst: { value: 0.4, target: 0.8 }, cache: { rate: 0.2, tokens: 2_000_000 }, days: 30, ...o,
+  installed: [], listings: [], reads: 80, aiCommits: 6, testFirst: { value: 0.4, target: 0.8 }, cache: { rate: 0.2, tokens: 2_000_000 }, standing: { tokens: 0, replies: 0 }, days: 30, ...o,
 });
 
 // @req DISC-4
@@ -120,6 +120,26 @@ test("needs come from the project's own data, each with its evidence; one an ins
   assert.deepEqual(ids(ctx({ cache: { rate: 0.1, tokens: 10 } })).includes("cache"), false, "too little to matter");
   const met = ctx({ installed: [{ id: "plugin:tdd-guard", label: "tdd-guard" }, { id: "plugin:rev", label: "rev" }], listings: [make({ toolId: "plugin:rev", name: "rev", summary: "Code review for pull requests" })] });
   assert.deepEqual(ids(met).includes("tdd") || ids(met).includes("code-review"), false, "met by name, or by its listing");
+});
+
+// @req DISC-4
+test("the services a project depends on (database, payments, deployment, monitoring) and heavy standing context are needs too", () => {
+  const ids = (c: NeedContext) => detectNeeds(c).map((n) => n.id);
+  const facts = { files: new Set(["vercel.json", "Dockerfile"]), dependencies: new Set(["pg", "@stripe/stripe-js", "@sentry/node", "github.com/jackc/pgx/v5"]), remoteHost: null };
+  const base = { reads: 0, aiCommits: 0, testFirst: { value: null, target: 0.8 }, cache: null };
+  assert.deepEqual(ids(ctx({ ...base, facts })), ["service:postgres", "service:stripe", "service:sentry", "service:docker", "service:vercel"]);
+  const pg = detectNeeds(ctx({ ...base, facts })).find((n) => n.id === "service:postgres")!;
+  assert.match(pg.evidence, /depends on PostgreSQL \(pg\)/);
+  assert.match(pg.label, /PostgreSQL/);
+  assert.deepEqual(pg.terms, [["postgres", "postgresql"]]);
+  assert.match(detectNeeds(ctx({ ...base, facts })).find((n) => n.id === "service:vercel")!.evidence, /vercel\.json/);
+  assert.deepEqual(ids(ctx({ ...base, facts, installed: [{ id: "mcp:postgres", label: "postgres" }] })).includes("service:postgres"), false, "a tool for it is installed");
+  assert.deepEqual(ids(ctx({ ...base, facts: { files: new Set(), dependencies: new Set(["pgx"]), remoteHost: null } })), [], "a name that only starts like one isn't one");
+  const heavy = ctx({ ...base, facts: { files: new Set(), dependencies: new Set(), remoteHost: null }, standing: { tokens: 12_500, replies: 900 } });
+  assert.deepEqual(ids(heavy), ["context"]);
+  assert.match(detectNeeds(heavy)[0]!.evidence, /about 12,500 tokens into every session before you type, re-read on each of the 900 replies in the last 30 days/);
+  assert.deepEqual(ids({ ...heavy, standing: { tokens: 9_999, replies: 900 } }), [], "under 10,000 tokens");
+  assert.deepEqual(ids({ ...heavy, standing: { tokens: 50_000, replies: 0 } }), [], "no replies, nothing re-read");
 });
 
 const compared = (verdict: string, o: Record<string, unknown> = {}) => {

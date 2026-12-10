@@ -82,6 +82,8 @@ export const detectLanguages = (f              ) => {
                                                       
                                                                             
                                                  
+                                                                                                                     
+                                                
                
  
 
@@ -100,6 +102,40 @@ const pct = (n        ) => `${Math.round(n * 100)}%`;
 const FRONT_ENDS = ["react", "vue", "svelte", "next", "nuxt", "@angular/core", "solid-js"];
 const BROWSER_TESTS = ["@playwright/test", "playwright", "cypress", "puppeteer", "webdriverio"];
 const HOSTS                                                = { "github.com": { id: "github", label: "GitHub" }, "gitlab.com": { id: "gitlab", label: "GitLab" }, "bitbucket.org": { id: "bitbucket", label: "Bitbucket" } };
+
+/** A service a project depends on, and what shows it: packages (a name, a prefix*, a Go module) or files in its top folder. */
+                          
+             
+                
+                                                              
+                  
+                   
+                                              
+                   
+ 
+export const SERVICES            = [
+  { id: "postgres", label: "PostgreSQL", kind: "database", deps: ["pg", "postgres", "psycopg", "psycopg2", "psycopg2-binary", "asyncpg", "github.com/jackc/pgx", "github.com/lib/pq"], terms: ["postgresql"] },
+  { id: "mysql", label: "MySQL", kind: "database", deps: ["mysql", "mysql2", "pymysql", "mysqlclient", "github.com/go-sql-driver/mysql"] },
+  { id: "mongodb", label: "MongoDB", kind: "database", deps: ["mongodb", "mongoose", "pymongo", "motor"], terms: ["mongo"] },
+  { id: "redis", label: "Redis", kind: "database", deps: ["redis", "ioredis"] },
+  { id: "supabase", label: "Supabase", kind: "database", deps: ["@supabase/supabase-js", "supabase"], files: ["supabase"] },
+  { id: "firebase", label: "Firebase", kind: "database", deps: ["firebase", "firebase-admin"], files: ["firebase.json"] },
+  { id: "prisma", label: "Prisma", kind: "database", deps: ["prisma", "@prisma/client"], files: ["prisma"] },
+  { id: "stripe", label: "Stripe", kind: "payments", deps: ["stripe", "@stripe/*", "github.com/stripe/stripe-go"] },
+  { id: "sentry", label: "Sentry", kind: "monitoring", deps: ["@sentry/*", "sentry-sdk"], files: [".sentryclirc"] },
+  { id: "datadog", label: "Datadog", kind: "monitoring", deps: ["dd-trace", "datadog", "ddtrace"] },
+  { id: "docker", label: "Docker", kind: "deployment", files: ["Dockerfile", "docker-compose.yml", "docker-compose.yaml", "compose.yaml"] },
+  { id: "kubernetes", label: "Kubernetes", kind: "deployment", files: ["k8s", "helm", "kustomization.yaml"], terms: ["k8s"] },
+  { id: "aws", label: "AWS", kind: "deployment", deps: ["aws-sdk", "@aws-sdk/*", "boto3"], files: ["cdk.json", "samconfig.toml", "serverless.yml"] },
+  { id: "vercel", label: "Vercel", kind: "deployment", deps: ["vercel", "@vercel/*"], files: ["vercel.json", ".vercel"] },
+  { id: "netlify", label: "Netlify", kind: "deployment", files: ["netlify.toml"] },
+  { id: "cloudflare", label: "Cloudflare", kind: "deployment", deps: ["wrangler", "@cloudflare/*"], files: ["wrangler.toml", "wrangler.jsonc"] },
+];
+const KIND_WORD = { database: "a database", payments: "payments", deployment: "deployment", monitoring: "monitoring" };
+/** A package matches a name, a prefix ending in *, or a Go module at any version. */
+export const depMatches = (dep        , pattern        ) => (pattern.endsWith("*") ? dep.startsWith(pattern.slice(0, -1)) : dep === pattern || dep.startsWith(`${pattern}/`));
+/** Standing context this large (5% of a 200k window) is re-read on every reply, so it's worth trimming. */
+export const HEAVY_STANDING = 10_000;
 
 export const NEEDS                                                     = [
   {
@@ -130,6 +166,14 @@ export const NEEDS                                                     = [
     },
   },
   {
+    id: "service",
+    detect: (ctx) =>
+      SERVICES.flatMap((v) => {
+        const why = [...ctx.facts.dependencies].find((d) => (v.deps ?? []).some((p) => depMatches(d, p))) ?? (v.files ?? []).find((f) => ctx.facts.files.has(f));
+        return why ? [{ id: `service:${v.id}`, label: `${v.label} from the agent`, evidence: `The project depends on ${v.label} (${why}) for ${KIND_WORD[v.kind]}; a ${v.label} tool lets the agent look at it rather than guess.`, topics: [v.id], terms: [[v.id, ...(v.terms ?? [])]] }] : [];
+      }),
+  },
+  {
     id: "browser-tests",
     detect: (ctx) => {
       const deps = [...ctx.facts.dependencies];
@@ -144,6 +188,20 @@ export const NEEDS                                                     = [
       const c = ctx.cache;
       if (!c || c.rate >= 0.5 || c.tokens < 1_000_000) return [];
       return [{ id: "cache", label: "A warmer prompt cache", evidence: `Only ${pct(c.rate)} of input was served from cache in the last ${ctx.days} days; uncached input costs about ten times a cache read.`, topics: ["prompt cache"], terms: [["prompt cache", "prompt caching"], ["cold", "expire", "warm", "keep", "keeps"]] }];
+    },
+  },
+  {
+    id: "context",
+    detect: (ctx) => {
+      const s = ctx.standing;
+      if (s.tokens < HEAVY_STANDING || !s.replies) return [];
+      return [{
+        id: "context", label: "Leaner standing context",
+        evidence: `Your rule files put about ${fmt(s.tokens)} tokens into every session before you type, re-read on each of the ${fmt(s.replies)} replies in the last ${ctx.days} days.`,
+        topics: ["context"],
+        // Trimming the context, not filling it: a server that pulls docs in doesn't meet it.
+        terms: [["context", "context window", "tokens", "token"], ["trim", "trims", "lean", "leaner", "bloat", "reduce", "reduces", "cut", "cuts", "compress", "compression", "fewer", "smaller", "optimize", "optimizer", "wasted"]],
+      }];
     },
   },
 ];

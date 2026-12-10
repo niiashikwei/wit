@@ -68,12 +68,13 @@ export function discoverView(p         , input                         , now    
   const ids = new Set(tools.map((t) => t.id));
   const reads = (p.db.prepare(`select count(*) as n from runs where kind = 'tool' and name in (${READS.map((r) => `'${r}'`).join(", ")}) and started_at >= :from and started_at <= :to`).get(q)                 ).n;
   const aiCommits = (p.db.prepare("select count(*) as n from commits where ai = 1 and at >= :from and at <= :to").get(q)                 ).n;
-  const u = p.db.prepare("select coalesce(sum(tokens_in), 0) as fresh, coalesce(sum(tokens_cached), 0) as cached, coalesce(sum(tokens_in + tokens_out + tokens_cached), 0) as tokens from usage where at >= :from and at <= :to").get(q)                                                     ;
+  const u = p.db.prepare("select coalesce(sum(tokens_in), 0) as fresh, coalesce(sum(tokens_cached), 0) as cached, coalesce(sum(tokens_in + tokens_out + tokens_cached), 0) as tokens, count(*) as replies from usage where at >= :from and at <= :to").get(q)                                                                      ;
   const tf = targetsReport(p.db, p.root, now, days).targets.find((t) => t.id === "tdd_test_first") ;
   const needs = detectNeeds({
     facts: projectFacts(p.root), installed: tools, listings, reads, aiCommits, days,
     testFirst: tf,
     cache: u.fresh + u.cached ? { rate: u.cached / (u.fresh + u.cached), tokens: u.tokens } : null,
+    standing: { tokens: detectProducts(p.root).filter((f) => f.family === "claude-code").reduce((n, f) => n + f.standingTokens, 0), replies: u.replies },
   });
   const prompts = (p.db.prepare("select count(*) as n from prompts where at >= :from and at <= :to").get(q)                 ).n;
   const events = whatChanged(p.db);

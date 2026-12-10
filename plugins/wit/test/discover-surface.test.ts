@@ -115,6 +115,10 @@ test("Discover reads this machine and the cache: needs from the project's data, 
   const sw = r.recommendations.find((x) => x.id === "switch:codex")!;
   assert.ok(sw.value.monthly! > 0 && sw.evidence.grade === "A");
   assert.match(discoverText(r), /^Catalog: \d+ listings; last scan never \(stale[^]*Needs:[^]*Recommendations:\n  1\. /);
+  writeFileSync(join(p.root, "CLAUDE.md"), "rule ".repeat(9000));
+  writeFileSync(join(p.root, "package.json"), JSON.stringify({ dependencies: { stripe: "1" } }));
+  const more = discoverView(p, {}, NOW).needs.map((n) => n.id);
+  assert.ok(more.includes("service:stripe") && more.includes("context"), more.join());
 });
 
 // @req DISC-5 DISC-2
