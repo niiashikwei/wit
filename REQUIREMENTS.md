@@ -408,6 +408,7 @@ What "good" means for this project (called targets so they don't clash with `/go
 | SNAP-1 | `wit export` writes one offline HTML page: the dashboard with this project's answers to every read-only tool it reads (wit_items once per kind) embedded, so it opens with no server; a tool that fails keeps its error, and the page is read-only. It is written to Wit's data home, or to `--out <file>` from the CLI; no MCP tool exports. |
 | SNAP-2 | In the page your home folder is shown as `~` (also inside escaped text), and nothing in the data can close its script tag. |
 | SNAP-3 | Prompt text (prompts, excerpts, rewrites) is replaced with a note unless `--with-prompts` is given. |
+| SNAP-4 | The snapshot keeps the answers that follow the range (Overview, tokens, tasks, the Coach, Discover, products, budget, Compare) for 7, 30 and 90 days, the bench rounds with their results, and per range Compare of the top products and of the three tools with the most evidence, each with and without. The page finds each by the same key `wit export` stored it under, and for another range says the snapshot has 7, 30 and 90 days rather than showing another range's numbers. |
 
 ## Discover (DISC)
 

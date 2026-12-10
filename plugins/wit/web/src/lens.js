@@ -223,6 +223,27 @@ export function parseCompare(spec) {
 /** The spec back as text for the URL. */
 export const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.product ? `:${c.product}` : ""}` : c.mode === "tool" ? `tool:${c.tool ?? ""}` : `products:${c.a ?? ""},${c.b ?? ""}`);
 /** The tool input for a spec. */
+// ---------- the offline snapshot ----------
+/** Tools whose answers follow the range; a snapshot keeps 7, 30 and 90 days of each (SNAP-4). */
+const RANGED_TOOLS = ["wit_overview", "wit_tokens", "wit_tasks", "wit_prompts", "wit_discover", "wit_products", "wit_budget", "wit_compare"];
+const DAYS_RANGE = { 7: "7d", 30: "30d", 90: "90d" };
+/** The key a snapshot keeps an answer under: the same as `wit export`'s own (src/surfaces/export.ts). */
+export function snapshotKey(tool, input = {}) {
+  if (tool === "wit_items") return `wit_items?kind=${input.kind ?? "hook"}`;
+  if (!RANGED_TOOLS.includes(tool)) return tool;
+  const q = tool !== "wit_compare" ? "" : input.at ? `?at=${input.at}` : input.mode === "tool" || input.tool ? `?tool=${input.tool ?? ""}` : input.a || input.b ? `?a=${input.a ?? ""}&b=${input.b ?? ""}` : "";
+  const range = input.range ?? DAYS_RANGE[Number(input.days)] ?? "7d";
+  return `${tool}${q}${range === "7d" ? "" : `@${range}`}`;
+}
+/** A snapshot's answer to what the page asks; an error saying what it holds when it has none. */
+export function snapshotAnswer(snap, tool, input) {
+  const key = snapshotKey(tool, input);
+  const v = snap.answers[key];
+  if (v?.error) throw new Error(v.error);
+  if (v) return v;
+  throw new Error(/@(1h|today|all)$/.test(key) ? "This snapshot has the last 7, 30 and 90 days." : "Not in this snapshot.");
+}
+
 export const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : c.mode === "tool" ? { days, mode: "tool", ...(c.tool ? { tool: c.tool } : {}) } : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });
 
 const UNIT_FMT = { usd: fmtMoney, tokens: fmtNum, pct: (v) => fmtPct(v, 1), count: (v) => (v == null ? "–" : String(Math.round(v * 10) / 10)) };

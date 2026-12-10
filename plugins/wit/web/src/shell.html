@@ -1893,9 +1893,11 @@ function httpTransport() {
 // A snapshot from `wit export`: the answers are embedded in the page, so it works offline and changes nothing.
 function snapshotTransport(snap) {
   const callTool = async (_server, tool, input) => {
-    const v = snap.answers[tool === "wit_items" ? `wit_items?kind=${input?.kind ?? "hook"}` : tool];
-    if (!v || v.error) throw { code: "tool_error", message: v?.error ?? "Not in this snapshot." };
-    return { payload: v };
+    try {
+      return { payload: W.snapshotAnswer(snap, tool, input ?? {}) };
+    } catch (e) {
+      throw { code: "tool_error", message: e.message };
+    }
   };
   const watchTool = (server, tool, input, handler) => {
     callTool(server, tool, input).then((res) => handler({ type: "data", result: { ...res, cache: { storedAt: snap.at } } }), (error) => handler({ type: "error", error }));

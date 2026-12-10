@@ -9,7 +9,7 @@ import { handle } from "../src/surfaces/mcp.ts";
 import { main } from "../src/surfaces/cli.ts";
 import { atOf, compareView, daysOf, toolInput } from "../src/surfaces/tools.ts";
 import { compareText } from "../src/surfaces/commands.ts";
-import { exportPage, HIDDEN, snapshot, SNAPSHOT_TOOLS, tildeHome, withoutPrompts } from "../src/surfaces/export.ts";
+import { exportPage, HIDDEN, RANGED_TOOLS, snapshot, snapshotKey, SNAPSHOT_TOOLS, tildeHome, withoutPrompts } from "../src/surfaces/export.ts";
 import { comparePeriods } from "../src/improve/compare.ts";
 import { openStore } from "../src/core/store.ts";
 
@@ -126,7 +126,35 @@ test("a snapshot answers every dashboard tool, each kind of item, and keeps a fa
   assert.ok(SNAPSHOT_TOOLS.every((n) => n in data));
   assert.deepEqual(data.wit_ci, { error: "no CI" });
   assert.deepEqual(data["wit_items?kind=skill"], { name: "wit_items" });
-  assert.equal(asked.length, SNAPSHOT_TOOLS.length + 5);
+  assert.equal(asked.length, SNAPSHOT_TOOLS.length + 5 + RANGED_TOOLS.length * 2 + 3, "each ranged tool for 30 and 90 days too, and per range Compare's tool mode");
+});
+
+// @req SNAP-4
+test("a snapshot keeps 7, 30 and 90 days, bench rounds, and Compare for the top products and tools; the page finds each by the same key", async () => {
+  const { snapshotKey: pageKey, snapshotAnswer } = await import("../web/src/lens.js");
+  const inputs: [string, Record<string, unknown>][] = [];
+  const data = await snapshot(async (name, input) => {
+    inputs.push([name, input]);
+    return name === "wit_compare" && input.mode === "tool" && !input.tool ? { tools: [{ id: "mcp:docs" }, { id: "skill:ship" }, { id: "agent:scout" }, { id: "skill:extra" }], days: input.days } : { name, ...input };
+  });
+  for (const key of ["wit_overview", "wit_overview@30d", "wit_overview@90d", "wit_prompts@90d", "wit_discover@30d", "wit_tasks@90d", "wit_products@30d", "wit_budget@90d", "wit_bench", "wit_compare", "wit_compare@30d", "wit_compare?tool=", "wit_compare?tool=mcp:docs@90d", "wit_compare?tool=agent:scout"])
+    assert.ok(key in data, key);
+  assert.ok(!("wit_compare?tool=skill:extra" in data), "the top three tools only");
+  assert.deepEqual((data["wit_discover@90d"] as any).days, 90);
+  assert.deepEqual((data["wit_overview@30d"] as any).range, "30d");
+  // What the page asks, mapped back to what the snapshot holds.
+  for (const [name, input] of inputs) assert.ok(pageKey(name, input) in data, `${name} ${JSON.stringify(input)}`);
+  for (const [name, input] of inputs) assert.equal(pageKey(name, input), snapshotKey(name, input));
+  assert.equal(pageKey("wit_items", {}), "wit_items?kind=hook");
+  assert.equal(pageKey("wit_overview", { range: "1h" }), "wit_overview@1h");
+  assert.equal(pageKey("wit_compare", { days: 30, a: "codex", b: "claude-code" }), "wit_compare?a=codex&b=claude-code@30d");
+  assert.equal(pageKey("wit_compare", { days: 30, at: "5" }), "wit_compare?at=5@30d");
+  assert.equal(pageKey("wit_tests", { grouping: "layer" }), "wit_tests", "a tool without a range has one answer");
+  const snap = { answers: data };
+  assert.deepEqual(snapshotAnswer(snap, "wit_overview", { range: "90d" }), { name: "wit_overview", range: "90d", days: 90 });
+  assert.throws(() => snapshotAnswer(snap, "wit_overview", { range: "1h" }), /7, 30 and 90 days/);
+  assert.throws(() => snapshotAnswer({ answers: { wit_ci: { error: "no CI" } } }, "wit_ci", {}), /no CI/);
+  assert.throws(() => snapshotAnswer(snap, "wit_nope", {}), /Not in this snapshot/);
 });
 
 // @req SNAP-2
