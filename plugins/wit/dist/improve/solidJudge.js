@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
                                                 
 import { solidCandidates } from "../analyze/practices.js";
-import { isTestPath } from "../analyze/quality.js";
+import { isTestFile } from "../core/code.js";
 import { practicesDir } from "../hooks/practices.js";
 import { claudeRunner } from "./promptJudge.js";
 
@@ -47,7 +47,7 @@ export function judgeSolid(db              , now        , run                   
   let skipped = 0;
   for (const { task, arm } of solidCandidates(db, now).slice(0, SAMPLE)) {
     const files = task.files
-      .filter((f) => CODE.test(f) && !isTestPath(f))
+      .filter((f) => CODE.test(f) && !isTestFile(f))
       .slice(0, FILES)
       .flatMap((path) => {
         try {

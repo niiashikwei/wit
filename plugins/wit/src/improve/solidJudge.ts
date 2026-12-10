@@ -9,7 +9,7 @@ import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { solidCandidates } from "../analyze/practices.ts";
-import { isTestPath } from "../analyze/quality.ts";
+import { isTestFile } from "../core/code.ts";
 import { practicesDir } from "../hooks/practices.ts";
 import { claudeRunner } from "./promptJudge.ts";
 
@@ -47,7 +47,7 @@ export function judgeSolid(db: DatabaseSync, now: number, run: (input: string) =
   let skipped = 0;
   for (const { task, arm } of solidCandidates(db, now).slice(0, SAMPLE)) {
     const files = task.files
-      .filter((f) => CODE.test(f) && !isTestPath(f))
+      .filter((f) => CODE.test(f) && !isTestFile(f))
       .slice(0, FILES)
       .flatMap((path) => {
         try {

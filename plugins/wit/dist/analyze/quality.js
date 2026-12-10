@@ -4,6 +4,7 @@
  * commit and per line, cache use, corrections, denials and compactions, tool errors, how much test
  * code comes with each change, churn hotspots and coverage of the code that changed.
  */
+import { isTestFile } from "../core/code.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
                                                 
@@ -16,7 +17,6 @@ import { levers } from "./levers.js";
 
 const DAY = 86_400_000;
 export const REWORK_WINDOW = 14 * DAY;
-export const isTestPath = (p        ) => /(^|\/)(tests?|__tests__|spec|e2e|cypress)\/|[._-](test|spec)\.[^/]+$|(^|\/)test_[^/]+$|_test\.[^/]+$|(Test|IT|Spec)\.\w+$/.test(p);
 const isCode = (p        ) => /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|kt|scala|rb|php|cs|swift|c|cc|cpp|h|hpp|m|vue|svelte|ex|exs|dart|sh)$/.test(p);
 
 
@@ -173,8 +173,8 @@ export function quality(db              , root        , range       , now       
   const toolErrors = Number(toolRuns.find((r) => r.outcome === "error")?.n ?? 0);
   const testLines = (rows           ) => {
     const code = rows.filter((r) => isCode(r.path));
-    const test = code.filter((r) => isTestPath(r.path)).reduce((s, r) => s + r.added, 0);
-    const src = code.filter((r) => !isTestPath(r.path)).reduce((s, r) => s + r.added, 0);
+    const test = code.filter((r) => isTestFile(r.path)).reduce((s, r) => s + r.added, 0);
+    const src = code.filter((r) => !isTestFile(r.path)).reduce((s, r) => s + r.added, 0);
     return { test, src, ratio: src ? test / src : null };
   };
   // Hotspots: files changed most often with the most churn, with their size now.
@@ -193,7 +193,7 @@ export function quality(db              , root        , range       , now       
     .map((h) => ({ ...h, lines: linesIn(root, h.path) }));
   // Coverage of the code that changed in range (not tests), from the latest coverage reports.
   const cov = latestCoverage(db).files;
-  const changed = [...new Set(files.filter((f) => isCode(f.path) && !isTestPath(f.path)).map((f) => f.path))];
+  const changed = [...new Set(files.filter((f) => isCode(f.path) && !isTestFile(f.path)).map((f) => f.path))];
   const covered = changed.filter((p) => cov.has(p)).map((p) => ({ path: p, ...cov.get(p)  }));
   const sum = covered.reduce((s, c) => ({ lt: s.lt + c.lt, lh: s.lh + c.lh }), { lt: 0, lh: 0 });
   const weeks                                                                         = [];

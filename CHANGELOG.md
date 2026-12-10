@@ -5,6 +5,10 @@
 ### Added
 
 - **Every AI product behind one port.** Claude Code's transcript reader is now the first adapter in a product registry; every usage row, tool run and prompt records the product that wrote it (store version 11, so the store is read again once).
+- **Codex, Gemini CLI, Aider, GitHub Copilot and Cursor are read too**, each through its own adapter (ported from ai-ted with its contract suite), into the same store, tagged with the product. Each product's sessions, prompts, replies, tokens and honest cost are summed per range.
+- **Every vendor's commits count as AI-written**: Co-Authored-By trailers from Claude, Copilot, Cursor, Codex, Gemini, Windsurf and Aider are recognised per commit, with whether the commit touches tests (store version 12).
+- **The AI products a project uses are detected** from the files they leave in the project and your home folder, with whether each is set up in the project or only for you, and what its rule files add to every session.
+- **What changed, and when**: the toolset is snapshotted when it changes, and one timeline joins what was added, updated and removed, each tool's and product's first use, the tuner's changes and the practices switched on.
 - **A price book for every vendor.** OpenAI and Google list prices join Anthropic's; a model priced as its family is marked approximate (≈), usage with no price is counted apart (never $0), and `~/.claude/wit/prices.json` adds or overrides prices.
 
 ## 1.5.2 (2026-12-09)

@@ -7,7 +7,8 @@ import { resolve } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { rank } from "../improve/improvements.ts";
 import { ingest } from "../collect/ingest.ts";
-import { type Defined, inventory } from "../collect/inventory.ts";
+import { type Defined, detectProducts, inventory } from "../collect/inventory.ts";
+import { recordSnapshot, toolset } from "../collect/snapshots.ts";
 import {
   coverage,
   item,
@@ -114,8 +115,14 @@ export function project(root?: string | null, opts: { db?: string; projectsDir?:
       dbFile: file === ":memory:" ? null : file,
     };
     open.set(r, p);
+    snapshot(p, p.defAt);
   }
   return p;
+}
+
+/** Notes the toolset in the store when it changed since the last look (the timeline's source). */
+function snapshot(p: Project, at: number): void {
+  recordSnapshot(p.db, at, toolset(p.def, detectProducts(p.root)));
 }
 
 /** Reads what's new, unless that was done in the last `minMs`. Returns the lines read. */
@@ -124,6 +131,7 @@ export function refresh(p: Project, minMs = 2000): number {
   if (now - p.defAt > 60_000) {
     p.def = inventory(p.root);
     p.defAt = now;
+    snapshot(p, now);
   }
   if (now - p.readAt < minMs) return 0;
   p.readAt = now;

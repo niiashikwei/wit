@@ -48,6 +48,7 @@ create table if not exists prompt_scores (
 );
 create index if not exists prompt_scores_at on prompt_scores (at);
 create table if not exists coach_state (key text primary key, value text);
+create table if not exists inventory_snapshots (at integer primary key, items text not null);
 create table if not exists events (
   ts integer not null, hook text not null, type text not null, branch text, detail text not null default '',
   primary key (ts, hook, type, detail)
@@ -82,7 +83,8 @@ create table if not exists commits (
   sha text primary key, at integer not null, authored_at integer not null, author text,
   subject text, ai integer not null default 0, is_merge integer not null default 0,
   revert_of text, landed integer not null default 0, lead_from integer,
-  added integer not null default 0, deleted integer not null default 0, files integer not null default 0
+  added integer not null default 0, deleted integer not null default 0, files integer not null default 0,
+  products text not null default '', tests integer not null default 0
 );
 create index if not exists commits_at on commits (at);
 create table if not exists commit_files (
@@ -136,9 +138,9 @@ create table if not exists disk_samples (
 /**
  * Raise when the tables change: an older store is dropped and read again from the transcripts.
  * coach_state is never dropped: it holds the Coach's reset point, so a rebuild can't bring back
- * prompts you deleted.
+ * prompts you deleted. Nor is inventory_snapshots: what was set up when can't be read again.
  */
-const VERSION = 11;
+const VERSION = 12;
 const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",

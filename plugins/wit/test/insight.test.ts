@@ -6,7 +6,8 @@ import { DEFAULTS } from "../src/core/config.ts";
 import { costOf, priceOf } from "../src/core/pricing.ts";
 import { ingestGit } from "../src/collect/git.ts";
 import { BATCH_GAP_MS, bandStatus, best, grade, health, landings, worst, type HealthInputs } from "../src/analyze/health.ts";
-import { GENERATED, generatedTest, globRegex, isTestPath, quality, rework } from "../src/analyze/quality.ts";
+import { GENERATED, generatedTest, globRegex, quality, rework } from "../src/analyze/quality.ts";
+import { isTestFile as isTestPath } from "../src/core/code.ts";
 import {
   bucket, BUILD_CMD, classify, compact, DISK_RETRY_MS, diskSample, duRunner, footprintPaths, isClaude, machine, parsePs, psRunner, resources, sample, TEST_CMD,
 } from "../src/analyze/resources.ts";

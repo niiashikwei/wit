@@ -4,8 +4,10 @@
  * ~/.claude/ and installed plugins. Coverage and the improvements compare it with what ran.
  */
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { homedir } from "node:os";
 import { basename, join } from "node:path";
 import { claudeHome } from "../core/paths.ts";
+import { type Family, PRODUCT_LABEL } from "./products/port.ts";
 
 export type Scope = "project" | "user" | "plugin";
 export interface Defined {
@@ -145,4 +147,73 @@ export function inventory(root: string, home = claudeHome()): Defined {
     where,
     hookEvents,
   };
+}
+
+// ---------------------------------------------------------------- AI products
+
+/** The files an AI product leaves behind, in the project and in the user's home folder. */
+export interface ProductMarkers {
+  family: Family;
+  /** Project files read into every session: their size is a standing cost. */
+  projectRules: string[];
+  /** Other project files or folders that show the product is used. */
+  projectMarkers: string[];
+  /** Files or folders in the user's home that show the product is installed. */
+  homeMarkers: string[];
+  /** Instruction files in the user's home, read into every session in every project. */
+  homeRules: string[];
+}
+
+/** Adding a product to detect is one more entry here. */
+export const PRODUCT_MARKERS: ProductMarkers[] = [
+  { family: "claude-code", projectRules: ["CLAUDE.md"], projectMarkers: [".claude"], homeMarkers: [".claude"], homeRules: [".claude/CLAUDE.md"] },
+  { family: "cursor", projectRules: [".cursorrules"], projectMarkers: [".cursor"], homeMarkers: [".cursor"], homeRules: [] },
+  { family: "windsurf", projectRules: [".windsurfrules"], projectMarkers: [".windsurf"], homeMarkers: [".codeium/windsurf"], homeRules: [".codeium/windsurf/memories/global_rules.md"] },
+  { family: "codex", projectRules: ["AGENTS.md"], projectMarkers: [".codex"], homeMarkers: [".codex"], homeRules: [".codex/AGENTS.md"] },
+  { family: "gemini-cli", projectRules: ["GEMINI.md"], projectMarkers: [".gemini"], homeMarkers: [".gemini"], homeRules: [".gemini/GEMINI.md"] },
+  { family: "aider", projectRules: ["CONVENTIONS.md"], projectMarkers: [".aider.conf.yml", ".aider.chat.history.md"], homeMarkers: [".aider.conf.yml"], homeRules: [] },
+  { family: "copilot", projectRules: [".github/copilot-instructions.md"], projectMarkers: [".github/instructions"], homeMarkers: [".config/github-copilot"], homeRules: [] },
+];
+
+/** An AI product found set up: in the project, or only in the user's home (and so in every project). */
+export interface ProductFound {
+  family: Family;
+  label: string;
+  scope: "project" | "user";
+  /** What showed it, the project's first; home ones as ~/… */
+  markers: string[];
+  /** About four characters a token: the rule files read into every session before any work. */
+  standingTokens: number;
+}
+
+const text = (f: string): string | null => {
+  try {
+    return readFileSync(f, "utf8");
+  } catch {
+    return null;
+  }
+};
+
+/** The AI products a project uses, from the files they leave behind. */
+export function detectProducts(root: string, home: string = homedir(), markers: ProductMarkers[] = PRODUCT_MARKERS): ProductFound[] {
+  const found: ProductFound[] = [];
+  for (const p of markers) {
+    const seen: string[] = [];
+    let chars = 0;
+    const rules = (base: string, files: string[], show: (f: string) => string) => {
+      for (const f of files) {
+        const t = text(join(base, f));
+        if (t === null) continue;
+        seen.push(show(f));
+        chars += t.length;
+      }
+    };
+    rules(root, p.projectRules, (f) => f);
+    for (const f of p.projectMarkers) if (existsSync(join(root, f))) seen.push(f);
+    const inProject = seen.length > 0;
+    for (const f of p.homeMarkers) if (existsSync(join(home, f))) seen.push(`~/${f}`);
+    rules(home, p.homeRules, (f) => `~/${f}`);
+    if (seen.length) found.push({ family: p.family, label: PRODUCT_LABEL[p.family], scope: inProject ? "project" : "user", markers: seen, standingTokens: Math.round(chars / 4) });
+  }
+  return found;
 }

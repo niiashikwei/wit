@@ -14,7 +14,7 @@ import type { DatabaseSync } from "node:sqlite";
 import { mannWhitneyU, median } from "../core/stats.ts";
 import { PRACTICES, practicesDir, readArms, readState, type Arm } from "../hooks/practices.ts";
 import { layerOf } from "./pyramid.ts";
-import { isTestPath } from "./quality.ts";
+import { isTestFile } from "../core/code.ts";
 import { bashEdits, buildTasks, EDIT_TOOLS, READ_TOOLS, TEST_RUN, type Task } from "./tasks.ts";
 
 export const NEEDED = 10;
@@ -55,8 +55,8 @@ export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs:
     EDIT_TOOLS.has(e.name) && e.trigger ? [{ at: e.at, file: e.trigger }] : e.name === "Bash" && e.trigger ? bashEdits(e.trigger).map((file) => ({ at: e.at, file })) : [],
   );
   const html = (f: string) => /\.html?$/.test(f);
-  const src = edits.filter((x) => CODE.test(x.file) && !isTestPath(x.file) && !html(x.file));
-  const tests = [...new Set(edits.filter((x) => isTestPath(x.file)).map((x) => x.file))];
+  const src = edits.filter((x) => CODE.test(x.file) && !isTestFile(x.file) && !html(x.file));
+  const tests = [...new Set(edits.filter((x) => isTestFile(x.file)).map((x) => x.file))];
   const values: Values = {};
   const bash = inTask.filter((e) => e.name === "Bash" && e.trigger);
   if (tests.length) values.pyramid = (100 * tests.filter((f) => layerOf(f, { layers: {} }) === "unit").length) / tests.length;

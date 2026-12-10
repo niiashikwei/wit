@@ -4,6 +4,8 @@
  * co-authored it, what it reverts, and the deploys the project's deploy rule (config.ts) makes of
  * them. Local only: it runs `git` (never a shell) and makes no network calls.
  */
+import { isTestFile } from "../core/code.ts";
+import type { Family } from "./products/port.ts";
 import { execFileSync } from "node:child_process";
 import type { DatabaseSync } from "node:sqlite";
 import { globRe, type WitConfig } from "../core/config.ts";
@@ -82,10 +84,31 @@ export function parseLog(text: string): Commit[] {
   return out;
 }
 
-/** Whether Claude co-wrote a commit: a Co-Authored-By trailer naming Claude, or Claude Code's footer. */
-export function isAI(body: string): boolean {
-  return /^co-authored-by:.*\b(claude|anthropic)\b/im.test(body) || /generated with \[?claude code/i.test(body);
+/** Each AI product's mark in a Co-Authored-By trailer. */
+const TRAILERS: [RegExp, Family][] = [
+  [/anthropic\.com|\bclaude\b/i, "claude-code"],
+  [/\bcopilot\b/i, "copilot"],
+  [/cursor/i, "cursor"],
+  [/\bcodex\b|openai\.com/i, "codex"],
+  [/\bgemini\b/i, "gemini-cli"],
+  [/windsurf|codeium|cascade/i, "windsurf"],
+  [/\baider\b/i, "aider"],
+];
+
+/**
+ * The AI products that co-wrote a commit: named in a Co-Authored-By trailer, Claude Code's
+ * "Generated with" footer, or Aider's "(aider)" after the author's name.
+ */
+export function aiProducts(body: string, author = ""): Family[] {
+  const found = new Set<Family>();
+  for (const m of body.matchAll(/^co-authored-by:(.*)$/gim)) for (const [re, family] of TRAILERS) if (re.test(m[1]!)) found.add(family);
+  if (/generated with \[?claude code/i.test(body)) found.add("claude-code");
+  if (/\(aider\)/i.test(author)) found.add("aider");
+  return [...found];
 }
+
+/** Whether an AI product co-wrote a commit. */
+export const isAI = (body: string, author = ""): boolean => aiProducts(body, author).length > 0;
 
 /** The commit a revert undoes ("This reverts commit <sha>."), or null. */
 export function revertOf(subject: string, body: string): string | null {
@@ -183,16 +206,18 @@ export function ingestGit(db: DatabaseSync, root: string, config: WitConfig): nu
     if (!known) {
       db.exec("delete from commits; delete from commit_files; delete from deploys where source = 'git'");
     }
-    const put = stmt(db, `insert or replace into commits (sha, at, authored_at, author, subject, ai, is_merge, revert_of, landed, lead_from, added, deleted, files)
-      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+    const put = stmt(db, `insert or replace into commits (sha, at, authored_at, author, subject, ai, is_merge, revert_of, landed, lead_from, added, deleted, files, products, tests)
+      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
     const putFile = stmt(db, "insert or replace into commit_files (sha, path, added, deleted) values (?, ?, ?, ?)");
     for (const c of commits) {
       const isLanded = landed.has(c.sha);
+      const by = aiProducts(c.body, c.author);
       put.run(
-        c.sha, c.at, c.authoredAt, c.author, c.subject.slice(0, 200), isAI(c.body) ? 1 : 0,
+        c.sha, c.at, c.authoredAt, c.author, c.subject.slice(0, 200), by.length ? 1 : 0,
         c.parents.length > 1 ? 1 : 0, revertOf(c.subject, c.body), isLanded ? 1 : 0,
         isLanded ? leadFrom(c, bySha, landed) : null,
         c.files.reduce((s, f) => s + f.added, 0), c.files.reduce((s, f) => s + f.deleted, 0), c.files.length,
+        by.join(","), c.files.some((f) => isTestFile(f.path)) ? 1 : 0,
       );
       for (const f of c.files) putFile.run(c.sha, f.path, f.added, f.deleted);
     }

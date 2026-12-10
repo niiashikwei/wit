@@ -11,6 +11,8 @@ Requirements are grouped by domain. Each domain has an ID prefix:
 - **DATA**: where Wit reads data from and how the store stays correct
 - **PROD**: the AI coding products Wit reads (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor), each through one adapter port
 - **PRICE**: the price book: what each vendor's model usage costs
+- **INV**: what a project has set up, including which AI products it uses and where
+- **TIME**: what changed in the toolset, and when
 - **FLOW**: delivery speed and where work waits
 - **CI**: where continuous-integration time goes
 - **QUAL**: tests, coverage and AI-written code quality
@@ -103,6 +105,34 @@ Wit reads every AI coding product a project uses, not only Claude Code, into one
 |---|---|
 | PROD-1 | Each AI coding product is one adapter behind a single Product port, listed in one registry with Claude Code first. A refresh reads every product in the registry for the project, each told the project folder and the user's home folder. Adding a product is adding one adapter. |
 | PROD-2 | Every usage row, tool run and prompt in the store records the product that wrote it (`claude-code` by default). Adding the column raised the store version, so an older store is read again from the source logs. |
+| PROD-3 | Codex: the rollouts in `~/.codex/sessions` and `archived_sessions` (or `CODEX_HOME`) whose working folder is the project or inside it, with their prompts, replies' tokens (cached input apart), tool calls and their outcomes; a subagent's or reviewer's rollout counts in its parent's session. |
+| PROD-4 | Gemini CLI: the chats filed under the sha256 of the project's folder in `~/.gemini/tmp/<hash>/chats/`, with their prompts, replies' tokens (cached input apart, thoughts as output) and tool calls. |
+| PROD-5 | Aider: the project's `.aider.chat.history.md`, with each session's model, prompts, replies' tokens and edits, in order, so reading it again changes nothing. |
+| PROD-6 | GitHub Copilot: the chats VS Code (and Insiders, VSCodium) keeps for a workspace whose folder is the project or inside it. |
+| PROD-7 | Cursor: the conversations a project's workspace lists, read from Cursor's databases opened read-only; a database Cursor holds locked is read on a later refresh. |
+| PROD-8 | Every product adapter keeps the same promises, checked by one shared contract suite: every source it names exists, a log has a parser and a document a mark, parsers never throw and give nothing for junk, a project with no activity has no sources, and reading a project it has no data for reads nothing. |
+| PROD-9 | One set of rules says what a file or command is (source, test, a test run and whether it failed, the files a shell command or patch writes), shared by the product adapters, git, quality and the practices. |
+| PROD-10 | A product's log is read on from where the last read stopped; a document it rewrites is read whole only when it changed, and reading it again counts nothing twice. Each event becomes Wit's own rows tagged with the product. Each product's data is looked for where it keeps it on macOS, Windows and Linux. |
+| PROD-11 | A commit is AI-written when any AI product co-wrote it (a Co-Authored-By trailer naming Claude, Copilot, Cursor, Codex, Gemini, Windsurf or Aider, Claude Code's footer, or Aider's author mark). Each commit records which products co-wrote it and whether it touches tests. |
+| PROD-12 | For a range, each product's sessions, prompts, replies, tokens and cost, the costliest first. Cost is marked approximate when a reply was priced as its family; unpriced tokens are counted apart; a product that records no tokens or prices shows none, never 0. |
+
+## Inventory (INV)
+
+What a project has set up, wherever it comes from.
+
+| ID | Requirement |
+|---|---|
+| INV-1 | Wit detects the AI products a project uses (Claude Code, Cursor, Windsurf, Codex, Gemini CLI, Aider, Copilot) from the files they leave in the project and the user's home folder. A product is set up in the project when the project has its files, else in the user's home only; its rule files' size (about four characters a token) is what it adds to every session. |
+| INV-2 | The toolset (hooks, skills and agents with where each is defined, and the AI products detected) is snapshotted when the dashboard opens a project and whenever it re-reads the setup, only when it changed. Snapshots are kept through store rebuilds. |
+
+## What changed (TIME)
+
+One timeline of changes to the toolset and the way of working.
+
+| ID | Requirement |
+|---|---|
+| TIME-1 | The timeline lists what was added, updated (with the version change, `?` when unknown) or removed between snapshots, and when each skill, agent, MCP server and AI product was first used, newest first; the same change twice in a day is one event. The first snapshot starts the history and adds no events. |
+| TIME-2 | The tuner's changes to the hooks (with their reasons) and the practices switched on join the same timeline. |
 
 ## Price book (PRICE)
 
