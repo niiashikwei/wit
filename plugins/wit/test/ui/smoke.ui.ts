@@ -1,183 +1,26 @@
 /**
- * Headless browser smoke and accessibility test for the dashboard. Starts Wit's web server on a
- * temporary store seeded with fixture transcripts and a small git repository, loads every view
- * (and the "Why?", details and ⌘K levels) in the system's Chrome, and checks that key elements
- * render, nothing logs a console error, nothing scrolls sideways at 360 px, and axe-core finds no
- * serious or critical accessibility violation. Skips with a message when no Chrome is installed.
+ * Headless browser smoke and accessibility test for the dashboard's shell. Starts Wit's web server
+ * on a temporary store seeded with fixture transcripts and a small git repository (test/helpers/ui.ts)
+ * and checks, in the system's Chrome, the levels opened from a URL, ⌘K, the theme, Coach, Apply,
+ * the product lens, Compare, Discover, the project switcher, the scope bar by keyboard, Practices
+ * and the design switcher, each with axe-core finding no serious or critical violation. Every view
+ * in every design (Classic included), at 1440 and 360 px, is checked in paradigms.ui.ts.
+ * Skips with a message when no Chrome is installed.
  *
- * Run: npm run test:ui (WIT_UI_SHOTS=<dir> also saves a screenshot of each view).
+ * Run: npm run test:ui (WIT_UI_SHOTS=<dir> also saves screenshots).
  */
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
-import { createRequire } from "node:module";
-import { tmpdir } from "node:os";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { after, before, test } from "node:test";
+import { test } from "node:test";
+import { axe, openPage, shots, skipWithoutChrome, uiSuite, type OpenOptions } from "../helpers/ui.ts";
 
-const CHROME = [
-  process.env.CHROME_PATH,
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-].find((p) => p && existsSync(p));
-
-const VIEWS = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"];
-const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-ui-")));
-const shots = process.env.WIT_UI_SHOTS;
-let server: import("node:http").Server | undefined;
-let browser: import("puppeteer-core").Browser | undefined;
-let base = "";
-
-/** A git project with a few commits and a tag, and two Claude Code sessions that used skills and agents. */
-async function seed() {
-  const root = join(tmp, "proj");
-  mkdirSync(join(root, ".claude", "wit"), { recursive: true });
-  mkdirSync(join(root, ".claude", "agents"), { recursive: true });
-  writeFileSync(join(root, ".claude", "agents", "reviewer.md"), "---\nname: reviewer\ndescription: reviews\n---\nReview.\n");
-  writeFileSync(join(root, "package.json"), JSON.stringify({ scripts: { verify: "npm test" } }));
-  // A benchmark suite, so the Bench panel offers a round (the test only opens and cancels its confirm).
-  const { EXAMPLE_SUITE } = await import("../../src/improve/bench/suite.ts");
-  writeFileSync(join(root, ".claude", "wit", "bench.json"), JSON.stringify(EXAMPLE_SUITE));
-  const git = (...a: string[]) => execFileSync("git", a, { cwd: root, env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" } });
-  git("init", "-q", "-b", "main");
-  for (let i = 0; i < 4; i++) {
-    writeFileSync(join(root, `f${i}.ts`), `export const v${i} = ${i};\n`);
-    git("add", ".");
-    git("commit", "-q", "-m", `feat: change ${i}`);
-  }
-  git("tag", "v1.0.0");
-  const { slug } = await import("../../src/core/paths.ts");
-  const dir = join(tmp, "claude", "projects", slug(root));
-  mkdirSync(dir, { recursive: true });
-  const now = Date.now();
-  for (const s of ["s1", "s2"]) {
-    const lines: string[] = [];
-    let t = now - 3_600_000;
-    const at = () => new Date((t += 20_000)).toISOString();
-    const base = { sessionId: s, cwd: root, gitBranch: s === "s1" ? "main" : "feature/x" };
-    for (let i = 0; i < 6; i++) {
-      lines.push(JSON.stringify({ ...base, type: "user", timestamp: at(), uuid: `${s}-u${i}`, message: { role: "user", content: i % 2 ? "fix the failing test" : "add a feature to the parser" } }));
-      lines.push(JSON.stringify({ ...base, type: "assistant", timestamp: at(), uuid: `${s}-a${i}`, message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 1200, output_tokens: 400, cache_read_input_tokens: 30_000, cache_creation_input_tokens: 2000 }, content: [{ type: "tool_use", id: `${s}-t${i}`, name: i % 3 ? "Skill" : "Task", input: i % 3 ? { skill: "ship" } : { subagent_type: "reviewer", prompt: "review", description: "review" } }] } }));
-      lines.push(JSON.stringify({ ...base, type: "user", timestamp: at(), uuid: `${s}-r${i}`, message: { role: "user", content: [{ type: "tool_result", tool_use_id: `${s}-t${i}`, content: "ok" }] } }));
-    }
-    writeFileSync(join(dir, `${s}.jsonl`), lines.join("\n") + "\n");
-  }
-  // A second, busier and newer project listed before this one: the picker must not open on it.
-  const other = join(tmp, "other");
-  mkdirSync(other, { recursive: true });
-  const odir = join(tmp, "claude", "projects", slug(other));
-  mkdirSync(odir, { recursive: true });
-  const ob = { sessionId: "o1", cwd: other, gitBranch: "main" };
-  writeFileSync(join(odir, "o1.jsonl"), [
-    JSON.stringify({ ...ob, type: "user", timestamp: new Date(now).toISOString(), uuid: "o-u", message: { role: "user", content: "hi" } }),
-    JSON.stringify({ ...ob, type: "assistant", timestamp: new Date(now + 1000).toISOString(), uuid: "o-a", message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: "text", text: "hello" }] } }),
-  ].join("\n") + "\n");
-  // A second product for the lens chips: a real Codex session in this project (a set-up marker alone gets no chip).
-  const day = new Date(now - 3_600_000);
-  const rolloutDir = join(process.env.CODEX_HOME as string, "sessions", String(day.getUTCFullYear()), String(day.getUTCMonth() + 1).padStart(2, "0"), String(day.getUTCDate()).padStart(2, "0"));
-  mkdirSync(rolloutDir, { recursive: true });
-  const cx = (dt: number, type: string, payload: object) => JSON.stringify({ timestamp: new Date(now - 3_600_000 + dt).toISOString(), type, payload });
-  writeFileSync(join(rolloutDir, "rollout-ui-smoke-codex.jsonl"), [
-    cx(0, "session_meta", { id: "codex-ui-1", cwd: root }),
-    cx(1000, "turn_context", { model: "gpt-5", cwd: root }),
-    cx(2000, "response_item", { type: "message", role: "user", content: [{ type: "input_text", text: "tidy the parser" }] }),
-    cx(3000, "event_msg", { type: "token_count", info: { last_token_usage: { input_tokens: 900, output_tokens: 200 }, total_token_usage: { total_tokens: 1100 } } }),
-  ].join("\n") + "\n");
-  served = root;
-  return root;
-}
-let served = "";
-const req = createRequire(import.meta.url);
-
-before(async () => {
-  if (!CHROME) return;
-  process.env.WIT_HOME = join(tmp, "data");
-  process.env.WIT_DB = ":memory:";
-  process.env.CLAUDE_CONFIG_DIR = join(tmp, "claude");
-  process.env.WIT_UPDATE_CHECK = "off";
-  delete process.env.WIT_PROJECT;
-  // Codex reads this test's own (throwaway) home, never the machine's: seed() writes a session there.
-  process.env.CODEX_HOME = join(process.env.HOME as string, ".codex");
-  const root = await seed();
-  const { serveWeb } = await import("../../src/surfaces/server.ts");
-  server = await serveWeb({ root, port: 0, pollMs: 60_000, beatMs: 60_000 });
-  base = `http://localhost:${(server.address() as { port: number }).port}/`;
-  const puppeteer = (await import("puppeteer-core")).default;
-  browser = await puppeteer.launch({ executablePath: CHROME, headless: true, args: ["--no-first-run", "--no-default-browser-check"] });
-  if (shots) mkdirSync(shots, { recursive: true });
-});
-
-after(async () => {
-  await browser?.close();
-  server?.closeAllConnections?.();
-  server?.close();
-  rmSync(tmp, { recursive: true, force: true });
-});
-
-const AXE = CHROME ? readFileSync(req.resolve("axe-core/axe.min.js"), "utf8") : "";
-
-/** Opens a hash, waits for the view's summary (or glossary) to fill, returns page and errors. */
-async function open(hash: string, opts: { width?: number; dark?: boolean } = {}) {
-  const page = await browser!.newPage();
-  const errors: string[] = [];
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
-  page.on("pageerror", (e) => errors.push(String(e)));
-  await page.setViewport({ width: opts.width ?? 1280, height: 900 });
-  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: opts.dark ? "dark" : "light" }, { name: "prefers-reduced-motion", value: "reduce" }]);
-  await page.goto(base + hash, { waitUntil: "domcontentloaded" });
-  const view = hash.replace(/^#/, "").split("?")[0] || "overview";
-  await page.waitForFunction(
-    (v: string) => (v === "glossary" ? !!document.querySelector("#v-glossary .g-item") : !!document.querySelector(`#sum-${v} .headline`) && !!document.querySelector(`#sum-${v} .info`)),
-    { timeout: 20_000 },
-    view,
-  );
-  await new Promise((r) => setTimeout(r, 400));
-  return { page, errors };
-}
-
-async function axe(page: import("puppeteer-core").Page) {
-  await page.evaluate(AXE);
-  const res = await page.evaluate(async () => {
-    // @ts-expect-error axe is injected above
-    const r = await window.axe.run(document, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] });
-    return r.violations.filter((v: { impact: string }) => v.impact === "serious" || v.impact === "critical").map((v: { id: string; impact: string; nodes: { target: string[] }[] }) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`);
-  });
-  return res as string[];
-}
-
-const skip = CHROME ? false : "no Chrome found (set CHROME_PATH to run the browser smoke test)";
-if (!CHROME) console.log("# UI smoke test skipped: no Chrome or Chromium found. Set CHROME_PATH to run it.");
-
-// @req UI-8 UI-9 UI-13
-test("every view renders its headline, key numbers and ⓘ with no console error and no serious a11y violation", { skip }, async () => {
-  const problems: string[] = [];
-  for (const v of VIEWS) {
-    for (const dark of [false, true]) {
-      const { page, errors } = await open(`#${v}`, { dark });
-      assert.equal(await page.$eval(`#tab-${v}`, (a) => a.getAttribute("aria-selected")), "true", `${v} tab selected`);
-      if (v !== "glossary") {
-        const n = await page.$$eval(`#sum-${v} .num`, (els) => els.length);
-        assert.ok(n >= 3 && n <= 4, `${v} shows 3–4 key numbers (got ${n})`);
-        // The Practices view opens with its cards showing: its switches are what it is for.
-        assert.equal(await page.$eval(`#det-${v}`, (d) => (d as HTMLElement).hidden), v === "practices" ? false : true, `${v} details ${v === "practices" ? "shown" : "hidden"} by default`);
-      }
-      for (const b of await axe(page)) problems.push(`${v} ${dark ? "dark" : "light"} (summary): ${b}`);
-      // Details too: every chart and table is checked, not just the top levels.
-      if (v !== "glossary" && v !== "practices") {
-        await page.click(`#sum-${v} [data-act=details]`);
-        await page.waitForFunction((x: string) => !(document.getElementById(`det-${x}`) as HTMLElement).hidden, {}, v);
-        await new Promise((r) => setTimeout(r, 600));
-        for (const b of await axe(page)) problems.push(`${v} ${dark ? "dark" : "light"} (details): ${b}`);
-      }
-      for (const e of errors) problems.push(`${v}: console ${e}`);
-      if (shots) await page.screenshot({ path: join(shots, `${v}${dark ? "-dark" : ""}.png`), fullPage: true });
-      await page.close();
-    }
-  }
-  assert.deepEqual(problems, []);
-});
+// A benchmark suite (the Bench confirm), a busier newer project the picker must not open on, and a
+// Codex session for the product lens.
+const S = uiSuite("wit-ui", { bench: true, otherProject: true, codex: true });
+const skip = skipWithoutChrome("UI smoke test");
+/** Opens a hash (in Classic unless the link names a design), waits for the view's summary (or glossary) to fill. */
+const open = (hash: string, opts: OpenOptions = {}) => openPage(S, hash, { width: 1280, ...opts });
 
 // @req UI-9 UI-11
 test("Why? and details levels open from the URL, with a breadcrumb, and pass axe", { skip }, async () => {
@@ -225,23 +68,11 @@ test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows
   await page.close();
 });
 
-// @req UI-13
-test("no horizontal page scroll at 360 px on any view", { skip }, async () => {
-  for (const v of VIEWS) {
-    const { page, errors } = await open(`#${v}?details=1`, { width: 360 });
-    const [sw, w] = (await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])) as [number, number];
-    assert.ok(sw <= w, `${v}: page is ${sw}px wide in a ${w}px window`);
-    if (shots) await page.screenshot({ path: join(shots, `${v}-360.png`), fullPage: true });
-    assert.deepEqual(errors, []);
-    await page.close();
-  }
-});
-
 // @req UI-11
 test("with nothing saved, the project picker opens on the project the server reads", { skip }, async () => {
   const { page, errors } = await open("#overview");
   await page.waitForFunction(() => (document.getElementById("project") as HTMLSelectElement).options.length >= 2, { timeout: 15_000 });
-  assert.equal(await page.$eval("#project", (s) => (s as HTMLSelectElement).value), served);
+  assert.equal(await page.$eval("#project", (s) => (s as HTMLSelectElement).value), S.root);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -310,17 +141,17 @@ test("Do this next opens the Apply dialog by keyboard with the exact diff, in li
     if (!dark) {
       await page.keyboard.press("Escape");
       await page.waitForFunction(() => !document.querySelector("#apply-dlg[open]"));
-      assert.ok(!existsSync(join(served, "CLAUDE.md")), "cancel writes nothing");
+      assert.ok(!existsSync(join(S.root, "CLAUDE.md")), "cancel writes nothing");
       assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act), "action-apply", "focus returns to the button");
     } else {
       // Keyboard only: Tab from Cancel to Apply, then Enter.
       await page.keyboard.press("Tab");
       await page.keyboard.press("Enter");
       await page.waitForFunction(() => !document.querySelector("#apply-dlg[open]"));
-      const file = join(served, "CLAUDE.md");
+      const file = join(S.root, "CLAUDE.md");
       for (let i = 0; i < 50 && !existsSync(file); i++) await new Promise((r) => setTimeout(r, 100));
       assert.match(readFileSync(file, "utf8"), /npm run verify/);
-      const r = await page.evaluate(async (root: string) => (await fetch("/api/wit_action_undo", { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify({ id: "success-check", project: root }) })).json(), served);
+      const r = await page.evaluate(async (root: string) => (await fetch("/api/wit_action_undo", { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify({ id: "success-check", project: root }) })).json(), S.root);
       assert.equal(r.restored, "removed");
       assert.ok(!existsSync(file));
     }
@@ -362,7 +193,7 @@ test("the product lens: chips by keyboard narrow Cost, kept in the URL; a view n
     await page.waitForSelector("#sum-cost .headline");
     assert.deepEqual(await axe(page), [], `lens ${dark ? "dark" : "light"}`);
     if (shots) await page.screenshot({ path: join(shots, `lens${dark ? "-dark" : ""}.png`) });
-    await page.goto(base + "#flow?product=claude-code", { waitUntil: "domcontentloaded" });
+    await page.goto(S.base + "#flow?product=claude-code", { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#sum-flow .lens-note");
     assert.match(await page.$eval("#sum-flow .lens-note", (n) => n.textContent ?? ""), /every product/);
     assert.deepEqual(errors, []);
@@ -406,7 +237,7 @@ test("Compare opens as a drawer by keyboard from the scope bar and ⌘K, keeps i
     await page.waitForSelector("#drawer:not([hidden]) #cmp-a");
     assert.equal(await page.$eval("#cmp-b", (s) => (s as HTMLSelectElement).value), "codex");
     // A link with the question in it opens the drawer and answers it on load.
-    await page.goto(base + "#cost?compare=products%3A", { waitUntil: "domcontentloaded" });
+    await page.goto(S.base + "#cost?compare=products%3A", { waitUntil: "domcontentloaded" });
     await page.waitForSelector("#drawer:not([hidden]) .cmp-q");
     await page.waitForFunction(() => !document.querySelector("#drawer [aria-busy=true]"), { timeout: 15_000 });
     assert.deepEqual(errors, []);
@@ -477,13 +308,13 @@ test("keyboard only: the scope bar's order is project, switch, lens, branch, ran
   assert.ok(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]!)), `focus order: ${path.join(" → ")}`);
   await page.close();
   // Warm: the second load of Overview shows its answer (headline over real numbers) within 300 ms.
-  const warm = await browser!.newPage();
+  const warm = await S.browser.newPage();
   await warm.evaluateOnNewDocument(() => {
     new MutationObserver((_, o) => {
       if (document.querySelector("#sum-overview .headline")) { (window as unknown as { __answered: number }).__answered = performance.now(); o.disconnect(); }
     }).observe(document, { childList: true, subtree: true });
   });
-  await warm.goto(base + "#overview", { waitUntil: "domcontentloaded" });
+  await warm.goto(S.base + "#overview", { waitUntil: "domcontentloaded" });
   await warm.waitForFunction(() => (window as unknown as { __answered?: number }).__answered, { timeout: 20_000 });
   const times: number[] = [];
   for (let i = 0; i < 3; i++) {
@@ -536,7 +367,6 @@ test("Practices cards in every state (too early, helping, hurting, no difference
 });
 
 // ---------- Paradigms (Wit 2.3.0): the switcher and each paradigm's baseline ----------
-const PARADIGM_IDS = ["classic", "samsara", "earth", "hybrid"];
 /** The page's paradigm as [<html data-paradigm>, saved choice, checked radio, hash]. */
 const paradigmState = (page: import("puppeteer-core").Page) =>
   page.evaluate(() => [document.documentElement.dataset.paradigm, localStorage.getItem("wit-paradigm"), document.querySelector("#paradigms [aria-checked=true]")?.getAttribute("data-paradigm"), location.hash]);
@@ -564,7 +394,7 @@ test("the design switcher: a labelled radiogroup in the scope bar; arrows switch
   await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("paradigm=samsara"));
   assert.ok(await page.$eval("#tab-quality", (a) => a.getAttribute("aria-selected") === "true"), "the paradigm's tabs are selected as before");
   // A bare link after a reload opens in the saved paradigm.
-  await page.goto(base + "#overview", { waitUntil: "domcontentloaded" });
+  await page.goto(S.base + "#overview", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => location.hash.includes("paradigm=samsara") && document.documentElement.dataset.paradigm === "samsara" && !!document.querySelector("#sum-overview [data-act=why]"));
   // End and Home jump to the ends; Classic is left out of the URL.
   await page.focus("#paradigms [aria-checked=true]");
@@ -574,7 +404,7 @@ test("the design switcher: a labelled radiogroup in the scope bar; arrows switch
   await page.waitForFunction(() => document.documentElement.dataset.paradigm === "classic");
   assert.deepEqual(await paradigmState(page), ["classic", "classic", "classic", "#overview"]);
   // A bad value in a link is Classic.
-  await page.goto(base + "#overview?paradigm=neon", { waitUntil: "domcontentloaded" });
+  await page.goto(S.base + "#overview?paradigm=neon", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => !!document.querySelector("#sum-overview [data-act=why]"));
   assert.equal((await paradigmState(page))[0], "classic");
   assert.deepEqual(errors, []);
@@ -594,26 +424,6 @@ test("a link that names a design makes it the saved choice, so a bare tab click 
   assert.deepEqual(errors, []);
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   await page.close();
-});
-
-// @req UI-13 UI-9 UX-4
-test("each paradigm on Overview, in light and dark: 3–4 visible key numbers with Why?, every tab reachable, axe clean, no console error", { skip }, async () => {
-  const problems: string[] = [];
-  for (const id of PARADIGM_IDS) {
-    for (const dark of [false, true]) {
-      const { page, errors } = await open(`#overview?paradigm=${id}`, { dark });
-      await page.waitForFunction((p: string) => document.documentElement.dataset.paradigm === p, {}, id);
-      const seen = await page.$$eval("#sum-overview [data-act=why]", (els) => els.filter((e) => (e as HTMLElement).checkVisibility({ checkVisibilityCSS: true } as never)).map((e) => (e as HTMLElement).dataset.metric));
-      if (seen.length < 3 || seen.length > 4) problems.push(`${id} ${dark ? "dark" : "light"}: ${seen.length} visible key numbers`);
-      const tabs = await page.$$eval("#tabbar a[role=tab]", (as) => as.filter((a) => (a as HTMLElement).checkVisibility()).map((a) => (a as HTMLElement).dataset.view));
-      if (tabs.length !== VIEWS.length) problems.push(`${id}: ${tabs.length} visible tabs`);
-      for (const b of await axe(page)) problems.push(`${id} ${dark ? "dark" : "light"}: ${b}`);
-      for (const e of errors) problems.push(`${id}: console ${e}`);
-      if (shots) await page.screenshot({ path: join(shots, `paradigm-${id}${dark ? "-dark" : ""}.png`), fullPage: true });
-      await page.close();
-    }
-  }
-  assert.deepEqual(problems, []);
 });
 
 // @req UI-13
