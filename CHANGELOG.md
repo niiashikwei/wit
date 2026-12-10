@@ -1,5 +1,18 @@
 # Changelog
 
+## 2.2.1 (2026-12-10)
+
+The last audit items.
+
+### Fixed
+
+- **Overview no longer slows with history.** Its hook filter looked up each hook's first timed run with no index, so time grew with the square of the history (36,000 runs took 10 s). An index fixes it (36,000 runs: 44 ms), and the daily series reads its window in one query instead of two per day (PERF-4).
+- **The competitors page** said Wit reads Claude Code only; it reads six products (PKG-12).
+
+### Added
+
+- A check that every table in the store schema is either rebuilt on a version bump or deliberately kept (QUAL-10).
+
 ## 2.2.0 (2026-12-10)
 
 Tests can no longer touch your real data, Discover stops overstating, and the work is checkable.

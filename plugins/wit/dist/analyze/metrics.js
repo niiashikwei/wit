@@ -271,35 +271,23 @@ export function overview(db              , scope       , now        , skills    
     .get(ew)       ;
   const around = workedAround(db, scope, now);
   const hint = hintConversion(db, scope, now, skills);
-  const days        = [];
+  // The daily series: one query for the whole window (hook time and skill loads), bucketed by local day here.
   const first = Math.max(since(scope.range, now), now - 14 * DAY);
-  for (let d = new Date(first); d.getTime() <= now; d.setDate(d.getDate() + 1)) {
-    const start = new Date(d).setHours(0, 0, 0, 0);
+  const starts           = [];
+  for (let d = new Date(first); d.getTime() <= now; d.setDate(d.getDate() + 1)) starts.push(new Date(d).setHours(0, 0, 0, 0));
+  const dw = where({ ...scope, range: "all" }, now, `r.started_at >= ? and r.started_at < ? and ((${HOOKS}) or r.kind = 'skill')`);
+  dw.args.push(starts[0] , starts[starts.length - 1]  + DAY); // never empty: the first day starts at or before now
+  const inWindow = db.prepare(`select r.kind, r.started_at, r.duration_ms from runs r where ${dw.sql}`).all(...dw.args)         ;
+  const days        = starts.map((start) => {
     const end = start + DAY;
-    const dw = where({ ...scope, range: "all" }, now, "r.started_at >= ? and r.started_at < ?");
-    dw.args.push(start, end);
-    const hookMs = (
-      db
-        .prepare(
-          `select coalesce(sum(duration_ms),0) as ms from runs r where ${dw.sql} and ${HOOKS}`,
-        )
-        .get(...dw.args)       
-    ).ms;
-    const agentMs = agents
-      .filter((a) => a.started_at >= start && a.started_at < end)
-      .reduce((s, a) => s + (a.duration_ms ?? 0), 0);
-    const skillLoads = (
-      db
-        .prepare(`select count(*) as n from runs r where ${dw.sql} and r.kind = 'skill'`)
-        .get(...dw.args)       
-    ).n;
-    days.push({
+    const today = inWindow.filter((r) => r.started_at >= start && r.started_at < end);
+    return {
       day: dayKey(start),
-      hookMs,
-      agentMs,
-      skillLoads,
-    });
-  }
+      hookMs: today.reduce((sum, r) => sum + (r.kind === "hook" ? (r.duration_ms ?? 0) : 0), 0),
+      agentMs: agents.filter((a) => a.started_at >= start && a.started_at < end).reduce((sum, a) => sum + (a.duration_ms ?? 0), 0),
+      skillLoads: today.filter((r) => r.kind === "skill").length,
+    };
+  });
   // With an events log, every refusal is in it (by branch, not session); a session scope, or a
   // project without the log, counts the blocks its transcripts and timing recorded.
   const blocks =

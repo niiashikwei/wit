@@ -8,7 +8,7 @@ import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync,                    } from "node:sqlite";
 
-const SCHEMA = `
+export const SCHEMA = `
 create table if not exists runs (
   id text primary key, kind text not null, name text not null, detail text,
   session text not null, branch text, cwd text, started_at integer not null,
@@ -17,6 +17,7 @@ create table if not exists runs (
   product text not null default 'claude-code'
 );
 create index if not exists runs_kind_name on runs (kind, name, started_at);
+create index if not exists runs_kind_name_source on runs (kind, name, source, started_at);
 create index if not exists runs_started on runs (started_at);
 create index if not exists runs_tool_use on runs (tool_use_id);
 create index if not exists runs_session on runs (session, started_at);
@@ -140,12 +141,15 @@ create table if not exists disk_samples (
  * coach_state is never dropped: it holds the Coach's reset point, so a rebuild can't bring back
  * prompts you deleted. Nor is inventory_snapshots: what was set up when can't be read again.
  */
-const VERSION = 12;
-const TABLES = [
+export const VERSION = 12;
+export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",
   "coverage_files", "resource_samples", "disk_samples",
 ];
+
+/** The tables a rebuild leaves alone, because what they hold cannot be read again (see above). */
+export const KEPT = ["coach_state", "inventory_snapshots"];
 
 /** A prompt as the short excerpt other views show (the Coach alone reads the whole text). */
 export const PROMPT_EXCERPT = "case when length(text) > 160 then substr(text, 1, 159) || '…' else text end";

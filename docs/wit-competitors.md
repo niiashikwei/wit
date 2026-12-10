@@ -72,7 +72,7 @@ Wit is a **process** dashboard: how well the machinery you added to Claude Code 
 
 ## What Wit doesn't do yet (roadmap)
 
-- **Other agents.** Several monitors also read Codex, Cursor or Gemini CLI sessions. Wit reads Claude Code only.
+- **More agents.** Wit reads Claude Code, Codex CLI, Gemini CLI, Aider, GitHub Copilot and Cursor sessions (Windsurf is only detected), with the depth varying by what each product records. Several monitors cover more tools or hosted teams; Wit stays local.
 - **OpenTelemetry export.** Teams that already run Grafana would want Wit's process metrics there too.
 - **Evaluations.** Skill tools can test whether a skill activates on the prompts it should. Wit only observes real use.
 

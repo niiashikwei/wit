@@ -1,0 +1,530 @@
+{
+ "all": {
+  "kpis": {
+   "processMs": 19200,
+   "hookRuns": 1440,
+   "hookP95": 34,
+   "blocks": 0,
+   "workedAround": 0,
+   "hints": 0,
+   "hintsConverted": 0,
+   "skillLoads": 360,
+   "agentRuns": 0,
+   "agentTokens": 0,
+   "agentTokensCached": 0,
+   "timingSince": 1791806170349,
+   "overrides": 0,
+   "sessions": 9
+  },
+  "days": [
+   {
+    "day": "2026-11-26",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-11-27",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-11-28",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-11-29",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-11-30",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-01",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-02",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-03",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-04",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-05",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-06",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-07",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-08",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-09",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-10",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   }
+  ],
+  "detail": {
+   "around": {},
+   "missedHints": {}
+  }
+ },
+ "week": {
+  "kpis": {
+   "processMs": 2240,
+   "hookRuns": 168,
+   "hookP95": 34,
+   "blocks": 0,
+   "workedAround": 0,
+   "hints": 0,
+   "hintsConverted": 0,
+   "skillLoads": 43,
+   "agentRuns": 0,
+   "agentTokens": 0,
+   "agentTokensCached": 0,
+   "timingSince": 1791806170349,
+   "overrides": 0,
+   "sessions": 8
+  },
+  "days": [
+   {
+    "day": "2026-12-03",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-04",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-05",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-06",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-07",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-08",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-09",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-10",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   }
+  ],
+  "detail": {
+   "around": {},
+   "missedHints": {}
+  }
+ },
+ "branch": {
+  "kpis": {
+   "processMs": 2280,
+   "hookRuns": 180,
+   "hookP95": 33,
+   "blocks": 0,
+   "workedAround": 0,
+   "hints": 0,
+   "hintsConverted": 0,
+   "skillLoads": 61,
+   "agentRuns": 0,
+   "agentTokens": 0,
+   "agentTokensCached": 0,
+   "timingSince": 1791806170349,
+   "overrides": 0,
+   "sessions": 9
+  },
+  "days": [
+   {
+    "day": "2026-11-26",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-27",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-28",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-29",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-30",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-01",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-02",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-03",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-04",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-05",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-06",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-07",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-08",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-09",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-10",
+    "hookMs": 76,
+    "agentMs": 0,
+    "skillLoads": 2
+   }
+  ],
+  "detail": {
+   "around": {},
+   "missedHints": {}
+  }
+ },
+ "product": {
+  "kpis": {
+   "processMs": 0,
+   "hookRuns": 240,
+   "hookP95": null,
+   "blocks": 0,
+   "workedAround": 0,
+   "hints": 0,
+   "hintsConverted": 0,
+   "skillLoads": 61,
+   "agentRuns": 0,
+   "agentTokens": 0,
+   "agentTokensCached": 0,
+   "timingSince": 1791806170349,
+   "overrides": 0,
+   "sessions": 9
+  },
+  "days": [
+   {
+    "day": "2026-11-26",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-27",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-28",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-29",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-11-30",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-01",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-02",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-03",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-04",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-05",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-06",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-07",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-08",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-09",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   },
+   {
+    "day": "2026-12-10",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 2
+   }
+  ],
+  "detail": {
+   "around": {},
+   "missedHints": {}
+  }
+ },
+ "session": {
+  "kpis": {
+   "processMs": 960,
+   "hookRuns": 72,
+   "hookP95": 34,
+   "blocks": 0,
+   "workedAround": 0,
+   "hints": 0,
+   "hintsConverted": 0,
+   "skillLoads": 19,
+   "agentRuns": 0,
+   "agentTokens": 0,
+   "agentTokensCached": 0,
+   "timingSince": 1791806170349,
+   "overrides": 0,
+   "sessions": 1
+  },
+  "days": [
+   {
+    "day": "2026-11-26",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-11-27",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-11-28",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-11-29",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-11-30",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-01",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-02",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-03",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-04",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-05",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-06",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-07",
+    "hookMs": 320,
+    "agentMs": 0,
+    "skillLoads": 6
+   },
+   {
+    "day": "2026-12-08",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-09",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   },
+   {
+    "day": "2026-12-10",
+    "hookMs": 0,
+    "agentMs": 0,
+    "skillLoads": 0
+   }
+  ],
+  "detail": {
+   "around": {},
+   "missedHints": {}
+  }
+ }
+}

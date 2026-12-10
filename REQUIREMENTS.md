@@ -217,6 +217,7 @@ Whether tests, coverage and AI-written code are holding up.
 | QUAL-7 | In a unified diff, each line in a test file that skips or disables a test, or removes an assertion, fails a guardrail, reported with its file and text. |
 | QUAL-8 | For each review agent (an agent type with "review" in its name), Wit shows runs, approvals, change requests, runs with no verdict, catch rate (change requests ÷ verdicts), cost and cost per change request. A reviewer that approved all of ten or more verdicts raises an improvement. The AI tab lists reviewers with the overall catch rate. |
 | QUAL-9 | `wit guard` checks the staged diff (`git diff --cached`) with the QUAL-7 guardrail. It exits 1 and lists each offending file and line when tests were skipped or assertions removed, 0 otherwise, and 2 when no diff can be read. It is opt-in (run by hand or from a git hook). |
+| QUAL-10 | Every table in the store schema is either dropped and re-read on a version bump (`TABLES`) or deliberately kept because it cannot be re-read (`KEPT`: the Coach's reset point and the inventory snapshots), never both and never neither; a test over the schema fails when a new table is in neither list, and proves a rebuild drops the first kind and keeps the second. |
 
 ## Tokens and cost (COST)
 
@@ -491,6 +492,7 @@ How Wit ships, and the rules the repository enforces on itself.
 | PKG-9 | Source modules import one another without cycles: types every surface shares (the watched project, a tool) live in leaf modules imported type-only, and a module several others need (a task's category, a prepared statement, the improvements) is its own module rather than reached through one of them. A test walks the imports. |
 | PKG-10 | Untrusted strings (prompts, file, branch and tool names, commands, registry listings, errors) reach the page only as text: escaped by `esc()` into the markup each renderer returns, or set as `textContent`; the page never uses `insertAdjacentHTML`, `outerHTML` or `document.write`. A test renders every view with every string poisoned and finds no markup of its own. |
 | PKG-11 | TypeScript uses erasable syntax only (no enums, namespaces or parameter properties; type-only imports marked), so Node ≥23.6 runs the source as it is; the typecheck that enforces it is the first step of `npm run verify`. |
+| PKG-12 | The competitors page (`docs/wit-competitors.md`) does not claim Wit reads Claude Code only, and its "More agents" line names every product Wit reads (Claude Code, Codex CLI, Gemini CLI, Aider, GitHub Copilot, Cursor); a test checks both. |
 
 ## Performance and storage limits (PERF)
 
@@ -501,6 +503,7 @@ Speed budgets and storage bounds.
 | PERF-1 | Storage is bounded: metrics are trimmed to the latest 20,000 lines, and per-session state older than 2 days is deleted. |
 | PERF-2 | Hook latency: the p95 (95th percentile) per call of the built runner (`dist/hooks/run.js`, which loads only Node built-ins and `src/hooks`) is ≤ 60 ms (typically ~30 ms; slower machines can relax it with `WIT_PERF_BUDGET_MS`). `session_end` and the SessionStart `snapshot` hook return within the same budget by handing their work (tuning, recording the toolset) to a background process. |
 | PERF-3 | The guard stays fast on huge files (line counting stops at 20 MB; ≤ 300 ms on a 50 MB file), and the tuner processes a full 20,000-line metrics file in ≤ 2 s. |
+| PERF-4 | Overview's daily series reads its whole window in one query, so the statements it runs do not grow with the length of the range, and its hook filter uses an index (`runs_kind_name_source`) so the time grows linearly with the history: a 90-day history of 90,000 runs answers within 300 ms (`WIT_PERF_OVERVIEW_MS`; skipped under coverage). Its output is pinned by a fixture. |
 
 ## Self-update (UPD)
 
