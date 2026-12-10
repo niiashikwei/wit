@@ -13,7 +13,7 @@ import { byProduct, mostUsed } from "../analyze/products.ts";
 import { whatChanged } from "../analyze/timeline.ts";
 import { targetsReport } from "../analyze/targets.ts";
 import { comparePeriods, compareProducts } from "../improve/compare.ts";
-import type { Project, Tool } from "./api.ts";
+import { productInput, type Project, type Tool } from "./project.ts";
 
 const DAY = 86_400_000;
 const project = { type: "string", description: "The project's folder; default the one Wit was started in." };
@@ -35,11 +35,11 @@ export function compareView(p: Project, input: Record<string, unknown>, now: num
   if (input.at !== undefined && input.at !== "") {
     // The same span on each side of the moment.
     const at = atOf(input.at);
-    return { mode: "periods", ...comparePeriods(p.db, at, at - (now - at), now, { product: typeof input.product === "string" ? input.product : null }) };
+    return { mode: "periods", ...comparePeriods(p.db, at, at - (now - at), now, { product: productInput(input.product) }) };
   }
   const active = byProduct(p.db, from, now);
-  const a = typeof input.a === "string" && input.a ? input.a : active[0]?.family;
-  const b = typeof input.b === "string" && input.b ? input.b : active.find((x) => x.family !== a)?.family;
+  const a = productInput(input.a) ?? active[0]?.family;
+  const b = productInput(input.b) ?? active.find((x) => x.family !== a)?.family;
   if (!a || !b) return { mode: "products", verdict: "early", note: "Comparing products needs sessions in two of them in the range.", products: active.map((x) => x.family) };
   return { mode: "products", ...compareProducts(p.db, a, b, from, now, { a: label(a), b: label(b) }) };
 }

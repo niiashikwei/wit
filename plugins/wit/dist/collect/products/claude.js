@@ -95,6 +95,7 @@ export function transcripts(dirs          )                                     
 
 export const claudeCode          = {
   family: "claude-code",
+  needsHome: false,
   ingest(db, ctx) {
     let lines = 0;
     const files = transcripts(projectDirs(ctx.root, ctx.projectsDir));

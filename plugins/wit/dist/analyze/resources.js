@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, statfsSync } from "node:fs";
 import { cpus, freemem, loadavg, totalmem } from "node:os";
-import { basename, join } from "node:path";
+import { join } from "node:path";
                                                 
 import { stmt } from "../collect/write.js";
 import { percentile,             since } from "./metrics.js";

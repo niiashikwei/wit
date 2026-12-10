@@ -2,7 +2,7 @@
  * Discover, Scan, trials and benchmarks over the API (DISC-1..6, TRIAL-1..3, BENCH-1..6). Discover
  * reads this machine and the last scan's cache only; Scan is the one thing that asks the network,
  * and only as the page's same-origin POST or `wit scan`. Trials and benchmark runs change state, so
- * they are POST-only too; benchmarks never reach MCP at all, not even to read.
+ * they are POST-only too and never reach MCP; over MCP the benchmark plan and rounds are a read.
  */
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -26,7 +26,8 @@ import { BENCH_PRODUCTS, RUNNERS } from "../improve/bench/runners.ts";
 import { benchResults, planBench, readRounds, runBench } from "../improve/bench/run.ts";
 import { gitSandbox, nodeRunner, type ProcessRunner } from "../improve/bench/sandbox.ts";
 import { loadSuite } from "../improve/bench/suite.ts";
-import { improvements, type Project, type Tool } from "./api.ts";
+import { improvements } from "./improvements.ts";
+import type { Project, Tool } from "./project.ts";
 import { daysOf } from "./tools.ts";
 
 const DAY = 86_400_000;
@@ -155,7 +156,7 @@ export async function benchRun(p: Project, input: Record<string, unknown>, now: 
   return { ...round, results: benchResults(round) };
 }
 
-/** A function, so the API's registry can list these while this module is still loading (the two import each other). */
+/** Discover's, Scan's, trials' and benchmarks' tools, for the API's registry. */
 export function discoverTools(): Tool[] {
   const project = { type: "string", description: "The project's folder; default the one Wit was started in." };
   const days = { type: "number", description: "The range: the last N days (1–365); default 30." };
@@ -196,9 +197,8 @@ export function discoverTools(): Tool[] {
   },
   {
     name: "wit_bench",
-    description: "The benchmark suite, what a round would run and likely cost against Wit's budget, and each round's results against the baseline arm.",
+    description: "The benchmark suite, what a round would run and likely cost against Wit's budget, and each round's results against the baseline arm. Never starts a run: rounds cost money, so `wit bench run --yes` in the terminal (or the dashboard's confirm) starts one.",
     inputSchema: { type: "object", properties: { project } },
-    mcp: false,
     run: (p, _input, now) => benchView(p, now),
   },
   {

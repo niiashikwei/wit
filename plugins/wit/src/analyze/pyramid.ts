@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { isTestFile } from "../core/code.ts";
 import { matches, type WitConfig } from "../core/config.ts";
 import { SKIP } from "../collect/testreports.ts";
 
@@ -20,11 +21,6 @@ export interface FoundTest {
   line: number;
   tags: string[];
 }
-
-/** Test files by language convention. */
-export const TEST_FILE =
-  /(^|\/)(test_[^/]+\.py|[^/]+_test\.(py|go)|[^/]+\.(test|spec|e2e|cy|pw|int|integration)\.[cm]?[jt]sx?|[^/]+(Test|Tests|IT|Spec)\.(java|kt|scala|cs|swift)|[^/]+_spec\.rb|[^/]+_test\.(rb|exs|dart|rs))$/;
-const TEST_DIR = /(^|\/)(tests?|__tests__|spec|e2e|cypress|playwright|integration)\//;
 
 interface Lang {
   test: RegExp;
@@ -106,7 +102,8 @@ export function testFiles(root: string, max = 5000): string[] {
         continue;
       }
       if (st.isDirectory()) walk(p, depth + 1);
-      else if (TEST_FILE.test(p) || (TEST_DIR.test(p) && /^test/i.test(n) && LANG_OF[extname(n)])) out.push(p);
+      // What a test file is has one home (core/code.ts); here, only those in a language read for tests.
+      else if (isTestFile(p) && LANG_OF[extname(n)]) out.push(p);
     }
   };
   walk("", 0);

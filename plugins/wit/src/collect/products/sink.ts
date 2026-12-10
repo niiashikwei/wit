@@ -62,9 +62,10 @@ export function writeEvents(db: DatabaseSync, family: Family, events: ParsedEven
 }
 
 /** A product read from its sources. `adapter` names them for a project and home. */
-export function sourceProduct(family: Family, adapter: (ctx: ProductContext) => SourceAdapter): Product {
+export function sourceProduct(family: Family, adapter: (ctx: ProductContext) => SourceAdapter, needsHome = true): Product {
   return {
     family,
+    needsHome,
     ingest(db, ctx) {
       let read = 0;
       for (const s of adapter(ctx).sources()) {

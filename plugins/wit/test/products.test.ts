@@ -1,7 +1,7 @@
 // The Product port (PROD): every AI coding product is an adapter that reads its own data into the
 // one store, every row tagged with the product it came from. Claude Code is the first adapter.
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { ingest } from "../src/collect/ingest.ts";
@@ -17,8 +17,8 @@ const iso = (ms: number) => new Date(ms).toISOString();
 const jsonl = (rows: unknown[]) => `${rows.map((r) => JSON.stringify(r)).join("\n")}\n`;
 
 /** A fake product that records what it was asked for and reads one line. */
-function fake(seen: { root: string; home: string }[]): Product {
-  return { family: "codex", ingest: (_db, ctx) => (seen.push({ root: ctx.root, home: ctx.home }), 1) };
+function fake(seen: { root: string; home: string }[], needsHome = true): Product {
+  return { family: "codex", needsHome, ingest: (_db, ctx) => (seen.push({ root: ctx.root, home: ctx.home }), 1) };
 }
 
 // @req PROD-1
@@ -36,8 +36,14 @@ test("ingest reads every product in the registry, each told the project and the 
   const db = openStore(":memory:");
   const seen: { root: string; home: string }[] = [];
   const products = [PRODUCTS[0]!, fake(seen)];
-  assert.equal(ingest(db, { root, projectsDir: projects, logDirs: [], products }), 0, "a test's own projects folder reads Claude Code only");
+  assert.equal(ingest(db, { root, projectsDir: projects, logDirs: [], products }), 0, "a test's own projects folder reads only products that need no home");
   assert.equal(seen.length, 0);
+  // Which products need the home is each adapter's own capability, not a check on its name.
+  assert.deepEqual(PRODUCTS.filter((p) => !p.needsHome).map((p) => p.family), ["claude-code", "aider"]);
+  const homeless: { root: string; home: string }[] = [];
+  assert.equal(ingest(db, { root, projectsDir: projects, logDirs: [], products: [fake(homeless, false)] }), 1);
+  assert.deepEqual(homeless, [{ root, home: "" }]);
+  assert.doesNotMatch(readFileSync(join(import.meta.dirname, "..", "src", "collect", "ingest.ts"), "utf8"), /family ===/, "the generic loop names no product");
   assert.equal(ingest(db, { root, projectsDir: projects, logDirs: [], products, home }), 1);
   assert.deepEqual(seen, [{ root, home }]);
   assert.equal(ingest(db, { root, logDirs: [], products: [fake(seen)] }), 1, "without a projects folder, the real home");

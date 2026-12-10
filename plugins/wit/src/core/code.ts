@@ -8,9 +8,11 @@ const CODE_EXT = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|kts|scala
 
 export const isCodeFile = (path: string) => CODE_EXT.test(path);
 
+/** Test files by folder and name, in every language: the one rule, shared by git, the pyramid, tasks and guardrails. */
 const TEST_PATH = [
-  /(^|\/)(tests?|__tests__|specs?|e2e|cypress)\//i,
+  /(^|\/)(tests?|__tests__|specs?|e2e|cypress|playwright)\//i,
   /[._-](test|spec)\.[\w]+$/i,
+  /\.(e2e|cy|pw|int|integration)\.[cm]?[jt]sx?$/i,
   /(^|\/)test_[^/]+$/i,
   /[a-z0-9]Tests?\.\w+$/,
   /(Test|IT|Spec)\.\w+$/,

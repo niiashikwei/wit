@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
 import { after, before, test } from "node:test";
 import { httpGet, SCAN_HOSTS, TIMEOUT_MS } from "../src/collect/scan/net.ts";
-import { githubFacts, marketplaceListings, mcpRegistry, npmSearch, perTopic, productListings } from "../src/collect/scan/sources.ts";
+import { githubFacts, marketplaceListings, mcpRegistry, npmSearch, perTopic, productListings, REVIEWED_MARKETPLACES } from "../src/collect/scan/sources.ts";
 import { catalogOf, freshness, MAX_LOOKUPS, readScan, scan, type Scanned, withRepoFacts } from "../src/collect/scan/catalog.ts";
 import { listing } from "../src/improve/discover/listing.ts";
 import { readSpend } from "../src/core/budget.ts";
@@ -130,6 +130,11 @@ test("this machine's catalogs: the AI products Wit reads, and the plugins of you
   assert.deepEqual([l[0]!.install, l[0]!.repository, l[0]!.publisher, l[0]!.signals.reviewed, l[0]!.signals.pinned, l[0]!.signals.license, l[0]!.toolId], [["claude plugin install review@claude-plugins-official"], "https://github.com/anthropics/review", "Anthropic", true, true, "Apache-2.0", "plugin:review"]);
   assert.deepEqual([l[1]!.repository, l[1]!.signals.reviewed, l[1]!.signals.pinned, l[1]!.summary, l[1]!.homepage, l[1]!.signals.license], ["https://gitlab.com/me/lsp", null, null, "", null, null]);
   assert.equal(l[2]!.signals.reviewed, true, "a copy of the official marketplace");
+  // Which marketplaces review their plugins is data, not a check in the code.
+  assert.deepEqual(REVIEWED_MARKETPLACES.map((r) => r.name), ["claude-plugins-official"]);
+  const mineReviewed = marketplaceListings(home, [{ name: "mine", repo: "me/elsewhere" }]);
+  assert.deepEqual(mineReviewed.map((x) => x.signals.reviewed), [null, true, null], "only the marketplaces listed as reviewed");
+  assert.deepEqual(marketplaceListings(home, [{ name: "x", repo: "me/mine" }]).map((x) => x.signals.reviewed), [null, true, null], "or known by their repository");
   assert.deepEqual(marketplaceListings(join(tmp, "nobody")), []);
   writeFileSync(join(home, "plugins", "known_marketplaces.json"), "[1]");
   assert.deepEqual(marketplaceListings(home), []);

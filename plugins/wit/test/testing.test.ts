@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { chmodSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { isTestFile } from "../src/core/code.ts";
 import { DEFAULTS } from "../src/core/config.ts";
 import {
-  allTests, discover, findTests, latestCoverage, layerOf, moduleOf, pyramidNode, requirementSections, subjectOf, testFiles, testHistory, TEST_FILE,
+  allTests, discover, findTests, latestCoverage, layerOf, moduleOf, pyramidNode, requirementSections, subjectOf, testFiles, testHistory,
 } from "../src/analyze/pyramid.ts";
 import {
   attrs, findFiles, findReports, ingestReports, parseCobertura, parseCoverageJson, parseGoCover, parseJaCoCo, parseJestJson, parseJUnit, parseLcov, projectPath, rel, sniff, unxml, workspaceGlobs,
@@ -188,7 +189,7 @@ test("tests are found in Python, JS/TS, Go, Java, Ruby, Rust and C# files with t
   assert.deepEqual(findTests("lib_test.rs", "#[test]\nfn works() {}\n#[tokio::test]\nasync fn later() {}").map((t) => t.name), ["works", "later"]);
   assert.deepEqual(findTests("ATests.cs", "public class ATests {\n  [Fact]\n  public void Adds() {}\n}").map((t) => t.name), ["Adds"]);
   assert.deepEqual(findTests("README.md", "test('x')"), []);
-  assert.ok(TEST_FILE.test("pkg/a_test.go") && TEST_FILE.test("x.spec.tsx") && !TEST_FILE.test("src/app.ts"));
+  assert.ok(isTestFile("pkg/a_test.go") && isTestFile("x.spec.tsx") && !isTestFile("src/app.ts"));
 });
 
 // @req QUAL-1

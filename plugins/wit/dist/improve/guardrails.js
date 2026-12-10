@@ -5,6 +5,7 @@
  */
                                                 
 import { testHistory } from "../analyze/pyramid.js";
+import { isTestFile } from "../core/code.js";
 
                            
                                                 
@@ -37,7 +38,6 @@ export function testCountHolds(before          , after          , declaredDuplic
 
 const SKIP_PATTERNS = [/\b(it|test|describe)\.skip\s*\(/, /\bx(it|test|describe)\s*\(/, /@(Ignore|Disabled)\b/, /@pytest\.mark\.skip/, /\{\s*skip\s*:\s*true/];
 const ASSERT_PATTERN = /\b(assert|expect|should|verify|XCTAssert)\w*\s*[.(]|^-\s*assert\s+\S/;
-const TEST_FILE = /(^|\/)(tests?|__tests__|spec)\/|\.(test|spec)\.[a-z]+$|_test\.(py|go)$|Test\.(java|kt|swift)$/;
 
 /** Disabled tests or removed assertions in test files, one failure per line; else one pass. */
 export function testsNotWeakened(unifiedDiff        )                    {
@@ -48,7 +48,7 @@ export function testsNotWeakened(unifiedDiff        )                    {
       file = line.slice(4).replace(/^b\//, "");
       continue;
     }
-    if (line.startsWith("--- ") || !TEST_FILE.test(file)) continue;
+    if (line.startsWith("--- ") || !isTestFile(file)) continue;
     if (line.startsWith("+") && SKIP_PATTERNS.some((p) => p.test(line))) problems.push({ rule: "tests.not-skipped", ok: false, detail: `${file}: ${line.slice(1).trim()}` });
     if (line.startsWith("-") && ASSERT_PATTERN.test(line)) problems.push({ rule: "tests.assertions-kept", ok: false, detail: `${file}: removed ${line.slice(1).trim()}` });
   }

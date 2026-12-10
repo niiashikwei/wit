@@ -62,9 +62,10 @@ export function writeEvents(db              , family        , events            
 }
 
 /** A product read from its sources. `adapter` names them for a project and home. */
-export function sourceProduct(family        , adapter                                        )          {
+export function sourceProduct(family        , adapter                                        , needsHome = true)          {
   return {
     family,
+    needsHome,
     ingest(db, ctx) {
       let read = 0;
       for (const s of adapter(ctx).sources()) {

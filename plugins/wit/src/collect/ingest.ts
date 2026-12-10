@@ -24,7 +24,7 @@ export interface IngestOptions {
   logDirs?: string[];
   /**
    * The user's home folder, where the other products keep their data. By default the real one,
-   * unless a test passed its own projectsDir: then only Claude Code is read, unless it names a home.
+   * unless a test passed its own projectsDir: then only products that don't need it are read.
    */
   home?: string;
   /** The products to read; by default every one in the registry. */
@@ -35,7 +35,7 @@ export interface IngestOptions {
 export function ingest(db: DatabaseSync, opts: IngestOptions): number {
   const root = resolve(opts.root);
   const home = opts.home ?? (opts.projectsDir ? null : homedir());
-  const products = (opts.products ?? PRODUCTS).filter((p) => home !== null || p.family === "claude-code");
+  const products = (opts.products ?? PRODUCTS).filter((p) => home !== null || !p.needsHome);
   let lines = 0;
   // One writer at a time: the server and a manual ingest can run together.
   db.exec("begin immediate");

@@ -1,4 +1,4 @@
-// Discover, Scan, trials and benchmarks through the API, MCP and the CLI (DISC-1, DISC-5, DISC-6, TRIAL-1, BENCH-5, BENCH-6). No real network, no real agent.
+// Discover, Scan, trials and benchmarks through the API, MCP and the CLI (DISC-1, DISC-5, DISC-6, TRIAL-1, BENCH-5, BENCH-6, SNAP-1). No real network, no real agent.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -64,13 +64,35 @@ function seeded(name: string) {
 
 const tool = (name: string) => TOOLS.find((t) => t.name === name)!;
 
-// @req DISC-6
-test("Discover and benchmarks' reads stay off MCP; Scan, trials and runs are POST-only", () => {
-  const list = (handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as any).result.tools.map((t: any) => t.name);
-  assert.ok(list.includes("wit_discover"));
-  for (const n of ["wit_scan", "wit_trial_start", "wit_trial_end", "wit_bench", "wit_bench_run"]) assert.ok(!list.includes(n), n);
+// @req DISC-6 BENCH-5 SNAP-1
+test("over MCP: Discover and the benchmark plan are reads; Scan, trials, runs and exports never run, and nothing writes a file", async () => {
+  const listed = (handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as any).result.tools;
+  const list = listed.map((t: any) => t.name);
+  for (const n of ["wit_discover", "wit_bench"]) assert.ok(list.includes(n), n);
+  for (const n of ["wit_scan", "wit_trial_start", "wit_trial_end", "wit_bench_run"]) assert.ok(!list.includes(n), n);
   for (const n of ["wit_scan", "wit_trial_start", "wit_trial_end", "wit_bench_run"]) assert.equal(tool(n).write, true, n);
-  assert.equal(tool("wit_bench").write, undefined, "a read, for the dashboard only");
+  assert.equal(tool("wit_bench").write, undefined, "the plan and rounds are a read");
+  assert.ok(listed.find((t: any) => t.name === "wit_bench").annotations.readOnlyHint);
+  // No MCP tool exports, and none takes a file to write: a snapshot goes to a path only from the CLI's --out.
+  assert.ok(!list.some((n: string) => /export|snapshot/.test(n)), list.join());
+  for (const t of listed) for (const k of Object.keys(t.inputSchema.properties ?? {})) assert.ok(!/^(out|file|output|dest|to)$/.test(k), `${t.name} takes ${k}`);
+  // Asked over MCP, the changes are refused, and the reads start no process and ask no network.
+  const net = fakeNet({});
+  setScanWiring({ fetch: net.fetch });
+  const started: string[] = [];
+  setBenchRunner({ run: async (cmd) => (started.push(cmd), { code: 0, stdout: "", stderr: "", ms: 1, timedOut: false }) });
+  const p = seeded("mcp-reads");
+  const call = (name: string, args: Record<string, unknown>) => TOOLS.find((t) => t.name === name)!.run(p, args, NOW);
+  for (const n of ["wit_scan", "wit_trial_start", "wit_bench_run"]) {
+    const r = handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: n, arguments: { yes: true, listing: "product:codex" } } }, { call }) as any;
+    assert.match(JSON.stringify(r), /not offered over MCP/, n);
+  }
+  handle({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "wit_discover", arguments: {} } }, { call });
+  handle({ jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: "wit_bench", arguments: {} } }, { call });
+  await new Promise((r) => setTimeout(r, 20));
+  assert.deepEqual([net.asked.length, started, readTrials().filter((t) => t.root === p.root).length], [0, [], 0]);
+  setScanWiring();
+  setBenchRunner();
 });
 
 // @req DISC-1 DISC-4

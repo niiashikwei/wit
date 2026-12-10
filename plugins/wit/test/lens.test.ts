@@ -1,6 +1,6 @@
 // The product lens (PROD-13), the ranking across products (INV-3) and the "What changed" tool (TIME-3).
 import assert from "node:assert/strict";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -11,7 +11,7 @@ import { mostUsed } from "../src/analyze/products.ts";
 import { tasksReport } from "../src/analyze/tasks.ts";
 import { tokens, toolsTable } from "../src/analyze/metrics.ts";
 import { openStore } from "../src/core/store.ts";
-import { answer, project, scopeOf } from "../src/surfaces/api.ts";
+import { answer, productInput, project, scopeOf } from "../src/surfaces/api.ts";
 
 const NOW = Date.now();
 const ENV = ["WIT_HOME", "WIT_DB", "CLAUDE_CONFIG_DIR"] as const;
@@ -53,6 +53,11 @@ test("the product lens: a scope's product narrows tasks, tokens and the tables t
   assert.equal(scopeOf({ product: "codex" }).product, "codex");
   assert.equal(scopeOf({ product: "Robert'); drop" }).product, undefined, "only a product id is taken");
   assert.equal(scopeOf({}).product, undefined);
+  // One check reads a product named in any question: the lens and both sides of a comparison.
+  for (const bad of ["Robert'); drop", "", "x", 7, null, "a".repeat(40)]) assert.equal(productInput(bad), null, String(bad));
+  assert.equal(productInput("gemini-cli"), "gemini-cli");
+  const tools = readFileSync(join(import.meta.dirname, "..", "src", "surfaces", "tools.ts"), "utf8");
+  assert.doesNotMatch(tools, /typeof input\.(a|b|product) === "string"/, "compare reads products through productInput");
   const db = seeded();
   const all = tasksReport(db, { range: "7d" }, NOW);
   const codex = tasksReport(db, { range: "7d", product: "codex" }, NOW);

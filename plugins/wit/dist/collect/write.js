@@ -3,19 +3,12 @@
  * and applying one parsed line. Shared by every product adapter (products/) and the collectors.
  */
 import { closeSync, openSync, readSync, statSync } from "node:fs";
-                                                               
+                                                
+import { stmt } from "../core/store.js";
 import {              verdictOf } from "./parse.js";
 import { savePrompt } from "../analyze/coach.js";
 
-const prepared = new WeakMap                                          ();
-/** A prepared statement, made once per database: a backfill runs them hundreds of thousands of times. */
-export function stmt(db              , sql        )                {
-  let m = prepared.get(db);
-  if (!m) prepared.set(db, (m = new Map()));
-  let s = m.get(sql);
-  if (!s) m.set(sql, (s = db.prepare(sql)));
-  return s;
-}
+export { stmt } from "../core/store.js";
 
 export const CHUNK = 8 * 1024 * 1024;
 /** A gap longer than this between an agent's lines is idle, not work. */

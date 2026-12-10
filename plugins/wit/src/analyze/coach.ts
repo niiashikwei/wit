@@ -6,7 +6,7 @@
  * No streaks, points or leaderboards: nothing here rewards volume.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { stmt } from "../collect/write.ts";
+import { stmt } from "../core/store.ts";
 import { buildTasks, isCorrection } from "./tasks.ts";
 import { type Cuts, DEFAULT_CUTS, DEMANDS, type Demand, type Fit, fitAll, fitView, type Judged as TaskFit, learnCuts, modelFitReport, type ModelFitReport } from "./modelFit.ts";
 import { existsSync, readFileSync } from "node:fs";

@@ -4,10 +4,8 @@
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-                                                
-import { rank } from "../improve/improvements.js";
 import { ingest } from "../collect/ingest.js";
-import {               detectProducts, inventory } from "../collect/inventory.js";
+import { detectProducts, inventory } from "../collect/inventory.js";
 import { recordSnapshot, toolset } from "../collect/snapshots.js";
 import {
   coverage,
@@ -25,18 +23,16 @@ import {
 } from "../analyze/metrics.js";
 import { dbPath, listProjects, projectRoot } from "../core/paths.js";
 import { openStore } from "../core/store.js";
-import { loadConfig,                } from "../core/config.js";
+import { loadConfig } from "../core/config.js";
 import { ingestGit, resolveDeploy } from "../collect/git.js";
-import { ingestGh,             } from "../collect/gh.js";
+import { ingestGh } from "../collect/gh.js";
 import { dora } from "../analyze/dora.js";
 import { ingestReports } from "../collect/testreports.js";
 import { allTests, discover,                                latestCoverage, pyramidNode, testHistory } from "../analyze/pyramid.js";
 import {                tasksReport } from "../analyze/tasks.js";
 import { diskSample, resources, sample } from "../analyze/resources.js";
-import { contextBySession, quality } from "../analyze/quality.js";
-import { levers } from "../analyze/levers.js";
+import { quality } from "../analyze/quality.js";
 import { status } from "../analyze/status.js";
-import { localPipeline, reviewers, waitedOnYou } from "../analyze/flow.js";
 import { health } from "../analyze/health.js";
 import { ciView } from "../analyze/ci.js";
 import { backlog } from "../improve/backlog.js";
@@ -44,10 +40,9 @@ import { guardrails } from "../improve/guardrails.js";
 import { experiment, hoursSaved } from "../improve/experiments.js";
 import { loadTuning } from "../hooks/store.js";
 import { definitionsView } from "../core/definitions.js";
-import { coached, coachReport, feedback, getState, judge, learnFromCorrections, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.js";
-import { fitAll, modelFitReport } from "../analyze/modelFit.js";
+import { coached, coachReport, feedback, getState, judge, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.js";
 import { buildTasks } from "../analyze/tasks.js";
-import { agentDefs, defFor } from "../collect/agentDefs.js";
+import { agentDefs } from "../collect/agentDefs.js";
 import {                                briefLine, buildActions, dismiss, doNext, emptyState } from "../improve/actions.js";
 import { applyAction, hash, undoAction } from "./apply.js";
 import { claudeHome } from "../core/paths.js";
@@ -60,10 +55,13 @@ import { judgeSolid } from "../improve/solidJudge.js";
 import { setAllPractices, setPractice } from "./practices.js";
 import { MORE_TOOLS } from "./tools.js";
 import { discoverTools } from "./discover.js";
-import { budgetStatus } from "../core/budget.js";
-import { byProduct } from "../analyze/products.js";
 import { targetsReport } from "../analyze/targets.js";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.js";
+import { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.js";
+import { productInput,                         } from "./project.js";
+
+export { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.js";
+export { productInput,                         } from "./project.js";
 
 const RANGES          = ["1h", "today", "7d", "30d", "all"];
 const SORTS             = ["tokens", "cost", "duration", "recent"];
@@ -73,31 +71,9 @@ const KINDS = ["hook", "rule", "skill", "agent", "tool"]         ;
 export function scopeOf(input                          = {})        {
   const range = RANGES.includes(input.range         ) ? (input.range         ) : "7d";
   const text = (v         ) => (typeof v === "string" && v.length > 0 && v.length < 200 ? v : null);
-  const product = typeof input.product === "string" && /^[a-z][a-z-]{1,30}$/.test(input.product) ? input.product : null;
+  const product = productInput(input.product);
   return { range, session: text(input.session), branch: text(input.branch), ...(product ? { product } : {}) };
 }
-
-/** One watched project: its store, what it defines, and when it was last read. */
-                          
-               
-                   
-               
-                
-                 
-                                                     
-                       
-                                                          
-                 
-                                                              
-                 
-                                             
-                            
-                  
-                                                        
-                        
-                                             
-              
- 
 
 const open = new Map                 ();
 
@@ -201,26 +177,6 @@ export function healthView(p         , input                         , now      
   };
 }
 
-/** Every task of the last 30 days judged, with the demand cuts learned for this user (and learning from corrected downgrades). */
-export function judgedTasks(p         , now        ) {
-  const tasks = buildTasks(p.db, { range: "30d" }, now);
-  const cuts = learnFromCorrections(p.db, fitAll(tasks, modelCuts(p.db)));
-  return fitAll(tasks, cuts);
-}
-
-/** Model fit over the last 30 days of tasks (its score and avoidable spend cover the last 14), each agent with its configured model. */
-export function modelFit(p         , now        ) {
-  const r = modelFitReport(judgedTasks(p, now), now);
-  const defs = agentDefs(p.root);
-  return {
-    ...r,
-    agents: r.agents.map((a) => {
-      const d = defFor(defs, a.type);
-      return { ...a, configured: d ? (d.model ?? "inherit") : null, definedIn: d?.scope ?? "built-in" };
-    }),
-  };
-}
-
 // ---------------------------------------------------------------- actions
 
 const readText = (f        ) => {
@@ -278,54 +234,10 @@ export function undoOne(p         , id        , now        , force = false, home
   return { id, file: r.file, restored: r.restored };
 }
 
-/** The ranked improvements, always over the last 7 days so the list stays steady while you filter. */
-export function improvements(p         , now        ) {
-  const scope        = { range: "7d" };
-  const { db, def } = p;
-  const o = overview(db, scope, now, def.skills);
-  const first =
-    (db.prepare("select min(started_at) as t from runs").get()                        ).t ?? now;
-  const last = (
-    db
-      .prepare("select max(started_at) as t from runs where session not like '%/agent-%'")
-      .get()                        
-  ).t;
-  return rank({
-    weeks: Math.min(1, (now - Math.max(first, since("7d", now))) / (7 * 86_400_000)),
-    now,
-    hooks: items(db, "hook", scope, now)         ,
-    rules: items(db, "rule", scope, now)         ,
-    skills: items(db, "skill", scope, now, def.skills)         ,
-    agents: items(db, "agent", scope, now)         ,
-    tools: toolsTable(db, scope, now)         ,
-    kpis: o.kpis,
-    defined: def,
-    coverage: coverage(db, now, def).rows,
-    tokens: tokens(db, scope, now, def)         ,
-    sessions: contextBySession(db, since("7d", now), now),
-    waiting: waitedOnYou(db, since("7d", now), now),
-    pipeline: localPipeline(db, since("7d", now), now),
-    reviewers: reviewers(db, since("7d", now), now),
-    levers: levers(db, since("7d", now), now),
-    ci: ciView(db, "7d", now, p.cfg.ciStages).bottlenecks,
-    modelFit: modelFit(p, now).patterns,
-    lastActivity: last,
-    timingSince: o.kpis.timingSince,
-    budget: budgetStatus(now),
-    idleProducts: idleProducts(p, now),
-  });
-}
-
 /** The Overview's headline against your targets (TARGET-4): how many are met, of those measured. */
 export function targetsHeadline(p         , now        ) {
   const r = targetsReport(p.db, p.root, now);
   return { met: r.met, measured: r.measured, total: r.total, score: r.score, sentence: r.sentence, missed: r.targets.filter((t) => t.status === "missed").map((t) => t.label) };
-}
-
-/** AI products set up in the project itself with no session in the last 30 days. */
-export function idleProducts(p         , now        ) {
-  const active = new Set(byProduct(p.db, now - 30 * 86_400_000, now).map((a) => a.family));
-  return detectProducts(p.root).filter((f) => f.scope === "project" && !active.has(f.family));
 }
 
 /**
@@ -347,26 +259,6 @@ export function improvementsView(p         , input                         , now
     savings: { tokens: loadTuning().savings ?? null, developerHours: hoursSaved(experiments, now) },
   };
 }
-
-                       
-               
-                      
-                                       
-     
-                                                                                                
-                                                                                                     
-                
-     
-                                   
-                                                                            
-     
-                                                                                                    
-                                                                          
-     
-                  
-                                                                                                  
-              
- 
 
 const scopeProps = {
   range: { type: "string", enum: RANGES, description: "Time range; default 7d." },

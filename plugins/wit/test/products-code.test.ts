@@ -1,5 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { editKind, isCodeFile, isTestCommand, isTestFile, testRunFailed, writtenByShell, patchedPaths } from "../src/core/code.ts";
 
 // @req PROD-9
@@ -13,6 +15,16 @@ test("test files are recognised across languages (shared with git)", () => {
   assert.ok(isTestFile("test/a.test.ts"));
   assert.ok(isTestFile("scanner/test/calibrate.mjs"));
   assert.equal(isTestFile("src/attest.ts"), false);
+  for (const f of ["pkg/a_test.go", "spec/cart_spec.rb", "e2e/login.ts", "ui/login.cy.ts", "ui/flow.pw.tsx", "playwright/home.ts", "src/CartSpec.scala", "x.integration.mjs", "lib/__tests__/a.js", "test_x.py"]) assert.ok(isTestFile(f), f);
+  for (const f of ["src/spectrum.ts", "src/contest.go", "docs/e2e.md.bak"]) assert.equal(isTestFile(f), false, f);
+});
+
+// @req PROD-9
+test("what a test file is has one home: no other module keeps its own rule", () => {
+  const src = join(import.meta.dirname, "..", "src");
+  const rule = /\bconst TEST_(FILE|DIR|PATH)\b|\[\._-\]\(test\|spec\)/;
+  const others = readdirSync(src, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts") && f !== join("core", "code.ts"));
+  for (const f of others) assert.doesNotMatch(readFileSync(join(src, f), "utf8"), rule, `${f} has its own test-file rule; use isTestFile from core/code.ts`);
 });
 
 // @req PROD-9

@@ -6,7 +6,7 @@
  */
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
-import { DatabaseSync } from "node:sqlite";
+import { DatabaseSync, type StatementSync } from "node:sqlite";
 
 const SCHEMA = `
 create table if not exists runs (
@@ -180,4 +180,14 @@ export function openStore(path: string): DatabaseSync {
   if (path !== ":memory:")
     for (const f of [path, `${path}-wal`, `${path}-shm`]) if (existsSync(f)) chmodSync(f, 0o600);
   return db;
+}
+
+const prepared = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
+/** A prepared statement, made once per database: a backfill runs them hundreds of thousands of times. */
+export function stmt(db: DatabaseSync, sql: string): StatementSync {
+  let m = prepared.get(db);
+  if (!m) prepared.set(db, (m = new Map()));
+  let s = m.get(sql);
+  if (!s) m.set(sql, (s = db.prepare(sql)));
+  return s;
 }

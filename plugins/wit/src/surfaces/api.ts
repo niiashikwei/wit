@@ -4,10 +4,8 @@
  */
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
-import type { DatabaseSync } from "node:sqlite";
-import { rank } from "../improve/improvements.ts";
 import { ingest } from "../collect/ingest.ts";
-import { type Defined, detectProducts, inventory } from "../collect/inventory.ts";
+import { detectProducts, inventory } from "../collect/inventory.ts";
 import { recordSnapshot, toolset } from "../collect/snapshots.ts";
 import {
   coverage,
@@ -25,18 +23,16 @@ import {
 } from "../analyze/metrics.ts";
 import { dbPath, listProjects, projectRoot } from "../core/paths.ts";
 import { openStore } from "../core/store.ts";
-import { loadConfig, type WitConfig } from "../core/config.ts";
+import { loadConfig } from "../core/config.ts";
 import { ingestGit, resolveDeploy } from "../collect/git.ts";
-import { ingestGh, type Runner } from "../collect/gh.ts";
+import { ingestGh } from "../collect/gh.ts";
 import { dora } from "../analyze/dora.ts";
 import { ingestReports } from "../collect/testreports.ts";
 import { allTests, discover, type FoundTest, type Grouping, latestCoverage, pyramidNode, testHistory } from "../analyze/pyramid.ts";
 import { type TaskSort, tasksReport } from "../analyze/tasks.ts";
 import { diskSample, resources, sample } from "../analyze/resources.ts";
-import { contextBySession, quality } from "../analyze/quality.ts";
-import { levers } from "../analyze/levers.ts";
+import { quality } from "../analyze/quality.ts";
 import { status } from "../analyze/status.ts";
-import { localPipeline, reviewers, waitedOnYou } from "../analyze/flow.ts";
 import { health } from "../analyze/health.ts";
 import { ciView } from "../analyze/ci.ts";
 import { backlog } from "../improve/backlog.ts";
@@ -44,10 +40,9 @@ import { guardrails } from "../improve/guardrails.ts";
 import { experiment, hoursSaved } from "../improve/experiments.ts";
 import { loadTuning } from "../hooks/store.ts";
 import { definitionsView } from "../core/definitions.ts";
-import { coached, coachReport, feedback, getState, judge, learnFromCorrections, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.ts";
-import { fitAll, modelFitReport } from "../analyze/modelFit.ts";
+import { coached, coachReport, feedback, getState, judge, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.ts";
 import { buildTasks } from "../analyze/tasks.ts";
-import { agentDefs, defFor } from "../collect/agentDefs.ts";
+import { agentDefs } from "../collect/agentDefs.ts";
 import { type Action, type ActionState, briefLine, buildActions, dismiss, doNext, emptyState } from "../improve/actions.ts";
 import { applyAction, hash, undoAction } from "./apply.ts";
 import { claudeHome } from "../core/paths.ts";
@@ -60,10 +55,13 @@ import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
 import { MORE_TOOLS } from "./tools.ts";
 import { discoverTools } from "./discover.ts";
-import { budgetStatus } from "../core/budget.ts";
-import { byProduct } from "../analyze/products.ts";
 import { targetsReport } from "../analyze/targets.ts";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.ts";
+import { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.ts";
+import { productInput, type Project, type Tool } from "./project.ts";
+
+export { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.ts";
+export { productInput, type Project, type Tool } from "./project.ts";
 
 const RANGES: Range[] = ["1h", "today", "7d", "30d", "all"];
 const SORTS: TaskSort[] = ["tokens", "cost", "duration", "recent"];
@@ -73,30 +71,8 @@ type Kind = (typeof KINDS)[number];
 export function scopeOf(input: Record<string, unknown> = {}): Scope {
   const range = RANGES.includes(input.range as Range) ? (input.range as Range) : "7d";
   const text = (v: unknown) => (typeof v === "string" && v.length > 0 && v.length < 200 ? v : null);
-  const product = typeof input.product === "string" && /^[a-z][a-z-]{1,30}$/.test(input.product) ? input.product : null;
+  const product = productInput(input.product);
   return { range, session: text(input.session), branch: text(input.branch), ...(product ? { product } : {}) };
-}
-
-/** One watched project: its store, what it defines, and when it was last read. */
-export interface Project {
-  root: string;
-  db: DatabaseSync;
-  def: Defined;
-  defAt: number;
-  readAt: number;
-  /** Claude Code's transcripts folder, for tests. */
-  projectsDir?: string;
-  /** The project's .claude/wit.json over the defaults. */
-  cfg: WitConfig;
-  /** When git, the test reports and GitHub were last read. */
-  sdlcAt: number;
-  /** Tests found in the source, and when. */
-  found: FoundTest[] | null;
-  foundAt: number;
-  /** The store's file, for its size; null in memory. */
-  dbFile: string | null;
-  /** How `gh` is run (tests pass a fake). */
-  gh?: Runner;
 }
 
 const open = new Map<string, Project>();
@@ -201,26 +177,6 @@ export function healthView(p: Project, input: Record<string, unknown>, now: numb
   };
 }
 
-/** Every task of the last 30 days judged, with the demand cuts learned for this user (and learning from corrected downgrades). */
-export function judgedTasks(p: Project, now: number) {
-  const tasks = buildTasks(p.db, { range: "30d" }, now);
-  const cuts = learnFromCorrections(p.db, fitAll(tasks, modelCuts(p.db)));
-  return fitAll(tasks, cuts);
-}
-
-/** Model fit over the last 30 days of tasks (its score and avoidable spend cover the last 14), each agent with its configured model. */
-export function modelFit(p: Project, now: number) {
-  const r = modelFitReport(judgedTasks(p, now), now);
-  const defs = agentDefs(p.root);
-  return {
-    ...r,
-    agents: r.agents.map((a) => {
-      const d = defFor(defs, a.type);
-      return { ...a, configured: d ? (d.model ?? "inherit") : null, definedIn: d?.scope ?? "built-in" };
-    }),
-  };
-}
-
 // ---------------------------------------------------------------- actions
 
 const readText = (f: string) => {
@@ -278,54 +234,10 @@ export function undoOne(p: Project, id: string, now: number, force = false, home
   return { id, file: r.file, restored: r.restored };
 }
 
-/** The ranked improvements, always over the last 7 days so the list stays steady while you filter. */
-export function improvements(p: Project, now: number) {
-  const scope: Scope = { range: "7d" };
-  const { db, def } = p;
-  const o = overview(db, scope, now, def.skills);
-  const first =
-    (db.prepare("select min(started_at) as t from runs").get() as { t: number | null }).t ?? now;
-  const last = (
-    db
-      .prepare("select max(started_at) as t from runs where session not like '%/agent-%'")
-      .get() as { t: number | null }
-  ).t;
-  return rank({
-    weeks: Math.min(1, (now - Math.max(first, since("7d", now))) / (7 * 86_400_000)),
-    now,
-    hooks: items(db, "hook", scope, now) as never,
-    rules: items(db, "rule", scope, now) as never,
-    skills: items(db, "skill", scope, now, def.skills) as never,
-    agents: items(db, "agent", scope, now) as never,
-    tools: toolsTable(db, scope, now) as never,
-    kpis: o.kpis,
-    defined: def,
-    coverage: coverage(db, now, def).rows,
-    tokens: tokens(db, scope, now, def) as never,
-    sessions: contextBySession(db, since("7d", now), now),
-    waiting: waitedOnYou(db, since("7d", now), now),
-    pipeline: localPipeline(db, since("7d", now), now),
-    reviewers: reviewers(db, since("7d", now), now),
-    levers: levers(db, since("7d", now), now),
-    ci: ciView(db, "7d", now, p.cfg.ciStages).bottlenecks,
-    modelFit: modelFit(p, now).patterns,
-    lastActivity: last,
-    timingSince: o.kpis.timingSince,
-    budget: budgetStatus(now),
-    idleProducts: idleProducts(p, now),
-  });
-}
-
 /** The Overview's headline against your targets (TARGET-4): how many are met, of those measured. */
 export function targetsHeadline(p: Project, now: number) {
   const r = targetsReport(p.db, p.root, now);
   return { met: r.met, measured: r.measured, total: r.total, score: r.score, sentence: r.sentence, missed: r.targets.filter((t) => t.status === "missed").map((t) => t.label) };
-}
-
-/** AI products set up in the project itself with no session in the last 30 days. */
-export function idleProducts(p: Project, now: number) {
-  const active = new Set(byProduct(p.db, now - 30 * 86_400_000, now).map((a) => a.family));
-  return detectProducts(p.root).filter((f) => f.scope === "project" && !active.has(f.family));
 }
 
 /**
@@ -346,26 +258,6 @@ export function improvementsView(p: Project, input: Record<string, unknown>, now
     experiments,
     savings: { tokens: loadTuning().savings ?? null, developerHours: hoursSaved(experiments, now) },
   };
-}
-
-export interface Tool {
-  name: string;
-  description: string;
-  inputSchema: Record<string, unknown>;
-  /**
-   * The metrics shown from this tool's answer: a dotted path into it (an array's first row with
-   * `[]`) → its id in the definitions registry. A test checks each path is in the answer and each id
-   * is defined.
-   */
-  metrics?: Record<string, string>;
-  run: (p: Project, input: Record<string, unknown>, now: number) => unknown;
-  /**
-   * Changes something or spends tokens: the web server takes it only as a same-origin POST (never a
-   * GET a link or an image could send), and it is not read-only over MCP.
-   */
-  write?: boolean;
-  /** Left out of the MCP server (deleting history is for you to do, from the page or the CLI). */
-  mcp?: false;
 }
 
 const scopeProps = {

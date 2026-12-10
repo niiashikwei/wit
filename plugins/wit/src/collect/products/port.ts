@@ -31,6 +31,11 @@ export interface ProductContext {
 /** One AI coding product: reads what it recorded since the last read into the store. */
 export interface Product {
   family: Family;
+  /**
+   * Whether it reads from the user's home folder. One that doesn't (Claude Code reads its own
+   * transcripts folder, Aider the project) is still read when no home is given, as in tests.
+   */
+  needsHome: boolean;
   /** Reads everything new for the project; returns how many lines or documents it read. */
   ingest(db: DatabaseSync, ctx: ProductContext): number;
 }

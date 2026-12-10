@@ -7,6 +7,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
                                                 
+import { isTestFile } from "../core/code.js";
 import { matches,                } from "../core/config.js";
 import { SKIP } from "../collect/testreports.js";
 
@@ -20,11 +21,6 @@ export const LAYERS = ["unit", "integration", "e2e"]         ;
                
                  
  
-
-/** Test files by language convention. */
-export const TEST_FILE =
-  /(^|\/)(test_[^/]+\.py|[^/]+_test\.(py|go)|[^/]+\.(test|spec|e2e|cy|pw|int|integration)\.[cm]?[jt]sx?|[^/]+(Test|Tests|IT|Spec)\.(java|kt|scala|cs|swift)|[^/]+_spec\.rb|[^/]+_test\.(rb|exs|dart|rs))$/;
-const TEST_DIR = /(^|\/)(tests?|__tests__|spec|e2e|cypress|playwright|integration)\//;
 
                 
                
@@ -106,7 +102,8 @@ export function testFiles(root        , max = 5000)           {
         continue;
       }
       if (st.isDirectory()) walk(p, depth + 1);
-      else if (TEST_FILE.test(p) || (TEST_DIR.test(p) && /^test/i.test(n) && LANG_OF[extname(n)])) out.push(p);
+      // What a test file is has one home (core/code.ts); here, only those in a language read for tests.
+      else if (isTestFile(p) && LANG_OF[extname(n)]) out.push(p);
     }
   };
   walk("", 0);

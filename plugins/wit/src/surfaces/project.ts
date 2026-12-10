@@ -1,0 +1,60 @@
+/**
+ * What every surface shares, as a leaf: the watched project, the shape of a tool (one question the
+ * API, the MCP server and the page answer), and how a product named in a question is read. It
+ * imports types only, so api.ts and the tool modules it lists can both import it without a cycle.
+ */
+import type { DatabaseSync } from "node:sqlite";
+import type { Defined } from "../collect/inventory.ts";
+import type { Runner } from "../collect/gh.ts";
+import type { WitConfig } from "../core/config.ts";
+import type { FoundTest } from "../analyze/pyramid.ts";
+
+/** One watched project: its store, what it defines, and when it was last read. */
+export interface Project {
+  root: string;
+  db: DatabaseSync;
+  def: Defined;
+  defAt: number;
+  readAt: number;
+  /** Claude Code's transcripts folder, for tests. */
+  projectsDir?: string;
+  /** The project's .claude/wit.json over the defaults. */
+  cfg: WitConfig;
+  /** When git, the test reports and GitHub were last read. */
+  sdlcAt: number;
+  /** Tests found in the source, and when. */
+  found: FoundTest[] | null;
+  foundAt: number;
+  /** The store's file, for its size; null in memory. */
+  dbFile: string | null;
+  /** How `gh` is run (tests pass a fake). */
+  gh?: Runner;
+}
+
+export interface Tool {
+  name: string;
+  description: string;
+  inputSchema: Record<string, unknown>;
+  /**
+   * The metrics shown from this tool's answer: a dotted path into it (an array's first row with
+   * `[]`) → its id in the definitions registry. A test checks each path is in the answer and each id
+   * is defined.
+   */
+  metrics?: Record<string, string>;
+  run: (p: Project, input: Record<string, unknown>, now: number) => unknown;
+  /**
+   * Changes something or spends tokens: the web server takes it only as a same-origin POST (never a
+   * GET a link or an image could send), and it is not read-only over MCP.
+   */
+  write?: boolean;
+  /** Left out of the MCP server (deleting history is for you to do, from the page or the CLI). */
+  mcp?: false;
+}
+
+/**
+ * A product named in a question (the lens, a compare side): a product id such as claude-code or
+ * gemini-cli, else null. The one check for every surface.
+ */
+export function productInput(v: unknown): string | null {
+  return typeof v === "string" && /^[a-z][a-z-]{1,30}$/.test(v) ? v : null;
+}

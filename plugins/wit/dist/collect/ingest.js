@@ -24,7 +24,7 @@ export { transcripts } from "./products/claude.js";
                      
      
                                                                                                
-                                                                                                     
+                                                                                              
      
                 
                                                                     
@@ -35,7 +35,7 @@ export { transcripts } from "./products/claude.js";
 export function ingest(db              , opts               )         {
   const root = resolve(opts.root);
   const home = opts.home ?? (opts.projectsDir ? null : homedir());
-  const products = (opts.products ?? PRODUCTS).filter((p) => home !== null || p.family === "claude-code");
+  const products = (opts.products ?? PRODUCTS).filter((p) => home !== null || !p.needsHome);
   let lines = 0;
   // One writer at a time: the server and a manual ingest can run together.
   db.exec("begin immediate");

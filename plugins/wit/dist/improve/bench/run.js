@@ -3,7 +3,7 @@
  * order rotated so drift spreads evenly), each run in a fresh sandbox and kept as it finishes, so
  * a round can be resumed. Before each run its likely cost is checked against what's left of Wit's
  * own budget; a run that doesn't fit stops the round. Each arm is compared with the baseline (the
- * first) through the one compare engine. Only the CLI and the dashboard start a round, never MCP.
+ * first) through the one compare engine. Only the CLI and the dashboard start a round, never MCP (which may read the plan).
  */
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";

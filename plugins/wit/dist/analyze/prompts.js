@@ -4,7 +4,7 @@
  * intent, one strength, one gap, and a minimal rewrite that adds only the missing part. Exploring
  * is allowed to be loose: a question is never marked down for having no test to run.
  */
-import { categorise } from "./tasks.js";
+import { categorise } from "./category.js";
 import { clarityChecks } from "./clarity.js";
 
 export const INTENTS = ["explore", "question", "fix", "feature", "refactor", "review", "ops", "opinion", "reply"]         ;

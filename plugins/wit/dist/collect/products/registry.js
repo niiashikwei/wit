@@ -17,7 +17,7 @@ export const PRODUCTS            = [
   claudeCode,
   sourceProduct("codex", (c) => new CodexSource(c.root, codexDir(c.home))),
   sourceProduct("gemini-cli", (c) => new GeminiSource(c.root, join(c.home, ".gemini"))),
-  sourceProduct("aider", (c) => new AiderSource(c.root)),
+  sourceProduct("aider", (c) => new AiderSource(c.root), false),
   sourceProduct("copilot", (c) => new CopilotSource(c.root, vscodeStorage(appConfigDir(c.home)))),
   sourceProduct("cursor", (c) => new CursorSource(c.root, join(appConfigDir(c.home), "Cursor", "User"))),
 ];

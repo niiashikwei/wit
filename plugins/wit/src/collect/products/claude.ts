@@ -95,6 +95,7 @@ export function transcripts(dirs: string[]): { path: string; session: string; ag
 
 export const claudeCode: Product = {
   family: "claude-code",
+  needsHome: false,
   ingest(db, ctx) {
     let lines = 0;
     const files = transcripts(projectDirs(ctx.root, ctx.projectsDir));

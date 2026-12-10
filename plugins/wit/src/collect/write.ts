@@ -3,19 +3,12 @@
  * and applying one parsed line. Shared by every product adapter (products/) and the collectors.
  */
 import { closeSync, openSync, readSync, statSync } from "node:fs";
-import type { DatabaseSync, StatementSync } from "node:sqlite";
+import type { DatabaseSync } from "node:sqlite";
+import { stmt } from "../core/store.ts";
 import { type Parsed, verdictOf } from "./parse.ts";
 import { savePrompt } from "../analyze/coach.ts";
 
-const prepared = new WeakMap<DatabaseSync, Map<string, StatementSync>>();
-/** A prepared statement, made once per database: a backfill runs them hundreds of thousands of times. */
-export function stmt(db: DatabaseSync, sql: string): StatementSync {
-  let m = prepared.get(db);
-  if (!m) prepared.set(db, (m = new Map()));
-  let s = m.get(sql);
-  if (!s) m.set(sql, (s = db.prepare(sql)));
-  return s;
-}
+export { stmt } from "../core/store.ts";
 
 export const CHUNK = 8 * 1024 * 1024;
 /** A gap longer than this between an agent's lines is idle, not work. */

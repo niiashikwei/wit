@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, before, test } from "node:test";
 import { answer, project, TOOLS } from "../src/surfaces/api.ts";
 import { handle } from "../src/surfaces/mcp.ts";
@@ -165,7 +165,10 @@ test("the CLI's targets, budget, compare and export commands", async () => {
   assert.match(readFileSync(file, "utf8"), /window\.WIT_SNAPSHOT/);
   await run("export", "--with-prompts");
   assert.match(out.pop()!, /with prompt text/);
-  assert.ok(existsSync(join(root, `wit-snapshot-${new Date().toISOString().slice(0, 10)}.html`)));
+  // Without --out it goes to Wit's data home, never into the project.
+  const name = `wit-snapshot-${basename(root)}-${new Date().toISOString().slice(0, 10)}.html`;
+  assert.ok(existsSync(join(process.env.WIT_HOME!, "exports", name)), name);
+  assert.ok(!existsSync(join(root, name)) && !existsSync(join(root, `wit-snapshot-${new Date().toISOString().slice(0, 10)}.html`)));
 });
 
 // @req UI-17

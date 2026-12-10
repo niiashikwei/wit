@@ -52,8 +52,15 @@ const PRODUCTS = [
 export const productListings = (): Listing[] =>
   PRODUCTS.map((p) => listing({ id: `product:${p.family}`, kind: "product", name: p.name, source: "ai-products", summary: p.summary, publisher: p.publisher, homepage: p.homepage, repository: p.repository, install: p.install, uninstall: p.uninstall, toolId: `product:${p.family}`, signals: { license: p.license, remote: false, verifiedPublisher: true } }));
 
-/** The plugins of every Claude Code marketplace added on this machine (its local copy). Anthropic's official one counts as reviewed. */
-export function marketplaceListings(configDir: string): Listing[] {
+/** Marketplaces that review a plugin before listing it, known by name or by the repository they come from. */
+export interface ReviewedMarketplace {
+  name: string;
+  repo: string;
+}
+export const REVIEWED_MARKETPLACES: ReviewedMarketplace[] = [{ name: "claude-plugins-official", repo: "anthropics/claude-plugins-official" }];
+
+/** The plugins of every Claude Code marketplace added on this machine (its local copy); those of a reviewed marketplace count as reviewed. */
+export function marketplaceListings(configDir: string, reviewedMarkets: ReviewedMarketplace[] = REVIEWED_MARKETPLACES): Listing[] {
   const read = (f: string) => {
     try {
       return JSON.parse(readFileSync(f, "utf8"));
@@ -66,7 +73,7 @@ export function marketplaceListings(configDir: string): Listing[] {
   for (const [market, m] of Object.entries(isObject(known) ? known : {})) {
     const loc = isObject(m) && typeof m.installLocation === "string" ? m.installLocation : null;
     const doc = loc ? read(join(loc, ".claude-plugin", "marketplace.json")) : null;
-    const official = market === "claude-plugins-official" || (isObject(m) && m.source?.repo === "anthropics/claude-plugins-official");
+    const official = reviewedMarkets.some((r) => market === r.name || (isObject(m) && m.source?.repo === r.repo));
     for (const p of Array.isArray(doc?.plugins) ? doc.plugins : []) {
       if (!isObject(p) || typeof p.name !== "string") continue;
       const src = isObject(p.source) ? p.source : null;

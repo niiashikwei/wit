@@ -3,8 +3,9 @@
  * discover, scan, trial and bench in benchCommands.ts. Each prints text, exits 2 on bad usage and 1
  * on an error.
  */
-import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, writeFileSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { witHome } from "../core/paths.js";
 import { answer, project, refresh } from "./api.js";
 import { exportPage, snapshot } from "./export.js";
                                                              
@@ -87,7 +88,9 @@ export async function runMore(cmd        , args          , flags       , root   
         refresh(p, 0);
         const now = Date.now();
         const data = await snapshot((name, input) => answer(name, input, { root }), { withPrompts: !!flags["with-prompts"] });
-        const out = typeof flags.out === "string" ? flags.out : join(root, `wit-snapshot-${new Date(now).toISOString().slice(0, 10)}.html`);
+        // Into Wit's data home unless --out names a file: nothing is written inside the project unasked.
+        const out = typeof flags.out === "string" ? flags.out : join(witHome(), "exports", `wit-snapshot-${basename(p.root)}-${new Date(now).toISOString().slice(0, 10)}.html`);
+        mkdirSync(dirname(out), { recursive: true });
         writeFileSync(out, exportPage(data, { project: p.root, at: now }));
         log(`Wrote ${out}: an offline page, home shown as ~, ${flags["with-prompts"] ? "with" : "without"} prompt text.`);
         return true;

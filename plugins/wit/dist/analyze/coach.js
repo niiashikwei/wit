@@ -6,7 +6,7 @@
  * No streaks, points or leaderboards: nothing here rewards volume.
  */
                                                 
-import { stmt } from "../collect/write.js";
+import { stmt } from "../core/store.js";
 import { buildTasks, isCorrection } from "./tasks.js";
 import {            DEFAULT_CUTS, DEMANDS,                        fitAll, fitView,                         learnCuts, modelFitReport,                     } from "./modelFit.js";
 import { existsSync, readFileSync } from "node:fs";
