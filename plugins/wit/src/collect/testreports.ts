@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { globRe, type WitConfig } from "../core/config.ts";
-import { stmt } from "./ingest.ts";
+import { stmt } from "./write.ts";
 import { git } from "./git.ts";
 
 export interface TestCase {

@@ -6,7 +6,7 @@
  * No streaks, points or leaderboards: nothing here rewards volume.
  */
                                                 
-import { stmt } from "../collect/ingest.js";
+import { stmt } from "../collect/write.js";
 import { buildTasks, isCorrection } from "./tasks.js";
 import {            DEFAULT_CUTS, DEMANDS,                        fitAll, fitView,                         learnCuts, modelFitReport,                     } from "./modelFit.js";
 import { existsSync, readFileSync } from "node:fs";
@@ -42,13 +42,13 @@ const tuning = (db              ) => json                                (getSta
  * Stores a prompt read from a transcript and scores it. One from before a reset is kept without its
  * text (tasks still count it) and isn't scored.
  */
-export function savePrompt(db              , session        , at        , text        )       {
+export function savePrompt(db              , session        , at        , text        , product = "claude-code")       {
   const reset = resetPoint(db);
   if (at <= reset.at) {
-    stmt(db, "insert or ignore into prompts (session, at, text) values (?, ?, ?)").run(session, at, reset.forget ? null : text);
+    stmt(db, "insert or ignore into prompts (session, at, text, product) values (?, ?, ?, ?)").run(session, at, reset.forget ? null : text, product);
     return;
   }
-  const added = stmt(db, "insert or ignore into prompts (session, at, text) values (?, ?, ?)").run(session, at, text);
+  const added = stmt(db, "insert or ignore into prompts (session, at, text, product) values (?, ?, ?, ?)").run(session, at, text, product);
   if (!added.changes) return;
   const mine = shingles(text);
   const recent = recentShingles(db);

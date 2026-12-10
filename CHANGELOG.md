@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased (2.0.0 in progress)
+
+### Added
+
+- **Every AI product behind one port.** Claude Code's transcript reader is now the first adapter in a product registry; every usage row, tool run and prompt records the product that wrote it (store version 11, so the store is read again once).
+- **A price book for every vendor.** OpenAI and Google list prices join Anthropic's; a model priced as its family is marked approximate (≈), usage with no price is counted apart (never $0), and `~/.claude/wit/prices.json` adds or overrides prices.
+
 ## 1.5.2 (2026-12-09)
 
 ### Added

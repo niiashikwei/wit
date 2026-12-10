@@ -5,7 +5,7 @@
  * failed fetch is not marked read, so it is tried again next time.
  */
                                                 
-import { stmt } from "./ingest.js";
+import { stmt } from "./write.js";
 
 /** The pipeline stages a job can map to, so bottlenecks compare across projects. */
 export const STAGES = ["queue", "install", "build", "lint", "typecheck", "unit", "integration", "e2e", "security", "deploy", "other"]         ;

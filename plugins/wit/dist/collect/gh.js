@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
                                                 
                                                    
-import { stmt } from "./ingest.js";
+import { stmt } from "./write.js";
 import { getMeta, setMeta } from "../core/store.js";
 import { ingestCiJobs } from "./ci.js";
 

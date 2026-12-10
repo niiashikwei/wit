@@ -1,7 +1,13 @@
 /**
- * Estimated cost of model usage, from Anthropic's first-party list prices per million tokens.
- * An estimate: subscriptions, partner clouds and discounts change what is actually paid.
+ * The price book: estimated cost of model usage from list prices per million tokens, for every
+ * vendor Wit reads (Anthropic, OpenAI, Google). An estimate: subscriptions, partner clouds and
+ * discounts change what is actually paid. A model with no entry of its own is priced as its nearest
+ * family and marked approximate (≈); one too far from any family has no price, and its tokens are
+ * counted apart, never as $0. `~/.claude/wit/prices.json` adds or overrides prices.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import { witHome } from "./paths.js";
 
                         
                 
@@ -13,9 +19,16 @@
                        
  
 
+/** Anthropic: cache reads at a tenth of input, 5-minute writes at 1.25×, 1-hour writes at 2×. */
 const p = (input        , output        , cacheRead = input * 0.1)        => ({ input, output, cacheRead, cacheWrite: input * 1.25, cacheWrite1h: input * 2 });
+/** OpenAI and Google: cached input is cheaper, and writing the cache costs nothing extra. */
+const q = (input        , output        , cacheRead        )        => ({ input, output, cacheRead, cacheWrite: input, cacheWrite1h: input });
 
-/** Model id prefix → price; the first match wins, so more specific prefixes come first. */
+/**
+ * Model id → price. A model matches an entry it starts with, unless what follows is a newer version
+ * (a digit or a dot): gpt-5-codex is gpt-5, gpt-5.6 isn't. The first match wins, so more specific
+ * entries come first.
+ */
 export const PRICES                    = [
   ["claude-fable-5-2", p(8, 40, 0.2)],
   ["claude-mythos-5-2", p(8, 40, 0.2)],
@@ -38,22 +51,132 @@ export const PRICES                    = [
   ["claude-haiku-4-5", p(1, 5)],
   ["claude-3-5-haiku", p(0.8, 4)],
   ["claude-3-haiku", p(0.25, 1.25)],
+  ["gpt-5.2-pro", q(21, 168, 21)],
+  ["gpt-5.2", q(1.75, 14, 0.175)],
+  ["gpt-5.1-codex-mini", q(0.25, 2, 0.025)],
+  ["gpt-5.1", q(1.25, 10, 0.125)],
+  ["gpt-5-mini", q(0.25, 2, 0.025)],
+  ["gpt-5-nano", q(0.05, 0.4, 0.005)],
+  ["gpt-5-pro", q(15, 120, 15)],
+  ["gpt-5", q(1.25, 10, 0.125)],
+  ["gpt-4.1-mini", q(0.4, 1.6, 0.1)],
+  ["gpt-4.1-nano", q(0.1, 0.4, 0.025)],
+  ["gpt-4.1", q(2, 8, 0.5)],
+  ["gpt-4o-mini", q(0.15, 0.6, 0.075)],
+  ["gpt-4o", q(2.5, 10, 1.25)],
+  ["o4-mini", q(1.1, 4.4, 0.275)],
+  ["o3-pro", q(20, 80, 20)],
+  ["o3-mini", q(1.1, 4.4, 0.55)],
+  ["o3", q(2, 8, 0.5)],
+  ["o1-mini", q(1.1, 4.4, 0.55)],
+  ["o1", q(15, 60, 7.5)],
+  ["codex-mini", q(1.5, 6, 0.375)],
+  ["gemini-3-pro", q(2, 12, 0.2)],
+  ["gemini-3-flash", q(0.5, 3, 0.05)],
+  ["gemini-2.5-pro", q(1.25, 10, 0.125)],
+  ["gemini-2.5-flash-lite", q(0.1, 0.4, 0.01)],
+  ["gemini-2.5-flash", q(0.3, 2.5, 0.03)],
+  ["gemini-2.0-flash", q(0.1, 0.4, 0.025)],
 ];
 
-/** A family's price when the exact model is unknown: opus, sonnet, haiku, fable. */
-const FAMILY                    = [
-  [/fable|mythos/, p(8, 40, 0.2)],
-  [/opus/, p(5, 25)],
-  [/sonnet/, p(3, 15)],
-  [/haiku/, p(1, 5)],
+/** A model with no entry of its own → the entry its family is priced as, usually the family's latest. */
+const FAMILY                     = [
+  [/fable|mythos/, "claude-fable-5-2"],
+  [/opus/, "claude-opus-4-5"],
+  [/sonnet/, "claude-sonnet-4"],
+  [/haiku/, "claude-haiku-4-5"],
+  [/^gpt-5.*mini/, "gpt-5-mini"],
+  [/^gpt-5.*nano/, "gpt-5-nano"],
+  [/^gpt-5|codex/, "gpt-5.2"],
+  [/^o\d.*mini/, "o4-mini"],
+  [/^o\d/, "o3"],
+  [/gemini.*flash-lite/, "gemini-2.5-flash-lite"],
+  [/gemini.*flash/, "gemini-3-flash"],
+  [/gemini.*pro/, "gemini-3-pro"],
 ];
+const LIST = new Map(PRICES);
+
+/** What a model is priced as: its own entry, or its family's (approximate). */
+                        
+               
+                                    
+             
+                  
+ 
+
+/** Lower case, without a partner cloud's prefix (us.anthropic., anthropic.). */
+const normal = (model                           ) => String(model ?? "").toLowerCase().replace(/^(?:[a-z]{2}\.)?anthropic\./, "");
+/** Whether a model id is this entry or a release of it, not a newer version. */
+const fits = (model        , entry        ) => model.startsWith(entry) && !/^[.\d]/.test(model.slice(entry.length));
+
+/**
+ * The prices in a prices.json: { "<model>": { input, output, cacheRead?, cacheWrite?, cacheWrite1h? } }
+ * in dollars per million tokens. Input and output are required; cache prices left out follow
+ * Anthropic's multiples. Anything else is ignored.
+ */
+export function parsePrices(doc         )                    {
+  if (!doc || typeof doc !== "object" || Array.isArray(doc)) return [];
+  const rate = (v         ) => (typeof v === "number" && Number.isFinite(v) && v >= 0 ? v : null);
+  return Object.entries(doc                                                  ).flatMap(([model, e])                    => {
+    const input = rate(e?.input), output = rate(e?.output);
+    if (!model || input === null || output === null) return [];
+    const base = p(input, output);
+    return [[model, { input, output, cacheRead: rate(e .cacheRead) ?? base.cacheRead, cacheWrite: rate(e .cacheWrite) ?? base.cacheWrite, cacheWrite1h: rate(e .cacheWrite1h) ?? base.cacheWrite1h }]];
+  });
+}
+
+let own                           = null;
+/**
+ * The prices to add before the list: `extra` when given (tests), else prices.json in Wit's data
+ * home, read again on the next quote. A missing or broken file adds nothing.
+ */
+export function usePrices(extra                    )       {
+  own = extra ? extra.map(([m, price])                  => [normal(m), price]).sort((a, b) => b[0].length - a[0].length) : null;
+}
+function overrides()                    {
+  if (own) return own;
+  let doc          = null;
+  try {
+    doc = JSON.parse(readFileSync(join(witHome(), "prices.json"), "utf8"));
+  } catch {
+    /* none */
+  }
+  usePrices(parsePrices(doc));
+  return own ;
+}
+
+/** What a model is priced as, or null when it has no price (unknown, or synthetic). */
+export function quote(model                           )               {
+  const m = normal(model);
+  if (!m || m === "<synthetic>") return null;
+  for (const list of [overrides(), PRICES]) for (const [entry, price] of list) if (fits(m, entry)) return { price, as: entry, approx: false };
+  for (const [re, entry] of FAMILY) if (re.test(m)) return { price: LIST.get(entry) , as: entry, approx: true };
+  return null;
+}
 
 export function priceOf(model                           )               {
-  const m = String(model ?? "").toLowerCase().replace(/^(anthropic\.|us\.anthropic\.|eu\.anthropic\.)/, "");
-  if (!m || m === "<synthetic>") return null;
-  for (const [prefix, price] of PRICES) if (m.startsWith(prefix)) return price;
-  for (const [re, price] of FAMILY) if (re.test(m)) return price;
-  return null;
+  return quote(model)?.price ?? null;
+}
+
+export const isPriced = (model                           )          => quote(model) !== null;
+
+                                                                                                                          
+
+/**
+ * Dollars for many replies, honestly: `approx` when any was priced as its family, and the tokens of
+ * replies with no price counted apart in `unpriced` rather than as $0.
+ */
+export function priceTotal(rows                                                            )                                                     {
+  let usd = 0, approx = false, unpriced = 0;
+  for (const r of rows) {
+    const q = quote(r.model);
+    if (!q) unpriced += r.tokensIn + r.tokensOut + r.tokensCached;
+    else {
+      usd += costOf(r.model, r);
+      approx ||= q.approx;
+    }
+  }
+  return { usd, approx, unpriced };
 }
 
 /**

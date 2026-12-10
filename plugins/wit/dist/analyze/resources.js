@@ -9,7 +9,7 @@ import { existsSync, statfsSync } from "node:fs";
 import { cpus, freemem, loadavg, totalmem } from "node:os";
 import { basename, join } from "node:path";
                                                 
-import { stmt } from "../collect/ingest.js";
+import { stmt } from "../collect/write.js";
 import { percentile,             since } from "./metrics.js";
 import { redact } from "../collect/parse.js";
 import { gitCommonDir, projectDirs } from "../core/paths.js";

@@ -1,0 +1,103 @@
+/**
+ * The Product port: the seam between Wit's store and the AI coding products whose activity it reads.
+ * Each product is an adapter in the registry (registry.ts): Claude Code's transcript reader is the
+ * first; the others read their own logs and chats (sources) into the same store, every row tagged
+ * with the product it came from. Adding a product is one more adapter; nothing else changes.
+ */
+import type { DatabaseSync } from "node:sqlite";
+
+/** The AI coding product a piece of data came from. */
+export type Family = "claude-code" | "cursor" | "windsurf" | "codex" | "gemini-cli" | "aider" | "copilot";
+
+/** Each product's name as people know it. */
+export const PRODUCT_LABEL: Record<Family, string> = {
+  "claude-code": "Claude Code",
+  cursor: "Cursor",
+  windsurf: "Windsurf",
+  codex: "Codex CLI",
+  "gemini-cli": "Gemini CLI",
+  aider: "Aider",
+  copilot: "GitHub Copilot",
+};
+
+/** Where to look: the project, and the user's home folder (where every product keeps its data). */
+export interface ProductContext {
+  root: string;
+  home: string;
+  /** Claude Code's transcripts folder (tests pass their own). */
+  projectsDir?: string;
+}
+
+/** One AI coding product: reads what it recorded since the last read into the store. */
+export interface Product {
+  family: Family;
+  /** Reads everything new for the project; returns how many lines or documents it read. */
+  ingest(db: DatabaseSync, ctx: ProductContext): number;
+}
+
+/** One model reply's token use. Input excludes cache reads and writes, which are counted apart. */
+export interface TokenUsage {
+  session: string;
+  messageId: string;
+  at: number;
+  model: string | null;
+  input: number;
+  output: number;
+  cacheRead: number;
+  cacheWrite: number;
+  /** The part of cacheWrite written to the 1-hour cache. */
+  cacheWrite1h: number;
+  /** The tool whose subagent spent these tokens, when a subagent did. */
+  toolId: string | null;
+}
+
+/** A call the agent made to a tool. */
+export interface ToolCall {
+  id: string;
+  session: string;
+  at: number;
+  toolId: string;
+  /** The specific piece used: "Read", "shell", "mcp tool". */
+  component: string;
+  ok: boolean | null;
+  resultChars: number;
+}
+
+/** The events a product's log line or document can produce. */
+export type ParsedEvent =
+  | { type: "usage"; usage: TokenUsage }
+  | { type: "call"; call: ToolCall }
+  | { type: "result"; callId: string; chars: number; ok: boolean }
+  | { type: "prompt"; session: string; at: number; chars: number; text: string }
+  | { type: "edit"; edit: { id: string; session: string; at: number; path: string; kind: "test" | "code" | "other" } }
+  | { type: "testrun"; run: { id: string; session: string; at: number; passed: boolean } }
+  | { type: "session"; session: { id: string; family?: Family; startedAt?: number; endedAt?: number; title?: string | null } };
+
+export interface LineParser {
+  parse(line: string): ParsedEvent[];
+}
+
+/** An append-only log a product writes, with the parser for its lines: read on from where the last read stopped. */
+export interface LineSource {
+  kind?: "lines";
+  path: string;
+  parser: LineParser;
+}
+
+/** A document a product rewrites in place (a JSON chat, a SQLite database): read whole whenever it changes. */
+export interface SnapshotSource {
+  kind: "snapshot";
+  path: string;
+  /** Changes whenever the document does, e.g. its size and modified time; null when it's gone. */
+  mark(): string | null;
+  /** Every event in the document. Junk gives none; may throw when it can't be read now (busy, locked). */
+  read(): ParsedEvent[];
+}
+
+export type Source = LineSource | SnapshotSource;
+
+/** A product's activity logs for one project. */
+export interface SourceAdapter {
+  family: Family;
+  sources(): Source[];
+}

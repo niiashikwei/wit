@@ -9,7 +9,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
                                                 
 import { globRe,                } from "../core/config.js";
-import { stmt } from "./ingest.js";
+import { stmt } from "./write.js";
 import { git } from "./git.js";
 
                            

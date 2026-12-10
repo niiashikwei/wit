@@ -9,6 +9,8 @@ Requirements are grouped by domain. Each domain has an ID prefix:
 - **TUNE**: how the background tuner adjusts the hooks
 - **SAVE**: how saved tokens and hours are counted
 - **DATA**: where Wit reads data from and how the store stays correct
+- **PROD**: the AI coding products Wit reads (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor), each through one adapter port
+- **PRICE**: the price book: what each vendor's model usage costs
 - **FLOW**: delivery speed and where work waits
 - **CI**: where continuous-integration time goes
 - **QUAL**: tests, coverage and AI-written code quality
@@ -92,6 +94,26 @@ Where Wit reads its data from, and how it keeps the local store correct.
 | DATA-10 | From transcripts, Wit reads: each session's given name; work started to run on its own (background commands, agents, monitors) with its task id; notices that it finished, failed, was stopped or reported an event; and what Claude asked the person (a question, a plan to approve, or a go-ahead, and whether the session stops until answered). A question or plan is answered by its result; a go-ahead by the person's next prompt. |
 | DATA-11 | A Bash command counts as a test or build run only when one of its commands actually runs one. Heredoc bodies and quoted text are ignored (except text quoted after `-c`), as are commands that read, search or edit text (sed, cat, grep, echo, git and similar). |
 | DATA-12 | Generated files (lockfiles, generated database types, snapshots, minified bundles, protobuf and other generated code, `generated/`, `dist/` and `build/` folders, and anything marked `linguist-generated` in `.gitattributes`) are excluded from rework, churn hotspots, the test-to-code ratio and coverage of changed code. |
+
+## AI products (PROD)
+
+Wit reads every AI coding product a project uses, not only Claude Code, into one store.
+
+| ID | Requirement |
+|---|---|
+| PROD-1 | Each AI coding product is one adapter behind a single Product port, listed in one registry with Claude Code first. A refresh reads every product in the registry for the project, each told the project folder and the user's home folder. Adding a product is adding one adapter. |
+| PROD-2 | Every usage row, tool run and prompt in the store records the product that wrote it (`claude-code` by default). Adding the column raised the store version, so an older store is read again from the source logs. |
+
+## Price book (PRICE)
+
+What model usage costs, for every vendor Wit reads.
+
+| ID | Requirement |
+|---|---|
+| PRICE-1 | Wit prices Anthropic, OpenAI and Google models from list prices per million tokens. A model id matches an entry it starts with unless what follows is a newer version (a digit or a dot); a partner cloud's prefix is dropped. OpenAI and Google cache writes cost the input rate. |
+| PRICE-2 | A model with no entry of its own is priced as its family's entry (Opus, Sonnet, Haiku, Fable, GPT-5, o-series, Gemini Pro, Flash and Flash-Lite) and marked approximate, so totals that include it are shown with `≈`. |
+| PRICE-3 | Usage of a model with no price (unknown or synthetic) is never counted as $0: its tokens are totalled apart as unpriced. |
+| PRICE-4 | `prices.json` in Wit's data home (`~/.claude/wit/prices.json`) adds or overrides prices per model, in dollars per million tokens; input and output are required, cache rates left out follow Anthropic's multiples, and anything malformed is ignored. |
 
 ## Flow and delivery (FLOW)
 

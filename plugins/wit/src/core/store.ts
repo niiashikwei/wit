@@ -13,7 +13,8 @@ create table if not exists runs (
   id text primary key, kind text not null, name text not null, detail text,
   session text not null, branch text, cwd text, started_at integer not null,
   duration_ms integer, outcome text not null, tool_use_id text, trigger text, output text,
-  agent_id text, rule text, source text not null default 'transcript', chars integer
+  agent_id text, rule text, source text not null default 'transcript', chars integer,
+  product text not null default 'claude-code'
 );
 create index if not exists runs_kind_name on runs (kind, name, started_at);
 create index if not exists runs_started on runs (started_at);
@@ -30,12 +31,15 @@ create table if not exists usage (
   at integer not null, model text, tokens_in integer not null default 0,
   tokens_out integer not null default 0, tokens_cached integer not null default 0,
   tokens_write integer not null default 0, tokens_write_1h integer not null default 0, work integer not null default 0, orchestration integer not null default 0,
-  text integer not null default 0, speed text, effort text, primary key (session, message_id)
+  text integer not null default 0, speed text, effort text, product text not null default 'claude-code',
+  primary key (session, message_id)
 );
 create index if not exists usage_at on usage (at);
+create index if not exists usage_product on usage (product, at);
 create index if not exists usage_file on usage (file);
 create table if not exists prompts (
-  session text not null, at integer not null, text text, primary key (session, at)
+  session text not null, at integer not null, text text, product text not null default 'claude-code',
+  primary key (session, at)
 );
 create table if not exists prompt_scores (
   session text not null, at integer not null, intent text not null, score integer, skills_json text,
@@ -134,7 +138,7 @@ create table if not exists disk_samples (
  * coach_state is never dropped: it holds the Coach's reset point, so a rebuild can't bring back
  * prompts you deleted.
  */
-const VERSION = 10;
+const VERSION = 11;
 const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",

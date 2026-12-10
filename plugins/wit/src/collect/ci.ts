@@ -5,7 +5,7 @@
  * failed fetch is not marked read, so it is tried again next time.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { stmt } from "./ingest.ts";
+import { stmt } from "./write.ts";
 
 /** The pipeline stages a job can map to, so bottlenecks compare across projects. */
 export const STAGES = ["queue", "install", "build", "lint", "typecheck", "unit", "integration", "e2e", "security", "deploy", "other"] as const;

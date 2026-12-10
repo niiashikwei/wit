@@ -6,7 +6,7 @@
  * No streaks, points or leaderboards: nothing here rewards volume.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { stmt } from "../collect/ingest.ts";
+import { stmt } from "../collect/write.ts";
 import { buildTasks, isCorrection } from "./tasks.ts";
 import { type Cuts, DEFAULT_CUTS, DEMANDS, type Demand, type Fit, fitAll, fitView, type Judged as TaskFit, learnCuts, modelFitReport, type ModelFitReport } from "./modelFit.ts";
 import { existsSync, readFileSync } from "node:fs";
@@ -42,13 +42,13 @@ const tuning = (db: DatabaseSync) => json<Partial<Record<Skill, number>>>(getSta
  * Stores a prompt read from a transcript and scores it. One from before a reset is kept without its
  * text (tasks still count it) and isn't scored.
  */
-export function savePrompt(db: DatabaseSync, session: string, at: number, text: string): void {
+export function savePrompt(db: DatabaseSync, session: string, at: number, text: string, product = "claude-code"): void {
   const reset = resetPoint(db);
   if (at <= reset.at) {
-    stmt(db, "insert or ignore into prompts (session, at, text) values (?, ?, ?)").run(session, at, reset.forget ? null : text);
+    stmt(db, "insert or ignore into prompts (session, at, text, product) values (?, ?, ?, ?)").run(session, at, reset.forget ? null : text, product);
     return;
   }
-  const added = stmt(db, "insert or ignore into prompts (session, at, text) values (?, ?, ?)").run(session, at, text);
+  const added = stmt(db, "insert or ignore into prompts (session, at, text, product) values (?, ?, ?, ?)").run(session, at, text, product);
   if (!added.changes) return;
   const mine = shingles(text);
   const recent = recentShingles(db);

@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import type { DatabaseSync } from "node:sqlite";
 import type { WitConfig } from "../core/config.ts";
-import { stmt } from "./ingest.ts";
+import { stmt } from "./write.ts";
 import { getMeta, setMeta } from "../core/store.ts";
 import { ingestCiJobs } from "./ci.ts";
 

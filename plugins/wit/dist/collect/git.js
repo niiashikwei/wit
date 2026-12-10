@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
                                                 
 import { globRe,                } from "../core/config.js";
-import { stmt } from "./ingest.js";
+import { stmt } from "./write.js";
 import { getMeta, setMeta } from "../core/store.js";
 
                              
