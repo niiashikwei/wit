@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { best, type Metric } from "../src/analyze/health.ts";
 import { session_end } from "../src/hooks/handlers.ts";
+import { snapshot } from "../src/hooks/snapshot.ts";
 import { summarizeTranscript } from "../src/hooks/tuner.ts";
 import { main as update, notice } from "../src/hooks/update.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
@@ -94,6 +95,22 @@ test("session end survives a tuner that can't be started", async () => {
   try {
     process.execPath = join(w.work, "no-such-node");
     session_end({ session_id: "s", transcript_path: "", cwd: w.work }, {} as never);
+    await new Promise((r) => setTimeout(r, 100)); // the spawn error arrives asynchronously and is ignored
+  } finally {
+    process.execPath = exec;
+    restore();
+  }
+});
+
+// @req HOOK-6 INV-2
+test("the snapshot hook survives a CLI that can't be started, and needs a folder", async () => {
+  const { w, restore } = isolated();
+  const exec = process.execPath;
+  try {
+    snapshot({});
+    snapshot({ cwd: 7 });
+    process.execPath = join(w.work, "no-such-node");
+    snapshot({ cwd: w.work });
     await new Promise((r) => setTimeout(r, 100)); // the spawn error arrives asynchronously and is ignored
   } finally {
     process.execPath = exec;

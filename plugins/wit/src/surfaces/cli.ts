@@ -9,6 +9,7 @@
  *   wit init [--dry-run | --undo] [--project <dir>]         time every hook run
  *   wit init --pre-push [--undo]                            run `npm run verify` before each git push
  *   wit ingest [--project <dir>]                            read new transcripts now
+ *   wit snapshot [--project <dir>]                          record the toolset when it changed (the SessionStart hook)
  *   wit projects                                            projects with transcripts
  *   wit audit [dir]                                         token-waste audit of a project (JSON)
  *   wit tokens                                              the token optimizer's usage metrics (JSON)
@@ -23,6 +24,7 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { actionsView, answer, applyOne, project, refresh, refreshSdlc, undoOne } from "./api.ts";
+import { readSnapshots } from "../collect/snapshots.ts";
 import { audit, tokenReport } from "./audit.ts";
 import { guard } from "./guard.ts";
 import { init } from "./init.ts";
@@ -44,6 +46,7 @@ Usage:
   wit report [--range 1h|today|7d|30d|all] [--project <dir>]
   wit init [--dry-run | --undo] [--project <dir>]
   wit ingest [--project <dir>]
+  wit snapshot [--project <dir>]      record what the project has set up, when it changed
   wit projects
   wit audit [dir]
   wit tokens
@@ -169,6 +172,11 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
       return serveMcp(root, input, output);
     case "report":
       return log(report(root, typeof flags.range === "string" ? flags.range : "7d"));
+    case "snapshot": {
+      // The SessionStart hook's background job: opening the project records the toolset when it changed (INV-2).
+      const p = project(root);
+      return log(`Checked the toolset of ${p.root}: ${readSnapshots(p.db).length} snapshots.`);
+    }
     case "ingest": {
       const t = Date.now();
       const n = refresh(project(root), 0);

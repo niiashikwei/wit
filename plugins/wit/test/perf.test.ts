@@ -124,6 +124,7 @@ function payloads(w: Wit): Record<string, Json> {
     pre_compact: { session_id: "s" },
     "user_prompt (4 KB prompt)": { session_id: "s", prompt: "Fix the parser. ".repeat(256) },
     "session_end (spawns tuner)": { session_id: "s", transcript_path: tr, cwd: w.work },
+    "snapshot (spawns the CLI)": { session_id: "s", cwd: w.work },
   };
 }
 

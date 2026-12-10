@@ -1302,19 +1302,21 @@ function benchConfirm(b) {
 }
 
 // ---------- Compare ----------
-/** A compare spec from the URL: `products:a,b`, `at:<ms>[:product]`, or the bare mode. */
+/** A compare spec from the URL: `products:a,b`, `tool:<id>` (with and without it), `at:<ms>[:product]`, or the bare mode. */
 function parseCompare(spec) {
-  const [mode, a = "", b = ""] = String(spec ?? "").split(":");
+  const text = String(spec ?? "");
+  if (text.startsWith("tool:")) return { mode: "tool", tool: text.slice(5) || null };
+  const [mode, a = "", b = ""] = text.split(":");
   if (mode === "at") return { mode: "at", at: /^\d+$/.test(a) ? Number(a) : null, product: b || null };
   const [x = "", y = ""] = a.split(",");
   return { mode: "products", a: x || null, b: y || null };
 }
 /** The spec back as text for the URL. */
-const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.product ? `:${c.product}` : ""}` : `products:${c.a ?? ""},${c.b ?? ""}`);
+const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.product ? `:${c.product}` : ""}` : c.mode === "tool" ? `tool:${c.tool ?? ""}` : `products:${c.a ?? ""},${c.b ?? ""}`);
 /** The tool input for a spec. */
-const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });
+const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : c.mode === "tool" ? { days, mode: "tool", ...(c.tool ? { tool: c.tool } : {}) } : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });
 
-const UNIT_FMT = { usd: fmtMoney, tokens: fmtNum, pct: (v) => fmtPct(v, 1) };
+const UNIT_FMT = { usd: fmtMoney, tokens: fmtNum, pct: (v) => fmtPct(v, 1), count: (v) => (v == null ? "–" : String(Math.round(v * 10) / 10)) };
 const signed = (fmt, v) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : fmt(0));
 /** One sentence for a comparison, honest about "too early" and mixed results. */
 function compareSentence(c) {
@@ -1329,10 +1331,13 @@ function compareSentence(c) {
 function renderCompare(c, ui = {}) {
   const spec = ui.spec ?? { mode: "products", a: null, b: null };
   const opts = (sel) => (ui.products ?? []).map((f) => `<option value="${esc(f)}"${f === sel ? " selected" : ""}>${esc(productLabel(f))}</option>`).join("");
-  const mode = `<div class="seg" role="group" aria-label="Compare"><button type="button" data-act="compare-mode" data-mode="products" aria-pressed="${spec.mode === "products"}">Product vs product</button><button type="button" data-act="compare-mode" data-mode="at" aria-pressed="${spec.mode === "at"}">Before / after</button></div>`;
+  const mode = `<div class="seg" role="group" aria-label="Compare"><button type="button" data-act="compare-mode" data-mode="products" aria-pressed="${spec.mode === "products"}">Product vs product</button><button type="button" data-act="compare-mode" data-mode="tool" aria-pressed="${spec.mode === "tool"}">With / without a tool</button><button type="button" data-act="compare-mode" data-mode="at" aria-pressed="${spec.mode === "at"}">Before / after</button></div>`;
+  const tools = (ui.tools ?? []).map((t) => `<option value="${esc(t.id)}"${t.id === spec.tool ? " selected" : ""}>${esc(t.label)} (${esc(t.with)} with, ${esc(t.without)} without)</option>`).join("");
   const form = spec.mode === "at"
     ? `<label>Since <input type="date" id="cmp-at" value="${spec.at ? esc(fmtDate(spec.at)) : ""}"></label><label>Product <select id="cmp-p"><option value="">Every product</option>${opts(spec.product)}</select></label>`
-    : `<label>A <select id="cmp-a"><option value="">Busiest</option>${opts(spec.a)}</select></label><label>B <select id="cmp-b"><option value="">Next busiest</option>${opts(spec.b)}</select></label>`;
+    : spec.mode === "tool"
+      ? `<label>Tool <select id="cmp-t"><option value="">Most evidence</option>${tools}</select></label>`
+      : `<label>A <select id="cmp-a"><option value="">Busiest</option>${opts(spec.a)}</select></label><label>B <select id="cmp-b"><option value="">Next busiest</option>${opts(spec.b)}</select></label>`;
   const head = `<div class="cmp-q">${mode}<div class="cmp-form">${form}<button type="button" class="btn" data-act="compare-run">Compare</button></div>${ui.label ? `<p class="meta">${esc(ui.label)}</p>` : ""}</div>`;
   if (ui.error) return `${head}<p class="err" role="alert">${esc(ui.error)}</p>`;
   if (!c) return spec.mode === "at" && !spec.at ? `${head}<p class="meta" role="status">Pick the date of the change.</p>` : `${head}<p class="meta" role="status" aria-busy="true">Comparing…</p>`;
@@ -1343,7 +1348,7 @@ function renderCompare(c, ui = {}) {
   }).join("");
   const verdict = c.metrics ? `<p class="cmp-v">${pill(CMP_STATUS[c.verdict], c.label)}${c.mixed ? ` ${pill("warn", "Mixed")}` : ""}</p>` : "";
   const conf = (c.confounders ?? []).length ? `<h3 class="sub">What else might explain it</h3><ul class="plain">${c.confounders.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
-  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">${c.unitsA == null ? "" : `Sessions per side: ${c.unitsA} and ${c.unitsB}. `}A difference counts only when its 90% interval clears zero and it is big enough to matter; per prompt, never per session.</p>`;
+  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">${c.unitsA == null ? "" : `Sessions per side: ${c.unitsA} and ${c.unitsB}${c.commitsA == null ? "" : `; commits: ${c.commitsA} and ${c.commitsB}`}. `}A difference counts only when its 90% interval clears zero and it is big enough to matter. The units are sessions and commits, but every metric is per prompt, per call or per commit, never per session.</p>`;
 }
 
 // ---------- the project switcher ----------
@@ -2464,6 +2469,7 @@ const INTENTS = [
   { label: "Start fresh (delete prompt history)", terms: "start fresh reset delete forget clear prompt history scores", target: { view: "coach", details: true } },
   { label: "Is caching working?", terms: "cache caching hit rate prompt cache context", target: { view: "cost", metric: "tokens.cacheHitRate" } },
   { label: "Compare Claude Code vs Codex", terms: "compare claude codex versus vs product products against which better", target: { compare: "products:claude-code,codex" } },
+  { label: "Compare with and without a tool", terms: "compare tool with without skill agent mcp server does it help using", target: { compare: "tool:" } },
   { label: "Before/after a change", terms: "before after compare change enabling enabled installed since trial", target: { compare: "at" } },
   { label: "What should I try, keep or drop?", terms: "discover recommendations recommend try remove drop switch keep tools market registry", target: { view: "discover" } },
   { label: "Scan the registries", terms: "scan registries registry market mcp npm github search new tools", target: { view: "discover" } },
@@ -2889,12 +2895,14 @@ function lensAct(act, el) {
   if (act === "lens") go({ product: el.dataset.product || null });
   else if (act === "compare-open") openCompare(state.compare ?? "products:");
   else if (act === "compare-at") openCompare(`at:${el.dataset.at}`, el.dataset.label);
-  else if (act === "compare-mode") openCompare(el.dataset.mode === "at" ? "at:" : "products:");
+  else if (act === "compare-mode") openCompare(el.dataset.mode === "at" ? "at:" : el.dataset.mode === "tool" ? "tool:" : "products:");
   else if (act === "compare-run") {
     const c = W.parseCompare(state.compare);
     const spec = c.mode === "at"
       ? W.compareSpec({ mode: "at", at: $("#cmp-at").value ? Date.parse(`${$("#cmp-at").value}T00:00:00`) : null, product: $("#cmp-p").value || null })
-      : W.compareSpec({ mode: "products", a: $("#cmp-a").value || null, b: $("#cmp-b").value || null });
+      : c.mode === "tool"
+        ? W.compareSpec({ mode: "tool", tool: $("#cmp-t").value || null })
+        : W.compareSpec({ mode: "products", a: $("#cmp-a").value || null, b: $("#cmp-b").value || null });
     openCompare(spec);
   }
   else if (act === "rec-dismiss" || act === "rec-undismiss") {
@@ -2960,7 +2968,7 @@ async function loadLens() {
 }
 // The Compare drawer: its question lives in the URL (compare=products:a,b or compare=at:<ms>), so it can be linked.
 function openCompare(spec, label) {
-  state.cmp = { data: null, error: null, label: label ?? (spec === state.compare ? state.cmp.label : null) };
+  state.cmp = { data: null, error: null, label: label ?? (spec === state.compare ? state.cmp.label : null), tools: state.cmp.tools };
   if (spec !== state.compare) return go({ compare: spec });
   syncCompare(true);
 }
@@ -2973,7 +2981,7 @@ function syncCompare(force = false) {
   cmpOpen = state.compare;
   const spec = W.parseCompare(state.compare);
   const draw = () => {
-    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${rangeDays()} days</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, label: state.cmp.label, error: state.cmp.error })}`;
+    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${rangeDays()} days</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, tools: state.cmp.tools, label: state.cmp.label, error: state.cmp.error })}`;
     $("#d-close").onclick = closeDrawer;
   };
   d.hidden = false; $("#scrim").hidden = false;
@@ -2981,7 +2989,7 @@ function syncCompare(force = false) {
   $("#d-close").focus();
   const input = W.compareInput(spec, rangeDays());
   if (!input || !state.mcp) return;
-  call("wit_compare", input).then((c) => { state.cmp.data = c; }, (e) => { state.cmp.error = e?.message ?? "Couldn't compare."; }).then(() => { if (cmpOpen === state.compare) { const f = document.activeElement?.id; draw(); (f && document.getElementById(f) || $("#d-close")).focus(); } });
+  call("wit_compare", input).then((c) => { state.cmp.data = c; if (c?.tools) state.cmp.tools = c.tools; }, (e) => { state.cmp.error = e?.message ?? "Couldn't compare."; }).then(() => { if (cmpOpen === state.compare) { const f = document.activeElement?.id; draw(); (f && document.getElementById(f) || $("#d-close")).focus(); } });
 }
 $("#drawer").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) lensAct(a.dataset.act, a); });
 $("#open-cmp").onclick = () => openCompare(state.compare ?? "products:");

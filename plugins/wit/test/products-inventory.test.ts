@@ -1,7 +1,9 @@
 // What AI products a project uses (INV), the toolset over time and what changed when (TIME), and
 // each product's activity (PROD-12).
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { existsSync, mkdirSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
+import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { test } from "node:test";
 import { detectProducts, inventory, PRODUCT_MARKERS } from "../src/collect/inventory.ts";
@@ -12,6 +14,8 @@ import { firstUse, timeline, whatChanged } from "../src/analyze/timeline.ts";
 import { openStore } from "../src/core/store.ts";
 import { project, refresh } from "../src/surfaces/api.ts";
 import { fixture } from "./products-helpers.ts";
+import { HOOK, PLUGIN, Wit } from "./hooks-helpers.ts";
+import { slug } from "../src/core/paths.ts";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 1);
@@ -78,6 +82,46 @@ test("the dashboard snapshots the toolset when it opens a project and when it re
   p.defAt = 0;
   refresh(p, 0);
   assert.ok(readSnapshots(p.db).at(-1)!.items.some((i) => i.id === "skill:two"));
+});
+
+// @req INV-2 HOOK-6
+test("an async SessionStart hook records the toolset in the background: never waits, a sub-folder counts as its repository, unchanged adds nothing", async () => {
+  const w = new Wit();
+  const root = fixture({ ".claude/skills/one/SKILL.md": "x", "src/a.ts": "" });
+  execFileSync("git", ["init", "-q"], { cwd: root });
+  // The store is named after the repository's real path (git resolves /var to /private/var on macOS).
+  const db = join(w.home, "db", `${slug(realpathSync(root))}.db`);
+  const snapshots = () => {
+    if (!existsSync(db)) return [];
+    const store = new DatabaseSync(db, { readOnly: true });
+    try {
+      return (store.prepare("select items from inventory_snapshots order by at").all() as { items: string }[]).map((r) => JSON.parse(r.items).map((i: { id: string }) => i.id));
+    } catch {
+      return []; // the background job hasn't made its tables yet
+    } finally {
+      store.close();
+    }
+  };
+  const until = async (n: number) => {
+    for (let i = 0; i < 300 && snapshots().length < n; i++) await new Promise((r) => setTimeout(r, 20));
+    return snapshots();
+  };
+  // The hook returns at once: the work is a detached child.
+  const r = w.run(HOOK, ["snapshot"], { stdin: JSON.stringify({ session_id: "s", cwd: join(root, "src") }) });
+  assert.deepEqual([r.status, r.stdout, r.stderr], [0, "", ""]);
+  assert.ok((await until(1))[0].includes("skill:one"), "the main checkout's setup, from a sub-folder");
+  w.hook("snapshot", { session_id: "s", cwd: root });
+  await new Promise((r) => setTimeout(r, 600));
+  assert.equal(snapshots().length, 1, "unchanged: nothing added");
+  mkdirSync(join(root, ".claude", "skills", "two"), { recursive: true });
+  writeFileSync(join(root, ".claude", "skills", "two", "SKILL.md"), "y");
+  w.hook("snapshot", { session_id: "s", cwd: root });
+  assert.ok((await until(2))[1].includes("skill:two"));
+  // No folder, or one that isn't there: nothing to record, and nothing said.
+  assert.equal(w.hook("snapshot", { session_id: "s" }), null);
+  assert.equal(w.hook("snapshot", { session_id: "s", cwd: join(root, "gone") }), null);
+  const hooks = JSON.parse(readFileSync(join(PLUGIN, "hooks", "hooks.json"), "utf8")).hooks.SessionStart.flatMap((g: { hooks: unknown[] }) => g.hooks);
+  assert.deepEqual(hooks.find((h: { command: string }) => / snapshot$/.test(h.command)), { type: "command", command: 'node "${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js" snapshot', timeout: 5, async: true });
 });
 
 // @req TIME-1

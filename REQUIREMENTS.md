@@ -131,7 +131,7 @@ What a project has set up, wherever it comes from.
 | ID | Requirement |
 |---|---|
 | INV-1 | Wit detects the AI products a project uses (Claude Code, Cursor, Windsurf, Codex, Gemini CLI, Aider, Copilot) from the files they leave in the project and the user's home folder. A product is set up in the project when the project has its files, else in the user's home only; its rule files' size (about four characters a token) is what it adds to every session. |
-| INV-2 | The toolset (hooks, skills and agents with where each is defined, and the AI products detected) is snapshotted when the dashboard opens a project and whenever it re-reads the setup, only when it changed. Snapshots are kept through store rebuilds. |
+| INV-2 | The toolset (hooks, skills and agents with where each is defined, and the AI products detected) is snapshotted only when it changed: by an async SessionStart hook in every session (it starts `wit snapshot` detached and returns at once, so it never blocks the session and fails silently; a sub-folder or worktree counts as its repository's main checkout), and when the dashboard opens a project and whenever it re-reads the setup, which catches changes made mid-session. Snapshots are kept through store rebuilds. |
 | INV-3 | One ranking across products: the most used tools, skills, agents, hooks and MCP servers in a range (an MCP server's tools count as the server), each with the products that used it, its uses and when last used (`wit_products.ranking`). |
 
 ## What changed (TIME)
@@ -470,7 +470,7 @@ Speed budgets and storage bounds.
 | ID | Requirement |
 |---|---|
 | PERF-1 | Storage is bounded: metrics are trimmed to the latest 20,000 lines, and per-session state older than 2 days is deleted. |
-| PERF-2 | Hook latency: the p95 (95th percentile) per call of the built runner (`dist/hooks/run.js`, which loads only Node built-ins and `src/hooks`) is ≤ 60 ms (typically ~30 ms; slower machines can relax it with `WIT_PERF_BUDGET_MS`). `session_end` returns within the same budget by handing tuning to a background process. |
+| PERF-2 | Hook latency: the p95 (95th percentile) per call of the built runner (`dist/hooks/run.js`, which loads only Node built-ins and `src/hooks`) is ≤ 60 ms (typically ~30 ms; slower machines can relax it with `WIT_PERF_BUDGET_MS`). `session_end` and the SessionStart `snapshot` hook return within the same budget by handing their work (tuning, recording the toolset) to a background process. |
 | PERF-3 | The guard stays fast on huge files (line counting stops at 20 MB; ≤ 300 ms on a 50 MB file), and the tuner processes a full 20,000-line metrics file in ≤ 2 s. |
 
 ## Self-update (UPD)

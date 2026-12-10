@@ -143,6 +143,9 @@ test("wit ingest reads new transcripts; projects lists them, newest first", asyn
   assert.match(c.out[0]!, /^Read 4 new lines in \d+ ms$/);
   await main(["ingest", "--project", root], c.io);
   assert.match(c.out[1]!, /^Read 0 new lines/, "a second read finds nothing new");
+  const s = io();
+  await main(["snapshot", "--project", root], s.io);
+  assert.match(s.out[0]!, /^Checked the toolset of .*ingested: 1 snapshots\.$/, "the SessionStart hook's job (INV-2)");
   // The project defaults to CLAUDE_PROJECT_DIR, else the folder it runs in.
   process.env.CLAUDE_PROJECT_DIR = root;
   await main(["ingest"], c.io);

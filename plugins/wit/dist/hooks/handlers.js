@@ -23,6 +23,7 @@ import {
 import { notice } from "./update.js";
 import { latestModel, lightAsk, modelHint } from "./modelHint.js";
 import { practiceRules } from "./practices.js";
+import { snapshot } from "./snapshot.js";
 
 /** The live model hint is opt-in. */
 const hintOn = () => (process.env.WIT_MODEL_HINT ?? "").toLowerCase() === "on";
@@ -238,6 +239,7 @@ export const HANDLERS                                                  = {
   pre_compact,
   user_prompt,
   session_end,
+  snapshot,
 };
 
 /** Runs one event's handler on the JSON Claude Code sent on stdin. Never throws. */

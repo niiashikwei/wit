@@ -47,7 +47,7 @@ test("every hook command runs the slim built runner with a known handler", () =>
         assert.ok((h.timeout ?? 60) <= 10);
         seen++;
       }
-  assert.equal(seen, 7);
+  assert.equal(seen, 8);
 });
 
 // @req PKG-1

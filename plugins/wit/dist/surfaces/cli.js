@@ -9,6 +9,7 @@
  *   wit init [--dry-run | --undo] [--project <dir>]         time every hook run
  *   wit init --pre-push [--undo]                            run `npm run verify` before each git push
  *   wit ingest [--project <dir>]                            read new transcripts now
+ *   wit snapshot [--project <dir>]                          record the toolset when it changed (the SessionStart hook)
  *   wit projects                                            projects with transcripts
  *   wit audit [dir]                                         token-waste audit of a project (JSON)
  *   wit tokens                                              the token optimizer's usage metrics (JSON)
@@ -23,6 +24,7 @@
 import { spawn } from "node:child_process";
 import { join } from "node:path";
 import { actionsView, answer, applyOne, project, refresh, refreshSdlc, undoOne } from "./api.js";
+import { readSnapshots } from "../collect/snapshots.js";
 import { audit, tokenReport } from "./audit.js";
 import { guard } from "./guard.js";
 import { init } from "./init.js";
@@ -44,6 +46,7 @@ Usage:
   wit report [--range 1h|today|7d|30d|all] [--project <dir>]
   wit init [--dry-run | --undo] [--project <dir>]
   wit ingest [--project <dir>]
+  wit snapshot [--project <dir>]      record what the project has set up, when it changed
   wit projects
   wit audit [dir]
   wit tokens
@@ -58,7 +61,7 @@ Usage:
   wit practices [status|on|off|score] the working practices: switch each, and how it does with and without
   wit targets [init]                  your targets and how many are met; init writes .claude/wit/goals.yml
   wit budget [<dollars> [period]|off] what Wit itself spends, and a budget for it
-  wit compare [<a> <b> | --at <date>] one AI product against another, or before and after a moment
+  wit compare [<a> <b> | --tool <id> | --at <date>] one AI product against another, a tool with and without, or before and after a moment
   wit export [--out f] [--with-prompts] one offline HTML page of this project's dashboard
   wit discover                 Recommendations: what to remove, keep, reconsider, switch to or try
   wit scan                     ask the public registries (MCP registry, npm, GitHub) for Discover
@@ -78,7 +81,7 @@ export function parseArgs(argv          ) {
     }
     const [k, v] = a.slice(2).split("=", 2)                                ;
     if (v !== undefined) flags[k] = v;
-    else if (argv[i + 1] && !argv[i + 1] .startsWith("--") && ["port", "project", "range", "at", "out", "days", "round"].includes(k))
+    else if (argv[i + 1] && !argv[i + 1] .startsWith("--") && ["port", "project", "range", "at", "out", "days", "round", "tool"].includes(k))
       flags[k] = argv[++i] ;
     else flags[k] = true;
   }
@@ -169,6 +172,11 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       return serveMcp(root, input, output);
     case "report":
       return log(report(root, typeof flags.range === "string" ? flags.range : "7d"));
+    case "snapshot": {
+      // The SessionStart hook's background job: opening the project records the toolset when it changed (INV-2).
+      const p = project(root);
+      return log(`Checked the toolset of ${p.root}: ${readSnapshots(p.db).length} snapshots.`);
+    }
     case "ingest": {
       const t = Date.now();
       const n = refresh(project(root), 0);
