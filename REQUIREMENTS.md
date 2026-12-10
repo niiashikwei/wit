@@ -23,6 +23,9 @@ Requirements are grouped by domain. Each domain has an ID prefix:
 - **TARGET**: your targets: what "good" means for this project, and how close it is
 - **BUD**: what Wit itself spends, and a budget for it
 - **SNAP**: `wit export`, the offline snapshot page
+- **DISC**: Discover and Scan: what the project could use, and Recommendations
+- **TRIAL**: trials of a tool Discover suggests, judged before and after
+- **BENCH**: benchmarks of arms (product, model, files) on your own tasks
 - **COACH**: the Prompt Coach: scoring, coaching and starting fresh
 - **MODEL**: model fit: whether each prompt ran on the right model
 - **ACT**: Actions: findings turned into what to do next, applied, undone and measured
@@ -58,7 +61,7 @@ What Wit records, and what it never records or sends.
 | PRIV-2 | With `WIT_METRICS=off`, Wit records nothing. |
 | PRIV-3 | The token optimizer makes no network calls: no hooks module (`src/hooks/`) imports a networking module, and `child_process` is used only to start the background tuner and Claude Code's own `claude plugin` commands. |
 | PRIV-4 | Wit stores commands and hook output only as short excerpts with secret-like strings masked (including mysql-style `-p` passwords; other `-p` flags stay readable). Your prompts are stored in full (up to 8 KB each) with secrets masked, only in the local per-project store, never in metrics, logs or hook output (the one exception is the opt-in router's own log, ROUTE-9), and you can delete them (COACH-7); every other view shows them as 160-character excerpts. An agent's message bodies are never stored, only its verdict. The store is local: one SQLite file per project. |
-| PRIV-5 | Wit makes no outbound network calls of its own. Its only network access is the `gh` CLI, only when the project opts in (DATA-4), and your own `claude` CLI, only when you ask the Coach's judge about one prompt (COACH-8), plus the opt-in model router's one call per prompt to Haiku while it is switched on (ROUTE-1, ROUTE-9). Its web server binds to 127.0.0.1 and rejects requests not addressed to localhost (blocking DNS rebinding). |
+| PRIV-5 | Wit makes no outbound network calls of its own except Scan (DISC-5), and only when you ask for one (`wit scan` or the page's button). Scan's one network module (`src/collect/scan/net.ts`, which no hook can import and the only module that calls `fetch`) makes HTTPS GET requests only to registry.modelcontextprotocol.io, registry.npmjs.org, api.npmjs.org and api.github.com, with no credentials or cookies, no redirects, a generic user agent and a 10-second timeout; it sends Wit's own fixed topic words and public package and repository names, never anything from the project; its answers are cached for 7 days and it makes at most 30 GitHub lookups a scan. Otherwise its only network access is the `gh` CLI, only when the project opts in (DATA-4), and your own `claude` CLI, only when you ask the Coach's judge about one prompt (COACH-8) or run a benchmark (BENCH-4), plus the opt-in model router's one call per prompt to Haiku while it is switched on (ROUTE-1, ROUTE-9). Its web server binds to 127.0.0.1 and rejects requests not addressed to localhost (blocking DNS rebinding). |
 
 ## Self-tuning (TUNE)
 
@@ -387,6 +390,38 @@ What "good" means for this project (ai-ted's goals, renamed so they don't clash 
 | SNAP-1 | `wit export` writes one offline HTML page: the dashboard with this project's answers to every read-only tool it reads (wit_items once per kind) embedded, so it opens with no server; a tool that fails keeps its error, and the page is read-only. |
 | SNAP-2 | In the page your home folder is shown as `~` (also inside escaped text), and nothing in the data can close its script tag. |
 | SNAP-3 | Prompt text (prompts, excerpts, rewrites) is replaced with a note unless `--with-prompts` is given. |
+
+## Discover (DISC)
+
+What this project could use more of, and what to do about what it has. Its suggestions are called Recommendations.
+
+| ID | Requirement |
+|---|---|
+| DISC-1 | Discover ranks Recommendations of five kinds: remove (a project skill or agent never used, or an AI product set up but idle), keep or reconsider (a tool added or first used in the range whose sessions since did better, or worse or mixed, than the same span before, at most 5 tools), switch (another product whose sessions did better than the busiest one's, or mixed) and try (a listing that fits a need). Each carries its evidence graded A measured here, B tried here, C widely used or D claims only; trust for a listing; what switching takes (effort, steps, how to undo); and its value a month in dollars with a range from the comparison's interval (null when it can't be told). They are ranked by evidence, then value, trust, effort and title. Wit installs and removes nothing: it shows the steps. |
+| DISC-2 | Listings come from this machine (the AI products Wit reads and the plugins of every Claude Code marketplace you added, Anthropic's official one counting as reviewed) and from the last scan (the official MCP registry, npm packages tagged mcp, and GitHub's stars, archive flag, last push and licence for a repository). The same tool listed in several places is one listing, matched by npm package, else by kind and name unless their repositories differ; merging keeps what each source knows, and a warning sign (archived, remote) from any source wins. A repository holding several listings lends none of them its stars. |
+| DISC-3 | A listing's trust is the weighted share of nine checks it passes (reviewed, publisher verified, pinned version, public source, open-source licence, changed in 6 months, not archived, runs locally, needs no secrets); what no source says is unknown and doesn't count as passed. Its grade is C when reviewed, or downloaded 1,000+ a month or starred 100+ and changed within a year, else D. Effort: a minute for a plugin, an hour for an MCP server that needs secrets, days for a new product. A listing fits a need when each group of the need's words appears in its name, keywords or summary (whole words). |
+| DISC-4 | Needs come from the project's own data, each with its evidence, from a registry of rules: a language server (its language from the top folder's files, when the agent read and searched files 50+ times), test-first habits (below your target), a review step (5+ AI commits), the code host from the git remote (GitHub, GitLab, Bitbucket), a browser for a web front end without browser tests, and a warmer cache (under 50% cached on 1M+ tokens). A need an installed tool already meets, by its name or its listing, isn't raised. AI products are compared (switch), never suggested to try. |
+| DISC-5 | Scan asks the networked registries about the needs' topics, then looks up on GitHub the repositories of what Discover would suggest trying (at most 30, skipping one looked up within 7 days), keeps the answers in Wit's data home for 7 days (stale after), shows each source's state and error, and records its request count as Wit's own spend (part scan). A failing topic doesn't lose the others. |
+| DISC-6 | `wit_discover` (read-only, also over MCP) and `wit discover` read this machine and the cache only; `wit_scan` (POST-only, never MCP) and `wit scan` are the only way to the network. |
+
+## Trials (TRIAL)
+
+| ID | Requirement |
+|---|---|
+| TRIAL-1 | A trial is started from a catalog listing (`wit trial start <id>`, or the page's POST; one open trial per tool and project) and ended with keep or revert; both are kept in Wit's data home. A Recommendation to try a tool names its open trial. |
+| TRIAL-2 | A trial waits until its tool appears on the timeline (added or first used, at or after the trial's start; else the first thing added since), then compares the sessions since with the same span before (at least 14 days) through the one compare engine (CMP-7). |
+| TRIAL-3 | It is ready after 14 days, or sooner once each side has 5 sessions: Helping advises keep, Hurting revert, and no difference or a mixed result is inconclusive, saying which metrics went which way. |
+
+## Benchmarks (BENCH)
+
+| ID | Requirement |
+|---|---|
+| BENCH-1 | A suite is read from `.claude/wit/bench.json`, else `.ai-ted/bench.json`: runs (1–20, default 3), the commit to start from (default HEAD), a cost limit per run, tasks (an id, a prompt, a check command that exits 0 when done, an optional setup, a time limit up to 120 minutes, default 15) and arms (an id, a product that can run headless, an optional model, files written first at paths inside the project, more arguments); the first arm is the baseline. Every problem is reported at once by its field. `wit bench init` writes an example only when there is none. |
+| BENCH-2 | Each product runs through its own adapter: Claude Code (`claude -p … --output-format json`, its report giving cost and tokens) and Codex (`codex exec --json`, its turns giving tokens, no price). The prompt is an argument, never read by a shell. |
+| BENCH-3 | Each run happens in a fresh clone of the commit under Wit's data home, never inside the project, with repository hooks off and the arm's files committed on top; what it changed (files, lines, whether tests were touched) is its diff from there. Programs run with a time limit (asked to stop, then made to), and a sandbox outside the sandboxes folder can't be removed. |
+| BENCH-4 | A round runs every task with every arm, a repetition at a time with the arms' order rotated each repetition; each run is kept as it finishes (an error kept as an error), so a round can be resumed, and its spend is recorded as Wit's own (part bench). |
+| BENCH-5 | Before each run its likely cost (the arm's earlier runs, else the limit per run) is checked against what's left of Wit's budget (BUD-3); a run that doesn't fit stops the round, saying why, and a round that can't start isn't started. A round starts only with `--yes` in the CLI or `yes: true` from the page; benchmarks never reach MCP, not even to read. |
+| BENCH-6 | Each arm's runs are compared with the baseline's through the one compare engine: pass rate, cost and minutes, with the confounder that tasks are a sample of your work. `wit bench [plan]` shows the plan, the budget and each round's results. |
 
 ## Metric definitions (DEF)
 

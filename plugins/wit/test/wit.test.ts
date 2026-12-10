@@ -1632,9 +1632,10 @@ test("only mysql-style commands have a -p password masked; other -p flags stay r
 });
 
 // @req PRIV-5
-test("Wit makes no outbound calls: no network client imported, no fetch, and the server binds to 127.0.0.1", () => {
+test("Wit makes no outbound calls outside Scan's one module: no network client imported, no fetch, and the server binds to 127.0.0.1", () => {
   const dir = join(import.meta.dirname, "..", "src");
-  for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts"))) {
+  // Scan's network module is the exception; scan.test.ts checks it and everything that may reach it.
+  for (const f of readdirSync(dir, { recursive: true, encoding: "utf8" }).filter((f) => f.endsWith(".ts") && f !== join("collect", "scan", "net.ts"))) {
     const src = readFileSync(join(dir, f), "utf8");
     assert.doesNotMatch(src, /from\s+["']node:(https|net|tls|dgram|http2)["']/, `${f} imports a network client`);
     assert.doesNotMatch(src, /\bfetch\(|\bhttp\.(request|get)\(/, `${f} makes a request`);

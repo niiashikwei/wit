@@ -2,7 +2,7 @@
  * The questions absorbed from ai-ted (UI-16): products, compare, targets, Wit's own budget and the
  * project switcher's choices, read-only over the API and MCP; their changes (writing the targets
  * file, setting the budget, the folder dialog) only as the page's same-origin POST or the CLI.
- * Discover, Scan, trials and benchmarks join them in discoverTools.ts.
+ * Discover, Scan, trials and benchmarks join them from discover.ts.
  */
 import { budgetStatus, PERIODS, readBudget, selfCost, setBudget } from "../core/budget.ts";
 import { initTargets } from "../core/targets.ts";

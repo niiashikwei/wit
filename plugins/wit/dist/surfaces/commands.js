@@ -7,6 +7,8 @@ import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { answer, project, refresh } from "./api.js";
 import { exportPage, snapshot } from "./export.js";
+                                                             
+import { initSuite } from "../improve/bench/suite.js";
                                                       
                                                       
 
@@ -90,6 +92,44 @@ export async function runMore(cmd        , args          , flags       , root   
         log(`Wrote ${out}: an offline page, home shown as ~, ${flags["with-prompts"] ? "with" : "without"} prompt text.`);
         return true;
       }
+      case "discover":
+      case "scan": {
+        refresh(project(root), 0);
+        const r = cmd === "scan" ? await (answer("wit_scan", { days: flags.days }, { root })                    ) : answer("wit_discover", { days: flags.days }, { root });
+        log(discoverText(r       ));
+        return true;
+      }
+      case "trial": {
+        if (args[0] === "start" && args[1]) {
+          const t = answer("wit_trial_start", { listing: args[1] }, { root })                                ;
+          log(`Trial #${t.id} of ${t.name} started: install it, work as usual, and Wit compares your sessions before and after it arrives.`);
+        } else if (args[0] === "end" && Number(args[1]) && (args[2] === "keep" || args[2] === "revert")) {
+          answer("wit_trial_end", { id: Number(args[1]), decision: args[2] }, { root });
+          log(`Trial #${args[1]} ended: ${args[2]}.`);
+        } else return usage("wit trial start <listing-id> | wit trial end <id> keep|revert");
+        return true;
+      }
+      case "bench": {
+        if (args[0] === "init") {
+          const r = initSuite(root);
+          log(r.wrote ? `Wrote ${r.path}: an example suite to edit.` : `${r.path} is already there; nothing changed.`);
+          return true;
+        }
+        if (args[0] === "run") {
+          const v = answer("wit_bench", {}, { root })                                ;
+          if (!flags.yes) {
+            log(benchText(v));
+            return usage("wit bench run --yes (benchmark runs spend tokens)");
+          }
+          const r = (await (answer("wit_bench_run", { yes: true, ...(Number(flags.round) ? { round: Number(flags.round) } : {}) }, { root })                ));
+          log(`Round ${r.id}: ${r.status}${r.note ? `. ${r.note}` : ""}`);
+          log(benchText(answer("wit_bench", {}, { root })                                ));
+          return true;
+        }
+        if (args[0] && args[0] !== "plan") return usage("wit bench [init | plan | run --yes [--round n]]");
+        log(benchText(answer("wit_bench", {}, { root })                                ));
+        return true;
+      }
     }
   } catch (e) {
     error((e         ).message);
@@ -97,4 +137,35 @@ export async function runMore(cmd        , args          , flags       , root   
     return true;
   }
   return false;
+}
+
+const ago = (at               ) => (at === null ? "never" : new Date(at).toISOString().slice(0, 10));
+
+/** Discover's report as text: the catalog's freshness, the needs, then the Recommendations in rank order. */
+export function discoverText(r                                 )         {
+  const lines = [`Catalog: ${r.catalog.listings} listings; last scan ${ago(r.catalog.fetchedAt)}${r.catalog.stale ? " (stale: `wit scan` asks the public registries)" : ""}.`];
+  if (r.needs.length) lines.push("Needs:", ...r.needs.map((n) => `  ${n.label}: ${n.evidence} (${n.candidates} candidate${n.candidates === 1 ? "" : "s"})`));
+  lines.push(r.recommendations.length ? "Recommendations:" : "No Recommendations yet.");
+  for (const x of r.recommendations) {
+    const value = x.value.monthly !== null ? ` · ${money(x.value.monthly)}/month` : "";
+    lines.push(`  ${x.rank}. ${x.title} [${x.evidence.grade}: ${x.evidence.label}${x.trust ? ` · trust ${x.trust.score}` : ""}${value}] ${x.why}`);
+    for (const step of x.switching.steps) lines.push(`       $ ${step}`);
+  }
+  for (const t of r.trials) lines.push(`Trial #${t.id} ${t.name}: ${t.status}${t.verdict ? ` · ${t.verdict.advice}: ${t.verdict.headline}` : ""}`);
+  return lines.join("\n");
+}
+
+/** The suite, the plan against the budget, and each round's results against the baseline. */
+export function benchText(v                              )         {
+  if (!v.suite || !v.plan) return "No benchmark suite: `wit bench init` writes an example to .claude/wit/bench.json.";
+  const p = v.plan;
+  const lines = [
+    `From ${v.from}: ${v.suite.tasks.length} task${v.suite.tasks.length === 1 ? "" : "s"} × ${v.suite.arms.length} arms × ${v.suite.runs} runs = ${p.runs.length} runs, likely ${p.estimate === null ? "an unknown cost" : money(p.estimate)}${p.unknown && p.estimate !== null ? ` (+${p.unknown} unpriced)` : ""}.`,
+    p.blocked ? `Blocked: ${p.blocked}` : v.budget ? `Wit's budget has ${money(v.budget.left)} left.` : "No budget set: nothing caps the round but its runs.",
+  ];
+  for (const r of v.rounds) {
+    lines.push(`Round ${r.id} (${r.status}, ${r.runs} runs)${r.note ? `: ${r.note}` : ""}`);
+    for (const a of r.results) lines.push(`  ${a.arm}: ${a.passed}/${a.runs} passed${a.passRate ? ` · pass rate ${a.passRate.label} · cost ${a.cost .label} · time ${a.minutes .label}` : " (baseline)"}`);
+  }
+  return lines.join("\n");
 }

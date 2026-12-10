@@ -59,6 +59,7 @@ import { practicesReport } from "../analyze/practices.ts";
 import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
 import { MORE_TOOLS } from "./tools.ts";
+import { discoverTools } from "./discover.ts";
 import { budgetStatus } from "../core/budget.ts";
 import { byProduct } from "../analyze/products.ts";
 import { targetsReport } from "../analyze/targets.ts";
@@ -796,6 +797,7 @@ export const TOOLS: Tool[] = [
     run: (p) => ({ root: p.root, ...p.def }),
   },
   ...MORE_TOOLS,
+  ...discoverTools(),
 ];
 
 /** Brings the project's store up to date, then answers one question. */
