@@ -141,8 +141,8 @@ export function apply(db              , p        , agentId         , file       
     // Tools end with their result. Skills last until the next prompt, agents until their own
     // transcript ends, so their result only links the agent.
     stmt(db, 
-      `update runs set duration_ms = ? - started_at, outcome = ? where tool_use_id = ? and kind = 'tool' and outcome = 'running'`,
-    ).run(r.at, r.isError ? "error" : "ok", r.toolUseId);
+      `update runs set duration_ms = ? - started_at, outcome = ?, chars = coalesce(?, chars) where tool_use_id = ? and kind = 'tool' and outcome = 'running'`,
+    ).run(r.at, r.isError ? "error" : "ok", r.chars ?? null, r.toolUseId);
     stmt(db, 
       `update runs set outcome = 'ok' where tool_use_id = ? and kind = 'skill' and outcome = 'running'`,
     ).run(r.toolUseId);

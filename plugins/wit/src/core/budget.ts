@@ -25,6 +25,7 @@ export const PARTS = [
   { id: "solid", label: "The SOLID judge", unit: "task" },
   { id: "bench", label: "Benchmark runs", unit: "run" },
   { id: "scan", label: "Scans of the public registries", unit: "request" },
+  { id: "reads", label: "Wit's tool results read in your sessions (estimate)", unit: "result" },
 ] as const;
 export type Part = (typeof PARTS)[number]["id"];
 
@@ -86,9 +87,9 @@ export function readSpend(): Spend[] {
   });
 }
 
-/** Wit's own cost over [from, to], by part; unpriced spend is counted apart. */
-export function selfCost(from: number, to: number, spend: Spend[] = readSpend()) {
-  const inRange = spend.filter((s) => s.at >= from && s.at <= to);
+/** Wit's own cost over [from, to], by part, with its tool results read in sessions (an estimate, BUD-6); unpriced spend is counted apart. */
+export function selfCost(from: number, to: number, spend: Spend[] = readSpend(), reads: Spend[] = []) {
+  const inRange = [...spend, ...reads].filter((s) => s.at >= from && s.at <= to);
   const parts = PARTS.map((p) => {
     const mine = inRange.filter((s) => s.part === p.id);
     return { id: p.id, label: p.label, unit: p.unit, count: mine.reduce((n, s) => n + s.count, 0), cost: mine.reduce((n, s) => n + (s.usd ?? 0), 0), unpriced: mine.filter((s) => s.usd === null).length };

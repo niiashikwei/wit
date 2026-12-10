@@ -268,6 +268,9 @@ How Wit scores, teaches and tracks your prompting, without nagging or gamifying 
 | COACH-12 | Six local clarity checks are part of the Coach, each in one skill: names the target (context), pastes the error (context), says what done looks like (success check), one ask or a numbered list (scope), not just "fix it" (specificity) and trims pasted logs (fit). A passing check gives a skill with no detector hit its credit (none for a repeated template); a failing one marks the skill down. Each prompt carries the checks that applied. |
 | COACH-13 | Each prompt's task has a Cost size (Light under $0.05, Typical under $0.50, Heavy under $2, else Very heavy; by tokens, 250k/1M/5M, when a model it used has no price), and the Coach counts prompts per size. |
 | COACH-14 | `/wit:coach` coaches a prompt in your own session for free: it reads `wit prompts`, names one strength and one gap, and rewrites the prompt adding only what was missing, changing nothing; the paid judge stays separate. |
+| COACH-15 | The Coach's prompt list has a cost header over the range: how many prompts, the median cost and where the top 10% starts, from priced turns only (unpriced ones are counted and left out, never $0), beside the Cost size bands. |
+| COACH-16 | A prompt's card says why it cost what it did: how many replies its turn took and how much conversation each re-read, tokens from cache, new input and output, the subagents it started and its three largest tool outputs. |
+| COACH-17 | Suggestions: up to three habits, the weakest skills first (the first is the week's focus), each with a before→after from your own prompts and, when Compare's rules (CMP-2) find a clear difference in the range, what turns that did it cost against those that didn't. |
 
 ## Model fit (MODEL)
 
@@ -350,7 +353,7 @@ How people and Claude reach the numbers.
 
 | ID | Requirement |
 |---|---|
-| UI-1 | The overview and tables show sessions, hints followed (a hint counts when its skill was loaded earlier in the session), blocks, agent active time and tokens, and p50/p95/max (median, 95th percentile, maximum) per hook, rule, skill, agent and tool (MCP tools grouped by server). Ranges are 1 hour, today, 7 days, 30 days or all time, and can be narrowed to a session, branch or project. |
+| UI-1 | The overview and tables show sessions, hints followed (a hint counts when its skill was loaded earlier in the session), blocks, agent active time and tokens, and p50/p95/max (median, 95th percentile, maximum) per hook, rule, skill, agent and tool (MCP tools grouped by server). Ranges are 1 hour, today, 7, 30 or 90 days or all time, and can be narrowed to a session, branch or project. |
 | UI-2 | The timeline lists one session's hooks, hints, skills and agents in order, with nested agents indented under the call that started them. Coverage lists every hook, rule, skill and agent defined in the project, the user's folder and installed plugins, marking each active, missed, idle or off; a skill loaded after its gate counts as active again. |
 | UI-3 | The dashboard is one self-contained page (no CDN) that works from the local server and as a claude.ai artifact through the MCP server. Its views are pure functions from tool data to HTML, built from `web/src` into the single file `web/dashboard.html`. Each view reads only its own tools. State is never shown by colour alone. |
 | UI-4 | A prompt hook in a Stop summary (prose a model checks, as `/goal` sets) is labelled "prompt hook", not the event name, so it never looks like a second copy of the event's script hooks. |
@@ -360,7 +363,7 @@ How people and Claude reach the numbers.
 | UI-8 | The dashboard has five views (Overview, Flow, Quality, Cost, Setup) plus the Practices view (PRAC-10), the Coach, Discover, Improvements and a Glossary, each answering one question; the router's numbers live inside the Practices view (ROUTE-10, PRAC-10), not in Cost. Together they show every number the nine old tabs showed, each exactly once, and old tab links open the view that replaced them. |
 | UI-9 | Every view uses the same levels of detail: a one-sentence headline generated from its data; 3–4 key numbers, each with a trend arrow, a good/needs-a-look/bad band from the metric registry, and an ⓘ popover with its definition, formula and source; clicking a number opens "Why?" with its driver chart and Related chips from the registry; "Show details" reveals the full charts and tables. A breadcrumb shows the current level; nothing beyond the key numbers shows by default. |
 | UI-10 | ⌘K / Ctrl+K opens a keyboard-navigable command palette that fuzzy-matches views, metrics (name, id, synonyms), hooks, skills, agents, sessions and questions ("why is CI slow" → Flow › CI critical path, "what costs the most" → Cost, "flaky tests" → Quality). |
-| UI-11 | One scope bar (project, branch, session, range) is shared by all views. The view, scope, open "Why?" and details are kept in the URL hash so links and back/forward work. Defaults are 7 days, the project the server reads (never just the first one listed) and all branches. Choices persist in `wit-*` localStorage keys. |
+| UI-11 | One scope bar (project, branch, session, range: 1 hour, today, 7, 30 or 90 days, all) is shared by all views. The view, scope, open "Why?" and details are kept in the URL hash so links and back/forward work. Defaults are 7 days, the project the server reads (never just the first one listed) and all branches. Choices persist in `wit-*` localStorage keys. |
 | UI-12 | Views show skeletons while loading, errors in place, and empty states that explain how to get the data (e.g. turn on `gh` in `.claude/wit.json` for CI). |
 | UI-13 | The dashboard meets WCAG 2.2 AA accessibility: axe-core finds no serious or critical violation in light or dark mode on any view or level; tabs, dialogs and popovers have ARIA roles; everything works by keyboard with visible focus; motion respects prefers-reduced-motion; the categorical palette passes the colourblind-safety validator; numbers use tabular figures; a keyboard-accessible light/dark/system theme toggle is saved in `wit-theme` (system follows prefers-color-scheme); there is no horizontal page scroll down to 360 px wide. A headless Chrome smoke test checks each view renders with no console error, and skips with a message when Chrome is not installed. |
 | UI-14 | The Glossary lists every registry metric by view with its definition, formula, source and related metrics, can be filtered by text, and is linked from every ⓘ. |
@@ -370,6 +373,7 @@ How people and Claude reach the numbers.
 | UI-18 | The scope bar has a product lens: chips (All, then each product found) in fixed colour-blind-safe identity colours (validated in light and dark), each with its name, kept in the URL as `product`. |
 | UI-19 | The scope bar's Switch… opens the project switcher: siblings, recent projects, the native folder dialog (`wit_pick_folder`, Wit's own page only) and a pasted path; the chosen project is kept in the URL. |
 | UI-20 | Each new or changed view passes the design checklist in `docs/design-checklist.md` (hierarchy, density, copy, focus order), and Overview's answer appears within 300 ms on a warm load. |
+| UI-21 | Every number on Overview, Coach and Discover follows the range picked (7, 30 or 90 days), unless a test's range-free list names it with its reason (the prompt score's 14 days, skills' last 20 prompts, the weekly recap, model fit's 30 days, targets, trials, needs, the scan's catalog, the 7-day Improvements backlog, all-time milestones). The Coach takes the range for its prompt list, cost sizes and cost header. |
 
 ## Targets (TARGET)
 
@@ -392,6 +396,7 @@ What "good" means for this project (called targets so they don't clash with `/go
 | BUD-3 | The budget's status over its own period gives spent, left and share used, warns from 80% and is over at 100%. A benchmark run whose likely cost doesn't fit what is left, or any run once nothing is left, is not started. |
 | BUD-4 | A budget nearly or fully spent raises an improvement (IMPR-8). |
 | BUD-5 | The Cost view shows Wit's own spend by part (unpriced parts said, never $0) and the budget's status with a meter, and sets or clears the budget on Wit's own page only (a POST); elsewhere it names `wit budget`. |
+| BUD-6 | Wit's own cost includes its tool results read in your sessions, as an estimate: each Wit MCP tool result's size (about 4 characters a token, kept from the transcript) at the input price of the model that read it, unpriced when that model has no price. It shows as its own part; the budget's blocking counts only what Wit spends itself (BUD-3). |
 
 ## Snapshot (SNAP)
 

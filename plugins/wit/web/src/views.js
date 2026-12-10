@@ -424,6 +424,31 @@ export function modelRow(f) {
   return `<div class="mfit"><h4>Model</h4><p><span class="tag">${esc(chip)}</span> <span class="tag">${esc(f.demandLabel)} task</span> ${pill(VERDICT_STATUS[f.verdict], f.verdictLabel)}</p><p>${esc(f.why)}</p>${f.effortNote ? `<p class="meta">${esc(f.effortNote)}</p>` : ""}${f.tip ? `<p class="meta"><b>Next time:</b> ${esc(f.tip)}</p>` : ""}</div>`;
 }
 
+/** Why a prompt's turn cost what it did: replies re-reading the conversation, the split, subagents, the largest tool outputs. */
+export function whyCostRow(w) {
+  if (!w) return "";
+  const parts = [
+    `${fmtNum(w.replies)} repl${w.replies === 1 ? "y" : "ies"}${w.rereadPerReply != null ? `, each re-reading about ${fmtNum(w.rereadPerReply)} tokens of conversation` : ""}`,
+    `${fmtNum(w.cacheRead)} tokens read from cache · ${fmtNum(w.fresh)} new input · ${fmtNum(w.output)} output`,
+    ...w.subagents.map((a) => `Subagent ${a.type}: ${fmtNum(a.tokens)} tokens`),
+    ...w.largestOutputs.map((o) => `${o.name} returned about ${fmtNum(Math.round(o.chars / 4))} tokens`),
+  ];
+  return `<div class="mfit"><h4>Why it cost ${w.cost == null ? "what it did" : esc(fmtMoney(w.cost))}</h4><ul class="plain">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+}
+
+/** Up to three habits to try, each a before→after from your own prompts and, when clear, what it was worth. */
+export function suggestionList(list) {
+  if (!list?.length) return "";
+  return `<ol class="plain">${list.map((f) => `<li><b>${esc(f.label)}</b>: ${esc(f.tip)}${f.example ? `<p class="rw">${esc(f.example.before)}${f.example.added ? `<ins>${esc(f.example.added)}</ins>` : ""}</p>` : ""}${f.worth ? `<p class="meta">Your prompts that did this cost ${esc(fmtMoney(f.worth.did))} a turn against ${esc(fmtMoney(f.worth.didnt))} (${esc(fmtNum(f.worth.prompts))} prompts).</p>` : ""}</li>`).join("")}</ol>`;
+}
+
+/** The prompts' cost header: how many, the median and the top tenth, from priced turns only. */
+export function promptCostLine(c) {
+  if (!c?.prompts) return "";
+  if (!c.priced) return `<p class="meta">${esc(fmtNum(c.prompts))} prompt${c.prompts === 1 ? "" : "s"} in this range; none on a priced model, so no dollar figures.</p>`;
+  return `<p class="meta">${esc(fmtNum(c.prompts))} prompt${c.prompts === 1 ? "" : "s"} in this range · median ${esc(fmtMoney(c.median))} · top 10% from ${esc(fmtMoney(c.top10))}${c.priced < c.prompts ? ` · ${esc(fmtNum(c.prompts - c.priced))} unpriced left out` : ""}</p>`;
+}
+
 /** One prompt in full: strength, gap, the minimal rewrite, the judge, and "this tip is wrong". */
 export function coachCard(p, ui = {}) {
   if (!p) return "";
@@ -441,7 +466,7 @@ export function coachCard(p, ui = {}) {
     ${p.rewrite && !p.dismissed ? `<figure class="rw-fig"><figcaption class="meta">Your prompt with only the missing part added</figcaption><p class="rw">${esc(p.rewrite.before)}${p.rewrite.added ? `<ins>${esc(p.rewrite.added)}</ins>` : ""}</p>${p.rewrite.note ? `<p class="meta">${esc(p.rewrite.note)}</p>` : ""}</figure>` : ""}
     ${p.verify && !j ? `<p class="meta">A high score from rules: ask Claude below to check it.</p>` : ""}
     ${p.score == null ? "" : `<div class="cc-acts">${judge}${p.gap && !p.dismissed ? `<button type="button" class="btn ghost" data-act="coach-wrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}" data-skill="${esc(p.gap)}">This tip is wrong</button>` : ""}</div>`}
-    ${modelRow(p.fit)}${p.fit && p.fit.verdict !== "unknown" ? `<button type="button" class="btn ghost" data-act="coach-fitwrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}">This verdict is wrong</button>` : ""}
+    ${whyCostRow(p.why)}${modelRow(p.fit)}${p.fit && p.fit.verdict !== "unknown" ? `<button type="button" class="btn ghost" data-act="coach-fitwrong" data-session="${esc(p.session)}" data-at="${esc(p.at)}">This verdict is wrong</button>` : ""}
     ${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}
     <details><summary class="meta">Skill by skill</summary><ul class="plain">${p.skills.map((k) => `<li>${esc(k.label)}: <b>${esc(k.score)}</b> <span class="meta">${esc(k.hits.join(", ") || "nothing detected")}</span></li>`).join("")}</ul></details>
   </article>`;
@@ -465,9 +490,10 @@ export function renderCoach(d, ui = {}) {
     ? `<button type="button" class="btn danger" data-act="coach-reset">Start fresh…</button>`
     : `<p class="meta">To start fresh, run <code>wit prompts reset</code> in the project.</p>`;
   return `${section("Over the last 20 prompts each applies to", "Skills", skillBars(d.skills), "Levels: Learning, Practising, Proficient, Mastered. Rules score only the skills that fit what a prompt was for: a question is never asked for a test to run.")}
+  ${d.suggestions?.length ? section("From your own prompts", "Suggestions", suggestionList(d.suggestions)) : ""}
   ${section(`Week of ${d.recap.weekOf}`, "Weekly recap", recap)}
   ${d.modelFit?.playbook?.length ? section("From your own prompts in the last 14 days", "Which model for what", playbook(d.modelFit), "Questions rarely need more than Haiku; fixes in a file or two suit Sonnet; cross-file work and hard problems are where Opus pays. A cheaper model is never suggested for a kind of task where your cheaper runs were corrected.") : ""}
-  ${section("Newest first · open one for its coaching", "Your prompts", list)}
+  ${section("Newest first · open one for its coaching", "Your prompts", promptCostLine(d.cost) + list)}
   ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
 }
 

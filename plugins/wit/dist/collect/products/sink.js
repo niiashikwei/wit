@@ -45,7 +45,7 @@ export function toParsed(events               )           {
       const c = e.call;
       p.runs.push({ id: c.id, kind: "tool", name: c.component, detail: c.toolId, session: c.session, branch: null, cwd: null, startedAt: c.at, durationMs: null, outcome: c.ok === null ? "running" : c.ok ? "ok" : "error", toolUseId: c.id, trigger: null, output: null });
     } else if (e.type === "result") {
-      p.results.push({ toolUseId: e.callId, at, isError: !e.ok, agentId: null });
+      p.results.push({ toolUseId: e.callId, at, isError: !e.ok, agentId: null, chars: e.chars });
     } else if (e.type === "prompt") {
       p.prompts.push({ session: e.session, at: e.at, text: e.text });
     } else if (e.type === "session" && e.session.title) {

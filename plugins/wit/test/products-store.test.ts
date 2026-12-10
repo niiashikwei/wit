@@ -109,7 +109,7 @@ test("events become Wit's rows: a result takes its batch's latest time, and only
   assert.deepEqual(rows.map((r) => r.at), [3, 5, 7, 7]);
   assert.equal(rows[0]!.runs[0]!.outcome, "ok");
   assert.deepEqual(rows[1]!.usage[0], { messageId: "m", session: "s", branch: null, model: null, tokensIn: 5, tokensOut: 2, tokensCached: 3, tokensWrite: 4, tokensWrite1h: 1, work: 0, orchestration: 0, text: 0 });
-  assert.deepEqual(rows[2]!.results, [{ toolUseId: "c", at: 7, isError: false, agentId: null }]);
+  assert.deepEqual(rows[2]!.results, [{ toolUseId: "c", at: 7, isError: false, agentId: null, chars: 9 }]);
   assert.deepEqual(rows[3]!.titles, [{ session: "s", title: "Fix it" }]);
   assert.equal(toParsed([{ type: "result", callId: "c", chars: 0, ok: false }])[0]!.at, 0, "no time at all");
   assert.equal(toParsed([{ type: "call", call: { id: "c", session: "s", at: 1, toolId: "x", component: "y", ok: false, resultChars: 0 } }])[0]!.runs[0]!.outcome, "error");

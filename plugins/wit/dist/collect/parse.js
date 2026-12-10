@@ -71,6 +71,8 @@
                    
                                             
                          
+                                                                                           
+                 
  
 
                          
@@ -530,6 +532,7 @@ export function parseTranscriptLine(line        , opts                     = {})
         at,
         isError: !!c.is_error,
         agentId: row.toolUseResult?.agentId ?? null,
+        chars: said.length,
       });
     }
     // The desktop app puts its own <system-reminder> notes before what the person typed.

@@ -12,7 +12,11 @@ import { type Cuts, DEFAULT_CUTS, DEMANDS, type Demand, type Fit, fitAll, fitVie
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { estimateTokens, judgePrompt, type Judged } from "../improve/promptJudge.ts";
-import { sizeCounts, taskSize } from "./costSize.ts";
+import { COST_SIZES, sizeCounts, taskSize } from "./costSize.ts";
+import { type Range, since } from "./metrics.ts";
+import type { Task } from "./tasks.ts";
+import { compareValues, median } from "../improve/compare.ts";
+import { isPriced } from "../core/pricing.ts";
 import { recordSpend } from "../core/budget.ts";
 import { costOf } from "../core/pricing.ts";
 import {
@@ -223,7 +227,61 @@ export function rewriteContext(db: DatabaseSync, root: string, now: number): Rew
 }
 
 /** What the Coach view and the wit_prompts tool show. */
+const RANGES: Range[] = ["1h", "today", "7d", "30d", "90d", "all"];
+
+/** The ninetieth percentile, nearest rank. */
+const p90 = (xs: number[]) => (xs.length ? [...xs].sort((a, b) => a - b)[Math.ceil(0.9 * xs.length) - 1]! : null);
+const pricedTask = (t: Task) => Object.keys(t.models).every((m) => isPriced(m));
+
+/**
+ * What a prompt's turn cost, and why: how many replies re-read the conversation, the split between
+ * cache re-reads, fresh input and output, the subagents it started, and its largest tool outputs.
+ */
+export function whyCost(db: DatabaseSync, t: Task) {
+  const replies = (db.prepare("select count(*) as n from usage where session = ? and at >= ? and at <= ?").get(t.session, t.at, t.endAt) as { n: number }).n;
+  const largest = db.prepare("select name, chars from runs where kind = 'tool' and session = ? and started_at >= ? and started_at <= ? and chars > 0 order by chars desc limit 3").all(t.session, t.at, t.endAt) as { name: string; chars: number }[];
+  return {
+    cost: pricedTask(t) ? t.cost : null,
+    size: taskSize(t),
+    replies,
+    rereadPerReply: replies ? Math.round(t.main.tokensCached / replies) : null,
+    cacheRead: t.tokensCached,
+    fresh: t.tokensIn,
+    output: t.tokensOut,
+    subagents: t.subagents.map((a) => ({ type: a.type, cost: a.cost, tokens: a.tokensIn + a.tokensOut + a.tokensCached })).sort((a, b) => b.tokens - a.tokens).slice(0, 3),
+    largestOutputs: largest,
+  };
+}
+
+/**
+ * The prompts' cost over the range (COACH-15): the median and the top tenth beside the size bands,
+ * from priced turns only, and how many prompts in each size.
+ */
+function costHeader(tasks: Task[]) {
+  const costs = tasks.filter(pricedTask).map((t) => t.cost);
+  return { prompts: tasks.length, priced: costs.length, median: median(costs), top10: p90(costs), sizes: COST_SIZES };
+}
+
+/**
+ * What doing a skill was worth in your own prompts (COACH-16): the cost of the turns that did it
+ * against those that didn't, shown only when the difference clears Compare's rules (CMP-2).
+ */
+function skillWorth(scored: CoachedPrompt[], skill: Skill, costs: Map<string, number>) {
+  const did: number[] = [], didnt: number[] = [];
+  for (const p of scored) {
+    const c = costs.get(`${p.session}:${p.at}`);
+    const s = p.skills[skill];
+    if (c === undefined || !s) continue;
+    (s.score >= 70 ? did : didnt).push(c);
+  }
+  const r = compareValues(didnt, did, { better: "lower" });
+  return r.verdict === "helping" ? { did: r.b!, didnt: r.a!, prompts: did.length + didnt.length } : null;
+}
+
 export function coachReport(db: DatabaseSync, now: number, input: Record<string, unknown> = {}, fill: RewriteContext = {}) {
+  // The range narrows the prompt list and what prompts cost; the score keeps its own 14 days (COACH-4).
+  const range = RANGES.includes(input.range as Range) ? (input.range as Range) : null;
+  const from = range ? since(range, now) : 0;
   const all = coached(db);
   const scored = all.filter((p) => p.score != null);
   const roll = rolling(scored);
@@ -245,12 +303,18 @@ export function coachReport(db: DatabaseSync, now: number, input: Record<string,
   // Model fit: each prompt's verdict, read with the tasks of the last 30 days.
   const judgedTasks = fitAll(buildTasks(db, { range: "30d" }, now), modelCuts(db));
   const fits = new Map(judgedTasks.map((j) => [j.task.id, j.fit]));
-  // Cost size (COACH-13): each prompt's task, Light to Very heavy.
-  const sizes = new Map(judgedTasks.map((j) => [j.task.id, taskSize(j.task)]));
+  // The tasks the range covers (the last 30 days unless a range is asked for), and their cost sizes (COACH-13).
+  const rangeTasks = range === "90d" || range === "all" ? buildTasks(db, { range }, now) : judgedTasks.map((j) => j.task).filter((t) => t.at >= from);
+  const sizes = new Map([...judgedTasks.map((j) => j.task), ...rangeTasks].map((t) => [t.id, taskSize(t)]));
+  const byId = new Map([...judgedTasks.map((j) => j.task), ...rangeTasks].map((t) => [t.id, t]));
+  const costs = new Map(rangeTasks.filter(pricedTask).map((t) => [t.id, t.cost]));
   const modelFit = modelFitReport(judgedTasks, now);
   // Model fit takes the week's one focus when it is further behind than the weakest skill.
   const fitFocus = modelFit.score != null && modelFit.score < 85 && (!weakest || modelFit.score < weakest.score!);
-  const focus = fitFocus ? modelFocus(modelFit, judgedTasks) : weakest ? focusCard(scored, weakest.skill, fill) : null;
+  // Suggestions (COACH-16): up to three habits, the weakest skills first, each a before→after from your own prompts.
+  const suggestions = skillsNow.filter((s) => s.samples >= 3 && s.score! < 85).sort((a, b) => a.score! - b.score!).slice(0, 3)
+    .map((s) => ({ ...focusCard(scored, s.skill, fill), worth: skillWorth(scored, s.skill, costs) }));
+  const focus = fitFocus ? modelFocus(modelFit, judgedTasks) : (suggestions[0] ?? null);
   const week = (from: number, to: number, s: Skill) => mean(scored.filter((p) => p.at > from && p.at <= to && p.skills[s]).map((p) => p.skills[s]!.score));
   const gains = SKILLS.map((s) => ({ skill: s, label: label(s), delta: Math.round((week(now - 7 * DAY, now, s) ?? NaN) - (week(now - 14 * DAY, now - 7 * DAY, s) ?? NaN)) }))
     .filter((g) => Number.isFinite(g.delta) && g.delta >= 3)
@@ -262,7 +326,7 @@ export function coachReport(db: DatabaseSync, now: number, input: Record<string,
     return { day: new Date(end).toISOString().slice(0, 10), score: xs.length ? Math.round(mean(xs)!) : null, prompts: xs.length };
   });
   const limit = Math.min(200, Math.max(1, Number(input.limit) || 40));
-  const prompts = all.slice(-limit).reverse().map((p) => ({ session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, excerpt: excerpt(p.text), gap: coach(p.text, p.skills).gap, verify: p.score != null && p.score >= 85, judged: !!p.judged, model: dot(fits.get(`${p.session}:${p.at}`)), size: sizes.get(`${p.session}:${p.at}`) ?? null }));
+  const prompts = all.filter((p) => p.at >= from).slice(-limit).reverse().map((p) => ({ session: p.session, at: p.at, intent: p.intent, score: p.score, band: p.band, excerpt: excerpt(p.text), gap: coach(p.text, p.skills).gap, verify: p.score != null && p.score >= 85, judged: !!p.judged, model: dot(fits.get(`${p.session}:${p.at}`)), size: sizes.get(`${p.session}:${p.at}`) ?? null }));
   const pick = typeof input.session === "string" && input.at != null ? all.find((p) => p.session === input.session && p.at === Number(input.at)) : undefined;
   const dismissed = new Set(json<string[]>(getState(db, "dismissed"), []));
   return {
@@ -279,10 +343,13 @@ export function coachReport(db: DatabaseSync, now: number, input: Record<string,
     successCheckRate,
     focus,
     prompts,
-    selected: pick ? { ...selected(pick, dismissed.has(`${pick.session}:${pick.at}`), fill), fit: fitOf(fits.get(`${pick.session}:${pick.at}`)) } : null,
+    selected: pick ? { ...selected(pick, dismissed.has(`${pick.session}:${pick.at}`), fill), fit: fitOf(fits.get(`${pick.session}:${pick.at}`)), why: byId.has(`${pick.session}:${pick.at}`) ? whyCost(db, byId.get(`${pick.session}:${pick.at}`)!) : null } : null,
     recap: { weekOf: new Date(now - ((new Date(now).getUTCDay() + 6) % 7) * DAY).toISOString().slice(0, 10), gain, best: m.best, focus: focus ? focus.label : null },
     modelFit,
-    costSizes: sizeCounts([...sizes.values()]),
+    range,
+    costSizes: sizeCounts(rangeTasks.map(taskSize)),
+    cost: costHeader(rangeTasks),
+    suggestions,
     moments: m.list,
     sentence: sentence(scored.length, calibrating, score, change, gain?.skill ?? null, weakest?.skill ?? null),
     resetAt: resetPoint(db).at || null,

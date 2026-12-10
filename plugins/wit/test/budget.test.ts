@@ -45,7 +45,7 @@ test("each spend is recorded by part; unpriced spend is counted apart, never as 
   assert.equal(readSpend().length, 5);
   const c = selfCost(NOW - 30 * DAY, NOW);
   assert.equal(c.cost, 0.01);
-  assert.deepEqual(c.parts.map((p) => [p.id, p.count, p.unpriced]), [["judge", 1, 0], ["solid", 0, 0], ["bench", 1, 1], ["scan", 12, 0]]);
+  assert.deepEqual(c.parts.map((p) => [p.id, p.count, p.unpriced]), [["judge", 1, 0], ["solid", 0, 0], ["bench", 1, 1], ["scan", 12, 0], ["reads", 0, 0]]);
 });
 
 // @req BUD-3
@@ -77,4 +77,28 @@ test("a budget nearly or fully spent, and an idle AI product, raise improvements
   assert.deepEqual(idle.map((i) => i.id).sort(), ["idle-product-aider", "idle-product-codex"]);
   assert.match(idle.find((i) => i.id === "idle-product-aider")!.evidence, /about 1,200 tokens/);
   assert.doesNotMatch(idle.find((i) => i.id === "idle-product-codex")!.evidence, /tokens/);
+});
+
+// @req BUD-6
+test("Wit's own tool results read in your sessions count as an estimated part: their size in tokens at the reading model's input price", async () => {
+  const { openStore } = await import("../src/core/store.ts");
+  const { parseTranscriptLine } = await import("../src/collect/parse.ts");
+  const { apply } = await import("../src/collect/write.ts");
+  const { witReads } = await import("../src/analyze/witReads.ts");
+  const db = openStore(":memory:");
+  const line = (o: object) => parseTranscriptLine(JSON.stringify({ sessionId: "s", cwd: "/p", gitBranch: "main", ...o }));
+  const call = (id: string, at: number, name: string) => line({ type: "assistant", uuid: id, timestamp: new Date(at).toISOString(), message: { id: `m${id}`, model: "claude-sonnet-4-5", usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: "tool_use", id, name, input: {} }] } });
+  const result = (id: string, at: number, text: string) => line({ type: "user", uuid: `r${id}`, timestamp: new Date(at).toISOString(), message: { content: [{ type: "tool_result", tool_use_id: id, content: text }] } });
+  for (const p of [call("t1", NOW - DAY, "mcp__plugin_wit_wit__wit_overview"), result("t1", NOW - DAY + 10, "x".repeat(4000)), call("t2", NOW - DAY + 20, "mcp__wit__wit_prompts"), result("t2", NOW - DAY + 30, "y".repeat(400)), call("t3", NOW - DAY + 40, "Read"), result("t3", NOW - DAY + 50, "z".repeat(9000)), call("t4", NOW - 90 * DAY, "mcp__plugin_wit_wit__wit_tasks"), result("t4", NOW - 90 * DAY + 10, "old")]) apply(db, p);
+  assert.equal((db.prepare("select chars from runs where tool_use_id = 't3'").get() as { chars: number }).chars, 9000, "a tool result's size is kept");
+  db.prepare("insert into runs (id, kind, name, session, started_at, outcome, chars) values ('o', 'tool', 'mcp__github__search', 's', ?, 'ok', 800), ('n', 'tool', 'mcp__wit__wit_tasks', 'gone', ?, 'ok', 80)").run(NOW - DAY, NOW - DAY);
+  const r = witReads(db, NOW - 30 * DAY, NOW).filter((x) => x.usd !== null);
+  assert.equal(witReads(db, NOW - 30 * DAY, NOW).length, 3, "another server's tools don't count; a result with no reply after it is unpriced");
+  assert.equal(r.length, 2, "only Wit's own tools, only in range");
+  assert.ok(r.every((x) => x.part === "reads" && x.count === 1 && x.usd! > 0));
+  assert.ok(r[0]!.usd! > r[1]!.usd!, "priced by size: 1,000 tokens cost more than 100");
+  db.prepare("update usage set model = 'mystery-model'").run();
+  assert.ok(witReads(db, NOW - 30 * DAY, NOW).every((x) => x.usd === null), "an unpriced model leaves it unpriced, never $0");
+  const c = selfCost(NOW - 30 * DAY, NOW, [], r);
+  assert.deepEqual(c.parts.find((p) => p.id === "reads")!.count, 2);
 });

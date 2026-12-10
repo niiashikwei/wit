@@ -224,10 +224,10 @@ export const COMMIT_METRICS: MetricDef<CommitFact>[] = [
   { id: "revertedCommits", name: "Commits later reverted", unit: "pct", better: "lower", unitOf: (c) => ({ num: c.reverted ? 1 : 0, den: 1 }) },
 ];
 
-/** The tool id a run counts toward, if any: a skill, an agent, or an MCP tool's server. */
+/** The tool id a tool, skill or agent run counts toward, if any: the skill, the agent, or an MCP tool's server. */
 function toolOf(kind: string, name: string): string | null {
   if (kind === "skill" || kind === "agent") return `${kind}:${name}`;
-  const m = kind === "tool" ? name.match(/^mcp__(.+?)__/) : null;
+  const m = name.match(/^mcp__(.+?)__/);
   return m ? `mcp:${m[1]}` : null;
 }
 

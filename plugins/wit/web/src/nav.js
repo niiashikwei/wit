@@ -21,8 +21,10 @@ export const VIEWS = [
 const VIEW_KEYS = VIEWS.map((v) => v.key);
 /** Old tab names (bookmarks from before the five views) and the view that absorbed each. */
 export const LEGACY_TABS = { status: "overview", health: "overview", delivery: "flow", tests: "quality", tokens: "cost", ai: "cost", resources: "setup", process: "setup", live: "setup" };
-export const RANGES = ["1h", "today", "7d", "30d", "all"];
-export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", all: "Everything recorded" };
+export const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
+export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
+/** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
+export const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
 export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);

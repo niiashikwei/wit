@@ -225,6 +225,7 @@ test("Compare: the question lives in the URL, the verdict has its interval and c
   has(renderCompare(comparison({ labelA: "Without docs", labelB: "With docs", commitsA: null, metrics: [metric({ id: "filesPerCommit", name: "Code files per commit", unit: "count", a: 2.25, b: 4, delta: 1.75, lo: 1, hi: 2.5 })] }), toolUi),
     'data-mode="tool" aria-pressed="true">With / without a tool', 'id="cmp-t"', "Most evidence", '<option value="mcp:docs" selected>docs (6 with, 18 without)</option>', "skill:ship", "2.3", ">4<", "+1.8 (90%: +1 to +2.5)", "Sessions per side: 12 and 9. ", "never per session");
   has(renderCompare(comparison({ commitsA: 3, commitsB: 4 }), {}), "Sessions per side: 12 and 9; commits: 3 and 4.");
+  has(renderCompare(comparison({ metrics: [metric({ id: "filesPerCommit", name: "Code files per commit", unit: "count", a: null, b: 4, delta: null })] }), {}), "<td class=\"num\">–</td>");
   has(renderCompare(null, { spec: parseCompare("tool:") }), "Most evidence", "Comparing…");
   has(renderCompare(null, { error: "boom" }), 'role="alert"', "boom");
   const early = renderCompare({ mode: "products", verdict: "early", note: "Comparing products needs sessions in two of them in the range.", products: [] }, {});

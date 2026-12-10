@@ -43,7 +43,7 @@ const HELP = `wit ${VERSION}: a live dashboard of your Claude Code hooks, skills
 Usage:
   wit [serve] [--port 4673] [--project <dir>] [--open]
   wit mcp [--project <dir>]
-  wit report [--range 1h|today|7d|30d|all] [--project <dir>]
+  wit report [--range 1h|today|7d|30d|90d|all] [--project <dir>]
   wit init [--dry-run | --undo] [--project <dir>]
   wit ingest [--project <dir>]
   wit snapshot [--project <dir>]      record what the project has set up, when it changed

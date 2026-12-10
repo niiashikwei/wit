@@ -563,6 +563,7 @@ dialog.confirm code{overflow-wrap:anywhere}
         <button type="button" data-r="today" aria-pressed="false">Today</button>
         <button type="button" data-r="7d" aria-pressed="true">7 days</button>
         <button type="button" data-r="30d" aria-pressed="false">30 days</button>
+        <button type="button" data-r="90d" aria-pressed="false">90 days</button>
         <button type="button" data-r="all" aria-pressed="false">All</button>
       </div>
       <button class="btn" type="button" id="open-cmp" aria-haspopup="dialog">Compare…</button>
@@ -806,13 +807,13 @@ const num = (v) => (v == null ? "–" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : 
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const ago = (t) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
 const shortSession = (s) => String(s ?? "").split("/agent-")[0].slice(0, 8);
-const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", all: "Everything recorded" };
+const RANGE_LABEL = W.RANGE_LABEL;
 
 
 // ---------- scope ----------
 const scopeArgs = () => ({ range: state.range, ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}), ...(state.product ? { product: state.product } : {}) });
 /** The scope's range in days, for the tools that take days (products, budget, Discover, Compare). */
-const rangeDays = () => ({ "1h": 1, today: 1, "7d": 7, "30d": 30, all: 365 })[state.range] ?? 7;
+const rangeDays = () => W.RANGE_DAYS[state.range] ?? 7;
 function renderScope() {
   const el = $("#scope");
   el.innerHTML = "";
@@ -976,7 +977,8 @@ function sdlcArgs(tool) {
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions" || tool === "wit_what_changed") return {};
   if (tool === "wit_products" || tool === "wit_budget" || tool === "wit_discover") return { days: rangeDays() };
-  if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
+  if (tool === "wit_prompts") return { range: state.range };
+  if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
 document.getElementById("main").addEventListener("click", (e) => {
@@ -1172,7 +1174,7 @@ function overviewCoachLine() {
   return W.coachLine(c, coachLineWeek);
 }
 async function coachSelect(session, at) {
-  const d = await call("wit_prompts", { session, at, limit: 1 });
+  const d = await call("wit_prompts", { session, at, limit: 1, range: state.range });
   state.coach = { ...state.coach, selected: d.selected, error: null };
   renderSdlc();
   document.getElementById("coach-card")?.focus();

@@ -71,6 +71,8 @@ export interface Result {
   isError: boolean;
   /** Set when the call started an agent. */
   agentId: string | null;
+  /** The result's length in characters: what the model reads back (about 4 to a token). */
+  chars?: number;
 }
 
 export interface Parsed {
@@ -530,6 +532,7 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
         at,
         isError: !!c.is_error,
         agentId: row.toolUseResult?.agentId ?? null,
+        chars: said.length,
       });
     }
     // The desktop app puts its own <system-reminder> notes before what the person typed.

@@ -9,7 +9,7 @@ import { PROMPT_EXCERPT } from "../core/store.ts";
 
 export type { Defined };
 
-export type Range = "1h" | "today" | "7d" | "30d" | "all";
+export type Range = "1h" | "today" | "7d" | "30d" | "90d" | "all";
 export interface Scope {
   range: Range;
   session?: string | null;
@@ -26,6 +26,7 @@ export function since(range: Range, now: number): number {
   if (range === "1h") return now - 3_600_000;
   if (range === "7d") return now - 7 * DAY;
   if (range === "30d") return now - 30 * DAY;
+  if (range === "90d") return now - 90 * DAY;
   if (range === "today") {
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);

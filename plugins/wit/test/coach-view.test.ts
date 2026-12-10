@@ -127,3 +127,22 @@ test("milestones toast once and only when new; the Overview shows the Coach's se
   const fresh = search(idx, "start fresh")[0]!;
   assert.deepEqual(fresh.target, { view: "coach", details: true });
 });
+
+// @req COACH-15 COACH-16 COACH-17
+test("the Coach view shows the cost header, the suggestions and why a prompt cost, all as text", async () => {
+  const { promptCostLine, suggestionList, whyCostRow } = await import("../web/src/views.js");
+  assert.equal(promptCostLine(null), "");
+  assert.equal(promptCostLine({ prompts: 0 }), "");
+  has(promptCostLine({ prompts: 1, priced: 0 }), "1 prompt in this range", "no dollar figures");
+  has(promptCostLine({ prompts: 3, priced: 2, median: 0.2, top10: 1.5 }), "3 prompts", "median $0.20", "top 10% from $1.50", "1 unpriced left out");
+  assert.ok(!promptCostLine({ prompts: 2, priced: 2, median: 0.2, top10: 1.5 }).includes("unpriced"));
+  assert.equal(suggestionList([]), "");
+  assert.equal(suggestionList(null), "");
+  const sug = suggestionList([{ label: "Success", tip: "Say <when> done", example: { before: "fix it", added: " — done when tests pass" }, worth: { did: 0.01, didnt: 0.3, prompts: 24 } }, { label: "Scope", tip: "t", example: { before: "b", added: null }, worth: null }, { label: "Context", tip: "t", example: null, worth: null }]);
+  has(sug, "Say &lt;when&gt; done", "<ins> — done when tests pass</ins>", "cost $0.01 a turn against $0.30 (24 prompts)");
+  assert.equal(whyCostRow(null), "");
+  has(whyCostRow({ cost: 0.42, replies: 2, rereadPerReply: 60000, cacheRead: 120000, fresh: 3000, output: 500, subagents: [{ type: "scout", tokens: 9000 }], largestOutputs: [{ name: "Read", chars: 40000 }] }),
+    "Why it cost $0.42", "2 replies, each re-reading about 60k tokens", "Subagent scout: 9.0k tokens", "Read returned about 10k tokens");
+  has(whyCostRow({ cost: null, replies: 1, rereadPerReply: null, cacheRead: 0, fresh: 1, output: 1, subagents: [], largestOutputs: [] }), "Why it cost what it did", "1 reply</li>");
+  has(renderCoach({ ...report(), suggestions: [{ label: "Scope", tip: "t", example: null, worth: null }], cost: { prompts: 1, priced: 1, median: 0.1, top10: 0.1 } }), "Suggestions", "median $0.10");
+});

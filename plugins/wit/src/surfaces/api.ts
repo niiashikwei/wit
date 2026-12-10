@@ -63,7 +63,7 @@ import { productInput, type Project, type Tool } from "./project.ts";
 export { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.ts";
 export { productInput, type Project, type Tool } from "./project.ts";
 
-const RANGES: Range[] = ["1h", "today", "7d", "30d", "all"];
+const RANGES: Range[] = ["1h", "today", "7d", "30d", "90d", "all"];
 const SORTS: TaskSort[] = ["tokens", "cost", "duration", "recent"];
 const KINDS = ["hook", "rule", "skill", "agent", "tool"] as const;
 type Kind = (typeof KINDS)[number];
@@ -495,13 +495,14 @@ export const TOOLS: Tool[] = [
     name: "wit_prompts",
     metrics: { "score": "coach.promptScore", "weakest": "coach.weakestSkill", "successCheckRate": "coach.successCheckRate", "scored": "coach.calibration", "best": "coach.personalBest" },
     description:
-      "The Prompt Coach: how well your prompts set Claude up, scored by rules for what each prompt was for (a 14-day score, calibrating until 10 prompts), six skills with mastery levels, one focus tip with a before/after from your own history, the prompt timeline with a strength, a gap and a minimal rewrite each, a weekly recap and milestones. Give session and at for one prompt in full.",
+      "The Prompt Coach: how well your prompts set Claude up, scored by rules for what each prompt was for (a 14-day score, calibrating until 10 prompts), six skills with mastery levels, up to three suggested habits with a before/after from your own history (the first is the week's focus), what prompts cost (median and top tenth), the prompt timeline with a strength, a gap and a minimal rewrite each, a weekly recap and milestones. Give session and at for one prompt in full, with why it cost what it did.",
     inputSchema: {
       type: "object",
       properties: {
         session: { type: "string", description: "With at: one prompt in full." },
         at: { type: "number", description: "The prompt's time (ms), with session." },
         limit: { type: "number", description: "How many recent prompts to list; default 40, at most 200." },
+        range: { type: "string", enum: RANGES, description: "Narrows the prompt list, the cost median and top tenth, and the cost sizes; the score keeps its 14 days." },
         project: scopeProps.project,
       },
     },

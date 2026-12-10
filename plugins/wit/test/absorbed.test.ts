@@ -65,7 +65,7 @@ test("products and budget answer for the range", () => {
   assert.ok(Array.isArray(r.found));
   answer("wit_budget_set", { amount: 3, period: "week" }, { root: p.root });
   const b = answer("wit_budget", {}, { root: p.root }) as any;
-  assert.deepEqual([b.budget.amount, b.set.period, b.days, b.parts.length], [3, "week", 30, 4]);
+  assert.deepEqual([b.budget.amount, b.set.period, b.days, b.parts.length], [3, "week", 30, 5]);
   assert.equal((answer("wit_budget_set", { amount: 0 }, { root: p.root }) as any).budget, null);
 });
 

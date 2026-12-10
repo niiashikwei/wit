@@ -9,7 +9,7 @@ import { PROMPT_EXCERPT } from "../core/store.js";
 
                         
 
-                                                          
+                                                                  
                         
                
                           
@@ -26,6 +26,7 @@ export function since(range       , now        )         {
   if (range === "1h") return now - 3_600_000;
   if (range === "7d") return now - 7 * DAY;
   if (range === "30d") return now - 30 * DAY;
+  if (range === "90d") return now - 90 * DAY;
   if (range === "today") {
     const d = new Date(now);
     d.setHours(0, 0, 0, 0);

@@ -4,7 +4,8 @@
  * file, setting the budget, the folder dialog) only as the page's same-origin POST or the CLI.
  * Discover, Scan, trials and benchmarks join them from discover.ts.
  */
-import { budgetStatus, PERIODS, readBudget, selfCost, setBudget } from "../core/budget.js";
+import { budgetStatus, PERIODS, readBudget, readSpend, selfCost, setBudget } from "../core/budget.js";
+import { witReads } from "../analyze/witReads.js";
 import { initTargets } from "../core/targets.js";
 import { detectProducts } from "../collect/inventory.js";
 import { PRODUCT_LABEL,             } from "../collect/products/port.js";
@@ -94,7 +95,7 @@ export const MORE_TOOLS         = [
     name: "wit_budget",
     description: "What Wit itself has spent (the Coach's judge, the SOLID judge, benchmark runs, Scan's requests) over the range, by part, and your budget for it when one is set: spent, left, share used, a warning from 80% and over (which blocks benchmark runs).",
     inputSchema: { type: "object", properties: { days, project } },
-    run: (_p, input, now) => ({ budget: budgetStatus(now), set: readBudget(), periods: Object.keys(PERIODS), days: daysOf(input), ...selfCost(now - daysOf(input) * DAY, now) }),
+    run: (p, input, now) => ({ budget: budgetStatus(now), set: readBudget(), periods: Object.keys(PERIODS), days: daysOf(input), ...selfCost(now - daysOf(input) * DAY, now, readSpend(), witReads(p.db, now - daysOf(input) * DAY, now)) }),
   },
   {
     name: "wit_budget_set",
