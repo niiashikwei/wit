@@ -147,13 +147,15 @@ Every finding comes with what to do about it.
 
 **Targets.** `.claude/wit/goals.yml` says what good means for this project (`wit targets init` writes the defaults). The Overview leads with "3 of 5 targets met".
 
-**Compare.** Two products on your own sessions, or the sessions before and after a change. Each metric (cost and tokens per prompt, cache use, tool errors) gets its 90% interval, and the result lists what else might explain it. It says "too early" when there is too little data. Open it from the scope bar, a metric's Why?, What changed or ⌘K, or run `/wit:compare`.
+**Compare.** Two products on your own sessions, the sessions before and after a change, or sessions with and without a tool. It compares per prompt and per commit, never per session: each metric (cost and tokens per prompt, cache use, tool errors, code files per commit, commits with tests, reverted commits) gets its 90% interval, and the result lists what else might explain it. It says "too early" when there is too little data. Open it from the scope bar, a metric's Why?, What changed or ⌘K, or run `/wit:compare`.
 
-**Discover.** Wit finds what the project could use more of, from its own data, and ranks recommendations: remove an unused skill, keep one that pays, reconsider, switch to something better, or try something new. Each comes with an evidence grade (A measured here to D claims only), a trust score, the switching cost and its undo, and a value a month. **Start a 14-day trial** and Wit compares your sessions before and since, then says keep, revert or inconclusive. **Scan** is opt-in and asks four public registries (details under Privacy).
+**Discover.** Wit finds what the project could use more of, from its own data (a language server, a review step, the services it depends on, leaner standing context and more), and ranks recommendations: remove an unused skill, keep one that pays, reconsider, switch to something better, or try something new. Each comes with an evidence grade (A measured here to D claims only), a trust score, the switching cost and its undo, and a value a month. **Start a 14-day trial** and Wit compares your sessions before and since, then says keep, revert or inconclusive. **Scan** is opt-in and asks four public registries (details under Privacy).
 
-**Benchmarks.** `.claude/wit/bench.json` lists tasks and arms (a product, model or files). `wit bench run --yes` runs them in fresh clones outside the project and compares each arm with the baseline. Every run is checked against **Wit's own budget** first (`wit budget 10 month`). The Cost view shows what Wit itself spends.
+**Benchmarks.** `.claude/wit/bench.json` lists tasks and arms (Claude Code, Codex, Gemini CLI or Aider, with a model, files, `permissions` and `env`). `wit bench run --yes` runs them in fresh clones outside the project and compares each arm with the baseline. Every run is checked against **Wit's own budget** first (`wit budget 10 month`). The Cost view shows what Wit itself spends.
 
-**Snapshot.** `wit export` (or `/wit:export`) writes one offline HTML page of the dashboard, with your home folder shown as `~` and prompt text only with `--with-prompts`.
+**Snapshot.** `wit export` (or `/wit:export`) writes one offline HTML page of the dashboard for 7, 30 and 90 days, with bench rounds and Compare for the top products and tools, to `~/.claude/wit/exports/` (or `--out file`). Your home folder shows as `~` and prompt text only with `--with-prompts`.
+
+**Ask.** `wit ask [--range 30d]` prints the overview, the Coach and Discover as one compact JSON answer, for when the MCP server isn't loaded.
 
 ## Privacy
 
@@ -210,7 +212,8 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit practices [status \| on <id> \| off <id> \| score]` | The working practices, switched and measured |
 | `wit targets [init]` | Your targets and how many are met; `init` writes `.claude/wit/goals.yml` |
 | `wit budget [<dollars> [day\|week\|month\|year] \| off]` | What Wit itself spent, and its budget |
-| `wit compare [<a> <b> \| --at <date>] [--days n]` | Compare two products, or before and after a moment |
+| `wit compare [<a> <b> \| --tool <id> \| --at <date>] [--days n]` | Compare two products, a tool with and without, or before and after a moment |
+| `wit ask [--range 7d]` | The overview, Coach and Discover as one compact JSON answer |
 | `wit export [--out file] [--with-prompts]` | An offline HTML snapshot of the dashboard |
 | `wit discover` | Needs, recommendations and trials (this machine and the cache only) |
 | `wit scan` | Ask the four public registries (the only network call Wit makes) |
@@ -219,7 +222,7 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 
 ### MCP tools
 
-The plugin's `wit` MCP server is read-only, except the Coach's judge and feedback (it never offers resetting your history, scanning, trials, benchmarks or budget changes: those are the dashboard's same-origin POSTs or the CLI). Without the plugin: `claude mcp add wit -- npx -y github:niiashikwei/wit mcp`. The dashboard page also runs as an artifact in the Claude desktop app, reading these tools.
+The plugin's `wit` MCP server is read-only, except the Coach's judge and feedback (it never offers resetting your history, scanning, trials, benchmark runs or budget changes: those are the dashboard's same-origin POSTs or the CLI). Without the plugin: `claude mcp add wit -- npx -y github:niiashikwei/wit mcp`. The dashboard page also runs as an artifact in the Claude desktop app, reading these tools.
 
 | Tool | Answers |
 |---|---|

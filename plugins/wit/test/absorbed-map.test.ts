@@ -23,6 +23,24 @@ test("every absorbed requirement AT-1..30 maps, in order, to Wit requirements th
   }
 });
 
+// @req PKG-7
+test("the rows that were once reconstructed now say what that tool asked for, and every deliberate difference gives its reason", () => {
+  const at = new Map(absorbed().map((a) => [a.id, a]));
+  const maps = (id: string, ...reqs: string[]) => reqs.forEach((r) => assert.ok(at.get(id)!.ids.includes(r), `${id} → ${r}`));
+  maps("AT-3", "PRICE-2", "PRICE-3", "PROD-12");
+  maps("AT-14", "UI-11", "UI-21");
+  assert.match(at.get("AT-14")!.was, /7, 30 or 90 days, in light and dark/);
+  maps("AT-26", "QUAL-4", "PKG-4", "PKG-8");
+  assert.match(at.get("AT-26")!.was, /test-first[^|]*100% coverage/);
+  maps("AT-27", "CMP-5", "CMP-9");
+  assert.match(at.get("AT-27")!.was, /per prompt and per commit, never per session/);
+  maps("AT-28", "INV-2", "HOOK-6");
+  assert.match(at.get("AT-28")!.was, /async SessionStart hook/);
+  maps("AT-30", "PKG-11");
+  assert.match(at.get("AT-30")!.how, /^Deliberate change/);
+  for (const a of at.values()) if (/deliberate|dropped/i.test(a.how)) assert.match(a.how, /because/, `${a.id} gives its reason`);
+});
+
 // @req PKG-6
 test("the /wit:* commands cover discover, compare, bench, export and coach, each described and calling Wit's own CLI", () => {
   const dir = join(import.meta.dirname, "..", "commands");

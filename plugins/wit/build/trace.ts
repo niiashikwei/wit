@@ -16,9 +16,9 @@ export function requirements(): Map<string, string> {
 }
 
 /** The absorbed-requirements table: each AT row with the Wit requirement IDs that meet it (PKG-7). */
-export function absorbed(): { id: string; was: string; ids: string[] }[] {
+export function absorbed(): { id: string; was: string; ids: string[]; how: string }[] {
   const text = readFileSync(join(root, "REQUIREMENTS.md"), "utf8");
-  return [...text.matchAll(/^\| (AT-\d+) \| (.+?) \| (.*?) \| .+? \|$/gm)].map((m) => ({ id: m[1]!, was: m[2]!, ids: m[3]!.match(/[A-Z]+-\d+/g) ?? [] }));
+  return [...text.matchAll(/^\| (AT-\d+) \| (.+?) \| (.*?) \| (.+?) \|$/gm)].map((m) => ({ id: m[1]!, was: m[2]!, ids: m[3]!.match(/[A-Z]+-\d+/g) ?? [], how: m[4]! }));
 }
 
 /** Every test as [file, name, requirement IDs]; an untagged test has none. */
