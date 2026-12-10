@@ -53,7 +53,7 @@ test("samsara: warm tokens for light and dark, text and band colours at AA contr
   assert.doesNotMatch(JSON.stringify(P.tokens), /url\(|@import|https?:/, "no external fonts or images");
 });
 
-// @req UX-5 UI-13
+// @req UX-6 UX-5 UI-13
 test("samsara: every rule is scoped to data-paradigm=samsara; motion stops under reduced motion; the wheel collapses to the list on narrow screens", () => {
   const css: string = P.css;
   const sel = ':root[data-paradigm="samsara"]';
@@ -222,7 +222,7 @@ test("samsara on every summary view offers the wheel, the list and the turn", ()
 });
 
 // ---------- turning: pure helpers ----------
-// @req UX-4 UI-11
+// @req UX-6 UX-4 UI-11
 test("samsara turning: a turn keeps the scope and drops the Why? and details; direction follows the wheel; drags turn in whole steps", () => {
   assert.equal(samGoHash("#flow?range=30d&metric=dora.leadTime&details=1&paradigm=samsara", "cost"), "#cost?range=30d&paradigm=samsara");
   assert.equal(samGoHash("", "quality"), "#quality");
@@ -285,7 +285,7 @@ function fakePage(paradigm = "samsara") {
   return { doc, win, fire, target, wheel, style, rootData, clicked, timers, pressed, cleared, live };
 }
 
-// @req UX-4 UI-13
+// @req UX-6 UX-4 UI-13
 test("samsara wiring: a turn marks the wheel's direction for one turn; turning links keep the scope; once disposed nothing happens", () => {
   const p = fakePage();
   const dispose = samMount(p.doc, p.win);
@@ -316,7 +316,7 @@ test("samsara wiring: a turn marks the wheel's direction for one turn; turning l
   p.fire("click", { target: p.target({ "a[data-sam-go]": link }), preventDefault: () => assert.fail("classic links are the browser's") });
 });
 
-// @req UX-4 UI-13
+// @req UX-6 UX-4 UI-13
 test("samsara wiring: dragging the realms turns the view, dragging the rim turns the range, a short drag is a click", () => {
   const p = fakePage();
   const dispose = samMount(p.doc, p.win);
@@ -383,7 +383,7 @@ test("samsara wiring: dragging the realms turns the view, dragging the rim turns
   for (const t of p.timers.splice(0)) t();
 });
 
-// @req UX-4
+// @req UX-6 UX-4
 test("samsara mounts its wiring and disposes it whole: no listener, no pending turn and no turn mark outlive it", () => {
   const p = fakePage();
   const dispose = samMount(p.doc, p.win);

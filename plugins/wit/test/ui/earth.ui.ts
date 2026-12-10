@@ -188,7 +188,7 @@ test("earth: a placemark's balloon (region altitude) is axe clean in light and d
   }
 });
 
-// @req UI-13 UX-4
+// @req UX-7 UI-13 UX-4
 test("earth by keyboard: the rail, the time slider, every placemark and ⓘ, the altitude + and −, the details button; arrows move between places", { skip }, async () => {
   const { page, errors } = await open("#cost");
   // The rail: the selected place is the tab stop; arrows move along it and open the next place.
@@ -246,7 +246,7 @@ test("earth by keyboard: the rail, the time slider, every placemark and ⓘ, the
 /** Animations running in the page now (CSS animations and transitions). */
 const running = (page: Page) => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running").map((a) => (a as CSSTransition).transitionProperty ?? (a as CSSAnimation).animationName));
 
-// @req UI-13
+// @req UX-7 UI-13
 test("earth motion: the fly-to between altitudes is a transition; under prefers-reduced-motion every level change is instant and nothing moves", { skip }, async () => {
   const moving = await open("#flow", { motion: true });
   await moving.page.$eval("#sum-flow .earth-descend", (b) => (b as HTMLElement).click());
@@ -264,7 +264,7 @@ test("earth motion: the fly-to between altitudes is a transition; under prefers-
   await still.page.close();
 });
 
-// @req UI-13
+// @req UX-7 UI-13
 test("earth at 360 px: no sideways scroll on any view at any altitude, the headline card and controls stay inside the screen", { skip }, async () => {
   const problems: string[] = [];
   for (const v of VIEWS) {
@@ -285,7 +285,7 @@ test("earth at 360 px: no sideways scroll on any view at any altitude, the headl
   assert.deepEqual(problems, []);
 });
 
-// @req UI-13 PRIV-5
+// @req UX-9 UI-13 PRIV-5
 test("earth asks no other host: no map tiles, fonts or libraries, only Wit's own server", { skip }, async () => {
   const { page, errors, hosts } = await open("#overview");
   await page.$eval("#sum-overview .earth-descend", (b) => (b as HTMLElement).click());

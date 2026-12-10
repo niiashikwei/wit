@@ -486,6 +486,11 @@ Wit's dashboard can be read in four designs. Classic is today's and the default;
 | UX-3 | Classic's output is pinned byte for byte by a snapshot of every view at every level. |
 | UX-4 | Every paradigm meets UI-13 in light and dark: axe finds no serious or critical violation, its tokens follow the theme toggle, everything works by keyboard, and there is no console error. |
 | UX-5 | A paradigm's tokens and CSS are scoped to `data-paradigm` and change presentation only, never the data. |
+| UX-6 | Samsara turns its wheel by dragging, by keys and by links: dragging the realms turns the view and dragging the rim turns the time range; the view tabs' arrow keys, the turn links and a click on a realm turn it too, keeping the scope and dropping the open "Why?" and details. Its page wiring exists only while Samsara is shown. Under reduced motion the turn does not animate. |
+| UX-7 | Google Earth's altitude is the disclosure level (orbit, region with a "Why?" open, street with details): its altitude control has + and −, a compass and the levels, and a change of level flies to it. The time range is a time slider and ⌘K is its search box. Under reduced motion every change of level is instant. |
+| UX-8 | Hybrid has a reading-level dial (answer, numbers, "Why?", details) with the current step marked, which closes an open "Why?" and toggles details. Overview's Pulse gives way to its ranked list on narrow screens (360 px). It has no entrance animations. |
+| UX-9 | No paradigm makes a network request beyond Wit's own server: no map tiles, fonts, images, stylesheets or libraries from another host. |
+| UX-10 | A paradigm never changes the data: the view model is the same whichever paradigm shows it, and no paradigm's renderer writes to the model or the data it is given. |
 
 ## Packaging and project rules (PKG)
 

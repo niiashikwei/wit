@@ -166,7 +166,7 @@ test("hybrid: every view in light and dark passes axe at the answer, Why? and de
   assert.deepEqual(problems, []);
 });
 
-// @req UX-4 UI-13
+// @req UX-8 UX-4 UI-13
 test("hybrid by keyboard: Tab reaches the dial, every Why? and ⓘ with a visible ring; Enter opens Why? and keeps focus; arrows move along the rail", { skip }, async () => {
   const { page, errors } = await open("#flow");
   const stops: Awaited<ReturnType<typeof focused>>[] = [];
@@ -205,7 +205,7 @@ test("hybrid by keyboard: Tab reaches the dial, every Why? and ⓘ with a visibl
   await page.close();
 });
 
-// @req UI-13 UX-4
+// @req UX-8 UI-13 UX-4
 test("hybrid motion: reduced motion runs no animation or transition; without the preference, only short state transitions", { skip }, async () => {
   const motion = (page: Page) =>
     page.evaluate(() => {
@@ -227,7 +227,7 @@ test("hybrid motion: reduced motion runs no animation or transition; without the
   await free.page.close();
 });
 
-// @req UI-13 UX-4
+// @req UX-8 UI-13 UX-4
 test("hybrid at 360 px: no sideways page scroll on any view at any level; the Pulse gives way to its ranked list", { skip }, async () => {
   const problems: string[] = [];
   for (const v of VIEWS) {
@@ -251,7 +251,7 @@ test("hybrid at 360 px: no sideways page scroll on any view at any level; the Pu
   assert.deepEqual(problems, []);
 });
 
-// @req UI-13 UX-4
+// @req UX-9 UI-13 UX-4
 test("hybrid makes no request beyond the local server, across every view and level", { skip }, async () => {
   const { page, errors, requests } = await open("#overview");
   for (const v of VIEWS.slice(1)) {

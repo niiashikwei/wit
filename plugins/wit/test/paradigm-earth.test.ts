@@ -43,7 +43,7 @@ test("earth: the Google Earth paradigm keeps its id, label and blurb, and every 
 
 // ---------- altitude = level of detail ----------
 
-// @req UX-2 UI-9
+// @req UX-7 UX-2 UI-9
 test("altitude follows the page's level: orbit by default, region with a Why? open, street with details shown (Practices and the Glossary always street)", () => {
   assert.equal(earthAltitude("flow", {}), "orbit");
   assert.equal(earthAltitude("flow", { metric: "dora.leadTime" }), "region");
@@ -54,7 +54,7 @@ test("altitude follows the page's level: orbit by default, region with a Why? op
   assert.equal(earthAltitude("cost", undefined), "orbit");
 });
 
-// @req UX-2 UI-9 UI-13
+// @req UX-7 UX-2 UI-9 UI-13
 test("the zoom cluster: + descends to street level (details), − climbs one level (details off, else the Why? closed); a disabled end says why", () => {
   const z = (view: string, s: Record<string, any>) => earthZoom(view, model(view, s), earthAltitude(view, s));
   const orbit = z("flow", {});
@@ -264,7 +264,7 @@ test("tokens: light is day, dark is night; the page background is pinned; every 
   }
 });
 
-// @req UX-5 UI-13
+// @req UX-7 UX-5 UI-13
 test("css: every rule is scoped to the earth paradigm, keyframes are earth-named, reduced motion stops every animation, and a 360 px layout exists", () => {
   const css: string = P.css;
   const props = [...css.matchAll(/@property\s+([\w-]+)\s*\{[^{}]*\}/g)].map((m) => m[1]);
@@ -282,6 +282,9 @@ test("css: every rule is scoped to the earth paradigm, keyframes are earth-named
   assert.match(reduce![1]!, /animation:none!important/);
   assert.match(reduce![1]!, /transition:none!important/);
   assert.match(css, /@media \(max-width: ?640px\)/);
+  assert.match(css, /#ranges::before\{[^}]*linear-gradient/, "the range is a time slider: a track behind its stops");
+  assert.match(css, /#ranges button\[aria-pressed="true"\]::before\{/, "the chosen range is the slider's thumb");
+  assert.match(css, /\.cmdk::before\{[^}]*border-radius:50%/, "⌘K is the search box, with a magnifier");
   assert.doesNotThrow(() => cssFor(P));
   assert.ok(!/url\((?!#)/.test(css.replace(/url\(#/g, "")) || !/url\(["']?https?:/.test(css), "no network");
   assert.ok(!/@import|https?:\/\//.test(css), "no network, no external fonts");

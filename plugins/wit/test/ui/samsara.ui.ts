@@ -133,7 +133,7 @@ async function axe(page: import("puppeteer-core").Page) {
 /** Requests that left Wit's own server (data: URLs are inline). */
 const offsite = (requests: string[]) => requests.filter((u) => !u.startsWith(base) && !u.startsWith("data:"));
 
-// @req UX-4 UI-13 UI-9 UX-2
+// @req UX-9 UX-4 UI-13 UI-9 UX-2
 test("samsara: every view in light and dark shows its wheel and answer, passes axe, logs no error and asks nothing of the network", { skip }, async () => {
   const problems: string[] = [];
   for (const v of VIEWS) {
@@ -193,7 +193,7 @@ async function tabWalk(page: import("puppeteer-core").Page, max = 160) {
   return stops;
 }
 
-// @req UX-4 UI-13
+// @req UX-6 UX-4 UI-13
 test("samsara by keyboard: arrows turn through every view's tab; Tab reaches every turn link, realm link, Why?, ⓘ and details, never the picture", { skip }, async () => {
   const { page, errors } = await open("#overview");
   // Arrows on the tabs turn the wheel through all ten views and wrap.
@@ -228,7 +228,7 @@ test("samsara by keyboard: arrows turn through every view's tab; Tab reaches eve
   await page.close();
 });
 
-// @req UX-4 UI-11
+// @req UX-6 UX-4 UI-11
 test("samsara turning: the turn links keep the range and design and drop the Why?; a click on a realm turns to it", { skip }, async () => {
   const { page, errors } = await open("#flow?range=30d&metric=dora.leadTime");
   await page.click("#sum-flow .sam-turn a[rel=next]");
@@ -242,7 +242,7 @@ test("samsara turning: the turn links keep the range and design and drop the Why
   await page.close();
 });
 
-// @req UX-4 UI-11
+// @req UX-6 UX-4 UI-11
 test("samsara dragging: the realms turn the view, the rim turns the time range", { skip }, async () => {
   const { page, errors } = await open("#flow");
   const box = (await (await page.$("#sum-flow .sam-wheel svg"))!.boundingBox())!;
@@ -279,7 +279,7 @@ async function turnAnimations(page: import("puppeteer-core").Page) {
   return page.evaluate(() => document.getAnimations().filter((a) => ((a.effect as KeyframeEffect | null)?.target as Element | null)?.closest?.(".sam")).map((a) => (a as CSSAnimation).animationName));
 }
 
-// @req UX-4 UI-13
+// @req UX-6 UX-4 UI-13
 test("samsara motion: a turn rotates the wheel into place; with reduced motion nothing animates and the state is instant", { skip }, async () => {
   const moving = await open("#flow", { motion: true });
   const names = await turnAnimations(moving.page);

@@ -93,3 +93,51 @@ test("parity: no paradigm's CSS hides a key number, a control, the headline or t
     }
   }
 });
+
+/** Everything in a page that would make the browser fetch something: src, srcset, <link>, @import, url() to anything but an in-page #id, or a host in CSS. */
+const fetches = (s: string) => [
+  ...s.matchAll(/\b(?:src|srcset|poster|data)\s*=\s*["'][^"']*["']/gi),
+  ...s.matchAll(/<(?:link|script|iframe|object|embed|img|image)\b[^>]*>/gi),
+  ...s.matchAll(/@import[^;]*/gi),
+  ...s.matchAll(/url\(\s*["']?(?!#)[^)]*\)/gi),
+].map((m) => m[0]);
+
+// @req UX-9 PRIV-5
+test("no paradigm asks another host for anything: no src, link, import or url() in its CSS, nav or any view at any state", () => {
+  const problems: string[] = [];
+  for (const p of PARADIGMS as any[]) {
+    for (const f of fetches(cssFor(p))) problems.push(`${p.id} css: ${f}`);
+    if (/https?:\/\//.test(cssFor(p))) problems.push(`${p.id} css names a host`);
+    for (const f of fetches(p.nav(VIEWS, { view: "overview", defs: DEFS }))) problems.push(`${p.id} nav: ${f}`);
+    for (const v of SUMMARY_VIEWS) for (const { key, s, data } of states(v)) for (const f of fetches(presentView(p, v, data, DEFS, s))) problems.push(`${p.id} ${key}: ${f}`);
+  }
+  assert.deepEqual(problems, []);
+  assert.deepEqual(fetches('<img src="https://x/y.png"><style>@import "a.css";</style><p style="background:url(https://x)">'), ['src="https://x/y.png"', '<img src="https://x/y.png">', '@import "a.css"', "url(https://x)"], "the check sees what would fetch");
+  assert.deepEqual(fetches('<rect fill="url(#g)"/><a href="https://example.com">a link is not a request</a>'), []);
+});
+
+/** A deep-frozen copy: any write to it throws (the modules run in strict mode). */
+function frozen<T>(o: T): T {
+  const c = structuredClone(o);
+  const freeze = (x: any) => { if (x && typeof x === "object" && !Object.isFrozen(x)) { Object.freeze(x); for (const v of Object.values(x)) freeze(v); } return x; };
+  return freeze(c);
+}
+
+// @req UX-10 UX-5
+test("a paradigm never changes the data: the model is the same whichever paradigm shows it, and no renderer writes to the model or the data", () => {
+  for (const v of SUMMARY_VIEWS) {
+    for (const { key, s, data } of states(v)) {
+      const input = frozen(data);
+      const models: any[] = [];
+      for (const p of PARADIGMS as any[]) {
+        let seen: any;
+        const spy = { ...p, present: (view: string, m: any, ctx: any) => { seen = structuredClone(m); return p.present(view, frozen(m), ctx); }, frame: p.frame && ((view: string, html: string, ctx: any, m: any) => p.frame(view, html, ctx, frozen(m))) };
+        assert.doesNotThrow(() => presentView(spy, v, input, DEFS, frozen(s)), `${p.id} ${key}: a renderer wrote to what it was given`);
+        models.push(seen);
+      }
+      for (let i = 1; i < models.length; i++) assert.deepEqual(models[i], models[0], `${(PARADIGMS as any[])[i].id} ${key}: the model differs from Classic's`);
+      assert.deepEqual(input, data, `${key}: the data is unchanged`);
+    }
+  }
+  assert.throws(() => { (frozen({ m: { headline: "a" } }) as any).m.headline = "b"; }, TypeError, "a write to what a renderer is given is caught");
+});

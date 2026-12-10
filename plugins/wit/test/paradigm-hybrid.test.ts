@@ -47,7 +47,7 @@ test("hybrid tokens: computed contrast passes AA in light and dark (text 4.5:1, 
   assert.equal(contrast("#ffffff", "#000000").toFixed(1), "21.0", "the checker itself");
 });
 
-// @req UX-5 UI-13
+// @req UX-8 UX-5 UI-13
 test("hybrid CSS is scoped to data-paradigm=hybrid, animates only under no-preference, and hides no parity element", () => {
   const css = P.css as string;
   const sels = [...css.replace(/@media[^{]+\{/g, "").matchAll(/([^{}]+)\{[^{}]*\}/g)].map((m) => m[1]!.trim()).filter(Boolean);
@@ -58,6 +58,7 @@ test("hybrid CSS is scoped to data-paradigm=hybrid, animates only under no-prefe
   assert.doesNotMatch(outside, /transition|animation/, "motion outside @media (prefers-reduced-motion:no-preference)");
   assert.match(css, /@media \(prefers-reduced-motion:no-preference\)/);
   assert.doesNotMatch(css, /@keyframes/, "no entrance animations: a live refresh re-renders, so they would replay");
+  assert.match(css, /@media \(max-width:760px\)\{[^@]*\.hyb-pulse\{display:none\}/, "on a narrow screen (360 px included) the Pulse gives way to its ranked list");
   assert.match(css, /@media \(forced-colors:active\)/, "marks fall back to system colours");
   assert.doesNotThrow(() => cssFor(P));
 });
@@ -166,7 +167,7 @@ test("other marks: part of a whole as segments, an unbanded share as a bar, noth
   assert.doesNotMatch(render("setup"), /class="hyb-mark"[^>]*aria-label="Hook runs/, "a bare count has no scale: its trend says it");
 });
 
-// @req UX-2 UI-9 UI-13
+// @req UX-8 UX-2 UI-9 UI-13
 test("the level dial: four steps, the current one marked; 3 closes an open Why? (a number opens it), 4 toggles details", () => {
   const two = render("flow");
   assert.match(two, /<div class="hyb-dial" role="group" aria-label="Reading level, 2 of 4">/);
@@ -191,7 +192,7 @@ test("the level dial: four steps, the current one marked; 3 closes an open Why? 
   assert.match(hybridParadigm.frame("flow", "", ctxOf("flow")), /data-hyb-level="2"/);
 });
 
-// @req UX-2 UI-9 UI-13
+// @req UX-8 UX-2 UI-9 UI-13
 test("the Pulse: only on Overview, a radial of the numbers on a 0–100 scale, labelled, and twinned by the ranked list beside it", () => {
   const html = render("overview");
   assert.match(html, /<figure class="hyb-pulse"><svg viewBox="0 0 200 200" role="img" aria-label="Pulse: 2 of 4 key numbers on a 0 to 100 scale\. Health score 62 of 100, good from 80; Targets met 3 of 4\." aria-describedby="hyb-rank-overview">/);
