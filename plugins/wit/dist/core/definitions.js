@@ -8,7 +8,7 @@
 /** Which way is better: more, less, or neither (a count to read in context). */
                                                        
 /** The dashboard view a metric lives in. */
-                                                                                              
+                                                                                                           
                                                                                                                                              
 
 /**
@@ -778,6 +778,112 @@ export const DEFINITIONS               = [
       unit: "usd", direction: "lower", bands: { good: 1, ok: 10 }, related: ["model.fit", "cost.perTask", "cost.estimated"],
     },
   }),
+  ...group("overview", "Targets", {
+    "targets.met": {
+      name: "Targets met", short: "How many of your targets are met, of those measured.",
+      definition: "Your targets (from .claude/wit/goals.yml, or the defaults) say what good means for this project: test-first share, cost per prompt, AI code that survives 30 days and the like. A target is met when its value over the last 30 days reaches it; one with no data yet is not counted.",
+      formula: "targets met ÷ targets with data, over the last 30 days", source: "your targets file (or the defaults) scored against this project's store",
+      unit: "count", direction: "higher", related: ["targets.score", "health.score"],
+    },
+    "targets.score": {
+      name: "Target score", short: "How close the project is to all its targets, 0 to 100.",
+      definition: "Each target's attainment (how much of it is reached, at most all of it) weighted by its weight in the targets file, averaged over the targets with data.",
+      formula: "Σ weight × attainment ÷ Σ weight, over targets with data, × 100", source: "your targets file (or the defaults) scored against this project's store",
+      unit: "score", direction: "higher", bands: { good: 80, ok: 50 }, related: ["targets.met", "health.score"],
+    },
+  }),
+  ...group("cost", "Wit's own spend", {
+    "budget.spent": {
+      name: "Wit's own spend", short: "What Wit itself spent: judges, benchmarks and scans.",
+      definition: "Dollars Wit spent on your behalf: the Coach's judge, the SOLID judge, benchmark runs and Scan's registry requests. Spend with no known price is counted apart as unpriced, never as $0.",
+      formula: "Σ recorded spend in the range, by part", source: "Wit's spend log in its data home (spend.jsonl)",
+      unit: "usd", direction: "lower", related: ["budget.share", "cost.estimated"],
+    },
+    "budget.share": {
+      name: "Budget used", short: "How much of Wit's own budget is used this period.",
+      definition: "When you set a budget for Wit's own spend (a day, week, month or year, rolling), the share of it used. From 80% Wit warns; at 100% benchmark runs are blocked.",
+      formula: "spend over the budget's rolling period ÷ budget", source: "Wit's budget file and spend log in its data home",
+      unit: "percent", direction: "lower", bands: { good: 0.5, ok: 0.8 }, related: ["budget.spent"],
+    },
+  }),
+  ...group("setup", "AI products", {
+    "products.used": {
+      name: "AI products in use", short: "How many AI coding products worked in this project.",
+      definition: "Products with a session, prompt or tool call in the range: Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor. Products set up but idle are listed apart.",
+      formula: "count of products with activity in the range", source: "each product's own local history, read by its adapter",
+      unit: "count", direction: "neutral", related: ["products.cost", "products.uses"],
+    },
+    "products.cost": {
+      name: "Cost by product", short: "Each product's spend at list prices, honestly marked.",
+      definition: "Each product's replies priced at list prices. ≈ marks a total that includes a model priced as its family; tokens of a model with no known price are shown as unpriced, never as $0; a product that records no tokens shows none.",
+      formula: "Σ replies' tokens × the price book's rate for their model, per product", source: "each product's own local history, priced by the price book",
+      unit: "usd", direction: "lower", related: ["products.used", "cost.estimated"],
+    },
+    "products.uses": {
+      name: "Uses", short: "How often a tool, server, skill, agent or hook ran.",
+      definition: "One ranking of everything used in the range across products: built-in tools, MCP servers (their tools counted together), skills, agents and hooks.",
+      formula: "count of runs in the range, per item", source: "each product's own local history",
+      unit: "count", direction: "neutral", related: ["products.used", "hooks.runs"],
+    },
+  }),
+  ...group("discover", "Discover", {
+    "discover.recommendations": {
+      name: "Recommendations", short: "Things to remove, keep, reconsider, switch to or try.",
+      definition: "Discover's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence.",
+      formula: "count of recommendations", source: "this project's store, what is set up here, and the catalog (local, plus the last scan)",
+      unit: "count", direction: "neutral", related: ["discover.value", "discover.grade", "trials.open"],
+    },
+    "discover.value": {
+      name: "Value a month", short: "What acting on the top recommendation is likely worth.",
+      definition: "Dollars a month, with a low–high range: from a measured difference per prompt times your prompts a month when there is one, else an estimate from the need it meets. Marked as an estimate until something is measured here.",
+      formula: "Δ cost per prompt × prompts a month (measured), else the need's estimate", source: "the compare engine over this project's sessions, or the need's evidence",
+      unit: "usd", direction: "higher", related: ["discover.recommendations", "discover.grade"],
+    },
+    "discover.grade": {
+      name: "Evidence grade", short: "How a recommendation is known: A measured here … D claims.",
+      definition: "A means measured here (a compare verdict that clears the rules), B tried here, C widely used (reviewed, or many downloads and recent changes) and D claims only. Low grades are shown muted.",
+      formula: "the best evidence available for the recommendation", source: "the compare engine, trials and the catalog's signals",
+      unit: "status", direction: "neutral", related: ["discover.trust", "discover.value"],
+    },
+    "discover.trust": {
+      name: "Trust score", short: "How much a listing can be trusted, 0 to 100.",
+      definition: "The weighted share of trust checks a listing passes: reviewed before listing, publisher verified, fixed version, public source, open-source licence, changed in 6 months, not archived, runs locally, needs no secrets. An unknown counts as not passed.",
+      formula: "Σ weight of checks passed ÷ Σ weight of all checks × 100", source: "the catalog's listings and, after a scan, the registries and GitHub",
+      unit: "score", direction: "higher", bands: { good: 70, ok: 40 }, related: ["discover.grade"],
+    },
+    "trials.open": {
+      name: "Trials running", short: "Tools you are trying, judged before and since.",
+      definition: "Open trials: you installed a suggested tool and Wit compares your sessions before and since it arrived. A trial is ready after 14 days or once each side has 5 sessions, then says keep, revert or inconclusive.",
+      formula: "count of trials not ended", source: "Wit's trials file and this project's sessions",
+      unit: "count", direction: "neutral", related: ["discover.recommendations", "compare.costPerPrompt"],
+    },
+  }),
+  ...group("discover", "Compare", {
+    "compare.costPerPrompt": {
+      name: "Cost per prompt", short: "Dollars per prompt, compared between two sets of sessions.",
+      definition: "Each side's priced cost divided by its prompts, compared with a 90% bootstrap interval. A difference counts only when the interval clears zero and it is at least 5% of the first side; otherwise it is no difference or too early.",
+      formula: "Σ cost ÷ Σ prompts per side; B − A with a 90% interval", source: "the compare engine over this project's sessions",
+      unit: "usd", direction: "lower", related: ["compare.tokensPerPrompt", "cost.perTask"],
+    },
+    "compare.tokensPerPrompt": {
+      name: "Tokens per prompt", short: "Tokens per prompt, compared between two sets of sessions.",
+      definition: "Each side's input, output and cached tokens divided by its prompts, compared with a 90% bootstrap interval and the same rules as cost per prompt.",
+      formula: "Σ tokens ÷ Σ prompts per side; B − A with a 90% interval", source: "the compare engine over this project's sessions",
+      unit: "tokens", direction: "lower", related: ["compare.costPerPrompt"],
+    },
+    "compare.cacheHit": {
+      name: "Input served from cache", short: "Share of input read from cache, compared.",
+      definition: "Each side's cached input over all input. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.",
+      formula: "Σ cached ÷ Σ input per side; B − A with a 90% interval", source: "the compare engine over this project's sessions",
+      unit: "percent", direction: "higher", related: ["tokens.cacheHitRate", "compare.costPerPrompt"],
+    },
+    "compare.toolErrors": {
+      name: "Tool calls that fail", short: "Share of tool calls that errored, compared.",
+      definition: "Each side's failed tool calls over all tool calls. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.",
+      formula: "Σ failed calls ÷ Σ calls per side; B − A with a 90% interval", source: "the compare engine over this project's sessions",
+      unit: "percent", direction: "lower", related: ["compare.costPerPrompt"],
+    },
+  }),
 ];
 
 const BY_ID = new Map(DEFINITIONS.map((d) => [d.id, d]));
@@ -823,7 +929,7 @@ const fmtBand = (d            ) => {
 
 /** docs/glossary.md, generated from the registry. */
 export function glossary()         {
-  const views         = ["overview", "flow", "quality", "cost", "practices", "setup", "coach"];
+  const views         = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover"];
   const out = [
     "# Wit glossary",
     "",

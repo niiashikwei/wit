@@ -489,6 +489,54 @@ dialog.apply{max-width:min(720px,calc(100vw - 32px))}
 .why-act{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 dialog.confirm form{display:flex;flex-direction:column;gap:14px}
 dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
+/* Wit 2.0: the product lens, Discover's decision card, Compare, budget and the project switcher. */
+.lens{display:flex;flex-wrap:wrap;gap:6px}
+.lchip{display:inline-flex;gap:6px;align-items:center;font:600 13px var(--body);padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--surface);cursor:pointer}
+.lchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lchip:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;margin-right:6px;vertical-align:baseline}
+.lchip .sw{margin-right:0;box-shadow:0 0 0 2px var(--surface)}
+.pchip{display:inline-flex;align-items:center;white-space:nowrap;font-size:13px}
+.lens-note{border-left:3px solid var(--line);padding-left:10px}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.dcard.primary{border-left:4px solid var(--skill)}
+.dc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rkind{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
+.grade{display:inline-flex;gap:6px;align-items:center;font:600 12px var(--body);padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+.grade b{font:800 12px var(--mono)}
+.grade.g-B{background:var(--skill-bg);color:var(--skill)}
+.grade.low{background:var(--code-bg);color:var(--code)}
+.dc-facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}
+.dc-facts div{display:flex;flex-direction:column}
+.dc-facts dt{font-size:12.5px;color:var(--muted)} .dc-facts dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.dc-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dcard details ol{margin:6px 0;padding-left:22px}
+.ck-pass span[aria-hidden]{color:var(--ok)} .ck-fail span[aria-hidden]{color:var(--miss)} .ck-unknown span[aria-hidden]{color:var(--muted)}
+.more-recs > summary,.dcard summary,.trust summary{cursor:pointer;font-weight:600}
+.recs{display:grid;gap:12px;margin-top:12px}
+.scan{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px dashed var(--line);border-radius:10px;padding:10px 14px}
+.trials{display:grid;gap:10px}.trial{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.rounds{display:grid;gap:12px}
+.budget{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;gap:10px}
+.budget h2{font-size:19px}
+.meter{height:8px;border-radius:4px;background:var(--code-bg);overflow:hidden;max-width:420px}
+.meter i{display:block;height:100%}.meter .s-good{background:var(--ok)}.meter .s-warn{background:var(--part)}.meter .s-bad{background:var(--miss)}
+.bud-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.bud-form label,.cmp-form label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.bud-form input,.bud-form select,.cmp-form input,.cmp-form select,.sw-row input{font:14px var(--body);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.bud-form input{width:110px}
+.cmp-q{display:flex;flex-direction:column;gap:10px}
+.cmp-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.cmp-v{display:flex;gap:8px}
+.drawer .ltbl{margin-top:8px}
+.changes li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.sw-paste{display:flex;flex-direction:column;gap:6px}.sw-row{display:flex;gap:8px}.sw-row input{flex:1;min-width:0}
+#scan-body,#bench-body,#proj-body{display:flex;flex-direction:column;gap:10px}
+dialog.confirm ul.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+dialog.confirm code{overflow-wrap:anywhere}
+#proj-body li{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:4px 0;border-bottom:1px solid var(--line)}
+#proj-body li:last-child{border-bottom:0} #proj-body > .btn{align-self:flex-start}
+#proj-body h3.sub{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
 </style>
 <a class="skip" href="#main">Skip to content</a>
@@ -506,6 +554,8 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <p class="lede" id="tab-lede">How are things going, and what needs me?</p>
     <div class="bar scopebar" role="group" aria-label="Scope">
       <label class="proj">Project <select id="project"></select></label>
+      <button class="btn ghost" type="button" id="proj-switch" aria-haspopup="dialog">Switch…</button>
+      <div id="lens"></div>
       <label class="proj">Branch <select id="branch"><option value="">All branches</option></select></label>
       <div class="scope" id="scope" role="group" aria-label="Narrowed to"></div>
       <div class="seg" role="group" aria-label="Time range" id="ranges">
@@ -515,6 +565,7 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
         <button type="button" data-r="30d" aria-pressed="false">30 days</button>
         <button type="button" data-r="all" aria-pressed="false">All</button>
       </div>
+      <button class="btn" type="button" id="open-cmp" aria-haspopup="dialog">Compare…</button>
       <button class="btn" type="button" id="refresh">Refresh</button>
       <span class="stamp" id="stamp" aria-live="polite">Not connected yet</span>
     </div>
@@ -549,7 +600,7 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
-    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div></div>
+    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div><div class="view" id="v-costprod"></div></div>
   </section>
   <section class="viewpanel" data-view="practices" role="tabpanel" aria-labelledby="tab-practices" hidden>
     <div class="summary" id="sum-practices"></div><div class="err" id="err-sum-practices" role="alert" hidden></div>
@@ -639,11 +690,15 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <div class="err" id="err-table" hidden></div>
   </section>
 
-</div><div class="view" id="v-modelfit"></div><div class="err" id="err-modelfit" role="alert" hidden></div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
+</div><div class="view" id="v-products"></div><div class="view" id="v-modelfit"></div><div class="err" id="err-modelfit" role="alert" hidden></div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
     <div class="summary" id="sum-coach"></div><div class="err" id="err-sum-coach" role="alert" hidden></div>
     <div class="details" id="det-coach" hidden><div class="view" id="v-coach"></div><div class="err" id="err-coach" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="discover" role="tabpanel" aria-labelledby="tab-discover" hidden>
+    <div class="summary" id="sum-discover"></div><div class="err" id="err-sum-discover" role="alert" hidden></div>
+    <div class="details" id="det-discover" hidden><div class="view" id="v-discover"></div><div class="err" id="err-discover" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="improvements" role="tabpanel" aria-labelledby="tab-improvements" hidden>
     <div class="summary" id="sum-improvements"></div><div class="err" id="err-sum-improvements" role="alert" hidden></div>
@@ -675,6 +730,25 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <h2 id="dismiss-h">Dismiss this action?</h2>
     <label>Why? (it helps Wit rank the rest) <input type="text" id="dismiss-why" maxlength="200" autocomplete="off"></label>
     <div class="acts"><button type="submit" class="btn" value="cancel">Cancel</button><button type="submit" class="btn solid" value="dismiss">Dismiss</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="scan-dlg" aria-labelledby="scan-h" aria-describedby="scan-d">
+  <form method="dialog">
+    <div id="scan-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="scan">Scan now</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="bench-dlg" aria-labelledby="bench-dlg-h" aria-describedby="bench-dlg-d">
+  <form method="dialog">
+    <div id="bench-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="run">Yes, run it</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="proj-dlg" aria-labelledby="proj-h">
+  <form method="dialog">
+    <h2 id="proj-h">Switch project</h2>
+    <div id="proj-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel">Close</button></div>
   </form>
 </dialog>
 <div class="pop-wrap" id="pop-wrap" hidden></div>
@@ -1013,6 +1087,274 @@ function hbars(rows, opts = {}) {
         `<li><div class="hb-row"${r.action ? ` data-action="${esc(r.action)}" data-path="${esc(r.path ?? r.label)}" tabindex="0" role="button"` : ""}><div class="hb-top"><span class="hb-l">${esc(r.label)}</span><span class="stamp">${esc(r.sub ?? fmt(r.value))}</span></div><div class="hb"><i style="width:${((100 * r.value) / max).toFixed(1)}%;background:${r.color ?? seriesVar(opts.colorIndex ?? i)}"></i></div></div></li>`,
     )
     .join("")}</ul>`;
+}
+
+// lens.js
+// Wit 2.0's vendor-neutral surfaces: the product lens, Discover's decision card, Scan's disclosure,
+// trials, benchmarks, the Compare drawer, Wit's own budget, products and their ranking, "What
+// changed" and the project switcher. Pure functions (tool data in, HTML out), unit-tested like the
+// rest; the page wires their data-act buttons.
+
+// ---------- products: identity and the lens ----------
+/** Every product in a fixed order: its identity colour is its slot, never its rank (validated CVD-safe). */
+const PRODUCT_ORDER = ["claude-code", "codex", "gemini-cli", "aider", "copilot", "cursor", "windsurf"];
+const PRODUCT_NAMES = { "claude-code": "Claude Code", codex: "Codex CLI", "gemini-cli": "Gemini CLI", aider: "Aider", copilot: "GitHub Copilot", cursor: "Cursor", windsurf: "Windsurf" };
+const productLabel = (f) => PRODUCT_NAMES[f] ?? f;
+function productColor(f) {
+  const i = PRODUCT_ORDER.indexOf(f);
+  return i < 0 ? "var(--muted)" : `var(--s${i + 1})`;
+}
+/** A product's identity swatch; its name always sits beside it, so colour is never the only cue. */
+const swatch = (f) => `<i class="sw" style="background:${productColor(f)}" aria-hidden="true"></i>`;
+
+/** The products worth a chip: every one used in the range or set up here, in the fixed order, then any other. */
+function lensProducts(d) {
+  const seen = new Set([...(d?.products ?? []).map((p) => p.family), ...(d?.found ?? []).map((f) => f.family)]);
+  return [...PRODUCT_ORDER.filter((f) => seen.has(f)), ...[...seen].filter((f) => !PRODUCT_ORDER.includes(f)).sort()];
+}
+
+/** The scope bar's product chips (All · Claude Code · Codex …); none while there is only one product. */
+function lensChips(list, current) {
+  const all = current && !list.includes(current) ? [...list, current] : list;
+  if (all.length < 2) return "";
+  const chip = (f, label) => `<button type="button" class="lchip" data-act="lens" data-product="${esc(f)}" aria-pressed="${(current ?? "") === f}">${f ? swatch(f) : ""}${esc(label)}</button>`;
+  return `<div class="lens" role="group" aria-label="AI product">${chip("", "All")}${all.map((f) => chip(f, productLabel(f))).join("")}</div>`;
+}
+
+/** The views whose numbers follow the product lens; the rest say so when a product is chosen. */
+const LENS_VIEWS = ["cost", "setup"];
+function lensNote(view, product) {
+  if (!product || LENS_VIEWS.includes(view)) return "";
+  return `<p class="note lens-note">Showing every product here: this view reads git, CI, tests and settings, which aren't split by product. Cost and Setup follow the ${esc(productLabel(product))} lens.</p>`;
+}
+
+/** A cost told honestly: ≈ when part was priced by family, "unpriced" when nothing had a price, never $0 for unknown. */
+function honestCost(p) {
+  if (p.cost == null) return p.tokens == null ? "tokens not recorded" : "unpriced";
+  return `${p.approx ? "≈" : ""}${fmtMoney(p.cost)}${p.unpriced ? ` + ${fmtNum(p.unpriced)} tokens unpriced` : ""}`;
+}
+
+const box = (title, how) => `<div class="empty" role="status"><b>${esc(title)}</b><p>${how}</p></div>`;
+const wait = `<p class="meta">Waiting for the first numbers…</p>`;
+const sec = (id, title, body, note = "") => `<section aria-labelledby="${id}"><h2 id="${id}">${esc(title)}</h2>${note ? `<p class="note">${note}</p>` : ""}${body}</section>`;
+const table = (caption, head, rows) => `<div class="ltbl"><table><caption class="sr">${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col"${h.startsWith("#") ? ' class="num"' : ""}>${esc(h.replace(/^#/, ""))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+
+/** Each product's activity, and the products set up here (Setup and Cost details). */
+function renderProducts(d) {
+  if (!d) return wait;
+  const rows = d.products.map((p) => `<tr><th scope="row">${swatch(p.family)}${esc(p.label)}</th><td class="num">${fmtNum(p.sessions)}</td><td class="num">${fmtNum(p.prompts)}</td><td class="num">${p.tokens == null ? "not recorded" : fmtNum(p.tokens)}</td><td class="num">${esc(honestCost(p))}</td></tr>`).join("");
+  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${f.scope === "project" ? "set up in this project" : "home folder · every project"}${f.standingTokens ? ` · about ${fmtNum(f.standingTokens)} tokens of rules in every session` : ""}</span></li>`).join("");
+  return sec("prod-h", "AI products", `${rows ? table("Each AI product's activity", ["Product", "#Sessions", "#Prompts", "#Tokens", "#Cost"], rows) : box("No AI product worked here in this range", "Sessions from Claude Code, Codex, Gemini CLI, Aider, Copilot and Cursor show up as soon as they run in this project.")}${found ? `<h3 class="sub">Set up here</h3><ul class="plain">${found}</ul>` : ""}`, `Last ${esc(d.days)} days. ≈ marks a cost partly priced by model family; unpriced tokens are never counted as $0.`);
+}
+
+const USED_KIND = { tool: "Built-in tool", mcp: "MCP server", skill: "Skill", agent: "Agent", hook: "Hook" };
+/** One ranking of everything used, across products and kinds (Setup). */
+function renderRanking(d, now = Date.now()) {
+  if (!d) return "";
+  const rows = (d.ranking ?? []).map((u, i) => `<tr><td class="num">${i + 1}</td><th scope="row">${esc(u.name)}</th><td>${esc(USED_KIND[u.kind] ?? u.kind)}</td><td>${u.products.map((f) => `<span class="pchip">${swatch(f)}${esc(productLabel(f))}</span>`).join(" ")}</td><td class="num">${fmtNum(u.uses)}</td><td>${esc(fmtAgo(u.lastAt, now))}</td></tr>`).join("");
+  return sec("rank-h", "Most used", rows ? table("Everything used, most first", ["#", "Name", "Kind", "Used from", "#Uses", "Last used"], rows) : box("Nothing used in this range", "Tools, MCP servers, skills, agents and hooks are ranked here once any product uses them."), "Built-in tools, MCP servers (their tools together), skills, agents and hooks, across every product.");
+}
+
+const CHANGE_WORD = { added: "Added", updated: "Updated", removed: "Removed", "first-use": "First used", tuned: "Tuned", "practice-on": "Practice on" };
+/** "What changed": the toolset's timeline, each with a before/after comparison one click away. */
+function renderChanges(d, limit = 30) {
+  if (!d) return "";
+  const items = d.events.slice(0, limit).map((e) => `<li><span class="tag">${esc(CHANGE_WORD[e.kind] ?? e.kind)}</span> <b>${esc(e.label)}</b>${e.detail ? ` <span class="meta">${esc(e.detail)}</span>` : ""} <span class="meta">${esc(fmtDate(e.at))}</span> <button type="button" class="link" data-act="compare-at" data-at="${esc(e.at)}" data-label="${esc(`${CHANGE_WORD[e.kind] ?? e.kind} ${e.label}`)}">Before/after</button></li>`).join("");
+  return sec("chg-h", "What changed", items ? `<ol class="plain changes">${items}</ol>${d.total > limit ? `<p class="meta">${d.total - limit} older changes not shown.</p>` : ""}` : box("No changes recorded yet", "Wit notes the toolset each time it reads the project; additions, updates and removals appear from the second look on."), "Installs, updates, removals, first uses, the tuner's changes and practices switched on, newest first.");
+}
+
+// ---------- Targets (Overview) ----------
+/** "3 of 5", or a dash when no target has data yet. */
+const targetsShow = (t) => (t?.measured ? `${t.met} of ${t.measured}` : "–");
+/** The headline's opening: how many targets are met. */
+const targetsLead = (t) => (t?.measured ? `${t.met} of ${t.measured} targets met` : null);
+/** The targets' "Why?": which are missed, and how to change them. */
+function targetsDriver(t) {
+  if (!t) return "";
+  const missed = t.missed.length ? `<p>Missed: ${t.missed.map((m) => `<b>${esc(m)}</b>`).join(", ")}.</p>` : `<p class="meta">No target is missed.</p>`;
+  return `${missed}<p class="meta">${esc(t.sentence)} Targets live in <code>.claude/wit/goals.yml</code>; <code>wit targets init</code> writes the defaults to edit.</p>`;
+}
+
+// ---------- Wit's own budget (Cost) ----------
+const PERIOD_WORD = { day: "day", week: "week", month: "month", year: "year" };
+/** Wit's own spend by part, the budget's state, and (on Wit's own page) setting or clearing it. */
+function budgetCard(b, ui = {}) {
+  if (!b) return "";
+  const st = b.budget;
+  const parts = b.parts.filter((p) => p.count).map((p) => `<li>${esc(p.label)} <span class="meta">${fmtNum(p.count)} ${esc(p.unit)}${p.count === 1 ? "" : "s"} · ${esc(fmtMoney(p.cost))}${p.unpriced ? ` · ${p.unpriced} unpriced` : ""}</span></li>`).join("");
+  const state = st
+    ? `<p>${pill(st.over ? "bad" : st.warn ? "warn" : "good", st.over ? "Over budget: benchmark runs are blocked" : st.warn ? "Past 80% of the budget" : "Within budget")} ${esc(fmtMoney(st.spent))} of ${esc(fmtMoney(st.amount))} a ${esc(st.period)} · ${esc(fmtMoney(Math.max(0, st.left)))} left</p><div class="meter" role="meter" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(1, st.share) * 100)}" aria-valuetext="${esc(fmtPct(st.share))} used"><i class="s-${st.over ? "bad" : st.warn ? "warn" : "good"}" style="width:${Math.round(Math.min(1, st.share) * 100)}%"></i></div>`
+    : `<p class="meta">No budget set: Wit spends only when you ask (a judge, a benchmark, a scan).</p>`;
+  const form = ui.canChange
+    ? `<div class="bud-form"><label>Budget, dollars <input type="number" id="bud-amt" min="0" step="1" inputmode="decimal" value="${esc(st?.amount ?? "")}"></label><label>Per <select id="bud-per">${Object.keys(PERIOD_WORD).map((p) => `<option value="${p}"${(st?.period ?? "month") === p ? " selected" : ""}>${p}</option>`).join("")}</select></label><button type="button" class="btn" data-act="budget-set">Set budget</button>${st ? `<button type="button" class="btn ghost" data-act="budget-clear">Clear</button>` : ""}</div>`
+    : `<p class="meta">Set one with <code>wit budget 10 month</code>.</p>`;
+  return `<section class="budget" aria-labelledby="bud-h"><h2 id="bud-h">Wit's own spend</h2><p class="meta">Last ${esc(b.days)} days: ${esc(fmtMoney(b.cost))}</p>${parts ? `<ul class="plain">${parts}</ul>` : ""}${state}${form}</section>`;
+}
+
+// ---------- Discover ----------
+const REC_KIND = { remove: "Remove", keep: "Keep", reconsider: "Reconsider", switch: "Switch to", try: "Try" };
+const CHECK_ICON = { pass: ["✓", "passed"], fail: ["✕", "failed"], unknown: ["?", "unknown"] };
+/** The evidence grade as a badge: the letter and its words; C and D are muted (weak evidence). */
+const gradeBadge = (e) => `<span class="grade g-${esc(e.grade)}${e.grade === "C" || e.grade === "D" ? " low" : ""}" title="${esc(e.basis)}"><b>${esc(e.grade)}</b> ${esc(e.label)}</span>`;
+/** What acting is worth a month: ≈ unless measured here (grade A); "not known yet" rather than $0. */
+function valueText(r) {
+  const v = r.value;
+  if (v.monthly == null) return "Not known yet";
+  const range = v.low != null && v.high != null ? ` (${fmtMoney(v.low)}–${fmtMoney(v.high)})` : "";
+  return `${r.evidence.grade === "A" ? "" : "≈"}${fmtMoney(v.monthly)} a month${range}`;
+}
+
+/** One recommendation as a decision card: what, why, evidence, worth, switching cost, trust, and the two choices. */
+function decisionCard(r, ui = {}, primary = false) {
+  const id = `dc-${esc(r.id.replace(/[^\w-]/g, "-"))}`;
+  const trial = r.trial
+    ? pill("warn", "Trial running")
+    : r.listing && (r.kind === "try" || r.kind === "switch")
+      ? ui.canChange
+        ? `<button type="button" class="btn${primary ? " solid" : ""}" data-act="trial-start" data-listing="${esc(r.listing.id)}">Start a 14-day trial</button>`
+        : `<span class="meta">Start a trial with <code>wit trial start ${esc(r.listing.id)}</code></span>`
+      : "";
+  const steps = (list) => `<ol>${list.map((s) => `<li><code>${esc(s)}</code></li>`).join("")}</ol>`;
+  const trust = r.trust
+    ? `<details class="trust"><summary>Trust ${esc(r.trust.score)}/100 · ${esc(r.trust.known)} of ${r.trust.checks.length} checks known</summary><ul class="plain">${r.trust.checks.map((c) => `<li class="ck ck-${esc(c.status)}"><span aria-hidden="true">${CHECK_ICON[c.status][0]}</span> ${esc(c.label)} <span class="meta">${CHECK_ICON[c.status][1]}</span></li>`).join("")}</ul></details>`
+    : "";
+  return `<article class="dcard${primary ? " primary" : ""}" aria-labelledby="${id}">
+    <div class="dc-top"><span class="rkind">${esc(REC_KIND[r.kind] ?? r.kind)}</span>${gradeBadge(r.evidence)}</div>
+    <h3 id="${id}">${esc(r.title)}</h3><p>${esc(r.why)}</p>
+    <dl class="dc-facts"><div><dt>Worth</dt><dd>${esc(valueText(r))}</dd></div><div><dt>Switching cost</dt><dd>${esc(r.switching.label)}</dd></div>${r.trust ? `<div><dt>Trust</dt><dd>${esc(r.trust.score)}/100</dd></div>` : ""}</dl>
+    <details><summary>How to do it, and how to undo it</summary>${steps(r.switching.steps)}<p class="meta">To undo:</p>${steps(r.switching.undo)}<p class="meta">${esc(r.value.basis)} ${esc(r.evidence.basis)}</p></details>${trust}
+    <div class="dc-acts">${trial}<button type="button" class="btn ghost" data-act="rec-dismiss" data-id="${esc(r.id)}">Dismiss</button></div></article>`;
+}
+
+/** Discover's summary extras: one primary recommendation, the rest under "More", and Scan. */
+function discoverExtra(d, ui = {}) {
+  if (!d) return "";
+  const dismissed = ui.dismissed ?? [];
+  const [top, ...rest] = d.recommendations.filter((r) => !dismissed.includes(r.id));
+  const primary = top
+    ? decisionCard(top, ui, true)
+    : box("Nothing to recommend right now", "Recommendations come from this project's own sessions and what it uses. Scan the registries for listings that meet its needs, or come back after more sessions.");
+  const more = rest.length ? `<details class="more-recs"><summary>More recommendations (${rest.length})</summary><div class="recs">${rest.map((r) => decisionCard(r, ui)).join("")}</div></details>` : "";
+  const hidden = dismissed.filter((id) => d.recommendations.some((r) => r.id === id)).length;
+  const undo = hidden ? `<button type="button" class="link" data-act="rec-undismiss">Show ${hidden} dismissed</button>` : "";
+  return `${primary}${more}${undo}${scanPanel(d.catalog, ui)}`;
+}
+
+/** The hosts a scan may contact: shown before it runs, the only network Wit uses. */
+const SCAN_HOSTS = ["registry.modelcontextprotocol.io", "registry.npmjs.org", "api.npmjs.org", "api.github.com"];
+/** Where the catalog stands, and the Scan button (Wit's own page only). */
+function scanPanel(cat, ui = {}) {
+  const when = cat.fetchedAt
+    ? `Catalog: ${fmtNum(cat.listings)} listings, scanned ${fmtAgo(cat.fetchedAt, ui.now)}${cat.stale ? " (older than 7 days)" : ""}.`
+    : `Catalog: ${fmtNum(cat.listings)} listings from this machine only. Nothing has been asked of the registries yet.`;
+  const btn = ui.canChange
+    ? `<button type="button" class="btn" data-act="scan-open" aria-haspopup="dialog"${ui.scanning ? " disabled" : ""}>${ui.scanning ? "Scanning…" : "Scan the registries…"}</button>`
+    : `<span class="meta">Run <code>wit scan</code> to ask the registries.</span>`;
+  return `<div class="scan"><p class="meta">${esc(when)}</p>${btn}</div>`;
+}
+/** Scan's disclosure, read before anything is sent: which hosts, what is asked, what never leaves. */
+function scanDisclosure(topics = []) {
+  return `<h2 id="scan-h">Scan the public registries?</h2><p id="scan-d">Wit asks these four hosts, over HTTPS GET only, with no credentials:</p><ul class="plain">${SCAN_HOSTS.map((h) => `<li><code>${esc(h)}</code></li>`).join("")}</ul>
+    <p>It sends only Wit's own topic words${topics.length ? `: ${topics.map((t) => `<code>${esc(t)}</code>`).join(", ")}` : ""}. Never your project's name, paths, code or prompts. At most 30 GitHub requests; answers are kept 7 days.</p>`;
+}
+
+const TRIAL_STATUS = { waiting: ["unknown", "Waiting for it to show up"], running: ["warn", "Running"], ready: ["good", "Ready to decide"], ended: ["unknown", "Ended"] };
+const ADVICE = { keep: "good", revert: "bad", inconclusive: "unknown" };
+const PERIOD_CONFOUNDER = "Before and since are different periods: anything else that changed then may explain some of the difference.";
+/** Trials with where each stands, its verdict and confounders, and (on Wit's own page) keep or revert. */
+function renderTrials(list, ui = {}) {
+  if (!list.length) return sec("tri-h", "Trials", box("No trials yet", "Start one from a recommendation. You install the tool; Wit compares your sessions before and since, and after 14 days (or 5 sessions a side) says keep, revert or inconclusive."));
+  const items = list.map((t) => {
+    const v = t.verdict ? `<p>${pill(ADVICE[t.verdict.advice], `${t.verdict.advice[0].toUpperCase()}${t.verdict.advice.slice(1)}`)} ${esc(t.verdict.headline)}</p><p class="meta">Confounders: ${esc(PERIOD_CONFOUNDER)}</p>` : "";
+    const end = t.status !== "ended" && ui.canChange ? `<div class="dc-acts"><button type="button" class="btn" data-act="trial-end" data-id="${esc(t.id)}" data-decision="keep">Keep it</button><button type="button" class="btn ghost" data-act="trial-end" data-id="${esc(t.id)}" data-decision="revert">Revert</button></div>` : "";
+    const ended = t.decision ? ` · you chose to ${esc(t.decision)}` : "";
+    return `<li class="trial"><div><b>${esc(t.name)}</b> ${pill(...TRIAL_STATUS[t.status])}</div><p class="meta">Started ${esc(fmtDate(t.startedAt))}${t.arrived ? ` · arrived ${esc(fmtDate(t.arrived.at))}` : ""} · ${t.sessions.before} sessions before, ${t.sessions.since} since${ended}</p>${v}${end}</li>`;
+  }).join("");
+  return sec("tri-h", "Trials", `<ul class="plain trials">${items}</ul>`);
+}
+
+/** What Discover saw this project needs. */
+function renderNeeds(needs) {
+  return sec("need-h", "What this project could use", needs.length ? `<ul class="plain">${needs.map((n) => `<li><b>${esc(n.label)}</b> <span class="meta">${esc(n.evidence)} · ${n.candidates} listing${n.candidates === 1 ? "" : "s"} fit</span></li>`).join("")}</ul>` : box("No gaps found", "Needs come from this project's files and sessions: languages read without a language server, TDD below target, low cache use, services it depends on."));
+}
+
+const verdictPill = (c) => (c ? pill(CMP_STATUS[c.verdict], c.label) : `<span class="meta">baseline</span>`);
+const CMP_STATUS = { helping: "good", none: "unknown", hurting: "bad", early: "unknown" };
+/** Benchmarks: the plan, its likely cost against the budget, the run button behind a confirm, and results. */
+function renderBench(b, ui = {}) {
+  if (b === undefined) return sec("bench-h", "Benchmarks", `<p class="meta">Benchmarks run from Wit's own page (<code>wit serve</code>) or <code>wit bench run</code>.</p>`);
+  if (!b.suite) return sec("bench-h", "Benchmarks", box("No benchmark suite", "<code>wit bench init</code> writes an example to <code>.claude/wit/bench.json</code>: tasks (a prompt and a check command) and arms (a product, model or files) to run each with."));
+  const p = b.plan;
+  const est = p.estimate == null ? "Cost not known yet: no earlier runs to go by." : `About ${fmtMoney(p.estimate)}${p.unknown ? `, plus ${p.unknown} runs with no estimate` : ""}.`;
+  const budget = b.budget ? `${fmtMoney(Math.max(0, b.budget.left))} left of Wit's ${fmtMoney(b.budget.amount)} a ${b.budget.period}.` : "No budget set for Wit's own spend.";
+  const btn = p.blocked
+    ? `<p>${pill("bad", "Blocked")} ${esc(p.blocked)}</p>`
+    : p.runs.length && ui.canChange
+      ? `<button type="button" class="btn" data-act="bench-open" aria-haspopup="dialog"${ui.running ? " disabled" : ""}>${ui.running ? "Running…" : "Run the benchmark…"}</button>`
+      : `<p class="meta">Run it with <code>wit bench run --yes</code>.</p>`;
+  const rounds = b.rounds.map((r) => `<li><b>Round ${esc(r.id)}</b> <span class="meta">${esc(fmtDate(r.startedAt))} · ${esc(r.status)} · ${r.runs} runs${r.note ? ` · ${esc(r.note)}` : ""}</span>${table(`Round ${r.id} by arm`, ["Arm", "#Passed", "Pass rate", "Cost", "Time"], r.results.map((a) => `<tr><th scope="row">${esc(a.arm)}</th><td class="num">${a.passed} of ${a.runs}</td><td>${verdictPill(a.passRate)}</td><td>${verdictPill(a.cost)}</td><td>${verdictPill(a.minutes)}</td></tr>`).join(""))}</li>`).join("");
+  return sec("bench-h", "Benchmarks", `<p>${p.runs.length} runs to go (${b.suite.tasks.length} tasks × ${b.suite.arms.length} arms × ${b.suite.runs} each). ${esc(est)} ${esc(budget)}</p>${btn}${rounds ? `<ol class="plain rounds">${rounds}</ol>` : ""}`, "Each run is a fresh git clone in Wit's data folder, never your project. Every arm is compared with the first, run by run.");
+}
+/** The benchmark confirm: what --yes would start and spend. */
+function benchConfirm(b) {
+  const p = b.plan;
+  return `<h2 id="bench-dlg-h">Run ${p.runs.length} benchmark runs?</h2><p id="bench-dlg-d">Each starts a real agent session in a clone under Wit's data folder and spends tokens: ${p.estimate == null ? "the cost isn't known yet" : `about ${esc(fmtMoney(p.estimate))}`}. It stops before a run the budget can't cover. This is the same as <code>wit bench run --yes</code>.</p>`;
+}
+
+// ---------- Compare ----------
+/** A compare spec from the URL: `products:a,b`, `at:<ms>[:product]`, or the bare mode. */
+function parseCompare(spec) {
+  const [mode, a = "", b = ""] = String(spec ?? "").split(":");
+  if (mode === "at") return { mode: "at", at: /^\d+$/.test(a) ? Number(a) : null, product: b || null };
+  const [x = "", y = ""] = a.split(",");
+  return { mode: "products", a: x || null, b: y || null };
+}
+/** The spec back as text for the URL. */
+const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.product ? `:${c.product}` : ""}` : `products:${c.a ?? ""},${c.b ?? ""}`);
+/** The tool input for a spec. */
+const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });
+
+const UNIT_FMT = { usd: fmtMoney, tokens: fmtNum, pct: (v) => fmtPct(v, 1) };
+const signed = (fmt, v) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : fmt(0));
+/** One sentence for a comparison, honest about "too early" and mixed results. */
+function compareSentence(c) {
+  if (!c.metrics) return c.note ?? "Nothing to compare yet.";
+  if (c.verdict === "early") return `Too early to say: ${c.unitsA} sessions in ${c.labelA} and ${c.unitsB} in ${c.labelB}; each needs at least 5 for an interval.`;
+  if (c.mixed) return `Mixed: ${c.labelB} does better on ${c.gains.join(", ").toLowerCase()} but worse on ${c.losses.join(", ").toLowerCase()} than ${c.labelA}.`;
+  if (c.verdict === "none") return `No clear difference between ${c.labelA} and ${c.labelB} yet.`;
+  return `${c.labelB} does ${c.verdict === "helping" ? "better" : "worse"} than ${c.labelA} on ${(c.verdict === "helping" ? c.gains : c.losses).join(", ").toLowerCase()}.`;
+}
+
+/** The Compare drawer: the question (product vs product, or before/after a moment), the verdict, each metric with its interval, and the confounders. */
+function renderCompare(c, ui = {}) {
+  const spec = ui.spec ?? { mode: "products", a: null, b: null };
+  const opts = (sel) => (ui.products ?? []).map((f) => `<option value="${esc(f)}"${f === sel ? " selected" : ""}>${esc(productLabel(f))}</option>`).join("");
+  const mode = `<div class="seg" role="group" aria-label="Compare"><button type="button" data-act="compare-mode" data-mode="products" aria-pressed="${spec.mode === "products"}">Product vs product</button><button type="button" data-act="compare-mode" data-mode="at" aria-pressed="${spec.mode === "at"}">Before / after</button></div>`;
+  const form = spec.mode === "at"
+    ? `<label>Since <input type="date" id="cmp-at" value="${spec.at ? esc(fmtDate(spec.at)) : ""}"></label><label>Product <select id="cmp-p"><option value="">Every product</option>${opts(spec.product)}</select></label>`
+    : `<label>A <select id="cmp-a"><option value="">Busiest</option>${opts(spec.a)}</select></label><label>B <select id="cmp-b"><option value="">Next busiest</option>${opts(spec.b)}</select></label>`;
+  const head = `<div class="cmp-q">${mode}<div class="cmp-form">${form}<button type="button" class="btn" data-act="compare-run">Compare</button></div>${ui.label ? `<p class="meta">${esc(ui.label)}</p>` : ""}</div>`;
+  if (ui.error) return `${head}<p class="err" role="alert">${esc(ui.error)}</p>`;
+  if (!c) return `${head}<p class="meta" role="status">${spec.mode === "at" && !spec.at ? "Pick the date of the change." : "Comparing…"}</p>`;
+  const rows = (c.metrics ?? []).map((m) => {
+    const f = UNIT_FMT[m.unit];
+    const diff = m.delta == null ? "–" : `${signed(f, m.delta)}${m.lo == null ? " (too few sessions for an interval)" : ` (90%: ${signed(f, m.lo)} to ${signed(f, m.hi)})`}`;
+    return `<tr><th scope="row">${esc(m.name)}</th><td class="num">${esc(f(m.a))}</td><td class="num">${esc(f(m.b))}</td><td class="num">${esc(diff)}</td><td>${pill(CMP_STATUS[m.verdict], m.label)}</td></tr>`;
+  }).join("");
+  const verdict = c.metrics ? `<p class="cmp-v">${pill(CMP_STATUS[c.verdict], c.label)}${c.mixed ? ` ${pill("warn", "Mixed")}` : ""}</p>` : "";
+  const conf = (c.confounders ?? []).length ? `<h3 class="sub">What else might explain it</h3><ul class="plain">${c.confounders.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">Sessions per side: ${c.unitsA ?? 0} and ${c.unitsB ?? 0}. A difference counts only when its 90% interval clears zero and it is big enough to matter; per prompt, never per session.</p>`;
+}
+
+// ---------- the project switcher ----------
+/** Where to go: projects next to this one, recent ones, a folder dialog and a pasted path. */
+function renderSwitcher(ch, ui = {}) {
+  if (!ch) return `<p class="meta" role="status">Loading…</p>`;
+  const go = (p) => `<li><button type="button" class="link" data-act="proj-go" data-root="${esc(p.root)}">${esc(p.name)}</button> <span class="meta">${esc(p.shown)}</span></li>`;
+  const list = (id, title, ps) => (ps.length ? `<h3 class="sub" id="${id}">${esc(title)}</h3><ul class="plain" aria-labelledby="${id}">${ps.map(go).join("")}</ul>` : "");
+  const pick = ui.canChange ? `<button type="button" class="btn" data-act="proj-pick">Choose a folder…</button>` : "";
+  return `<p class="meta">Now: <code>${esc(ch.current.shown)}</code></p>${list("sw-sib", "Next to this project", ch.siblings)}${list("sw-rec", "Recent", ch.recent)}
+    <div class="sw-paste"><label for="proj-path">Or paste a path</label><div class="sw-row"><input type="text" id="proj-path" autocomplete="off" spellcheck="false" placeholder="~/code/app"><button type="button" class="btn" data-act="proj-paste">Open</button></div></div>${pick}${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}`;
 }
 
 // views.js
@@ -1709,15 +2051,17 @@ function renderPractices(d, state = {}) {
 // only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
 
 
+
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 const VIEWS = [
-  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
+  { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_overview", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions"] },
+  { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_budget", "wit_products"] },
   { key: "practices", label: "Practices", question: "Which working practices are on, and are they paying off?", tools: ["wit_practices", "wit_router"] },
-  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions"] },
+  { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions", "wit_products", "wit_what_changed"] },
   { key: "coach", label: "Coach", question: "How well am I prompting, and what's my next step up?", tools: ["wit_prompts", "wit_actions"] },
+  { key: "discover", label: "Discover", question: "What should I try, keep, switch or drop, and is a trial working?", tools: ["wit_discover"] },
   { key: "improvements", label: "Improvements", question: "What should I change next, and did past changes work?", tools: ["wit_improvements", "wit_actions"] },
   { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
 ];
@@ -1726,7 +2070,9 @@ const VIEW_KEYS = VIEWS.map((v) => v.key);
 const LEGACY_TABS = { status: "overview", health: "overview", delivery: "flow", tests: "quality", tokens: "cost", ai: "cost", resources: "setup", process: "setup", live: "setup" };
 const RANGES = ["1h", "today", "7d", "30d", "all"];
 const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", all: "Everything recorded" };
-const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, metric: null, details: false };
+const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false };
+/** A product id from a link: lowercase letters and dashes only. */
+const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 
 // ---------- URL state ----------
 /** Page state from a URL hash: `#flow?range=30d&branch=main&metric=ci.criticalPath&details=1`. */
@@ -1743,6 +2089,8 @@ function parseHash(hash) {
     branch: q.get("branch") || null,
     session: q.get("session") || null,
     project: q.get("project") || null,
+    product: productOf(q.get("product")),
+    compare: q.get("compare") || null,
     metric: q.get("metric") || null,
     details: q.get("details") === "1",
   };
@@ -1752,7 +2100,7 @@ function parseHash(hash) {
 function toHash(s) {
   const q = new URLSearchParams();
   if (s.range && s.range !== DEFAULTS.range) q.set("range", s.range);
-  for (const k of ["project", "branch", "session", "metric"]) if (s[k]) q.set(k, s[k]);
+  for (const k of ["project", "product", "branch", "session", "metric", "compare"]) if (s[k]) q.set(k, s[k]);
   if (s.details) q.set("details", "1");
   const qs = q.toString();
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
@@ -1820,7 +2168,7 @@ const KEY_NUMBERS = {
     { id: "status.waiting", get: (d) => d.wit_status?.waiting.length, driver: (d) => listOf((d.wit_status?.waiting ?? []).map((w) => `${esc(w.label ?? w.kind)} <span class="meta">${esc(w.title ?? "")}</span>`), "Nothing waits on you.") },
     { id: "status.running", get: (d) => d.wit_status?.inFlight.length, driver: (d) => listOf((d.wit_status?.inFlight ?? []).map((r) => `${esc(r.label)} <span class="meta">${esc(r.kind)} · ${esc(fmtMs(r.p50))} usual</span>`), "Nothing is running.") },
     { id: "health.score", get: (d) => d.wit_health?.score, driver: (d) => (d.wit_health ? `<div class="why-ring">${ring(d.wit_health.score, { label: "SDLC health" })}${bars(d.wit_health.stages.map((s) => ({ label: s.label, value: s.status === "good" ? 1 : s.status === "warn" ? 0.5 : s.status === "bad" ? 0.05 : 0 })), (v) => (v >= 1 ? "good" : v >= 0.5 ? "needs a look" : v > 0 ? "bad" : "no data"))}</div>` : "") },
-    { id: "dora.deployFrequency", get: (d) => d.wit_health?.dora.frequency.perDay, show: (d) => (d.wit_health?.dora.deploys ? fmtUnit(d.wit_health.dora.frequency.perWeek, "perWeek") : "–"), series: (d) => d.wit_health?.dora.weeks?.map((w) => w.deploys), driver: (d) => deployBars(d.wit_health?.dora) },
+    { id: "targets.met", get: (d) => (d.wit_overview?.targets?.measured ? d.wit_overview.targets.met : null), show: (d) => targetsShow(d.wit_overview?.targets), driver: (d) => targetsDriver(d.wit_overview?.targets), empty: "No target has data yet. Targets come from <code>.claude/wit/goals.yml</code> (or the defaults) and fill in as Wit reads this project." },
   ],
   flow: [
     { id: "dora.deployFrequency", get: (d) => d.wit_dora?.frequency.perDay, show: (d) => (d.wit_dora?.deploys ? fmtUnit(d.wit_dora.frequency.perWeek, "perWeek") : "–"), series: (d) => d.wit_dora?.weeks.map((w) => w.deploys), driver: (d) => deployBars(d.wit_dora) },
@@ -1864,8 +2212,15 @@ const KEY_NUMBERS = {
     { id: "practices.gain", get: (d) => d.wit_practices?.gain.usd, driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.gain).map((c) => ({ label: c.label, value: Math.round(((c.gain.usd[0] + c.gain.usd[1]) / 2) * 100) / 100, sub: "saved so far" }))), empty: "No practice has a proven difference yet; each needs ten tasks with it and ten without." },
     { id: "router.wouldSave", get: (d) => d.wit_router?.would.b.week, driver: (d) => (d.wit_router ? `<p class="meta">Router + Sonnet over the last 7 days. Switch it and see every prompt in the Router card below.</p>` : "") },
   ],
+  discover: [
+    { id: "discover.recommendations", get: (d) => d.wit_discover?.recommendations.length, driver: (d) => bars(Object.entries(countBy(d.wit_discover?.recommendations ?? [], (r) => REC_WORD[r.kind])).map(([label, value]) => ({ label, value })), fmtNum), empty: "No recommendations yet: they come from this project's sessions and, after a scan, the registries." },
+    { id: "discover.value", get: (d) => d.wit_discover?.recommendations[0]?.value.monthly ?? null, show: (d) => { const r = d.wit_discover?.recommendations[0]; return r ? valueText(r).replace(/ a month.*$/, "/mo") : "–"; }, driver: (d) => bars((d.wit_discover?.recommendations ?? []).filter((r) => r.value.monthly != null).slice(0, 6).map((r) => ({ label: r.title, value: r.value.monthly, sub: `${valueText(r)} · ${r.evidence.grade} evidence` })), fmtMoney), empty: "No recommendation has a value yet: one needs a measured difference or a need with an estimate." },
+    { id: "trials.open", get: (d) => (d.wit_discover ? d.wit_discover.trials.filter((t) => t.status !== "ended").length : null), driver: (d) => listOf((d.wit_discover?.trials ?? []).filter((t) => t.status !== "ended").map((t) => `${esc(t.name)} <span class="meta">${esc(t.status)} · ${t.sessions.before} sessions before, ${t.sessions.since} since</span>`), "No trial is running. Start one from a recommendation.") },
+  ],
   glossary: [],
 };
+const REC_WORD = { remove: "Remove", keep: "Keep", reconsider: "Reconsider", switch: "Switch to", try: "Try" };
+const countBy = (xs, f) => xs.reduce((m, x) => ((m[f(x)] = (m[f(x)] ?? 0) + 1), m), {});
 
 const GAP_SUCCESS = "A success check is a test or command to run, the result you expect, or steps to reproduce: it lets Claude prove its work.";
 const LEVEL_STEP = { Learning: 1, Practising: 2, Proficient: 3, Mastered: 4 };
@@ -1929,7 +2284,7 @@ function keyNumbers(view, data, defs) {
   });
 }
 
-const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog" };
+const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog", discover: "Discover" };
 const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attention" };
 const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 /** One plain sentence about a view, generated from its key numbers. */
@@ -1946,11 +2301,16 @@ function headline(view, nums, data = {}) {
   if (view === "overview") {
     const w = data.wit_status?.waiting.length ?? 0;
     const r = data.wit_status?.inFlight.length ?? 0;
-    s = `${w ? `${w} thing${w === 1 ? "" : "s"} wait${w === 1 ? "s" : ""} on you` : "Nothing waits on you"}, ${r ? `${r} running now` : "nothing running"}`;
+    const lead = targetsLead(data.wit_overview?.targets);
+    s = `${lead ? `${lead}; ` : ""}${w ? `${w} thing${w === 1 ? "" : "s"} wait${w === 1 ? "s" : ""} on you` : `${lead ? "n" : "N"}othing waits on you`}, ${r ? `${r} running now` : "nothing running"}`;
     s += worst ? `; ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} (${worst.display}).` : worsening ? `; ${drift(worsening)}.` : ".";
   } else if (view === "practices" && data.wit_practices) {
     const p = data.wit_practices;
     s = `${p.on} of ${p.total} practices on${p.tooEarly ? `; ${p.tooEarly} still too early to judge` : ""}.`;
+  } else if (view === "discover" && data.wit_discover) {
+    const top = data.wit_discover.recommendations[0];
+    const n = data.wit_discover.recommendations.length;
+    s = top ? `${n} recommendation${n === 1 ? "" : "s"}; start with “${top.title}” (${top.evidence.grade} evidence, ${valueText(top).toLowerCase()}).` : "Nothing to recommend yet: scan the registries, or come back after more sessions.";
   } else if (view === "improvements" && data.wit_improvements?.backlog.ranked.length) {
     const r = data.wit_improvements.backlog.ranked;
     s = `${r.length} improvement${r.length === 1 ? "" : "s"} ranked; start with “${r[0].title}”${data.wit_improvements.guardrails.ok === false ? ", but a quality guardrail broke" : ""}.`;
@@ -2001,7 +2361,7 @@ function whyPanel(view, id, data, defs, ui = {}) {
     .filter(Boolean)
     .map((r) => `<a class="chip" href="${esc(toHash({ view: r.view, metric: r.id }))}" data-act="related">${esc(r.name)} <span class="meta">${esc(viewLabel(r.view))}</span></a>`)
     .join("");
-  return `<section class="why" id="why-panel" aria-labelledby="why-t"><div class="why-head"><h2 id="why-t">Why? ${esc(def.name)}</h2><button type="button" class="btn ghost" data-act="close-why">Close</button></div>
+  return `<section class="why" id="why-panel" aria-labelledby="why-t"><div class="why-head"><h2 id="why-t">Why? ${esc(def.name)}</h2><div class="why-btns"><button type="button" class="btn ghost" data-act="compare-open" aria-haspopup="dialog">Compare…</button><button type="button" class="btn ghost" data-act="close-why">Close</button></div></div>
     <p class="meta">${esc(def.short)}</p><div class="why-chart">${chart}</div>
     ${whyAction(actionFor(data.wit_actions, id), ui)}
     ${chips ? `<div class="related"><span class="meta">Related</span>${chips}</div>` : ""}</section>`;
@@ -2021,9 +2381,11 @@ function renderSummary(view, data, defs, s = {}) {
     : view === "coach"
       ? focusCard(data.wit_prompts) + progressLines(data.wit_actions)
       : view === "cost"
-        ? progressLines(data.wit_actions)
-        : "";
-  return `<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
+        ? progressLines(data.wit_actions) + budgetCard(data.wit_budget, { canChange: ui.canApply })
+        : view === "discover"
+          ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
+          : "";
+  return `${lensNote(view, s.product)}<p class="headline" aria-live="polite">${esc(headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
   <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
   ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : ""}
   ${extra}
@@ -2101,13 +2463,25 @@ const INTENTS = [
   { label: "Prompt coach", terms: "prompt coach tips rewrite better prompts skills mastery", target: { view: "coach" } },
   { label: "Start fresh (delete prompt history)", terms: "start fresh reset delete forget clear prompt history scores", target: { view: "coach", details: true } },
   { label: "Is caching working?", terms: "cache caching hit rate prompt cache context", target: { view: "cost", metric: "tokens.cacheHitRate" } },
+  { label: "Compare Claude Code vs Codex", terms: "compare claude codex versus vs product products against which better", target: { compare: "products:claude-code,codex" } },
+  { label: "Before/after a change", terms: "before after compare change enabling enabled installed since trial", target: { compare: "at" } },
+  { label: "What should I try, keep or drop?", terms: "discover recommendations recommend try remove drop switch keep tools market registry", target: { view: "discover" } },
+  { label: "Scan the registries", terms: "scan registries registry market mcp npm github search new tools", target: { view: "discover" } },
+  { label: "Benchmarks", terms: "bench benchmark benchmarks arms tasks run suite", target: { view: "discover", details: true } },
+  { label: "Is a trial working?", terms: "trial trials trying keep revert verdict", target: { view: "discover", metric: "trials.open" } },
+  { label: "Wit's own spend and budget", terms: "budget wit own spend self cost limit judge", target: { view: "cost", metric: "budget.spent" } },
+  { label: "Targets: how close am I?", terms: "targets target goals goal met missed score", target: { view: "overview", metric: "targets.met" } },
+  { label: "What changed, and when?", terms: "what changed timeline installed added removed updated toolset history", target: { view: "setup", details: true } },
+  { label: "Which AI products are used here?", terms: "products product claude codex gemini aider copilot cursor windsurf vendors", target: { view: "setup", details: true } },
+  { label: "Switch project", terms: "switch project open folder another repository repo picker", target: { switcher: true } },
 ];
 const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
-function searchIndex(defs = [], items = []) {
+function searchIndex(defs = [], items = [], extra = []) {
+  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}`);
   return [
-    ...INTENTS.map((i) => ({ kind: "intent", label: i.label, hint: `${viewLabel(i.target.view)}${i.target.metric ? ` › ${byId(defs, i.target.metric)?.name ?? i.target.metric}` : ""}`, terms: i.terms, target: i.target })),
+    ...[...INTENTS, ...extra].map((i) => ({ kind: "intent", label: i.label, hint: hintOf(i.target), terms: i.terms, target: i.target })),
     ...VIEWS.map((v) => ({ kind: "view", label: v.label, hint: v.question, terms: `${v.key} ${v.question}`, target: { view: v.key } })),
     ...defs.map((d) => ({ kind: "metric", label: d.name, hint: `${viewLabel(d.view)} · ${d.short}`, terms: `${d.id} ${d.short} ${d.group} ${SYNONYMS[d.id.split(".")[0]] ?? ""}`, target: { view: d.view, metric: d.id } })),
     ...items.map((i) => ({ kind: "item", label: i.name, hint: i.kind, terms: i.kind, target: { item: i } })),
@@ -2154,7 +2528,7 @@ function renderResults(results, active = 0) {
 }
 
 /** The scope bar's state as words, for the eyebrow and screen readers. */
-const scopeText = (s) => [RANGE_LABEL[s.range] ?? RANGE_LABEL["7d"], s.branch ? `branch ${s.branch}` : "all branches", s.session ? `session ${String(s.session).slice(0, 8)}` : null].filter(Boolean).join(" · ");
+const scopeText = (s) => [RANGE_LABEL[s.range] ?? RANGE_LABEL["7d"], s.product ? productLabel(s.product) : null, s.branch ? `branch ${s.branch}` : "all branches", s.session ? `session ${String(s.session).slice(0, 8)}` : null].filter(Boolean).join(" · ");
 
 
 // ---------- project picker and theme ----------
@@ -2249,7 +2623,7 @@ function applyDialog(a) {
     <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
 })();
 </script>
 <script>
@@ -2275,6 +2649,9 @@ const state = {
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
   practices: { scoring: false, open: [] },
+  product: null, compare: null,
+  discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false },
+  bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null },
   sdlc: {},
 };
 
@@ -2295,7 +2672,9 @@ const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "3
 
 
 // ---------- scope ----------
-const scopeArgs = () => ({ range: state.range, ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) });
+const scopeArgs = () => ({ range: state.range, ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}), ...(state.product ? { product: state.product } : {}) });
+/** The scope's range in days, for the tools that take days (products, budget, Discover, Compare). */
+const rangeDays = () => ({ "1h": 1, today: 1, "7d": 7, "30d": 30, all: 365 })[state.range] ?? 7;
 function renderScope() {
   const el = $("#scope");
   el.innerHTML = "";
@@ -2309,6 +2688,7 @@ function renderScope() {
     el.appendChild(b);
   }
   for (const btn of document.querySelectorAll("#ranges button")) btn.setAttribute("aria-pressed", btn.dataset.r === state.range);
+  $("#lens").innerHTML = W.lensChips(state.lensList, state.product);
   const branches = [...new Set([...(state.sdlc.wit_tasks?.byBranch ?? []).map((b) => b.branch), ...(state.tok?.sessions ?? []).map((x) => x.branch), state.branch].filter(Boolean))].sort();
   $("#branch").innerHTML = `<option value="">All branches</option>${branches.map((b) => `<option value="${esc(b)}"${b === state.branch ? " selected" : ""}>${esc(b)}</option>`).join("")}`;
   $("#nums-range").textContent = RANGE_LABEL[state.range] + (state.session ? ` · session ${shortSession(state.session)}` : "") + (state.branch ? ` · ${state.branch}` : "");
@@ -2368,16 +2748,17 @@ const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
-  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
+  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
-  setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
+  setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
+  discover: { discover: () => { const d = state.sdlc.wit_discover; return d ? W.renderNeeds(d.needs) + W.renderTrials(d.trials, { canChange: !!state.http }) + W.renderBench(state.bench, { canChange: !!state.http && !window.WIT_SNAPSHOT, running: state.benchRunning }) : W.skeleton(); } },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 $("#tabbar").innerHTML = W.VIEWS.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, metric: state.metric, details: state.details });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details });
 function go(patch, replace = false) {
   const h = W.toHash({ ...hashState(), ...patch });
   if (h === location.hash) return applyHash();
@@ -2389,10 +2770,11 @@ function applyHash() {
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
   // Data is read again only when the view or the scope changed, not for "Why?" or details.
-  const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project]);
+  const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
   const moved = key !== lastKey;
   lastKey = key;
   showView(moved || !state.unsub.length);
+  syncCompare();
 }
 window.addEventListener("hashchange", applyHash);
 function showView(resubscribe) {
@@ -2422,9 +2804,22 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+}
+/** A selector that finds the focused control again after a re-render, so live updates never drop keyboard focus. */
+function focusKey() {
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.closest("#main")) return null;
+  if (a.id) return `#${CSS.escape(a.id)}`;
+  if (!a.dataset.act) return null;
+  return `[data-act="${CSS.escape(a.dataset.act)}"]${["id", "metric", "product", "listing", "decision", "root", "mode"].filter((k) => a.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join("")}`;
 }
 function renderSdlc() {
+  const fk = focusKey();
+  renderSdlcNow();
+  if (fk && (document.activeElement === document.body || !document.activeElement)) document.querySelector(`#main ${fk}`)?.focus({ preventScroll: true });
+}
+function renderSdlcNow() {
   renderSummary();
   if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
   for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
@@ -2441,7 +2836,8 @@ function sdlcArgs(tool) {
   if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path };
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
-  if (tool === "wit_status" || tool === "wit_definitions") return {};
+  if (tool === "wit_status" || tool === "wit_definitions" || tool === "wit_what_changed") return {};
+  if (tool === "wit_products" || tool === "wit_budget" || tool === "wit_discover") return { days: rangeDays() };
   if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
@@ -2486,7 +2882,146 @@ function onAct(el, e) {
     document.querySelector(`#v-practices [data-id="${el.dataset.id}"] .pr-exp`)?.focus();
   }
   else if (act === "practice-score") practiceScore();
+  else lensAct(act, el);
 }
+// ---------- Wit 2.0: the lens, Compare, Discover, the budget and the project switcher ----------
+function lensAct(act, el) {
+  if (act === "lens") go({ product: el.dataset.product || null });
+  else if (act === "compare-open") openCompare(state.compare ?? "products:");
+  else if (act === "compare-at") openCompare(`at:${el.dataset.at}`, el.dataset.label);
+  else if (act === "compare-mode") openCompare(el.dataset.mode === "at" ? "at:" : "products:");
+  else if (act === "compare-run") {
+    const c = W.parseCompare(state.compare);
+    const spec = c.mode === "at"
+      ? W.compareSpec({ mode: "at", at: $("#cmp-at").value ? Date.parse(`${$("#cmp-at").value}T00:00:00`) : null, product: $("#cmp-p").value || null })
+      : W.compareSpec({ mode: "products", a: $("#cmp-a").value || null, b: $("#cmp-b").value || null });
+    openCompare(spec);
+  }
+  else if (act === "rec-dismiss" || act === "rec-undismiss") {
+    state.discover.dismissed = act === "rec-undismiss" ? [] : [...state.discover.dismissed, el.dataset.id];
+    store.set("wit-dismissed", JSON.stringify(state.discover.dismissed));
+    if (act === "rec-dismiss") toast("Dismissed. The next recommendation is shown; “Show dismissed” brings it back.");
+    renderSdlc();
+    document.querySelector("#sum-discover .dcard h3, #sum-discover .empty")?.setAttribute("tabindex", "-1");
+    document.querySelector("#sum-discover .dcard h3, #sum-discover .empty")?.focus();
+  }
+  else if (act === "trial-start") change("wit_trial_start", { listing: el.dataset.listing }, "Trial started. Install it yourself; Wit compares your sessions before and since.");
+  else if (act === "trial-end") change("wit_trial_end", { id: Number(el.dataset.id), decision: el.dataset.decision }, el.dataset.decision === "keep" ? "Kept. The trial is closed." : "Marked to revert: undo it with the steps on its card.");
+  else if (act === "scan-open") {
+    const dlg = $("#scan-dlg");
+    $("#scan-body").innerHTML = W.scanDisclosure(state.sdlc.wit_discover?.topics ?? []);
+    dlg.returnValue = "";
+    dlg.showModal();
+    dlg.addEventListener("close", async () => {
+      if (dlg.returnValue !== "scan") return el.focus();
+      state.discover.scanning = true; renderSdlc();
+      try { await change("wit_scan", { days: rangeDays() }, "Scanned. Discover now includes what the registries list."); }
+      finally { state.discover.scanning = false; renderSdlc(); }
+    }, { once: true });
+  }
+  else if (act === "bench-open") {
+    const dlg = $("#bench-dlg");
+    $("#bench-body").innerHTML = W.benchConfirm(state.bench);
+    dlg.returnValue = "";
+    dlg.showModal();
+    dlg.addEventListener("close", async () => {
+      if (dlg.returnValue !== "run") return el.focus();
+      state.benchRunning = true; renderSdlc();
+      try { await change("wit_bench_run", { yes: true }, "Benchmark round finished. Its results are below."); }
+      finally { state.benchRunning = false; loadBench(); }
+    }, { once: true });
+  }
+  else if (act === "budget-set") change("wit_budget_set", { amount: Number($("#bud-amt").value), period: $("#bud-per").value }, "Budget set.");
+  else if (act === "budget-clear") change("wit_budget_set", { amount: 0 }, "Budget cleared.");
+  else if (act === "proj-go") switchTo(el.dataset.root);
+  else if (act === "proj-pick") projPick();
+  else if (act === "proj-paste") projPaste();
+}
+/** A change on Wit's own server (a POST), then the views read again; the error says why when it fails. */
+async function change(tool, input, done) {
+  try {
+    await state.http.post(tool, withProject(input));
+    toast(done);
+    subscribe();
+  } catch (e) {
+    toast(e?.message ?? "That didn't work; try again.");
+  }
+}
+async function loadBench() {
+  if (!state.http || state.view !== "discover") return;
+  try { state.bench = await call("wit_bench", {}); } catch { state.bench = undefined; }
+  renderSdlc();
+}
+/** Products for the lens, and the toolset's changes for ⌘K, read once per project. */
+async function loadLens() {
+  try { state.lensList = W.lensProducts(await call("wit_products", { days: 365 })); } catch { state.lensList = []; }
+  try { state.changes = (await call("wit_what_changed", { days: 90 })).events; } catch { state.changes = null; }
+  renderScope();
+}
+// The Compare drawer: its question lives in the URL (compare=products:a,b or compare=at:<ms>), so it can be linked.
+function openCompare(spec, label) {
+  state.cmp = { data: null, error: null, label: label ?? (spec === state.compare ? state.cmp.label : null) };
+  if (spec !== state.compare) return go({ compare: spec });
+  syncCompare(true);
+}
+let cmpOpen = null;
+function syncCompare(force = false) {
+  const d = $("#drawer");
+  if (!state.compare) { if (cmpOpen) { cmpOpen = null; d.hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.(); } return; }
+  if (cmpOpen === state.compare && !force) return;
+  if (!cmpOpen) lastFocus = document.activeElement;
+  cmpOpen = state.compare;
+  const spec = W.parseCompare(state.compare);
+  const draw = () => {
+    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${rangeDays()} days</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, label: state.cmp.label, error: state.cmp.error })}`;
+    $("#d-close").onclick = closeDrawer;
+  };
+  d.hidden = false; $("#scrim").hidden = false;
+  draw();
+  $("#d-close").focus();
+  const input = W.compareInput(spec, rangeDays());
+  if (!input || !state.mcp) return;
+  call("wit_compare", input).then((c) => { state.cmp.data = c; }, (e) => { state.cmp.error = e?.message ?? "Couldn't compare."; }).then(() => { if (cmpOpen === state.compare) { const f = document.activeElement?.id; draw(); (f && document.getElementById(f) || $("#d-close")).focus(); } });
+}
+$("#drawer").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) lensAct(a.dataset.act, a); });
+$("#open-cmp").onclick = () => openCompare(state.compare ?? "products:");
+// The project switcher: siblings, recent projects, the folder dialog and a pasted path.
+async function openSwitcher() {
+  const dlg = $("#proj-dlg");
+  state.proj.error = null;
+  $("#proj-body").innerHTML = W.renderSwitcher(null);
+  dlg.showModal();
+  try { state.proj.choices = await call("wit_project_choices", {}); } catch (e) { state.proj.error = e?.message ?? "Couldn't list projects."; }
+  drawSwitcher();
+}
+function drawSwitcher() {
+  $("#proj-body").innerHTML = state.proj.choices || state.proj.error ? W.renderSwitcher(state.proj.choices ?? { current: { shown: state.project ?? "" }, siblings: [], recent: [] }, { canChange: !!state.http && !window.WIT_SNAPSHOT, error: state.proj.error }) : W.renderSwitcher(null);
+}
+function switchTo(root) {
+  $("#proj-dlg").close();
+  state.project = root;
+  store.set("wit-project", root);
+  state.session = null; state.branch = null; state.tlSession = null; state.product = null;
+  state.http?.stream();
+  loadLens();
+  changed();
+}
+async function projPick() {
+  try { const r = await state.http.post("wit_pick_folder", withProject({})); if (r?.root) switchTo(r.root); else toast("No folder chosen."); }
+  catch (e) { state.proj.error = e?.message ?? "The folder dialog isn't available here: paste a path."; drawSwitcher(); }
+}
+async function projPaste() {
+  try {
+    const r = await call("wit_project_choices", { path: $("#proj-path").value });
+    if (r.pasted?.root) return switchTo(r.pasted.root);
+    state.proj.error = r.pasted?.error ?? "Paste a full path.";
+  } catch (e) { state.proj.error = e?.message ?? "Couldn't check that path."; }
+  drawSwitcher();
+  $("#proj-path")?.focus();
+}
+$("#proj-switch").onclick = openSwitcher;
+$("#proj-dlg").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) { e.preventDefault(); lensAct(a.dataset.act, a); } });
+$("#proj-dlg").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "proj-path") { e.preventDefault(); projPaste(); } });
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
 let coachLineWeek = null;
@@ -2684,7 +3219,10 @@ function palIndex() {
   const inv = state.inventory ?? {};
   for (const [k, list] of [["hook", inv.hooks], ["skill", inv.skills], ["agent", inv.agents]]) for (const name of list ?? []) items.push({ kind: k, name });
   for (const s of state.tok?.sessions ?? []) items.push({ kind: "session", name: s.session });
-  return W.searchIndex(state.defs ?? [], items);
+  const changes = (state.changes ?? []).filter((c) => c.kind === "added" || c.kind === "first-use" || c.kind === "practice-on").slice(0, 20)
+    .map((c) => ({ label: `Before/after ${c.kind === "practice-on" ? "switching on" : c.kind === "added" ? "adding" : "first using"} ${c.label}`, terms: `compare before after enabling enabled ${c.label} ${c.id}`, target: { compare: `at:${c.at}` } }));
+  const products = state.lensList.length > 1 ? state.lensList.slice(1).map((f) => ({ label: `Compare ${W.productLabel(state.lensList[0])} vs ${W.productLabel(f)}`, terms: `compare vs versus ${state.lensList[0]} ${f} ${W.productLabel(f)}`, target: { compare: `products:${state.lensList[0]},${f}` } })) : [];
+  return W.searchIndex(state.defs ?? [], items, [...products, ...changes]);
 }
 function openPal() {
   pal.from = document.activeElement;
@@ -2708,6 +3246,8 @@ function palPick(i) {
   const r = pal.results[i];
   if (!r) return;
   closePal();
+  if (r.target.compare) return openCompare(r.target.compare === "at" ? "at:" : r.target.compare);
+  if (r.target.switcher) return openSwitcher();
   if (r.target.item) {
     const it = r.target.item;
     if (it.kind === "session") go({ view: "setup", session: it.name, metric: null, details: true });
@@ -2736,6 +3276,7 @@ function subscribe() {
   if (!state.mcp) return;
   for (const u of state.unsub) u();
   const view = W.VIEWS.find((v) => v.key === state.view);
+  if (state.view === "discover") loadBench();
   state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; if (tool === "wit_prompts") coachMoments(d); renderSdlc(); }, `err-sum-${state.view}`));
   // Status moves with the work: read it again every ten seconds while Overview is open.
   if (state.view === "overview") {
@@ -2757,7 +3298,7 @@ function subscribe() {
   }
   renderSdlc();
 }
-function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project }); }
+function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product }); }
 $("#refresh").onclick = () => { if (state.mcp) { $("#stamp").textContent = "Refreshing…"; subscribe(); } };
 $("#allow").onclick = async () => { try { state.live = await call("wit_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
 function tick() { if (state.updatedAt) $("#stamp").textContent = `Updated ${ago(state.updatedAt)}`; }
@@ -3118,7 +3659,7 @@ $("#ttabs").addEventListener("click", (e) => {
 
 // ---------- drawer ----------
 let lastFocus = null;
-function closeDrawer() { $("#drawer").hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.(); }
+function closeDrawer() { if (state.compare) return go({ compare: null }); $("#drawer").hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.(); }
 $("#scrim").onclick = closeDrawer;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#drawer").hidden) closeDrawer(); });
 async function openItem(kind, name) {
@@ -3159,7 +3700,7 @@ if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceSt
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
-lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project]);
+lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
 showView(false);
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);
 renderTable();
@@ -3267,6 +3808,8 @@ $("#project").addEventListener("change", (e) => {
   store.set("wit-project", state.project ?? "");
   state.session = null; state.branch = null; state.tlSession = null;
   state.http?.stream();
+  state.product = null;
+  loadLens();
   changed();
 });
 
@@ -3279,6 +3822,8 @@ $("#project").addEventListener("change", (e) => {
     subscribe();
     loadDefs();
     loadProjects();
+    loadLens();
+    syncCompare();
     return;
   }
   if (!claude?.use && location.protocol.startsWith("http") && !location.hostname.endsWith("claude.ai")) {
@@ -3289,6 +3834,8 @@ $("#project").addEventListener("change", (e) => {
     subscribe();
     loadDefs();
     loadProjects();
+    loadLens();
+    syncCompare();
     return;
   }
   if (!claude?.use) { connection("nohost"); return; }
@@ -3299,6 +3846,8 @@ $("#project").addEventListener("change", (e) => {
   subscribe();
   loadDefs();
   loadProjects();
+  loadLens();
+  syncCompare();
 })();
 })();
 </script>

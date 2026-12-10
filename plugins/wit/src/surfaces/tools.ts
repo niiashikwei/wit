@@ -9,7 +9,8 @@ import { initTargets } from "../core/targets.ts";
 import { detectProducts } from "../collect/inventory.ts";
 import { PRODUCT_LABEL, type Family } from "../collect/products/port.ts";
 import { pastedPath, pickFolder, projectChoices } from "../collect/workspace.ts";
-import { byProduct } from "../analyze/products.ts";
+import { byProduct, mostUsed } from "../analyze/products.ts";
+import { whatChanged } from "../analyze/timeline.ts";
 import { targetsReport } from "../analyze/targets.ts";
 import { comparePeriods, compareProducts } from "../improve/compare.ts";
 import type { Project, Tool } from "./api.ts";
@@ -46,9 +47,19 @@ export function compareView(p: Project, input: Record<string, unknown>, now: num
 export const MORE_TOOLS: Tool[] = [
   {
     name: "wit_products",
-    description: "Each AI coding product used or set up in this project (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor…): sessions, prompts, replies, tokens and honest cost (≈ when approximate, unpriced tokens apart, never $0) over the range, and where each is set up.",
+    description: "Each AI coding product used or set up in this project (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor…): sessions, prompts, replies, tokens and honest cost (≈ when approximate, unpriced tokens apart, never $0) over the range, and where each is set up; plus one ranking of everything used across products (built-in tools, MCP servers, skills, agents, hooks) by uses.",
     inputSchema: { type: "object", properties: { days, project } },
-    run: (p, input, now) => ({ days: daysOf(input), products: byProduct(p.db, now - daysOf(input) * DAY, now), found: detectProducts(p.root) }),
+    run: (p, input, now) => ({ days: daysOf(input), products: byProduct(p.db, now - daysOf(input) * DAY, now), found: detectProducts(p.root), ranking: mostUsed(p.db, now - daysOf(input) * DAY, now) }),
+  },
+  {
+    name: "wit_what_changed",
+    description: "What changed in the toolset, and when, newest first: hooks, skills, agents, MCP servers and AI products added, updated or removed, each one's first use, the tuner's changes and the practices switched on (at most 200 events; days narrows it to the last N days).",
+    inputSchema: { type: "object", properties: { days: { type: "number", description: "Only the last N days (1–365); default everything." }, project } },
+    run: (p, input, now) => {
+      const from = input.days === undefined ? 0 : now - daysOf(input) * DAY;
+      const events = whatChanged(p.db).filter((e) => e.at >= from);
+      return { events: events.slice(0, 200), total: events.length };
+    },
   },
   {
     name: "wit_compare",

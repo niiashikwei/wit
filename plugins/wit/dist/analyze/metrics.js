@@ -14,6 +14,8 @@ import { PROMPT_EXCERPT } from "../core/store.js";
                
                           
                          
+                                                                                
+                          
  
                                
 
@@ -106,6 +108,10 @@ function where(scope       , now        , extra = "")                           
   if (scope.branch) {
     parts.push("r.branch = ?");
     args.push(scope.branch);
+  }
+  if (scope.product) {
+    parts.push("r.product = ?");
+    args.push(scope.product);
   }
   if (extra) parts.push(extra);
   return { sql: parts.join(" and "), args };
@@ -789,6 +795,10 @@ export function tokens(db              , scope       , now        , def         
   if (scope.branch) {
     parts.push("u.branch = ?");
     args.push(scope.branch);
+  }
+  if (scope.product) {
+    parts.push("u.product = ?");
+    args.push(scope.product);
   }
   const rows = db
     .prepare(

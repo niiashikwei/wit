@@ -122,6 +122,7 @@ Wit reads every AI coding product a project uses, not only Claude Code, into one
 | PROD-10 | A product's log is read on from where the last read stopped; a document it rewrites is read whole only when it changed, and reading it again counts nothing twice. Each event becomes Wit's own rows tagged with the product. Each product's data is looked for where it keeps it on macOS, Windows and Linux. |
 | PROD-11 | A commit is AI-written when any AI product co-wrote it (a Co-Authored-By trailer naming Claude, Copilot, Cursor, Codex, Gemini, Windsurf or Aider, Claude Code's footer, or Aider's author mark). Each commit records which products co-wrote it and whether it touches tests. |
 | PROD-12 | For a range, each product's sessions, prompts, replies, tokens and cost, the costliest first. Cost is marked approximate when a reply was priced as its family; unpriced tokens are counted apart; a product that records no tokens or prices shows none, never 0. |
+| PROD-13 | The product lens: `product` in a scope keeps only that AI product's sessions, prompts, replies and runs (tasks, tokens, items, tools), so Cost and Setup can be read for one product; views not split by product say so. |
 
 ## Inventory (INV)
 
@@ -131,6 +132,7 @@ What a project has set up, wherever it comes from.
 |---|---|
 | INV-1 | Wit detects the AI products a project uses (Claude Code, Cursor, Windsurf, Codex, Gemini CLI, Aider, Copilot) from the files they leave in the project and the user's home folder. A product is set up in the project when the project has its files, else in the user's home only; its rule files' size (about four characters a token) is what it adds to every session. |
 | INV-2 | The toolset (hooks, skills and agents with where each is defined, and the AI products detected) is snapshotted when the dashboard opens a project and whenever it re-reads the setup, only when it changed. Snapshots are kept through store rebuilds. |
+| INV-3 | One ranking across products: the most used tools, skills, agents, hooks and MCP servers in a range (an MCP server's tools count as the server), each with the products that used it, its uses and when last used (`wit_products.ranking`). |
 
 ## What changed (TIME)
 
@@ -140,6 +142,7 @@ One timeline of changes to the toolset and the way of working.
 |---|---|
 | TIME-1 | The timeline lists what was added, updated (with the version change, `?` when unknown) or removed between snapshots, and when each skill, agent, MCP server and AI product was first used, newest first; the same change twice in a day is one event. The first snapshot starts the history and adds no events. |
 | TIME-2 | The tuner's changes to the hooks (with their reasons) and the practices switched on join the same timeline. |
+| TIME-3 | `wit_what_changed` (read-only, also over MCP and in the snapshot) returns the timeline, newest first, at most 200 events, optionally only the last n days; the dashboard's Setup shows it, and each change opens a before/after comparison (CMP-8). |
 
 ## Compare engine (CMP)
 
@@ -154,6 +157,7 @@ One engine decides every "did it differ" question in Wit.
 | CMP-5 | One product's sessions can be compared with another's over a range, per session: cost per prompt (priced sessions only), tokens per prompt, the share of input served from cache, and the share of tool calls that fail. Each metric has its verdict; the overall verdict is Helping or Hurting only when every decided metric agrees, else No difference (marked mixed when some are better and some worse). Confounders list sessions leaning to different ends of the range, a different model mix, sessions of different size, and different kinds of work. |
 | CMP-6 | Experiments (IMPR-4), practice arms (PRAC-8) and Actions measuring (ACT-8) are judged by this engine alone; there is no other significance test. |
 | CMP-7 | Sessions since a moment are compared with the same span before it (across products, or one product's), on the same metrics and verdict rule as CMP-5, always naming that the periods differ. `wit_compare` and `wit compare` ask for either a product pair (by default the two busiest in the range) or a moment (`at`, a date or epoch ms). |
+| CMP-8 | The dashboard's Compare drawer (not a view) opens from a metric's Why?, the scope bar, ⌘K ("compare Claude vs Codex", "before/after enabling X") and What changed; its question is kept in the URL; it shows the verdict with each metric's interval, the confounders, the mixed flag, and says plainly when it is too early. |
 
 ## Price book (PRICE)
 
@@ -352,7 +356,7 @@ How people and Claude reach the numbers.
 | UI-5 | The MCP server (stdio) answers `initialize`, lists read-only tools (`wit_overview`, `_live`, `_items`, `_item`, `_timeline`, `_coverage`, `_tokens`, `_inventory`, `_projects`, `_health`, `_dora`, `_tests`, `_tasks`, `_resources`, `_quality`, `_status`, `_ci`, `_improvements`, `_definitions`, `_prompts`, `_router`, `_practices`, `_actions`, `_model_fit`, and ai-ted's absorbed tools, UI-16) plus the Coach's `wit_prompt_judge` and `wit_prompt_feedback` marked not read-only, never offers `wit_prompts_reset`, and returns structured results as objects. |
 | UI-6 | The CLI (`serve`, `report`, `mcp`, `init`, `ingest`, `projects`) reads its flags (`--port`, `--range`, `--project`, `--open`, `--port=…`). The project defaults to the git repository's main checkout, so worktrees count as one project. |
 | UI-7 | `wit init` routes each simple hook command in `.claude/settings.json` and `settings.local.json` through the hook timer. It leaves commands with shell operators alone, never wraps twice, and `--undo` restores them. The timer passes the hook's stdin, stdout, stderr and exit code through unchanged and logs one JSON line per run. |
-| UI-8 | The dashboard has five views (Overview, Flow, Quality, Cost, Setup) plus the Practices view (PRAC-10), the Coach, Improvements and a Glossary, each answering one question; the router's numbers live inside the Practices view (ROUTE-10, PRAC-10), not in Cost. Together they show every number the nine old tabs showed, each exactly once, and old tab links open the view that replaced them. |
+| UI-8 | The dashboard has five views (Overview, Flow, Quality, Cost, Setup) plus the Practices view (PRAC-10), the Coach, Discover, Improvements and a Glossary, each answering one question; the router's numbers live inside the Practices view (ROUTE-10, PRAC-10), not in Cost. Together they show every number the nine old tabs showed, each exactly once, and old tab links open the view that replaced them. |
 | UI-9 | Every view uses the same levels of detail: a one-sentence headline generated from its data; 3–4 key numbers, each with a trend arrow, a good/needs-a-look/bad band from the metric registry, and an ⓘ popover with its definition, formula and source; clicking a number opens "Why?" with its driver chart and Related chips from the registry; "Show details" reveals the full charts and tables. A breadcrumb shows the current level; nothing beyond the key numbers shows by default. |
 | UI-10 | ⌘K / Ctrl+K opens a keyboard-navigable command palette that fuzzy-matches views, metrics (name, id, synonyms), hooks, skills, agents, sessions and questions ("why is CI slow" → Flow › CI critical path, "what costs the most" → Cost, "flaky tests" → Quality). |
 | UI-11 | One scope bar (project, branch, session, range) is shared by all views. The view, scope, open "Why?" and details are kept in the URL hash so links and back/forward work. Defaults are 7 days, the project the server reads (never just the first one listed) and all branches. Choices persist in `wit-*` localStorage keys. |
@@ -362,6 +366,9 @@ How people and Claude reach the numbers.
 | UI-15 | The project switcher's choices (`wit_project_choices`): this project, its sibling folders that are git repositories, and the projects Claude Code was used in most recently that still exist, each with home shown as `~`. A pasted path must be a full path (or `~/…`) to an existing folder, else it says why. `wit_pick_folder` opens the platform's folder dialog (macOS, Windows, zenity or kdialog) and returns the folder or null when cancelled or when there is no dialog; it is a same-origin POST that never reaches MCP. |
 | UI-16 | ai-ted's MCP tools are absorbed as read-only `wit_*` tools: `wit_products` (each product's sessions, prompts, replies, tokens and honest cost, and where it is set up), `wit_compare`, `wit_targets`, `wit_budget` and `wit_project_choices`, beside Wit's own overview, items, prompts and definitions. Their changes (`wit_targets_init`, `wit_budget_set`, `wit_pick_folder`) are POST-only and never reach MCP. A change's answer may arrive later (a dialog, a scan): the web server waits for it. |
 | UI-17 | The CLI absorbs ai-ted's commands: `wit targets [init]`, `wit budget [<dollars> [period] \| off]`, `wit compare [<a> <b> \| --at <date>] [--days n]` and `wit export [--out file] [--with-prompts]`; bad usage exits 2 and an error exits 1. |
+| UI-18 | The scope bar has a product lens: chips (All, then each product found) in fixed colour-blind-safe identity colours (validated in light and dark), each with its name, kept in the URL as `product`. |
+| UI-19 | The scope bar's Switch… opens the project switcher: siblings, recent projects, the native folder dialog (`wit_pick_folder`, Wit's own page only) and a pasted path; the chosen project is kept in the URL. |
+| UI-20 | Each new or changed view passes the design checklist in `docs/design-checklist.md` (hierarchy, density, copy, focus order), and Overview's answer appears within 300 ms on a warm load. |
 
 ## Targets (TARGET)
 
@@ -373,6 +380,7 @@ What "good" means for this project (ai-ted's goals, renamed so they don't clash 
 | TARGET-2 | Twelve targets (test-first, red→green, verified, AI commits with tests, files per commit, large-file growth, new code in new files, 30-day AI survival, tool errors, cache hits, cost per prompt and monthly spend) are each measured over the range from the sessions' TDD episodes, git and usage, beside the window before. Each scores how much of its target is reached (higher is better: value ÷ target, at most 1; lower: 1 when at or under, else target ÷ value): met at 1, close from 0.8, missed below, no data when unmeasured; unpriced spend is no data, never $0. The weighted mean is the targets score. |
 | TARGET-3 | A target that covers a health metric (cache hits, tool errors, AI rework) grades it in place of the default threshold, and the metric shows "your target". |
 | TARGET-4 | The Overview's answer carries the headline against your targets ("3 of 5 targets met", naming those not yet measured and those missed). |
+| TARGET-5 | The Overview's headline opens with targets met of those measured, and its key numbers include it, with the missed targets and where to change them in its Why?. |
 
 ## Wit's own spend (BUD)
 
@@ -382,6 +390,7 @@ What "good" means for this project (ai-ted's goals, renamed so they don't clash 
 | BUD-2 | Wit records what it spends as it spends it, by part: the Coach's judge and the SOLID judge (each estimated at its model's list price), benchmark runs and Scan's requests. Unpriced spend is counted apart, never as $0. `wit_budget` and `wit budget` show it by part over the range. |
 | BUD-3 | The budget's status over its own period gives spent, left and share used, warns from 80% and is over at 100%. A benchmark run whose likely cost doesn't fit what is left, or any run once nothing is left, is not started. |
 | BUD-4 | A budget nearly or fully spent raises an improvement (IMPR-8). |
+| BUD-5 | The Cost view shows Wit's own spend by part (unpriced parts said, never $0) and the budget's status with a meter, and sets or clears the budget on Wit's own page only (a POST); elsewhere it names `wit budget`. |
 
 ## Snapshot (SNAP)
 
@@ -403,6 +412,7 @@ What this project could use more of, and what to do about what it has. Its sugge
 | DISC-4 | Needs come from the project's own data, each with its evidence, from a registry of rules: a language server (its language from the top folder's files, when the agent read and searched files 50+ times), test-first habits (below your target), a review step (5+ AI commits), the code host from the git remote (GitHub, GitLab, Bitbucket), a browser for a web front end without browser tests, and a warmer cache (under 50% cached on 1M+ tokens). A need an installed tool already meets, by its name or its listing, isn't raised. AI products are compared (switch), never suggested to try. |
 | DISC-5 | Scan asks the networked registries about the needs' topics, then looks up on GitHub the repositories of what Discover would suggest trying (at most 30, skipping one looked up within 7 days), keeps the answers in Wit's data home for 7 days (stale after), shows each source's state and error, and records its request count as Wit's own spend (part scan). A failing topic doesn't lose the others. |
 | DISC-6 | `wit_discover` (read-only, also over MCP) and `wit discover` read this machine and the cache only; `wit_scan` (POST-only, never MCP) and `wit scan` are the only way to the network. |
+| DISC-7 | The Discover view shows one primary decision card (the recommendation, why, its evidence grade A–D with low grades muted, its value a month with ≈ until measured here, its switching cost with steps and undo, expandable trust checks, Start a 14-day trial and Dismiss), the rest under More; dismissed ones stay hidden in this browser until asked. Its Scan button first names every host it will contact and what it sends. |
 
 ## Trials (TRIAL)
 
@@ -411,6 +421,7 @@ What this project could use more of, and what to do about what it has. Its sugge
 | TRIAL-1 | A trial is started from a catalog listing (`wit trial start <id>`, or the page's POST; one open trial per tool and project) and ended with keep or revert; both are kept in Wit's data home. A Recommendation to try a tool names its open trial. |
 | TRIAL-2 | A trial waits until its tool appears on the timeline (added or first used, at or after the trial's start; else the first thing added since), then compares the sessions since with the same span before (at least 14 days) through the one compare engine (CMP-7). |
 | TRIAL-3 | It is ready after 14 days, or sooner once each side has 5 sessions: Helping advises keep, Hurting revert, and no difference or a mixed result is inconclusive, saying which metrics went which way. |
+| TRIAL-4 | The Discover view lists trials with their status (waiting, running, ready, ended), sessions before and since, the verdict with its confounders, and keep or revert on Wit's own page. |
 
 ## Benchmarks (BENCH)
 
@@ -422,6 +433,7 @@ What this project could use more of, and what to do about what it has. Its sugge
 | BENCH-4 | A round runs every task with every arm, a repetition at a time with the arms' order rotated each repetition; each run is kept as it finishes (an error kept as an error), so a round can be resumed, and its spend is recorded as Wit's own (part bench). |
 | BENCH-5 | Before each run its likely cost (the arm's earlier runs, else the limit per run) is checked against what's left of Wit's budget (BUD-3); a run that doesn't fit stops the round, saying why, and a round that can't start isn't started. A round starts only with `--yes` in the CLI or `yes: true` from the page; benchmarks never reach MCP, not even to read. |
 | BENCH-6 | Each arm's runs are compared with the baseline's through the one compare engine: pass rate, cost and minutes, with the confounder that tasks are a sample of your work. `wit bench [plan]` shows the plan, the budget and each round's results. |
+| BENCH-7 | The dashboard's Bench panel (Wit's own page and the CLI only, never MCP) shows the plan, its likely cost against the budget and any block, and runs a round only after a confirm dialog that is the `--yes`; results show each arm against the baseline. |
 
 ## Metric definitions (DEF)
 

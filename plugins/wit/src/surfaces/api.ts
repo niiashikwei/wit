@@ -73,7 +73,8 @@ type Kind = (typeof KINDS)[number];
 export function scopeOf(input: Record<string, unknown> = {}): Scope {
   const range = RANGES.includes(input.range as Range) ? (input.range as Range) : "7d";
   const text = (v: unknown) => (typeof v === "string" && v.length > 0 && v.length < 200 ? v : null);
-  return { range, session: text(input.session), branch: text(input.branch) };
+  const product = typeof input.product === "string" && /^[a-z][a-z-]{1,30}$/.test(input.product) ? input.product : null;
+  return { range, session: text(input.session), branch: text(input.branch), ...(product ? { product } : {}) };
 }
 
 /** One watched project: its store, what it defines, and when it was last read. */
@@ -371,6 +372,7 @@ const scopeProps = {
   range: { type: "string", enum: RANGES, description: "Time range; default 7d." },
   session: { type: "string", description: "Only this Claude Code session id." },
   branch: { type: "string", description: "Only this git branch." },
+  product: { type: "string", description: "Only this AI product's sessions (claude-code, codex, gemini-cli, aider, copilot, cursor); default every product." },
   project: {
     type: "string",
     description: "The project's folder; default the one Wit was started in.",

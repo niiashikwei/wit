@@ -1,0 +1,267 @@
+// Wit 2.0's vendor-neutral surfaces: the product lens, Discover's decision card, Scan's disclosure,
+// trials, benchmarks, the Compare drawer, Wit's own budget, products and their ranking, "What
+// changed" and the project switcher. Pure functions (tool data in, HTML out), unit-tested like the
+// rest; the page wires their data-act buttons.
+import { esc, fmtAgo, fmtDate, fmtMoney, fmtNum, fmtPct, pill } from "./format.js";
+
+// ---------- products: identity and the lens ----------
+/** Every product in a fixed order: its identity colour is its slot, never its rank (validated CVD-safe). */
+export const PRODUCT_ORDER = ["claude-code", "codex", "gemini-cli", "aider", "copilot", "cursor", "windsurf"];
+export const PRODUCT_NAMES = { "claude-code": "Claude Code", codex: "Codex CLI", "gemini-cli": "Gemini CLI", aider: "Aider", copilot: "GitHub Copilot", cursor: "Cursor", windsurf: "Windsurf" };
+export const productLabel = (f) => PRODUCT_NAMES[f] ?? f;
+export function productColor(f) {
+  const i = PRODUCT_ORDER.indexOf(f);
+  return i < 0 ? "var(--muted)" : `var(--s${i + 1})`;
+}
+/** A product's identity swatch; its name always sits beside it, so colour is never the only cue. */
+export const swatch = (f) => `<i class="sw" style="background:${productColor(f)}" aria-hidden="true"></i>`;
+
+/** The products worth a chip: every one used in the range or set up here, in the fixed order, then any other. */
+export function lensProducts(d) {
+  const seen = new Set([...(d?.products ?? []).map((p) => p.family), ...(d?.found ?? []).map((f) => f.family)]);
+  return [...PRODUCT_ORDER.filter((f) => seen.has(f)), ...[...seen].filter((f) => !PRODUCT_ORDER.includes(f)).sort()];
+}
+
+/** The scope bar's product chips (All · Claude Code · Codex …); none while there is only one product. */
+export function lensChips(list, current) {
+  const all = current && !list.includes(current) ? [...list, current] : list;
+  if (all.length < 2) return "";
+  const chip = (f, label) => `<button type="button" class="lchip" data-act="lens" data-product="${esc(f)}" aria-pressed="${(current ?? "") === f}">${f ? swatch(f) : ""}${esc(label)}</button>`;
+  return `<div class="lens" role="group" aria-label="AI product">${chip("", "All")}${all.map((f) => chip(f, productLabel(f))).join("")}</div>`;
+}
+
+/** The views whose numbers follow the product lens; the rest say so when a product is chosen. */
+export const LENS_VIEWS = ["cost", "setup"];
+export function lensNote(view, product) {
+  if (!product || LENS_VIEWS.includes(view)) return "";
+  return `<p class="note lens-note">Showing every product here: this view reads git, CI, tests and settings, which aren't split by product. Cost and Setup follow the ${esc(productLabel(product))} lens.</p>`;
+}
+
+/** A cost told honestly: ≈ when part was priced by family, "unpriced" when nothing had a price, never $0 for unknown. */
+export function honestCost(p) {
+  if (p.cost == null) return p.tokens == null ? "tokens not recorded" : "unpriced";
+  return `${p.approx ? "≈" : ""}${fmtMoney(p.cost)}${p.unpriced ? ` + ${fmtNum(p.unpriced)} tokens unpriced` : ""}`;
+}
+
+const box = (title, how) => `<div class="empty" role="status"><b>${esc(title)}</b><p>${how}</p></div>`;
+const wait = `<p class="meta">Waiting for the first numbers…</p>`;
+const sec = (id, title, body, note = "") => `<section aria-labelledby="${id}"><h2 id="${id}">${esc(title)}</h2>${note ? `<p class="note">${note}</p>` : ""}${body}</section>`;
+const table = (caption, head, rows) => `<div class="ltbl"><table><caption class="sr">${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col"${h.startsWith("#") ? ' class="num"' : ""}>${esc(h.replace(/^#/, ""))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+
+/** Each product's activity, and the products set up here (Setup and Cost details). */
+export function renderProducts(d) {
+  if (!d) return wait;
+  const rows = d.products.map((p) => `<tr><th scope="row">${swatch(p.family)}${esc(p.label)}</th><td class="num">${fmtNum(p.sessions)}</td><td class="num">${fmtNum(p.prompts)}</td><td class="num">${p.tokens == null ? "not recorded" : fmtNum(p.tokens)}</td><td class="num">${esc(honestCost(p))}</td></tr>`).join("");
+  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${f.scope === "project" ? "set up in this project" : "home folder · every project"}${f.standingTokens ? ` · about ${fmtNum(f.standingTokens)} tokens of rules in every session` : ""}</span></li>`).join("");
+  return sec("prod-h", "AI products", `${rows ? table("Each AI product's activity", ["Product", "#Sessions", "#Prompts", "#Tokens", "#Cost"], rows) : box("No AI product worked here in this range", "Sessions from Claude Code, Codex, Gemini CLI, Aider, Copilot and Cursor show up as soon as they run in this project.")}${found ? `<h3 class="sub">Set up here</h3><ul class="plain">${found}</ul>` : ""}`, `Last ${esc(d.days)} days. ≈ marks a cost partly priced by model family; unpriced tokens are never counted as $0.`);
+}
+
+const USED_KIND = { tool: "Built-in tool", mcp: "MCP server", skill: "Skill", agent: "Agent", hook: "Hook" };
+/** One ranking of everything used, across products and kinds (Setup). */
+export function renderRanking(d, now = Date.now()) {
+  if (!d) return "";
+  const rows = (d.ranking ?? []).map((u, i) => `<tr><td class="num">${i + 1}</td><th scope="row">${esc(u.name)}</th><td>${esc(USED_KIND[u.kind] ?? u.kind)}</td><td>${u.products.map((f) => `<span class="pchip">${swatch(f)}${esc(productLabel(f))}</span>`).join(" ")}</td><td class="num">${fmtNum(u.uses)}</td><td>${esc(fmtAgo(u.lastAt, now))}</td></tr>`).join("");
+  return sec("rank-h", "Most used", rows ? table("Everything used, most first", ["#", "Name", "Kind", "Used from", "#Uses", "Last used"], rows) : box("Nothing used in this range", "Tools, MCP servers, skills, agents and hooks are ranked here once any product uses them."), "Built-in tools, MCP servers (their tools together), skills, agents and hooks, across every product.");
+}
+
+const CHANGE_WORD = { added: "Added", updated: "Updated", removed: "Removed", "first-use": "First used", tuned: "Tuned", "practice-on": "Practice on" };
+/** "What changed": the toolset's timeline, each with a before/after comparison one click away. */
+export function renderChanges(d, limit = 30) {
+  if (!d) return "";
+  const items = d.events.slice(0, limit).map((e) => `<li><span class="tag">${esc(CHANGE_WORD[e.kind] ?? e.kind)}</span> <b>${esc(e.label)}</b>${e.detail ? ` <span class="meta">${esc(e.detail)}</span>` : ""} <span class="meta">${esc(fmtDate(e.at))}</span> <button type="button" class="link" data-act="compare-at" data-at="${esc(e.at)}" data-label="${esc(`${CHANGE_WORD[e.kind] ?? e.kind} ${e.label}`)}">Before/after</button></li>`).join("");
+  return sec("chg-h", "What changed", items ? `<ol class="plain changes">${items}</ol>${d.total > limit ? `<p class="meta">${d.total - limit} older changes not shown.</p>` : ""}` : box("No changes recorded yet", "Wit notes the toolset each time it reads the project; additions, updates and removals appear from the second look on."), "Installs, updates, removals, first uses, the tuner's changes and practices switched on, newest first.");
+}
+
+// ---------- Targets (Overview) ----------
+/** "3 of 5", or a dash when no target has data yet. */
+export const targetsShow = (t) => (t?.measured ? `${t.met} of ${t.measured}` : "–");
+/** The headline's opening: how many targets are met. */
+export const targetsLead = (t) => (t?.measured ? `${t.met} of ${t.measured} targets met` : null);
+/** The targets' "Why?": which are missed, and how to change them. */
+export function targetsDriver(t) {
+  if (!t) return "";
+  const missed = t.missed.length ? `<p>Missed: ${t.missed.map((m) => `<b>${esc(m)}</b>`).join(", ")}.</p>` : `<p class="meta">No target is missed.</p>`;
+  return `${missed}<p class="meta">${esc(t.sentence)} Targets live in <code>.claude/wit/goals.yml</code>; <code>wit targets init</code> writes the defaults to edit.</p>`;
+}
+
+// ---------- Wit's own budget (Cost) ----------
+const PERIOD_WORD = { day: "day", week: "week", month: "month", year: "year" };
+/** Wit's own spend by part, the budget's state, and (on Wit's own page) setting or clearing it. */
+export function budgetCard(b, ui = {}) {
+  if (!b) return "";
+  const st = b.budget;
+  const parts = b.parts.filter((p) => p.count).map((p) => `<li>${esc(p.label)} <span class="meta">${fmtNum(p.count)} ${esc(p.unit)}${p.count === 1 ? "" : "s"} · ${esc(fmtMoney(p.cost))}${p.unpriced ? ` · ${p.unpriced} unpriced` : ""}</span></li>`).join("");
+  const state = st
+    ? `<p>${pill(st.over ? "bad" : st.warn ? "warn" : "good", st.over ? "Over budget: benchmark runs are blocked" : st.warn ? "Past 80% of the budget" : "Within budget")} ${esc(fmtMoney(st.spent))} of ${esc(fmtMoney(st.amount))} a ${esc(st.period)} · ${esc(fmtMoney(Math.max(0, st.left)))} left</p><div class="meter" role="meter" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(1, st.share) * 100)}" aria-valuetext="${esc(fmtPct(st.share))} used"><i class="s-${st.over ? "bad" : st.warn ? "warn" : "good"}" style="width:${Math.round(Math.min(1, st.share) * 100)}%"></i></div>`
+    : `<p class="meta">No budget set: Wit spends only when you ask (a judge, a benchmark, a scan).</p>`;
+  const form = ui.canChange
+    ? `<div class="bud-form"><label>Budget, dollars <input type="number" id="bud-amt" min="0" step="1" inputmode="decimal" value="${esc(st?.amount ?? "")}"></label><label>Per <select id="bud-per">${Object.keys(PERIOD_WORD).map((p) => `<option value="${p}"${(st?.period ?? "month") === p ? " selected" : ""}>${p}</option>`).join("")}</select></label><button type="button" class="btn" data-act="budget-set">Set budget</button>${st ? `<button type="button" class="btn ghost" data-act="budget-clear">Clear</button>` : ""}</div>`
+    : `<p class="meta">Set one with <code>wit budget 10 month</code>.</p>`;
+  return `<section class="budget" aria-labelledby="bud-h"><h2 id="bud-h">Wit's own spend</h2><p class="meta">Last ${esc(b.days)} days: ${esc(fmtMoney(b.cost))}</p>${parts ? `<ul class="plain">${parts}</ul>` : ""}${state}${form}</section>`;
+}
+
+// ---------- Discover ----------
+const REC_KIND = { remove: "Remove", keep: "Keep", reconsider: "Reconsider", switch: "Switch to", try: "Try" };
+const CHECK_ICON = { pass: ["✓", "passed"], fail: ["✕", "failed"], unknown: ["?", "unknown"] };
+/** The evidence grade as a badge: the letter and its words; C and D are muted (weak evidence). */
+export const gradeBadge = (e) => `<span class="grade g-${esc(e.grade)}${e.grade === "C" || e.grade === "D" ? " low" : ""}" title="${esc(e.basis)}"><b>${esc(e.grade)}</b> ${esc(e.label)}</span>`;
+/** What acting is worth a month: ≈ unless measured here (grade A); "not known yet" rather than $0. */
+export function valueText(r) {
+  const v = r.value;
+  if (v.monthly == null) return "Not known yet";
+  const range = v.low != null && v.high != null ? ` (${fmtMoney(v.low)}–${fmtMoney(v.high)})` : "";
+  return `${r.evidence.grade === "A" ? "" : "≈"}${fmtMoney(v.monthly)} a month${range}`;
+}
+
+/** One recommendation as a decision card: what, why, evidence, worth, switching cost, trust, and the two choices. */
+export function decisionCard(r, ui = {}, primary = false) {
+  const id = `dc-${esc(r.id.replace(/[^\w-]/g, "-"))}`;
+  const trial = r.trial
+    ? pill("warn", "Trial running")
+    : r.listing && (r.kind === "try" || r.kind === "switch")
+      ? ui.canChange
+        ? `<button type="button" class="btn${primary ? " solid" : ""}" data-act="trial-start" data-listing="${esc(r.listing.id)}">Start a 14-day trial</button>`
+        : `<span class="meta">Start a trial with <code>wit trial start ${esc(r.listing.id)}</code></span>`
+      : "";
+  const steps = (list) => `<ol>${list.map((s) => `<li><code>${esc(s)}</code></li>`).join("")}</ol>`;
+  const trust = r.trust
+    ? `<details class="trust"><summary>Trust ${esc(r.trust.score)}/100 · ${esc(r.trust.known)} of ${r.trust.checks.length} checks known</summary><ul class="plain">${r.trust.checks.map((c) => `<li class="ck ck-${esc(c.status)}"><span aria-hidden="true">${CHECK_ICON[c.status][0]}</span> ${esc(c.label)} <span class="meta">${CHECK_ICON[c.status][1]}</span></li>`).join("")}</ul></details>`
+    : "";
+  return `<article class="dcard${primary ? " primary" : ""}" aria-labelledby="${id}">
+    <div class="dc-top"><span class="rkind">${esc(REC_KIND[r.kind] ?? r.kind)}</span>${gradeBadge(r.evidence)}</div>
+    <h3 id="${id}">${esc(r.title)}</h3><p>${esc(r.why)}</p>
+    <dl class="dc-facts"><div><dt>Worth</dt><dd>${esc(valueText(r))}</dd></div><div><dt>Switching cost</dt><dd>${esc(r.switching.label)}</dd></div>${r.trust ? `<div><dt>Trust</dt><dd>${esc(r.trust.score)}/100</dd></div>` : ""}</dl>
+    <details><summary>How to do it, and how to undo it</summary>${steps(r.switching.steps)}<p class="meta">To undo:</p>${steps(r.switching.undo)}<p class="meta">${esc(r.value.basis)} ${esc(r.evidence.basis)}</p></details>${trust}
+    <div class="dc-acts">${trial}<button type="button" class="btn ghost" data-act="rec-dismiss" data-id="${esc(r.id)}">Dismiss</button></div></article>`;
+}
+
+/** Discover's summary extras: one primary recommendation, the rest under "More", and Scan. */
+export function discoverExtra(d, ui = {}) {
+  if (!d) return "";
+  const dismissed = ui.dismissed ?? [];
+  const [top, ...rest] = d.recommendations.filter((r) => !dismissed.includes(r.id));
+  const primary = top
+    ? decisionCard(top, ui, true)
+    : box("Nothing to recommend right now", "Recommendations come from this project's own sessions and what it uses. Scan the registries for listings that meet its needs, or come back after more sessions.");
+  const more = rest.length ? `<details class="more-recs"><summary>More recommendations (${rest.length})</summary><div class="recs">${rest.map((r) => decisionCard(r, ui)).join("")}</div></details>` : "";
+  const hidden = dismissed.filter((id) => d.recommendations.some((r) => r.id === id)).length;
+  const undo = hidden ? `<button type="button" class="link" data-act="rec-undismiss">Show ${hidden} dismissed</button>` : "";
+  return `${primary}${more}${undo}${scanPanel(d.catalog, ui)}`;
+}
+
+/** The hosts a scan may contact: shown before it runs, the only network Wit uses. */
+export const SCAN_HOSTS = ["registry.modelcontextprotocol.io", "registry.npmjs.org", "api.npmjs.org", "api.github.com"];
+/** Where the catalog stands, and the Scan button (Wit's own page only). */
+export function scanPanel(cat, ui = {}) {
+  const when = cat.fetchedAt
+    ? `Catalog: ${fmtNum(cat.listings)} listings, scanned ${fmtAgo(cat.fetchedAt, ui.now)}${cat.stale ? " (older than 7 days)" : ""}.`
+    : `Catalog: ${fmtNum(cat.listings)} listings from this machine only. Nothing has been asked of the registries yet.`;
+  const btn = ui.canChange
+    ? `<button type="button" class="btn" data-act="scan-open" aria-haspopup="dialog"${ui.scanning ? " disabled" : ""}>${ui.scanning ? "Scanning…" : "Scan the registries…"}</button>`
+    : `<span class="meta">Run <code>wit scan</code> to ask the registries.</span>`;
+  return `<div class="scan"><p class="meta">${esc(when)}</p>${btn}</div>`;
+}
+/** Scan's disclosure, read before anything is sent: which hosts, what is asked, what never leaves. */
+export function scanDisclosure(topics = []) {
+  return `<h2 id="scan-h">Scan the public registries?</h2><p id="scan-d">Wit asks these four hosts, over HTTPS GET only, with no credentials:</p><ul class="plain">${SCAN_HOSTS.map((h) => `<li><code>${esc(h)}</code></li>`).join("")}</ul>
+    <p>It sends only Wit's own topic words${topics.length ? `: ${topics.map((t) => `<code>${esc(t)}</code>`).join(", ")}` : ""}. Never your project's name, paths, code or prompts. At most 30 GitHub requests; answers are kept 7 days.</p>`;
+}
+
+const TRIAL_STATUS = { waiting: ["unknown", "Waiting for it to show up"], running: ["warn", "Running"], ready: ["good", "Ready to decide"], ended: ["unknown", "Ended"] };
+const ADVICE = { keep: "good", revert: "bad", inconclusive: "unknown" };
+export const PERIOD_CONFOUNDER = "Before and since are different periods: anything else that changed then may explain some of the difference.";
+/** Trials with where each stands, its verdict and confounders, and (on Wit's own page) keep or revert. */
+export function renderTrials(list, ui = {}) {
+  if (!list.length) return sec("tri-h", "Trials", box("No trials yet", "Start one from a recommendation. You install the tool; Wit compares your sessions before and since, and after 14 days (or 5 sessions a side) says keep, revert or inconclusive."));
+  const items = list.map((t) => {
+    const v = t.verdict ? `<p>${pill(ADVICE[t.verdict.advice], `${t.verdict.advice[0].toUpperCase()}${t.verdict.advice.slice(1)}`)} ${esc(t.verdict.headline)}</p><p class="meta">Confounders: ${esc(PERIOD_CONFOUNDER)}</p>` : "";
+    const end = t.status !== "ended" && ui.canChange ? `<div class="dc-acts"><button type="button" class="btn" data-act="trial-end" data-id="${esc(t.id)}" data-decision="keep">Keep it</button><button type="button" class="btn ghost" data-act="trial-end" data-id="${esc(t.id)}" data-decision="revert">Revert</button></div>` : "";
+    const ended = t.decision ? ` · you chose to ${esc(t.decision)}` : "";
+    return `<li class="trial"><div><b>${esc(t.name)}</b> ${pill(...TRIAL_STATUS[t.status])}</div><p class="meta">Started ${esc(fmtDate(t.startedAt))}${t.arrived ? ` · arrived ${esc(fmtDate(t.arrived.at))}` : ""} · ${t.sessions.before} sessions before, ${t.sessions.since} since${ended}</p>${v}${end}</li>`;
+  }).join("");
+  return sec("tri-h", "Trials", `<ul class="plain trials">${items}</ul>`);
+}
+
+/** What Discover saw this project needs. */
+export function renderNeeds(needs) {
+  return sec("need-h", "What this project could use", needs.length ? `<ul class="plain">${needs.map((n) => `<li><b>${esc(n.label)}</b> <span class="meta">${esc(n.evidence)} · ${n.candidates} listing${n.candidates === 1 ? "" : "s"} fit</span></li>`).join("")}</ul>` : box("No gaps found", "Needs come from this project's files and sessions: languages read without a language server, TDD below target, low cache use, services it depends on."));
+}
+
+const verdictPill = (c) => (c ? pill(CMP_STATUS[c.verdict], c.label) : `<span class="meta">baseline</span>`);
+const CMP_STATUS = { helping: "good", none: "unknown", hurting: "bad", early: "unknown" };
+/** Benchmarks: the plan, its likely cost against the budget, the run button behind a confirm, and results. */
+export function renderBench(b, ui = {}) {
+  if (b === undefined) return sec("bench-h", "Benchmarks", `<p class="meta">Benchmarks run from Wit's own page (<code>wit serve</code>) or <code>wit bench run</code>.</p>`);
+  if (!b.suite) return sec("bench-h", "Benchmarks", box("No benchmark suite", "<code>wit bench init</code> writes an example to <code>.claude/wit/bench.json</code>: tasks (a prompt and a check command) and arms (a product, model or files) to run each with."));
+  const p = b.plan;
+  const est = p.estimate == null ? "Cost not known yet: no earlier runs to go by." : `About ${fmtMoney(p.estimate)}${p.unknown ? `, plus ${p.unknown} runs with no estimate` : ""}.`;
+  const budget = b.budget ? `${fmtMoney(Math.max(0, b.budget.left))} left of Wit's ${fmtMoney(b.budget.amount)} a ${b.budget.period}.` : "No budget set for Wit's own spend.";
+  const btn = p.blocked
+    ? `<p>${pill("bad", "Blocked")} ${esc(p.blocked)}</p>`
+    : p.runs.length && ui.canChange
+      ? `<button type="button" class="btn" data-act="bench-open" aria-haspopup="dialog"${ui.running ? " disabled" : ""}>${ui.running ? "Running…" : "Run the benchmark…"}</button>`
+      : `<p class="meta">Run it with <code>wit bench run --yes</code>.</p>`;
+  const rounds = b.rounds.map((r) => `<li><b>Round ${esc(r.id)}</b> <span class="meta">${esc(fmtDate(r.startedAt))} · ${esc(r.status)} · ${r.runs} runs${r.note ? ` · ${esc(r.note)}` : ""}</span>${table(`Round ${r.id} by arm`, ["Arm", "#Passed", "Pass rate", "Cost", "Time"], r.results.map((a) => `<tr><th scope="row">${esc(a.arm)}</th><td class="num">${a.passed} of ${a.runs}</td><td>${verdictPill(a.passRate)}</td><td>${verdictPill(a.cost)}</td><td>${verdictPill(a.minutes)}</td></tr>`).join(""))}</li>`).join("");
+  return sec("bench-h", "Benchmarks", `<p>${p.runs.length} runs to go (${b.suite.tasks.length} tasks × ${b.suite.arms.length} arms × ${b.suite.runs} each). ${esc(est)} ${esc(budget)}</p>${btn}${rounds ? `<ol class="plain rounds">${rounds}</ol>` : ""}`, "Each run is a fresh git clone in Wit's data folder, never your project. Every arm is compared with the first, run by run.");
+}
+/** The benchmark confirm: what --yes would start and spend. */
+export function benchConfirm(b) {
+  const p = b.plan;
+  return `<h2 id="bench-dlg-h">Run ${p.runs.length} benchmark runs?</h2><p id="bench-dlg-d">Each starts a real agent session in a clone under Wit's data folder and spends tokens: ${p.estimate == null ? "the cost isn't known yet" : `about ${esc(fmtMoney(p.estimate))}`}. It stops before a run the budget can't cover. This is the same as <code>wit bench run --yes</code>.</p>`;
+}
+
+// ---------- Compare ----------
+/** A compare spec from the URL: `products:a,b`, `at:<ms>[:product]`, or the bare mode. */
+export function parseCompare(spec) {
+  const [mode, a = "", b = ""] = String(spec ?? "").split(":");
+  if (mode === "at") return { mode: "at", at: /^\d+$/.test(a) ? Number(a) : null, product: b || null };
+  const [x = "", y = ""] = a.split(",");
+  return { mode: "products", a: x || null, b: y || null };
+}
+/** The spec back as text for the URL. */
+export const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.product ? `:${c.product}` : ""}` : `products:${c.a ?? ""},${c.b ?? ""}`);
+/** The tool input for a spec. */
+export const compareInput = (c, days) => (c.mode === "at" ? (c.at ? { at: String(c.at), days, ...(c.product ? { product: c.product } : {}) } : null) : { days, ...(c.a ? { a: c.a } : {}), ...(c.b ? { b: c.b } : {}) });
+
+const UNIT_FMT = { usd: fmtMoney, tokens: fmtNum, pct: (v) => fmtPct(v, 1) };
+const signed = (fmt, v) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : fmt(0));
+/** One sentence for a comparison, honest about "too early" and mixed results. */
+export function compareSentence(c) {
+  if (!c.metrics) return c.note ?? "Nothing to compare yet.";
+  if (c.verdict === "early") return `Too early to say: ${c.unitsA} sessions in ${c.labelA} and ${c.unitsB} in ${c.labelB}; each needs at least 5 for an interval.`;
+  if (c.mixed) return `Mixed: ${c.labelB} does better on ${c.gains.join(", ").toLowerCase()} but worse on ${c.losses.join(", ").toLowerCase()} than ${c.labelA}.`;
+  if (c.verdict === "none") return `No clear difference between ${c.labelA} and ${c.labelB} yet.`;
+  return `${c.labelB} does ${c.verdict === "helping" ? "better" : "worse"} than ${c.labelA} on ${(c.verdict === "helping" ? c.gains : c.losses).join(", ").toLowerCase()}.`;
+}
+
+/** The Compare drawer: the question (product vs product, or before/after a moment), the verdict, each metric with its interval, and the confounders. */
+export function renderCompare(c, ui = {}) {
+  const spec = ui.spec ?? { mode: "products", a: null, b: null };
+  const opts = (sel) => (ui.products ?? []).map((f) => `<option value="${esc(f)}"${f === sel ? " selected" : ""}>${esc(productLabel(f))}</option>`).join("");
+  const mode = `<div class="seg" role="group" aria-label="Compare"><button type="button" data-act="compare-mode" data-mode="products" aria-pressed="${spec.mode === "products"}">Product vs product</button><button type="button" data-act="compare-mode" data-mode="at" aria-pressed="${spec.mode === "at"}">Before / after</button></div>`;
+  const form = spec.mode === "at"
+    ? `<label>Since <input type="date" id="cmp-at" value="${spec.at ? esc(fmtDate(spec.at)) : ""}"></label><label>Product <select id="cmp-p"><option value="">Every product</option>${opts(spec.product)}</select></label>`
+    : `<label>A <select id="cmp-a"><option value="">Busiest</option>${opts(spec.a)}</select></label><label>B <select id="cmp-b"><option value="">Next busiest</option>${opts(spec.b)}</select></label>`;
+  const head = `<div class="cmp-q">${mode}<div class="cmp-form">${form}<button type="button" class="btn" data-act="compare-run">Compare</button></div>${ui.label ? `<p class="meta">${esc(ui.label)}</p>` : ""}</div>`;
+  if (ui.error) return `${head}<p class="err" role="alert">${esc(ui.error)}</p>`;
+  if (!c) return `${head}<p class="meta" role="status">${spec.mode === "at" && !spec.at ? "Pick the date of the change." : "Comparing…"}</p>`;
+  const rows = (c.metrics ?? []).map((m) => {
+    const f = UNIT_FMT[m.unit];
+    const diff = m.delta == null ? "–" : `${signed(f, m.delta)}${m.lo == null ? " (too few sessions for an interval)" : ` (90%: ${signed(f, m.lo)} to ${signed(f, m.hi)})`}`;
+    return `<tr><th scope="row">${esc(m.name)}</th><td class="num">${esc(f(m.a))}</td><td class="num">${esc(f(m.b))}</td><td class="num">${esc(diff)}</td><td>${pill(CMP_STATUS[m.verdict], m.label)}</td></tr>`;
+  }).join("");
+  const verdict = c.metrics ? `<p class="cmp-v">${pill(CMP_STATUS[c.verdict], c.label)}${c.mixed ? ` ${pill("warn", "Mixed")}` : ""}</p>` : "";
+  const conf = (c.confounders ?? []).length ? `<h3 class="sub">What else might explain it</h3><ul class="plain">${c.confounders.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>` : "";
+  return `${head}<div aria-live="polite">${verdict}<p>${esc(compareSentence(c))}</p>${rows ? table("Each metric compared", ["Metric", `#${c.labelA}`, `#${c.labelB}`, "#Difference", "Verdict"], rows) : ""}${conf}</div><p class="meta">Sessions per side: ${c.unitsA ?? 0} and ${c.unitsB ?? 0}. A difference counts only when its 90% interval clears zero and it is big enough to matter; per prompt, never per session.</p>`;
+}
+
+// ---------- the project switcher ----------
+/** Where to go: projects next to this one, recent ones, a folder dialog and a pasted path. */
+export function renderSwitcher(ch, ui = {}) {
+  if (!ch) return `<p class="meta" role="status">Loading…</p>`;
+  const go = (p) => `<li><button type="button" class="link" data-act="proj-go" data-root="${esc(p.root)}">${esc(p.name)}</button> <span class="meta">${esc(p.shown)}</span></li>`;
+  const list = (id, title, ps) => (ps.length ? `<h3 class="sub" id="${id}">${esc(title)}</h3><ul class="plain" aria-labelledby="${id}">${ps.map(go).join("")}</ul>` : "");
+  const pick = ui.canChange ? `<button type="button" class="btn" data-act="proj-pick">Choose a folder…</button>` : "";
+  return `<p class="meta">Now: <code>${esc(ch.current.shown)}</code></p>${list("sw-sib", "Next to this project", ch.siblings)}${list("sw-rec", "Recent", ch.recent)}
+    <div class="sw-paste"><label for="proj-path">Or paste a path</label><div class="sw-row"><input type="text" id="proj-path" autocomplete="off" spellcheck="false" placeholder="~/code/app"><button type="button" class="btn" data-act="proj-paste">Open</button></div></div>${pick}${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}`;
+}

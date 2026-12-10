@@ -47,8 +47,8 @@ function data(over: Record<string, any> = {}): any {
 }
 
 // @req UI-8
-test("five views plus the Coach, Improvements and the Glossary, each answering one question, absorb every old tab", () => {
-  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "improvements", "glossary"]);
+test("five views plus the Coach, Discover, Improvements and the Glossary, each answering one question, absorb every old tab", () => {
+  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"]);
   for (const v of VIEWS) assert.ok(v.question.endsWith("?") && v.tools.length, v.key);
   assert.deepEqual(Object.keys(LEGACY_TABS).sort(), ["ai", "delivery", "health", "live", "process", "resources", "status", "tests", "tokens"]);
   for (const target of Object.values(LEGACY_TABS)) assert.ok(VIEWS.some((v) => v.key === target));
@@ -70,10 +70,15 @@ test("the scope and disclosure state round-trip through the URL hash, defaults l
   assert.equal(parseHash("#tests/unit").view, "quality", "old tab links land on the view that absorbed them");
   assert.equal(parseHash("#live").view, "setup");
   const s = parseHash("#flow?range=30d&branch=main&session=abc&project=%2Fx&metric=dora.leadTime&details=1");
-  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", metric: "dora.leadTime", details: true });
+  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true });
   assert.equal(toHash(s), "#flow?range=30d&project=%2Fx&branch=main&session=abc&metric=dora.leadTime&details=1");
   assert.deepEqual(parseHash(toHash(s)), s);
   assert.equal(parseHash("#cost?range=forever").range, "7d", "an unknown range falls back to 7 days");
+  const lens = parseHash("#cost?product=codex&compare=products%3Aclaude-code%2Ccodex");
+  assert.deepEqual([lens.product, lens.compare], ["codex", "products:claude-code,codex"], "the product lens and an open Compare live in the URL");
+  assert.equal(toHash(lens), "#cost?product=codex&compare=products%3Aclaude-code%2Ccodex");
+  assert.equal(parseHash("#cost?product=DROP%20TABLE").product, null, "only a product id is taken from a link");
+  assert.equal(scopeText({ range: "7d", product: "codex" }), "Last 7 days · Codex CLI · all branches");
   assert.equal(toHash({ view: "cost", range: "7d" }), "#cost");
   assert.equal(toHash({}), "#overview");
   assert.deepEqual([levelOf({}), levelOf({ metric: "x" }), levelOf({ metric: "x", details: true })], [2, 3, 4]);
@@ -142,6 +147,13 @@ test("each view's key numbers carry value, band, trend and definition; headlines
   assert.equal(flow[1].trend!.dir, "up");
   assert.equal(headline("flow", flow, all), `Delivery: change failure rate needs attention at 20%; ${flow[1].name.toLowerCase()} rose 300% lately.`);
   assert.equal(headline("overview", keyNumbers("overview", all, defs), all), `2 things wait on you, 1 running now; ${byId(defs, "health.score").name.toLowerCase()} worth a look (62).`);
+  // Scored against your targets: the headline opens with how many are met.
+  const targets = data({ wit_overview: { ...data().wit_overview, targets: { met: 3, measured: 5, total: 6, missed: ["Test-first share"], sentence: "3 of 5 targets met." } } });
+  const tn = keyNumbers("overview", targets, defs).find((n: any) => n.id === "targets.met")!;
+  assert.deepEqual([tn.value, tn.display], [3, "3 of 5"]);
+  assert.match(headline("overview", keyNumbers("overview", targets, defs), targets), /^3 of 5 targets met; 2 things wait on you/);
+  const calmTargets = data({ wit_status: { waiting: [], inFlight: [] }, wit_overview: targets.wit_overview });
+  assert.match(headline("overview", keyNumbers("overview", calmTargets, defs), calmTargets), /^3 of 5 targets met; nothing waits on you/);
   const one = data({ wit_status: { waiting: [{ kind: "q" }], inFlight: [] }, wit_health: { ...data().wit_health, score: 95 } });
   assert.equal(headline("overview", keyNumbers("overview", one, defs), one), "1 thing waits on you, nothing running.");
   const calm = data({ wit_status: { waiting: [], inFlight: [] } });
@@ -155,7 +167,7 @@ test("each view's key numbers carry value, band, trend and definition; headlines
   // With nothing loaded every number says so instead of inventing one.
   for (const v of VIEWS) for (const n of keyNumbers(v.key, {}, defs)) assert.equal(n.value, null, `${v.key} ${n.id}`);
   assert.deepEqual(keyNumbers("nope", all, defs), []);
-  assert.equal(keyNumbers("overview", data({ wit_health: { ...data().wit_health, dora: { ...data().wit_health.dora, deploys: 0 } } }), defs)[3].display, "–");
+  assert.equal(keyNumbers("overview", data({ wit_overview: { ...data().wit_overview, targets: { met: 0, measured: 0, total: 6, missed: [] } } }), defs)[3].display, "–");
   assert.equal(keyNumbers("flow", data({ wit_dora: { ...data().wit_dora, deploys: 0 } }), defs)[0].display, "–");
   assert.equal(keyNumbers("quality", data({ wit_tests: undefined, wit_health: { pyramid: { tests: 0 } } }), defs)[0].value, null);
   assert.equal(keyNumbers("setup", data({ wit_overview: { kpis: { hints: 0 }, days: [] } }), defs)[2].value, null);
@@ -264,7 +276,15 @@ test("⌘K matches questions, views, metrics (by name, id and synonyms) and item
   assert.equal(search(idx, "").every((e: any) => e.kind === "view" || e.kind === "intent"), true);
   assert.ok(search(idx, "how").length > 0, "a query of only filler words still searches");
   assert.equal(search(idx, "a", 3).length, 3);
-  assert.ok(INTENTS.every((i) => VIEWS.some((v) => v.key === i.target.view)));
+  assert.ok(INTENTS.every((i: any) => VIEWS.some((v) => v.key === i.target.view) || i.target.compare || i.target.switcher));
+  assert.deepEqual(top("compare claude vs codex")!.target, { compare: "products:claude-code,codex" });
+  assert.equal(top("before after enabling")!.target.compare, "at");
+  assert.equal(top("switch project")!.target.switcher, true);
+  assert.equal(top("scan registries")!.target.view, "discover");
+  const more = searchIndex(defs, [], [{ label: "Before/after adding ship", terms: "compare before after enabling ship", target: { compare: "at:5" } }]);
+  assert.deepEqual(search(more, "before after ship")[0].target, { compare: "at:5" });
+  assert.equal(search(more, "before after ship")[0].hint, "Opens the Compare drawer");
+  assert.equal(search(more, "switch project")[0].hint, "Opens the project switcher");
   assert.ok(searchIndex().length > 0, "works before the registry has loaded");
   assert.ok(searchIndex([], []).some((e: any) => e.hint.includes("ci.criticalPath")), "an intent names its metric id until definitions load");
   const html = renderResults(search(idx, "flaky"), 1);
@@ -311,4 +331,27 @@ test("the theme toggle cycles system, light and dark and only forces a theme off
   assert.deepEqual(["system", "light", "dark", "bogus"].map(nextTheme), ["light", "dark", "system", "light"]);
   assert.deepEqual(["system", "light", "dark", null].map(themeAttr), [null, "light", "dark", null]);
   assert.deepEqual(themeLabel("dark"), { text: "Theme: Dark", aria: "Colour theme: Dark. Activate to switch to System." });
+});
+
+// @req DISC-7 TRIAL-4
+test("Discover's key numbers, headline and Why? read the recommendations, their value and open trials", () => {
+  const rec = (kind: string, title: string, monthly: number | null) => ({ id: `${kind}:${title}`, kind, title, evidence: { grade: "B", label: "tried here", basis: "" }, value: { monthly, low: null, high: null, basis: "" }, why: "w", listing: null, trust: null, switching: { label: "A minute", steps: [], undo: [] } });
+  const d = data({ wit_discover: { recommendations: [rec("try", "Playwright MCP", 12), rec("remove", "Old hook", null), rec("try", "Linter", 3)], trials: [{ name: "Zod", status: "running", sessions: { before: 4, since: 2 } }, { name: "Gone", status: "ended", sessions: { before: 1, since: 1 } }] } });
+  const nums = keyNumbers("discover", d, defs);
+  assert.deepEqual(nums.map((n: any) => n.value), [3, 12, 1]);
+  assert.equal(nums[1].display, "≈$12.00/mo");
+  assert.equal(headline("discover", nums, d), "3 recommendations; start with “Playwright MCP” (B evidence, ≈$12.00 a month).");
+  has(whyPanel("discover", "discover.recommendations", d, defs), "Try", "Remove");
+  has(whyPanel("discover", "discover.value", d, defs), "Playwright MCP", "B evidence");
+  has(whyPanel("discover", "trials.open", d, defs), "Zod", "running · 4 sessions before, 2 since");
+  assert.ok(!whyPanel("discover", "trials.open", d, defs).includes("Gone"));
+  has(whyPanel("discover", "trials.open", data({ wit_discover: { recommendations: [], trials: [] } }), defs), "No trial is running");
+  const none = data({ wit_discover: { recommendations: [], trials: [] } });
+  assert.equal(headline("discover", keyNumbers("discover", none, defs), none), "Nothing to recommend yet: scan the registries, or come back after more sessions.");
+  assert.equal(keyNumbers("discover", none, defs)[1].display, "–");
+  const one = data({ wit_discover: { recommendations: [rec("keep", "X", null)], trials: [] } });
+  assert.match(headline("discover", keyNumbers("discover", one, defs), one), /^1 recommendation; start with “X” \(B evidence, not known yet\)\.$/);
+  has(renderSummary("discover", data({ wit_discover: { ...d.wit_discover, catalog: { fetchedAt: null, stale: false, listings: 0 }, topics: [] } }), defs, { discover: { dismissed: [] } }), "dcard primary", "Playwright MCP");
+  has(renderSummary("cost", data({ wit_budget: { days: 7, cost: 0, parts: [], budget: null } }), defs, { canApply: true, product: "codex" }), "Wit's own spend", 'data-act="budget-set"');
+  has(renderSummary("flow", data(), defs, { product: "codex" }), "Showing every product here");
 });

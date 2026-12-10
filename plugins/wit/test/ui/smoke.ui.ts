@@ -23,7 +23,7 @@ const CHROME = [
   "/usr/bin/chromium-browser",
 ].find((p) => p && existsSync(p));
 
-const VIEWS = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "improvements", "glossary"];
+const VIEWS = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"];
 const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-ui-")));
 const shots = process.env.WIT_UI_SHOTS;
 let server: import("node:http").Server | undefined;
@@ -37,6 +37,9 @@ async function seed() {
   mkdirSync(join(root, ".claude", "agents"), { recursive: true });
   writeFileSync(join(root, ".claude", "agents", "reviewer.md"), "---\nname: reviewer\ndescription: reviews\n---\nReview.\n");
   writeFileSync(join(root, "package.json"), JSON.stringify({ scripts: { verify: "npm test" } }));
+  // A benchmark suite, so the Bench panel offers a round (the test only opens and cancels its confirm).
+  const { EXAMPLE_SUITE } = await import("../../src/improve/bench/suite.ts");
+  writeFileSync(join(root, ".claude", "wit", "bench.json"), JSON.stringify(EXAMPLE_SUITE));
   const git = (...a: string[]) => execFileSync("git", a, { cwd: root, env: { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" } });
   git("init", "-q", "-b", "main");
   for (let i = 0; i < 4; i++) {
@@ -311,4 +314,168 @@ test("Do this next opens the Apply dialog by keyboard with the exact diff, in li
     assert.deepEqual(errors, []);
     await page.close();
   }
+});
+
+/** Presses keys until focus lands on an element matching `sel`; returns the focus path taken. */
+async function tabTo(page: import("puppeteer-core").Page, sel: string, max = 60) {
+  const path: string[] = [];
+  for (let i = 0; i < max; i++) {
+    await page.keyboard.press("Tab");
+    const here = await page.evaluate((s: string) => {
+      const a = document.activeElement as HTMLElement | null;
+      return { hit: !!a?.matches(s), name: `${a?.id || a?.dataset.act || a?.tagName}:${(a?.textContent ?? "").trim().slice(0, 20)}`, outline: a ? getComputedStyle(a).outlineStyle : "none" };
+    }, sel);
+    path.push(here.name);
+    if (here.hit) {
+      assert.notEqual(here.outline, "none", `${sel} shows a focus ring`);
+      return path;
+    }
+  }
+  throw new Error(`never reached ${sel}: ${path.join(" → ")}`);
+}
+
+// @req UI-18 PROD-13 UI-13
+test("the product lens: chips by keyboard narrow Cost, kept in the URL; a view not split by product says so; axe in light and dark", { skip }, async () => {
+  for (const dark of [false, true]) {
+    const { page, errors } = await open("#cost", { dark });
+    await page.waitForSelector("#lens .lchip[data-product=claude-code]", { timeout: 15_000 });
+    assert.equal(await page.$eval("#lens .lchip[data-product='']", (b) => b.getAttribute("aria-pressed")), "true", "All is chosen by default");
+    const swatches = await page.$$eval("#lens .lchip .sw", (s) => s.map((x) => getComputedStyle(x).backgroundColor));
+    assert.equal(new Set(swatches).size, swatches.length, "each product has its own colour");
+    await page.focus("#lens .lchip[data-product=claude-code]");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => location.hash.includes("product=claude-code"));
+    await page.waitForFunction(() => document.querySelector("#lens .lchip[data-product=claude-code]")?.getAttribute("aria-pressed") === "true");
+    await page.waitForSelector("#sum-cost .headline");
+    assert.deepEqual(await axe(page), [], `lens ${dark ? "dark" : "light"}`);
+    if (shots) await page.screenshot({ path: join(shots, `lens${dark ? "-dark" : ""}.png`) });
+    await page.goto(base + "#flow?product=claude-code", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sum-flow .lens-note");
+    assert.match(await page.$eval("#sum-flow .lens-note", (n) => n.textContent ?? ""), /every product/);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+// @req CMP-8 UI-13
+test("Compare opens as a drawer by keyboard from the scope bar and ⌘K, keeps its question in the URL, says too early plainly, and passes axe", { skip }, async () => {
+  for (const dark of [false, true]) {
+    const { page, errors } = await open("#overview", { dark });
+    await tabTo(page, "#open-cmp");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#drawer:not([hidden]) .cmp-q");
+    await page.waitForFunction(() => location.hash.includes("compare="));
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "d-close", "focus moves into the drawer");
+    await page.waitForFunction(() => !document.querySelector("#drawer [aria-busy=true]"), { timeout: 15_000 });
+    assert.match(await page.$eval("#drawer", (d) => d.textContent ?? ""), /Too early|needs sessions in two|No clear difference|does (better|worse)|Mixed/);
+    assert.deepEqual(await axe(page), [], `compare drawer ${dark ? "dark" : "light"}`);
+    if (shots) await page.screenshot({ path: join(shots, `compare${dark ? "-dark" : ""}.png`) });
+    // Before/after by keyboard: switch mode, pick a date, compare.
+    await page.focus("#drawer [data-act=compare-mode][data-mode=at]");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#drawer #cmp-at");
+    await page.$eval("#cmp-at", (i) => { (i as HTMLInputElement).value = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10); });
+    await page.focus("#drawer [data-act=compare-run]");
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => /compare=at%3A\d+/.test(location.hash));
+    await page.waitForFunction(() => !document.querySelector("#drawer [aria-busy=true]") && /Before|before/.test(document.querySelector("#drawer")!.textContent ?? ""), { timeout: 15_000 });
+    assert.match(await page.$eval("#drawer", (d) => d.textContent ?? ""), /periods differ|Before and since|Too early|before/i);
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => (document.getElementById("drawer") as HTMLElement).hidden && !location.hash.includes("compare="));
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "open-cmp", "focus returns to Compare…");
+    // ⌘K: "compare claude vs codex" opens it with two products picked.
+    await page.keyboard.down("Control"); await page.keyboard.press("k"); await page.keyboard.up("Control");
+    await page.waitForSelector("#pal:not([hidden])");
+    await page.keyboard.type("compare claude vs codex");
+    await page.waitForFunction(() => /Compare/.test(document.querySelector("#pal li[aria-selected=true]")?.textContent ?? ""));
+    await page.keyboard.press("Enter");
+    await page.waitForFunction(() => location.hash.includes("compare=products%3Aclaude-code%2Ccodex"));
+    await page.waitForSelector("#drawer:not([hidden]) #cmp-a");
+    assert.equal(await page.$eval("#cmp-b", (s) => (s as HTMLSelectElement).value), "codex");
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+// @req DISC-7 BENCH-7 UI-13
+test("Discover's Scan and Bench confirms open by keyboard, name the hosts and --yes, cancel safely, and pass axe in light and dark", { skip }, async () => {
+  for (const dark of [false, true]) {
+    const { page, errors } = await open("#discover?details=1", { dark });
+    await page.waitForSelector("#sum-discover [data-act=scan-open]");
+    await page.focus("#sum-discover [data-act=scan-open]");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#scan-dlg[open]");
+    const text = await page.$eval("#scan-dlg", (d) => d.textContent ?? "");
+    for (const h of ["registry.modelcontextprotocol.io", "registry.npmjs.org", "api.npmjs.org", "api.github.com"]) assert.ok(text.includes(h), h);
+    assert.deepEqual(await axe(page), [], `scan dialog ${dark ? "dark" : "light"}`);
+    if (shots) await page.screenshot({ path: join(shots, `scan${dark ? "-dark" : ""}.png`) });
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#scan-dlg[open]"));
+    assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act), "scan-open", "focus returns to Scan");
+    await page.waitForSelector("#v-discover [data-act=bench-open]", { timeout: 15_000 });
+    await page.focus("#v-discover [data-act=bench-open]");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#bench-dlg[open]");
+    assert.match(await page.$eval("#bench-dlg", (d) => d.textContent ?? ""), /--yes/);
+    assert.deepEqual(await axe(page), [], `bench dialog ${dark ? "dark" : "light"}`);
+    await page.keyboard.press("Enter"); // Cancel has focus: nothing runs.
+    await page.waitForFunction(() => !document.querySelector("#bench-dlg[open]"));
+    assert.ok(!(await page.$eval("#v-discover", (v) => v.textContent ?? "")).includes("Running…"), "cancel runs nothing");
+    assert.deepEqual(await axe(page), [], `discover details ${dark ? "dark" : "light"}`);
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+// @req UI-19 UI-13
+test("the project switcher opens by keyboard with sibling projects and a paste box, rejects a bad path in place, and passes axe", { skip }, async () => {
+  for (const dark of [false, true]) {
+    const { page, errors } = await open("#setup", { dark });
+    await tabTo(page, "#proj-switch");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#proj-dlg[open] #proj-path");
+    await page.waitForFunction(() => /other/.test(document.querySelector("#proj-dlg")?.textContent ?? ""), { timeout: 15_000 });
+    assert.ok(await page.$("#proj-dlg [data-act=proj-pick]"), "the folder dialog is offered on Wit's own page");
+    assert.deepEqual(await axe(page), [], `switcher ${dark ? "dark" : "light"}`);
+    if (shots) await page.screenshot({ path: join(shots, `switcher${dark ? "-dark" : ""}.png`) });
+    await page.focus("#proj-path");
+    await page.keyboard.type("/no/such/folder/here");
+    await page.keyboard.press("Enter");
+    await page.waitForSelector("#proj-dlg [role=alert]");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "proj-path", "focus stays on the path");
+    await page.keyboard.press("Escape");
+    await page.waitForFunction(() => !document.querySelector("#proj-dlg[open]"));
+    assert.deepEqual(errors, []);
+    await page.close();
+  }
+});
+
+// @req UI-20 UI-13
+test("keyboard only: the scope bar's order is project, switch, lens, branch, range, compare; Overview answers within 300 ms warm", { skip }, async () => {
+  const { page, errors } = await open("#overview");
+  await page.waitForSelector("#lens .lchip");
+  const path = await tabTo(page, "#open-cmp");
+  const at = (re: RegExp) => path.findIndex((p) => re.test(p));
+  const order = [/^project:/, /^proj-switch:/, /^lens:All/, /^branch:/, /^BUTTON:7 days|^BUTTON:1 h/, /^open-cmp:/].map(at);
+  assert.ok(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]!)), `focus order: ${path.join(" → ")}`);
+  await page.close();
+  // Warm: the second load of Overview shows its answer (headline over real numbers) within 300 ms.
+  const warm = await browser!.newPage();
+  await warm.evaluateOnNewDocument(() => {
+    new MutationObserver((_, o) => {
+      if (document.querySelector("#sum-overview .headline")) { (window as unknown as { __answered: number }).__answered = performance.now(); o.disconnect(); }
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await warm.goto(base + "#overview", { waitUntil: "domcontentloaded" });
+  await warm.waitForFunction(() => (window as unknown as { __answered?: number }).__answered, { timeout: 20_000 });
+  const times: number[] = [];
+  for (let i = 0; i < 3; i++) {
+    await warm.reload({ waitUntil: "domcontentloaded" });
+    await warm.waitForFunction(() => (window as unknown as { __answered?: number }).__answered, { timeout: 20_000 });
+    times.push(await warm.evaluate(() => (window as unknown as { __answered: number }).__answered));
+  }
+  times.sort((a, b) => a - b);
+  assert.ok(times[1]! < 300, `Overview answered in ${times.map(Math.round).join(", ")} ms (median must be under 300)`);
+  assert.deepEqual(errors, []);
+  await warm.close();
 });

@@ -14,6 +14,8 @@ export interface Scope {
   range: Range;
   session?: string | null;
   branch?: string | null;
+  /** Only this AI product's rows (the product lens); null for every product. */
+  product?: string | null;
 }
 type Row = Record<string, any>;
 
@@ -106,6 +108,10 @@ function where(scope: Scope, now: number, extra = ""): { sql: string; args: (str
   if (scope.branch) {
     parts.push("r.branch = ?");
     args.push(scope.branch);
+  }
+  if (scope.product) {
+    parts.push("r.product = ?");
+    args.push(scope.product);
   }
   if (extra) parts.push(extra);
   return { sql: parts.join(" and "), args };
@@ -789,6 +795,10 @@ export function tokens(db: DatabaseSync, scope: Scope, now: number, def: Defined
   if (scope.branch) {
     parts.push("u.branch = ?");
     args.push(scope.branch);
+  }
+  if (scope.product) {
+    parts.push("u.product = ?");
+    args.push(scope.product);
   }
   const rows = db
     .prepare(

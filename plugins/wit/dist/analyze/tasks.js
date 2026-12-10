@@ -173,8 +173,8 @@ function at(times          , t        )         {
 /** Every task that started in the scope, oldest first. */
 export function buildTasks(db              , scope       , now        )         {
   const from = since(scope.range, now);
-  const sessionSql = scope.session ? "and (session = ? or session like ?)" : "";
-  const sessionArgs = scope.session ? [scope.session, `${scope.session}/agent-%`] : [];
+  const sessionSql = `${scope.session ? "and (session = ? or session like ?)" : ""}${scope.product ? " and product = ?" : ""}`;
+  const sessionArgs = [...(scope.session ? [scope.session, `${scope.session}/agent-%`] : []), ...(scope.product ? [scope.product] : [])];
   const prompts = db
     .prepare(`select session, at, coalesce(${PROMPT_EXCERPT}, '') as text from prompts where at >= ? ${sessionSql} order by session, at`)
     .all(from, ...sessionArgs)                          ;
@@ -327,7 +327,7 @@ export function tasksReport(db              , scope       , now        , opts   
   }
   // Models from every reply in range, so replies outside any task (resumed sessions) still count.
   const from = since(scope.range, now);
-  for (const u of db.prepare("select model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h from usage where at >= ?").all(from)                         ) {
+  for (const u of db.prepare(`select model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h from usage where at >= ?${scope.product ? " and product = ?" : ""}`).all(from, ...(scope.product ? [scope.product] : []))                         ) {
     const m = models.get(u.model ?? "unknown") ?? { model: u.model ?? "unknown", tokensNew: 0, cost: 0 };
     m.tokensNew += u.tokens_in + u.tokens_out;
     m.cost += costOf(u.model, { tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h });
@@ -339,9 +339,9 @@ export function tasksReport(db              , scope       , now        , opts   
     .prepare(
       `select coalesce(branch, '') as branch, model, count(*) as replies, sum(tokens_in) as tin, sum(tokens_out) as tout, sum(tokens_cached) as cached,
          sum(tokens_write) as tw, sum(tokens_write_1h) as tw1h, max(at) as last_at
-         from usage where at >= ? and at <= ? group by coalesce(branch, ''), model`,
+         from usage where at >= ? and at <= ?${scope.product ? " and product = ?" : ""} group by coalesce(branch, ''), model`,
     )
-    .all(from, now)                                                                                                                                                     )
+    .all(from, now, ...(scope.product ? [scope.product] : []))                                                                                                                                                     )
     .reduce((m, r) => {
       const b = m.get(r.branch) ?? { branch: r.branch || null, replies: 0, tokensNew: 0, tokensCached: 0, cost: 0, sessions: 0, lastAt: 0 };
       b.replies += r.replies;
@@ -355,9 +355,9 @@ export function tasksReport(db              , scope       , now        , opts   
   for (const r of db
     .prepare(
       `select coalesce(branch, '') as branch, count(distinct case when instr(session, '/agent-') > 0 then substr(session, 1, instr(session, '/agent-') - 1) else session end) as n
-         from usage where at >= ? and at <= ? group by coalesce(branch, '')`,
+         from usage where at >= ? and at <= ?${scope.product ? " and product = ?" : ""} group by coalesce(branch, '')`,
     )
-    .all(from, now)                                   )
+    .all(from, now, ...(scope.product ? [scope.product] : []))                                   )
     branches.get(r.branch) .sessions = r.n;
   // Model fit: each task's verdict, and each model's cost with the overpowered work moved down.
   const judged = fitAll(all);

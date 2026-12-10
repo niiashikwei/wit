@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 114 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 130 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -82,6 +82,28 @@ Background work that finished in the last six hours. Background work that comple
 - **Bands:** –
 - **Group:** Right now
 - **Related:** `status.running`
+
+### Targets met (`targets.met`)
+
+How many of your targets are met, of those measured. Your targets (from .claude/wit/goals.yml, or the defaults) say what good means for this project: test-first share, cost per prompt, AI code that survives 30 days and the like. A target is met when its value over the last 30 days reaches it; one with no data yet is not counted.
+
+- **Formula:** targets met ÷ targets with data, over the last 30 days
+- **Source:** your targets file (or the defaults) scored against this project's store
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Targets
+- **Related:** `targets.score`, `health.score`
+
+### Target score (`targets.score`)
+
+How close the project is to all its targets, 0 to 100. Each target's attainment (how much of it is reached, at most all of it) weighted by its weight in the targets file, averaged over the targets with data.
+
+- **Formula:** Σ weight × attainment ÷ Σ weight, over targets with data, × 100
+- **Source:** your targets file (or the defaults) scored against this project's store
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 80, needs a look ≥ 50, else bad
+- **Group:** Targets
+- **Related:** `targets.met`, `health.score`
 
 ## Flow
 
@@ -837,6 +859,28 @@ What right-sizing models would have saved. For each overpowered prompt or agent 
 - **Group:** Model fit
 - **Related:** `model.fit`, `cost.perTask`, `cost.estimated`
 
+### Wit's own spend (`budget.spent`)
+
+What Wit itself spent: judges, benchmarks and scans. Dollars Wit spent on your behalf: the Coach's judge, the SOLID judge, benchmark runs and Scan's registry requests. Spend with no known price is counted apart as unpriced, never as $0.
+
+- **Formula:** Σ recorded spend in the range, by part
+- **Source:** Wit's spend log in its data home (spend.jsonl)
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** Wit's own spend
+- **Related:** `budget.share`, `cost.estimated`
+
+### Budget used (`budget.share`)
+
+How much of Wit's own budget is used this period. When you set a budget for Wit's own spend (a day, week, month or year, rolling), the share of it used. From 80% Wit warns; at 100% benchmark runs are blocked.
+
+- **Formula:** spend over the budget's rolling period ÷ budget
+- **Source:** Wit's budget file and spend log in its data home
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 50%, needs a look ≤ 80%, else bad
+- **Group:** Wit's own spend
+- **Related:** `budget.spent`
+
 ## Practices
 
 ### Practices on (`practices.on`)
@@ -1116,6 +1160,39 @@ Typical time the build commands Claude ran took. Median (and p95) time of Bash c
 - **Group:** Resources
 - **Related:** `commands.testTime`, `ci.medianRun`
 
+### AI products in use (`products.used`)
+
+How many AI coding products worked in this project. Products with a session, prompt or tool call in the range: Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor. Products set up but idle are listed apart.
+
+- **Formula:** count of products with activity in the range
+- **Source:** each product's own local history, read by its adapter
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** AI products
+- **Related:** `products.cost`, `products.uses`
+
+### Cost by product (`products.cost`)
+
+Each product's spend at list prices, honestly marked. Each product's replies priced at list prices. ≈ marks a total that includes a model priced as its family; tokens of a model with no known price are shown as unpriced, never as $0; a product that records no tokens shows none.
+
+- **Formula:** Σ replies' tokens × the price book's rate for their model, per product
+- **Source:** each product's own local history, priced by the price book
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** AI products
+- **Related:** `products.used`, `cost.estimated`
+
+### Uses (`products.uses`)
+
+How often a tool, server, skill, agent or hook ran. One ranking of everything used in the range across products: built-in tools, MCP servers (their tools counted together), skills, agents and hooks.
+
+- **Formula:** count of runs in the range, per item
+- **Source:** each product's own local history
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** AI products
+- **Related:** `products.used`, `hooks.runs`
+
 ## Coach
 
 ### Prompt score (`coach.promptScore`)
@@ -1271,3 +1348,104 @@ Prompts where a weaker model struggled, with evidence. Prompts whose model was b
 - **Bands:** –
 - **Group:** Model fit
 - **Related:** `model.fit`, `process.corrections`
+
+## Discover
+
+### Recommendations (`discover.recommendations`)
+
+Things to remove, keep, reconsider, switch to or try. Discover's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence.
+
+- **Formula:** count of recommendations
+- **Source:** this project's store, what is set up here, and the catalog (local, plus the last scan)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Discover
+- **Related:** `discover.value`, `discover.grade`, `trials.open`
+
+### Value a month (`discover.value`)
+
+What acting on the top recommendation is likely worth. Dollars a month, with a low–high range: from a measured difference per prompt times your prompts a month when there is one, else an estimate from the need it meets. Marked as an estimate until something is measured here.
+
+- **Formula:** Δ cost per prompt × prompts a month (measured), else the need's estimate
+- **Source:** the compare engine over this project's sessions, or the need's evidence
+- **Unit:** usd · **Better:** higher
+- **Bands:** –
+- **Group:** Discover
+- **Related:** `discover.recommendations`, `discover.grade`
+
+### Evidence grade (`discover.grade`)
+
+How a recommendation is known: A measured here … D claims. A means measured here (a compare verdict that clears the rules), B tried here, C widely used (reviewed, or many downloads and recent changes) and D claims only. Low grades are shown muted.
+
+- **Formula:** the best evidence available for the recommendation
+- **Source:** the compare engine, trials and the catalog's signals
+- **Unit:** status · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Discover
+- **Related:** `discover.trust`, `discover.value`
+
+### Trust score (`discover.trust`)
+
+How much a listing can be trusted, 0 to 100. The weighted share of trust checks a listing passes: reviewed before listing, publisher verified, fixed version, public source, open-source licence, changed in 6 months, not archived, runs locally, needs no secrets. An unknown counts as not passed.
+
+- **Formula:** Σ weight of checks passed ÷ Σ weight of all checks × 100
+- **Source:** the catalog's listings and, after a scan, the registries and GitHub
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 70, needs a look ≥ 40, else bad
+- **Group:** Discover
+- **Related:** `discover.grade`
+
+### Trials running (`trials.open`)
+
+Tools you are trying, judged before and since. Open trials: you installed a suggested tool and Wit compares your sessions before and since it arrived. A trial is ready after 14 days or once each side has 5 sessions, then says keep, revert or inconclusive.
+
+- **Formula:** count of trials not ended
+- **Source:** Wit's trials file and this project's sessions
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Discover
+- **Related:** `discover.recommendations`, `compare.costPerPrompt`
+
+### Cost per prompt (`compare.costPerPrompt`)
+
+Dollars per prompt, compared between two sets of sessions. Each side's priced cost divided by its prompts, compared with a 90% bootstrap interval. A difference counts only when the interval clears zero and it is at least 5% of the first side; otherwise it is no difference or too early.
+
+- **Formula:** Σ cost ÷ Σ prompts per side; B − A with a 90% interval
+- **Source:** the compare engine over this project's sessions
+- **Unit:** usd · **Better:** lower
+- **Bands:** –
+- **Group:** Compare
+- **Related:** `compare.tokensPerPrompt`, `cost.perTask`
+
+### Tokens per prompt (`compare.tokensPerPrompt`)
+
+Tokens per prompt, compared between two sets of sessions. Each side's input, output and cached tokens divided by its prompts, compared with a 90% bootstrap interval and the same rules as cost per prompt.
+
+- **Formula:** Σ tokens ÷ Σ prompts per side; B − A with a 90% interval
+- **Source:** the compare engine over this project's sessions
+- **Unit:** tokens · **Better:** lower
+- **Bands:** –
+- **Group:** Compare
+- **Related:** `compare.costPerPrompt`
+
+### Input served from cache (`compare.cacheHit`)
+
+Share of input read from cache, compared. Each side's cached input over all input. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.
+
+- **Formula:** Σ cached ÷ Σ input per side; B − A with a 90% interval
+- **Source:** the compare engine over this project's sessions
+- **Unit:** percent · **Better:** higher
+- **Bands:** –
+- **Group:** Compare
+- **Related:** `tokens.cacheHitRate`, `compare.costPerPrompt`
+
+### Tool calls that fail (`compare.toolErrors`)
+
+Share of tool calls that errored, compared. Each side's failed tool calls over all tool calls. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.
+
+- **Formula:** Σ failed calls ÷ Σ calls per side; B − A with a 90% interval
+- **Source:** the compare engine over this project's sessions
+- **Unit:** percent · **Better:** lower
+- **Bands:** –
+- **Group:** Compare
+- **Related:** `compare.costPerPrompt`

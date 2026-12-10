@@ -489,6 +489,54 @@ dialog.apply{max-width:min(720px,calc(100vw - 32px))}
 .why-act{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
 dialog.confirm form{display:flex;flex-direction:column;gap:14px}
 dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
+/* Wit 2.0: the product lens, Discover's decision card, Compare, budget and the project switcher. */
+.lens{display:flex;flex-wrap:wrap;gap:6px}
+.lchip{display:inline-flex;gap:6px;align-items:center;font:600 13px var(--body);padding:4px 10px;border:1px solid var(--line);border-radius:999px;color:var(--ink);background:var(--surface);cursor:pointer}
+.lchip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.lchip:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.sw{display:inline-block;width:10px;height:10px;border-radius:3px;flex:none;margin-right:6px;vertical-align:baseline}
+.lchip .sw{margin-right:0;box-shadow:0 0 0 2px var(--surface)}
+.pchip{display:inline-flex;align-items:center;white-space:nowrap;font-size:13px}
+.lens-note{border-left:3px solid var(--line);padding-left:10px}
+.dcard{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px 20px;display:flex;flex-direction:column;gap:10px;min-width:0}
+.dcard.primary{border-left:4px solid var(--skill)}
+.dc-top{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.rkind{font:700 12px var(--mono);text-transform:uppercase;letter-spacing:.06em;color:var(--ink)}
+.grade{display:inline-flex;gap:6px;align-items:center;font:600 12px var(--body);padding:2px 9px;border-radius:999px;background:var(--ok-bg);color:var(--ok)}
+.grade b{font:800 12px var(--mono)}
+.grade.g-B{background:var(--skill-bg);color:var(--skill)}
+.grade.low{background:var(--code-bg);color:var(--code)}
+.dc-facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:0}
+.dc-facts div{display:flex;flex-direction:column}
+.dc-facts dt{font-size:12.5px;color:var(--muted)} .dc-facts dd{margin:0;font-weight:650;font-variant-numeric:tabular-nums}
+.dc-acts{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.dcard details ol{margin:6px 0;padding-left:22px}
+.ck-pass span[aria-hidden]{color:var(--ok)} .ck-fail span[aria-hidden]{color:var(--miss)} .ck-unknown span[aria-hidden]{color:var(--muted)}
+.more-recs > summary,.dcard summary,.trust summary{cursor:pointer;font-weight:600}
+.recs{display:grid;gap:12px;margin-top:12px}
+.scan{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px dashed var(--line);border-radius:10px;padding:10px 14px}
+.trials{display:grid;gap:10px}.trial{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.rounds{display:grid;gap:12px}
+.budget{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;gap:10px}
+.budget h2{font-size:19px}
+.meter{height:8px;border-radius:4px;background:var(--code-bg);overflow:hidden;max-width:420px}
+.meter i{display:block;height:100%}.meter .s-good{background:var(--ok)}.meter .s-warn{background:var(--part)}.meter .s-bad{background:var(--miss)}
+.bud-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.bud-form label,.cmp-form label{display:flex;flex-direction:column;gap:3px;font-size:13px;color:var(--muted)}
+.bud-form input,.bud-form select,.cmp-form input,.cmp-form select,.sw-row input{font:14px var(--body);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
+.bud-form input{width:110px}
+.cmp-q{display:flex;flex-direction:column;gap:10px}
+.cmp-form{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end}
+.cmp-v{display:flex;gap:8px}
+.drawer .ltbl{margin-top:8px}
+.changes li{display:flex;flex-wrap:wrap;gap:6px;align-items:baseline}
+.sw-paste{display:flex;flex-direction:column;gap:6px}.sw-row{display:flex;gap:8px}.sw-row input{flex:1;min-width:0}
+#scan-body,#bench-body,#proj-body{display:flex;flex-direction:column;gap:10px}
+dialog.confirm ul.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+dialog.confirm code{overflow-wrap:anywhere}
+#proj-body li{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:4px 0;border-bottom:1px solid var(--line)}
+#proj-body li:last-child{border-bottom:0} #proj-body > .btn{align-self:flex-start}
+#proj-body h3.sub{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
 </style>
 <a class="skip" href="#main">Skip to content</a>
@@ -506,6 +554,8 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <p class="lede" id="tab-lede">How are things going, and what needs me?</p>
     <div class="bar scopebar" role="group" aria-label="Scope">
       <label class="proj">Project <select id="project"></select></label>
+      <button class="btn ghost" type="button" id="proj-switch" aria-haspopup="dialog">Switch…</button>
+      <div id="lens"></div>
       <label class="proj">Branch <select id="branch"><option value="">All branches</option></select></label>
       <div class="scope" id="scope" role="group" aria-label="Narrowed to"></div>
       <div class="seg" role="group" aria-label="Time range" id="ranges">
@@ -515,6 +565,7 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
         <button type="button" data-r="30d" aria-pressed="false">30 days</button>
         <button type="button" data-r="all" aria-pressed="false">All</button>
       </div>
+      <button class="btn" type="button" id="open-cmp" aria-haspopup="dialog">Compare…</button>
       <button class="btn" type="button" id="refresh">Refresh</button>
       <span class="stamp" id="stamp" aria-live="polite">Not connected yet</span>
     </div>
@@ -549,7 +600,7 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
-    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div></div>
+    <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div><div class="view" id="v-costprod"></div></div>
   </section>
   <section class="viewpanel" data-view="practices" role="tabpanel" aria-labelledby="tab-practices" hidden>
     <div class="summary" id="sum-practices"></div><div class="err" id="err-sum-practices" role="alert" hidden></div>
@@ -639,11 +690,15 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <div class="err" id="err-table" hidden></div>
   </section>
 
-</div><div class="view" id="v-modelfit"></div><div class="err" id="err-modelfit" role="alert" hidden></div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
+</div><div class="view" id="v-products"></div><div class="view" id="v-modelfit"></div><div class="err" id="err-modelfit" role="alert" hidden></div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
     <div class="summary" id="sum-coach"></div><div class="err" id="err-sum-coach" role="alert" hidden></div>
     <div class="details" id="det-coach" hidden><div class="view" id="v-coach"></div><div class="err" id="err-coach" role="alert" hidden></div></div>
+  </section>
+  <section class="viewpanel" data-view="discover" role="tabpanel" aria-labelledby="tab-discover" hidden>
+    <div class="summary" id="sum-discover"></div><div class="err" id="err-sum-discover" role="alert" hidden></div>
+    <div class="details" id="det-discover" hidden><div class="view" id="v-discover"></div><div class="err" id="err-discover" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="improvements" role="tabpanel" aria-labelledby="tab-improvements" hidden>
     <div class="summary" id="sum-improvements"></div><div class="err" id="err-sum-improvements" role="alert" hidden></div>
@@ -675,6 +730,25 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
     <h2 id="dismiss-h">Dismiss this action?</h2>
     <label>Why? (it helps Wit rank the rest) <input type="text" id="dismiss-why" maxlength="200" autocomplete="off"></label>
     <div class="acts"><button type="submit" class="btn" value="cancel">Cancel</button><button type="submit" class="btn solid" value="dismiss">Dismiss</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="scan-dlg" aria-labelledby="scan-h" aria-describedby="scan-d">
+  <form method="dialog">
+    <div id="scan-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="scan">Scan now</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="bench-dlg" aria-labelledby="bench-dlg-h" aria-describedby="bench-dlg-d">
+  <form method="dialog">
+    <div id="bench-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="run">Yes, run it</button></div>
+  </form>
+</dialog>
+<dialog class="confirm" id="proj-dlg" aria-labelledby="proj-h">
+  <form method="dialog">
+    <h2 id="proj-h">Switch project</h2>
+    <div id="proj-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel">Close</button></div>
   </form>
 </dialog>
 <div class="pop-wrap" id="pop-wrap" hidden></div>
@@ -713,6 +787,9 @@ const state = {
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
   practices: { scoring: false, open: [] },
+  product: null, compare: null,
+  discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false },
+  bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null },
   sdlc: {},
 };
 
@@ -733,7 +810,9 @@ const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "3
 
 
 // ---------- scope ----------
-const scopeArgs = () => ({ range: state.range, ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) });
+const scopeArgs = () => ({ range: state.range, ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}), ...(state.product ? { product: state.product } : {}) });
+/** The scope's range in days, for the tools that take days (products, budget, Discover, Compare). */
+const rangeDays = () => ({ "1h": 1, today: 1, "7d": 7, "30d": 30, all: 365 })[state.range] ?? 7;
 function renderScope() {
   const el = $("#scope");
   el.innerHTML = "";
@@ -747,6 +826,7 @@ function renderScope() {
     el.appendChild(b);
   }
   for (const btn of document.querySelectorAll("#ranges button")) btn.setAttribute("aria-pressed", btn.dataset.r === state.range);
+  $("#lens").innerHTML = W.lensChips(state.lensList, state.product);
   const branches = [...new Set([...(state.sdlc.wit_tasks?.byBranch ?? []).map((b) => b.branch), ...(state.tok?.sessions ?? []).map((x) => x.branch), state.branch].filter(Boolean))].sort();
   $("#branch").innerHTML = `<option value="">All branches</option>${branches.map((b) => `<option value="${esc(b)}"${b === state.branch ? " selected" : ""}>${esc(b)}</option>`).join("")}`;
   $("#nums-range").textContent = RANGE_LABEL[state.range] + (state.session ? ` · session ${shortSession(state.session)}` : "") + (state.branch ? ` · ${state.branch}` : "");
@@ -806,16 +886,17 @@ const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
-  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks) },
+  cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
-  setup: { modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
+  setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
+  discover: { discover: () => { const d = state.sdlc.wit_discover; return d ? W.renderNeeds(d.needs) + W.renderTrials(d.trials, { canChange: !!state.http }) + W.renderBench(state.bench, { canChange: !!state.http && !window.WIT_SNAPSHOT, running: state.benchRunning }) : W.skeleton(); } },
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 $("#tabbar").innerHTML = W.VIEWS.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, metric: state.metric, details: state.details });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details });
 function go(patch, replace = false) {
   const h = W.toHash({ ...hashState(), ...patch });
   if (h === location.hash) return applyHash();
@@ -827,10 +908,11 @@ function applyHash() {
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
   // Data is read again only when the view or the scope changed, not for "Why?" or details.
-  const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project]);
+  const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
   const moved = key !== lastKey;
   lastKey = key;
   showView(moved || !state.unsub.length);
+  syncCompare();
 }
 window.addEventListener("hashchange", applyHash);
 function showView(resubscribe) {
@@ -860,9 +942,22 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+}
+/** A selector that finds the focused control again after a re-render, so live updates never drop keyboard focus. */
+function focusKey() {
+  const a = document.activeElement;
+  if (!a || a === document.body || !a.closest("#main")) return null;
+  if (a.id) return `#${CSS.escape(a.id)}`;
+  if (!a.dataset.act) return null;
+  return `[data-act="${CSS.escape(a.dataset.act)}"]${["id", "metric", "product", "listing", "decision", "root", "mode"].filter((k) => a.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join("")}`;
 }
 function renderSdlc() {
+  const fk = focusKey();
+  renderSdlcNow();
+  if (fk && (document.activeElement === document.body || !document.activeElement)) document.querySelector(`#main ${fk}`)?.focus({ preventScroll: true });
+}
+function renderSdlcNow() {
   renderSummary();
   if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
   for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
@@ -879,7 +974,8 @@ function sdlcArgs(tool) {
   if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path };
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
-  if (tool === "wit_status" || tool === "wit_definitions") return {};
+  if (tool === "wit_status" || tool === "wit_definitions" || tool === "wit_what_changed") return {};
+  if (tool === "wit_products" || tool === "wit_budget" || tool === "wit_discover") return { days: rangeDays() };
   if (tool === "wit_prompts" || tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
@@ -924,7 +1020,146 @@ function onAct(el, e) {
     document.querySelector(`#v-practices [data-id="${el.dataset.id}"] .pr-exp`)?.focus();
   }
   else if (act === "practice-score") practiceScore();
+  else lensAct(act, el);
 }
+// ---------- Wit 2.0: the lens, Compare, Discover, the budget and the project switcher ----------
+function lensAct(act, el) {
+  if (act === "lens") go({ product: el.dataset.product || null });
+  else if (act === "compare-open") openCompare(state.compare ?? "products:");
+  else if (act === "compare-at") openCompare(`at:${el.dataset.at}`, el.dataset.label);
+  else if (act === "compare-mode") openCompare(el.dataset.mode === "at" ? "at:" : "products:");
+  else if (act === "compare-run") {
+    const c = W.parseCompare(state.compare);
+    const spec = c.mode === "at"
+      ? W.compareSpec({ mode: "at", at: $("#cmp-at").value ? Date.parse(`${$("#cmp-at").value}T00:00:00`) : null, product: $("#cmp-p").value || null })
+      : W.compareSpec({ mode: "products", a: $("#cmp-a").value || null, b: $("#cmp-b").value || null });
+    openCompare(spec);
+  }
+  else if (act === "rec-dismiss" || act === "rec-undismiss") {
+    state.discover.dismissed = act === "rec-undismiss" ? [] : [...state.discover.dismissed, el.dataset.id];
+    store.set("wit-dismissed", JSON.stringify(state.discover.dismissed));
+    if (act === "rec-dismiss") toast("Dismissed. The next recommendation is shown; “Show dismissed” brings it back.");
+    renderSdlc();
+    document.querySelector("#sum-discover .dcard h3, #sum-discover .empty")?.setAttribute("tabindex", "-1");
+    document.querySelector("#sum-discover .dcard h3, #sum-discover .empty")?.focus();
+  }
+  else if (act === "trial-start") change("wit_trial_start", { listing: el.dataset.listing }, "Trial started. Install it yourself; Wit compares your sessions before and since.");
+  else if (act === "trial-end") change("wit_trial_end", { id: Number(el.dataset.id), decision: el.dataset.decision }, el.dataset.decision === "keep" ? "Kept. The trial is closed." : "Marked to revert: undo it with the steps on its card.");
+  else if (act === "scan-open") {
+    const dlg = $("#scan-dlg");
+    $("#scan-body").innerHTML = W.scanDisclosure(state.sdlc.wit_discover?.topics ?? []);
+    dlg.returnValue = "";
+    dlg.showModal();
+    dlg.addEventListener("close", async () => {
+      if (dlg.returnValue !== "scan") return el.focus();
+      state.discover.scanning = true; renderSdlc();
+      try { await change("wit_scan", { days: rangeDays() }, "Scanned. Discover now includes what the registries list."); }
+      finally { state.discover.scanning = false; renderSdlc(); }
+    }, { once: true });
+  }
+  else if (act === "bench-open") {
+    const dlg = $("#bench-dlg");
+    $("#bench-body").innerHTML = W.benchConfirm(state.bench);
+    dlg.returnValue = "";
+    dlg.showModal();
+    dlg.addEventListener("close", async () => {
+      if (dlg.returnValue !== "run") return el.focus();
+      state.benchRunning = true; renderSdlc();
+      try { await change("wit_bench_run", { yes: true }, "Benchmark round finished. Its results are below."); }
+      finally { state.benchRunning = false; loadBench(); }
+    }, { once: true });
+  }
+  else if (act === "budget-set") change("wit_budget_set", { amount: Number($("#bud-amt").value), period: $("#bud-per").value }, "Budget set.");
+  else if (act === "budget-clear") change("wit_budget_set", { amount: 0 }, "Budget cleared.");
+  else if (act === "proj-go") switchTo(el.dataset.root);
+  else if (act === "proj-pick") projPick();
+  else if (act === "proj-paste") projPaste();
+}
+/** A change on Wit's own server (a POST), then the views read again; the error says why when it fails. */
+async function change(tool, input, done) {
+  try {
+    await state.http.post(tool, withProject(input));
+    toast(done);
+    subscribe();
+  } catch (e) {
+    toast(e?.message ?? "That didn't work; try again.");
+  }
+}
+async function loadBench() {
+  if (!state.http || state.view !== "discover") return;
+  try { state.bench = await call("wit_bench", {}); } catch { state.bench = undefined; }
+  renderSdlc();
+}
+/** Products for the lens, and the toolset's changes for ⌘K, read once per project. */
+async function loadLens() {
+  try { state.lensList = W.lensProducts(await call("wit_products", { days: 365 })); } catch { state.lensList = []; }
+  try { state.changes = (await call("wit_what_changed", { days: 90 })).events; } catch { state.changes = null; }
+  renderScope();
+}
+// The Compare drawer: its question lives in the URL (compare=products:a,b or compare=at:<ms>), so it can be linked.
+function openCompare(spec, label) {
+  state.cmp = { data: null, error: null, label: label ?? (spec === state.compare ? state.cmp.label : null) };
+  if (spec !== state.compare) return go({ compare: spec });
+  syncCompare(true);
+}
+let cmpOpen = null;
+function syncCompare(force = false) {
+  const d = $("#drawer");
+  if (!state.compare) { if (cmpOpen) { cmpOpen = null; d.hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.(); } return; }
+  if (cmpOpen === state.compare && !force) return;
+  if (!cmpOpen) lastFocus = document.activeElement;
+  cmpOpen = state.compare;
+  const spec = W.parseCompare(state.compare);
+  const draw = () => {
+    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${rangeDays()} days</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, label: state.cmp.label, error: state.cmp.error })}`;
+    $("#d-close").onclick = closeDrawer;
+  };
+  d.hidden = false; $("#scrim").hidden = false;
+  draw();
+  $("#d-close").focus();
+  const input = W.compareInput(spec, rangeDays());
+  if (!input || !state.mcp) return;
+  call("wit_compare", input).then((c) => { state.cmp.data = c; }, (e) => { state.cmp.error = e?.message ?? "Couldn't compare."; }).then(() => { if (cmpOpen === state.compare) { const f = document.activeElement?.id; draw(); (f && document.getElementById(f) || $("#d-close")).focus(); } });
+}
+$("#drawer").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) lensAct(a.dataset.act, a); });
+$("#open-cmp").onclick = () => openCompare(state.compare ?? "products:");
+// The project switcher: siblings, recent projects, the folder dialog and a pasted path.
+async function openSwitcher() {
+  const dlg = $("#proj-dlg");
+  state.proj.error = null;
+  $("#proj-body").innerHTML = W.renderSwitcher(null);
+  dlg.showModal();
+  try { state.proj.choices = await call("wit_project_choices", {}); } catch (e) { state.proj.error = e?.message ?? "Couldn't list projects."; }
+  drawSwitcher();
+}
+function drawSwitcher() {
+  $("#proj-body").innerHTML = state.proj.choices || state.proj.error ? W.renderSwitcher(state.proj.choices ?? { current: { shown: state.project ?? "" }, siblings: [], recent: [] }, { canChange: !!state.http && !window.WIT_SNAPSHOT, error: state.proj.error }) : W.renderSwitcher(null);
+}
+function switchTo(root) {
+  $("#proj-dlg").close();
+  state.project = root;
+  store.set("wit-project", root);
+  state.session = null; state.branch = null; state.tlSession = null; state.product = null;
+  state.http?.stream();
+  loadLens();
+  changed();
+}
+async function projPick() {
+  try { const r = await state.http.post("wit_pick_folder", withProject({})); if (r?.root) switchTo(r.root); else toast("No folder chosen."); }
+  catch (e) { state.proj.error = e?.message ?? "The folder dialog isn't available here: paste a path."; drawSwitcher(); }
+}
+async function projPaste() {
+  try {
+    const r = await call("wit_project_choices", { path: $("#proj-path").value });
+    if (r.pasted?.root) return switchTo(r.pasted.root);
+    state.proj.error = r.pasted?.error ?? "Paste a full path.";
+  } catch (e) { state.proj.error = e?.message ?? "Couldn't check that path."; }
+  drawSwitcher();
+  $("#proj-path")?.focus();
+}
+$("#proj-switch").onclick = openSwitcher;
+$("#proj-dlg").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) { e.preventDefault(); lensAct(a.dataset.act, a); } });
+$("#proj-dlg").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "proj-path") { e.preventDefault(); projPaste(); } });
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
 let coachLineWeek = null;
@@ -1122,7 +1357,10 @@ function palIndex() {
   const inv = state.inventory ?? {};
   for (const [k, list] of [["hook", inv.hooks], ["skill", inv.skills], ["agent", inv.agents]]) for (const name of list ?? []) items.push({ kind: k, name });
   for (const s of state.tok?.sessions ?? []) items.push({ kind: "session", name: s.session });
-  return W.searchIndex(state.defs ?? [], items);
+  const changes = (state.changes ?? []).filter((c) => c.kind === "added" || c.kind === "first-use" || c.kind === "practice-on").slice(0, 20)
+    .map((c) => ({ label: `Before/after ${c.kind === "practice-on" ? "switching on" : c.kind === "added" ? "adding" : "first using"} ${c.label}`, terms: `compare before after enabling enabled ${c.label} ${c.id}`, target: { compare: `at:${c.at}` } }));
+  const products = state.lensList.length > 1 ? state.lensList.slice(1).map((f) => ({ label: `Compare ${W.productLabel(state.lensList[0])} vs ${W.productLabel(f)}`, terms: `compare vs versus ${state.lensList[0]} ${f} ${W.productLabel(f)}`, target: { compare: `products:${state.lensList[0]},${f}` } })) : [];
+  return W.searchIndex(state.defs ?? [], items, [...products, ...changes]);
 }
 function openPal() {
   pal.from = document.activeElement;
@@ -1146,6 +1384,8 @@ function palPick(i) {
   const r = pal.results[i];
   if (!r) return;
   closePal();
+  if (r.target.compare) return openCompare(r.target.compare === "at" ? "at:" : r.target.compare);
+  if (r.target.switcher) return openSwitcher();
   if (r.target.item) {
     const it = r.target.item;
     if (it.kind === "session") go({ view: "setup", session: it.name, metric: null, details: true });
@@ -1174,6 +1414,7 @@ function subscribe() {
   if (!state.mcp) return;
   for (const u of state.unsub) u();
   const view = W.VIEWS.find((v) => v.key === state.view);
+  if (state.view === "discover") loadBench();
   state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; if (tool === "wit_prompts") coachMoments(d); renderSdlc(); }, `err-sum-${state.view}`));
   // Status moves with the work: read it again every ten seconds while Overview is open.
   if (state.view === "overview") {
@@ -1195,7 +1436,7 @@ function subscribe() {
   }
   renderSdlc();
 }
-function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project }); }
+function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product }); }
 $("#refresh").onclick = () => { if (state.mcp) { $("#stamp").textContent = "Refreshing…"; subscribe(); } };
 $("#allow").onclick = async () => { try { state.live = await call("wit_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
 function tick() { if (state.updatedAt) $("#stamp").textContent = `Updated ${ago(state.updatedAt)}`; }
@@ -1556,7 +1797,7 @@ $("#ttabs").addEventListener("click", (e) => {
 
 // ---------- drawer ----------
 let lastFocus = null;
-function closeDrawer() { $("#drawer").hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.(); }
+function closeDrawer() { if (state.compare) return go({ compare: null }); $("#drawer").hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.(); }
 $("#scrim").onclick = closeDrawer;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#drawer").hidden) closeDrawer(); });
 async function openItem(kind, name) {
@@ -1597,7 +1838,7 @@ if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceSt
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
-lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project]);
+lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
 showView(false);
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);
 renderTable();
@@ -1705,6 +1946,8 @@ $("#project").addEventListener("change", (e) => {
   store.set("wit-project", state.project ?? "");
   state.session = null; state.branch = null; state.tlSession = null;
   state.http?.stream();
+  state.product = null;
+  loadLens();
   changed();
 });
 
@@ -1717,6 +1960,8 @@ $("#project").addEventListener("change", (e) => {
     subscribe();
     loadDefs();
     loadProjects();
+    loadLens();
+    syncCompare();
     return;
   }
   if (!claude?.use && location.protocol.startsWith("http") && !location.hostname.endsWith("claude.ai")) {
@@ -1727,6 +1972,8 @@ $("#project").addEventListener("change", (e) => {
     subscribe();
     loadDefs();
     loadProjects();
+    loadLens();
+    syncCompare();
     return;
   }
   if (!claude?.use) { connection("nohost"); return; }
@@ -1737,6 +1984,8 @@ $("#project").addEventListener("change", (e) => {
   subscribe();
   loadDefs();
   loadProjects();
+  loadLens();
+  syncCompare();
 })();
 })();
 </script>

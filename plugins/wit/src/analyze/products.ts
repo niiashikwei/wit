@@ -44,3 +44,37 @@ export function byProduct(db: DatabaseSync, from: number, to: number): ProductAc
   }
   return [...out.values()].sort((x, y) => (y.cost ?? -1) - (x.cost ?? -1) || y.sessions - x.sessions || x.family.localeCompare(y.family));
 }
+
+export type UsedKind = "tool" | "mcp" | "skill" | "agent" | "hook";
+export interface Used {
+  kind: UsedKind;
+  name: string;
+  /** Every product that used it, busiest first. */
+  products: string[];
+  uses: number;
+  lastAt: number;
+}
+const MCP = /^mcp__(.+?)__/;
+
+/**
+ * Everything used in a range, across products and kinds (INV-3): built-in tools, MCP servers (their
+ * tools counted under the server), skills, agents and hooks, by uses, the most used first.
+ */
+export function mostUsed(db: DatabaseSync, from: number, to: number, limit = 25): Used[] {
+  const rows = db.prepare(`select kind, name, product, count(*) as n, max(started_at) as last from runs
+    where kind in ('tool', 'skill', 'agent', 'hook') and started_at >= ? and started_at <= ? group by kind, name, product`).all(from, to) as { kind: UsedKind; name: string; product: string; n: number; last: number }[];
+  const out = new Map<string, Used & { by: Map<string, number> }>();
+  for (const r of rows) {
+    const mcp = r.kind === "tool" ? r.name.match(MCP) : null;
+    const kind: UsedKind = mcp ? "mcp" : r.kind;
+    const name = mcp ? mcp[1]! : r.name;
+    const u = out.get(`${kind}|${name}`) ?? out.set(`${kind}|${name}`, { kind, name, products: [], uses: 0, lastAt: 0, by: new Map() }).get(`${kind}|${name}`)!;
+    u.uses += r.n;
+    u.lastAt = Math.max(u.lastAt, r.last);
+    u.by.set(r.product, (u.by.get(r.product) ?? 0) + r.n);
+  }
+  return [...out.values()]
+    .sort((a, b) => b.uses - a.uses || b.lastAt - a.lastAt || a.name.localeCompare(b.name))
+    .slice(0, limit)
+    .map(({ by, ...u }) => ({ ...u, products: [...by].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0])).map(([p]) => p) }));
+}
