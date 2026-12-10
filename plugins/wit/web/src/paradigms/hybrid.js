@@ -914,7 +914,7 @@ export const hybridParadigm = {
   id: "hybrid",
   label: "Hybrid",
   // Pinned in the Classic snapshot (the design bar): re-pin it with "Briefing and conversation: a written briefing, most pressing first, and questions answered from your data."
-  blurb: "Verdict, then evidence: an answer capped by its evidence, a level dial, shared bullet scales and table twins.",
+  blurb: "Briefing and conversation: a written briefing, most pressing first, and questions answered from your data.",
   tokens: HYB_TOKENS,
   css: HYB_CSS,
   frame: (view, html) => `<article class="hyb-brief" aria-labelledby="tab-title">${html}</article>`,
