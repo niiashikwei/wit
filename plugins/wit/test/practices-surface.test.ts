@@ -122,7 +122,7 @@ test("wit practices prints each practice, switches them and refuses what it can'
   const run = (...argv: string[]) => main([...argv, "--project", root], io);
   await run("practices");
   const first = out.pop()!;
-  assert.match(first, /^0 of 10 practices on, gain so far \$0\.00\.\n\[off\] router +see `wit router`\n\[off\] tdd +with 0 · without 0 · too early \(0 of 10\)/);
+  assert.match(first, /^0 of 10 practices on, gain so far \$0\.00 \(each task counted once\)\.\n\[off\] router +no holdout: see `wit router`.*\n\[off\] tdd +with 0 tasks in 0 sessions · without 0 in 0 · too early \(0 of 8 sessions without\)/);
   await run("practices", "on", "tdd");
   assert.equal(out.pop(), "tdd on.");
   await run("practices", "on", "tdd");
@@ -148,14 +148,15 @@ test("wit practices prints each practice, switches them and refuses what it can'
 });
 
 // @req PRAC-12
-test("the summary shows adherence, a verdict word for each proven practice and the router's pointer", () => {
-  const card = (id: string, over: object) => ({ id, on: true, nWith: 12, nWithout: 11, needed: 10, verdict: "helping", ...over });
-  const text = practicesSummary({ on: 3, total: 10, adherence: 81, gain: { usd: 12.5, minutes: 30 }, tooEarly: 0, now: NOW, cards: [card("router", {}), card("tdd", {}), card("plan", { verdict: "hurting" }), card("solid", { verdict: "none", on: false })] } as any);
-  assert.equal(text.split("\n")[0], "3 of 10 practices on, adherence 81%, gain so far $12.50.");
-  assert.match(text, /\[on\]  router +see `wit router`/);
-  assert.match(text, /\[on\]  tdd +with 12 · without 11 · Helping/);
-  assert.match(text, /\[on\]  plan +with 12 · without 11 · Hurting/);
-  assert.match(text, /\[off\] solid +with 12 · without 11 · No clear difference/);
+test("the summary shows adherence, sessions and tasks per arm, a verdict word for each proven practice and the router's pointer", () => {
+  const card = (id: string, over: object) => ({ id, on: true, nWith: 12, nWithout: 11, sWith: 9, sWithout: 8, needed: 10, neededSessions: 8, verdict: "helping", state: "helping", ...over });
+  const text = practicesSummary({ on: 3, total: 10, adherence: 81, gain: { usd: 12.5, minutes: 30 }, tooEarly: 0, now: NOW, cards: [card("router", { state: "counterfactual" }), card("tdd", {}), card("plan", { verdict: "hurting" }), card("solid", { verdict: "none", on: false }), card("mockup", { verdict: "early", sWithout: 3 })] } as any);
+  assert.equal(text.split("\n")[0], "3 of 10 practices on, adherence 81%, gain so far $12.50 (each task counted once).");
+  assert.match(text, /\[on\]  router +no holdout: see `wit router` for what each prompt would have cost/);
+  assert.match(text, /\[on\]  tdd +with 12 tasks in 9 sessions · without 11 in 8 · Helping/);
+  assert.match(text, /\[on\]  plan +with 12 tasks in 9 sessions · without 11 in 8 · Hurting/);
+  assert.match(text, /\[off\] solid +with 12 tasks in 9 sessions · without 11 in 8 · No clear difference/);
+  assert.match(text, /\[on\]  mockup +with 12 tasks in 9 sessions · without 11 in 3 · too early \(3 of 8 sessions without\)/);
 });
 
 const judged = () => {

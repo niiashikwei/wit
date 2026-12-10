@@ -14,5 +14,5 @@
     "checkJs": false,
     "types": ["node"]
   },
-  "include": ["plugins/wit/src", "plugins/wit/test", "plugins/wit/build"]
+  "include": ["plugins/wit/src", "plugins/wit/test", "plugins/wit/build", "scripts"]
 }

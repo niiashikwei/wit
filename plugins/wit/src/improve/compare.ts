@@ -11,6 +11,11 @@
  * the smallest change worth calling one: 2 points for a rate, else 5% of A (and never under the
  * caller's own minimum). The labels are Wit's: Helping, No difference, Hurting, Too early. Known
  * confounders are always listed beside the verdict.
+ *
+ * Units can belong to a cluster (a session, CMP-10): tasks of one session share its model, its
+ * project and its person's mood, so they are not independent. Clustered units are resampled a
+ * cluster at a time, and the minimum counts clusters, so thirty tasks of one session are one piece
+ * of evidence, not thirty.
  */
 import type { DatabaseSync } from "node:sqlite";
 import { isCodeFile, isTestFile } from "../core/code.ts";
@@ -23,6 +28,8 @@ export const VERDICT_LABEL: Record<Verdict, string> = { helping: "Helping", none
 export interface Unit {
   num: number;
   den: number;
+  /** The cluster it belongs to (a session); units of one cluster are resampled together. None: a cluster of its own. */
+  cluster?: string;
 }
 
 export interface Interval {
@@ -39,6 +46,9 @@ export interface Interval {
   rhi: number | null;
   nA: number;
   nB: number;
+  /** Clusters each side (equal to nA and nB when no unit names one). */
+  kA: number;
+  kB: number;
 }
 
 export interface Options {
@@ -48,8 +58,10 @@ export interface Options {
   rate?: boolean;
   /** The smallest difference worth calling one, at least; 0 by default. */
   minEffect?: number;
-  /** Units each side needs before there is an interval; 5 by default. */
+  /** Clusters (units, when none is named) each side needs before there is an interval; 5 by default. */
   minUnits?: number;
+  /** Units each side needs too, however they cluster; 0 by default. */
+  minObs?: number;
   seed?: number;
   resamples?: number;
   /** Two-sided coverage; 0.9 by default. */
@@ -89,13 +101,26 @@ const ratio = (units: Unit[]) => {
   return den ? num / den : null;
 };
 
-/** The difference B − A between two ratios of sums, with its bootstrap interval. */
-export function bootstrap(A: Unit[], B: Unit[], o: Pick<Options, "seed" | "resamples" | "minUnits" | "level"> = {}): Interval {
-  const { seed = 1, resamples = 1000, minUnits = 5, level = 0.9 } = o;
-  const a = A.filter((u) => u.den > 0), b = B.filter((u) => u.den > 0);
+/** Units summed by cluster: what the bootstrap draws. A unit with no cluster is one of its own. */
+function clustersOf(units: Unit[]): Unit[] {
+  const out = new Map<unknown, Unit>();
+  units.forEach((u, i) => {
+    const key = u.cluster ?? i;
+    const c = out.get(key);
+    if (c) (c.num += u.num, (c.den += u.den));
+    else out.set(key, { num: u.num, den: u.den });
+  });
+  return [...out.values()];
+}
+
+/** The difference B − A between two ratios of sums, with its bootstrap interval, resampling clusters. */
+export function bootstrap(A: Unit[], B: Unit[], o: Pick<Options, "seed" | "resamples" | "minUnits" | "minObs" | "level"> = {}): Interval {
+  const { seed = 1, resamples = 1000, minUnits = 5, minObs = 0, level = 0.9 } = o;
+  const ua = A.filter((u) => u.den > 0), ub = B.filter((u) => u.den > 0);
+  const a = clustersOf(ua), b = clustersOf(ub);
   const ra = ratio(a), rb = ratio(b);
-  const out: Interval = { a: ra, b: rb, delta: ra !== null && rb !== null ? rb - ra : null, lo: null, hi: null, rlo: null, rhi: null, nA: a.length, nB: b.length };
-  if (a.length < minUnits || b.length < minUnits) return out;
+  const out: Interval = { a: ra, b: rb, delta: ra !== null && rb !== null ? rb - ra : null, lo: null, hi: null, rlo: null, rhi: null, nA: ua.length, nB: ub.length, kA: a.length, kB: b.length };
+  if (a.length < minUnits || b.length < minUnits || ua.length < minObs || ub.length < minObs) return out;
   const rand = seeded(seed);
   const draw = (units: Unit[]) => {
     let num = 0, den = 0;
@@ -145,10 +170,13 @@ export function compareUnits(A: Unit[], B: Unit[], o: Options, confounders: stri
   return { ...r, ...j, label: VERDICT_LABEL[j.verdict], level: o.level ?? 0.9, confounders };
 }
 
-/** Compares plain values (seconds, dollars, scores): each is a unit of its own, so the metric is a mean. */
-export function compareValues(a: readonly number[], b: readonly number[], o: Options, confounders: string[] = []): Comparison {
-  const units = (xs: readonly number[]) => xs.map((num) => ({ num, den: 1 }));
-  return compareUnits(units(a), units(b), o, confounders);
+/**
+ * Compares plain values (seconds, dollars, scores): each is a unit, so the metric is a mean. With
+ * `clusters`, each value's cluster (its session) sits at the same index.
+ */
+export function compareValues(a: readonly number[], b: readonly number[], o: Options, confounders: string[] = [], clusters?: { a: readonly string[]; b: readonly string[] }): Comparison {
+  const units = (xs: readonly number[], c?: readonly string[]) => xs.map((num, i): Unit => (c ? { num, den: 1, cluster: c[i] } : { num, den: 1 }));
+  return compareUnits(units(a, clusters?.a), units(b, clusters?.b), o, confounders);
 }
 
 export function median(xs: readonly number[]): number | null {

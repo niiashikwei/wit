@@ -20,7 +20,21 @@ import { bashEdits, buildTasks, EDIT_TOOLS, READ_TOOLS, type Task } from "./task
 import { designProxies } from "./design.ts";
 import { runStep, type Step, tddOf, type TddStats } from "./tdd.ts";
 
+/** Tasks each arm needs before a verdict. */
 export const NEEDED = 10;
+/**
+ * Sessions each arm needs before a verdict. A percentile bootstrap over few clusters is too narrow,
+ * so too few sessions give false verdicts however many tasks they hold; the power script
+ * (scripts/practices-power.ts) sets this so null data gives Helping or Hurting at most about one
+ * time in ten.
+ */
+export const NEEDED_SESSIONS = 8;
+/**
+ * Sessions without a practice that a typical effect (adherence up 20 points, tasks clustered five
+ * to a session) needs to be found four times in five: the power script's answer. Cost and time
+ * effects need far more (a 30% cost saving: about 48; 15%: hundreds).
+ */
+export const TYPICAL_SESSIONS = 16;
 /** Research calls count up to this many, so one long dig doesn't outweigh many tasks. */
 export const RESEARCH_CAP = 10;
 /** Source languages a practice measures (scripts, SQL and config are not). */
@@ -167,26 +181,41 @@ export function taskValues(task: Pick<Task, "at" | "endAt" | "durationMs">, evs:
   return { values, coded: true, tdd };
 }
 
+/** Each value's session, arm by arm, at the same index: a session's tasks are one cluster (CMP-10). */
+export interface Clusters {
+  with: readonly string[];
+  without: readonly string[];
+}
+
 /**
- * The contrast, from the compare engine: with against without, at least ten tasks a side, and a
- * difference of at least 5% of the without-arm (never under 0.05).
+ * The contrast, from the compare engine: with against without, resampled by session (the arm is a
+ * session's, so its tasks are not independent). It needs NEEDED_SESSIONS sessions and NEEDED tasks
+ * a side, and a difference of at least 5% of the without-arm (never under 0.05); for a share where
+ * higher is better (`pct`, values 0..100), at least 2 points (CMP-2's rate rule).
  */
-export function contrast(withVals: readonly number[], withoutVals: readonly number[], better: "higher" | "lower") {
-  return compareValues(withoutVals, withVals, { better, minUnits: NEEDED, minEffect: 0.05 });
+export function contrast(withVals: readonly number[], withoutVals: readonly number[], better: "higher" | "lower", clusters?: Clusters, o: { pct?: boolean; resamples?: number } = {}) {
+  const k = o.pct ? 100 : 1;
+  const scale = (xs: readonly number[]) => (k === 1 ? xs : xs.map((x) => x / k));
+  const c = compareValues(scale(withoutVals), scale(withVals), { better, minUnits: NEEDED_SESSIONS, minObs: NEEDED, ...(o.pct ? { rate: true } : { minEffect: 0.05 }), ...(o.resamples ? { resamples: o.resamples } : {}) }, [], clusters && { a: clusters.without, b: clusters.with });
+  if (k === 1) return c;
+  const back = (x: number | null) => (x === null ? null : x * k);
+  return { ...c, a: back(c.a), b: back(c.b), delta: back(c.delta), lo: back(c.lo), hi: back(c.hi), threshold: back(c.threshold) };
 }
 
 /** Whether a practice helps: the engine's verdict on its measure. */
-export function verdictOf(withVals: readonly number[], withoutVals: readonly number[], better: "higher" | "lower"): Verdict {
-  return contrast(withVals, withoutVals, better).verdict;
+export function verdictOf(withVals: readonly number[], withoutVals: readonly number[], better: "higher" | "lower", clusters?: Clusters, pct = false): Verdict {
+  return contrast(withVals, withoutVals, better, clusters, { pct }).verdict;
 }
 
-/** A saving per task (without minus with) times the with-tasks, as a range one standard error either side, floored at 0. */
-export function savingRange(withVals: readonly number[], withoutVals: readonly number[]): [number, number] {
-  const v = (xs: readonly number[]) => (xs.length > 1 ? xs.reduce((a, x) => a + (x - mean(xs)) ** 2, 0) / (xs.length - 1) : 0);
-  const d = mean(withoutVals) - mean(withVals);
-  const se = Math.sqrt(v(withVals) / withVals.length + v(withoutVals) / withoutVals.length);
+/**
+ * A saving (without minus with, per task) times the with-tasks, from the same 90% bootstrap as the
+ * verdict (resampled by session), floored at 0. No interval (too few sessions): nothing claimed.
+ */
+export function savingRange(withVals: readonly number[], withoutVals: readonly number[], clusters?: Clusters): [number, number] {
+  const c = compareValues(withoutVals, withVals, { better: "lower", minUnits: NEEDED_SESSIONS, minObs: NEEDED }, [], clusters && { a: clusters.without, b: clusters.with });
+  if (c.lo === null || c.hi === null) return [0, 0];
   const n = withVals.length;
-  return [Math.max(0, (d - se) * n), Math.max(0, (d + se) * n)];
+  return [Math.max(0, -c.hi * n), Math.max(0, -c.lo * n)];
 }
 
 const weekOf = (at: number) => {
@@ -296,6 +325,33 @@ export function reviewerFindings(db: DatabaseSync): Map<string, { pass: number; 
   return out;
 }
 
+/** The unit each card's measure is shown in. */
+const UNIT: Record<string, string> = { router: "$", tdd: "%", coverage: "%", pyramid: "%", solid: "score", requirements: "%", research: "n", plan: "%", mockup: "%", parallel: "%" };
+
+/**
+ * Where a card's evidence stands: a holdout verdict (helping, hurting, none, early), SOLID before
+ * its first scoring (not-scored), the router, which has no holdout (counterfactual: what each
+ * prompt would have cost), or a practice that is off with nothing measured (off).
+ */
+export type CardState = Verdict | "not-scored" | "counterfactual" | "off";
+
+/**
+ * The total saving, each task once (PRAC-16): practices' with-arms overlap (most sessions are in
+ * several), and their effects may too (TDD and coverage push the same way), so a task in the
+ * with-arm of several helping practices is credited only the largest of their per-task savings.
+ */
+function onceEach(cards: { verdict: Verdict; gain: { usd: [number, number]; minutes: [number, number] } | null; withTasks: string[] }[]) {
+  const best = { usd: new Map<string, number>(), minutes: new Map<string, number>() };
+  for (const c of cards)
+    if (c.verdict === "helping" && c.gain)
+      for (const k of ["usd", "minutes"] as const) {
+        const per = (c.gain[k][0] + c.gain[k][1]) / 2 / c.withTasks.length;
+        for (const t of c.withTasks) best[k].set(t, Math.max(best[k].get(t) ?? 0, per));
+      }
+  const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 0);
+  return { usd: Math.round(sum(best.usd) * 100) / 100, minutes: Math.round(sum(best.minutes)), rule: "each task once" as const };
+}
+
 /** `routerOn` is the router's own flag: it lives apart from the other practices' state file. */
 export function practicesReport(db: DatabaseSync, now: number, routerOn = false, root: string | null = null) {
   const { tasks, per } = measure(db, now, root);
@@ -306,7 +362,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
   const state = readState();
   const judged = readJudged();
   const findings = reviewerFindings(db);
-  const cards = PRACTICES.map((p) => {
+  const built = PRACTICES.map((p) => {
     const obs: Obs[] = [];
     if (p.id === "solid")
       for (const j of judged) {
@@ -322,7 +378,10 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     const w = obs.filter((o) => o.arm === "with");
     const o = obs.filter((x) => x.arm === "without");
     const vals = (xs: Obs[]) => xs.map((x) => x.value);
-    const verdict = verdictOf(vals(w), vals(o), p.better);
+    const unit = UNIT[p.id]!;
+    // Tasks of one session share its arm: they are resampled together (CMP-10).
+    const clusters = { with: w.map((x) => x.task.session), without: o.map((x) => x.task.session) };
+    const verdict = verdictOf(vals(w), vals(o), p.better, clusters, unit === "%" && p.better === "higher");
     const col = (xs: Obs[], f: (x: Obs) => number) => xs.map(f);
     const cost = (x: Obs) => x.task.cost;
     const min = (x: Obs) => x.task.durationMs / 60_000;
@@ -330,9 +389,9 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     const rew = (x: Obs) => (x.reworked ? 100 : 0);
     let gain = null;
     if (verdict === "helping") {
-      const usd = savingRange(col(w, cost), col(o, cost));
-      const minutes = savingRange(col(w, min), col(o, min));
-      const fewer = savingRange(col(w, corr), col(o, corr)).map((x) => Math.round(x / 100));
+      const usd = savingRange(col(w, cost), col(o, cost), clusters);
+      const minutes = savingRange(col(w, min), col(o, min), clusters);
+      const fewer = savingRange(col(w, corr), col(o, corr), clusters).map((x) => Math.round(x / 100));
       gain = { usd, minutes, avoided: fewer[1]! > 0 ? { n: fewer[1]!, label: "corrections" } : null };
     }
     const weeks = new Map<string, { w: number[]; o: number[] }>();
@@ -341,20 +400,25 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
       const b = weeks.get(k) ?? weeks.set(k, { w: [], o: [] }).get(k)!;
       (x.arm === "with" ? b.w : b.o).push(x.value);
     }
-    return {
+    const on = p.id === "router" ? routerOn : p.id in state;
+    const needsScore = p.id === "solid" && judged.length === 0;
+    const cardState: CardState = p.id === "router" ? "counterfactual" : needsScore ? "not-scored" : !on && !obs.length ? "off" : verdict;
+    const card = {
       id: p.id, label: p.label, group: p.group, responsibility: p.responsibility, rule: p.rule, agent: p.agent, measure: p.measure, better: p.better,
-      unit: ({ router: "$", tdd: "%", coverage: "%", pyramid: "%", solid: "score", requirements: "%", research: "n", plan: "%", mockup: "%", parallel: "%" } as Record<string, string>)[p.id]!,
-      on: p.id === "router" ? routerOn : p.id in state, since: state[p.id]?.since ?? null,
-      with: avg(vals(w)), without: avg(vals(o)), nWith: w.length, nWithout: o.length, needed: NEEDED, verdict,
+      unit, on, since: state[p.id]?.since ?? null, state: cardState,
+      with: avg(vals(w)), without: avg(vals(o)), nWith: w.length, nWithout: o.length, sWith: new Set(clusters.with).size, sWithout: new Set(clusters.without).size,
+      needed: NEEDED, neededSessions: NEEDED_SESSIONS, typicalSessions: TYPICAL_SESSIONS, verdict,
       shared: { corrected: pair(col(w, corr), col(o, corr)), rework: pair(col(w, rew), col(o, rew)), cost: pair(col(w, cost), col(o, cost)), minutes: pair(col(w, min), col(o, min)) },
       gain,
       weeks: [...weeks].sort(([a], [b]) => a.localeCompare(b)).slice(-8).map(([week, b]) => ({ week, with: avg(b.w), without: avg(b.o) })),
       tasks: [...obs].sort((a, b) => b.task.at - a.task.at).slice(0, 8).map((x) => ({ at: x.task.at, prompt: x.task.prompt.slice(0, 80), arm: x.arm, value: x.value })),
-      needsScore: p.id === "solid" && judged.length === 0,
+      needsScore,
       proxies: p.id === "solid" ? proxies : null,
       reviewer: findings.get(p.id) ?? null,
     };
+    return { card, withTasks: w.map((x) => x.task.id) };
   });
+  const cards = built.map((b) => b.card);
   const live = cards.filter((c) => c.on && c.id !== "router");
   // Adherence: how often tasks did what a practice asks, so only measures where higher is better.
   const pct = live.filter((c) => c.unit === "%" && c.better === "higher" && c.with !== null);
@@ -363,10 +427,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     on: cards.filter((c) => c.on).length,
     total: cards.length,
     adherence: pct.length ? Math.round(mean(pct.map((c) => c.with!))) : null,
-    gain: {
-      usd: Math.round(live.reduce((a, c) => a + (c.gain ? (c.gain.usd[0] + c.gain.usd[1]) / 2 : 0), 0) * 100) / 100,
-      minutes: Math.round(live.reduce((a, c) => a + (c.gain ? (c.gain.minutes[0] + c.gain.minutes[1]) / 2 : 0), 0)),
-    },
+    gain: onceEach(built.filter((b) => b.card.on && b.card.id !== "router").map((b) => ({ ...b.card, withTasks: b.withTasks }))),
     tooEarly: live.filter((c) => c.verdict === "early").length,
     cards,
   };

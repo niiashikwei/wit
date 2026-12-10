@@ -85,10 +85,10 @@ const VERDICT                         = { helping: "Helping", hurting: "Hurting"
 
 /** The text `wit practices` prints: one line per practice with its switch, arm counts and verdict. */
 export function practicesSummary(r                                    )         {
-  const head = `${r.on} of ${r.total} practices on${r.adherence === null ? "" : `, adherence ${r.adherence}%`}, gain so far $${r.gain.usd.toFixed(2)}.`;
+  const head = `${r.on} of ${r.total} practices on${r.adherence === null ? "" : `, adherence ${r.adherence}%`}, gain so far $${r.gain.usd.toFixed(2)} (each task counted once).`;
   const lines = r.cards.map((c) => {
-    const verdict = c.verdict === "early" ? `too early (${Math.min(c.nWith, c.nWithout)} of ${c.needed})` : VERDICT[c.verdict];
-    const arms = c.id === "router" ? "see `wit router`" : `with ${c.nWith} · without ${c.nWithout} · ${verdict}`;
+    const verdict = c.verdict === "early" ? `too early (${c.sWithout} of ${c.neededSessions} sessions without)` : VERDICT[c.verdict];
+    const arms = c.state === "counterfactual" ? "no holdout: see `wit router` for what each prompt would have cost" : `with ${c.nWith} tasks in ${c.sWith} sessions · without ${c.nWithout} in ${c.sWithout} · ${verdict}`;
     return `${c.on ? "[on] " : "[off]"} ${c.id.padEnd(12)} ${arms}`;
   });
   return [head, ...lines].join("\n");

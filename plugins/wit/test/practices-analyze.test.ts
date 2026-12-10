@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "nod
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { concurrency, type Ev, NEEDED, practicesReport, savingRange, taskValues, verdictOf } from "../src/analyze/practices.ts";
+import { concurrency, contrast, type Ev, NEEDED, NEEDED_SESSIONS, practicesReport, savingRange, taskValues, verdictOf } from "../src/analyze/practices.ts";
 import { openStore } from "../src/core/store.ts";
 import { practicesDir } from "../src/hooks/practices.ts";
 
@@ -111,13 +111,18 @@ test("the verdict needs ten tasks on each side, then a significant gain that is 
 });
 
 // @req PRAC-8
-test("so far is a range from the per-task difference, never below zero", () => {
-  const [lo, hi] = savingRange([1, 1, 1, 1], [3, 3, 3, 3]);
-  assert.deepEqual([lo, hi], [8, 8]);
-  const noisy = savingRange([1, 5, 1, 5], [2, 6, 2, 6]);
+test("so far is a range from the same 90% bootstrap as the verdict, resampled by session, never below zero", () => {
+  const ten = (x: number) => Array.from({ length: NEEDED }, () => x);
+  assert.deepEqual(savingRange(ten(1), ten(3)), [20, 20], "two saved on each of ten tasks");
+  const w = Array.from({ length: NEEDED }, (_, i) => 1 + (i % 2) * 4), o = w.map((x) => x + 1);
+  const noisy = savingRange(w, o);
+  const c = contrast(w, o, "lower");
   assert.ok(noisy[0] < noisy[1] && noisy[0] >= 0);
-  assert.deepEqual(savingRange([5], [1]), [0, 0], "worse: nothing saved");
-  assert.deepEqual(savingRange([2], [2, 2]), [0, 0], "a single sample has no spread");
+  assert.deepEqual(noisy, [Math.max(0, -c.hi! * NEEDED), -c.lo! * NEEDED], "the verdict's own interval (without minus with) times the tasks with it");
+  assert.deepEqual(savingRange(ten(5), ten(1)), [0, 0], "worse: nothing saved");
+  assert.deepEqual(savingRange([2], [2, 2]), [0, 0], "too few to have an interval: nothing claimed");
+  const s = (n: number) => Array.from({ length: NEEDED }, (_, i) => `s${i % n}`);
+  assert.deepEqual(savingRange(ten(1), ten(3), { with: s(NEEDED), without: s(2) }), [0, 0], `fewer than ${NEEDED_SESSIONS} sessions without it: nothing claimed`);
 });
 
 const seed = (corrected: "even" | "without" | "with" = "even") => {
@@ -180,7 +185,7 @@ test("with and without are compared over sessions that ran side by side, and wha
   assert.deepEqual([r.on, r.total, r.adherence, r.tooEarly], [2, 10, 87, 1], "plan is on but has no arms yet");
   assert.ok(r.gain.usd > 0 && r.gain.minutes >= 0);
   const empty = practicesReport(openStore(":memory:"), T0);
-  assert.deepEqual([empty.cards.length, empty.adherence, empty.gain], [10, null, { usd: 0, minutes: 0 }]);
+  assert.deepEqual([empty.cards.length, empty.adherence, empty.gain], [10, null, { usd: 0, minutes: 0, rule: "each task once" }]);
 });
 
 // @req PRAC-9
@@ -194,4 +199,51 @@ test("SOLID is scored from the blind judge's file, and says so until one exists"
   const solid = practicesReport(db, T0 + 400 * DAY).cards.find((c) => c.id === "solid")!;
   assert.deepEqual([solid.needsScore, solid.nWith, solid.nWithout, solid.unit, solid.verdict], [false, 12, 12, "score", "helping"]);
   assert.deepEqual([solid.with, solid.without], [80, 50]);
+});
+
+// @req PRAC-8
+test("each card counts sessions as well as tasks on each side, and judges by session", () => {
+  const { db } = seed();
+  const tdd = practicesReport(db, T0 + 400 * DAY).cards.find((c) => c.id === "tdd")!;
+  assert.deepEqual([tdd.sWith, tdd.sWithout, tdd.neededSessions, tdd.needed], [40, 20, NEEDED_SESSIONS, NEEDED]);
+  // The same tasks, but every "without" session folded into three: too few sessions for a verdict.
+  const arms = Array.from({ length: 60 }, (_, i) => JSON.stringify({ ts: 1, s: `sess${i}`, id: "tdd", arm: i % 3 === 0 && i < 9 ? "without" : "with" }));
+  writeFileSync(join(practicesDir(), "arms.jsonl"), arms.join("\n") + "\n");
+  const few = practicesReport(db, T0 + 400 * DAY).cards.find((c) => c.id === "tdd")!;
+  assert.deepEqual([few.sWithout, few.verdict, few.gain], [3, "early", null]);
+});
+
+// @req PRAC-8
+test("a share where higher is better needs a difference of 2 points (the rate rule)", () => {
+  const z = Array.from({ length: NEEDED }, () => 0), one = z.map(() => 1);
+  assert.equal(contrast(one, z, "higher").verdict, "helping", "a plain mean: 5% of nothing is nothing");
+  const pct = contrast(one, z, "higher", undefined, { pct: true });
+  assert.deepEqual([pct.verdict, pct.threshold, pct.a, Math.round(pct.b!)], ["none", 2, 0, 1], "a share: 1 point is under 2");
+  assert.equal(contrast(z.map(() => 40), z, "higher", undefined, { pct: true }).verdict, "helping");
+});
+
+// @req PRAC-16
+test("the total saving counts each task once: a task with several helping practices gets the largest of their savings", () => {
+  const { db } = seed();
+  // TDD and coverage share their arms, so both help on the very same tasks.
+  const arms = Array.from({ length: 60 }, (_, i) => ["tdd", "coverage"].map((id) => JSON.stringify({ ts: 1, s: `sess${i}`, id, arm: i % 3 === 0 ? "without" : "with" }))).flat();
+  writeFileSync(join(practicesDir(), "arms.jsonl"), arms.join("\n") + "\n");
+  writeFileSync(join(practicesDir(), "state.json"), JSON.stringify({ tdd: { on: true, since: 3 }, coverage: { on: true, since: 3 } }));
+  const r = practicesReport(db, T0 + 400 * DAY);
+  const [tdd, cov] = ["tdd", "coverage"].map((id) => r.cards.find((c) => c.id === id)!);
+  assert.deepEqual([tdd!.verdict, cov!.verdict], ["helping", "helping"]);
+  const mid = (g: [number, number]) => (g[0] + g[1]) / 2;
+  const each = Math.max(mid(tdd!.gain!.usd), mid(cov!.gain!.usd));
+  assert.ok(Math.abs(r.gain.usd - Math.round(each * 100) / 100) < 0.011, `${r.gain.usd} is one practice's saving, not ${mid(tdd!.gain!.usd) + mid(cov!.gain!.usd)}`);
+  assert.equal(r.gain.minutes, Math.round(Math.max(mid(tdd!.gain!.minutes), mid(cov!.gain!.minutes))));
+  assert.equal(r.gain.rule, "each task once");
+});
+
+// @req PRAC-17
+test("the router has no holdout: its card says its numbers are a replay, not a with/without contrast", () => {
+  writeFileSync(join(practicesDir(), "state.json"), "{}");
+  const r = practicesReport(openStore(":memory:"), T0, true);
+  const router = r.cards.find((c) => c.id === "router")!;
+  assert.deepEqual([router.state, router.verdict, router.nWith, router.nWithout, router.on], ["counterfactual", "early", 0, 0, true]);
+  assert.equal(r.tooEarly, 0, "and it is never counted as too early");
 });

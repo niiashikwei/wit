@@ -38,7 +38,7 @@ test("the difference between two ratios of sums gets a seeded 90% bootstrap inte
 
 // @req CMP-2
 test("Helping or Hurting needs an interval clear of zero and a difference that matters; else No difference or Too early", () => {
-  const at = (lo: number, hi: number, a = 100, delta = (lo + hi) / 2) => ({ a, b: a + delta, delta, lo, hi, rlo: 0, rhi: 0, nA: 9, nB: 9 });
+  const at = (lo: number, hi: number, a = 100, delta = (lo + hi) / 2) => ({ a, b: a + delta, delta, lo, hi, rlo: 0, rhi: 0, nA: 9, nB: 9, kA: 9, kB: 9 });
   assert.deepEqual(judge({ ...at(1, 2), lo: null }, { better: "higher" }), { verdict: "early", unclear: false, threshold: null });
   assert.deepEqual(judge(at(10, 20), { better: "higher" }), { verdict: "helping", unclear: false, threshold: 5 });
   assert.equal(judge(at(10, 20), { better: "lower" }).verdict, "hurting");
@@ -215,4 +215,24 @@ test("practice arms and Actions are judged by the same engine", () => {
   assert.equal(up.status, "worked");
   const unclear = measure(action, 100, { judged: [], prompts: [...noisy, ...prompts(100, Array.from({ length: 10 }, (_, i) => (i % 2 ? 95 : 15)))] } as never);
   assert.equal(unclear.status, "didnt", "a rise inside the noise is not a clear change");
+});
+
+// @req CMP-10
+test("units of one cluster (a session) are resampled together, and the minimum counts clusters", () => {
+  const c = (n: number, cluster: string) => ({ num: n, den: 1, cluster });
+  const A = [1, 2, 3, 4, 5, 6].flatMap((s) => [c(s, `a${s}`), c(s + 1, `a${s}`)]);
+  const B = [11, 12, 13, 14, 15, 16].flatMap((s) => [c(s, `b${s}`), c(s + 1, `b${s}`)]);
+  const r = bootstrap(A, B);
+  assert.deepEqual([r.nA, r.nB, r.kA, r.kB, r.delta], [12, 12, 6, 6, 10]);
+  assert.ok(r.lo! > 6 && r.hi! < 14, `${r.lo}..${r.hi}`);
+  const plain = bootstrap([one(1), one(2)], [one(3)]);
+  assert.deepEqual([plain.kA, plain.kB], [2, 1], "a unit with no cluster is a cluster of its own");
+  const one30 = Array.from({ length: 30 }, (_, i) => c(i % 7, "s1"));
+  const many = Array.from({ length: 30 }, (_, i) => c(20 + (i % 7), `s${i}`));
+  const lone = compareUnits(one30, many, { better: "higher" });
+  assert.deepEqual([lone.verdict, lone.nA, lone.kA, lone.lo], ["early", 30, 1, null], "thirty tasks of one session are one unit of evidence");
+  assert.equal(compareUnits(A, B, { better: "higher", minUnits: 6, minObs: 13 }).verdict, "early", "too few units, though clusters enough");
+  assert.equal(compareUnits(A, B, { better: "higher", minUnits: 6, minObs: 12 }).verdict, "helping");
+  const v = compareValues([1, 2, 3, 4, 5, 6], [11, 12, 13, 14, 15, 16], { better: "higher" }, [], { a: ["x", "x", "x", "y", "y", "y"], b: ["p", "q", "r", "s", "t", "u"] });
+  assert.deepEqual([v.kA, v.kB, v.verdict], [2, 6, "early"], "plain values take their clusters beside them");
 });
