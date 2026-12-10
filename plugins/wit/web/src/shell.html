@@ -538,7 +538,12 @@ dialog.confirm code{overflow-wrap:anywhere}
 #proj-body li:last-child{border-bottom:0} #proj-body > .btn{align-self:flex-start}
 #proj-body h3.sub{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
+/* The paradigm switcher: a radiogroup styled like the range buttons. */
+.paradigm-pick{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.seg button[role="radio"][aria-checked="true"]{background:var(--ink);color:var(--bg)}
 </style>
+<!-- The chosen paradigm's tokens and CSS (paradigms/index.js cssFor); empty for Classic. -->
+<style id="paradigm-style"></style>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="top-in">
   <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
@@ -568,6 +573,7 @@ dialog.confirm code{overflow-wrap:anywhere}
       </div>
       <button class="btn" type="button" id="open-cmp" aria-haspopup="dialog">Compare…</button>
       <button class="btn" type="button" id="refresh">Refresh</button>
+      <div id="paradigm-pick"></div>
       <span class="stamp" id="stamp" aria-live="polite">Not connected yet</span>
     </div>
   </header>
@@ -895,9 +901,30 @@ const DETAIL_RENDER = {
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
-$("#tabbar").innerHTML = W.VIEWS.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm });
+// The paradigm (Classic, Samsara, Google Earth, Hybrid): saved in wit-paradigm and kept in the URL;
+// a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs.
+let shownParadigm = null;
+function applyParadigm() {
+  const p = W.paradigmOf(state.paradigm);
+  if (p.id === shownParadigm) return;
+  shownParadigm = p.id;
+  document.documentElement.dataset.paradigm = p.id;
+  $("#paradigm-style").textContent = W.cssFor(p);
+  $("#tabbar").innerHTML = p.nav(W.VIEWS, { view: state.view, defs: state.defs ?? [] });
+  for (const b of document.querySelectorAll("#paradigms [role=radio]")) { const on = b.dataset.paradigm === p.id; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
+}
+function pickParadigm(id) { store.set("wit-paradigm", id); go({ paradigm: id }); }
+$("#paradigm-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-paradigm]"); if (b) pickParadigm(b.dataset.paradigm); });
+// The radiogroup pattern: arrows (and Home/End) move the choice and the focus together.
+$("#paradigm-pick").addEventListener("keydown", (e) => {
+  const id = W.nextParadigm(e.target.closest("[data-paradigm]")?.dataset.paradigm ?? state.paradigm, e.key);
+  if (!id) return;
+  e.preventDefault();
+  pickParadigm(id);
+  document.querySelector(`#paradigms [data-paradigm="${id}"]`)?.focus();
+});
 function go(patch, replace = false) {
   const h = W.toHash({ ...hashState(), ...patch });
   if (h === location.hash) return applyHash();
@@ -906,8 +933,12 @@ function go(patch, replace = false) {
 let lastKey = null;
 function applyHash() {
   Object.assign(state, W.parseHash(location.hash));
+  state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"));
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
+  store.set("wit-paradigm", state.paradigm);
+  if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
+  applyParadigm();
   // Data is read again only when the view or the scope changed, not for "Why?" or details.
   const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
   const moved = key !== lastKey;
@@ -943,7 +974,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+  el.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null });
 }
 /** A selector that finds the focused control again after a re-render, so live updates never drop keyboard focus. */
 function focusKey() {
@@ -1842,6 +1873,10 @@ if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceSt
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
+state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"));
+if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
+$("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
+applyParadigm();
 lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
 showView(false);
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);

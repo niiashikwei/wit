@@ -1,0 +1,95 @@
+// The parity gate every paradigm must keep green: for every paradigm and every view, in every
+// pinned state, it offers everything Classic offers — each metric Classic shows (data-metric, not
+// hidden by default), 3–4 key numbers each with a "Why?" control, the headline, details, actions,
+// every control and link — and its nav reaches every view, the Glossary included.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { esc } from "../web/src/format.js";
+import { renderSummary, VIEWS } from "../web/src/nav.js";
+import { cssFor, PARADIGMS, presentView } from "../web/src/paradigms/index.js";
+import { viewModel } from "../web/src/paradigms/model.js";
+import { DATA as DATA_FOR_GATE, DEFS, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
+import { attr, tags } from "./helpers/htmlReach.ts";
+
+/** What a user can do on a page: each control (data-act with what it acts on) and each in-page link. */
+function offers(html: string): string[] {
+  const out = new Set<string>();
+  for (const t of tags(html)) {
+    if (t.hidden) continue;
+    const act = attr(t, "data-act");
+    if (act) out.add(`act:${act}${["data-metric", "data-id", "data-product", "data-listing", "data-decision", "data-at"].map((a) => (attr(t, a) == null ? "" : ` ${a}=${attr(t, a)}`)).join("")}`);
+    const href = attr(t, "href");
+    if (href?.startsWith("#")) out.add(`href:${href}`);
+  }
+  return [...out].sort();
+}
+const shownMetrics = (html: string) => new Set(tags(html).filter((t) => !t.hidden && attr(t, "data-metric")).map((t) => attr(t, "data-metric")!));
+const whyMetrics = (html: string) => new Set(tags(html).filter((t) => !t.hidden && attr(t, "data-act") === "why").map((t) => attr(t, "data-metric")!));
+
+/** Everything a paradigm misses against Classic, over every view and pinned state. */
+function parityProblems(p: any): string[] {
+  const problems: string[] = [];
+  for (const v of SUMMARY_VIEWS) {
+    for (const { key, s, data } of states(v)) {
+      const classic = renderSummary(v, data, DEFS, s);
+      const out = presentView(p, v, data, DEFS, s);
+      const at = `${p.id} ${key}`;
+      const model = viewModel(v, data, { ...s, defs: DEFS });
+      const shown = shownMetrics(out);
+      for (const id of shownMetrics(classic)) if (!shown.has(id)) problems.push(`${at}: metric ${id} missing or hidden`);
+      const have = new Set(offers(out));
+      for (const o of offers(classic)) if (!have.has(o)) problems.push(`${at}: Classic offers ${o}`);
+      if (model.loading) continue;
+      const why = whyMetrics(out);
+      if (why.size < 3 || why.size > 4) problems.push(`${at}: ${why.size} key numbers with a Why? control (3–4 needed)`);
+      if (!out.includes(esc(model.headline))) problems.push(`${at}: no headline`);
+      if (s.metric && classic.includes('id="why-panel"') && !out.includes('id="why-panel"')) problems.push(`${at}: the open Why? is missing`);
+      if (model.details.toggle && !have.has("act:details")) problems.push(`${at}: no details control`);
+    }
+  }
+  return problems;
+}
+
+// @req UI-9 UI-8 UI-14 UX-2
+test("parity: every paradigm, every view, every state offers what Classic offers", () => {
+  for (const p of PARADIGMS as any[]) assert.deepEqual(parityProblems(p), [], p.id);
+});
+
+// @req UI-9
+test("the parity gate catches a paradigm that drops or hides what Classic shows", () => {
+  const classic = PARADIGMS[0] as any;
+  const bare = { ...classic, id: "bare", present: (_v: string, m: any) => (m.loading ? null : `<p>${esc(m.headline)}</p>`) };
+  const found = parityProblems(bare).join("\n");
+  for (const want of ["bare overview: metric status.waiting missing or hidden", "bare overview: Classic offers act:info data-metric=status.waiting", "0 key numbers with a Why? control", "bare flow?metric=dora.leadTime: the open Why? is missing", "bare flow: no details control", "Classic offers href:#improvements"]) assert.ok(found.includes(want), want);
+  const hidden = { ...classic, id: "hidden", frame: (_v: string, html: string) => `<div hidden>${html}</div>` };
+  assert.ok(parityProblems(hidden).some((x) => x.includes("missing or hidden")), "hidden by an ancestor counts as missing");
+  const headless = { ...classic, id: "headless", present: (_v: string, m: any) => (m.loading ? null : renderSummary(m.view, DATA_FOR_GATE, DEFS, {}).replace(/<p class="headline"[^>]*>[^<]*<\/p>/, "")) };
+  assert.ok(parityProblems(headless).some((x) => x.endsWith("no headline")));
+});
+
+// @req UI-8 UI-14 UI-13
+test("parity: every paradigm's nav reaches every view as a tab (the Glossary included), never hidden", () => {
+  for (const p of PARADIGMS as any[]) {
+    const nav = p.nav(VIEWS, { view: "overview", defs: DEFS });
+    const t = tags(nav);
+    for (const v of VIEWS as any[]) {
+      const tab = t.find((x) => attr(x, "data-view") === v.key && x.name === "a");
+      assert.ok(tab, `${p.id}: a link to ${v.key}`);
+      assert.equal(attr(tab!, "href"), `#${v.key}`, `${p.id} ${v.key}`);
+      assert.equal(attr(tab!, "role"), "tab", `${p.id} ${v.key}`);
+      assert.equal(attr(tab!, "id"), `tab-${v.key}`, `${p.id} ${v.key}: the panels are labelled by it`);
+      assert.equal(tab!.hidden, false, `${p.id} ${v.key} shown`);
+    }
+  }
+});
+
+// @req UI-13
+test("parity: no paradigm's CSS hides a key number, a control, the headline or the nav by default", () => {
+  const rule = /([^{}]+)\{([^{}]*)\}/g;
+  for (const p of PARADIGMS as any[]) {
+    for (const [, sel, body] of cssFor(p).matchAll(rule)) {
+      if (!/display:\s*none|visibility:\s*hidden/.test(body!)) continue;
+      assert.ok(!/data-metric|data-act|\.num\b|\.num-main|\.headline|#tabbar|role="tab"|\[data-view/.test(sel!), `${p.id}: "${sel!.trim()}" hides something parity needs`);
+    }
+  }
+});

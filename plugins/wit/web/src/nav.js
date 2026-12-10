@@ -25,7 +25,9 @@ export const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 export const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false };
+/** The paradigms (ways of presenting the same views), registered in paradigms/index.js; Classic is today's look. */
+export const PARADIGM_IDS = ["classic", "samsara", "earth", "hybrid"];
+export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic" };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 
@@ -48,6 +50,7 @@ export function parseHash(hash) {
     compare: q.get("compare") || null,
     metric: q.get("metric") || null,
     details: q.get("details") === "1",
+    paradigm: PARADIGM_IDS.includes(q.get("paradigm")) ? q.get("paradigm") : DEFAULTS.paradigm,
   };
 }
 
@@ -57,6 +60,7 @@ export function toHash(s) {
   if (s.range && s.range !== DEFAULTS.range) q.set("range", s.range);
   for (const k of ["project", "product", "branch", "session", "metric", "compare"]) if (s[k]) q.set(k, s[k]);
   if (s.details) q.set("details", "1");
+  if (s.paradigm && s.paradigm !== DEFAULTS.paradigm) q.set("paradigm", s.paradigm);
   const qs = q.toString();
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
 }
@@ -74,6 +78,9 @@ export function crumbs(s, defs = []) {
     .map((p, i) => (i === parts.length - 1 ? `<li><span aria-current="location">${esc(p.label)}</span></li>` : `<li><a href="${esc(p.hash)}">${esc(p.label)}</a></li>`))
     .join("")}</ol></nav>`;
 }
+
+/** Classic's view tabs: one link per view (the shell marks the selected one and wires arrow keys). */
+export const renderTabs = (views) => views.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
 
 // ---------- registry helpers ----------
 export const byId = (defs, id) => (defs ?? []).find((d) => d.id === id) ?? null;
@@ -325,14 +332,17 @@ export function whyPanel(view, id, data, defs, ui = {}) {
 const whyAction = (a, ui) => (a ? `<div class="why-act"><span><b>Fix this:</b> ${esc(a.what)} <span class="meta">${esc(a.impact.text)}</span></span>${actionButton(a, ui)}</div>` : "");
 const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
 
-/** Levels 1–3 of a view: headline, key numbers, the open "Why?" and the details toggle. */
 /** A product lens on a view with nothing from that product in the range: no figures to show, not zeros. */
 const lensEmpty = (view, data, product) =>
   !!product && (view === "cost" ? data.wit_tasks?.totals.tasks === 0 : view === "setup" ? data.wit_overview?.kpis.sessions === 0 : false);
 
-export function renderSummary(view, data, defs, s = {}) {
+/**
+ * The parts of a view's levels 1–3, worked out once: Classic's renderSummary lays them out, and the
+ * paradigms' shared view model (paradigms/model.js) reads them, so both show the same things.
+ */
+export function summaryParts(view, data, defs, s = {}) {
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
-  if (loading) return skeleton();
+  if (loading) return { loading };
   const none = lensEmpty(view, data, s.product);
   const nums = keyNumbers(view, data, defs).map((n) => (none ? { ...n, value: null, display: "–", status: "unknown", trend: null } : n));
   const ui = { canApply: !!s.canApply };
@@ -345,11 +355,26 @@ export function renderSummary(view, data, defs, s = {}) {
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
           : "";
-  return `${lensNote(view, s.product)}<p class="headline" aria-live="polite">${esc(none ? `No sessions for ${productLabel(s.product)} in this range.` : headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
-  <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
-  ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : ""}
-  ${extra}
-  ${view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`}`;
+  return {
+    loading,
+    nums,
+    lens: lensNote(view, s.product),
+    headline: none ? `No sessions for ${productLabel(s.product)} in this range.` : headline(view, nums, data),
+    why: s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : "",
+    extra,
+    detailsToggle: view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`,
+  };
+}
+
+/** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */
+export function renderSummary(view, data, defs, s = {}) {
+  const p = summaryParts(view, data, defs, s);
+  if (p.loading) return skeleton();
+  return `${p.lens}<p class="headline" aria-live="polite">${esc(p.headline)}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
+  <div class="nums">${p.nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
+  ${p.why}
+  ${p.extra}
+  ${p.detailsToggle}`;
 }
 
 function topImprovements(list) {

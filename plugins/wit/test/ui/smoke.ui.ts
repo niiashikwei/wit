@@ -534,3 +534,87 @@ test("Practices cards in every state (too early, helping, hurting, no difference
     await page.close();
   }
 });
+
+// ---------- Paradigms (Wit 2.3.0): the switcher and each paradigm's baseline ----------
+const PARADIGM_IDS = ["classic", "samsara", "earth", "hybrid"];
+/** The page's paradigm as [<html data-paradigm>, saved choice, checked radio, hash]. */
+const paradigmState = (page: import("puppeteer-core").Page) =>
+  page.evaluate(() => [document.documentElement.dataset.paradigm, localStorage.getItem("wit-paradigm"), document.querySelector("#paradigms [aria-checked=true]")?.getAttribute("data-paradigm"), location.hash]);
+
+// @req UI-11 UI-13 UX-1
+test("the design switcher: a labelled radiogroup in the scope bar; arrows switch by keyboard; kept in the URL and wit-paradigm; view, range and Why? stay", { skip }, async () => {
+  const { page, errors } = await open("#flow?range=30d&metric=dora.leadTime");
+  assert.equal(await page.$eval("#paradigms", (g) => [g.getAttribute("role"), document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent].join(" ")), "radiogroup Design");
+  assert.ok(await page.$(".scopebar #paradigms"), "in the scope bar");
+  const first = await paradigmState(page);
+  assert.deepEqual([first[0], first[2], [null, "classic"].includes(first[1] as string | null)], ["classic", "classic", true], "Classic by default");
+  assert.equal(await page.$eval("#paradigm-style", (s) => s.textContent), "", "Classic injects nothing");
+  // Tab reaches only the checked radio; arrows move the choice and the focus together.
+  await tabTo(page, "#paradigms [aria-checked=true]");
+  await page.keyboard.press("ArrowRight");
+  await page.waitForFunction(() => location.hash.includes("paradigm=samsara") && document.documentElement.dataset.paradigm === "samsara");
+  assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.paradigm), "samsara", "focus follows the choice");
+  const [, saved, checked, hash] = await paradigmState(page);
+  assert.deepEqual([saved, checked], ["samsara", "samsara"]);
+  assert.ok(hash!.startsWith("#flow") && hash!.includes("range=30d") && hash!.includes("metric=dora.leadTime"), `view, range and Why? kept: ${hash}`);
+  assert.ok(await page.$("#why-panel"), "the open Why? survives the switch");
+  assert.match(await page.$eval("#paradigm-style", (s) => s.textContent ?? ""), /:root\[data-paradigm="samsara"\]\{--bg:/);
+  // A tab link has no paradigm in it: the choice stays, and the URL gets it back.
+  await page.$eval("#tab-quality", (a) => (a as HTMLElement).click());
+  await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("paradigm=samsara"));
+  assert.ok(await page.$eval("#tab-quality", (a) => a.getAttribute("aria-selected") === "true"), "the paradigm's tabs are selected as before");
+  // A bare link after a reload opens in the saved paradigm.
+  await page.goto(base + "#overview", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => location.hash.includes("paradigm=samsara") && document.documentElement.dataset.paradigm === "samsara" && !!document.querySelector("#sum-overview [data-act=why]"));
+  // End and Home jump to the ends; Classic is left out of the URL.
+  await page.focus("#paradigms [aria-checked=true]");
+  await page.keyboard.press("End");
+  await page.waitForFunction(() => location.hash.includes("paradigm=hybrid"));
+  await page.keyboard.press("Home");
+  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "classic");
+  assert.deepEqual(await paradigmState(page), ["classic", "classic", "classic", "#overview"]);
+  // A bad value in a link is Classic.
+  await page.goto(base + "#overview?paradigm=neon", { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !!document.querySelector("#sum-overview [data-act=why]"));
+  assert.equal((await paradigmState(page))[0], "classic");
+  assert.deepEqual(errors, []);
+  await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
+  await page.close();
+});
+
+// @req UI-13 UI-9 UX-4
+test("each paradigm on Overview, in light and dark: 3–4 visible key numbers with Why?, every tab reachable, axe clean, no console error", { skip }, async () => {
+  const problems: string[] = [];
+  for (const id of PARADIGM_IDS) {
+    for (const dark of [false, true]) {
+      const { page, errors } = await open(`#overview?paradigm=${id}`, { dark });
+      await page.waitForFunction((p: string) => document.documentElement.dataset.paradigm === p, {}, id);
+      const seen = await page.$$eval("#sum-overview [data-act=why]", (els) => els.filter((e) => (e as HTMLElement).checkVisibility({ checkVisibilityCSS: true } as never)).map((e) => (e as HTMLElement).dataset.metric));
+      if (seen.length < 3 || seen.length > 4) problems.push(`${id} ${dark ? "dark" : "light"}: ${seen.length} visible key numbers`);
+      const tabs = await page.$$eval("#tabbar a[role=tab]", (as) => as.filter((a) => (a as HTMLElement).checkVisibility()).map((a) => (a as HTMLElement).dataset.view));
+      if (tabs.length !== VIEWS.length) problems.push(`${id}: ${tabs.length} visible tabs`);
+      for (const b of await axe(page)) problems.push(`${id} ${dark ? "dark" : "light"}: ${b}`);
+      for (const e of errors) problems.push(`${id}: console ${e}`);
+      if (shots) await page.screenshot({ path: join(shots, `paradigm-${id}${dark ? "-dark" : ""}.png`), fullPage: true });
+      await page.close();
+    }
+  }
+  assert.deepEqual(problems, []);
+});
+
+// @req UI-13
+test("paradigm tokens follow the theme toggle: system dark, forced dark over a light system, forced light over a dark system", { skip }, async () => {
+  const bg = (page: import("puppeteer-core").Page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
+  const { page, errors } = await open("#overview?paradigm=earth", { dark: true });
+  assert.equal(await bg(page), "#0d1620", "system dark");
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
+  assert.equal(await bg(page), "#eef3f7", "system light");
+  await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
+  assert.equal(await bg(page), "#0d1620", "forced dark");
+  await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
+  await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
+  assert.equal(await bg(page), "#eef3f7", "forced light");
+  assert.deepEqual(errors, []);
+  await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
+  await page.close();
+});

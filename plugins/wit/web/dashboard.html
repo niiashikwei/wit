@@ -538,7 +538,12 @@ dialog.confirm code{overflow-wrap:anywhere}
 #proj-body li:last-child{border-bottom:0} #proj-body > .btn{align-self:flex-start}
 #proj-body h3.sub{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
 @media (max-width:640px){.cmdk span{display:none}.top-in{gap:8px}.brand{font-size:15px}.num-val{font-size:24px}.why-ring{grid-template-columns:1fr}.wrap{gap:36px}}
+/* The paradigm switcher: a radiogroup styled like the range buttons. */
+.paradigm-pick{display:inline-flex;flex-wrap:wrap;align-items:center;gap:8px}
+.seg button[role="radio"][aria-checked="true"]{background:var(--ink);color:var(--bg)}
 </style>
+<!-- The chosen paradigm's tokens and CSS (paradigms/index.js cssFor); empty for Classic. -->
+<style id="paradigm-style"></style>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top"><div class="top-in">
   <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
@@ -568,6 +573,7 @@ dialog.confirm code{overflow-wrap:anywhere}
       </div>
       <button class="btn" type="button" id="open-cmp" aria-haspopup="dialog">Compare…</button>
       <button class="btn" type="button" id="refresh">Refresh</button>
+      <div id="paradigm-pick"></div>
       <span class="stamp" id="stamp" aria-live="polite">Not connected yet</span>
     </div>
   </header>
@@ -2197,7 +2203,9 @@ const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false };
+/** The paradigms (ways of presenting the same views), registered in paradigms/index.js; Classic is today's look. */
+const PARADIGM_IDS = ["classic", "samsara", "earth", "hybrid"];
+const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic" };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 
@@ -2220,6 +2228,7 @@ function parseHash(hash) {
     compare: q.get("compare") || null,
     metric: q.get("metric") || null,
     details: q.get("details") === "1",
+    paradigm: PARADIGM_IDS.includes(q.get("paradigm")) ? q.get("paradigm") : DEFAULTS.paradigm,
   };
 }
 
@@ -2229,6 +2238,7 @@ function toHash(s) {
   if (s.range && s.range !== DEFAULTS.range) q.set("range", s.range);
   for (const k of ["project", "product", "branch", "session", "metric", "compare"]) if (s[k]) q.set(k, s[k]);
   if (s.details) q.set("details", "1");
+  if (s.paradigm && s.paradigm !== DEFAULTS.paradigm) q.set("paradigm", s.paradigm);
   const qs = q.toString();
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
 }
@@ -2246,6 +2256,9 @@ function crumbs(s, defs = []) {
     .map((p, i) => (i === parts.length - 1 ? `<li><span aria-current="location">${esc(p.label)}</span></li>` : `<li><a href="${esc(p.hash)}">${esc(p.label)}</a></li>`))
     .join("")}</ol></nav>`;
 }
+
+/** Classic's view tabs: one link per view (the shell marks the selected one and wires arrow keys). */
+const renderTabs = (views) => views.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
 
 // ---------- registry helpers ----------
 const byId = (defs, id) => (defs ?? []).find((d) => d.id === id) ?? null;
@@ -2497,14 +2510,17 @@ function whyPanel(view, id, data, defs, ui = {}) {
 const whyAction = (a, ui) => (a ? `<div class="why-act"><span><b>Fix this:</b> ${esc(a.what)} <span class="meta">${esc(a.impact.text)}</span></span>${actionButton(a, ui)}</div>` : "");
 const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
 
-/** Levels 1–3 of a view: headline, key numbers, the open "Why?" and the details toggle. */
 /** A product lens on a view with nothing from that product in the range: no figures to show, not zeros. */
 const lensEmpty = (view, data, product) =>
   !!product && (view === "cost" ? data.wit_tasks?.totals.tasks === 0 : view === "setup" ? data.wit_overview?.kpis.sessions === 0 : false);
 
-function renderSummary(view, data, defs, s = {}) {
+/**
+ * The parts of a view's levels 1–3, worked out once: Classic's renderSummary lays them out, and the
+ * paradigms' shared view model (paradigms/model.js) reads them, so both show the same things.
+ */
+function summaryParts(view, data, defs, s = {}) {
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
-  if (loading) return skeleton();
+  if (loading) return { loading };
   const none = lensEmpty(view, data, s.product);
   const nums = keyNumbers(view, data, defs).map((n) => (none ? { ...n, value: null, display: "–", status: "unknown", trend: null } : n));
   const ui = { canApply: !!s.canApply };
@@ -2517,11 +2533,26 @@ function renderSummary(view, data, defs, s = {}) {
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
           : "";
-  return `${lensNote(view, s.product)}<p class="headline" aria-live="polite">${esc(none ? `No sessions for ${productLabel(s.product)} in this range.` : headline(view, nums, data))}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
-  <div class="nums">${nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
-  ${s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : ""}
-  ${extra}
-  ${view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`}`;
+  return {
+    loading,
+    nums,
+    lens: lensNote(view, s.product),
+    headline: none ? `No sessions for ${productLabel(s.product)} in this range.` : headline(view, nums, data),
+    why: s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : "",
+    extra,
+    detailsToggle: view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`,
+  };
+}
+
+/** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */
+function renderSummary(view, data, defs, s = {}) {
+  const p = summaryParts(view, data, defs, s);
+  if (p.loading) return skeleton();
+  return `${p.lens}<p class="headline" aria-live="polite">${esc(p.headline)}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
+  <div class="nums">${p.nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
+  ${p.why}
+  ${p.extra}
+  ${p.detailsToggle}`;
 }
 
 function topImprovements(list) {
@@ -2756,7 +2787,299 @@ function applyDialog(a) {
     <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog };
+// paradigms/geometry.js
+// Shared SVG geometry for the paradigms: polar coordinates (0 = 12 o'clock, clockwise), arcs,
+// ring segments, an orthographic globe projection and easing. Pure functions; every number that
+// reaches a path is rounded by pathNum so the markup is stable and testable.
+
+/** A full turn in radians. */
+const TAU = Math.PI * 2;
+
+/** A number for a path: two decimal places at most, never "-0". */
+function pathNum(v) {
+  const r = Math.round(v * 100) / 100;
+  return String(r === 0 ? 0 : r);
+}
+
+/** The point at radius r and angle a (radians, 0 at 12 o'clock, clockwise) around (cx, cy). */
+const polarToXY = (cx, cy, r, a) => ({ x: cx + r * Math.sin(a), y: cy - r * Math.cos(a) });
+
+const pt = (p) => `${pathNum(p.x)} ${pathNum(p.y)}`;
+/** The sweep from a0 to a1, clockwise, in (0, TAU]; 0 when the span is empty. */
+const sweepOf = (a0, a1) => {
+  if (a1 === a0) return 0;
+  const d = (a1 - a0) % TAU;
+  return d <= 0 ? d + TAU : d;
+};
+/** Arc commands (no move) from angle a0 sweeping s radians at radius r; dir 1 clockwise, 0 back. */
+function arcTo(cx, cy, r, a0, s, dir) {
+  const R = `${pathNum(r)} ${pathNum(r)}`;
+  const sign = dir ? 1 : -1;
+  if (s >= TAU - 1e-9) {
+    const half = polarToXY(cx, cy, r, a0 + sign * (TAU / 2));
+    return `A${R} 0 1 ${dir} ${pt(half)} A${R} 0 1 ${dir} ${pt(polarToXY(cx, cy, r, a0))}`;
+  }
+  return `A${R} 0 ${s > TAU / 2 ? 1 : 0} ${dir} ${pt(polarToXY(cx, cy, r, a0 + sign * s))}`;
+}
+
+/** An open arc at radius r from angle a0 clockwise to a1; a full turn is drawn as two halves. */
+function arcPath(cx, cy, r, a0, a1) {
+  const s = a1 - a0 >= TAU ? TAU : sweepOf(a0, a1);
+  if (!s) return "";
+  return `M${pt(polarToXY(cx, cy, r, a0))} ${arcTo(cx, cy, r, a0, s, 1)}`;
+}
+
+/** A closed annular sector between radii r0 < r1 from a0 clockwise to a1 (r0 = 0 is a pie slice). */
+function ringSegment(cx, cy, r0, r1, a0, a1) {
+  const s = a1 - a0 >= TAU ? TAU : sweepOf(a0, a1);
+  if (!s) return "";
+  if (s === TAU) return `${arcPath(cx, cy, r1, a0, a0 + TAU)} Z M${pt(polarToXY(cx, cy, r0, a0))} ${arcTo(cx, cy, r0, a0, TAU, 0)} Z`;
+  const outer = `M${pt(polarToXY(cx, cy, r1, a0))} ${arcTo(cx, cy, r1, a0, s, 1)}`;
+  if (r0 <= 0) return `${outer} L${pt({ x: cx, y: cy })} Z`;
+  return `${outer} L${pt(polarToXY(cx, cy, r0, a0 + s))} ${arcTo(cx, cy, r0, a0 + s, s, 0)} Z`;
+}
+
+/** n equal parts of a turn from `start`, each trimmed by half the gap at both ends. */
+function segmentAngles(n, gap = 0, start = 0) {
+  if (!(n > 0)) return [];
+  const w = TAU / n;
+  return Array.from({ length: n }, (_, i) => {
+    const a0 = start + i * w + gap / 2;
+    const a1 = start + (i + 1) * w - gap / 2;
+    return { a0, a1, mid: (a0 + a1) / 2 };
+  });
+}
+
+const RAD = Math.PI / 180;
+/**
+ * Orthographic projection of (lon, lat) in degrees onto a globe of radius r centred at (cx, cy),
+ * looking at (lon0, lat0). North is up; `visible` is false on the far side.
+ */
+function orthographic(lon, lat, lon0, lat0, r, cx, cy) {
+  const [l, p, l0, p0] = [lon * RAD, lat * RAD, lon0 * RAD, lat0 * RAD];
+  const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l - l0);
+  return {
+    x: cx + r * Math.cos(p) * Math.sin(l - l0),
+    y: cy - r * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l - l0)),
+    visible: cosc >= -1e-12,
+  };
+}
+
+/** v held within [lo, hi]. */
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+/** The value t of the way from a to b. */
+const lerp = (a, b, t) => a + (b - a) * t;
+/** Slow in, slow out; t outside 0..1 is clamped. */
+function easeInOutCubic(t) {
+  const x = clamp(t, 0, 1);
+  return x < 0.5 ? 4 * x * x * x : 1 - (-2 * x + 2) ** 3 / 2;
+}
+
+// paradigms/model.js
+// The shared view model: for one view, everything Classic shows at levels 1–3 (headline, 3–4 key
+// numbers, "Why?", details, actions) as plain values by metric id, derived from the same parts
+// Classic renders (nav.js summaryParts). Every paradigm renders from it, so parity is checkable.
+
+/** The detail sections each view's "Show details" reveals, in the page's order (shell.html DETAIL_RENDER). */
+const DETAIL_SECTIONS = {
+  overview: [{ key: "status", label: "Status" }, { key: "health", label: "SDLC health" }],
+  flow: [{ key: "delivery", label: "Delivery and CI" }],
+  quality: [{ key: "tests", label: "Tests" }, { key: "quality", label: "Quality" }],
+  cost: [{ key: "tokens", label: "Tokens and tasks" }, { key: "ai", label: "AI effectiveness" }, { key: "costprod", label: "Cost by product" }],
+  practices: [{ key: "practices", label: "Practices" }],
+  setup: [{ key: "products", label: "Products and what changed" }, { key: "modelfit", label: "Agent model fit" }, { key: "resources", label: "Resources" }],
+  coach: [{ key: "coach", label: "Prompts" }],
+  discover: [{ key: "discover", label: "Needs, trials and benchmarks" }],
+  improvements: [{ key: "improvements", label: "Actions and backlog" }],
+  glossary: [{ key: "glossary", label: "Glossary" }],
+};
+
+/** The actions a view offers: Overview's next ones, each key number's fix, the measured ones on Coach and Cost, all on Improvements. */
+function viewActions(view, data, nums) {
+  const d = data.wit_actions;
+  const all = d?.actions ?? [];
+  const out = new Map();
+  const add = (a, metric) => { if (a && !out.has(a.id)) out.set(a.id, { id: a.id, what: a.what, status: a.status, do: a.do, impact: a.impact.text, metric }); };
+  if (view === "overview") for (const id of d?.next ?? []) add(all.find((a) => a.id === id), null);
+  for (const n of nums) add(actionFor(d, n.id), n.id);
+  if (view === "coach" || view === "cost") for (const a of all.filter((x) => x.result)) add(a, null);
+  if (view === "improvements") for (const a of all) add(a, null);
+  return [...out.values()];
+}
+
+/**
+ * One view's model. ctx is the page state Classic's renderSummary takes (metric, details, product,
+ * canApply, discover, coachLine) plus `defs`, the metric registry.
+ */
+function viewModel(view, data, ctx = {}) {
+  const v = VIEWS.find((x) => x.key === view);
+  const defs = ctx.defs ?? [];
+  const base = { view, label: v.label, question: v.question };
+  const details = { open: view === "glossary" || !!ctx.details, toggle: view !== "practices" && view !== "glossary", sections: DETAIL_SECTIONS[view] };
+  if (view === "glossary") return { ...base, loading: false, headline: v.question, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
+  const p = summaryParts(view, data, defs, ctx);
+  if (p.loading) return { ...base, loading: true, headline: null, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
+  const keyNumbers = p.nums.map((n) => ({ id: n.id, label: n.name, value: n.value, display: n.display, unit: n.def?.unit ?? null, verdict: n.status, trend: n.trend, why: n.def?.short ?? "", open: n.id === ctx.metric }));
+  return {
+    ...base,
+    loading: false,
+    headline: p.headline,
+    lens: p.lens,
+    coachLine: ctx.coachLine ?? null,
+    keyNumbers,
+    why: { metric: p.why ? ctx.metric : null, html: p.why },
+    details,
+    actions: viewActions(view, data, p.nums),
+    extraHtml: p.extra,
+    metrics: p.nums.map((n) => n.id),
+  };
+}
+
+// paradigms/classic.js
+// Classic: today's dashboard, unchanged. A pass-through: no tokens, no frame, Classic's own tabs,
+// and present() returns null so every view falls back to Classic's renderSummary byte for byte.
+
+const classicParadigm = {
+  id: "classic",
+  label: "Classic",
+  blurb: "Today's dashboard: headline, key numbers, Why? and details.",
+  tokens: { light: {}, dark: {} },
+  css: "",
+  frame: (view, html) => html,
+  nav: (views) => renderTabs(views),
+  present: () => null,
+};
+
+// paradigms/samsara.js
+// Samsara: a wheel (hub = the headline, six spokes = the views, outer ring = what changed over the
+// range). STUB: re-skins through tokens only and falls back to Classic's content and tabs.
+// Owned by the Samsara agent: replace this file (keep the export name and the contract in index.js).
+
+const samsaraParadigm = {
+  id: "samsara",
+  label: "Samsara",
+  blurb: "A wheel: the answer at the hub, each view a spoke, time as the rim.",
+  tokens: {
+    light: { "--bg": "#f7f3ec", "--surface": "#fffdf9", "--line": "#e2d8c8" },
+    dark: { "--bg": "#17131a", "--surface": "#211b24", "--line": "#3a3040" },
+  },
+  css: "",
+  frame: (view, html) => html,
+  nav: (views) => renderTabs(views),
+  present: () => null,
+};
+
+// paradigms/earth.js
+// Google Earth: projects as places on a stylised globe, altitude as the level of detail, layers,
+// a time slider and placemarks. STUB: re-skins through tokens only and falls back to Classic.
+// Owned by the Google Earth agent: replace this file (keep the export name and the contract in index.js).
+
+const earthParadigm = {
+  id: "earth",
+  label: "Google Earth",
+  blurb: "A globe: fly from orbit (the answer) down to street level (the details).",
+  tokens: {
+    light: { "--bg": "#eef3f7", "--surface": "#ffffff", "--line": "#d2dce5" },
+    dark: { "--bg": "#0d1620", "--surface": "#14212e", "--line": "#253748" },
+  },
+  css: "",
+  frame: (view, html) => html,
+  nav: (views) => renderTabs(views),
+  present: () => null,
+};
+
+// paradigms/hybrid.js
+// Hybrid: research-backed data-interface patterns (answer first, ⌘K first, semantic zoom, small
+// multiples, a timeline scrubber). STUB: re-skins through tokens only and falls back to Classic.
+// Owned by the Hybrid agent: replace this file (keep the export name and the contract in index.js).
+
+const hybridParadigm = {
+  id: "hybrid",
+  label: "Hybrid",
+  blurb: "The best of both, from research: answer first, semantic zoom, small multiples.",
+  tokens: {
+    light: { "--bg": "#f6f6f8", "--surface": "#ffffff", "--line": "#dcdce3" },
+    dark: { "--bg": "#111114", "--surface": "#1a1a1f", "--line": "#2c2c33" },
+  },
+  css: "",
+  frame: (view, html) => html,
+  nav: (views) => renderTabs(views),
+  present: () => null,
+};
+
+// paradigms/index.js
+// The paradigm registry: ways to present the same views (Classic, Samsara, Google Earth, Hybrid).
+// A paradigm changes presentation only, never the data. The contract each one meets:
+//   { id, label, blurb,
+//     tokens: { light: {"--var": value}, dark: {same keys} },  CSS variables, scoped by cssFor
+//     css: string,                                              its own rules, scoped to :root[data-paradigm="<id>"]
+//     frame(view, contentHtml, ctx) -> html,                    wraps a view's content
+//     nav(views, ctx) -> html,                                  the view tabs: one <a role="tab" id="tab-<key>" data-view="<key>" href="#<key>"> each
+//     present(view, model, ctx) -> html | null }                a view from viewModel(); null falls back to Classic's
+// ctx = the page state (metric, details, product, canApply, discover, coachLine) + defs + view.
+// test/paradigm-parity.test.ts is the gate: every paradigm offers everything Classic offers.
+
+
+
+
+
+
+
+const PARADIGMS = [classicParadigm, samsaraParadigm, earthParadigm, hybridParadigm];
+const DEFAULT_PARADIGM = "classic";
+
+/** The paradigm with this id; anything unknown is Classic. */
+const paradigmOf = (id) => PARADIGMS.find((p) => p.id === id) ?? PARADIGMS[0];
+
+const TOKEN_NAME = /^--[a-z][a-z0-9-]*$/;
+const TOKEN_VALUE = /^[^;{}<>]*$/;
+const decls = (t) =>
+  Object.entries(t)
+    .map(([k, v]) => {
+      if (!TOKEN_NAME.test(k) || !TOKEN_VALUE.test(String(v))) throw new Error(`bad paradigm token ${k}`);
+      return `${k}:${v}`;
+    })
+    .join(";");
+/** A paradigm's stylesheet: its tokens for light, dark (system) and dark (toggle), then its own CSS. */
+function cssFor(p) {
+  const sel = `:root[data-paradigm="${p.id}"]`;
+  const light = decls(p.tokens.light);
+  const dark = decls(p.tokens.dark);
+  return [
+    light && `${sel}{${light}}`,
+    dark && `@media (prefers-color-scheme: dark){${sel}:not([data-theme="light"]){${dark}}}\n${sel}[data-theme="dark"]{${dark}}`,
+    p.css,
+  ].filter(Boolean).join("\n");
+}
+
+/** A view's summary in a paradigm: its own presentation of the view model, else Classic's, in its frame. */
+function presentView(p, view, data, defs, s = {}) {
+  const ctx = { ...s, defs, view };
+  const html = p.present(view, viewModel(view, data, ctx), ctx) ?? renderSummary(view, data, defs, s);
+  return p.frame(view, html, ctx);
+}
+
+/** The paradigm a page opens in: the link's, when it names one (a bad one is Classic), else the saved choice. */
+function paradigmFrom(hash, saved) {
+  const query = String(hash ?? "").split("?")[1] ?? "";
+  return new URLSearchParams(query).has("paradigm") ? parseHash(hash).paradigm : paradigmOf(saved).id;
+}
+
+/** The switcher: a labelled radiogroup, one radio per paradigm, only the checked one in the tab order. */
+function paradigmSwitcher(current) {
+  const on = paradigmOf(current).id;
+  return `<div class="paradigm-pick"><span class="meta" id="paradigm-l">Design</span><div class="seg" role="radiogroup" aria-labelledby="paradigm-l" id="paradigms">${PARADIGMS.map((p) => `<button type="button" role="radio" data-paradigm="${p.id}" aria-checked="${p.id === on}" tabindex="${p.id === on ? 0 : -1}" title="${esc(p.blurb)}">${esc(p.label)}</button>`).join("")}</div></div>`;
+}
+
+/** The radio an arrow, Home or End key moves to from `current` (wrapping), or null for any other key. */
+function nextParadigm(current, key) {
+  const ids = PARADIGM_IDS;
+  const i = ids.indexOf(paradigmOf(current).id);
+  const j = key === "ArrowRight" || key === "ArrowDown" ? i + 1 : key === "ArrowLeft" || key === "ArrowUp" ? i - 1 : key === "Home" ? 0 : key === "End" ? ids.length - 1 : null;
+  return j == null ? null : ids[(j + ids.length) % ids.length];
+}
+
+return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, renderStatus, renderQuality, renderResources, renderAgentFit, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, PARADIGM_IDS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, orthographic, clamp, lerp, easeInOutCubic, DETAIL_SECTIONS, viewModel, classicParadigm, samsaraParadigm, earthParadigm, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, paradigmFrom, paradigmSwitcher, nextParadigm };
 })();
 </script>
 <script>
@@ -2889,9 +3212,30 @@ const DETAIL_RENDER = {
   improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
-$("#tabbar").innerHTML = W.VIEWS.map((v) => `<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}">${esc(v.label)}</a>`).join("");
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm });
+// The paradigm (Classic, Samsara, Google Earth, Hybrid): saved in wit-paradigm and kept in the URL;
+// a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs.
+let shownParadigm = null;
+function applyParadigm() {
+  const p = W.paradigmOf(state.paradigm);
+  if (p.id === shownParadigm) return;
+  shownParadigm = p.id;
+  document.documentElement.dataset.paradigm = p.id;
+  $("#paradigm-style").textContent = W.cssFor(p);
+  $("#tabbar").innerHTML = p.nav(W.VIEWS, { view: state.view, defs: state.defs ?? [] });
+  for (const b of document.querySelectorAll("#paradigms [role=radio]")) { const on = b.dataset.paradigm === p.id; b.setAttribute("aria-checked", on); b.tabIndex = on ? 0 : -1; }
+}
+function pickParadigm(id) { store.set("wit-paradigm", id); go({ paradigm: id }); }
+$("#paradigm-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-paradigm]"); if (b) pickParadigm(b.dataset.paradigm); });
+// The radiogroup pattern: arrows (and Home/End) move the choice and the focus together.
+$("#paradigm-pick").addEventListener("keydown", (e) => {
+  const id = W.nextParadigm(e.target.closest("[data-paradigm]")?.dataset.paradigm ?? state.paradigm, e.key);
+  if (!id) return;
+  e.preventDefault();
+  pickParadigm(id);
+  document.querySelector(`#paradigms [data-paradigm="${id}"]`)?.focus();
+});
 function go(patch, replace = false) {
   const h = W.toHash({ ...hashState(), ...patch });
   if (h === location.hash) return applyHash();
@@ -2900,8 +3244,12 @@ function go(patch, replace = false) {
 let lastKey = null;
 function applyHash() {
   Object.assign(state, W.parseHash(location.hash));
+  state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"));
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
+  store.set("wit-paradigm", state.paradigm);
+  if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
+  applyParadigm();
   // Data is read again only when the view or the scope changed, not for "Why?" or details.
   const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
   const moved = key !== lastKey;
@@ -2937,7 +3285,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.renderSummary(state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null });
+  el.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], { metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null });
 }
 /** A selector that finds the focused control again after a re-render, so live updates never drop keyboard focus. */
 function focusKey() {
@@ -3836,6 +4184,10 @@ if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceSt
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
+state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"));
+if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
+$("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
+applyParadigm();
 lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
 showView(false);
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);

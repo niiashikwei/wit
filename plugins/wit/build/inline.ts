@@ -2,7 +2,11 @@
  * Inlines the dashboard's ES modules (web/src/*.js) into its page as one classic script that
  * defines `W`, the modules' exports. Imports between the modules are dropped: they share a scope.
  */
-export const MODULES = ["format.js", "charts.js", "lens.js", "views.js", "nav.js"];
+export const MODULES = [
+  "format.js", "charts.js", "lens.js", "views.js", "nav.js",
+  // The paradigms: shared helpers, then one file per paradigm, then the registry (which reads them all).
+  "paradigms/geometry.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/earth.js", "paradigms/hybrid.js", "paradigms/index.js",
+];
 
 export function bundle(read: (file: string) => string, modules = MODULES): string {
   const names: string[] = [];

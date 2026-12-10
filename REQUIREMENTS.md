@@ -475,6 +475,18 @@ One written-down meaning for every number.
 | DEF-4 | `wit_definitions` (API and MCP) returns the whole registry, one metric with its related metrics by id, or one view's metrics. An unknown id is an error. MCP tool descriptions name the metric ids their answers contain. |
 | DEF-5 | `npm run build` generates `docs/glossary.md` from the registry, and `npm run check` fails when it is out of date. |
 
+## Design paradigms (UX)
+
+Wit's dashboard can be read in four designs. Classic is today's and the default; the others re-present the same numbers, never different ones.
+
+| ID | Requirement |
+|---|---|
+| UX-1 | The scope bar has a keyboard-operable "Design" radiogroup (Classic, Samsara, Google Earth, Hybrid). The choice is saved in `wit-paradigm` and kept in the URL as `paradigm` (Classic left out); a bad value is Classic and a link without one keeps the saved choice. It sets `<html data-paradigm>` and re-renders without losing the view, range or disclosure state. |
+| UX-2 | Every paradigm shows, for every view, what Classic shows: each metric (`data-metric`, visible by default), 3 or 4 key numbers each with "Why?" and ⓘ, the headline, the details control, the actions, every control and link, and a tab for every view including the Glossary. All of it comes from one shared view model. |
+| UX-3 | Classic's output is pinned byte for byte by a snapshot of every view at every level. |
+| UX-4 | Every paradigm meets UI-13 in light and dark: axe finds no serious or critical violation, its tokens follow the theme toggle, everything works by keyboard, and there is no console error. |
+| UX-5 | A paradigm's tokens and CSS are scoped to `data-paradigm` and change presentation only, never the data. |
+
 ## Packaging and project rules (PKG)
 
 How Wit ships, and the rules the repository enforces on itself.
