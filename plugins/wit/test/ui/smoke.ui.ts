@@ -415,13 +415,13 @@ test("the design switcher: a labelled radiogroup in the design bar; arrows switc
 
 // @req UX-1 UI-11
 test("a link that names a design makes it the saved choice, so a bare tab click keeps it", { skip }, async () => {
-  const { page, errors } = await open("#flow?paradigm=earth");
+  const { page, errors } = await open("#flow?paradigm=matrix");
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "earth" && !!document.querySelector("#tab-quality"));
-  assert.equal(await page.evaluate(() => localStorage.getItem("wit-paradigm")), "earth", "saved from the link");
+  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "matrix" && !!document.querySelector("#tab-quality"));
+  assert.equal(await page.evaluate(() => localStorage.getItem("wit-paradigm")), "matrix", "saved from the link");
   await page.$eval("#tab-quality", (a) => (a as HTMLElement).click());
-  await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("paradigm=earth"));
+  await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("paradigm=matrix"));
   assert.deepEqual(errors, []);
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   await page.close();
@@ -430,15 +430,15 @@ test("a link that names a design makes it the saved choice, so a bare tab click 
 // @req UI-13
 test("paradigm tokens follow the theme toggle: system dark, forced dark over a light system, forced light over a dark system", { skip }, async () => {
   const bg = (page: import("puppeteer-core").Page) => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue("--bg").trim());
-  const { page, errors } = await open("#overview?paradigm=earth", { dark: true });
-  assert.equal(await bg(page), "#0d1620", "system dark");
+  const { page, errors } = await open("#overview?paradigm=matrix", { dark: true });
+  assert.equal(await bg(page), "#020803", "system dark");
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "light" }]);
-  assert.equal(await bg(page), "#eef3f7", "system light");
+  assert.equal(await bg(page), "#e8efe9", "system light");
   await page.evaluate(() => { document.documentElement.dataset.theme = "dark"; });
-  assert.equal(await bg(page), "#0d1620", "forced dark");
+  assert.equal(await bg(page), "#020803", "forced dark");
   await page.emulateMediaFeatures([{ name: "prefers-color-scheme", value: "dark" }]);
   await page.evaluate(() => { document.documentElement.dataset.theme = "light"; });
-  assert.equal(await bg(page), "#eef3f7", "forced light");
+  assert.equal(await bg(page), "#e8efe9", "forced light");
   assert.deepEqual(errors, []);
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   await page.close();

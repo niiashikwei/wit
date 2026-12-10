@@ -1,4 +1,4 @@
-// The paradigm registry: ways to present the same views (Classic, Samsara, Google Earth, Hybrid).
+// The paradigm registry: ways to present the same views (Classic, Samsara, Matrix, Hybrid).
 // A paradigm changes presentation only, never the data. It is the only list of paradigms: the URL,
 // the design bar and the arrow keys all read it, so a new paradigm is one entry here. The contract:
 //   { id, label, blurb,                                         blurb: one line, shown on its lens in the design bar
@@ -23,7 +23,7 @@
 //                                                               from Wit's own tools (paradigms/items.js); rows are
 //                                                               { id, cells: [plain text], href?, why? }
 //   answers: [{ q, answer, evidence, at }]                      this design's Ask answers, newest first (also model.answers)
-//   alt: string | null                                          the paradigm's own place in the URL (`alt=`, e.g. Earth's altitude)
+//   alt: string | null                                          the paradigm's own place in the URL (`alt=`, e.g. Matrix's depth)
 // ask's ctx also has `data`, the tool answers by name. model.items names the view's source ({ kind, tool }), never data.
 // mount's page = { items, go(patch), state(), rerender(), ask(text) }: go changes the URL state (view, metric,
 // details, alt, ...; alt alone reads no data again), state() is the current one, rerender() draws the view again.
@@ -32,12 +32,12 @@
 import { parseHash, renderSummary, VIEWS } from "../nav.js";
 import { esc } from "../format.js";
 import { classicParadigm } from "./classic.js";
-import { earthParadigm } from "./earth.js";
 import { hybridParadigm } from "./hybrid.js";
+import { matrixParadigm } from "./matrix.js";
 import { viewModel } from "./model.js";
 import { samsaraParadigm } from "./samsara.js";
 
-export const PARADIGMS = [classicParadigm, samsaraParadigm, earthParadigm, hybridParadigm];
+export const PARADIGMS = [classicParadigm, samsaraParadigm, matrixParadigm, hybridParadigm];
 export const DEFAULT_PARADIGM = "classic";
 
 /** The paradigm with this id; anything unknown is Classic. */
@@ -102,12 +102,12 @@ export function paradigmFrom(hash, saved) {
 
 /**
  * Each lens's glyph, drawn in a 32×32 box with currentColor: a plain grid (Classic), a wheel
- * (Samsara), a globe (Google Earth), a ruled editorial page (Hybrid). A paradigm without one gets the grid.
+ * (Samsara), falling glyph columns (Matrix), a ruled editorial page (Hybrid). A paradigm without one gets the grid.
  */
 const LENS_GLYPH = {
   classic: '<rect x="4" y="4" width="10" height="10" rx="2"/><rect x="18" y="4" width="10" height="10" rx="2"/><rect x="4" y="18" width="10" height="10" rx="2"/><rect x="18" y="18" width="10" height="10" rx="2"/>',
   samsara: '<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="3.5"/><path d="M16 4v8.5M16 19.5V28M4 16h8.5M19.5 16H28M7.5 7.5l6 6M18.5 18.5l6 6M24.5 7.5l-6 6M13.5 18.5l-6 6"/>',
-  earth: '<circle cx="16" cy="16" r="12"/><ellipse cx="16" cy="16" rx="5.5" ry="12"/><path d="M4 16h24M6 9.5h20M6 22.5h20"/>',
+  matrix: '<path d="M8 4v3M8 11v2M8 17v5M16 3v5M16 12v4M16 20v2M24 5v2M24 11v5M24 20v3"/><rect x="13.5" y="25" width="5" height="4" rx="1" fill="currentColor"/><rect x="5.5" y="25" width="5" height="4" rx="1" opacity=".55"/><rect x="21.5" y="26" width="5" height="3" rx="1" opacity=".55"/>',
   hybrid: '<path d="M7 3.5h14l5 5v20H7z"/><path d="M21 3.5v5h5M11 13h11M11 17h11M11 21h11M11 25h6"/>',
 };
 const glyph = (id) => `<svg class="lens-g" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LENS_GLYPH[id] ?? LENS_GLYPH.classic}</g></svg>`;

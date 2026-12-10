@@ -1,4 +1,4 @@
-// The paradigm registry: four ways to present the same dashboard (Classic, Samsara, Google Earth,
+// The paradigm registry: four ways to present the same dashboard (Classic, Samsara, Matrix,
 // Hybrid), their tokens, the switcher and the paradigm's place in the URL.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,7 +15,7 @@ const PARADIGM_IDS = (PARADIGMS as any[]).map((p) => p.id);
 
 // @req UI-3
 test("four paradigms, Classic first and the default; an unknown id is Classic", () => {
-  assert.deepEqual(PARADIGMS.map((p: any) => p.id), ["classic", "samsara", "earth", "hybrid"]);
+  assert.deepEqual(PARADIGMS.map((p: any) => p.id), ["classic", "samsara", "matrix", "hybrid"]);
   assert.equal(DEFAULT_PARADIGM, "classic");
   for (const id of [undefined, null, "", "bogus", "__proto__", "Classic"]) assert.equal((paradigmOf(id) as any).id, "classic", String(id));
   for (const p of PARADIGMS as any[]) {
@@ -46,13 +46,16 @@ test("a paradigm's tokens become CSS scoped to <html data-paradigm>, light, dark
 // @req UI-11 UX-1
 test("the paradigm lives in the URL as `paradigm`: Classic is left out, a bad value is Classic, the saved choice fills a link without one", () => {
   assert.equal(DEFAULTS.paradigm, "classic");
-  assert.equal(parseHash("#cost?paradigm=earth").paradigm, "earth");
-  assert.equal(paradigmFrom("#cost?paradigm=neon", "earth"), "classic", "a bad value is Classic");
+  assert.equal(parseHash("#cost?paradigm=matrix").paradigm, "matrix");
+  assert.equal(paradigmFrom("#cost?paradigm=neon", "matrix"), "classic", "a bad value is Classic");
   assert.equal(toHash({ ...parseHash("#cost"), paradigm: "classic" }), "#cost");
   assert.equal(toHash({ ...parseHash("#cost?range=30d&details=1"), paradigm: "samsara" }), "#cost?range=30d&details=1&paradigm=samsara");
   assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "flow", paradigm: "hybrid" })), { ...DEFAULTS, view: "flow", paradigm: "hybrid" });
   // A link with a paradigm wins; a link without one (a tab, a chip) keeps the saved choice.
-  assert.equal(paradigmFrom("#flow?paradigm=earth", "samsara"), "earth");
+  assert.equal(paradigmFrom("#flow?paradigm=matrix", "samsara"), "matrix");
+  // A design that never shipped (an early link, an old saved choice) is Classic.
+  assert.equal(paradigmFrom("#flow?paradigm=earth", "samsara"), "classic", "a stale link");
+  assert.equal(paradigmFrom("#flow", "earth"), "classic", "a stale saved choice");
   assert.equal(paradigmFrom("#flow?paradigm=bogus", "samsara"), "classic");
   assert.equal(paradigmFrom("#flow", "samsara"), "samsara");
   assert.equal(paradigmFrom("", "nonsense"), "classic");
@@ -61,13 +64,13 @@ test("the paradigm lives in the URL as `paradigm`: Classic is left out, a bad va
 
 // @req UI-13
 test("the switcher is a labelled radiogroup with one checked, focusable radio; arrows, Home and End move the choice", () => {
-  const html = paradigmSwitcher("earth");
+  const html = paradigmSwitcher("matrix");
   assert.match(html, /role="radiogroup"/);
   assert.match(html, /aria-labelledby="paradigm-l"/);
   assert.match(html, /<[a-z]+[^>]*id="paradigm-l"[^>]*>Design<\/[a-z]+>/);
   assert.equal((html.match(/role="radio"/g) ?? []).length, 4);
   assert.equal((html.match(/aria-checked="true"/g) ?? []).length, 1);
-  assert.match(html, /data-paradigm="earth" aria-checked="true" tabindex="0"/);
+  assert.match(html, /data-paradigm="matrix" aria-checked="true" tabindex="0"/);
   assert.match(html, /role="radiogroup"[^>]*style="--n:4;--i:2"/, "the sliding indicator sits under the checked lens");
   assert.equal((html.match(/tabindex="-1"/g) ?? []).length, 3, "roving tabindex: only the checked radio is in the tab order");
   assert.match(paradigmSwitcher("bogus"), /data-paradigm="classic" aria-checked="true"/);
@@ -79,13 +82,13 @@ test("the switcher is a labelled radiogroup with one checked, focusable radio; a
 
 // @req UI-3
 test("the page bundle holds the paradigm files after nav.js, and all of them evaluate together in one scope (no clashing names)", () => {
-  for (const f of ["paradigms/geometry.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/earth.js", "paradigms/hybrid.js", "paradigms/index.js"]) assert.ok(MODULES.includes(f), f);
+  for (const f of ["paradigms/geometry.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/hybrid.js", "paradigms/index.js"]) assert.ok(MODULES.includes(f), f);
   assert.ok(MODULES.indexOf("paradigms/index.js") === MODULES.length - 1 && MODULES.indexOf("nav.js") < MODULES.indexOf("paradigms/geometry.js"));
   const W = new Function(`${bundle((f) => readFileSync(join(SRC, f), "utf8"))}; return W;`)();
   assert.deepEqual(W.PARADIGMS.map((p: any) => p.id), PARADIGM_IDS);
   assert.equal(typeof W.presentView, "function");
   assert.equal(typeof W.viewModel, "function");
-  assert.ok(W.paradigmOf("earth").nav(VIEWS, {}).includes('href="#glossary"'));
+  assert.ok(W.paradigmOf("matrix").nav(VIEWS, {}).includes('href="#glossary"'));
 });
 
 // ---------- the contract: what each member gets, and the optional ones ----------
@@ -109,7 +112,7 @@ function listenerCounter() {
 
 // @req UX-4 UX-5
 test("lifecycle: a paradigm's mount is optional; the stage disposes the one before, mounts the new one once, and leaves no listener behind", () => {
-  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "earth", "hybrid"], "Samsara, Google Earth and Hybrid wire the page");
+  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "matrix", "hybrid"], "Samsara, Matrix and Hybrid wire the page");
   const c = listenerCounter();
   const stage = paradigmStage(c.doc, c.win);
   assert.equal(stage.show(paradigmOf("classic")), true, "Classic has no mount: nothing wired");
@@ -236,14 +239,14 @@ test("the design bar: four lens tiles, each a drawn glyph, its name and its one 
 // ---------- the hooks the shell gives a paradigm: its own place in the URL, the page API, Ask ----------
 
 // @req UX-15 UI-11
-test("`alt` is a paradigm's own place in the URL (Earth's altitude and focus): kept when set, left out when not, a bad value dropped", () => {
+test("`alt` is a paradigm's own place in the URL (Matrix's depth and focus): kept when set, left out when not, a bad value dropped", () => {
   assert.equal(DEFAULTS.alt, null);
   assert.equal(parseHash("#cost").alt, null);
-  assert.equal(parseHash("#cost?alt=3:cost.estimated&paradigm=earth").alt, "3:cost.estimated");
+  assert.equal(parseHash("#cost?alt=3:cost.estimated&paradigm=matrix").alt, "3:cost.estimated");
   for (const bad of ["", "<x>", "a b", "x".repeat(61), "-1"]) assert.equal(parseHash(`#cost?alt=${encodeURIComponent(bad)}`).alt, null, bad);
   assert.equal(toHash({ ...parseHash("#flow"), alt: "4" }), "#flow?alt=4");
-  assert.equal(toHash({ ...parseHash("#flow?details=1&paradigm=earth"), alt: "1,2.5" }), "#flow?details=1&paradigm=earth&alt=1%2C2.5");
-  assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "earth" })), { ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "earth" });
+  assert.equal(toHash({ ...parseHash("#flow?details=1&paradigm=matrix"), alt: "1,2.5" }), "#flow?details=1&paradigm=matrix&alt=1%2C2.5");
+  assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "matrix" })), { ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "matrix" });
 });
 
 // @req UX-15 UX-5

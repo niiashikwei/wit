@@ -926,7 +926,7 @@ const DETAIL_RENDER = {
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
 const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt });
-// The paradigm (Classic, Samsara, Google Earth, Hybrid): saved in wit-paradigm and kept in the URL;
+// The paradigm (Classic, Samsara, Matrix, Hybrid): saved in wit-paradigm and kept in the URL;
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
 // A paradigm's mount gets the page's hooks: the items feed, the URL state (go, state), a redraw and Ask.

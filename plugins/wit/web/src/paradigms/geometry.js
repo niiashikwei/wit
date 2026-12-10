@@ -1,5 +1,5 @@
 // Shared SVG geometry for the paradigms: polar coordinates (0 = 12 o'clock, clockwise), arcs,
-// ring segments, an orthographic globe projection and easing. Pure functions; every number that
+// ring segments, clamping and easing. Pure functions; every number that
 // reaches a path is rounded by pathNum so the markup is stable and testable.
 
 /** A full turn in radians. */
@@ -58,21 +58,6 @@ export function segmentAngles(n, gap = 0, start = 0) {
     const a1 = start + (i + 1) * w - gap / 2;
     return { a0, a1, mid: (a0 + a1) / 2 };
   });
-}
-
-const RAD = Math.PI / 180;
-/**
- * Orthographic projection of (lon, lat) in degrees onto a globe of radius r centred at (cx, cy),
- * looking at (lon0, lat0). North is up; `visible` is false on the far side.
- */
-export function orthographic(lon, lat, lon0, lat0, r, cx, cy) {
-  const [l, p, l0, p0] = [lon * RAD, lat * RAD, lon0 * RAD, lat0 * RAD];
-  const cosc = Math.sin(p0) * Math.sin(p) + Math.cos(p0) * Math.cos(p) * Math.cos(l - l0);
-  return {
-    x: cx + r * Math.cos(p) * Math.sin(l - l0),
-    y: cy - r * (Math.cos(p0) * Math.sin(p) - Math.sin(p0) * Math.cos(p) * Math.cos(l - l0)),
-    visible: cosc >= -1e-12,
-  };
 }
 
 /** v held within [lo, hi]. */

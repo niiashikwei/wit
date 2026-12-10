@@ -1,7 +1,7 @@
-// Shared SVG geometry for the paradigms (wheel, rings, globe): pure functions, exact numbers.
+// Shared SVG geometry for the paradigms (wheel, rings, arcs): pure functions, exact numbers.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { arcPath, clamp, easeInOutCubic, lerp, orthographic, pathNum, polarToXY, ringSegment, segmentAngles, TAU } from "../web/src/paradigms/geometry.js";
+import { arcPath, clamp, easeInOutCubic, lerp, pathNum, polarToXY, ringSegment, segmentAngles, TAU } from "../web/src/paradigms/geometry.js";
 
 const near = (a: number, b: number, eps = 1e-9) => assert.ok(Math.abs(a - b) < eps, `${a} ≈ ${b}`);
 
@@ -52,20 +52,7 @@ test("segment angles split a turn into n equal parts with an optional gap and st
 });
 
 // @req UI-3
-test("orthographic projection: the centre faces the viewer, the far side is hidden, north is up", () => {
-  const c = orthographic(0, 0, 0, 0, 100, 200, 200);
-  near(c.x, 200); near(c.y, 200); assert.equal(c.visible, true);
-  const east = orthographic(90, 0, 0, 0, 100, 0, 0);
-  near(east.x, 100); near(east.y, 0); assert.equal(east.visible, true, "the limb counts as visible");
-  const north = orthographic(0, 45, 0, 0, 100, 0, 0);
-  near(north.x, 0); near(north.y, -100 * Math.SQRT1_2);
-  assert.equal(orthographic(180, 0, 0, 0, 100, 0, 0).visible, false);
-  const tilted = orthographic(10, 50, 10, 50, 1, 0, 0);
-  near(tilted.x, 0); near(tilted.y, 0); assert.equal(tilted.visible, true);
-});
-
-// @req UI-3
-test("easing, interpolation and clamping for fly-to and spin (inputs outside 0..1 are clamped)", () => {
+test("easing, interpolation and clamping for transitions and spin (inputs outside 0..1 are clamped)", () => {
   assert.deepEqual([-1, 0, 0.25, 0.5, 0.75, 1, 2].map(easeInOutCubic), [0, 0, 0.0625, 0.5, 0.9375, 1, 1]);
   assert.equal(lerp(10, 20, 0.5), 15);
   assert.equal(lerp(10, 20, 0), 10);

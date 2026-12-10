@@ -1,10 +1,10 @@
 /**
- * Every paradigm in the registry (Classic, Samsara, Google Earth, Hybrid), in headless Chrome, by
+ * Every paradigm in the registry (Classic, Samsara, Matrix, Hybrid), in headless Chrome, by
  * the same checks: every view in light and dark at the answer level and with a "Why?" and the
  * details open passes axe, shows 3–4 key numbers and every tab, logs no console error and asks no
  * host but Wit's own; at 360 px nothing scrolls sideways; by keyboard the arrows walk the tabs and
  * Tab reaches every Why? and ⓘ with a visible focus indicator. A new paradigm in the registry is
- * checked here with no new code. What only one paradigm does (Samsara's wheel, Earth's altitude,
+ * checked here with no new code. What only one paradigm does (Samsara's wheel, Matrix's depth,
  * Hybrid's dial) is tested in its own file. Skips with a message when no Chrome is installed.
  *
  * Run: npm run build && node --test --import ./plugins/wit/test/setup.ts --test-concurrency=1 plugins/wit/test/ui/paradigms.ui.ts
@@ -31,9 +31,9 @@ const AT_VIEW: Record<string, (page: Page, v: string, whys: number) => Promise<s
     if (over > 0) out.push(`the tabs scroll by ${over}px at 1440 px`);
     return out;
   },
-  earth: async (page, v, whys) => {
-    const pins = await page.$$eval(`#sum-${v} .earth-globe .earth-pin`, (els) => els.length);
-    return pins === whys ? [] : [`${pins} pins for ${whys} placemark cards`];
+  matrix: async (page, v, whys) => {
+    const sigs = await page.$$eval(`#sum-${v} .mx-signal .mx-sig`, (els) => els.length);
+    return sigs === whys ? [] : [`${sigs} signal columns for ${whys} cards`];
   },
 };
 
@@ -46,8 +46,8 @@ const NARROW: Record<string, (page: Page, v: string) => Promise<string[]>> = {
     if (list !== VIEWS.length) out.push(`${list} realm links in the list`);
     return out;
   },
-  earth: async (page, v) => {
-    const out = await page.$$eval(`#sum-${v} .earth-loc, #sum-${v} .earth-ctl, #sum-${v} .earth-pm`, (els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > window.innerWidth; }).length);
+  matrix: async (page, v) => {
+    const out = await page.$$eval(`#sum-${v} .mx-loc, #sum-${v} .mx-ctl, #sum-${v} .mx-pm`, (els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > window.innerWidth; }).length);
     return out ? [`${out} parts outside the screen`] : [];
   },
   hybrid: async (page, v) => {

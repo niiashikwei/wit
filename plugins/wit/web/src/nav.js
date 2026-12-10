@@ -30,7 +30,7 @@ export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: 
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 /** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
 const paradigmIdOf = (v) => (/^[a-z][a-z0-9-]{0,30}$/.test(v ?? "") ? v : DEFAULTS.paradigm);
-/** A paradigm's own place from a link (Google Earth: its altitude and focus), by shape only: short, plain characters. */
+/** A paradigm's own place from a link (Matrix: its depth and focus), by shape only: short, plain characters. */
 const altOf = (v) => (/^[a-z0-9][\w.:,-]{0,59}$/i.test(v ?? "") ? v : null);
 
 // ---------- URL state ----------

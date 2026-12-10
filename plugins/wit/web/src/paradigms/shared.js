@@ -1,5 +1,5 @@
 // What the paradigms word the same way: a trend's size, a band's word, how much a verdict needs a
-// look, and verdicts tallied in words. Samsara, Google Earth and Hybrid read these instead of
+// look, and verdicts tallied in words. Samsara, Matrix and Hybrid read these instead of
 // keeping their own copies. Plain names (no paradigm prefix): the page bundle shares one scope.
 
 /** A trend's size in words: a whole percentage either way round, or "sharply" past 300%. */

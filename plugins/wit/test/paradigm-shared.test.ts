@@ -1,6 +1,6 @@
 // The pieces the paradigms share (web/src/paradigms/shared.js): a trend's size in words, a band's
 // word, how much a verdict needs a look, and a tally of verdicts in words. One place, so Samsara,
-// Google Earth and Hybrid cannot word the same thing differently.
+// Matrix and Hybrid cannot word the same thing differently.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -37,7 +37,7 @@ test("shared: a tally counts verdicts in the words' order, leaves zeros out, and
 // @req UX-5 UI-3
 test("shared: bundled before the paradigms, and the paradigms word these things through it, not their own copies", () => {
   assert.ok(MODULES.indexOf("paradigms/shared.js") >= 0 && MODULES.indexOf("paradigms/shared.js") < MODULES.indexOf("paradigms/samsara.js"));
-  for (const f of ["samsara.js", "earth.js", "hybrid.js"]) {
+  for (const f of ["samsara.js", "matrix.js", "hybrid.js"]) {
     const src = readFileSync(join(DIR, f), "utf8");
     assert.match(src, /from "\.\/shared\.js"/, f);
     assert.doesNotMatch(src, /"sharply"/, `${f}: the trend size comes from pctText`);
