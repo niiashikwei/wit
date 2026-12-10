@@ -8,7 +8,7 @@ test("every requirement has a test", () => {
   const reqs = requirements();
   const by = testsByRequirement();
   assert.ok(reqs.size >= 93);
-  assert.ok([...reqs.keys()].every((r) => /^(HOOK|PRIV|TUNE|SAVE|DATA|PROD|PRICE|INV|TIME|CMP|FLOW|CI|QUAL|COST|IMPR|COACH|MODEL|ACT|ROUTE|PRAC|UI|DEF|PKG|PERF|UPD)-\d+$/.test(r)), "IDs use a known domain prefix");
+  assert.ok([...reqs.keys()].every((r) => /^(HOOK|PRIV|TUNE|SAVE|DATA|PROD|PRICE|INV|TIME|CMP|TARGET|BUD|SNAP|DISC|TRIAL|BENCH|FLOW|CI|QUAL|COST|IMPR|COACH|MODEL|ACT|ROUTE|PRAC|UI|DEF|PKG|PERF|UPD)-\d+$/.test(r)), "IDs use a known domain prefix");
   assert.deepEqual([...reqs.keys()].filter((r) => !by.has(r)), [], "requirements without tests");
 });
 

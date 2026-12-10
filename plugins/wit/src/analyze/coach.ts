@@ -13,6 +13,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { join, relative } from "node:path";
 import { estimateTokens, judgePrompt, type Judged } from "../improve/promptJudge.ts";
 import { sizeCounts, taskSize } from "./costSize.ts";
+import { recordSpend } from "../core/budget.ts";
+import { costOf } from "../core/pricing.ts";
 import {
   bandOf, coach, fillRewrite, type Intent, type RewriteContext, testCommandOf, LEVELS, masteryOf, nearDuplicate, scoreOf, scorePrompt, shingles, shrink,
   SKILL_LABEL, SKILLS, type Skill, type Skills,
@@ -347,6 +349,8 @@ export function judge(db: DatabaseSync, session: string, at: number, now: number
   if (!r?.text) throw new Error("No such prompt (it may have been reset).");
   if (r.judged && now - r.judged_at! < DAY) return { cached: true, at: r.judged_at!, ...(JSON.parse(r.judged) as Judged) };
   const j = judgePrompt(r.text, r.intent);
+  // Wit's own spend (BUD-2): an estimate at Haiku's list price, as the judge's cost was shown.
+  recordSpend({ at: now, part: "judge", usd: costOf("claude-haiku-4-5", { tokensIn: estimateTokens(r.text), tokensOut: 300, tokensCached: 0 }), count: 1 });
   db.prepare("update prompt_scores set judged = ?, judged_at = ? where session = ? and at = ?").run(JSON.stringify(j), now, session, at);
   return { cached: false, at: now, ...j };
 }

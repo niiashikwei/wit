@@ -17,6 +17,7 @@
  *   wit actions | apply <id> | undo <id> [--force]          what to do next; apply/undo a config change
  *   wit router [status | on | off | tune]                   the opt-in model router
  *   wit practices [status | on <id> | off <id> | score]     the working practices, switched and measured
+ *   wit targets | budget | compare | export                 ai-ted's questions (commands.ts)
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
@@ -28,6 +29,7 @@ import { prePush } from "./prepush.js";
 import { serveMcp, VERSION } from "./mcp.js";
 import { env, listProjects, projectRoot } from "../core/paths.js";
 import { serveWeb } from "./server.js";
+import { runMore } from "./commands.js";
 import { routerSummary, setRouter } from "./router.js";
 import { practicesSummary, setAllPractices, setPractice } from "./practices.js";
                                                                
@@ -53,6 +55,10 @@ Usage:
   wit undo <id> [--force]             put the file back exactly as it was
   wit router [status|on|off|tune]     the opt-in model router: what it saved and would have saved; switch it; let it learn
   wit practices [status|on|off|score] the working practices: switch each, and how it does with and without
+  wit targets [init]                  your targets and how many are met; init writes .claude/wit/goals.yml
+  wit budget [<dollars> [period]|off] what Wit itself spends, and a budget for it
+  wit compare [<a> <b> | --at <date>] one AI product against another, or before and after a moment
+  wit export [--out f] [--with-prompts] one offline HTML page of this project's dashboard
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
 
@@ -67,7 +73,7 @@ export function parseArgs(argv          ) {
     }
     const [k, v] = a.slice(2).split("=", 2)                                ;
     if (v !== undefined) flags[k] = v;
-    else if (argv[i + 1] && !argv[i + 1] .startsWith("--") && ["port", "project", "range"].includes(k))
+    else if (argv[i + 1] && !argv[i + 1] .startsWith("--") && ["port", "project", "range", "at", "out", "days"].includes(k))
       flags[k] = argv[++i] ;
     else flags[k] = true;
   }
@@ -290,6 +296,7 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
         log(line);
       return;
     default:
+      if (await runMore(cmd, args, flags, root, { log, error, exit })) return;
       error(`Unknown command ${cmd}\n\n${HELP}`);
       exit(2);
   }

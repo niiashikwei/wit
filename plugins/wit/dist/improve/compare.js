@@ -191,8 +191,8 @@ const METRICS                                                                   
   { id: "toolErrors", name: "Tool calls that fail", unit: "pct", better: "lower", unitOf: (s) => ({ num: s.errors, den: s.calls }) },
 ];
 
-/** Each session of a product in the range: its facts, from the store. */
-function sessions(db              , product        , from        , to        )                {
+/** Each session in the range, of one product or (null) of any: its facts, from the store. */
+function sessions(db              , product               , from        , to        )                {
   const facts = new Map                     ();
   const get = (id        , at        ) => {
     let f = facts.get(id);
@@ -201,7 +201,7 @@ function sessions(db              , product        , from        , to        )  
     return f;
   };
   const q = { p: product, from, to };
-  const usage = db.prepare("select session, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h from usage where product = :p and at >= :from and at <= :to").all(q)                                                                                                                                                                        ;
+  const usage = db.prepare("select session, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h from usage where (:p is null or product = :p) and at >= :from and at <= :to").all(q)                                                                                                                                                                        ;
   for (const u of usage) {
     const f = get(u.session, u.at);
     const t = u.tokens_in + u.tokens_out + u.tokens_cached;
@@ -214,8 +214,8 @@ function sessions(db              , product        , from        , to        )  
     const model = u.model ?? "unknown";
     f.models.set(model, (f.models.get(model) ?? 0) + t);
   }
-  for (const p of db.prepare("select session, at from prompts where product = :p and at >= :from and at <= :to").all(q)                                     ) get(p.session, p.at).prompts++;
-  for (const c of db.prepare("select session, started_at as at, outcome from runs where kind = 'tool' and product = :p and started_at >= :from and started_at <= :to and outcome in ('ok', 'error')").all(q)                                                      ) {
+  for (const p of db.prepare("select session, at from prompts where (:p is null or product = :p) and at >= :from and at <= :to").all(q)                                     ) get(p.session, p.at).prompts++;
+  for (const c of db.prepare("select session, started_at as at, outcome from runs where kind = 'tool' and (:p is null or product = :p) and started_at >= :from and started_at <= :to and outcome in ('ok', 'error')").all(q)                                                      ) {
     const f = get(c.session, c.at);
     f.calls++;
     if (c.outcome === "error") f.errors++;
@@ -247,17 +247,30 @@ function productConfounders(A               , B               , la        , lb  
   return out;
 }
 
+/** A side-by-side of two sets of sessions, metric by metric, with one overall verdict about B. */
+function byMetric(A               , B               , confounders          , o                                                  ) {
+  const metrics                     = METRICS.map((m) => ({ id: m.id, name: m.name, unit: m.unit, ...compareUnits(A.map(m.unitOf), B.map(m.unitOf), { ...o, better: m.better, rate: m.unit === "pct" }, confounders) }));
+  const decided = metrics.filter((m) => m.verdict !== "early");
+  const gains = metrics.filter((m) => m.verdict === "helping").map((m) => m.name);
+  const losses = metrics.filter((m) => m.verdict === "hurting").map((m) => m.name);
+  const verdict          = !decided.length ? "early" : gains.length && !losses.length ? "helping" : losses.length && !gains.length ? "hurting" : "none";
+  return { unitsA: A.length, unitsB: B.length, metrics, verdict, label: VERDICT_LABEL[verdict], mixed: gains.length > 0 && losses.length > 0, gains, losses, confounders };
+}
+
+/**
+ * Sessions since a moment (B) against the same span before it (A), across products, or one (CMP-7):
+ * what Discover's trials and "before/after" questions are judged by. The periods always differ.
+ */
+export function comparePeriods(db              , at        , from        , to        , o                                                                                 = {}) {
+  const A = sessions(db, o.product ?? null, from, at - 1), B = sessions(db, o.product ?? null, at, to);
+  return { at, labelA: "Before", labelB: "Since", ...byMetric(A, B, [PERIOD_CONFOUNDER], o) };
+}
+
 /**
  * One product's sessions (B) against another's (A) in the same range, metric by metric: cost and
  * tokens per prompt, cache use and tool errors. A verdict is about B: Helping means B does better.
  */
 export function compareProducts(db              , a        , b        , from        , to        , labels                           = { a, b }, o                                                   = {}) {
   const A = sessions(db, a, from, to), B = sessions(db, b, from, to);
-  const confounders = productConfounders(A, B, labels.a, labels.b);
-  const metrics                     = METRICS.map((m) => ({ id: m.id, name: m.name, unit: m.unit, ...compareUnits(A.map(m.unitOf), B.map(m.unitOf), { ...o, better: m.better, rate: m.unit === "pct" }, confounders) }));
-  const decided = metrics.filter((m) => m.verdict !== "early");
-  const gains = metrics.filter((m) => m.verdict === "helping").map((m) => m.name);
-  const losses = metrics.filter((m) => m.verdict === "hurting").map((m) => m.name);
-  const verdict          = !decided.length ? "early" : gains.length && !losses.length ? "helping" : losses.length && !gains.length ? "hurting" : "none";
-  return { a, b, labelA: labels.a, labelB: labels.b, unitsA: A.length, unitsB: B.length, metrics, verdict, label: VERDICT_LABEL[verdict], mixed: gains.length > 0 && losses.length > 0, gains, losses, confounders };
+  return { a, b, labelA: labels.a, labelB: labels.b, ...byMetric(A, B, productConfounders(A, B, labels.a, labels.b), o) };
 }

@@ -5,6 +5,8 @@
  * stays fair. It spends tokens and sends code to Claude (PRIV-5), so it only runs when asked.
  * Scores go to practices/solid.jsonl, which the Practices report reads.
  */
+import { recordSpend } from "../core/budget.js";
+import { costOf } from "../core/pricing.js";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
                                                 
@@ -56,7 +58,10 @@ export function judgeSolid(db              , now        , run                   
           return [];
         }
       });
-    const scored = files.length ? parseScores(run(solidPrompt(files))) : null;
+    const input = files.length ? solidPrompt(files) : null;
+    const scored = input === null ? null : parseScores(run(input));
+    // Wit's own spend (BUD-2): an estimate at Sonnet's list price for each prompt sent.
+    if (input !== null) recordSpend({ at: now, part: "solid", usd: costOf("claude-sonnet-4-5", { tokensIn: Math.ceil(input.length / 4), tokensOut: 300, tokensCached: 0 }), count: 1 });
     if (!scored) {
       skipped++;
       continue;

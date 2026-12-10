@@ -133,13 +133,13 @@ export function serveWeb(opts              ) {
       if (req.method !== "POST") return send(res, 405, '{"error":"POST only"}');
       if (req.headers["x-wit"] !== "1" || (req.headers.origin && !localHost(req.headers.origin.replace(/^https?:\/\//, ""), port)))
         return send(res, 403, '{"error":"same-origin requests only"}');
-      return readBody(req).then((body) => {
-        try {
-          return send(res, 200, JSON.stringify(answer(write.name, { ...inputOf(url), ...body }, { root: opts.root })));
-        } catch (e) {
-          return send(res, 500, JSON.stringify({ error: (e         ).message }));
-        }
-      });
+      // A change may take a while (a scan, a folder dialog): its answer can be a promise.
+      return readBody(req)
+        .then((body) => answer(write.name, { ...inputOf(url), ...body }, { root: opts.root }))
+        .then(
+          (out) => send(res, 200, JSON.stringify(out)),
+          (e) => send(res, 500, JSON.stringify({ error: (e         ).message })),
+        );
     }
     if (req.method !== "GET") return send(res, 405, '{"error":"GET only"}');
     if (url.pathname === "/" || url.pathname === "/index.html")

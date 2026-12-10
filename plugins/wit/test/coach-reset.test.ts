@@ -4,7 +4,7 @@ import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { after, test } from "node:test";
+import { after, before, test } from "node:test";
 import { CALIBRATION, coached, coachReport, feedback, getState, judge, resetPoint, resetPrompts, savePrompt, sentence } from "../src/analyze/coach.ts";
 import { ingest } from "../src/collect/ingest.ts";
 import { openStore } from "../src/core/store.ts";
@@ -12,13 +12,23 @@ import { claudeRunner, estimateTokens, judgePrompt, setJudgeRunner } from "../sr
 import { answer, project, TOOLS } from "../src/surfaces/api.ts";
 import { main } from "../src/surfaces/cli.ts";
 import { slug } from "../src/core/paths.ts";
+import { readSpend } from "../src/core/budget.ts";
 
 const DAY = 86_400_000;
 const NOW = Date.UTC(2026, 11, 6, 12);
 const GOOD = (i: number) => `Fix the off-by-one in \`parseRange()\` in src/collect/parse${i}.ts: TypeError at parse.ts:${i}:4. Only change parse${i}.ts; don't touch the tests. Run npm test and it should pass.`;
 const MID = (i: number) => `Add a CSV export to the report page number ${i} with the same columns as the table`;
 
-after(() => setJudgeRunner());
+// The judge records Wit's own spend (BUD-2) in the data home: never the real one.
+const savedHome = process.env.WIT_HOME;
+before(() => {
+  process.env.WIT_HOME = mkdtempSync(join(tmpdir(), "wit-coach-home-"));
+});
+after(() => {
+  setJudgeRunner();
+  if (savedHome === undefined) delete process.env.WIT_HOME;
+  else process.env.WIT_HOME = savedHome;
+});
 
 function store() {
   return openStore(":memory:");
@@ -156,7 +166,7 @@ test("milestones: a new personal best, mastery level-ups and a first success che
   assert.doesNotMatch(JSON.stringify(Object.keys(r)), /streak|leader|points|rank/i);
 });
 
-// @req COACH-8
+// @req COACH-8 BUD-2
 test("the judge runs only when asked, through claude -p with Haiku, and is cached for 24 hours", () => {
   const db = store();
   savePrompt(db, "s", NOW - 1000, MID(1));
@@ -169,6 +179,7 @@ test("the judge runs only when asked, through claude -p with Haiku, and is cache
   });
   const a = judge(db, "s", NOW - 1000, NOW);
   assert.deepEqual([a.cached, a.score, a.rewrite], [false, 100, "Add a CSV export… Run npm test."]);
+  assert.ok(readSpend().some((x) => x.part === "judge" && x.at === NOW && x.usd! > 0), "the judging is recorded as Wit's own spend");
   const b = judge(db, "s", NOW - 1000, NOW + 1000);
   assert.deepEqual([b.cached, calls], [true, 1], "asked again within a day: no second spend");
   judge(db, "s", NOW - 1000, NOW + 2 * DAY);

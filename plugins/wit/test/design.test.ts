@@ -37,8 +37,7 @@ test("the proxies: files per commit, new code in new files, growth of large file
   assert.equal(d.survivalOther, 1);
 });
 
-// @req PRAC-15
-// @req QUAL-2
+// @req PRAC-15 QUAL-2
 test("no commits gives no proxies, not zeros; the rework window is 30 days", () => {
   assert.equal(REWORK_WINDOW, 30 * DAY);
   assert.deepEqual(designProxies(openStore(":memory:"), "/nowhere", 0, T0), { commits: 0, filesPerCommit: null, newFileShare: null, largeFileGrowth: null, survivalAi: null, survivalOther: null });

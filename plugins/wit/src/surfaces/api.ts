@@ -58,6 +58,10 @@ import { learn, routerReport } from "../analyze/router.ts";
 import { practicesReport } from "../analyze/practices.ts";
 import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
+import { MORE_TOOLS } from "./tools.ts";
+import { budgetStatus } from "../core/budget.ts";
+import { byProduct } from "../analyze/products.ts";
+import { targetsReport } from "../analyze/targets.ts";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.ts";
 
 const RANGES: Range[] = ["1h", "today", "7d", "30d", "all"];
@@ -186,7 +190,7 @@ export function healthView(p: Project, input: Record<string, unknown>, now: numb
   const q = quality(p.db, p.root, s.range, now, t.totals);
   const tv = pyramidNode(allTests(p.db, p.root, p.cfg, tests(p, now)), latestCoverage(p.db), "layer", []).node;
   return {
-    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, ghOn: p.cfg.gh }),
+    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, ghOn: p.cfg.gh, targets: targetsReport(p.db, p.root, now).targets }),
     dora: { frequency: d.frequency, leadTime: d.leadTime, failureRate: d.failureRate, restore: d.restore, deploys: d.deploys, weeks: d.weeks, source: d.source },
     tokens: t.totals,
     pyramid: tv,
@@ -305,7 +309,21 @@ export function improvements(p: Project, now: number) {
     modelFit: modelFit(p, now).patterns,
     lastActivity: last,
     timingSince: o.kpis.timingSince,
+    budget: budgetStatus(now),
+    idleProducts: idleProducts(p, now),
   });
+}
+
+/** The Overview's headline against your targets (TARGET-4): how many are met, of those measured. */
+export function targetsHeadline(p: Project, now: number) {
+  const r = targetsReport(p.db, p.root, now);
+  return { met: r.met, measured: r.measured, total: r.total, score: r.score, sentence: r.sentence, missed: r.targets.filter((t) => t.status === "missed").map((t) => t.label) };
+}
+
+/** AI products set up in the project itself with no session in the last 30 days. */
+export function idleProducts(p: Project, now: number) {
+  const active = new Set(byProduct(p.db, now - 30 * 86_400_000, now).map((a) => a.family));
+  return detectProducts(p.root).filter((f) => f.scope === "project" && !active.has(f.family));
 }
 
 /**
@@ -390,6 +408,7 @@ export const TOOLS: Tool[] = [
     run: (p, input, now) => ({
       ...overview(p.db, scopeOf(input), now, p.def.skills),
       project: p.root,
+      targets: targetsHeadline(p, now),
       improvements: improvements(p, now),
     }),
   },
@@ -776,6 +795,7 @@ export const TOOLS: Tool[] = [
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
     run: (p) => ({ root: p.root, ...p.def }),
   },
+  ...MORE_TOOLS,
 ];
 
 /** Brings the project's store up to date, then answers one question. */

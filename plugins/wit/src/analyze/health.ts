@@ -3,6 +3,7 @@
  * operate, AI efficiency) is good, needs a look, or bad, with the numbers and thresholds that
  * decided it. A stage with no data says how to turn it on, rather than guessing.
  */
+import type { TargetResult } from "../core/targets.ts";
 import type { DatabaseSync } from "node:sqlite";
 import type { Band } from "./dora.ts";
 import { since, type Range } from "./metrics.ts";
@@ -87,6 +88,8 @@ export interface HealthInputs {
   quality: { rework: { ai: { rate: number | null } }; process: { toolErrorRate: number | null }; efficiency: { contextPerReply: number | null }; changedCoverage: { lines: number | null } };
   tests: { node: { tests: number; passed: number; failed: number; flaky: number; coverage: { lines: number } | null } };
   ghOn: boolean;
+  /** Your targets' results (TARGET-3): those that cover a metric grade it. */
+  targets?: Pick<TargetResult, "metric" | "status" | "label" | "direction" | "unit" | "target">[];
 }
 
 export function health(db: DatabaseSync, range: Range, now: number, x: HealthInputs) {
@@ -165,6 +168,14 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
       hint: null, status: "unknown",
     },
   ];
+  // Your targets (TARGET-3) grade the metrics they cover, in place of the default thresholds.
+  for (const t of x.targets ?? []) {
+    if (!t.metric || t.status === "no-data") continue;
+    for (const mm of stages.flatMap((s) => s.metrics).filter((mm) => mm.id === t.metric!.id)) {
+      mm.status = t.status === "met" ? "good" : t.status === "close" ? "warn" : "bad";
+      mm.target = `your target: ${t.label.toLowerCase()} ${t.direction === "higher" ? "≥" : "≤"} ${t.unit === "pct" ? `${Math.round(t.target * 100)}%` : t.target}`;
+    }
+  }
   // Review passes by either route: a pull request or an agent's review before landing.
   for (const s of stages) s.status = s.key === "review" ? best(s.metrics) : worst(s.metrics);
   const known = stages.filter((s) => s.status !== "unknown");

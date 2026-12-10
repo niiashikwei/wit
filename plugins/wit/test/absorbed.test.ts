@@ -1,0 +1,186 @@
+// ai-ted's questions inside Wit: products, compare, the snapshot export and the CLI commands (UI-16, UI-17, CMP-7, SNAP-1..3).
+import assert from "node:assert/strict";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import { answer, project, TOOLS } from "../src/surfaces/api.ts";
+import { handle } from "../src/surfaces/mcp.ts";
+import { main } from "../src/surfaces/cli.ts";
+import { atOf, compareView, daysOf } from "../src/surfaces/tools.ts";
+import { compareText } from "../src/surfaces/commands.ts";
+import { exportPage, HIDDEN, snapshot, SNAPSHOT_TOOLS, tildeHome, withoutPrompts } from "../src/surfaces/export.ts";
+import { comparePeriods } from "../src/improve/compare.ts";
+import { openStore } from "../src/core/store.ts";
+
+const DAY = 86_400_000;
+const NOW = Date.UTC(2026, 11, 1);
+const ENV = ["WIT_HOME", "WIT_DB", "CLAUDE_CONFIG_DIR", "CLAUDE_PROJECT_DIR"] as const;
+const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-absorbed-")));
+before(() => {
+  process.env.WIT_HOME = join(tmp, "data");
+  process.env.WIT_DB = ":memory:";
+  process.env.CLAUDE_CONFIG_DIR = join(tmp, "claude");
+  delete process.env.CLAUDE_PROJECT_DIR;
+});
+after(() => {
+  for (const k of ENV) if (saved[k] === undefined) delete process.env[k];
+  else process.env[k] = saved[k];
+  rmSync(tmp, { recursive: true, force: true });
+});
+
+/** A store with sessions in two products, a session per day. */
+function seeded(root: string) {
+  const p = project(root, { db: ":memory:", projectsDir: join(tmp, "none") });
+  const use = p.db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, product) values (?, ?, ?, 'claude-sonnet-4-5', ?, 100, 0, ?)");
+  const prompt = p.db.prepare("insert into prompts (session, at, text, product) values (?, ?, 'do it', ?)");
+  for (let i = 0; i < 12; i++)
+    for (const product of ["claude-code", "codex"]) {
+      const s = `${product}-${i}`;
+      use.run(s, `${s}-m`, NOW - (i + 1) * DAY, product === "codex" ? 500 : 5000, product);
+      prompt.run(s, NOW - (i + 1) * DAY, product);
+    }
+  return p;
+}
+
+// @req UI-16
+test("the absorbed tools are read-only over MCP; their changes never reach it", () => {
+  const list = (handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as any).result.tools.map((t: any) => t.name);
+  for (const n of ["wit_products", "wit_compare", "wit_targets", "wit_budget", "wit_project_choices"]) assert.ok(list.includes(n), n);
+  for (const n of ["wit_targets_init", "wit_budget_set", "wit_pick_folder"]) {
+    assert.ok(!list.includes(n), n);
+    assert.equal(TOOLS.find((t) => t.name === n)!.write, true);
+  }
+  assert.equal(daysOf({}), 30);
+  assert.equal(daysOf({ days: 9999 }), 365);
+  assert.equal(daysOf({ days: "7" }), 7);
+});
+
+// @req UI-16
+test("products and budget answer for the range", () => {
+  const p = seeded(join(tmp, "p1"));
+  const r = TOOLS.find((t) => t.name === "wit_products")!.run(p, {}, NOW) as any;
+  assert.deepEqual(r.products.map((x: any) => x.family).sort(), ["claude-code", "codex"]);
+  assert.ok(Array.isArray(r.found));
+  answer("wit_budget_set", { amount: 3, period: "week" }, { root: p.root });
+  const b = answer("wit_budget", {}, { root: p.root }) as any;
+  assert.deepEqual([b.budget.amount, b.set.period, b.days, b.parts.length], [3, "week", 30, 4]);
+  assert.equal((answer("wit_budget_set", { amount: 0 }, { root: p.root }) as any).budget, null);
+});
+
+// @req CMP-5 CMP-7
+test("compare: two products by default the busiest two, or before and after a moment, always with confounders", () => {
+  const p = seeded(join(tmp, "p2"));
+  const c = compareView(p, {}, NOW) as any;
+  assert.equal(c.mode, "products");
+  assert.deepEqual([c.unitsA + c.unitsB, c.confounders.length > 0], [24, true]);
+  assert.equal((compareView(p, { a: "codex", b: "claude-code" }, NOW) as any).labelA, "Codex CLI");
+  const per = compareView(p, { at: new Date(NOW - 6 * DAY).toISOString().slice(0, 10) }, NOW) as any;
+  assert.deepEqual([per.mode, per.labelA, per.labelB], ["periods", "Before", "Since"]);
+  assert.match(per.confounders[0], /different periods/);
+  assert.equal((compareView(p, { at: String(NOW - 6 * DAY), product: "codex" }, NOW) as any).unitsB, 6);
+  assert.throws(() => atOf("soon"), /at is a date/);
+  assert.throws(() => atOf(undefined), /at is a date/);
+  const empty = compareView(project(join(tmp, "p3"), { db: ":memory:", projectsDir: join(tmp, "none") }), {}, NOW) as any;
+  assert.match(empty.note, /two of them/);
+  const db = openStore(":memory:");
+  assert.equal(comparePeriods(db, NOW, NOW - DAY, NOW + DAY).verdict, "early");
+  assert.match(compareText(empty), /two of them/);
+  assert.match(compareText(per), /^Since \d{4}-\d\d-\d\d against before: /);
+  assert.match(compareText({ ...c, mixed: true, metrics: [{ name: "x", a: null, b: 1, label: "Too early" }] }), /\(mixed\)[^]*x: – → 1\.00 · Too early/);
+  assert.match(compareText({ ...per, mixed: true }), /\(mixed\)/);
+});
+
+// @req SNAP-1
+test("a snapshot answers every dashboard tool, each kind of item, and keeps a failing tool's error", async () => {
+  const asked: string[] = [];
+  const data = await snapshot(async (name, input) => {
+    asked.push(input.kind ? `${name}:${input.kind}` : name);
+    if (name === "wit_ci") throw new Error("no CI");
+    return { name };
+  });
+  assert.ok(SNAPSHOT_TOOLS.every((n) => n in data));
+  assert.deepEqual(data.wit_ci, { error: "no CI" });
+  assert.deepEqual(data["wit_items?kind=skill"], { name: "wit_items" });
+  assert.equal(asked.length, SNAPSHOT_TOOLS.length + 5);
+});
+
+// @req SNAP-2
+test("the home folder is shown as ~, even escaped inside JSON text; nothing can close the script tag", () => {
+  assert.equal(tildeHome('{"a":"/Users/me/x","b":"C:\\\\Users\\\\me\\\\y"}', "/Users/me"), '{"a":"~/x","b":"C:\\\\Users\\\\me\\\\y"}');
+  assert.equal(tildeHome('"C:\\\\Users\\\\me\\\\y"', "C:\\Users\\me"), '"~\\\\y"');
+  const page = exportPage({ wit_overview: { project: "/Users/me/app", note: "</script><b>" } }, { project: "/Users/me/app", at: 5 }, "<html><head></head><body></body></html>", "/Users/me");
+  assert.doesNotMatch(page, /\/Users\/me/);
+  assert.match(page, /window\.WIT_SNAPSHOT = \{"project":"~\/app","at":5,"answers":\{"wit_projects":\[\{"root":"~\/app"/);
+  assert.match(page, /\\u003c\/script>/);
+  assert.match(page, /<\/script>\n<\/head>/);
+  assert.match(exportPage({}, { project: "/p", at: 1 }, "<body>$&</body>", "/h"), /^<script>window.WIT_SNAPSHOT[^]*<body>\$&<\/body>$/);
+  assert.match(exportPage({}, { project: "/p", at: 1 }), /<script>window\.WIT_SNAPSHOT/, "the built dashboard by default");
+});
+
+// @req SNAP-3
+test("prompt text is left out unless asked for", async () => {
+  const a = { prompts: [{ excerpt: "fix the bug", score: 80, prompt: "x", nested: { text: "t", before: "b" } }], title: "kept", count: 3, text: 5 };
+  assert.deepEqual(withoutPrompts(a), { prompts: [{ excerpt: HIDDEN, score: 80, prompt: HIDDEN, nested: { text: HIDDEN, before: HIDDEN } }], title: "kept", count: 3, text: 5 });
+  const keep = await snapshot(() => a, { withPrompts: true });
+  assert.equal((keep.wit_overview as any).prompts[0].excerpt, "fix the bug");
+});
+
+// @req UI-17 SNAP-1
+test("the CLI's targets, budget, compare and export commands", async () => {
+  const root = join(tmp, "cli");
+  mkdirSync(root, { recursive: true });
+  seeded(root);
+  const out: string[] = [], err: string[] = [], codes: number[] = [];
+  const io = { log: (l: string) => void out.push(l), error: (l: string) => void err.push(l), exit: (c: number) => void codes.push(c), status: () => {} };
+  const run = (...a: string[]) => main([...a, "--project", root], io);
+  await run("targets");
+  assert.match(out.pop()!, /^(No target has data yet\.|\d of \d targets met).* Default targets: `wit targets init`/);
+  await run("targets", "init");
+  assert.match(out.pop()!, /^Wrote .*goals\.yml/);
+  await run("targets", "init");
+  assert.match(out.pop()!, /already there/);
+  await run("targets");
+  assert.match(out.pop()!, /From \.claude\/wit\/goals\.yml\.\n\[(met|close|missed|—| — )/);
+  await run("targets", "wat");
+  assert.deepEqual([err.pop(), codes.pop()], ["Usage: wit targets [init]", 2]);
+  await run("budget");
+  assert.match(out.pop()!, /^No budget set/);
+  await run("budget", "2", "week");
+  assert.match(out.pop()!, /^\$0\.00 of \$2\.00 a week spent \(0%\)\./);
+  await run("budget", "2", "fortnight");
+  assert.deepEqual([err.pop(), codes.pop()], ["The period is one of day, week, month, year.", 1]);
+  await run("budget", "lots");
+  assert.equal(codes.pop(), 2);
+  await run("budget", "off");
+  assert.match(out.pop()!, /^No budget set/);
+  await run("compare");
+  assert.match(out.pop()!, /^Codex CLI against Claude Code: |^Claude Code against Codex CLI: /);
+  await run("compare", "--at", new Date(NOW - 6 * DAY).toISOString().slice(0, 10), "--days", "60");
+  assert.match(out.pop()!, /^Since /);
+  const file = join(tmp, "snap.html");
+  await run("export", "--out", file);
+  assert.match(out.pop()!, /without prompt text/);
+  assert.match(readFileSync(file, "utf8"), /window\.WIT_SNAPSHOT/);
+  await run("export", "--with-prompts");
+  assert.match(out.pop()!, /with prompt text/);
+  assert.ok(existsSync(join(root, `wit-snapshot-${new Date().toISOString().slice(0, 10)}.html`)));
+});
+
+// @req UI-17
+test("the CLI's text: every target's value and mark, warnings, budget states and spend by part", async () => {
+  const { budgetText, targetsText } = await import("../src/surfaces/commands.ts");
+  const t = (status: string, unit: string, value: number | null) => ({ status, unit, value, label: "L", target: 0.5, direction: unit === "usd" ? "lower" : "higher" });
+  const text = targetsText({ sentence: "1 of 3 targets met.", from: "x.yml", warnings: ["bad"], targets: [t("met", "pct", 0.6), t("missed", "usd", 2), t("close", "count", 4.44), t("no-data", "pct", null)] } as any);
+  assert.equal(text, "1 of 3 targets met. From x.yml.\n[met]    L: 60% (target ≥ 50%)\n[missed] L: $2.00 (target ≤ $0.50)\n[close]  L: 4.4 (target ≥ 0.5)\n[ — ]    L: no data (target ≥ 50%)\n! bad");
+  const b = (share: number) => ({ amount: 10, period: "month", spent: share * 10, share, over: share >= 1, warn: share >= 0.8 });
+  const parts = [{ label: "Judge", count: 2, cost: 0.02, unpriced: 0 }, { label: "Bench", count: 1, cost: 0, unpriced: 1 }, { label: "Scan", count: 0, cost: 0, unpriced: 0 }];
+  assert.match(budgetText({ budget: b(1.2) as any, cost: 12, days: 30, parts }), /: over, benchmark runs are blocked\.\nWit's own cost, last 30 days: \$12\.00\n  Judge: 2 · \$0\.02\n  Bench: 1 · \$0\.00 \(1 unpriced\)$/);
+  assert.match(budgetText({ budget: b(0.85) as any, cost: 0, days: 7, parts: [] }), /\(85%\): nearly spent\./);
+  const p = project(join(tmp, "one"), { db: ":memory:", projectsDir: join(tmp, "none") });
+  p.db.prepare("insert into prompts (session, at, text, product) values ('s', ?, 'x', 'mystery')").run(NOW - DAY);
+  const one = compareView(p, {}, NOW) as any;
+  assert.deepEqual(one.products, ["mystery"], "one product is not enough to compare");
+  assert.equal((compareView(p, { a: "mystery", b: "claude-code" }, NOW) as any).labelA, "mystery", "an unknown product is shown by its id");
+});

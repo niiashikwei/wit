@@ -1645,6 +1645,20 @@ function httpTransport() {
   };
   return { callTool, watchTool, stream, post };
 }
+// A snapshot from `wit export`: the answers are embedded in the page, so it works offline and changes nothing.
+function snapshotTransport(snap) {
+  const callTool = async (_server, tool, input) => {
+    const v = snap.answers[tool === "wit_items" ? `wit_items?kind=${input?.kind ?? "hook"}` : tool];
+    if (!v || v.error) throw { code: "tool_error", message: v?.error ?? "Not in this snapshot." };
+    return { payload: v };
+  };
+  const watchTool = (server, tool, input, handler) => {
+    callTool(server, tool, input).then((res) => handler({ type: "data", result: { ...res, cache: { storedAt: snap.at } } }), (error) => handler({ type: "error", error }));
+    return () => {};
+  };
+  const post = async () => { throw { code: "tool_error", message: "This is a read-only snapshot." }; };
+  return { callTool, watchTool, stream: () => {}, post };
+}
 function pulse() {
   const d = $("#live-dot");
   d.classList.remove("ping"); void d.offsetWidth; d.classList.add("ping");
@@ -1696,6 +1710,15 @@ $("#project").addEventListener("change", (e) => {
 
 (async () => {
   const claude = window.claude;
+  if (window.WIT_SNAPSHOT) {
+    state.standalone = true;
+    state.http = snapshotTransport(window.WIT_SNAPSHOT);
+    state.mcp = state.http;
+    subscribe();
+    loadDefs();
+    loadProjects();
+    return;
+  }
   if (!claude?.use && location.protocol.startsWith("http") && !location.hostname.endsWith("claude.ai")) {
     state.standalone = true;
     state.http = httpTransport();

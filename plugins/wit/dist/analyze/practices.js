@@ -151,14 +151,14 @@ export function measure(db              , now        ) {
   // Per task: what it did about each practice, and whether the next task in its session edited the same files again.
   const seen = new Map                ();
   for (const t of tasks) (seen.get(t.session) ?? seen.set(t.session, []).get(t.session) ).push(t);
-  const per = new Map                                               ();
+  const per = new Map                                                               ();
   for (const [session, ts] of seen) {
     let from = 0;
     ts.forEach((t, i) => {
-      const { values, coded } = taskValues(t, bySession.get(session) ?? [], from);
+      const { values, coded, tdd } = taskValues(t, bySession.get(session) ?? [], from);
       if (coded) from = t.endAt;
       const next = ts[i + 1];
-      per.set(t.id, { values, reworked: !!next && t.files.some((f) => next.files.includes(f)) });
+      per.set(t.id, { values, tdd, reworked: !!next && t.files.some((f) => next.files.includes(f)) });
     });
   }
   return { tasks, per };

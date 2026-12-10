@@ -100,6 +100,10 @@ export const SLOW_ANSWER_MS = 15 * 60_000;
                               
                                                                                                 
                              
+                                                            
+                                                                                   
+                                                                                                                          
+                                                                                                
  
 
 /** Time budget for a hook by the event it runs on: it holds up every call it guards. */
@@ -540,6 +544,35 @@ export function rank(x        )                {
   for (const m of x.modelFit ?? [])
     out.push(make({ id: m.id, title: m.title, evidence: m.evidence, how: m.how, area: m.link ? "agent" : "tokens", minutesPerWeek: m.promptsPerWeek * 0.25, risk: 0, effortHours: 0.25, link: m.link }));
 
+  // ai-ted's insights, merged here (IMPR-8): an idle product, and Wit's own spend near its budget.
+  for (const p of x.idleProducts ?? [])
+    out.push(
+      make({
+        id: `idle-product-${p.family}`,
+        title: `Use ${p.label} here, or take out its setup`,
+        evidence: `${p.label} is set up in this project (${p.markers.join(", ")}) but had no session in the last 30 days${p.standingTokens ? `; its rule files still add about ${p.standingTokens.toLocaleString("en-US")} tokens to each of its sessions` : ""}.`,
+        how: "If the team no longer uses it, take its rule files and folder out of the project (git keeps them, so it can be undone); Discover's Remove recommendation shows the steps.",
+        area: "setup",
+        minutesPerWeek: 0,
+        risk: 0.5,
+        effortHours: 0.25,
+        link: null,
+      }),
+    );
+  if (x.budget && x.budget.share >= 0.8)
+    out.push(
+      make({
+        id: "wit-budget",
+        title: x.budget.share >= 1 ? "Wit's own budget is spent" : "Wit's own budget is nearly spent",
+        evidence: `Wit has spent $${x.budget.spent.toFixed(2)} of its $${x.budget.amount.toFixed(2)} a ${x.budget.period} (${Math.round(x.budget.share * 100)}%) on judges, benchmarks and scans${x.budget.share >= 1 ? "; benchmark runs are blocked until it frees up" : ""}.`,
+        how: "Raise the budget (`wit budget <dollars> <period>`) or run fewer judgings and benchmark rounds until the period rolls on.",
+        area: "setup",
+        minutesPerWeek: 0,
+        risk: 1,
+        effortHours: 0.1,
+        link: null,
+      }),
+    );
   out.push(...ciCandidates(x.ci ?? []));
   return out.sort((a, b) => b.score - a.score);
 }

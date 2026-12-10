@@ -20,6 +20,9 @@ Requirements are grouped by domain. Each domain has an ID prefix:
 - **COST**: where tokens and money go
 - **PRAC**: the working practices you can switch on, and how well they work with and without
 - **IMPR**: the ranked list of improvements and experiments
+- **TARGET**: your targets: what "good" means for this project, and how close it is
+- **BUD**: what Wit itself spends, and a budget for it
+- **SNAP**: `wit export`, the offline snapshot page
 - **COACH**: the Prompt Coach: scoring, coaching and starting fresh
 - **MODEL**: model fit: whether each prompt ran on the right model
 - **ACT**: Actions: findings turned into what to do next, applied, undone and measured
@@ -147,6 +150,7 @@ One engine decides every "did it differ" question in Wit.
 | CMP-4 | Property-tested: the interval always holds the point estimate, a verdict of Helping or Hurting always has a difference of at least the threshold and an interval clear of zero, and the same data and seed always give the same result. |
 | CMP-5 | One product's sessions can be compared with another's over a range, per session: cost per prompt (priced sessions only), tokens per prompt, the share of input served from cache, and the share of tool calls that fail. Each metric has its verdict; the overall verdict is Helping or Hurting only when every decided metric agrees, else No difference (marked mixed when some are better and some worse). Confounders list sessions leaning to different ends of the range, a different model mix, sessions of different size, and different kinds of work. |
 | CMP-6 | Experiments (IMPR-4), practice arms (PRAC-8) and Actions measuring (ACT-8) are judged by this engine alone; there is no other significance test. |
+| CMP-7 | Sessions since a moment are compared with the same span before it (across products, or one product's), on the same metrics and verdict rule as CMP-5, always naming that the periods differ. `wit_compare` and `wit compare` ask for either a product pair (by default the two busiest in the range) or a moment (`at`, a date or epoch ms). |
 
 ## Price book (PRICE)
 
@@ -234,6 +238,7 @@ The ranked list of fixes, experiments, and the audit.
 | IMPR-5 | Experiments use no statistics of their own: the same runs always give the same verdict, with the 90% interval of the change and its confounders. |
 | IMPR-6 | Wit ranks hooks with 100 or more runs by their time above 100 ms per run (what a fast hook takes), with event, runs and median. A hook on every tool call or prompt (PreToolUse, PostToolUse, PermissionRequest, UserPromptSubmit) with a median of 250 ms or more raises an improvement worth all that added time, replacing the slow-hook improvement. The AI tab shows all three levers. |
 | IMPR-7 | `wit audit [dir]` outputs JSON, ranked by severity, flagging: an oversized CLAUDE.md (including `@imports`), > 5 MCP servers, agents without `model:`, over-long skill descriptions, and large or generated files not denied in settings. |
+| IMPR-8 | ai-ted's insight rules are merged into this one registry, not run beside it: an AI product set up in the project (its marker files) with no session in the last 30 days raises an improvement naming its rule files and their standing tokens, and Wit's own spend at 80% or more of its budget raises one (saying benchmark runs are blocked when over). Slow hooks, failing tools and unused skills and agents were already rules (IMPR-1, IMPR-6). |
 
 ## Prompt Coach (COACH)
 
@@ -341,7 +346,7 @@ How people and Claude reach the numbers.
 | UI-2 | The timeline lists one session's hooks, hints, skills and agents in order, with nested agents indented under the call that started them. Coverage lists every hook, rule, skill and agent defined in the project, the user's folder and installed plugins, marking each active, missed, idle or off; a skill loaded after its gate counts as active again. |
 | UI-3 | The dashboard is one self-contained page (no CDN) that works from the local server and as a claude.ai artifact through the MCP server. Its views are pure functions from tool data to HTML, built from `web/src` into the single file `web/dashboard.html`. Each view reads only its own tools. State is never shown by colour alone. |
 | UI-4 | A prompt hook in a Stop summary (prose a model checks, as `/goal` sets) is labelled "prompt hook", not the event name, so it never looks like a second copy of the event's script hooks. |
-| UI-5 | The MCP server (stdio) answers `initialize`, lists read-only tools (`wit_overview`, `_live`, `_items`, `_item`, `_timeline`, `_coverage`, `_tokens`, `_inventory`, `_projects`, `_health`, `_dora`, `_tests`, `_tasks`, `_resources`, `_quality`, `_status`, `_ci`, `_improvements`, `_definitions`, `_prompts`, `_router`) plus the Coach's `wit_prompt_judge` and `wit_prompt_feedback` marked not read-only, never offers `wit_prompts_reset`, and returns structured results as objects. |
+| UI-5 | The MCP server (stdio) answers `initialize`, lists read-only tools (`wit_overview`, `_live`, `_items`, `_item`, `_timeline`, `_coverage`, `_tokens`, `_inventory`, `_projects`, `_health`, `_dora`, `_tests`, `_tasks`, `_resources`, `_quality`, `_status`, `_ci`, `_improvements`, `_definitions`, `_prompts`, `_router`, `_practices`, `_actions`, `_model_fit`, and ai-ted's absorbed tools, UI-16) plus the Coach's `wit_prompt_judge` and `wit_prompt_feedback` marked not read-only, never offers `wit_prompts_reset`, and returns structured results as objects. |
 | UI-6 | The CLI (`serve`, `report`, `mcp`, `init`, `ingest`, `projects`) reads its flags (`--port`, `--range`, `--project`, `--open`, `--port=…`). The project defaults to the git repository's main checkout, so worktrees count as one project. |
 | UI-7 | `wit init` routes each simple hook command in `.claude/settings.json` and `settings.local.json` through the hook timer. It leaves commands with shell operators alone, never wraps twice, and `--undo` restores them. The timer passes the hook's stdin, stdout, stderr and exit code through unchanged and logs one JSON line per run. |
 | UI-8 | The dashboard has five views (Overview, Flow, Quality, Cost, Setup) plus the Practices view (PRAC-10), the Coach, Improvements and a Glossary, each answering one question; the router's numbers live inside the Practices view (ROUTE-10, PRAC-10), not in Cost. Together they show every number the nine old tabs showed, each exactly once, and old tab links open the view that replaced them. |
@@ -351,6 +356,37 @@ How people and Claude reach the numbers.
 | UI-12 | Views show skeletons while loading, errors in place, and empty states that explain how to get the data (e.g. turn on `gh` in `.claude/wit.json` for CI). |
 | UI-13 | The dashboard meets WCAG 2.2 AA accessibility: axe-core finds no serious or critical violation in light or dark mode on any view or level; tabs, dialogs and popovers have ARIA roles; everything works by keyboard with visible focus; motion respects prefers-reduced-motion; the categorical palette passes the colourblind-safety validator; numbers use tabular figures; a keyboard-accessible light/dark/system theme toggle is saved in `wit-theme` (system follows prefers-color-scheme); there is no horizontal page scroll down to 360 px wide. A headless Chrome smoke test checks each view renders with no console error, and skips with a message when Chrome is not installed. |
 | UI-14 | The Glossary lists every registry metric by view with its definition, formula, source and related metrics, can be filtered by text, and is linked from every ⓘ. |
+| UI-15 | The project switcher's choices (`wit_project_choices`): this project, its sibling folders that are git repositories, and the projects Claude Code was used in most recently that still exist, each with home shown as `~`. A pasted path must be a full path (or `~/…`) to an existing folder, else it says why. `wit_pick_folder` opens the platform's folder dialog (macOS, Windows, zenity or kdialog) and returns the folder or null when cancelled or when there is no dialog; it is a same-origin POST that never reaches MCP. |
+| UI-16 | ai-ted's MCP tools are absorbed as read-only `wit_*` tools: `wit_products` (each product's sessions, prompts, replies, tokens and honest cost, and where it is set up), `wit_compare`, `wit_targets`, `wit_budget` and `wit_project_choices`, beside Wit's own overview, items, prompts and definitions. Their changes (`wit_targets_init`, `wit_budget_set`, `wit_pick_folder`) are POST-only and never reach MCP. A change's answer may arrive later (a dialog, a scan): the web server waits for it. |
+| UI-17 | The CLI absorbs ai-ted's commands: `wit targets [init]`, `wit budget [<dollars> [period] \| off]`, `wit compare [<a> <b> \| --at <date>] [--days n]` and `wit export [--out file] [--with-prompts]`; bad usage exits 2 and an error exits 1. |
+
+## Targets (TARGET)
+
+What "good" means for this project (ai-ted's goals, renamed so they don't clash with `/goal`).
+
+| ID | Requirement |
+|---|---|
+| TARGET-1 | Targets are read from `.claude/wit/goals.yml`, else ai-ted's `.ai-ted/goals.yml`, else every target with a default is used. The file is a small YAML subset (a key with a value, or a one-level map with `target` and `weight`), and every problem names its line; an unknown target or one without a number is a warning, and a broken file falls back to the defaults with a warning. `wit targets init` (or the page's POST) writes the defaults with what each means, only when there is no file. |
+| TARGET-2 | Twelve targets (test-first, red→green, verified, AI commits with tests, files per commit, large-file growth, new code in new files, 30-day AI survival, tool errors, cache hits, cost per prompt and monthly spend) are each measured over the range from the sessions' TDD episodes, git and usage, beside the window before. Each scores how much of its target is reached (higher is better: value ÷ target, at most 1; lower: 1 when at or under, else target ÷ value): met at 1, close from 0.8, missed below, no data when unmeasured; unpriced spend is no data, never $0. The weighted mean is the targets score. |
+| TARGET-3 | A target that covers a health metric (cache hits, tool errors, AI rework) grades it in place of the default threshold, and the metric shows "your target". |
+| TARGET-4 | The Overview's answer carries the headline against your targets ("3 of 5 targets met", naming those not yet measured and those missed). |
+
+## Wit's own spend (BUD)
+
+| ID | Requirement |
+|---|---|
+| BUD-1 | A budget is dollars over a rolling day, week, month or year, kept in Wit's data home; a bad amount or period is refused naming what is allowed, and `off` (or 0) clears it. |
+| BUD-2 | Wit records what it spends as it spends it, by part: the Coach's judge and the SOLID judge (each estimated at its model's list price), benchmark runs and Scan's requests. Unpriced spend is counted apart, never as $0. `wit_budget` and `wit budget` show it by part over the range. |
+| BUD-3 | The budget's status over its own period gives spent, left and share used, warns from 80% and is over at 100%. A benchmark run whose likely cost doesn't fit what is left, or any run once nothing is left, is not started. |
+| BUD-4 | A budget nearly or fully spent raises an improvement (IMPR-8). |
+
+## Snapshot (SNAP)
+
+| ID | Requirement |
+|---|---|
+| SNAP-1 | `wit export` writes one offline HTML page: the dashboard with this project's answers to every read-only tool it reads (wit_items once per kind) embedded, so it opens with no server; a tool that fails keeps its error, and the page is read-only. |
+| SNAP-2 | In the page your home folder is shown as `~` (also inside escaped text), and nothing in the data can close its script tag. |
+| SNAP-3 | Prompt text (prompts, excerpts, rewrites) is replaced with a note unless `--with-prompts` is given. |
 
 ## Metric definitions (DEF)
 
