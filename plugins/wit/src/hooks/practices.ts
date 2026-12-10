@@ -191,6 +191,12 @@ export function readArms(): ArmRecord[] {
   return out;
 }
 
+/** Records one switch in history.jsonl: the one place its line format is written (readHistory reads it). */
+export function appendHistory(ts: number, id: string, on: boolean) {
+  mkdirSync(practicesDir(), { recursive: true });
+  appendFileSync(join(practicesDir(), "history.jsonl"), JSON.stringify({ ts, id, on }) + "\n");
+}
+
 /** The recorded switches, oldest first; broken lines are skipped. */
 export function readHistory(): { ts: number; id: string; on: boolean }[] {
   let text = "";

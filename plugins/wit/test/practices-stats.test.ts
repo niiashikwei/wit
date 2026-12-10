@@ -34,18 +34,21 @@ const rates = (reps: number, f: () => string) => {
 // @req PRAC-8
 // @req CMP-10
 test("no real difference: clustered by session, Helping or Hurting comes up rarely; unclustered, often", () => {
-  const rand = seeded(2026);
-  const reps = 150;
-  let clustered = 0, naive = 0;
-  for (let r = 0; r < reps; r++) {
-    const { w, o, cw, co } = holdout(rand, 80, 5);
-    const c = contrast(w, o, "higher", { with: cw, without: co }, { resamples: 300 });
-    if (c.verdict === "helping" || c.verdict === "hurting") clustered++;
-    const n = compareValues(o, w, { better: "higher", minUnits: NEEDED, minEffect: 0.05, resamples: 300 });
-    if (n.verdict === "helping" || n.verdict === "hurting") naive++;
+  // Pooled over three seeds, so the bound isn't fitted to one seed's luck.
+  const reps = 120;
+  let clustered = 0, naive = 0, runs = 0;
+  for (const seed of [2026, 7, 31]) {
+    const rand = seeded(seed);
+    for (let r = 0; r < reps; r++, runs++) {
+      const { w, o, cw, co } = holdout(rand, 80, 5);
+      const c = contrast(w, o, "higher", { with: cw, without: co }, { resamples: 300 });
+      if (c.verdict === "helping" || c.verdict === "hurting") clustered++;
+      const n = compareValues(o, w, { better: "higher", minUnits: NEEDED, minEffect: 0.05, resamples: 300 });
+      if (n.verdict === "helping" || n.verdict === "hurting") naive++;
+    }
   }
-  assert.ok(clustered / reps <= 0.15, `clustered false verdicts ${clustered}/${reps}`);
-  assert.ok(naive / reps >= 0.3, `tasks treated as independent: false verdicts ${naive}/${reps}`);
+  assert.ok(clustered / runs <= 0.15, `clustered false verdicts ${clustered}/${runs}`);
+  assert.ok(naive / runs >= 0.3, `tasks treated as independent: false verdicts ${naive}/${runs}`);
 });
 
 // @req PRAC-8
@@ -65,7 +68,7 @@ test("one long session is one unit of evidence: thirty tasks in a single session
   const one = contrast(w, o, "higher", { with: w.map((_, i) => `w${i}`), without: o.map(() => "only") });
   assert.deepEqual([one.verdict, one.kA, one.nA], ["early", 1, 30]);
   const tasksShort = contrast(w.slice(0, NEEDED - 1), o.slice(0, NEEDED - 1), "higher", { with: w.map((_, i) => `w${i}`), without: o.map((_, i) => `o${i}`) });
-  assert.equal(tasksShort.verdict, "early", `sessions enough but fewer than ${NEEDED} tasks`);
+  assert.deepEqual([tasksShort.verdict, tasksShort.kA >= NEEDED_SESSIONS, tasksShort.kB >= NEEDED_SESSIONS], ["early", true, true], `sessions enough but fewer than ${NEEDED} tasks`);
   const enough = contrast(w, o, "higher", { with: w.map((_, i) => `w${i}`), without: o.map((_, i) => `o${i % NEEDED_SESSIONS}`) });
   assert.equal(enough.verdict, "helping", `${NEEDED_SESSIONS} sessions and ${NEEDED} tasks a side`);
 });

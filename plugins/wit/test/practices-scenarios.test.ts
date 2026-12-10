@@ -287,6 +287,8 @@ test("the project's npm scripts that run coverage, directly or through another s
     assert.deepEqual(coverageScripts(dir), [], "no scripts");
     writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { test: "node --test --experimental-test-coverage t/", check: "npm run typecheck && npm test", verify: "npm run check", typecheck: "tsc", lint: "eslint .", cov: "c8 mocha", ci: "npm run cov", odd: 3 } }));
     assert.deepEqual(coverageScripts(dir).sort(), ["check", "ci", "cov", "test", "verify"]);
+    writeFileSync(join(dir, "package.json"), JSON.stringify({ scripts: { test: "vitest run --coverage", verify: "pnpm run test", ship: "yarn t" } }));
+    assert.deepEqual(coverageScripts(dir).sort(), ["ship", "test", "verify"], "any package runner, the same rule as a command");
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

@@ -101,14 +101,16 @@ export function coverageScripts(root: string): string[] {
   for (let grew = true; grew; ) {
     grew = false;
     for (const [k, c] of cmds)
-      if (!out.has(k) && [...out].some((x) => new RegExp(`\\bnpm\\s+(?:run\\s+${x}\\b${x === "test" ? "|test\\b|t\\b" : ""})`).test(c))) (out.add(k), (grew = true));
+      if (!out.has(k) && [...out].some((x) => runsScript(c, x))) (out.add(k), (grew = true));
   }
   return [...out];
 }
 
+/** Whether a command runs a package script by name, with any of the package runners (`npm test` and `npm t` run "test"). */
+const runsScript = (cmd: string, name: string) => new RegExp(`\\b(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+${name}\\b${name === "test" ? "|test\\b|t\\b" : ""})`).test(cmd);
+
 /** Whether a command runs coverage: a coverage tool or flag, or one of the project's coverage scripts. */
-const isCoverageRun = (cmd: string, scripts: readonly string[]) =>
-  COVERAGE_RUN.test(cmd) || scripts.some((x) => new RegExp(`\\b(?:npm|pnpm|yarn|bun)\\s+(?:run\\s+${x}\\b${x === "test" ? "|test\\b|t\\b" : ""})`).test(cmd));
+const isCoverageRun = (cmd: string, scripts: readonly string[]) => COVERAGE_RUN.test(cmd) || scripts.some((x) => runsScript(cmd, x));
 
 /** A value for each practice that applies to a task (absent when it doesn't), 0/1 flags in percent. */
 export type Values = Partial<Record<string, number>>;
@@ -474,7 +476,9 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     const unit = UNIT[p.id]!;
     // Tasks of one session share its arm: they are resampled together (CMP-10).
     const clusters = { with: w.map((x) => x.task.session), without: o.map((x) => x.task.session) };
-    const verdict = verdictOf(vals(w), vals(o), p.better, clusters, unit === "%" && p.better === "higher");
+    // A share where higher is better gets the 2-point rule, in the holdout and the before/after alike.
+    const share = unit === "%" && p.better === "higher";
+    const verdict = verdictOf(vals(w), vals(o), p.better, clusters, share);
     const col = (xs: Obs[], f: (x: Obs) => number) => xs.map(f);
     const cost = (x: Obs) => x.task.cost;
     const min = (x: Obs) => x.task.durationMs / 60_000;
@@ -498,7 +502,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     const history =
       p.id === "router" || p.id === "solid"
         ? null
-        : beforeAfter(p, unit === "%" && p.better === "higher", onPeriods(p.id, state[p.id]?.since ?? null), tasks, (t) => per.get(t.id)?.values[p.id], (t) => arms.get(`${t.session}|${p.id}`), productOf, verdict);
+        : beforeAfter(p, share, onPeriods(p.id, state[p.id]?.since ?? null), tasks, (t) => per.get(t.id)?.values[p.id], (t) => arms.get(`${t.session}|${p.id}`), productOf, verdict);
     const cardState: CardState =
       p.id === "router" ? "counterfactual" : needsScore ? "not-scored" : verdict === "early" && history && history.verdict !== "early" ? "before-after" : !on && !obs.length ? "off" : verdict;
     const card = {

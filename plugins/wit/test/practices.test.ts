@@ -5,7 +5,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { armOf, HOLDOUT_EVERY, PRACTICES, practiceById, practicesDir, readArms, readState } from "../src/hooks/practices.ts";
-import { practiceRows, readHistory, setPractice } from "../src/surfaces/practices.ts";
+import { practiceRows, setPractice } from "../src/surfaces/practices.ts";
+import { readHistory } from "../src/hooks/practices.ts";
 import { Wit } from "./hooks-helpers.ts";
 
 const ENV = ["WIT_HOME", "CLAUDE_CONFIG_DIR"] as const;
