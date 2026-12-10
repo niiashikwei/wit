@@ -8,7 +8,8 @@ import { after, before, test } from "node:test";
 import { listing, mergeListings, NO_SIGNALS, normalizeRepo, type Listing } from "../src/improve/discover/listing.ts";
 import { EFFORTS, effortOf, gradeListing, GRADES, matchScore, TRUST_CHECKS, trustOf } from "../src/improve/discover/judge.ts";
 import { detectLanguages, detectNeeds, type NeedContext, projectFacts } from "../src/improve/discover/needs.ts";
-import { candidates, MAX_TRIES, rank, recommend, type RecommendInput, worth } from "../src/improve/discover/recommend.ts";
+import { candidates, MAX_TRIES, MEASURED_SESSIONS, MEASURED_TASKS, rank, recommend, type RecommendInput, type Scope, worth } from "../src/improve/discover/recommend.ts";
+import { NEEDED, NEEDED_SESSIONS } from "../src/analyze/practices.ts";
 import { endTrial, readTrials, startTrial, trialView } from "../src/improve/discover/trials.ts";
 import { openStore } from "../src/core/store.ts";
 import { comparePeriods } from "../src/improve/compare.ts";
@@ -142,26 +143,72 @@ test("the services a project depends on (database, payments, deployment, monitor
   assert.deepEqual(ids({ ...heavy, standing: { tokens: 50_000, replies: 0 } }), [], "no replies, nothing re-read");
 });
 
-const compared = (verdict: string, o: Record<string, unknown> = {}) => {
+const compared = (verdict: string, o: Record<string, unknown> = {}, k: [number, number] = [8, 8]) => {
   const c = comparePeriods(openStore(":memory:"), NOW, NOW - DAY, NOW);
-  const m = c.metrics.map((x) => (x.id === "costPerPrompt" ? { ...x, delta: -0.01, lo: -0.02, hi: -0.005 } : x));
-  return { ...c, verdict, label: verdict, metrics: m, unitsA: 6, unitsB: 7, ...o } as RecommendInput["tools"][number]["compared"];
+  const m = c.metrics.map((x) => (x.id === "costPerPrompt" ? { ...x, delta: -0.01, lo: -0.02, hi: -0.005, kA: k[0], kB: k[1] } : x));
+  return { ...c, verdict, label: verdict, metrics: m, unitsA: k[0], unitsB: k[1], ...o } as RecommendInput["tools"][number]["compared"];
 };
+/** 1,000 prompts in 30 days that cost $100: a month of them, and their spend. */
+const scope = (o: Partial<Scope> = {}): Scope => ({ prompts: 1000, spend: 100, days: 30, ...o });
+const TASKS = { a: 10, b: 10 };
 const input = (o: Partial<RecommendInput> = {}): RecommendInput => ({
-  now: NOW, days: 30, promptsPerMonth: 1000, idle: [], tools: [], products: [], needs: [], listings: [], installed: new Set(), trials: [], ...o,
+  now: NOW, days: 30, idle: [], tools: [], products: [], needs: [], listings: [], installed: new Set(), trials: [], ...o,
 });
 
 // @req DISC-1
 test("a comparison's cost per prompt becomes dollars a month, with its range", () => {
-  assert.deepEqual(worth(compared("helping"), 1, 1000), { monthly: 10, low: 5, high: 20 });
-  assert.deepEqual(worth(compared("hurting"), -1, 1000), { monthly: -10, low: -20, high: -5 });
-  const noInterval = compared("helping");
-  noInterval.metrics = noInterval.metrics.map((x) => ({ ...x, lo: null, hi: null }));
-  assert.deepEqual(worth(noInterval, 1, 1000), { monthly: 10, low: 10, high: 10 });
-  assert.deepEqual(worth(compared("helping"), 1, 0), { monthly: null, low: null, high: null });
+  assert.deepEqual(worth(compared("helping"), 1, scope()), { monthly: 10, low: 5, high: 20, capped: false });
+  assert.deepEqual(worth(compared("hurting"), -1, scope()), { monthly: -10, low: -20, high: -5, capped: false });
+  assert.deepEqual(worth(compared("helping"), 1, scope({ prompts: 500, days: 15 })), { monthly: 10, low: 5, high: 20, capped: false }, "scaled to 30 days");
+  assert.deepEqual(worth(compared("helping"), 1, scope({ prompts: 0 })), { monthly: null, low: null, high: null, capped: false });
+  assert.deepEqual(worth(compared("helping"), 1, scope({ days: 0 })).monthly, null);
   const none = compared("early");
   none.metrics = none.metrics.map((x) => ({ ...x, delta: null }));
-  assert.deepEqual(worth(none, 1, 1000).monthly, null);
+  assert.deepEqual(worth(none, 1, scope()).monthly, null);
+});
+
+// @req DISC-9
+test("a value never exceeds what the compared sessions cost a month, and with no cost interval it is not known yet", () => {
+  assert.deepEqual(worth(compared("helping"), 1, scope({ spend: 12 })), { monthly: 10, low: 5, high: 12, capped: true }, "the high end is capped at $12 a month");
+  assert.deepEqual(worth(compared("helping"), 1, scope({ spend: 4, days: 15, prompts: 500 })), { monthly: 8, low: 5, high: 8, capped: true }, "spend is scaled to a month too");
+  assert.deepEqual(worth(compared("hurting"), -1, scope({ spend: 1 })), { monthly: -10, low: -20, high: -5, capped: false }, "a cost increase is not capped");
+  const noInterval = compared("helping");
+  noInterval.metrics = noInterval.metrics.map((x) => ({ ...x, lo: null, hi: null }));
+  assert.deepEqual(worth(noInterval, 1, scope()), { monthly: null, low: null, high: null, capped: false }, "never a point estimate without an interval");
+  assert.deepEqual(worth(compared("helping"), 1, scope({ spend: null })).monthly, null, "unpriced sessions: nothing to cap at, so not known");
+  const recs = recommend(input({
+    products: [{ family: "codex", label: "Codex CLI", main: "Claude Code", compared: compared("helping"), scope: scope({ spend: 12 }), tasks: TASKS }],
+    tools: [{ id: "mcp:a", label: "a", compared: noInterval, scope: scope() }],
+  }));
+  const by = Object.fromEntries(recs.map((r) => [r.id, r]));
+  assert.deepEqual([by["switch:codex"]!.value.high, by["keep:mcp:a"]!.value.monthly], [12, null]);
+  assert.match(by["switch:codex"]!.value.basis, /Capped at what those sessions cost a month \(\$12\.00\)\./);
+  assert.match(by["keep:mcp:a"]!.value.basis, /Not known yet: no cost interval/);
+});
+
+// @req DISC-10
+test("the monthly figure counts only the prompts of the sessions compared, not the whole project's", () => {
+  const recs = recommend(input({
+    products: [{ family: "codex", label: "Codex CLI", main: "Claude Code", compared: compared("helping"), scope: scope({ prompts: 200, spend: 50 }), tasks: TASKS }],
+    tools: [{ id: "mcp:a", label: "a", compared: compared("helping"), scope: scope({ prompts: 100, spend: 50, days: 10 }) }],
+  }));
+  const by = Object.fromEntries(recs.map((r) => [r.id, r]));
+  assert.deepEqual([by["switch:codex"]!.value.monthly, by["keep:mcp:a"]!.value.monthly], [2, 3], "$0.01 a prompt × 200 a month; × 100 in 10 days = 300 a month");
+  assert.match(by["switch:codex"]!.value.basis, /if your Claude Code prompts cost what they do in Codex CLI/);
+});
+
+// @req DISC-11
+test("measured here (A) takes 8 sessions and 10 tasks a side, side by side; thinner evidence or before/after is weaker", () => {
+  const sw = (k: [number, number], tasks = TASKS) => recommend(input({ products: [{ family: "codex", label: "Codex CLI", main: "Claude Code", compared: compared("helping", {}, k), scope: scope(), tasks }] }))[0]!.evidence;
+  assert.equal(sw([8, 8]).grade, "A");
+  assert.equal(sw([5, 5]).grade, "B", "five sessions a side cannot be A");
+  assert.equal(sw([8, 7]).grade, "B");
+  assert.equal(sw([8, 8], { a: 10, b: 9 }).grade, "B", "nine tasks on one side");
+  assert.match(sw([5, 5]).basis, /Measured here needs at least 8 sessions and 10 tasks a side/);
+  assert.deepEqual([MEASURED_SESSIONS, MEASURED_TASKS], [NEEDED_SESSIONS, NEEDED], "the same bar as Practices");
+  const ba = recommend(input({ tools: [{ id: "mcp:a", label: "a", compared: compared("helping", {}, [40, 40]), scope: scope() }] }))[0]!.evidence;
+  assert.deepEqual([ba.grade, ba.label], ["B", "Tried here · weaker evidence"], "before/after never grades A, however many sessions");
+  assert.match(ba.basis, /different periods/);
 });
 
 // @req DISC-1
@@ -173,12 +220,12 @@ test("Recommendations: remove, keep, reconsider, switch and try, ranked by evide
   const mixed = compared("none", { mixed: true, gains: ["Cost per prompt"], losses: ["Tool calls that fail"] });
   const recs = recommend(input({
     idle: [{ id: "unused-skills", title: "2 skills never loaded", why: "x, y", steps: ["Delete them"] }],
-    tools: [{ id: "mcp:a", label: "a", compared: compared("helping") }, { id: "mcp:b", label: "b", compared: compared("hurting") }, { id: "skill:c", label: "c", compared: mixed }, { id: "skill:d", label: "d", compared: compared("none") }, { id: "plugin:rev", label: "rev", compared: compared("hurting") }, { id: "mcp:t", label: "t", compared: compared("helping") }],
-    products: [{ family: "codex", label: "Codex CLI", main: "Claude Code", compared: compared("helping") }, { family: "aider", label: "Aider", main: "Claude Code", compared: mixed }, { family: "cursor", label: "Cursor", main: "Claude Code", compared: compared("hurting") }],
+    tools: [{ id: "mcp:a", label: "a", compared: compared("helping") }, { id: "mcp:b", label: "b", compared: compared("hurting") }, { id: "skill:c", label: "c", compared: mixed }, { id: "skill:d", label: "d", compared: compared("none") }, { id: "plugin:rev", label: "rev", compared: compared("hurting") }, { id: "mcp:t", label: "t", compared: compared("helping") }].map((t) => ({ ...t, scope: scope() })),
+    products: [{ family: "codex", label: "Codex CLI", main: "Claude Code", compared: compared("helping") }, { family: "aider", label: "Aider", main: "Claude Code", compared: mixed }, { family: "cursor", label: "Cursor", main: "Claude Code", compared: compared("hurting") }].map((x) => ({ ...x, scope: scope(), tasks: TASKS })),
     needs: [need, { ...need, id: "again" }], listings: [weak, good, product, make({ id: "product:codex", kind: "product", name: "Codex", toolId: "product:codex" })],
     trials: [{ id: 3, listing: "plugin:rev", toolId: "mcp:t", endedAt: null }, { id: 1, listing: "mcp:rev2", toolId: "mcp:rev2", endedAt: 5 }],
   }));
-  assert.deepEqual(recs.map((r) => r.id), ["keep:mcp:a", "switch:aider", "switch:codex", "reconsider:mcp:b", "reconsider:skill:c", "reconsider:plugin:rev", "remove:unused-skills", "try:plugin:rev", "try:mcp:rev2"]);
+  assert.deepEqual(recs.map((r) => r.id), ["switch:aider", "switch:codex", "remove:unused-skills", "keep:mcp:a", "reconsider:mcp:b", "reconsider:skill:c", "reconsider:plugin:rev", "try:plugin:rev", "try:mcp:rev2"], "side by side (A) before before/after (B)");
   assert.deepEqual(recs.map((r) => r.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
   const by = Object.fromEntries(recs.map((r) => [r.id, r]));
   assert.deepEqual([by["keep:mcp:a"]!.value.monthly, by["reconsider:mcp:b"]!.value.monthly], [10, -10]);

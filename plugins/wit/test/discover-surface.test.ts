@@ -15,6 +15,8 @@ import { readTrials } from "../src/improve/discover/trials.ts";
 import { setBudget } from "../src/core/budget.ts";
 import type { ProcessRunner } from "../src/improve/bench/sandbox.ts";
 import { fakeNet } from "./scan-helpers.ts";
+import { byProduct } from "../src/analyze/products.ts";
+import { compareProducts } from "../src/improve/compare.ts";
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -119,6 +121,30 @@ test("Discover reads this machine and the cache: needs from the project's data, 
   writeFileSync(join(p.root, "package.json"), JSON.stringify({ dependencies: { stripe: "1" } }));
   const more = discoverView(p, {}, NOW).needs.map((n) => n.id);
   assert.ok(more.includes("service:stripe") && more.includes("context"), more.join());
+});
+
+// @req DISC-9 DISC-10 DISC-11
+test("Discover's switch is worth the busiest product's prompts at the other's rate, within their spend; A only on 8 sessions a side", () => {
+  const p = seeded("honest");
+  const from = NOW - 30 * DAY;
+  const sw = discoverView(p, {}, NOW).recommendations.find((x) => x.id === "switch:codex")!;
+  const cc = byProduct(p.db, from, NOW).find((a) => a.family === "claude-code")!;
+  const m = compareProducts(p.db, "claude-code", "codex", from, NOW).metrics.find((x) => x.id === "costPerPrompt")!;
+  assert.equal(cc.prompts, 28, "Claude Code's prompts, not the project's 56");
+  assert.equal(sw.value.monthly, Math.round(-m.delta! * cc.prompts * 100) / 100);
+  assert.ok(sw.value.high! <= cc.cost!, `${sw.value.high} within Claude Code's $${cc.cost} a month`);
+  assert.equal(sw.evidence.grade, "A");
+  const thin = discoverView(p, { days: 5 }, NOW).recommendations.find((x) => x.id === "switch:codex")!;
+  assert.equal(thin.evidence.grade, "B", "five sessions a side");
+  // An unpriced product since lint arrived: its spend is unknown, so the cap is what the priced ones cost.
+  p.db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, product) values ('ai', 'aim', ?, 'mystery-model', 10, 10, 0, 'aider')").run(NOW - DAY);
+  const lint = discoverView(p, {}, NOW).recommendations.find((x) => /^(keep|reconsider):mcp:lint$/.test(x.id))!;
+  assert.deepEqual([lint.evidence.grade, lint.evidence.label], ["B", "Tried here · weaker evidence"], "before and after only");
+  assert.ok(lint.value.monthly === null || lint.value.high! <= byProduct(p.db, NOW - 10 * DAY, NOW).reduce((n, a) => n + (a.cost ?? 0), 0) * 3, "within the spend of the 10 days since it arrived, scaled to 30");
+  const unpriced = seeded("unpriced");
+  unpriced.db.prepare("update usage set model = 'mystery-model'").run();
+  const none = discoverView(unpriced, {}, NOW).recommendations.find((x) => x.id === "switch:codex")!;
+  assert.deepEqual([none.value.monthly, /Not known yet/.test(none.value.basis)], [null, true], "nothing priced: no spend, no value");
 });
 
 // @req DISC-5 DISC-2

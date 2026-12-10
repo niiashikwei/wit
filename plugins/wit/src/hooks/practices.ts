@@ -216,3 +216,45 @@ export function readHistory(): { ts: number; id: string; on: boolean }[] {
   }
   return out;
 }
+
+/** One line of the blind judge's file (practices/solid.jsonl): a score, or a recorded skip (no score). */
+export interface JudgedLine {
+  task: string;
+  session: string;
+  arm: Arm;
+  score?: unknown;
+  at: number;
+}
+
+/** Every line of the blind judge's file that names a task and an arm; broken lines are skipped. */
+export function readJudgedLines(): JudgedLine[] {
+  let text = "";
+  try {
+    text = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8");
+  } catch {
+    return [];
+  }
+  return text.split("\n").flatMap((l) => {
+    try {
+      const r = JSON.parse(l);
+      return typeof r.task === "string" && (r.arm === "with" || r.arm === "without") ? [r] : [];
+    } catch {
+      return [];
+    }
+  });
+}
+
+/**
+ * Where the Practices analysis reads what the hook and the switches recorded: the switch history,
+ * each session's arms, what is switched on and the blind judge's lines. The analysis takes one as
+ * an argument, so it reads no file itself and a test can hand it the records directly.
+ */
+export interface PracticeSource {
+  history(): { ts: number; id: string; on: boolean }[];
+  arms(): ArmRecord[];
+  state(): PracticeState;
+  judged(): JudgedLine[];
+}
+
+/** The practice files in Wit's data home. */
+export const fileSource: PracticeSource = { history: readHistory, arms: readArms, state: readState, judged: readJudgedLines };

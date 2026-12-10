@@ -11,8 +11,8 @@
 import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
-import { compareValues, PERIOD_CONFOUNDER, type Verdict } from "../improve/compare.ts";
-import { HOLDOUT_EVERY, PRACTICES, practicesDir, readArms, readHistory, readState, type Arm } from "../hooks/practices.ts";
+import { compareValues, type Interval, PERIOD_CONFOUNDER, type Verdict } from "../improve/compare.ts";
+import { type Arm, fileSource, HOLDOUT_EVERY, type JudgedLine, PRACTICES, practiceById, type PracticeSource, type PracticeState } from "../hooks/practices.ts";
 import { layerOf, subjectOf } from "./pyramid.ts";
 import { isTestCode, isTestCommand } from "../core/code.ts";
 import { loadConfig } from "../core/config.ts";
@@ -250,14 +250,19 @@ export function verdictOf(withVals: readonly number[], withoutVals: readonly num
 }
 
 /**
- * A saving (without minus with, per task) times the with-tasks, from the same 90% bootstrap as the
- * verdict (resampled by session), floored at 0. No interval (too few sessions): nothing claimed.
+ * The per-task saving (without minus with), from the same 90% bootstrap as the verdict (resampled
+ * by session). The engine reads B − A and resamples A first, as the verdict does with "without"
+ * as A; comparing the values' negatives keeps those draws and reads the difference as a saving.
  */
-export function savingRange(withVals: readonly number[], withoutVals: readonly number[], clusters?: Clusters): [number, number] {
-  const c = compareValues(withoutVals, withVals, { better: "lower", minUnits: NEEDED_SESSIONS, minObs: NEEDED }, [], clusters && { a: clusters.without, b: clusters.with });
-  if (c.lo === null || c.hi === null) return [0, 0];
-  const n = withVals.length;
-  return [Math.max(0, -c.hi * n), Math.max(0, -c.lo * n)];
+export function savedPerTask(withVals: readonly number[], withoutVals: readonly number[], clusters?: Clusters) {
+  const neg = (xs: readonly number[]) => xs.map((x) => -x);
+  return compareValues(neg(withoutVals), neg(withVals), { better: "higher", minUnits: NEEDED_SESSIONS, minObs: NEEDED }, [], clusters && { a: clusters.without, b: clusters.with });
+}
+
+/** A per-task saving's interval times the `n` with-tasks, floored at 0. No interval (too few sessions): nothing claimed. */
+export function savingRange(saved: Pick<Interval, "lo" | "hi">, n: number): [number, number] {
+  if (saved.lo === null || saved.hi === null) return [0, 0];
+  return [Math.max(0, saved.lo * n), Math.max(0, saved.hi * n)];
 }
 
 const weekOf = (at: number) => {
@@ -274,27 +279,9 @@ interface Obs {
   reworked: boolean;
 }
 
-/** Every line of the blind judge's file (SOLID) that names a task: scores and recorded skips. */
-function solidLines(): { task: string; session: string; arm: Arm; score?: unknown; at: number }[] {
-  try {
-    return readFileSync(join(practicesDir(), "solid.jsonl"), "utf8")
-      .split("\n")
-      .flatMap((l) => {
-        try {
-          const r = JSON.parse(l);
-          return typeof r.task === "string" && (r.arm === "with" || r.arm === "without") ? [r] : [];
-        } catch {
-          return [];
-        }
-      });
-  } catch {
-    return [];
-  }
-}
-
 /** The blind judge's scores (SOLID), one per judged task: { task, arm, score }. */
-export function readJudged(): { task: string; session: string; arm: Arm; score: number; at: number }[] {
-  return solidLines().flatMap((r) => (typeof r.score === "number" ? [{ ...r, score: r.score }] : []));
+export function readJudged(source: PracticeSource = fileSource): (JudgedLine & { score: number })[] {
+  return source.judged().flatMap((r) => (typeof r.score === "number" ? [{ ...r, score: r.score }] : []));
 }
 
 /** The project's coverage reports, file by file, as the store keeps them. */
@@ -338,10 +325,10 @@ export function measure(db: DatabaseSync, now: number, root: string | null = nul
 }
 
 /** Code tasks in sessions that have a SOLID arm, newest first, not yet judged. */
-export function solidCandidates(db: DatabaseSync, now: number): { task: Task; arm: Arm }[] {
+export function solidCandidates(db: DatabaseSync, now: number, source: PracticeSource = fileSource): { task: Task; arm: Arm }[] {
   const { tasks, per } = measure(db, now);
-  const done = new Set(solidLines().map((j) => j.task));
-  const arms = new Map(readArms().filter((a) => a.id === "solid").map((a) => [a.s, a.arm]));
+  const done = new Set(source.judged().map((j) => j.task));
+  const arms = new Map(source.arms().filter((a) => a.id === "solid").map((a) => [a.s, a.arm]));
   return tasks
     .filter((t) => arms.has(t.session) && per.get(t.id)!.coded && !done.has(t.id))
     .sort((x, y) => y.at - x.at)
@@ -375,7 +362,7 @@ const RULE_PRODUCTS = new Set(["claude-code"]);
  * `since` is the state file's own switch-on time (seconds; null when off): with no switch-on in
  * the history after the last switch-off, it opens the last span.
  */
-export function onPeriods(id: string, since: number | null, history = readHistory()): [number, number][] {
+export function onPeriods(id: string, since: number | null, history = fileSource.history()): [number, number][] {
   const out: [number, number][] = [];
   let open: number | null = null;
   for (const h of history.filter((x) => x.id === id).sort((a, b) => a.ts - b.ts)) {
@@ -393,32 +380,119 @@ export function onPeriods(id: string, since: number | null, history = readHistor
  * than the holdout (the periods differ, so anything else that changed then may explain it), so it
  * is labelled so, carries the period confounder, and the holdout's verdict wins when both have one.
  */
-function beforeAfter(p: { id: string; better: "higher" | "lower" }, pct: boolean, periods: [number, number][], tasks: readonly Task[], valueOf: (t: Task) => number | undefined, armOf: (t: Task) => Arm | undefined, productOf: (t: Task) => string, holdout: Verdict) {
-  if (!periods.length) return null;
+function beforeAfter(o: {
+  better: "higher" | "lower";
+  /** A share where higher is better: the 2-point rule. */
+  pct: boolean;
+  periods: [number, number][];
+  tasks: readonly Task[];
+  valueOf: (t: Task) => number | undefined;
+  armOf: (t: Task) => Arm | undefined;
+  productOf: (t: Task) => string;
+  /** The holdout's verdict, which wins when both have one. */
+  holdout: Verdict;
+}) {
+  if (!o.periods.length) return null;
   const B: Task[] = [], S: Task[] = [];
-  for (const t of tasks) {
-    if (valueOf(t) === undefined || !RULE_PRODUCTS.has(productOf(t))) continue;
-    const inOn = periods.some(([a, b]) => t.at >= a && t.at < b);
+  for (const t of o.tasks) {
+    if (o.valueOf(t) === undefined || !RULE_PRODUCTS.has(o.productOf(t))) continue;
+    const inOn = o.periods.some(([a, b]) => t.at >= a && t.at < b);
     if (!inOn) B.push(t);
-    else if (armOf(t) === "with") S.push(t);
+    else if (o.armOf(t) === "with") S.push(t);
   }
-  const v = (xs: Task[]) => xs.map((t) => valueOf(t)!);
+  const v = (xs: Task[]) => xs.map((t) => o.valueOf(t)!);
   const ses = (xs: Task[]) => xs.map((t) => t.session);
-  const c = contrast(v(S), v(B), p.better, { with: ses(S), without: ses(B) }, { pct });
+  const c = contrast(v(S), v(B), o.better, { with: ses(S), without: ses(B) }, { pct: o.pct });
   return {
     label: "since you switched it on" as const,
     evidence: "weaker" as const,
-    at: periods[periods.length - 1]![0],
+    at: o.periods[o.periods.length - 1]![0],
     nBefore: B.length, nSince: S.length, sBefore: new Set(ses(B)).size, sSince: new Set(ses(S)).size,
     before: avg(v(B)), since: avg(v(S)),
     verdict: c.verdict,
     confounders: [PERIOD_CONFOUNDER],
-    disagrees: holdout !== "early" && c.verdict !== "early" && holdout !== c.verdict,
+    disagrees: o.holdout !== "early" && c.verdict !== "early" && o.holdout !== c.verdict,
   };
 }
 
-/** The unit each card's measure is shown in. */
-const UNIT: Record<string, string> = { router: "$", tdd: "%", coverage: "%", pyramid: "%", solid: "score", requirements: "%", research: "n", plan: "%", mockup: "%", parallel: "%" };
+/** What a practice's measure reads: the tasks and what each did, the arms, the switches and the judge's scores. */
+export interface MeasureContext {
+  tasks: readonly Task[];
+  per: ReadonlyMap<string, { values: Values; reworked: boolean }>;
+  /** Each session's arm for each practice, keyed `session|practice`. */
+  arms: ReadonlyMap<string, Arm>;
+  state: PracticeState;
+  judged: readonly (JudgedLine & { score: number })[];
+  routerOn: boolean;
+}
+
+/**
+ * How one practice's card finds its evidence (PRAC-7): its unit and direction, its value and arm for
+ * a task (null where the evidence is not per task), its observations, whether it is on, a state its
+ * card shows whatever the evidence, whether it has a holdout, and whether it shows SOLID's git proxies.
+ */
+export interface PracticeMeasure {
+  id: string;
+  unit: string;
+  better: "higher" | "lower";
+  perTask: { value(t: Task, c: MeasureContext): number | undefined; arm(t: Task, c: MeasureContext): Arm | undefined } | null;
+  observe(c: MeasureContext): Obs[];
+  on(c: MeasureContext): boolean;
+  fixed(c: MeasureContext): "counterfactual" | "not-scored" | null;
+  /** Without one (the router) it is never too early and adds nothing to adherence or the gain. */
+  holdout: boolean;
+  proxies: boolean;
+}
+
+const better = (id: string) => practiceById(id)!.better;
+const switchedOn = (id: string) => (c: MeasureContext) => id in c.state;
+
+/** A practice measured on every task from what it did, against its session's arm. */
+function taskMeasure(id: string, unit: string): PracticeMeasure {
+  const perTask = {
+    value: (t: Task, c: MeasureContext) => c.per.get(t.id)?.values[id],
+    arm: (t: Task, c: MeasureContext) => c.arms.get(`${t.session}|${id}`),
+  };
+  return {
+    id, unit, better: better(id), perTask, holdout: true, proxies: false, on: switchedOn(id), fixed: () => null,
+    observe: (c) =>
+      c.tasks.flatMap((t) => {
+        const arm = perTask.arm(t, c), value = perTask.value(t, c);
+        return arm && value !== undefined ? [{ task: t, arm, value, reworked: c.per.get(t.id)!.reworked }] : [];
+      }),
+  };
+}
+
+/** SOLID: the blind judge's scores, each with the arm it judged; not scored until the judge has run. */
+const judgeMeasure = (id: string): PracticeMeasure => ({
+  id, unit: "score", better: better(id), perTask: null, holdout: true, proxies: true, on: switchedOn(id),
+  fixed: (c) => (c.judged.length ? null : "not-scored"),
+  observe: (c) =>
+    c.judged.flatMap((j) => {
+      const task = c.tasks.find((t) => t.id === j.task);
+      return task ? [{ task, arm: j.arm, value: j.score, reworked: c.per.get(task.id)!.reworked }] : [];
+    }),
+});
+
+/** The router: no holdout (it routes every prompt while on), its own flag, and a replay instead of a contrast (PRAC-17). */
+const routerMeasure = (id: string): PracticeMeasure => ({
+  id, unit: "$", better: better(id), perTask: null, holdout: false, proxies: false,
+  on: (c) => c.routerOn, fixed: () => "counterfactual", observe: () => [],
+});
+
+/** Every practice's measure, in the list's order: adding a practice is adding its entry here. */
+export const MEASURES: readonly PracticeMeasure[] = [
+  routerMeasure("router"),
+  taskMeasure("tdd", "%"),
+  taskMeasure("coverage", "%"),
+  taskMeasure("pyramid", "%"),
+  judgeMeasure("solid"),
+  taskMeasure("requirements", "%"),
+  taskMeasure("research", "n"),
+  taskMeasure("plan", "%"),
+  taskMeasure("mockup", "%"),
+  taskMeasure("parallel", "%"),
+];
 
 /**
  * Where a card's evidence stands: a holdout verdict (helping, hurting, none, early), SOLID before
@@ -445,51 +519,44 @@ function onceEach(cards: { verdict: Verdict; gain: { usd: [number, number]; minu
   return { usd: Math.round(sum(best.usd) * 100) / 100, minutes: Math.round(sum(best.minutes)), rule: "each task once" as const };
 }
 
-/** `routerOn` is the router's own flag: it lives apart from the other practices' state file. */
-export function practicesReport(db: DatabaseSync, now: number, routerOn = false, root: string | null = null) {
+/**
+ * `routerOn` is the router's own flag: it lives apart from the other practices' state file. The
+ * practice files are read through `source` (the files in Wit's data home by default).
+ */
+export function practicesReport(db: DatabaseSync, now: number, routerOn = false, root: string | null = null, source: PracticeSource = fileSource) {
   const { tasks, per } = measure(db, now, root);
   // SOLID's free layer: git proxies over the last 30 days, whenever the project's folder is known (PRAC-15).
   const proxies = root === null ? null : designProxies(db, root, now - 30 * DAY, now);
   const arms = new Map<string, Arm>();
-  for (const a of readArms()) arms.set(`${a.s}|${a.id}`, a.arm);
-  const state = readState();
-  const judged = readJudged();
+  for (const a of source.arms()) arms.set(`${a.s}|${a.id}`, a.arm);
+  const state = source.state();
+  const ctx: MeasureContext = { tasks, per, arms, state, judged: readJudged(source), routerOn };
   const findings = reviewerFindings(db);
   const products = new Map((db.prepare("select session, min(product) as product from prompts group by session").all() as { session: string; product: string }[]).map((r) => [r.session, r.product]));
   const productOf = (t: Task) => products.get(t.session)!;
-  const built = PRACTICES.map((p) => {
-    const obs: Obs[] = [];
-    if (p.id === "solid")
-      for (const j of judged) {
-        const task = tasks.find((t) => t.id === j.task);
-        if (task) obs.push({ task, arm: j.arm, value: j.score, reworked: per.get(task.id)!.reworked });
-      }
-    else if (p.id !== "router")
-      for (const t of tasks) {
-        const arm = arms.get(`${t.session}|${p.id}`);
-        const value = per.get(t.id)?.values[p.id];
-        if (arm && value !== undefined) obs.push({ task: t, arm, value, reworked: per.get(t.id)!.reworked });
-      }
+  const history = source.history();
+  const built = MEASURES.map((m) => {
+    const p = practiceById(m.id)!;
+    const obs = m.observe(ctx);
     const w = obs.filter((o) => o.arm === "with");
     const o = obs.filter((x) => x.arm === "without");
     const vals = (xs: Obs[]) => xs.map((x) => x.value);
-    const unit = UNIT[p.id]!;
+    const unit = m.unit;
     // Tasks of one session share its arm: they are resampled together (CMP-10).
     const clusters = { with: w.map((x) => x.task.session), without: o.map((x) => x.task.session) };
     // A share where higher is better gets the 2-point rule, in the holdout and the before/after alike.
-    const share = unit === "%" && p.better === "higher";
-    const verdict = verdictOf(vals(w), vals(o), p.better, clusters, share);
+    const share = unit === "%" && m.better === "higher";
+    const verdict = verdictOf(vals(w), vals(o), m.better, clusters, share);
     const col = (xs: Obs[], f: (x: Obs) => number) => xs.map(f);
     const cost = (x: Obs) => x.task.cost;
     const min = (x: Obs) => x.task.durationMs / 60_000;
     const corr = (x: Obs) => (x.task.corrected ? 100 : 0);
     const rew = (x: Obs) => (x.reworked ? 100 : 0);
+    const saved = (f: (x: Obs) => number) => savingRange(savedPerTask(col(w, f), col(o, f), clusters), w.length);
     let gain = null;
     if (verdict === "helping") {
-      const usd = savingRange(col(w, cost), col(o, cost), clusters);
-      const minutes = savingRange(col(w, min), col(o, min), clusters);
-      const fewer = savingRange(col(w, corr), col(o, corr), clusters).map((x) => Math.round(x / 100));
-      gain = { usd, minutes, avoided: fewer[1]! > 0 ? { n: fewer[1]!, label: "corrections" } : null };
+      const fewer = saved(corr).map((x) => Math.round(x / 100));
+      gain = { usd: saved(cost), minutes: saved(min), avoided: fewer[1]! > 0 ? { n: fewer[1]!, label: "corrections" } : null };
     }
     const weeks = new Map<string, { w: number[]; o: number[] }>();
     for (const x of obs) {
@@ -497,14 +564,15 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
       const b = weeks.get(k) ?? weeks.set(k, { w: [], o: [] }).get(k)!;
       (x.arm === "with" ? b.w : b.o).push(x.value);
     }
-    const on = p.id === "router" ? routerOn : p.id in state;
-    const needsScore = p.id === "solid" && judged.length === 0;
-    const history =
-      p.id === "router" || p.id === "solid"
-        ? null
-        : beforeAfter(p, share, onPeriods(p.id, state[p.id]?.since ?? null), tasks, (t) => per.get(t.id)?.values[p.id], (t) => arms.get(`${t.session}|${p.id}`), productOf, verdict);
-    const cardState: CardState =
-      p.id === "router" ? "counterfactual" : needsScore ? "not-scored" : verdict === "early" && history && history.verdict !== "early" ? "before-after" : !on && !obs.length ? "off" : verdict;
+    const on = m.on(ctx);
+    const fixed = m.fixed(ctx);
+    const needsScore = fixed === "not-scored";
+    const perTask = m.perTask;
+    const ba = perTask && beforeAfter({
+      better: m.better, pct: share, periods: onPeriods(m.id, state[m.id]?.since ?? null, history), tasks,
+      valueOf: (t) => perTask.value(t, ctx), armOf: (t) => perTask.arm(t, ctx), productOf, holdout: verdict,
+    });
+    const cardState: CardState = fixed ?? (verdict === "early" && ba && ba.verdict !== "early" ? "before-after" : !on && !obs.length ? "off" : verdict);
     const card = {
       id: p.id, label: p.label, group: p.group, responsibility: p.responsibility, rule: p.rule, agent: p.agent, measure: p.measure, better: p.better,
       unit, on, since: state[p.id]?.since ?? null, state: cardState,
@@ -512,17 +580,17 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
       needed: NEEDED, neededSessions: NEEDED_SESSIONS, typicalSessions: TYPICAL_SESSIONS, holdoutEvery: HOLDOUT_EVERY, verdict,
       shared: { corrected: pair(col(w, corr), col(o, corr)), rework: pair(col(w, rew), col(o, rew)), cost: pair(col(w, cost), col(o, cost)), minutes: pair(col(w, min), col(o, min)) },
       gain,
-      history,
+      history: ba,
       weeks: [...weeks].sort(([a], [b]) => a.localeCompare(b)).slice(-8).map(([week, b]) => ({ week, with: avg(b.w), without: avg(b.o) })),
       tasks: [...obs].sort((a, b) => b.task.at - a.task.at).slice(0, 8).map((x) => ({ at: x.task.at, prompt: x.task.prompt.slice(0, 80), arm: x.arm, value: x.value })),
       needsScore,
-      proxies: p.id === "solid" ? proxies : null,
+      proxies: m.proxies ? proxies : null,
       reviewer: findings.get(p.id) ?? null,
     };
-    return { card, withTasks: w.map((x) => x.task.id) };
+    return { card, holdout: m.holdout, withTasks: w.map((x) => x.task.id) };
   });
   const cards = built.map((b) => b.card);
-  const live = cards.filter((c) => c.on && c.id !== "router");
+  const live = built.filter((b) => b.card.on && b.holdout).map((b) => b.card);
   // Adherence: how often tasks did what a practice asks, so only measures where higher is better.
   const pct = live.filter((c) => c.unit === "%" && c.better === "higher" && c.with !== null);
   return {
@@ -530,7 +598,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     on: cards.filter((c) => c.on).length,
     total: cards.length,
     adherence: pct.length ? Math.round(mean(pct.map((c) => c.with!))) : null,
-    gain: onceEach(built.filter((b) => b.card.on && b.card.id !== "router").map((b) => ({ ...b.card, withTasks: b.withTasks }))),
+    gain: onceEach(built.filter((b) => b.card.on && b.holdout).map((b) => ({ ...b.card, withTasks: b.withTasks }))),
     tooEarly: live.filter((c) => c.verdict === "early").length,
     cards,
   };

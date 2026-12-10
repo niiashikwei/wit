@@ -1,6 +1,6 @@
 {
   "name": "wit",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "private": true,
   "description": "Wit for Claude Code: self-tuning token optimization (hooks) and a live local dashboard of hooks, skills, agents and tokens (Node).",
   "license": "MIT",
@@ -33,7 +33,8 @@
     "verify": "npm run check",
     "hooks:install": "node plugins/wit/src/surfaces/cli.ts init --pre-push",
     "hooks:uninstall": "node plugins/wit/src/surfaces/cli.ts init --pre-push --undo",
-    "guard": "node plugins/wit/src/surfaces/cli.ts guard"
+    "guard": "node plugins/wit/src/surfaces/cli.ts guard",
+    "tdd:evidence": "node scripts/tdd-evidence.ts"
   },
   "repository": {
     "type": "git",

@@ -1,12 +1,13 @@
 // How each practice is measured from a session, and the with/without contrast (PRAC-7, PRAC-8, PRAC-9).
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { concurrency, contrast, type Ev, NEEDED, NEEDED_SESSIONS, practicesReport, savingRange, taskValues, verdictOf } from "../src/analyze/practices.ts";
+import { concurrency, contrast, type Ev, NEEDED, NEEDED_SESSIONS, practicesReport, savedPerTask, savingRange, taskValues, verdictOf } from "../src/analyze/practices.ts";
 import { openStore } from "../src/core/store.ts";
 import { practicesDir } from "../src/hooks/practices.ts";
+import { seed } from "./helpers/practicesSeed.ts";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -113,48 +114,20 @@ test("the verdict needs ten tasks on each side, then a significant gain that is 
 // @req PRAC-8
 test("so far is a range from the same 90% bootstrap as the verdict, resampled by session, never below zero", () => {
   const ten = (x: number) => Array.from({ length: NEEDED }, () => x);
-  assert.deepEqual(savingRange(ten(1), ten(3)), [20, 20], "two saved on each of ten tasks");
+  const range = (w: readonly number[], o: readonly number[], clusters?: Parameters<typeof savedPerTask>[2]) => savingRange(savedPerTask(w, o, clusters), w.length);
+  assert.deepEqual(range(ten(1), ten(3)), [20, 20], "two saved on each of ten tasks");
   const w = Array.from({ length: NEEDED }, (_, i) => 1 + (i % 2) * 4), o = w.map((x) => x + 1);
-  const noisy = savingRange(w, o);
+  const saved = savedPerTask(w, o);
   const c = contrast(w, o, "lower");
+  assert.deepEqual([saved.lo, saved.hi, saved.delta], [-c.hi!, -c.lo!, -c.delta!], "the verdict's own interval, read as without minus with");
+  const noisy = savingRange(saved, NEEDED);
   assert.ok(noisy[0] < noisy[1] && noisy[0] >= 0);
-  assert.deepEqual(noisy, [Math.max(0, -c.hi! * NEEDED), -c.lo! * NEEDED], "the verdict's own interval (without minus with) times the tasks with it");
-  assert.deepEqual(savingRange(ten(5), ten(1)), [0, 0], "worse: nothing saved");
-  assert.deepEqual(savingRange([2], [2, 2]), [0, 0], "too few to have an interval: nothing claimed");
+  assert.deepEqual(noisy, [Math.max(0, saved.lo! * NEEDED), saved.hi! * NEEDED], "the saving's interval times the tasks with it");
+  assert.deepEqual(range(ten(5), ten(1)), [0, 0], "worse: nothing saved");
+  assert.deepEqual(range([2], [2, 2]), [0, 0], "too few to have an interval: nothing claimed");
   const s = (n: number) => Array.from({ length: NEEDED }, (_, i) => `s${i % n}`);
-  assert.deepEqual(savingRange(ten(1), ten(3), { with: s(NEEDED), without: s(2) }), [0, 0], `fewer than ${NEEDED_SESSIONS} sessions without it: nothing claimed`);
+  assert.deepEqual(range(ten(1), ten(3), { with: s(NEEDED), without: s(2) }), [0, 0], `fewer than ${NEEDED_SESSIONS} sessions without it: nothing claimed`);
 });
-
-const seed = (corrected: "even" | "without" | "with" = "even") => {
-  const db = openStore(":memory:");
-  const prompt = db.prepare("insert into prompts (session, at, text) values (?, ?, ?)");
-  const run = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger) values (?, ?, ?, ?, ?, 5, ?, ?)");
-  const use = db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values (?, ?, ?, 'claude-sonnet-5-5', ?, ?, 0)");
-  const arms: string[] = [];
-  const ids: string[] = [];
-  for (let i = 0; i < 60; i++) {
-    const s = `sess${i}`;
-    const when = T0 + i * 3 * DAY;
-    const without = i % 3 === 0;
-    ids.push(`${s}:${when}`);
-    arms.push(JSON.stringify({ ts: 1, s, id: "tdd", arm: without ? "without" : "with" }));
-    prompt.run(s, when, `build feature ${i}`);
-    prompt.run(s, when + 40 * MIN, (corrected === "even" ? i % 4 === 0 : corrected === "without" ? without : !without) ? "no, that is wrong" : "thanks");
-    if (i % 7 === 0) run.run(`${s}-again`, "tool", "Edit", s, when + 41 * MIN, "ok", "/p/src/a.ts");
-    use.run(s, `m${i}`, when + 1000, without ? 400_000 : 100_000, without ? 40_000 : 10_000);
-    const steps: [string, string, string, string][] = without
-      ? [["Edit", "ok", "/p/src/a.ts", "e"], ["Edit", "ok", "/p/test/a.test.ts", "t"], ["Bash", "ok", "npm test", "r"]]
-      : [["Edit", "ok", "/p/test/a.test.ts", "t"], ["Bash", "error", "npm test", "r0"], ["Edit", "ok", "/p/src/a.ts", "e"], ["Bash", "ok", "npm test -- --coverage", "r"]];
-    steps.forEach(([name, outcome, trigger, k], j) => run.run(`${s}-${k}`, "tool", name, s, when + (j + 1) * 2000, outcome, trigger));
-    run.run(`${s}-a1`, "agent", "Task", s, when + 9000, "ok", null);
-  }
-  prompt.run("idle", T0, "just a question");
-  db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger) values ('nodur', 'tool', 'Read', 'sess1', ?, 'ok', null)").run(T0 + 3 * DAY + 500);
-  mkdirSync(practicesDir(), { recursive: true });
-  writeFileSync(join(practicesDir(), "arms.jsonl"), arms.join("\n") + "\nnot json\n");
-  writeFileSync(join(practicesDir(), "state.json"), JSON.stringify({ tdd: { on: true, since: 3 }, plan: { on: true, since: 3 } }));
-  return { db, ids };
-};
 
 // @req PRAC-7
 // @req PRAC-8

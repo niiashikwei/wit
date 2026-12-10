@@ -835,13 +835,13 @@ export const DEFINITIONS: Definition[] = [
     },
     "discover.value": {
       name: "Value a month", short: "What acting on the top recommendation is likely worth.",
-      definition: "Dollars a month, with a low–high range: from a measured difference per prompt times your prompts a month when there is one, else an estimate from the need it meets. Marked as an estimate until something is measured here.",
-      formula: "Δ cost per prompt × prompts a month (measured), else the need's estimate", source: "the compare engine over this project's sessions, or the need's evidence",
+      definition: "Dollars a month, with a low–high range from the comparison's 90% interval, always marked ≈: it is what acting would change, never a bill. It counts only the prompts of the sessions compared (a tool's sessions since it arrived; the busiest product's, for a switch) and never exceeds what those sessions cost a month. With no interval, or nothing priced, it is not known yet, never a point estimate.",
+      formula: "min(Δ cost per prompt × the compared sessions' prompts a month, their spend a month)", source: "the compare engine over this project's sessions",
       unit: "usd", direction: "higher", related: ["discover.recommendations", "discover.grade"],
     },
     "discover.grade": {
       name: "Evidence grade", short: "How a recommendation is known: A measured here … D claims.",
-      definition: "A means measured here (a compare verdict that clears the rules), B tried here, C widely used (reviewed, or many downloads and recent changes) and D claims only. Low grades are shown muted.",
+      definition: "A means measured here: a side-by-side comparison with at least 8 sessions and 10 tasks a side, the bar Practices use. B means tried here: thinner evidence, or before and after only, marked weaker evidence because the periods differ. C means widely used (reviewed, or many downloads and recent changes), D claims only, and low grades are shown muted.",
       formula: "the best evidence available for the recommendation", source: "the compare engine, trials and the catalog's signals",
       unit: "status", direction: "neutral", related: ["discover.trust", "discover.value"],
     },

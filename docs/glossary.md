@@ -1364,10 +1364,10 @@ Things to remove, keep, reconsider, switch to or try. Discover's ranked suggesti
 
 ### Value a month (`discover.value`)
 
-What acting on the top recommendation is likely worth. Dollars a month, with a low–high range: from a measured difference per prompt times your prompts a month when there is one, else an estimate from the need it meets. Marked as an estimate until something is measured here.
+What acting on the top recommendation is likely worth. Dollars a month, with a low–high range from the comparison's 90% interval, always marked ≈: it is what acting would change, never a bill. It counts only the prompts of the sessions compared (a tool's sessions since it arrived; the busiest product's, for a switch) and never exceeds what those sessions cost a month. With no interval, or nothing priced, it is not known yet, never a point estimate.
 
-- **Formula:** Δ cost per prompt × prompts a month (measured), else the need's estimate
-- **Source:** the compare engine over this project's sessions, or the need's evidence
+- **Formula:** min(Δ cost per prompt × the compared sessions' prompts a month, their spend a month)
+- **Source:** the compare engine over this project's sessions
 - **Unit:** usd · **Better:** higher
 - **Bands:** –
 - **Group:** Discover
@@ -1375,7 +1375,7 @@ What acting on the top recommendation is likely worth. Dollars a month, with a l
 
 ### Evidence grade (`discover.grade`)
 
-How a recommendation is known: A measured here … D claims. A means measured here (a compare verdict that clears the rules), B tried here, C widely used (reviewed, or many downloads and recent changes) and D claims only. Low grades are shown muted.
+How a recommendation is known: A measured here … D claims. A means measured here: a side-by-side comparison with at least 8 sessions and 10 tasks a side, the bar Practices use. B means tried here: thinner evidence, or before and after only, marked weaker evidence because the periods differ. C means widely used (reviewed, or many downloads and recent changes), D claims only, and low grades are shown muted.
 
 - **Formula:** the best evidence available for the recommendation
 - **Source:** the compare engine, trials and the catalog's signals

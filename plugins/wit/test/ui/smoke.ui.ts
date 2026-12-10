@@ -74,6 +74,17 @@ async function seed() {
     JSON.stringify({ ...ob, type: "user", timestamp: new Date(now).toISOString(), uuid: "o-u", message: { role: "user", content: "hi" } }),
     JSON.stringify({ ...ob, type: "assistant", timestamp: new Date(now + 1000).toISOString(), uuid: "o-a", message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: "text", text: "hello" }] } }),
   ].join("\n") + "\n");
+  // A second product for the lens chips: a real Codex session in this project (a set-up marker alone gets no chip).
+  const day = new Date(now - 3_600_000);
+  const rolloutDir = join(process.env.CODEX_HOME as string, "sessions", String(day.getUTCFullYear()), String(day.getUTCMonth() + 1).padStart(2, "0"), String(day.getUTCDate()).padStart(2, "0"));
+  mkdirSync(rolloutDir, { recursive: true });
+  const cx = (dt: number, type: string, payload: object) => JSON.stringify({ timestamp: new Date(now - 3_600_000 + dt).toISOString(), type, payload });
+  writeFileSync(join(rolloutDir, "rollout-ui-smoke-codex.jsonl"), [
+    cx(0, "session_meta", { id: "codex-ui-1", cwd: root }),
+    cx(1000, "turn_context", { model: "gpt-5", cwd: root }),
+    cx(2000, "response_item", { type: "message", role: "user", content: [{ type: "input_text", text: "tidy the parser" }] }),
+    cx(3000, "event_msg", { type: "token_count", info: { last_token_usage: { input_tokens: 900, output_tokens: 200 }, total_token_usage: { total_tokens: 1100 } } }),
+  ].join("\n") + "\n");
   served = root;
   return root;
 }
@@ -87,8 +98,8 @@ before(async () => {
   process.env.CLAUDE_CONFIG_DIR = join(tmp, "claude");
   process.env.WIT_UPDATE_CHECK = "off";
   delete process.env.WIT_PROJECT;
-  // A second product for the lens chips: Codex set up in this test's own (throwaway) home, never the machine's.
-  mkdirSync(join(process.env.HOME as string, ".codex"), { recursive: true });
+  // Codex reads this test's own (throwaway) home, never the machine's: seed() writes a session there.
+  process.env.CODEX_HOME = join(process.env.HOME as string, ".codex");
   const root = await seed();
   const { serveWeb } = await import("../../src/surfaces/server.ts");
   server = await serveWeb({ root, port: 0, pollMs: 60_000, beatMs: 60_000 });

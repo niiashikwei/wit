@@ -1118,9 +1118,9 @@ function productColor(f) {
 /** A product's identity swatch; its name always sits beside it, so colour is never the only cue. */
 const swatch = (f) => `<i class="sw" style="background:${productColor(f)}" aria-hidden="true"></i>`;
 
-/** The products worth a chip: every one used in the range or set up here, in the fixed order, then any other. */
+/** The products worth a chip: every one with sessions in the range, in the fixed order, then any other. One only set up here gets none (Setup lists it). */
 function lensProducts(d) {
-  const seen = new Set([...(d?.products ?? []).map((p) => p.family), ...(d?.found ?? []).map((f) => f.family)]);
+  const seen = new Set((d?.products ?? []).filter((p) => p.sessions > 0).map((p) => p.family));
   return [...PRODUCT_ORDER.filter((f) => seen.has(f)), ...[...seen].filter((f) => !PRODUCT_ORDER.includes(f)).sort()];
 }
 
@@ -1148,13 +1148,15 @@ function honestCost(p) {
 const box = (title, how) => `<div class="empty" role="status"><b>${esc(title)}</b><p>${how}</p></div>`;
 const wait = `<p class="meta">Waiting for the first numbers…</p>`;
 const sec = (id, title, body, note = "") => `<section aria-labelledby="${id}"><h2 id="${id}">${esc(title)}</h2>${note ? `<p class="note">${note}</p>` : ""}${body}</section>`;
-const table = (caption, head, rows) => `<div class="ltbl"><table><caption class="sr">${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col"${h.startsWith("#") ? ' class="num"' : ""}>${esc(h.replace(/^#/, ""))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
+/** A table in a sideways-scrolling box: the box is a named region in the tab order, so the keyboard can scroll it. */
+const table = (caption, head, rows) => `<div class="ltbl" tabindex="0" role="region" aria-label="${esc(caption)}"><table><caption class="sr">${esc(caption)}</caption><thead><tr>${head.map((h) => `<th scope="col"${h.startsWith("#") ? ' class="num"' : ""}>${esc(h.replace(/^#/, ""))}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table></div>`;
 
 /** Each product's activity, and the products set up here (Setup and Cost details). */
 function renderProducts(d) {
   if (!d) return wait;
   const rows = d.products.map((p) => `<tr><th scope="row">${swatch(p.family)}${esc(p.label)}</th><td class="num">${fmtNum(p.sessions)}</td><td class="num">${fmtNum(p.prompts)}</td><td class="num">${p.tokens == null ? "not recorded" : fmtNum(p.tokens)}</td><td class="num">${esc(honestCost(p))}</td></tr>`).join("");
-  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${esc(scopeLabel(f.scope))}${f.standingTokens ? ` · about ${fmtNum(f.standingTokens)} tokens of rules in every session` : ""}</span></li>`).join("");
+  const active = new Set(d.products.filter((p) => p.sessions > 0).map((p) => p.family));
+  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${esc(scopeLabel(f.scope))}${active.has(f.family) ? "" : " · set up, no sessions yet"}${f.standingTokens ? ` · about ${fmtNum(f.standingTokens)} tokens of rules in every session` : ""}</span></li>`).join("");
   return sec("prod-h", "AI products", `${rows ? table("Each AI product's activity", ["Product", "#Sessions", "#Prompts", "#Tokens", "#Cost"], rows) : box("No AI product worked here in this range", "Sessions from Claude Code, Codex, Gemini CLI, Aider, Copilot and Cursor show up as soon as they run in this project.")}${found ? `<h3 class="sub">Set up here</h3><ul class="plain">${found}</ul>` : ""}`, `Last ${esc(d.days)} days. ≈ marks a cost partly priced by model family; unpriced tokens are never counted as $0.`);
 }
 
@@ -1207,13 +1209,13 @@ const REC_KIND = { remove: "Remove", keep: "Keep", reconsider: "Reconsider", swi
 const CHECK_ICON = { pass: ["✓", "passed"], fail: ["✕", "failed"], unknown: ["?", "unknown"] };
 /** The evidence grade as a badge: the letter and its words; C and D are muted (weak evidence). */
 const gradeBadge = (e) => `<span class="grade g-${esc(e.grade)}${e.grade === "C" || e.grade === "D" ? " low" : ""}" title="${esc(e.basis)}"><b>${esc(e.grade)}</b> ${esc(e.label)}</span>`;
-/** What acting is worth a month: ≈ unless measured here (grade A); "not known yet" rather than $0. */
+/** What acting is worth a month: always ≈, since every value is a counterfactual (what acting would change), even measured here; "not known yet" rather than $0. */
 function valueText(r) {
   const v = r.value;
   if (v.monthly == null) return "Not known yet";
   const span = v.low != null && v.high != null ? fmtSpan(v.low, v.high, fmtMoney) : "";
   const range = span && span !== fmtMoney(v.monthly) ? ` (${span})` : "";
-  return `${r.evidence.grade === "A" ? "" : "≈"}${fmtMoney(v.monthly)} a month${range}`;
+  return `≈${fmtMoney(v.monthly)} a month${range}`;
 }
 
 /** One recommendation as a decision card: what, why, evidence, worth, switching cost, trust, and the two choices. */

@@ -14,13 +14,13 @@ import { toolset } from "../collect/snapshots.js";
 import { catalogOf, freshness, readScan, scan } from "../collect/scan/catalog.js";
 import {             httpGet } from "../collect/scan/net.js";
 import { githubFacts, marketplaceListings, productListings, SCAN_SOURCES } from "../collect/scan/sources.js";
-import { byProduct } from "../analyze/products.js";
+import { byProduct,                      } from "../analyze/products.js";
 import { targetsReport } from "../analyze/targets.js";
 import { firstUse, whatChanged } from "../analyze/timeline.js";
 import { comparePeriods, compareProducts } from "../improve/compare.js";
 import {              } from "../improve/discover/listing.js";
 import { detectNeeds, projectFacts } from "../improve/discover/needs.js";
-import { candidates, recommend } from "../improve/discover/recommend.js";
+import { candidates, recommend,            } from "../improve/discover/recommend.js";
 import { endTrial, readTrials, startTrial, trialView } from "../improve/discover/trials.js";
 import { BENCH_PRODUCTS, RUNNERS } from "../improve/bench/runners.js";
 import { benchResults, planBench, readRounds, runBench } from "../improve/bench/run.js";
@@ -55,6 +55,13 @@ function installed(p         , home        ) {
   return [...new Map(items.map((i) => [i.id, i])).values()];
 }
 
+/** The prompts and spend of some products' sessions over `days`: what a month's value is scoped to and capped at. */
+const scopeOf = (rows                   , days        )        => ({
+  prompts: rows.reduce((n, r) => n + r.prompts, 0),
+  spend: rows.some((r) => r.cost !== null) ? rows.reduce((n, r) => n + (r.cost ?? 0), 0) : null,
+  days,
+});
+
 export const localListings = (home = claudeHome())              => [productListings(), marketplaceListings(home)];
 
 /** Discover's report: needs, ranked Recommendations and trials, from this machine and the cached scan. */
@@ -76,17 +83,20 @@ export function discoverView(p         , input                         , now    
     cache: u.fresh + u.cached ? { rate: u.cached / (u.fresh + u.cached), tokens: u.tokens } : null,
     standing: { tokens: detectProducts(p.root).filter((f) => f.family === "claude-code").reduce((n, f) => n + f.standingTokens, 0), replies: u.replies },
   });
-  const prompts = (p.db.prepare("select count(*) as n from prompts where at >= :from and at <= :to").get(q)                 ).n;
   const events = whatChanged(p.db);
   const arrived = events.filter((e) => (e.kind === "added" || e.kind === "first-use") && TOOL_KINDS.test(e.id) && e.at >= from).slice(0, TOOLS_COMPARED);
   const active = byProduct(p.db, from, now);
   const label = (f        ) => PRODUCT_LABEL[f          ] ?? f;
   const trials = readTrials().filter((t) => t.root === p.root);
   const recommendations = recommend({
-    now, days, promptsPerMonth: (prompts * 30) / days,
+    now, days,
     idle: improvements(p, now).filter((i) => /^(idle-product-|unused-skills|unused-agents)/.test(i.id)).map((i) => ({ id: i.id, title: i.title, why: i.evidence, steps: [i.how] })),
-    tools: arrived.map((e) => ({ id: e.id, label: e.label, compared: comparePeriods(p.db, e.at, e.at - Math.max(14 * DAY, now - e.at), now) })),
-    products: active.slice(1).map((a) => ({ family: a.family, label: label(a.family), main: label(active[0] .family), compared: { at: from, ...compareProducts(p.db, active[0] .family, a.family, from, now) } })),
+    // A tool's value counts the sessions since it arrived (at least a day's worth); a switch's, the busiest product's.
+    tools: arrived.map((e) => ({ id: e.id, label: e.label, compared: comparePeriods(p.db, e.at, e.at - Math.max(14 * DAY, now - e.at), now), scope: scopeOf(byProduct(p.db, e.at, now), Math.max(1, (now - e.at) / DAY)) })),
+    products: active.slice(1).map((a) => ({
+      family: a.family, label: label(a.family), main: label(active[0] .family), compared: { at: from, ...compareProducts(p.db, active[0] .family, a.family, from, now) },
+      scope: scopeOf([active[0] ], days), tasks: { a: active[0] .prompts, b: a.prompts },
+    })),
     needs, listings, installed: ids, trials,
   });
   const topics = [...new Set(needs.flatMap((n) => n.topics))];

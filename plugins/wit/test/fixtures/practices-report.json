@@ -1,0 +1,1408 @@
+{
+ "now": 1830675600000,
+ "on": 5,
+ "total": 10,
+ "adherence": 47,
+ "gain": {
+  "usd": 36.48,
+  "minutes": 20,
+  "rule": "each task once"
+ },
+ "tooEarly": 0,
+ "cards": [
+  {
+   "id": "router",
+   "label": "Model router",
+   "group": "Cost",
+   "responsibility": "Sends each prompt to the cheapest model that can do it. Free rules go first, then Haiku classifies.",
+   "rule": null,
+   "agent": "hook",
+   "measure": "Spend per task",
+   "better": "lower",
+   "unit": "$",
+   "on": true,
+   "since": null,
+   "state": "counterfactual",
+   "with": null,
+   "without": null,
+   "nWith": 0,
+   "nWithout": 0,
+   "sWith": 0,
+   "sWithout": 0,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "early",
+   "shared": {
+    "corrected": [
+     null,
+     null
+    ],
+    "rework": [
+     null,
+     null
+    ],
+    "cost": [
+     null,
+     null
+    ],
+    "minutes": [
+     null,
+     null
+    ]
+   },
+   "gain": null,
+   "history": null,
+   "weeks": [],
+   "tasks": [],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": null
+  },
+  {
+   "id": "tdd",
+   "label": "TDD",
+   "group": "Testing",
+   "responsibility": "Write a failing test first, then the code. Measured from the order of edits and test runs in each task.",
+   "rule": "TDD: write a failing test first and watch it fail, then write the code that makes it pass. When the work is done, run the practice-tests reviewer on the diff.",
+   "agent": "practice-tests",
+   "measure": "Code episodes (refactors under green tests aside) with a new test seen failing before the code changed",
+   "better": "higher",
+   "unit": "%",
+   "on": true,
+   "since": 1803891600,
+   "state": "helping",
+   "with": 87,
+   "without": 0,
+   "nWith": 46,
+   "nWithout": 23,
+   "sWith": 40,
+   "sWithout": 20,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "helping",
+   "shared": {
+    "corrected": [
+     21.7,
+     21.7
+    ],
+    "rework": [
+     13,
+     13
+    ],
+    "cost": [
+     0.3,
+     1
+    ],
+    "minutes": [
+     0.3,
+     0.3
+    ]
+   },
+   "gain": {
+    "usd": [
+     30.461538461538442,
+     41.30612244897957
+    ],
+    "minutes": [
+     0,
+     4.678632478632485
+    ],
+    "avoided": {
+     "n": 8,
+     "label": "corrections"
+    }
+   },
+   "history": {
+    "label": "since you switched it on",
+    "evidence": "weaker",
+    "at": 1803891600000,
+    "nBefore": 28,
+    "nSince": 31,
+    "sBefore": 24,
+    "sSince": 27,
+    "before": 53.6,
+    "since": 87.1,
+    "verdict": "helping",
+    "confounders": [
+     "Before and after are different periods: anything else that changed in that time (models, the work itself, other tools) may explain some of the difference."
+    ],
+    "disagrees": false
+   },
+   "weeks": [
+    {
+     "week": "2027-04-05",
+     "with": 100,
+     "without": 0
+    },
+    {
+     "week": "2027-04-12",
+     "with": 100,
+     "without": 0
+    },
+    {
+     "week": "2027-04-19",
+     "with": 100,
+     "without": 0
+    },
+    {
+     "week": "2027-04-26",
+     "with": 66.7,
+     "without": null
+    },
+    {
+     "week": "2027-05-03",
+     "with": 100,
+     "without": 0
+    },
+    {
+     "week": "2027-05-10",
+     "with": 100,
+     "without": 0
+    },
+    {
+     "week": "2027-05-17",
+     "with": 50,
+     "without": 0
+    },
+    {
+     "week": "2027-05-24",
+     "with": 100,
+     "without": null
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1811408400000,
+     "prompt": "build feature 59",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1811149200000,
+     "prompt": "build feature 58",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810890000000,
+     "prompt": "build feature 57",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1810633200000,
+     "prompt": "no, that is wrong",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810630800000,
+     "prompt": "build feature 56",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810371600000,
+     "prompt": "build feature 55",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810112400000,
+     "prompt": "build feature 54",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1809853200000,
+     "prompt": "build feature 53",
+     "arm": "with",
+     "value": 100
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": {
+    "pass": 1,
+    "verdicts": 2
+   }
+  },
+  {
+   "id": "coverage",
+   "label": "100% coverage, every requirement and path",
+   "group": "Testing",
+   "responsibility": "Every change ships with tests covering all its requirements and all logical paths (lines and branches).",
+   "rule": "Coverage: cover every requirement and every logical path (lines and branches) of the code you change with tests; don't call it done below 100% on that code.",
+   "agent": "practice-tests",
+   "measure": "Code tasks that end with a passing coverage run, every changed file at 100% where a report shows it",
+   "better": "higher",
+   "unit": "%",
+   "on": true,
+   "since": 1798707600,
+   "state": "hurting",
+   "with": 46.9,
+   "without": 76.9,
+   "nWith": 49,
+   "nWithout": 26,
+   "sWith": 43,
+   "sWithout": 23,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "hurting",
+   "shared": {
+    "corrected": [
+     20.4,
+     19.2
+    ],
+    "rework": [
+     12.2,
+     11.5
+    ],
+    "cost": [
+     0.6,
+     0.2
+    ],
+    "minutes": [
+     0.7,
+     0.8
+    ]
+   },
+   "gain": null,
+   "history": {
+    "label": "since you switched it on",
+    "evidence": "weaker",
+    "at": 1798707600000,
+    "nBefore": 16,
+    "nSince": 39,
+    "sBefore": 14,
+    "sSince": 34,
+    "before": 50,
+    "since": 46.2,
+    "verdict": "none",
+    "confounders": [
+     "Before and after are different periods: anything else that changed in that time (models, the work itself, other tools) may explain some of the difference."
+    ],
+    "disagrees": true
+   },
+   "weeks": [
+    {
+     "week": "2027-04-05",
+     "with": 0,
+     "without": 100
+    },
+    {
+     "week": "2027-04-12",
+     "with": 50,
+     "without": 100
+    },
+    {
+     "week": "2027-04-19",
+     "with": 50,
+     "without": null
+    },
+    {
+     "week": "2027-04-26",
+     "with": 100,
+     "without": 50
+    },
+    {
+     "week": "2027-05-03",
+     "with": 50,
+     "without": 100
+    },
+    {
+     "week": "2027-05-10",
+     "with": 0,
+     "without": 100
+    },
+    {
+     "week": "2027-05-17",
+     "with": 33.3,
+     "without": null
+    },
+    {
+     "week": "2027-05-24",
+     "with": 100,
+     "without": 100
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1811408400000,
+     "prompt": "build feature 59",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1811149200000,
+     "prompt": "build feature 58",
+     "arm": "without",
+     "value": 100
+    },
+    {
+     "at": 1810890000000,
+     "prompt": "build feature 57",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810633200000,
+     "prompt": "no, that is wrong",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810630800000,
+     "prompt": "build feature 56",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810371600000,
+     "prompt": "build feature 55",
+     "arm": "without",
+     "value": 100
+    },
+    {
+     "at": 1810112400000,
+     "prompt": "build feature 54",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1809853200000,
+     "prompt": "build feature 53",
+     "arm": "with",
+     "value": 100
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": {
+    "pass": 0,
+    "verdicts": 1
+   }
+  },
+  {
+   "id": "pyramid",
+   "label": "Healthy testing pyramid",
+   "group": "Testing",
+   "responsibility": "Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task writes or changes.",
+   "rule": "Testing pyramid: add mostly fast unit tests, fewer integration tests and the fewest end-to-end tests.",
+   "agent": "practice-tests",
+   "measure": "Tests written or changed that are unit-level",
+   "better": "higher",
+   "unit": "%",
+   "on": false,
+   "since": null,
+   "state": "helping",
+   "with": 100,
+   "without": 87,
+   "nWith": 43,
+   "nWithout": 23,
+   "sWith": 43,
+   "sWithout": 23,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "helping",
+   "shared": {
+    "corrected": [
+     23.3,
+     21.7
+    ],
+    "rework": [
+     14,
+     13
+    ],
+    "cost": [
+     0.7,
+     0.3
+    ],
+    "minutes": [
+     0.6,
+     0.8
+    ]
+   },
+   "gain": {
+    "usd": [
+     0,
+     0
+    ],
+    "minutes": [
+     0,
+     38.48703985507248
+    ],
+    "avoided": {
+     "n": 8,
+     "label": "corrections"
+    }
+   },
+   "history": null,
+   "weeks": [
+    {
+     "week": "2027-04-05",
+     "with": 100,
+     "without": null
+    },
+    {
+     "week": "2027-04-12",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-04-19",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-04-26",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-05-03",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-05-10",
+     "with": 100,
+     "without": null
+    },
+    {
+     "week": "2027-05-17",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-05-24",
+     "with": 100,
+     "without": 100
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1811408400000,
+     "prompt": "build feature 59",
+     "arm": "without",
+     "value": 100
+    },
+    {
+     "at": 1811149200000,
+     "prompt": "build feature 58",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810890000000,
+     "prompt": "build feature 57",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810630800000,
+     "prompt": "build feature 56",
+     "arm": "without",
+     "value": 100
+    },
+    {
+     "at": 1810371600000,
+     "prompt": "build feature 55",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810112400000,
+     "prompt": "build feature 54",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1809853200000,
+     "prompt": "build feature 53",
+     "arm": "without",
+     "value": 100
+    },
+    {
+     "at": 1809594000000,
+     "prompt": "build feature 52",
+     "arm": "with",
+     "value": 100
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": {
+    "pass": 1,
+    "verdicts": 1
+   }
+  },
+  {
+   "id": "solid",
+   "label": "SOLID design",
+   "group": "Design",
+   "responsibility": "Single responsibility, open/closed, Liskov, interface segregation, dependency inversion. A blind judge scores a sample of tasks.",
+   "rule": "SOLID: apply the SOLID principles when writing code. When the work is done, run the practice-design reviewer on the diff.",
+   "agent": "practice-design",
+   "measure": "Average SOLID score (0-100) from a blind-judged sample",
+   "better": "higher",
+   "unit": "score",
+   "on": true,
+   "since": 3,
+   "state": "helping",
+   "with": 80,
+   "without": 50,
+   "nWith": 12,
+   "nWithout": 12,
+   "sWith": 12,
+   "sWithout": 12,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "helping",
+   "shared": {
+    "corrected": [
+     0,
+     50
+    ],
+    "rework": [
+     16.7,
+     16.7
+    ],
+    "cost": [
+     0.6,
+     0.6
+    ],
+    "minutes": [
+     0.2,
+     0.2
+    ]
+   },
+   "gain": {
+    "usd": [
+     0,
+     3.5999999999999996
+    ],
+    "minutes": [
+     0,
+     0
+    ],
+    "avoided": {
+     "n": 9,
+     "label": "corrections"
+    }
+   },
+   "history": null,
+   "weeks": [
+    {
+     "week": "2026-12-21",
+     "with": 80,
+     "without": 50
+    },
+    {
+     "week": "2026-12-28",
+     "with": 80,
+     "without": 50
+    },
+    {
+     "week": "2027-01-04",
+     "with": 80,
+     "without": 50
+    },
+    {
+     "week": "2027-01-11",
+     "with": 80,
+     "without": 50
+    },
+    {
+     "week": "2027-01-18",
+     "with": 80,
+     "without": 50
+    },
+    {
+     "week": "2027-01-25",
+     "with": 80,
+     "without": 50
+    },
+    {
+     "week": "2027-02-01",
+     "with": 80,
+     "without": 50
+    },
+    {
+     "week": "2027-02-08",
+     "with": 80,
+     "without": null
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1802077200000,
+     "prompt": "build feature 23",
+     "arm": "with",
+     "value": 80
+    },
+    {
+     "at": 1801818000000,
+     "prompt": "build feature 22",
+     "arm": "without",
+     "value": 50
+    },
+    {
+     "at": 1801558800000,
+     "prompt": "build feature 21",
+     "arm": "with",
+     "value": 80
+    },
+    {
+     "at": 1801299600000,
+     "prompt": "build feature 20",
+     "arm": "without",
+     "value": 50
+    },
+    {
+     "at": 1801040400000,
+     "prompt": "build feature 19",
+     "arm": "with",
+     "value": 80
+    },
+    {
+     "at": 1800781200000,
+     "prompt": "build feature 18",
+     "arm": "without",
+     "value": 50
+    },
+    {
+     "at": 1800522000000,
+     "prompt": "build feature 17",
+     "arm": "with",
+     "value": 80
+    },
+    {
+     "at": 1800262800000,
+     "prompt": "build feature 16",
+     "arm": "without",
+     "value": 50
+    }
+   ],
+   "needsScore": false,
+   "proxies": {
+    "commits": 0,
+    "filesPerCommit": null,
+    "newFileShare": null,
+    "largeFileGrowth": null,
+    "survivalAi": null,
+    "survivalOther": null
+   },
+   "reviewer": null
+  },
+  {
+   "id": "requirements",
+   "label": "Requirements fully met",
+   "group": "Requirements",
+   "responsibility": "Every requirement captured, implemented and tested before a task is called done.",
+   "rule": "Requirements: before calling work done, confirm every requirement is captured, implemented and tested, and run the practice-requirements reviewer.",
+   "agent": "practice-requirements",
+   "measure": "Code tasks that end with passing tests named for the files they changed",
+   "better": "higher",
+   "unit": "%",
+   "on": false,
+   "since": null,
+   "state": "none",
+   "with": 87.8,
+   "without": 88.5,
+   "nWith": 49,
+   "nWithout": 26,
+   "sWith": 43,
+   "sWithout": 23,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "none",
+   "shared": {
+    "corrected": [
+     20.4,
+     19.2
+    ],
+    "rework": [
+     12.2,
+     11.5
+    ],
+    "cost": [
+     0.2,
+     0.9
+    ],
+    "minutes": [
+     0.7,
+     0.8
+    ]
+   },
+   "gain": null,
+   "history": null,
+   "weeks": [
+    {
+     "week": "2027-04-05",
+     "with": 100,
+     "without": 50
+    },
+    {
+     "week": "2027-04-12",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-04-19",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-04-26",
+     "with": 66.7,
+     "without": null
+    },
+    {
+     "week": "2027-05-03",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-05-10",
+     "with": 100,
+     "without": 100
+    },
+    {
+     "week": "2027-05-17",
+     "with": 50,
+     "without": 100
+    },
+    {
+     "week": "2027-05-24",
+     "with": 100,
+     "without": null
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1811408400000,
+     "prompt": "build feature 59",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1811149200000,
+     "prompt": "build feature 58",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810890000000,
+     "prompt": "build feature 57",
+     "arm": "without",
+     "value": 100
+    },
+    {
+     "at": 1810633200000,
+     "prompt": "no, that is wrong",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810630800000,
+     "prompt": "build feature 56",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810371600000,
+     "prompt": "build feature 55",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1810112400000,
+     "prompt": "build feature 54",
+     "arm": "without",
+     "value": 100
+    },
+    {
+     "at": 1809853200000,
+     "prompt": "build feature 53",
+     "arm": "with",
+     "value": 100
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": null
+  },
+  {
+   "id": "research",
+   "label": "Research first",
+   "group": "Process",
+   "responsibility": "Read the code and the subject before planning. Measured by research calls before the first edit.",
+   "rule": "Research first: study the subject and the overall goal (read the code, search) before you plan or edit.",
+   "agent": null,
+   "measure": "Research calls before the first edit (up to 10)",
+   "better": "higher",
+   "unit": "n",
+   "on": false,
+   "since": null,
+   "state": "none",
+   "with": 0.2,
+   "without": 0.3,
+   "nWith": 49,
+   "nWithout": 26,
+   "sWith": 43,
+   "sWithout": 23,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "none",
+   "shared": {
+    "corrected": [
+     20.4,
+     19.2
+    ],
+    "rework": [
+     12.2,
+     11.5
+    ],
+    "cost": [
+     0.6,
+     0.2
+    ],
+    "minutes": [
+     0.7,
+     0.8
+    ]
+   },
+   "gain": null,
+   "history": null,
+   "weeks": [
+    {
+     "week": "2027-04-05",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-04-12",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-04-19",
+     "with": 0,
+     "without": null
+    },
+    {
+     "week": "2027-04-26",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-05-03",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-05-10",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-05-17",
+     "with": 0,
+     "without": null
+    },
+    {
+     "week": "2027-05-24",
+     "with": 0,
+     "without": 0
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1811408400000,
+     "prompt": "build feature 59",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1811149200000,
+     "prompt": "build feature 58",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1810890000000,
+     "prompt": "build feature 57",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810633200000,
+     "prompt": "no, that is wrong",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810630800000,
+     "prompt": "build feature 56",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810371600000,
+     "prompt": "build feature 55",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1810112400000,
+     "prompt": "build feature 54",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1809853200000,
+     "prompt": "build feature 53",
+     "arm": "with",
+     "value": 0
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": null
+  },
+  {
+   "id": "plan",
+   "label": "Plan first, then clarify",
+   "group": "Process",
+   "responsibility": "Plan before editing and clarify the plan before implementing. Measured by a plan and a question before the first edit.",
+   "rule": "Plan first: write a plan and clarify it with me before implementing; make no edits until I approve it.",
+   "agent": null,
+   "measure": "Tasks planned and clarified before the first edit",
+   "better": "higher",
+   "unit": "%",
+   "on": true,
+   "since": 3,
+   "state": "helping",
+   "with": 6.1,
+   "without": 0,
+   "nWith": 49,
+   "nWithout": 26,
+   "sWith": 43,
+   "sWithout": 23,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "helping",
+   "shared": {
+    "corrected": [
+     20.4,
+     19.2
+    ],
+    "rework": [
+     12.2,
+     11.5
+    ],
+    "cost": [
+     0.6,
+     0.2
+    ],
+    "minutes": [
+     0.7,
+     0.8
+    ]
+   },
+   "gain": {
+    "usd": [
+     0,
+     0
+    ],
+    "minutes": [
+     0,
+     38.31808166666668
+    ],
+    "avoided": {
+     "n": 8,
+     "label": "corrections"
+    }
+   },
+   "history": {
+    "label": "since you switched it on",
+    "evidence": "weaker",
+    "at": 3000,
+    "nBefore": 0,
+    "nSince": 49,
+    "sBefore": 0,
+    "sSince": 43,
+    "before": null,
+    "since": 6.1,
+    "verdict": "early",
+    "confounders": [
+     "Before and after are different periods: anything else that changed in that time (models, the work itself, other tools) may explain some of the difference."
+    ],
+    "disagrees": false
+   },
+   "weeks": [
+    {
+     "week": "2027-04-05",
+     "with": 0,
+     "without": null
+    },
+    {
+     "week": "2027-04-12",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-04-19",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-04-26",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-05-03",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-05-10",
+     "with": 0,
+     "without": null
+    },
+    {
+     "week": "2027-05-17",
+     "with": 0,
+     "without": 0
+    },
+    {
+     "week": "2027-05-24",
+     "with": 0,
+     "without": 0
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1811408400000,
+     "prompt": "build feature 59",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1811149200000,
+     "prompt": "build feature 58",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810890000000,
+     "prompt": "build feature 57",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810633200000,
+     "prompt": "no, that is wrong",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1810630800000,
+     "prompt": "build feature 56",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1810371600000,
+     "prompt": "build feature 55",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1810112400000,
+     "prompt": "build feature 54",
+     "arm": "with",
+     "value": 0
+    },
+    {
+     "at": 1809853200000,
+     "prompt": "build feature 53",
+     "arm": "without",
+     "value": 0
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": null
+  },
+  {
+   "id": "mockup",
+   "label": "Playable mockup before UI work",
+   "group": "Process",
+   "responsibility": "For visual work, a clickable mockup is approved before any implementation.",
+   "rule": "Mockups: for visual or UI work, build a playable mockup and get my approval before implementing.",
+   "agent": null,
+   "measure": "UI tasks with a mockup shown and then approved (a question or plan approval) before the first edit",
+   "better": "higher",
+   "unit": "%",
+   "on": false,
+   "since": null,
+   "state": "early",
+   "with": 100,
+   "without": 0,
+   "nWith": 3,
+   "nWithout": 3,
+   "sWith": 3,
+   "sWithout": 3,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "early",
+   "shared": {
+    "corrected": [
+     0,
+     0
+    ],
+    "rework": [
+     0,
+     0
+    ],
+    "cost": [
+     0,
+     0
+    ],
+    "minutes": [
+     7,
+     5
+    ]
+   },
+   "gain": null,
+   "history": {
+    "label": "since you switched it on",
+    "evidence": "weaker",
+    "at": 1796979600000,
+    "nBefore": 5,
+    "nSince": 0,
+    "sBefore": 5,
+    "sSince": 0,
+    "before": 60,
+    "since": null,
+    "verdict": "early",
+    "confounders": [
+     "Before and after are different periods: anything else that changed in that time (models, the work itself, other tools) may explain some of the difference."
+    ],
+    "disagrees": false
+   },
+   "weeks": [
+    {
+     "week": "2026-12-07",
+     "with": 100,
+     "without": null
+    },
+    {
+     "week": "2026-12-14",
+     "with": null,
+     "without": 0
+    },
+    {
+     "week": "2026-12-21",
+     "with": 100,
+     "without": null
+    },
+    {
+     "week": "2026-12-28",
+     "with": null,
+     "without": 0
+    },
+    {
+     "week": "2027-01-04",
+     "with": 100,
+     "without": null
+    },
+    {
+     "week": "2027-01-11",
+     "with": null,
+     "without": 0
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1799748000000,
+     "prompt": "ui 5",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1799143200000,
+     "prompt": "ui 4",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1798538400000,
+     "prompt": "ui 3",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1797933600000,
+     "prompt": "ui 2",
+     "arm": "with",
+     "value": 100
+    },
+    {
+     "at": 1797328800000,
+     "prompt": "ui 1",
+     "arm": "without",
+     "value": 0
+    },
+    {
+     "at": 1796724000000,
+     "prompt": "ui 0",
+     "arm": "with",
+     "value": 100
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": null
+  },
+  {
+   "id": "parallel",
+   "label": "Parallelise non-conflicting work",
+   "group": "Process",
+   "responsibility": "Run independent tasks side by side when they touch different files. Measured by how much the agents' time overlapped.",
+   "rule": "Parallel: run independent tasks in parallel (separate subagents) when they touch different files and can't conflict; keep conflicting work sequential.",
+   "agent": null,
+   "measure": "Wall time of a task's agents as a share of their summed time (lower is more parallel)",
+   "better": "lower",
+   "unit": "%",
+   "on": false,
+   "since": null,
+   "state": "early",
+   "with": 60,
+   "without": 66.7,
+   "nWith": 3,
+   "nWithout": 3,
+   "sWith": 3,
+   "sWithout": 3,
+   "needed": 10,
+   "neededSessions": 8,
+   "typicalSessions": 16,
+   "holdoutEvery": 5,
+   "verdict": "early",
+   "shared": {
+    "corrected": [
+     0,
+     0
+    ],
+    "rework": [
+     0,
+     0
+    ],
+    "cost": [
+     0,
+     0
+    ],
+    "minutes": [
+     7,
+     5
+    ]
+   },
+   "gain": null,
+   "history": null,
+   "weeks": [
+    {
+     "week": "2026-12-07",
+     "with": 60,
+     "without": null
+    },
+    {
+     "week": "2026-12-14",
+     "with": null,
+     "without": 66.7
+    },
+    {
+     "week": "2026-12-21",
+     "with": 60,
+     "without": null
+    },
+    {
+     "week": "2026-12-28",
+     "with": null,
+     "without": 66.7
+    },
+    {
+     "week": "2027-01-04",
+     "with": 60,
+     "without": null
+    },
+    {
+     "week": "2027-01-11",
+     "with": null,
+     "without": 66.7
+    }
+   ],
+   "tasks": [
+    {
+     "at": 1799748000000,
+     "prompt": "ui 5",
+     "arm": "without",
+     "value": 66.66666666666667
+    },
+    {
+     "at": 1799143200000,
+     "prompt": "ui 4",
+     "arm": "with",
+     "value": 60
+    },
+    {
+     "at": 1798538400000,
+     "prompt": "ui 3",
+     "arm": "without",
+     "value": 66.66666666666667
+    },
+    {
+     "at": 1797933600000,
+     "prompt": "ui 2",
+     "arm": "with",
+     "value": 60
+    },
+    {
+     "at": 1797328800000,
+     "prompt": "ui 1",
+     "arm": "without",
+     "value": 66.66666666666667
+    },
+    {
+     "at": 1796724000000,
+     "prompt": "ui 0",
+     "arm": "with",
+     "value": 60
+    }
+   ],
+   "needsScore": false,
+   "proxies": null,
+   "reviewer": null
+  }
+ ]
+}

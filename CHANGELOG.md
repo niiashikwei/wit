@@ -1,5 +1,21 @@
 # Changelog
 
+## 2.2.0 (2026-12-10)
+
+Tests can no longer touch your real data, Discover stops overstating, and the work is checkable.
+
+### Added
+
+- **A guard for the real data folder (PRIV-7).** A test preload moves `HOME`, `WIT_HOME` and `CLAUDE_CONFIG_DIR` to a throwaway folder, and under the test runner the path functions refuse the account's real `~/.claude`. Earlier runs had left about 285 stray stores there.
+- **`npm run tdd:evidence`** replays each commit's tests against its parent and writes `docs/tdd-evidence.md`: which tests were red before the change. Backfilled from v1.5.2.
+
+### Changed
+
+- **Discover's numbers are honest.** A value a month counts only the sessions compared and never exceeds what they cost; with no interval it says "Not known yet". Grade A needs 8 sessions and 10 tasks a side (Practices' bar); before/after evidence is never A. Every value carries ≈ (DISC-9 to DISC-12).
+- **Product chips** appear only for products with sessions in the last year; a product that is only set up is listed in Setup as "set up, no sessions yet" (UI-25).
+- **Practices code**: the report reads a table of measures (one entry per practice) and its files through a `PracticeSource`; `beforeAfter` and `savingRange` take cleaner inputs. The report output is unchanged, pinned by a fixture (PRAC-20, PRAC-21).
+- Sideways-scrolling tables are keyboard-reachable named regions.
+
 ## 2.1.0 (2026-12-10)
 
 The Practices view now proves what it claims. Every practice was tested scenario by scenario, the

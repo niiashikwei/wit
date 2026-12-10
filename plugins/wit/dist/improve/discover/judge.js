@@ -60,6 +60,9 @@ export const GRADES                                    = [
 ];
 export const gradeLabel = (g       ) => GRADES.find((x) => x.grade === g) .label;
 export const evidence = (grade       , basis        ) => ({ grade, label: gradeLabel(grade), basis });
+/** Said of evidence from before and after a moment only: different periods, so never measured here (A). */
+export const WEAKER = "weaker evidence";
+export const beforeAfter = (basis        ) => ({ grade: "B"         , label: `${gradeLabel("B")} · ${WEAKER}`, basis });
 
 /** For a listing not yet used here: widely used (C) when reviewed, or much downloaded or starred and kept up; claims only (D) otherwise. */
 export function gradeListing(l         , now        ) {

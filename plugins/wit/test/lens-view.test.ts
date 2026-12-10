@@ -27,7 +27,7 @@ test("the product lens: fixed identity colours by product, chips with names, URL
   assert.deepEqual(PRODUCT_ORDER.map(productColor), ["var(--s1)", "var(--s2)", "var(--s3)", "var(--s4)", "var(--s5)", "var(--s6)", "var(--s7)"], "slots, never cycled");
   assert.equal(productColor("someday"), "var(--muted)");
   assert.deepEqual([productLabel("codex"), productLabel("someday")], ["Codex CLI", "someday"]);
-  const list = lensProducts({ products: [{ family: "zeta" }, { family: "codex" }], found: [{ family: "claude-code" }, { family: "codex" }] });
+  const list = lensProducts({ products: [{ family: "zeta", sessions: 1 }, { family: "codex", sessions: 2 }, { family: "claude-code", sessions: 3 }], found: [] });
   assert.deepEqual(list, ["claude-code", "codex", "zeta"], "the fixed order first, then any other");
   assert.deepEqual(lensProducts(null), []);
   assert.equal(lensChips(["claude-code"], null), "", "one product: no lens to choose");
@@ -41,6 +41,31 @@ test("the product lens: fixed identity colours by product, chips with names, URL
   has(lensNote("flow", "codex"), "Showing every product here", "Codex CLI lens");
   assert.deepEqual([honestCost({ cost: null, tokens: null }), honestCost({ cost: null, tokens: 5 }), honestCost({ cost: 1.75, approx: true, unpriced: 0 }), honestCost({ cost: 2, approx: false, unpriced: 4000 })],
     ["tokens not recorded", "unpriced", "≈$1.75", "$2.00 + 4.0k tokens unpriced"], "unpriced is never $0; ≈ marks family prices");
+});
+
+// @req UI-25
+test("lens chips come only from products with sessions in the range; one only set up is listed in Setup, with no chip", () => {
+  const setUpOnly = { days: 30, products: [{ family: "claude-code", label: "Claude Code", sessions: 2, prompts: 4, tokens: 1000, cost: 3, approx: false, unpriced: 0 }], found: [{ family: "claude-code", label: "Claude Code", scope: "project", standingTokens: 0 }, { family: "codex", label: "Codex CLI", scope: "user", standingTokens: 0 }] };
+  assert.deepEqual(lensProducts(setUpOnly), ["claude-code"], "Codex is only set up: no chip");
+  assert.equal(lensChips(lensProducts(setUpOnly), null), "", "one product with sessions: no lens");
+  has(renderProducts(setUpOnly), "Set up here", "Codex CLI", "set up, no sessions yet");
+  assert.equal(renderProducts(setUpOnly).match(/set up, no sessions yet/g)!.length, 1, "Claude Code has sessions");
+  const used = { ...setUpOnly, products: [...setUpOnly.products, { family: "codex", label: "Codex CLI", sessions: 1, prompts: 1, tokens: 10, cost: 0.01, approx: false, unpriced: 0 }] };
+  assert.deepEqual(lensProducts(used), ["claude-code", "codex"], "a chip once it has a session");
+  not(renderProducts(used), "set up, no sessions yet");
+  assert.deepEqual(lensProducts({ products: [{ family: "codex", sessions: 0 }], found: [] }), [], "no sessions, no chip");
+});
+
+// @req UI-13
+test("a table that may scroll sideways (the Compare drawer's, Setup's) is a named region reachable by keyboard", () => {
+  has(renderRanking({ ranking: [{ kind: "mcp", name: "github", products: [], uses: 1, lastAt: NOW }] }, NOW), '<div class="ltbl" tabindex="0" role="region" aria-label="Everything used, most first"><table>');
+});
+
+// @req DISC-12
+test("every value Discover shows is a counterfactual, so it always carries ≈, whatever its grade or kind", () => {
+  for (const kind of ["keep", "reconsider", "switch", "try"])
+    for (const grade of ["A", "B", "C", "D"]) assert.match(valueText(rec({ kind, evidence: { grade, label: "", basis: "" } })), /^≈\$/, `${kind} ${grade}`);
+  assert.equal(valueText(rec({ evidence: { grade: "A", label: "", basis: "" }, value: { monthly: null, low: null, high: null, basis: "" } })), "Not known yet", "nothing to hedge");
 });
 
 // @req UI-23
@@ -113,7 +138,7 @@ const rec = (over: Record<string, unknown> = {}) => ({
 // @req DISC-7
 test("Discover's decision card: the recommendation, evidence grade, worth, switching cost, expandable trust checks and two choices", () => {
   assert.deepEqual([valueText(rec()), valueText(rec({ evidence: { grade: "A", label: "measured here", basis: "" }, value: { monthly: 30, low: null, high: null, basis: "" } })), valueText(rec({ value: { monthly: null, low: null, high: null, basis: "" } }))],
-    ["≈$12.00 a month ($5.00–$20.00)", "$30.00 a month", "Not known yet"], "≈ until measured here; never $0 for unknown");
+    ["≈$12.00 a month ($5.00–$20.00)", "≈$30.00 a month", "Not known yet"], "≈ on every value, measured here or not; never $0 for unknown");
   has(gradeBadge({ grade: "C", label: "widely used", basis: "b" }), 'grade g-C low', "<b>C</b> widely used", 'title="b"');
   not(gradeBadge({ grade: "A", label: "measured here", basis: "b" }), " low");
   const card = decisionCard(rec(), { canChange: true }, true);
@@ -294,7 +319,7 @@ test("a range is shown only when its two ends differ as displayed; equal ends ar
   assert.equal(fmtSpan(null, 20, fmtMoney), "$20.00", "a missing end is not invented");
   assert.equal(fmtSpan(null, null, fmtMoney), "–");
   const same = rec({ evidence: { grade: "A", label: "measured here", basis: "" }, value: { monthly: 106, low: 106, high: 106, basis: "" } });
-  assert.equal(valueText(same), "$106 a month", "no ($106–$106)");
+  assert.equal(valueText(same), "≈$106 a month", "no ($106–$106)");
 });
 
 // @req UI-24
