@@ -70,7 +70,7 @@ export function landings(db: DatabaseSync, from: number) {
     if (pr || prev == null || r.at - prev > BATCH_GAP_MS) batches++;
     prev = r.at;
   }
-  const verdicts = db.prepare("select verdict from agents where agent_type like '%review%' and coalesce(first_at, last_at) >= ?").all(from) as { verdict: string | null }[];
+  const verdicts = db.prepare("select verdict from agents where (agent_type like '%review%' or agent_type like '%practice-%') and coalesce(first_at, last_at) >= ?").all(from) as { verdict: string | null }[];
   const approvals = verdicts.filter((v) => verdictKind(v.verdict) === "approve").length;
   return {
     commits: rows.length,

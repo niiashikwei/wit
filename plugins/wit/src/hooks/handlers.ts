@@ -160,7 +160,7 @@ export function pre_bash(inp: Input, t: Tuning) {
     emit("PreToolUse", null, {
       additionalContext:
         `\`${fam}\` output has averaged ~${floorDiv(num(noisy[fam]), 1000)}KB here. Prefer quiet or failures-only flags, ` +
-        "or pipe through `| tail -n 60`, unless you need the full output.",
+        "or pipe through `| tail -n 60` after `set -o pipefail;` (so a failure still fails), unless you need the full output.",
     });
   }
 }

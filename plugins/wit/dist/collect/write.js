@@ -5,7 +5,7 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
                                                 
 import { stmt } from "../core/store.js";
-import {              verdictOf } from "./parse.js";
+import { agentVerdict,             } from "./parse.js";
 import { savePrompt } from "../analyze/coach.js";
 
 export { stmt } from "../core/store.js";
@@ -208,7 +208,7 @@ export function apply(db              , p        , agentId         , file       
       tout,
       tcached,
       p.usage.at(-1)?.model ?? null,
-      verdictOf(p.lastText),
+      agentVerdict(p.lastText),
     );
   }
 }

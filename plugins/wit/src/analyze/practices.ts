@@ -203,15 +203,15 @@ interface Obs {
   reworked: boolean;
 }
 
-/** The blind judge's scores (SOLID), one per judged task: { task, arm, score }. */
-export function readJudged(): { task: string; session: string; arm: Arm; score: number; at: number }[] {
+/** Every line of the blind judge's file (SOLID) that names a task: scores and recorded skips. */
+function solidLines(): { task: string; session: string; arm: Arm; score?: unknown; at: number }[] {
   try {
     return readFileSync(join(practicesDir(), "solid.jsonl"), "utf8")
       .split("\n")
       .flatMap((l) => {
         try {
           const r = JSON.parse(l);
-          return typeof r.task === "string" && typeof r.score === "number" && (r.arm === "with" || r.arm === "without") ? [r] : [];
+          return typeof r.task === "string" && (r.arm === "with" || r.arm === "without") ? [r] : [];
         } catch {
           return [];
         }
@@ -219,6 +219,11 @@ export function readJudged(): { task: string; session: string; arm: Arm; score: 
   } catch {
     return [];
   }
+}
+
+/** The blind judge's scores (SOLID), one per judged task: { task, arm, score }. */
+export function readJudged(): { task: string; session: string; arm: Arm; score: number; at: number }[] {
+  return solidLines().flatMap((r) => (typeof r.score === "number" ? [{ ...r, score: r.score }] : []));
 }
 
 /** The project's coverage reports, file by file, as the store keeps them. */
@@ -264,12 +269,31 @@ export function measure(db: DatabaseSync, now: number, root: string | null = nul
 /** Code tasks in sessions that have a SOLID arm, newest first, not yet judged. */
 export function solidCandidates(db: DatabaseSync, now: number): { task: Task; arm: Arm }[] {
   const { tasks, per } = measure(db, now);
-  const done = new Set(readJudged().map((j) => j.task));
+  const done = new Set(solidLines().map((j) => j.task));
   const arms = new Map(readArms().filter((a) => a.id === "solid").map((a) => [a.s, a.arm]));
   return tasks
     .filter((t) => arms.has(t.session) && per.get(t.id)!.coded && !done.has(t.id))
     .sort((x, y) => y.at - x.at)
     .map((task) => ({ task, arm: arms.get(task.session)! }));
+}
+
+/**
+ * What each practice's reviewer found (PRAC-3): over the runs of its agent that ended on a
+ * PRACTICE-VERDICT line naming the practice, how many passed; null when it never gave one.
+ */
+export function reviewerFindings(db: DatabaseSync): Map<string, { pass: number; verdicts: number }> {
+  const rows = db.prepare("select agent_type, verdict from agents where agent_type like '%practice-%' and verdict like '%=%'").all() as { agent_type: string; verdict: string }[];
+  const out = new Map<string, { pass: number; verdicts: number }>();
+  for (const p of PRACTICES)
+    for (const r of rows)
+      if (p.agent && r.agent_type.endsWith(p.agent))
+        for (const m of r.verdict.matchAll(/\b([a-z]+)=(pass|fail)\b/g))
+          if (m[1] === p.id) {
+            const f = out.get(p.id) ?? out.set(p.id, { pass: 0, verdicts: 0 }).get(p.id)!;
+            f.verdicts++;
+            if (m[2] === "pass") f.pass++;
+          }
+  return out;
 }
 
 /** `routerOn` is the router's own flag: it lives apart from the other practices' state file. */
@@ -281,6 +305,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
   for (const a of readArms()) arms.set(`${a.s}|${a.id}`, a.arm);
   const state = readState();
   const judged = readJudged();
+  const findings = reviewerFindings(db);
   const cards = PRACTICES.map((p) => {
     const obs: Obs[] = [];
     if (p.id === "solid")
@@ -327,7 +352,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
       tasks: [...obs].sort((a, b) => b.task.at - a.task.at).slice(0, 8).map((x) => ({ at: x.task.at, prompt: x.task.prompt.slice(0, 80), arm: x.arm, value: x.value })),
       needsScore: p.id === "solid" && judged.length === 0,
       proxies: p.id === "solid" ? proxies : null,
-      reviewer: null,
+      reviewer: findings.get(p.id) ?? null,
     };
   });
   const live = cards.filter((c) => c.on && c.id !== "router");

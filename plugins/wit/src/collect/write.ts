@@ -5,7 +5,7 @@
 import { closeSync, openSync, readSync, statSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { stmt } from "../core/store.ts";
-import { type Parsed, verdictOf } from "./parse.ts";
+import { agentVerdict, type Parsed } from "./parse.ts";
 import { savePrompt } from "../analyze/coach.ts";
 
 export { stmt } from "../core/store.ts";
@@ -208,7 +208,7 @@ export function apply(db: DatabaseSync, p: Parsed, agentId?: string, file?: stri
       tout,
       tcached,
       p.usage.at(-1)?.model ?? null,
-      verdictOf(p.lastText),
+      agentVerdict(p.lastText),
     );
   }
 }

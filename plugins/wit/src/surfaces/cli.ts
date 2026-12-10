@@ -278,8 +278,8 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
           return log(`${r.id} ${r.on ? "on" : "off"}${r.changed ? "" : " (no change)"}.`);
         }
         if (sub === "score") {
-          const r = answer("wit_practice_score", {}, { root }) as { judged: number; skipped: number };
-          return log(`SOLID: scored ${r.judged} tasks, skipped ${r.skipped}.`);
+          const r = answer("wit_practice_score", {}, { root }) as { judged: number; skipped: number; blocked: string | null };
+          return log(`SOLID: scored ${r.judged} tasks, skipped ${r.skipped}.${r.blocked ? ` Stopped: ${r.blocked}` : ""}`);
         }
         if (sub !== "status") {
           error("Usage: wit practices [status | on <id> | off <id> | score]");

@@ -590,6 +590,32 @@ export function verdictOf(text               )                {
   return all.at(-1)?.[1]?.toLowerCase() ?? null;
 }
 
+/** What a practice reviewer may judge (agents/practice-*.md). */
+const PRACTICE_ITEMS = new Set(["tdd", "coverage", "pyramid", "solid", "requirements"]);
+
+/**
+ * A practice reviewer's machine line, `PRACTICE-VERDICT tdd=pass coverage=fail`, as its items; null
+ * when there is none or none is well formed (a template copied out, a word other than pass or
+ * fail). The last well-formed line counts; items for no known practice are ignored.
+ */
+export function practiceVerdictOf(text               )                                         {
+  const lines = [...(text ?? "").matchAll(/^[\s*`>]*PRACTICE-VERDICT\b(.*)$/gm)].reverse();
+  for (const line of lines) {
+    const items = line[1] .replace(/[*`]/g, " ").trim().split(/\s+/).filter(Boolean);
+    const parsed = items.map((it) => /^([a-z]+)=(pass|fail)$/.exec(it));
+    if (!items.length || parsed.some((m) => !m)) continue;
+    const out = Object.fromEntries(parsed.flatMap((m) => (PRACTICE_ITEMS.has(m [1] ) ? [[m [1] , m [2]                   ]] : [])));
+    if (Object.keys(out).length) return out;
+  }
+  return null;
+}
+
+/** The verdict an agent's run is stored with: its VERDICT word, else its practice items as `tdd=pass coverage=fail`. */
+export function agentVerdict(text               )                {
+  const items = practiceVerdictOf(text);
+  return verdictOf(text) ?? (items ? Object.entries(items).map(([k, v]) => `${k}=${v}`).join(" ") : null);
+}
+
 /**
  * One line of a hook timing log (`~/.claude/wit/logs/<project>/runs.jsonl`, written by
  * hooks/wit-time.sh): `{"ts", "script", "ms", "exit", "event", "tool", "tool_use_id",

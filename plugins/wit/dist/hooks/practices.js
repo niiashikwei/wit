@@ -14,7 +14,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { home, h, loadState, saveState } from "./store.js";
+import { home, h, loadState, log, saveState } from "./store.js";
 
                                                                                
                                      
@@ -139,19 +139,24 @@ export function practiceRules(session        )                {
   if (!on.length) return null;
   const sid = h(session);
   const s = loadState(sid);
-  const arms = (s.arms ?? {})                       ;
-  const fresh = on.filter((p) => !Object.hasOwn(arms, p.id));
-  if (fresh.length) {
-    mkdirSync(practicesDir(), { recursive: true });
-    const ts = Math.floor(Date.now() / 1000);
-    for (const p of fresh) {
-      arms[p.id] = armOf(session, p.id);
-      appendFileSync(join(practicesDir(), "arms.jsonl"), JSON.stringify({ ts, s: session, id: p.id, arm: arms[p.id] }) + "\n");
-    }
-    s.arms = arms;
-    saveState(sid, s);
-  }
+  const had = (s.arms ?? {})                       ;
+  const arms = { ...had };
+  for (const p of on) arms[p.id] ??= armOf(session, p.id);
   const lines = on.filter((p) => arms[p.id] === "with").map((p) => `- ${p.rule}`);
+  // Recording the arms, and that the rules went out, must never cost the prompt its rules.
+  const fresh = on.filter((p) => !Object.hasOwn(had, p.id));
+  try {
+    if (fresh.length) {
+      mkdirSync(practicesDir(), { recursive: true });
+      const ts = Math.floor(Date.now() / 1000);
+      appendFileSync(join(practicesDir(), "arms.jsonl"), fresh.map((p) => JSON.stringify({ ts, s: session, id: p.id, arm: arms[p.id] }) + "\n").join(""));
+      s.arms = arms;
+      saveState(sid, s);
+    }
+  } catch {
+    /* not recorded: the arm is a hash, so the next prompt records the same one */
+  }
+  if (lines.length) log({ e: "practices", s: sid, n: lines.length });
   return lines.length ? `Wit practices (switched on):\n${lines.join("\n")}` : null;
 }
 
@@ -162,7 +167,7 @@ export function practiceRules(session        )                {
            
  
 
-/** Every recorded arm (session, practice, arm); broken lines are skipped. */
+/** Every recorded arm (session, practice, arm), once per session and practice (the first record); broken lines are skipped. */
 export function readArms()              {
   let text = "";
   try {
@@ -171,10 +176,14 @@ export function readArms()              {
     return [];
   }
   const out              = [];
+  const seen = new Set        ();
   for (const line of text.split("\n")) {
     try {
       const r = JSON.parse(line);
-      if (typeof r.s === "string" && typeof r.id === "string" && (r.arm === "with" || r.arm === "without")) out.push(r);
+      if (typeof r.s === "string" && typeof r.id === "string" && (r.arm === "with" || r.arm === "without") && !seen.has(`${r.s}|${r.id}`)) {
+        seen.add(`${r.s}|${r.id}`);
+        out.push(r);
+      }
     } catch {
       /* a partial or blank line */
     }

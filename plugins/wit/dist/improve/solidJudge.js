@@ -5,10 +5,10 @@
  * stays fair. It spends tokens and sends code to Claude (PRIV-5), so it only runs when asked.
  * Scores go to practices/solid.jsonl, which the Practices report reads.
  */
-import { recordSpend } from "../core/budget.js";
+import { budgetStatus, fits, recordSpend } from "../core/budget.js";
 import { costOf } from "../core/pricing.js";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { isAbsolute, join, resolve } from "node:path";
                                                 
 import { solidCandidates } from "../analyze/practices.js";
 import { isTestFile } from "../core/code.js";
@@ -43,17 +43,33 @@ export function parseScores(out        )                                        
   }
 }
 
-/** Judges up to SAMPLE unjudged coding tasks; returns how many were scored and how many were skipped (no readable code, or no score). */
+/**
+ * Judges up to SAMPLE untried coding tasks; returns how many were scored, how many were skipped (no
+ * readable code, or no score) and, when Wit's budget has nothing left, why it stopped. A skipped task
+ * is recorded with why, so it isn't tried (or billed) again. A relative path (a shell edit) is read
+ * from the session's folder.
+ */
 export function judgeSolid(db              , now        , run                            = (i) => claudeRunner(i, undefined, "sonnet")) {
   let judged = 0;
   let skipped = 0;
-  for (const { task, arm } of solidCandidates(db, now).slice(0, SAMPLE)) {
+  const cwdOf = db.prepare("select cwd from runs where session = ? and cwd is not null order by started_at desc limit 1");
+  const record = (line        ) => {
+    mkdirSync(practicesDir(), { recursive: true });
+    appendFileSync(join(practicesDir(), "solid.jsonl"), JSON.stringify({ ...line, at: now }) + "\n");
+  };
+  const sample = solidCandidates(db, now).slice(0, SAMPLE);
+  for (let i = 0; ; i++) {
+    const blocked = fits(null, budgetStatus(now));
+    if (blocked) return { judged, skipped, blocked };
+    if (i === sample.length) break;
+    const { task, arm } = sample[i] ;
+    const cwd = (cwdOf.get(task.session)                               )?.cwd;
     const files = task.files
       .filter((f) => CODE.test(f) && !isTestFile(f))
       .slice(0, FILES)
       .flatMap((path) => {
         try {
-          return [{ path, text: readFileSync(path, "utf8").split("\n").slice(0, LINES).join("\n") }];
+          return [{ path, text: readFileSync(isAbsolute(path) || !cwd ? path : resolve(cwd, path), "utf8").split("\n").slice(0, LINES).join("\n") }];
         } catch {
           return [];
         }
@@ -64,11 +80,11 @@ export function judgeSolid(db              , now        , run                   
     if (input !== null) recordSpend({ at: now, part: "solid", usd: costOf("claude-sonnet-4-5", { tokensIn: Math.ceil(input.length / 4), tokensOut: 300, tokensCached: 0 }), count: 1 });
     if (!scored) {
       skipped++;
+      record({ task: task.id, session: task.session, arm, skipped: input === null ? "unreadable" : "unscored" });
       continue;
     }
-    mkdirSync(practicesDir(), { recursive: true });
-    appendFileSync(join(practicesDir(), "solid.jsonl"), JSON.stringify({ task: task.id, session: task.session, arm, ...scored, at: now }) + "\n");
+    record({ task: task.id, session: task.session, arm, ...scored });
     judged++;
   }
-  return { judged, skipped };
+  return { judged, skipped, blocked: null };
 }

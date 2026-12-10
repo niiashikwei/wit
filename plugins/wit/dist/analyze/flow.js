@@ -169,7 +169,7 @@ export function verdictKind(v               )                               {
  */
 export function reviewers(db              , from        , now        ) {
   const rows = db
-    .prepare("select agent_type, model, verdict, tokens_in, tokens_out, tokens_cached from agents where agent_type like '%review%' and coalesce(last_at, first_at) >= ? and coalesce(first_at, last_at) <= ?")
+    .prepare("select agent_type, model, verdict, tokens_in, tokens_out, tokens_cached from agents where (agent_type like '%review%' or agent_type like '%practice-%') and coalesce(last_at, first_at) >= ? and coalesce(first_at, last_at) <= ?")
     .all(from, now)                                                                                                                                        ;
   const by = new Map                                                                                                            ();
   for (const r of rows) {

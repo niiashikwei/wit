@@ -5,6 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { practicesReport } from "../src/analyze/practices.ts";
+import { recordSpend, setBudget } from "../src/core/budget.ts";
 import { openStore } from "../src/core/store.ts";
 import { practicesDir, readState } from "../src/hooks/practices.ts";
 import { judgeSolid, parseScores, SAMPLE, solidPrompt } from "../src/improve/solidJudge.ts";
@@ -80,7 +81,7 @@ test("reading the practices is read-only; switching and scoring are write tools 
   assert.deepEqual(Object.keys(readState()), ["plan"]);
   assert.deepEqual(toggle.run(p, { id: "plan", on: "yes" }, NOW), { id: "plan", on: false, changed: true }, "only a real true switches it on");
   assert.throws(() => toggle.run(p, { id: "nope", on: true }, NOW), /Unknown practice/);
-  assert.deepEqual(TOOLS.find((t) => t.name === "wit_practice_score")!.run(p, {}, NOW), { judged: 0, skipped: 0 });
+  assert.deepEqual(TOOLS.find((t) => t.name === "wit_practice_score")!.run(p, {}, NOW), { judged: 0, skipped: 0, blocked: null });
 });
 
 // @req PRAC-11
@@ -132,6 +133,11 @@ test("wit practices prints each practice, switches them and refuses what it can'
   assert.equal(out.pop(), "tdd off.");
   await run("practices", "score");
   assert.equal(out.pop(), "SOLID: scored 0 tasks, skipped 0.");
+  setBudget({ amount: 1, period: "day" });
+  recordSpend({ at: Date.now(), part: "solid", usd: 2, count: 1 });
+  await run("practices", "score");
+  assert.equal(out.pop(), "SOLID: scored 0 tasks, skipped 0. Stopped: Wit's budget ($1.00 a day) has nothing left.");
+  setBudget(null);
   await run("practices", "on");
   assert.deepEqual([err.pop(), codes.pop()], ["Usage: wit practices [status | on <id> | off <id> | score]", 2]);
   await run("practices", "nonsense");
@@ -195,17 +201,17 @@ test("the judge scores a sample of unjudged coding tasks without being told thei
   const seen: string[] = [];
   const answers = ['{"S":90,"O":80,"L":70,"I":60,"D":50}', "garbage"];
   const r1 = judgeSolid(db, NOW, (input) => (seen.push(input), answers[seen.length === 2 ? 1 : 0]!));
-  assert.deepEqual(r1, { judged: SAMPLE - 2, skipped: 2 }, "one unreadable file and one unscorable answer are skipped");
+  assert.deepEqual(r1, { judged: SAMPLE - 2, skipped: 2, blocked: null }, "one unreadable file and one unscorable answer are skipped");
   assert.equal(seen.length, SAMPLE - 1, "no call for a task whose files can't be read");
   assert.ok(seen.every((s) => !/export const a = 1;\n(.*\n){150}/.test(s)), "at most 150 lines of a file");
   assert.ok(seen.every((s) => s.includes("a.ts")));
-  const lines = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  const lines = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((l) => !l.skipped);
   assert.equal(lines.length, SAMPLE - 2);
   assert.deepEqual([lines[0].score, lines[0].principles.S, lines[0].at], [70, 90, NOW]);
   assert.ok(lines.every((l) => l.arm === "with" || l.arm === "without"));
   assert.ok(!lines.some((l) => l.session === "other"), "a session with no SOLID arm isn't judged");
   const r2 = judgeSolid(db, NOW, () => '{"S":50,"O":50,"L":50,"I":50,"D":50}');
-  assert.equal(r2.judged + r2.skipped, 8, "the rest next time; judged ones are not judged again");
+  assert.equal(r2.judged + r2.skipped, 6, "the rest next time; judged and skipped ones are not tried again");
   assert.equal(practicesReport(db, NOW).cards.find((c) => c.id === "solid")!.needsScore, false);
 });
 
@@ -217,7 +223,7 @@ test("the default judge runs Sonnet through the claude CLI and says so when it c
   writeFileSync(bin, '#!/bin/sh\ncat >/dev/null\nif [ "$2" = "--model" ] && [ "$3" = "sonnet" ]; then echo \'{"S":10,"O":20,"L":30,"I":40,"D":50}\'; else echo wrong-model; fi\n', { mode: 0o755 });
   process.env.WIT_CLAUDE_BIN = bin;
   try {
-    assert.deepEqual(judgeSolid(db, NOW), { judged: SAMPLE - 1, skipped: 1 });
+    assert.deepEqual(judgeSolid(db, NOW), { judged: SAMPLE - 1, skipped: 1, blocked: null });
     assert.equal(claudeRunner("x", bin, "sonnet").trim(), '{"S":10,"O":20,"L":30,"I":40,"D":50}');
     assert.equal(claudeRunner("x", bin).trim(), "wrong-model", "Haiku stays the default");
     process.env.WIT_CLAUDE_BIN = join(tmp, "no-such-claude");
@@ -225,6 +231,48 @@ test("the default judge runs Sonnet through the claude CLI and says so when it c
   } finally {
     delete process.env.WIT_CLAUDE_BIN;
   }
+});
+
+// @req PRAC-9
+test("a skipped task is recorded with why, so unreadable tasks can't hold the sample up or be billed again", () => {
+  reset();
+  const db = judged();
+  let calls = 0;
+  judgeSolid(db, NOW, () => (calls++, "no scores"));
+  const skipped = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
+  assert.deepEqual([skipped.length, new Set(skipped.map((l) => l.skipped)).size], [SAMPLE, 2], "unreadable and unscored, said apart");
+  assert.ok(skipped.every((l) => typeof l.task === "string" && l.score === undefined));
+  const again = judgeSolid(db, NOW, () => (calls++, '{"S":50,"O":50,"L":50,"I":50,"D":50}'));
+  assert.deepEqual([again.judged, again.skipped, calls], [6, 0, SAMPLE - 1 + 6], "the next run moves on to the rest");
+  assert.equal(practicesReport(db, NOW).cards.find((c) => c.id === "solid")!.nWith + practicesReport(db, NOW).cards.find((c) => c.id === "solid")!.nWithout, 6, "skips are not scores");
+});
+
+// @req PRAC-9
+test("a file a shell command edited by a relative path is read from the session's folder", () => {
+  reset();
+  const db = openStore(":memory:");
+  const code = join(tmp, "judge-rel");
+  mkdirSync(join(code, "src"), { recursive: true });
+  writeFileSync(join(code, "src", "b.ts"), "export const b = 2;\n");
+  db.prepare("insert into prompts (session, at, text) values ('r1', ?, 'tidy b')").run(NOW - 60 * MIN);
+  db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger, cwd) values ('r1-e', 'tool', 'Bash', 'r1', ?, 5, 'ok', ?, ?)").run(NOW - 60 * MIN + 1000, "sed -i '' 's/1/2/' src/b.ts", code);
+  mkdirSync(practicesDir(), { recursive: true });
+  writeFileSync(join(practicesDir(), "arms.jsonl"), JSON.stringify({ ts: 1, s: "r1", id: "solid", arm: "with" }) + "\n");
+  const seen: string[] = [];
+  assert.deepEqual(judgeSolid(db, NOW, (i) => (seen.push(i), '{"S":60,"O":60,"L":60,"I":60,"D":60}')), { judged: 1, skipped: 0, blocked: null });
+  assert.match(seen[0]!, /export const b = 2;/);
+});
+
+// @req PRAC-9 BUD-3
+test("the judge sends nothing once Wit's budget has nothing left", () => {
+  reset();
+  const db = judged();
+  setBudget({ amount: 1, period: "day" });
+  recordSpend({ at: NOW - 1000, part: "solid", usd: 2, count: 1 });
+  let calls = 0;
+  const r = judgeSolid(db, NOW, () => (calls++, '{"S":50,"O":50,"L":50,"I":50,"D":50}'));
+  assert.deepEqual([r.judged, r.skipped, calls], [0, 0, 0]);
+  assert.match(r.blocked!, /nothing left/);
 });
 
 // @req PRAC-14

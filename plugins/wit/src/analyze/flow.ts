@@ -169,7 +169,7 @@ export function verdictKind(v: string | null): "changes" | "approve" | null {
  */
 export function reviewers(db: DatabaseSync, from: number, now: number) {
   const rows = db
-    .prepare("select agent_type, model, verdict, tokens_in, tokens_out, tokens_cached from agents where agent_type like '%review%' and coalesce(last_at, first_at) >= ? and coalesce(first_at, last_at) <= ?")
+    .prepare("select agent_type, model, verdict, tokens_in, tokens_out, tokens_cached from agents where (agent_type like '%review%' or agent_type like '%practice-%') and coalesce(last_at, first_at) >= ? and coalesce(first_at, last_at) <= ?")
     .all(from, now) as { agent_type: string; model: string | null; verdict: string | null; tokens_in: number; tokens_out: number; tokens_cached: number }[];
   const by = new Map<string, { name: string; runs: number; approved: number; changes: number; noVerdict: number; cost: number }>();
   for (const r of rows) {
