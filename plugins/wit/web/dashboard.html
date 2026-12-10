@@ -471,7 +471,7 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .judged{display:flex;flex-direction:column;gap:6px} .judged h4{margin:0;font-size:15px}
 .mdot{display:inline-grid;place-items:center;width:1.7em;height:1.7em;margin-left:4px;border-radius:50%;font:700 11px var(--body);color:var(--ink);border:2px solid var(--muted)}
 .mdot.m-haiku{border-color:var(--s3)} .mdot.m-sonnet{border-color:var(--s1)} .mdot.m-opus{border-color:var(--s7)} .mdot.m-fable{border-color:var(--s5)}
-.mfit{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px} .mfit h4{margin:0;font-size:15px} .mfit p{margin:0}
+.mfit,.why-cost{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:10px} .mfit h4,.why-cost h4{margin:0;font-size:15px} .mfit p{margin:0}
 .btn.danger{color:var(--miss);border-color:var(--miss)}
 .btn.danger.solid{background:var(--miss);color:var(--surface)}
 .toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);z-index:90;background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;box-shadow:var(--shadow);font-weight:600;animation:toast-in .25s ease-out}
@@ -1820,7 +1820,7 @@ function whyCostRow(w) {
     ...w.subagents.map((a) => `Subagent ${a.type}: ${fmtNum(a.tokens)} tokens`),
     ...w.largestOutputs.map((o) => `${o.name} returned about ${fmtNum(Math.round(o.chars / 4))} tokens`),
   ];
-  return `<div class="mfit"><h4>Why it cost ${w.cost == null ? "what it did" : esc(fmtMoney(w.cost))}</h4><ul class="plain">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  return `<div class="why-cost"><h4>Why it cost ${w.cost == null ? "what it did" : esc(fmtMoney(w.cost))}</h4><ul class="plain">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 }
 
 /** Up to three habits to try, each a before→after from your own prompts and, when clear, what it was worth. */

@@ -433,7 +433,7 @@ export function whyCostRow(w) {
     ...w.subagents.map((a) => `Subagent ${a.type}: ${fmtNum(a.tokens)} tokens`),
     ...w.largestOutputs.map((o) => `${o.name} returned about ${fmtNum(Math.round(o.chars / 4))} tokens`),
   ];
-  return `<div class="mfit"><h4>Why it cost ${w.cost == null ? "what it did" : esc(fmtMoney(w.cost))}</h4><ul class="plain">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
+  return `<div class="why-cost"><h4>Why it cost ${w.cost == null ? "what it did" : esc(fmtMoney(w.cost))}</h4><ul class="plain">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 }
 
 /** Up to three habits to try, each a before→after from your own prompts and, when clear, what it was worth. */
