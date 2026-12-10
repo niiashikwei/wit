@@ -172,7 +172,7 @@ export function matrixRandom(seed) {
   };
 }
 /** One glyph from the set, chosen by rand. */
-export const matrixGlyph = (rand, set = MATRIX_GLYPHS) => set[Math.floor(rand() * set.length)];
+export const matrixGlyph = (rand, set = MATRIX_GLYPHS) => set.charAt(Math.floor(rand() * set.length));
 /** A string's seed (FNV-1a), so every picture of the same place has the same glyphs. */
 export function matrixHash(s) {
   let h = 2166136261;
