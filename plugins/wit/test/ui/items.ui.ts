@@ -69,7 +69,7 @@ test("three groups; home switches disabled and unchangeable; a project skill and
   const { page, errors } = await openPage(S, "#practices");
   await page.waitForFunction(() => document.querySelectorAll("#det-practices .it-group").length === 3, { timeout: 15_000 });
   assert.deepEqual(await page.$$eval("#det-practices .it-group", (gs) => gs.map((g) => (g as HTMLElement).dataset.group)), ["project", "wit", "home"]);
-  assert.deepEqual(await page.$$eval("#det-practices .it-group h4", (hs) => hs.map((h) => h.firstChild!.textContent!.trim())), ["Wit", "This project", "Home directory"]);
+  assert.deepEqual(await page.$$eval("#det-practices .it-group h4", (hs) => hs.map((h) => h.firstChild!.textContent!.trim())), ["This project", "Wit", "Home directory"]);
 
   // The home folder's: shown on, disabled, and a click changes neither the switch nor the file.
   const homeBytes = read(homeSettings());
