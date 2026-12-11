@@ -2,7 +2,7 @@
 
 ## 2.5.0 (2026-12-10)
 
-Switches for every hook, skill and agent in the Practices view.
+Switches for every hook, skill and agent in the Practices view, and Wit's own tokens, live, in the header of every view.
 
 ### Added
 
@@ -11,6 +11,12 @@ Switches for every hook, skill and agent in the Practices view.
 - Switching writes only the project's files: a deny rule in `.claude/settings.json`, a hook's exact entry moved into `.claude/wit-disabled-hooks.json` and back, or one of Wit's hooks named in `.claude/wit.json`'s new `disabled_hooks` (Wit's hook runner skips it). Every switch is backed up, refuses a file changed since you saw it, and is undone by switching back (exact bytes) or `wit undo item:<id>`. Switching off a Wit hook that records what happens warns first.
 - `wit items [list | on <id> | off <id>]`; `wit_practices` answers with an `items` section; the write tool `wit_item_toggle` is the dashboard's POST only, never MCP. New metric `practices.itemsOn`.
 - Every design (Classic, Samsara, Matrix, Hybrid) shows the same switches; the Practices list in each includes every item with its group and state.
+- **Wit's own tokens in every view** (BUD-7..BUD-11): the header shows "Wit used" over the rolling last hour, day and 30 days (≈ where estimated), in every design, light and dark; at 360 px the day's figure, with all three in its popover (by part, dollars, what is estimated, a glossary link). It updates without a reload on each stream event (the server now watches Wit's spend log), every 10 s while visible and on focus; it greys and says "not live" when the connection drops or the last read is stale; a snapshot shows its capture time.
+- Every spend line now records its tokens and whether they are measured (benchmark runs that report usage) or estimated (judges); older lines are estimated from their dollars. Every hook answer the model reads is recorded as Wit's own tokens (size and event only, never the text; off with `WIT_METRICS=off`). New read-only tool `wit_overhead`; new metrics `budget.witTokens` and `budget.injected`; the Cost view's spend list gains "Context Wit's hooks added to your sessions".
+
+### Changed
+
+- The header's view tabs take their own row (all of them in view, no sideways scroll), and the header now really stays at the top while you scroll (`overflow-x: clip` instead of `hidden`, which had turned sticky off). Hybrid keeps its index column, with Wit's own tokens under the masthead.
 
 ### Not yet confirmed
 

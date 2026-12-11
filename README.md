@@ -163,6 +163,20 @@ Every switch is backed up first (exact bytes), refuses if the file changed since
 
 Not yet confirmed: that a deny rule with a plugin's `plugin:name` form (for example `Skill(wit:coach)`) turns off that plugin's skill or agent. Claude Code's docs show the rule with a plain name; if the prefixed form doesn't match, the switch is written but the item stays available.
 
+## Wit's own tokens, live in every view
+
+The header of every view, in every design, shows **Wit used** with the tokens Wit itself added or spent over the rolling last hour, day and 30 days, for example `Wit used 1h ≈1.7k · 1d ≈157k · 30d ≈1.2M`. Click it (or Enter) for the breakdown by part, their dollars and a link to the glossary entry. On a phone the header keeps the day's figure and the popover has all three.
+
+| Part | What it counts | Measured or estimated |
+|---|---|---|
+| Injected (hooks) | Each hook answer the model reads (SessionStart's etiquette, a practice's rules, the read guard's warning or reason), recorded when the hook runs: size and event only, never the text | Estimated, about 4 characters a token; unpriced (a hook isn't told the model) |
+| Read (tool results) | Wit's MCP tool results read in this project's sessions | Estimated, about 4 characters a token, at the reading model's input price |
+| Judged (Coach, SOLID) | What Wit's judges sent and got back | Estimated from the text sent plus the reply's allowance |
+| Benchmarks | Benchmark runs | Measured when the agent reports its usage; otherwise estimated from the run's cost |
+| Scans | Registry requests | 0 tokens: they are not model calls |
+
+A figure with any estimate in it has ≈ and is never shown as measured. Spend lines written before 2.5.0 had no tokens: they are estimated from their dollars at the part's model input price (an upper bound). The figure follows the live stream: a new line in `~/.claude/wit/spend.jsonl` (a hook injection, a judge) updates every open page without a reload, and the page also reads it every 10 seconds while visible. If the connection drops or the last read failed or is over 30 seconds old, the chip greys and says **not live**; a `wit export` snapshot shows it as of the snapshot's time. `WIT_METRICS=off` stops the hooks recording injections. The same numbers are `wit_overhead` over MCP and the API.
+
 ## Every AI product, Discover and Compare
 
 **Every product, one store.** Wit reads each AI coding product through its own adapter: Claude Code's transcripts, Codex's rollouts, Gemini CLI's chats, Aider's chat history, Copilot's VS Code chats and Cursor's conversations (opened read-only). Every row is tagged with its product, so cost, tokens and tasks can be read for all of them or one at a time with the product lens. Prices cover Anthropic, OpenAI and Google. A price from a model family shows ≈, and usage with no price shows as unpriced, never $0.
@@ -279,6 +293,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_compare` | Two products, or before and after a moment: each metric with its interval, the verdict and confounders |
 | `wit_targets` | Your targets, each with its value, how much is reached and whether it is met |
 | `wit_budget` | What Wit itself spent, by part, and its budget |
+| `wit_overhead` | Wit's own tokens over the last hour, day and 30 days, by part, ≈ where estimated |
 | `wit_project_choices` | Where the project switcher can go |
 | `wit_discover` | Needs, recommendations and trials (this machine and the cache only) |
 
