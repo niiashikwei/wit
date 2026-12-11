@@ -108,7 +108,8 @@ test("wit items lists, switches and undoes, and refuses what it can't do", async
   const run = (...argv: string[]) => main([...argv, "--project", root], io);
   await run("items");
   const list = out.pop()!;
-  assert.match(list, /^Wit: \d+ of \d+ on/);
+  assert.match(list, /^This project: \d+ of \d+ on/);
+  assert.match(list, /\nWit: \d+ of \d+ on/);
   assert.match(list, /This project: 2 of 2 on/);
   const id = /\[on] +skill +lint +(skill:project:[0-9a-f]{12})/.exec(list)![1]!;
   await run("items", "list");

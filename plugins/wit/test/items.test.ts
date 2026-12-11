@@ -94,10 +94,10 @@ const ctx = (f: ReturnType<typeof fixture>, state = emptyState()) => ({ root: f.
 const read = (f: string) => readFileSync(f, "utf8");
 
 // @req PRAC-23
-test("three groups, Wit's first and the home folder's read-only, each split into hooks, skills and agents with counts", () => {
+test("three groups, the project's first and the home folder's read-only, each split into hooks, skills and agents with counts", () => {
   const f = fixture();
   const r = itemsReport(f.root, f.home, f.wit);
-  assert.deepEqual(r.groups.map((g) => [g.key, g.label, g.readOnly]), [["wit", "Wit", false], ["project", "This project", false], ["home", "Home directory", true]]);
+  assert.deepEqual(r.groups.map((g) => [g.key, g.label, g.readOnly]), [["project", "This project", false], ["wit", "Wit", false], ["home", "Home directory", true]]);
   for (const g of r.groups) assert.deepEqual(g.kinds.map((k) => [k.kind, k.label]), [["hook", "Hooks"], ["skill", "Skills"], ["agent", "Agents"]]);
   const names = (g: string, k: string) => r.groups.find((x) => x.key === g)!.kinds.find((x) => x.kind === k)!.items.map((i) => i.name);
   assert.deepEqual(names("wit", "hook"), ["session_start", "snapshot", "pre_read", "user_prompt"]);
@@ -110,7 +110,7 @@ test("three groups, Wit's first and the home folder's read-only, each split into
   assert.deepEqual(names("home", "skill"), ["dup", "home-off", "home-skill", "helper:h1"]);
   assert.deepEqual(names("home", "agent"), ["helper", "helper:h-agent"]);
   assert.ok(!all(r).some((i) => i.name === "wit:copy"), "the installed Wit plugin is Wit's group, not a home plugin");
-  const proj = r.groups[1]!;
+  const proj = r.groups[0]!;
   assert.equal(proj.total, 15);
   assert.equal(proj.on, proj.kinds.flatMap((k) => k.items).filter((i) => i.on).length);
   assert.equal(r.total, r.groups.reduce((n, g) => n + g.total, 0));
@@ -211,7 +211,7 @@ test("Wit's plugin switched off turns all of Wit's items off, and they can't be 
   const f = fixture();
   put(join(f.root, ".claude", "settings.local.json"), js({ enabledPlugins: { "wit@mkt": false, "helper@mkt": true } }));
   const r = itemsReport(f.root, f.home, f.wit);
-  for (const i of r.groups[0]!.kinds.flatMap((k) => k.items)) {
+  for (const i of r.groups[1]!.kinds.flatMap((k) => k.items)) {
     assert.equal(i.on, false, i.name);
     assert.match(i.locked!, /plugin is off/);
   }
@@ -257,7 +257,7 @@ test("nothing set up reads as empty groups; unreadable settings read as none", (
   assert.deepEqual(r3.groups[2]!.kinds[0]!.items.map((i) => i.name), ["helper:stop", "proj:fmt"], "only the plugins' hooks");
   assert.ok(all(r3).some((i) => i.name === "anon:a1"), "a plugin without a name goes by its folder's");
   assert.ok(!all(r3).some((i) => i.name === "helper:t1"), "a second plugin of a name is left out");
-  assert.deepEqual(r3.groups[0]!.kinds[0]!.items.map((i) => i.name), ["wit-time"]);
+  assert.deepEqual(r3.groups[1]!.kinds[0]!.items.map((i) => i.name), ["wit-time"]);
 });
 
 // @req PRAC-25
@@ -467,10 +467,10 @@ test("Wit's own plugin folder is found from the running code", () => {
   assert.ok(existsSync(join(WIT_ROOT, "hooks", "hooks.json")));
   const base = tmp();
   const r = itemsReport(join(base, "p"), join(base, "h"));
-  const hooks = r.groups[0]!.kinds[0]!.items;
+  const hooks = r.groups[1]!.kinds[0]!.items;
   assert.deepEqual(hooks.map((h) => h.name), ["session_start", "snapshot", "pre_read", "pre_bash", "post_tool", "user_prompt", "pre_compact", "session_end"]);
-  assert.ok(r.groups[0]!.kinds[1]!.items.some((s) => s.name === "wit:token-audit"));
-  assert.ok(r.groups[0]!.kinds[2]!.items.some((s) => s.name === "wit:scout"));
+  assert.ok(r.groups[1]!.kinds[1]!.items.some((s) => s.name === "wit:token-audit"));
+  assert.ok(r.groups[1]!.kinds[2]!.items.some((s) => s.name === "wit:scout"));
 });
 
 // @req PRAC-25 PRAC-26
