@@ -21,6 +21,14 @@ export function fmtNum(v) {
   return Number.isInteger(v) ? String(v) : v.toFixed(a < 10 ? 2 : 1);
 }
 
+/** Tokens, compact (512, 1.2k, 157k, 1.2M, 2.5B), with ≈ when estimated; a rounding never shows 1000k. */
+export function fmtTok(v, est) {
+  if (v == null || !Number.isFinite(v)) return "–";
+  const a = Math.round(v);
+  const s = a >= 999_950_000 ? `${(a / 1e9).toFixed(1)}B` : a >= 999_500 ? `${(a / 1e6).toFixed(1)}M` : a >= 9_950 ? `${Math.round(a / 1e3)}k` : a >= 1000 ? `${(a / 1e3).toFixed(1)}k` : String(a);
+  return est ? `≈${s}` : s;
+}
+
 export const fmtPct = (v, digits = 0) => (v == null || !Number.isFinite(v) ? "–" : `${(v * 100).toFixed(digits)}%`);
 
 export function fmtBytes(v) {

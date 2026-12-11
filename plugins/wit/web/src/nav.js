@@ -2,7 +2,7 @@
 // and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
 // only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
-import { esc, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill } from "./format.js";
+import { esc, fmtAgo, fmtClock, fmtMoney, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
 import { budgetCard, discoverExtra, lensNote, productLabel, targetsDriver, targetsLead, targetsShow, valueText } from "./lens.js";
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
@@ -314,6 +314,59 @@ export function infoPopover(def) {
     <dl><dt>Formula</dt><dd><code>${esc(def.formula)}</code></dd><dt>Source</dt><dd>${esc(def.source)}</dd><dt>Better</dt><dd>${esc(def.direction === "neutral" ? "read in context" : def.direction)}</dd></dl>
     <a href="#glossary?metric=${esc(def.id)}" data-act="close-pop">Open in glossary</a>
   </div>`;
+}
+
+// ---------- Wit's own tokens, in the header of every view (BUD-10, BUD-11) ----------
+/** A read older than this is not called live. */
+export const STALE_MS = 30_000;
+/**
+ * The chip's state: a snapshot is a snapshot; nothing read yet is loading (unless reads fail: not
+ * live); live only while the stream is up (or there is none to watch), the last read succeeded and
+ * is at most STALE_MS old. Never a stale figure shown as live.
+ */
+export function overheadLive({ snapshot, stream, has, okAt, failedAt, now }) {
+  if (snapshot) return has ? "snapshot" : "stale";
+  if (!has) return failedAt != null ? "stale" : "loading";
+  if (stream === false || (failedAt != null && failedAt >= okAt) || now - okAt > STALE_MS) return "stale";
+  return "live";
+}
+const WO_WINDOWS = [["hour", "wo-h", "1h", "1 h", "the last hour"], ["day", "wo-d", "1d", "1 day", "the last day"], ["month", "wo-m", "30d", "30 days", "the last 30 days"]];
+const woTok = (w) => (w ? fmtTok(w.tokens, w.estimated) : "–");
+/**
+ * The header chip's content: "Wit used 1h · 1d · 30d" (narrow screens keep the day), the same in
+ * words for screen readers, and "not live" or a snapshot's time. Not a live region: it changes quietly.
+ */
+export function overheadChip(o, ui) {
+  const windows = WO_WINDOWS.map(([k, cls, short]) => `<span class="wo-w ${cls}" aria-hidden="true"><span class="wo-k">${short}</span> ${esc(woTok(o?.[k]))}</span>`).join('<span class="wo-sep" aria-hidden="true">·</span>');
+  const said = o ? WO_WINDOWS.map(([k, , , , words]) => `${o[k].estimated ? "about " : ""}${woTok(o[k]).replace("≈", "")} in ${words}`).join(", ") : "loading";
+  const st = ui.state === "stale" ? "not live" : ui.state === "snapshot" && o ? `as of ${fmtClock(o.now)}` : "";
+  return `<span class="wo-l" aria-hidden="true">Wit used</span>${windows}${st ? `<span class="wo-st">${esc(st)}</span>` : ""}<span class="sr">Wit's own tokens: ${esc(said)}${st ? `, ${esc(st)}` : ""}</span>`;
+}
+/** The chip's title: when it was last updated, or why it is not live. */
+export function overheadTitle(o, ui) {
+  if (ui.state === "snapshot") return `Wit's own tokens as of ${fmtClock(o.now)}, when this snapshot was taken.`;
+  if (ui.state === "loading") return "Wit's own tokens: loading.";
+  if (ui.state === "stale") return `Not live: the connection to Wit dropped or its last read failed. Last updated ${fmtAgo(ui.okAt, ui.now)}.`;
+  return `Wit's own tokens, updated ${fmtAgo(ui.okAt, ui.now)}. Open for the breakdown.`;
+}
+/** The popover's body: the three windows by part (those with anything in 30 days), dollars, what is estimated, and when. */
+export function overheadBody(o, ui) {
+  if (!o) return `<p class="meta">${ui.state === "stale" ? "Not live: Wit couldn't be read." : "Loading…"}</p>`;
+  const when = ui.state === "snapshot" ? `As of ${fmtClock(o.now)}, when this snapshot was taken.` : ui.state === "stale" ? `Not live: last updated ${fmtAgo(ui.okAt, ui.now)}.` : `Updated ${fmtAgo(ui.okAt, ui.now)}.`;
+  const used = o.month.parts.map((p, i) => [p, i]).filter(([p]) => p.count);
+  if (!used.length) return `<p class="meta">${esc(when)}</p><p>Nothing recorded yet: Wit's hooks, judges, benchmarks and tool results add to this as they run.</p>`;
+  const cell = (w, i) => `<td>${esc(fmtTok(o[w].parts[i].tokens, o[w].parts[i].est))}</td>`;
+  const rows = used.map(([p, i]) => `<tr><th scope="row">${esc(p.label)}</th>${["hour", "day", "month"].map((w) => cell(w, i)).join("")}</tr>`).join("");
+  const total = `<tr><th scope="row">Total</th>${["hour", "day", "month"].map((w) => `<td>${esc(woTok(o[w]))}</td>`).join("")}</tr>`;
+  const money = `<tr><th scope="row">Dollars</th>${["hour", "day", "month"].map((w) => `<td>${esc(fmtMoney(o[w].usd))}${o[w].unpriced ? ` (${o[w].unpriced} unpriced)` : ""}</td>`).join("")}</tr>`;
+  const est = o.estimated ? `<p class="meta">≈ marks an estimate: about 4 characters a token. Only benchmark runs that report their usage are measured. Injected context has no price (a hook isn't told the model), so it is counted apart, never as $0.</p>` : "";
+  return `<p class="meta">${esc(when)} Rolling windows ending now. Read counts this project's sessions; the rest, every project on this machine.</p>
+    <table class="wo-t"><thead><tr><th scope="col">Part</th>${WO_WINDOWS.map(([, , , head]) => `<th scope="col">${head}</th>`).join("")}</tr></thead><tbody>${rows}${total}${money}</tbody></table>
+    ${est}<p class="meta">Counting since ${esc(new Date(o.since).toISOString().slice(0, 10))}.</p>`;
+}
+/** The popover the chip opens (a non-modal dialog, like the ⓘ one), with a link to the glossary entry. */
+export function overheadPopover(o, ui) {
+  return `<div class="pop wo-pop" role="dialog" aria-modal="false" aria-labelledby="wo-t" id="wo-pop"><h3 id="wo-t">Wit's own tokens</h3><div id="wo-body">${overheadBody(o, ui)}</div><a href="#glossary?metric=budget.witTokens" data-act="close-pop">What is this?</a></div>`;
 }
 
 /** Level 3: the driver chart for one metric and chips for its related metrics. */

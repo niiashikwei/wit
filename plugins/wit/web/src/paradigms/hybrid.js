@@ -728,6 +728,7 @@ ${H} #main a:not(.btn):not(.chip){color:inherit;text-decoration:underline;text-d
 ${H} #main a:not(.btn):not(.chip):hover{text-decoration-color:var(--hyb-accent)}
 ${H} .top{background:var(--bg);border-bottom:0}
 ${H} .top-in{gap:10px 18px}
+${H} .theme{margin-left:0}
 ${H} .brand{font:700 30px/1 var(--display);letter-spacing:-.02em;gap:10px}
 ${H} .top .btn, ${H} #main .btn, ${H} .hyb-fold-btn{background:none;border:0;border-radius:0;padding:4px 0;min-height:24px;font:500 15px var(--body);color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--hyb-rule);text-underline-offset:4px;cursor:pointer;box-shadow:none}
 ${H} #main .btn.solid, ${H} #main .btn.primary{color:var(--hyb-accent);font-weight:700}
@@ -875,7 +876,11 @@ ${H} .brand{padding-bottom:14px;border-bottom:3px double var(--ink)}
 ${H} .top nav{flex:none}
 ${H} .top nav::before{content:"In this briefing";display:block;margin-bottom:8px;font:700 14px var(--body);${HYB_CAPS};color:var(--muted)}
 ${H} .views{flex-direction:column;gap:0;overflow:visible}
-${H} .theme, ${H} .cmdk{align-self:flex-start}
+${H} .theme, ${H} .cmdk, ${H} .wo{align-self:flex-start}
+${H} .brand{order:-2}
+${H} .wo{order:-1;flex-wrap:wrap;white-space:normal;row-gap:2px}
+${H} .wo .wo-w{white-space:nowrap}
+${H} .top nav{order:0}
 }
 @media (max-width:1099.98px){
 ${H} .top{position:static}

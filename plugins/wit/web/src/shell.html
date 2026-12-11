@@ -313,7 +313,7 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
 .skip{position:absolute;left:8px;top:-60px;z-index:100;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:6px}
 .skip:focus{top:8px}
 :focus-visible{outline:2px solid var(--new);outline-offset:2px}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .top-in{max-width:1180px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;min-width:0}
 .brand{font:750 17px var(--display);display:flex;gap:8px;align-items:center;flex:none}
@@ -326,6 +326,24 @@ html,body{overflow-x:hidden}
 .views a:focus-visible{outline-offset:-2px}
 .theme{flex:none;font:500 13px var(--body)}
 .cmdk{display:flex;gap:10px;align-items:center;color:var(--muted);flex:none}
+/* "Wit used 1h · 1d · 30d": Wit's own tokens (BUD-10); below 640 px only the day's figure, the rest in its popover. */
+.wo{flex:none;display:inline-flex;gap:6px;align-items:baseline;padding:6px 10px;font:500 13px var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wo .wo-l{color:var(--muted)}
+.wo .wo-k{font:600 11px var(--mono);color:var(--muted)}
+.wo .wo-sep{color:var(--muted)}
+.wo .wo-st{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.wo[data-state="stale"]{border-style:dashed;color:var(--muted)}
+.wo[data-state="stale"] .wo-w{color:var(--muted)}
+.wo-pop .wo-t{border-collapse:collapse;min-width:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.wo-pop .wo-t th,.wo-pop .wo-t td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+.wo-pop .wo-t th[scope="row"],.wo-pop .wo-t thead th:first-child{text-align:left;font:500 13px var(--body);color:var(--ink);text-transform:none;letter-spacing:0}
+.wo-pop .wo-t thead th{font:600 11px var(--mono);color:var(--muted)}
+.wo-pop .wo-t tbody tr:nth-last-child(2) th,.wo-pop .wo-t tbody tr:nth-last-child(2) td{font-weight:700}
+/* With the chip the header's buttons and every tab don't fit one row: the tabs take their own, all of them in view. */
+.top-in{flex-wrap:wrap;row-gap:0;padding-top:6px}
+.top nav{order:9;flex-basis:100%}
+.theme{margin-left:auto}
+@media (max-width:640px){.wo .wo-l,.wo .wo-h,.wo .wo-m,.wo .wo-sep{display:none}.wo{padding:6px 8px}}
 kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--surface);color:var(--muted)}
 .vhead{display:flex;flex-direction:column;gap:12px}
 .crumbs ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;font:12.5px var(--mono);color:var(--muted)}
@@ -584,6 +602,8 @@ dialog.confirm code{overflow-wrap:anywhere}
   <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
   <nav aria-label="Views"><div class="views" role="tablist" aria-label="Dashboard views" id="tabbar"><!-- views --></div></nav>
   <button type="button" class="btn theme" id="theme-btn" aria-live="polite">Theme: System</button>
+  <!-- Wit's own tokens, last hour, day and 30 days, in every view and design (BUD-10, BUD-11). Not a live region. -->
+  <button type="button" class="btn wo" id="wit-used" data-state="loading" aria-haspopup="dialog" aria-expanded="false"></button>
   <button type="button" class="btn cmdk" id="open-pal" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span>Search or ask…</span><kbd>⌘K</kbd></button>
 </div></header>
 
@@ -1433,16 +1453,21 @@ function coachMoments(d) {
 // The "what is this?" popover: next to its ⓘ, closes on Escape or a click outside, focus returns.
 let popFrom = null;
 function openPop(btn, id) {
+  showPop(btn, W.infoPopover(W.byId(state.defs, id)) || `<div class="pop" role="dialog" aria-label="Definition"><p class="meta">Definitions are still loading.</p></div>`);
+}
+function showPop(btn, html) {
   const wrap = $("#pop-wrap");
   if (!wrap.hidden && popFrom === btn) return closePop();
-  wrap.innerHTML = W.infoPopover(W.byId(state.defs, id)) || `<div class="pop" role="dialog" aria-label="Definition"><p class="meta">Definitions are still loading.</p></div>`;
+  wrap.innerHTML = html;
   wrap.hidden = false;
   popFrom = btn;
   btn.setAttribute("aria-expanded", "true");
   const r = btn.getBoundingClientRect(), pop = wrap.firstElementChild, w = Math.min(360, innerWidth - 16);
   pop.style.width = `${w}px`;
   pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
-  pop.style.top = `${r.bottom + 6}px`;
+  // Below its button, or above when there is no room, and never off the screen.
+  const h = pop.offsetHeight, below = r.bottom + 6;
+  pop.style.top = `${Math.max(8, below + h <= innerHeight - 8 ? below : Math.min(r.top - 6 - h, innerHeight - 8 - h))}px`;
   pop.tabIndex = -1;
   pop.focus();
 }
@@ -1455,7 +1480,42 @@ function closePop() {
   popFrom = null;
 }
 $("#pop-wrap").addEventListener("click", (e) => { if (e.target.closest("a")) closePop(); });
-document.addEventListener("click", (e) => { if (!e.target.closest("#pop-wrap, [data-act=info]")) closePop(); });
+document.addEventListener("click", (e) => { if (!e.target.closest("#pop-wrap, [data-act=info], #wit-used")) closePop(); });
+
+// ---------- Wit's own tokens in the header (BUD-10, BUD-11) ----------
+// Read on every stream event, every 10 s while the page is visible, and when it is shown or focused;
+// "not live" while the stream is down or the last read failed or is old. Never a live region.
+const wo = { data: null, okAt: null, failedAt: null, stream: null, busy: false, again: false, last: 0 };
+async function loadOverhead(force) {
+  if (!state.mcp) return;
+  // One read at a time; an event that arrives meanwhile reads once more after it.
+  if (wo.busy) { wo.again ||= force; return; }
+  if (!force && Date.now() - wo.last < 2000) return;
+  wo.busy = true; wo.last = Date.now();
+  try { wo.data = await call("wit_overhead", {}); wo.okAt = Date.now(); } catch { wo.failedAt = Date.now(); }
+  wo.busy = false;
+  renderOverhead();
+  if (wo.again) { wo.again = false; loadOverhead(true); }
+}
+function overheadUi() {
+  const now = Date.now();
+  return { now, okAt: wo.okAt, state: W.overheadLive({ snapshot: !!window.WIT_SNAPSHOT, stream: wo.stream, has: !!wo.data, okAt: wo.okAt, failedAt: wo.failedAt, now }) };
+}
+function renderOverhead() {
+  const ui = overheadUi(), b = $("#wit-used");
+  b.dataset.state = ui.state;
+  b.innerHTML = W.overheadChip(wo.data, ui);
+  b.title = W.overheadTitle(wo.data, ui);
+  // Open: its numbers follow too, without moving focus.
+  const body = !$("#pop-wrap").hidden && popFrom === b && document.getElementById("wo-body");
+  if (body) body.innerHTML = W.overheadBody(wo.data, ui);
+}
+function overheadStream(open) { wo.stream = open; renderOverhead(); }
+renderOverhead();
+$("#wit-used").addEventListener("click", () => showPop($("#wit-used"), W.overheadPopover(wo.data, overheadUi())));
+setInterval(() => { renderOverhead(); if (document.visibilityState === "visible" && !window.WIT_SNAPSHOT && Date.now() - wo.last >= 10_000) loadOverhead(false); }, 5000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadOverhead(true); });
+addEventListener("focus", () => loadOverhead(false));
 document.getElementById("main").addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-action][role=button], tr[data-action], li[data-action]")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
 });
@@ -1991,10 +2051,11 @@ function httpTransport() {
     es = new EventSource(`/api/stream${state.project ? `?project=${encodeURIComponent(state.project)}` : ""}`);
     es.addEventListener("changed", (e) => {
       const d = JSON.parse(e.data || "{}");
+      loadOverhead(true);
       if (d.lines) { pulse(); fire(); }
     });
-    es.onerror = () => $("#stamp").classList.add("stale");
-    es.onopen = () => $("#stamp").classList.remove("stale");
+    es.onerror = () => { $("#stamp").classList.add("stale"); overheadStream(false); };
+    es.onopen = () => { $("#stamp").classList.remove("stale"); overheadStream(true); loadOverhead(true); };
   };
   // A fallback for when the stream is down.
   setInterval(() => { if (!es || es.readyState !== 1) fire(); }, 30_000);
@@ -2071,6 +2132,7 @@ $("#project").addEventListener("change", (e) => {
   state.http?.stream();
   state.product = null;
   loadLens();
+  loadOverhead(true);
   changed();
 });
 
@@ -2084,6 +2146,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
+    loadOverhead(true);
     syncCompare(true);
     return;
   }
@@ -2096,6 +2159,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
+    loadOverhead(true);
     syncCompare(true);
     return;
   }
@@ -2108,6 +2172,7 @@ $("#project").addEventListener("change", (e) => {
   loadDefs();
   loadProjects();
   loadLens();
+  loadOverhead(true);
   syncCompare(true);
 })();
 })();

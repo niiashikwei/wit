@@ -313,7 +313,7 @@ td.prompt{max-width:460px} td.prompt summary{cursor:pointer;overflow-wrap:anywhe
 .skip{position:absolute;left:8px;top:-60px;z-index:100;background:var(--ink);color:var(--bg);padding:8px 12px;border-radius:6px}
 .skip:focus{top:8px}
 :focus-visible{outline:2px solid var(--new);outline-offset:2px}
-html,body{overflow-x:hidden}
+html,body{overflow-x:clip}
 .top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:1px solid var(--line)}
 .top-in{max-width:1180px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;min-width:0}
 .brand{font:750 17px var(--display);display:flex;gap:8px;align-items:center;flex:none}
@@ -326,6 +326,24 @@ html,body{overflow-x:hidden}
 .views a:focus-visible{outline-offset:-2px}
 .theme{flex:none;font:500 13px var(--body)}
 .cmdk{display:flex;gap:10px;align-items:center;color:var(--muted);flex:none}
+/* "Wit used 1h · 1d · 30d": Wit's own tokens (BUD-10); below 640 px only the day's figure, the rest in its popover. */
+.wo{flex:none;display:inline-flex;gap:6px;align-items:baseline;padding:6px 10px;font:500 13px var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
+.wo .wo-l{color:var(--muted)}
+.wo .wo-k{font:600 11px var(--mono);color:var(--muted)}
+.wo .wo-sep{color:var(--muted)}
+.wo .wo-st{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.wo[data-state="stale"]{border-style:dashed;color:var(--muted)}
+.wo[data-state="stale"] .wo-w{color:var(--muted)}
+.wo-pop .wo-t{border-collapse:collapse;min-width:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+.wo-pop .wo-t th,.wo-pop .wo-t td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
+.wo-pop .wo-t th[scope="row"],.wo-pop .wo-t thead th:first-child{text-align:left;font:500 13px var(--body);color:var(--ink);text-transform:none;letter-spacing:0}
+.wo-pop .wo-t thead th{font:600 11px var(--mono);color:var(--muted)}
+.wo-pop .wo-t tbody tr:nth-last-child(2) th,.wo-pop .wo-t tbody tr:nth-last-child(2) td{font-weight:700}
+/* With the chip the header's buttons and every tab don't fit one row: the tabs take their own, all of them in view. */
+.top-in{flex-wrap:wrap;row-gap:0;padding-top:6px}
+.top nav{order:9;flex-basis:100%}
+.theme{margin-left:auto}
+@media (max-width:640px){.wo .wo-l,.wo .wo-h,.wo .wo-m,.wo .wo-sep{display:none}.wo{padding:6px 8px}}
 kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--surface);color:var(--muted)}
 .vhead{display:flex;flex-direction:column;gap:12px}
 .crumbs ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;font:12.5px var(--mono);color:var(--muted)}
@@ -584,6 +602,8 @@ dialog.confirm code{overflow-wrap:anywhere}
   <span class="brand"><span class="dot" id="live-dot" role="img" aria-label="Live connection"></span>Wit</span>
   <nav aria-label="Views"><div class="views" role="tablist" aria-label="Dashboard views" id="tabbar"><!-- views --></div></nav>
   <button type="button" class="btn theme" id="theme-btn" aria-live="polite">Theme: System</button>
+  <!-- Wit's own tokens, last hour, day and 30 days, in every view and design (BUD-10, BUD-11). Not a live region. -->
+  <button type="button" class="btn wo" id="wit-used" data-state="loading" aria-haspopup="dialog" aria-expanded="false"></button>
   <button type="button" class="btn cmdk" id="open-pal" aria-haspopup="dialog" aria-keyshortcuts="Meta+K Control+K"><span>Search or ask…</span><kbd>⌘K</kbd></button>
 </div></header>
 
@@ -831,6 +851,14 @@ function fmtNum(v) {
   if (a >= 1e4) return `${Math.round(v / 1000)}k`;
   if (a >= 1000) return `${(v / 1000).toFixed(1)}k`;
   return Number.isInteger(v) ? String(v) : v.toFixed(a < 10 ? 2 : 1);
+}
+
+/** Tokens, compact (512, 1.2k, 157k, 1.2M, 2.5B), with ≈ when estimated; a rounding never shows 1000k. */
+function fmtTok(v, est) {
+  if (v == null || !Number.isFinite(v)) return "–";
+  const a = Math.round(v);
+  const s = a >= 999_950_000 ? `${(a / 1e9).toFixed(1)}B` : a >= 999_500 ? `${(a / 1e6).toFixed(1)}M` : a >= 9_950 ? `${Math.round(a / 1e3)}k` : a >= 1000 ? `${(a / 1e3).toFixed(1)}k` : String(a);
+  return est ? `≈${s}` : s;
 }
 
 const fmtPct = (v, digits = 0) => (v == null || !Number.isFinite(v) ? "–" : `${(v * 100).toFixed(digits)}%`);
@@ -2555,6 +2583,59 @@ function infoPopover(def) {
     <dl><dt>Formula</dt><dd><code>${esc(def.formula)}</code></dd><dt>Source</dt><dd>${esc(def.source)}</dd><dt>Better</dt><dd>${esc(def.direction === "neutral" ? "read in context" : def.direction)}</dd></dl>
     <a href="#glossary?metric=${esc(def.id)}" data-act="close-pop">Open in glossary</a>
   </div>`;
+}
+
+// ---------- Wit's own tokens, in the header of every view (BUD-10, BUD-11) ----------
+/** A read older than this is not called live. */
+const STALE_MS = 30_000;
+/**
+ * The chip's state: a snapshot is a snapshot; nothing read yet is loading (unless reads fail: not
+ * live); live only while the stream is up (or there is none to watch), the last read succeeded and
+ * is at most STALE_MS old. Never a stale figure shown as live.
+ */
+function overheadLive({ snapshot, stream, has, okAt, failedAt, now }) {
+  if (snapshot) return has ? "snapshot" : "stale";
+  if (!has) return failedAt != null ? "stale" : "loading";
+  if (stream === false || (failedAt != null && failedAt >= okAt) || now - okAt > STALE_MS) return "stale";
+  return "live";
+}
+const WO_WINDOWS = [["hour", "wo-h", "1h", "1 h", "the last hour"], ["day", "wo-d", "1d", "1 day", "the last day"], ["month", "wo-m", "30d", "30 days", "the last 30 days"]];
+const woTok = (w) => (w ? fmtTok(w.tokens, w.estimated) : "–");
+/**
+ * The header chip's content: "Wit used 1h · 1d · 30d" (narrow screens keep the day), the same in
+ * words for screen readers, and "not live" or a snapshot's time. Not a live region: it changes quietly.
+ */
+function overheadChip(o, ui) {
+  const windows = WO_WINDOWS.map(([k, cls, short]) => `<span class="wo-w ${cls}" aria-hidden="true"><span class="wo-k">${short}</span> ${esc(woTok(o?.[k]))}</span>`).join('<span class="wo-sep" aria-hidden="true">·</span>');
+  const said = o ? WO_WINDOWS.map(([k, , , , words]) => `${o[k].estimated ? "about " : ""}${woTok(o[k]).replace("≈", "")} in ${words}`).join(", ") : "loading";
+  const st = ui.state === "stale" ? "not live" : ui.state === "snapshot" && o ? `as of ${fmtClock(o.now)}` : "";
+  return `<span class="wo-l" aria-hidden="true">Wit used</span>${windows}${st ? `<span class="wo-st">${esc(st)}</span>` : ""}<span class="sr">Wit's own tokens: ${esc(said)}${st ? `, ${esc(st)}` : ""}</span>`;
+}
+/** The chip's title: when it was last updated, or why it is not live. */
+function overheadTitle(o, ui) {
+  if (ui.state === "snapshot") return `Wit's own tokens as of ${fmtClock(o.now)}, when this snapshot was taken.`;
+  if (ui.state === "loading") return "Wit's own tokens: loading.";
+  if (ui.state === "stale") return `Not live: the connection to Wit dropped or its last read failed. Last updated ${fmtAgo(ui.okAt, ui.now)}.`;
+  return `Wit's own tokens, updated ${fmtAgo(ui.okAt, ui.now)}. Open for the breakdown.`;
+}
+/** The popover's body: the three windows by part (those with anything in 30 days), dollars, what is estimated, and when. */
+function overheadBody(o, ui) {
+  if (!o) return `<p class="meta">${ui.state === "stale" ? "Not live: Wit couldn't be read." : "Loading…"}</p>`;
+  const when = ui.state === "snapshot" ? `As of ${fmtClock(o.now)}, when this snapshot was taken.` : ui.state === "stale" ? `Not live: last updated ${fmtAgo(ui.okAt, ui.now)}.` : `Updated ${fmtAgo(ui.okAt, ui.now)}.`;
+  const used = o.month.parts.map((p, i) => [p, i]).filter(([p]) => p.count);
+  if (!used.length) return `<p class="meta">${esc(when)}</p><p>Nothing recorded yet: Wit's hooks, judges, benchmarks and tool results add to this as they run.</p>`;
+  const cell = (w, i) => `<td>${esc(fmtTok(o[w].parts[i].tokens, o[w].parts[i].est))}</td>`;
+  const rows = used.map(([p, i]) => `<tr><th scope="row">${esc(p.label)}</th>${["hour", "day", "month"].map((w) => cell(w, i)).join("")}</tr>`).join("");
+  const total = `<tr><th scope="row">Total</th>${["hour", "day", "month"].map((w) => `<td>${esc(woTok(o[w]))}</td>`).join("")}</tr>`;
+  const money = `<tr><th scope="row">Dollars</th>${["hour", "day", "month"].map((w) => `<td>${esc(fmtMoney(o[w].usd))}${o[w].unpriced ? ` (${o[w].unpriced} unpriced)` : ""}</td>`).join("")}</tr>`;
+  const est = o.estimated ? `<p class="meta">≈ marks an estimate: about 4 characters a token. Only benchmark runs that report their usage are measured. Injected context has no price (a hook isn't told the model), so it is counted apart, never as $0.</p>` : "";
+  return `<p class="meta">${esc(when)} Rolling windows ending now. Read counts this project's sessions; the rest, every project on this machine.</p>
+    <table class="wo-t"><thead><tr><th scope="col">Part</th>${WO_WINDOWS.map(([, , , head]) => `<th scope="col">${head}</th>`).join("")}</tr></thead><tbody>${rows}${total}${money}</tbody></table>
+    ${est}<p class="meta">Counting since ${esc(new Date(o.since).toISOString().slice(0, 10))}.</p>`;
+}
+/** The popover the chip opens (a non-modal dialog, like the ⓘ one), with a link to the glossary entry. */
+function overheadPopover(o, ui) {
+  return `<div class="pop wo-pop" role="dialog" aria-modal="false" aria-labelledby="wo-t" id="wo-pop"><h3 id="wo-t">Wit's own tokens</h3><div id="wo-body">${overheadBody(o, ui)}</div><a href="#glossary?metric=budget.witTokens" data-act="close-pop">What is this?</a></div>`;
 }
 
 /** Level 3: the driver chart for one metric and chips for its related metrics. */
@@ -5878,6 +5959,7 @@ ${H} #main a:not(.btn):not(.chip){color:inherit;text-decoration:underline;text-d
 ${H} #main a:not(.btn):not(.chip):hover{text-decoration-color:var(--hyb-accent)}
 ${H} .top{background:var(--bg);border-bottom:0}
 ${H} .top-in{gap:10px 18px}
+${H} .theme{margin-left:0}
 ${H} .brand{font:700 30px/1 var(--display);letter-spacing:-.02em;gap:10px}
 ${H} .top .btn, ${H} #main .btn, ${H} .hyb-fold-btn{background:none;border:0;border-radius:0;padding:4px 0;min-height:24px;font:500 15px var(--body);color:var(--ink-2);text-decoration:underline;text-decoration-color:var(--hyb-rule);text-underline-offset:4px;cursor:pointer;box-shadow:none}
 ${H} #main .btn.solid, ${H} #main .btn.primary{color:var(--hyb-accent);font-weight:700}
@@ -6025,7 +6107,11 @@ ${H} .brand{padding-bottom:14px;border-bottom:3px double var(--ink)}
 ${H} .top nav{flex:none}
 ${H} .top nav::before{content:"In this briefing";display:block;margin-bottom:8px;font:700 14px var(--body);${HYB_CAPS};color:var(--muted)}
 ${H} .views{flex-direction:column;gap:0;overflow:visible}
-${H} .theme, ${H} .cmdk{align-self:flex-start}
+${H} .theme, ${H} .cmdk, ${H} .wo{align-self:flex-start}
+${H} .brand{order:-2}
+${H} .wo{order:-1;flex-wrap:wrap;white-space:normal;row-gap:2px}
+${H} .wo .wo-w{white-space:nowrap}
+${H} .top nav{order:0}
 }
 @media (max-width:1099.98px){
 ${H} .top{position:static}
@@ -6223,7 +6309,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>
@@ -6852,16 +6938,21 @@ function coachMoments(d) {
 // The "what is this?" popover: next to its ⓘ, closes on Escape or a click outside, focus returns.
 let popFrom = null;
 function openPop(btn, id) {
+  showPop(btn, W.infoPopover(W.byId(state.defs, id)) || `<div class="pop" role="dialog" aria-label="Definition"><p class="meta">Definitions are still loading.</p></div>`);
+}
+function showPop(btn, html) {
   const wrap = $("#pop-wrap");
   if (!wrap.hidden && popFrom === btn) return closePop();
-  wrap.innerHTML = W.infoPopover(W.byId(state.defs, id)) || `<div class="pop" role="dialog" aria-label="Definition"><p class="meta">Definitions are still loading.</p></div>`;
+  wrap.innerHTML = html;
   wrap.hidden = false;
   popFrom = btn;
   btn.setAttribute("aria-expanded", "true");
   const r = btn.getBoundingClientRect(), pop = wrap.firstElementChild, w = Math.min(360, innerWidth - 16);
   pop.style.width = `${w}px`;
   pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
-  pop.style.top = `${r.bottom + 6}px`;
+  // Below its button, or above when there is no room, and never off the screen.
+  const h = pop.offsetHeight, below = r.bottom + 6;
+  pop.style.top = `${Math.max(8, below + h <= innerHeight - 8 ? below : Math.min(r.top - 6 - h, innerHeight - 8 - h))}px`;
   pop.tabIndex = -1;
   pop.focus();
 }
@@ -6874,7 +6965,42 @@ function closePop() {
   popFrom = null;
 }
 $("#pop-wrap").addEventListener("click", (e) => { if (e.target.closest("a")) closePop(); });
-document.addEventListener("click", (e) => { if (!e.target.closest("#pop-wrap, [data-act=info]")) closePop(); });
+document.addEventListener("click", (e) => { if (!e.target.closest("#pop-wrap, [data-act=info], #wit-used")) closePop(); });
+
+// ---------- Wit's own tokens in the header (BUD-10, BUD-11) ----------
+// Read on every stream event, every 10 s while the page is visible, and when it is shown or focused;
+// "not live" while the stream is down or the last read failed or is old. Never a live region.
+const wo = { data: null, okAt: null, failedAt: null, stream: null, busy: false, again: false, last: 0 };
+async function loadOverhead(force) {
+  if (!state.mcp) return;
+  // One read at a time; an event that arrives meanwhile reads once more after it.
+  if (wo.busy) { wo.again ||= force; return; }
+  if (!force && Date.now() - wo.last < 2000) return;
+  wo.busy = true; wo.last = Date.now();
+  try { wo.data = await call("wit_overhead", {}); wo.okAt = Date.now(); } catch { wo.failedAt = Date.now(); }
+  wo.busy = false;
+  renderOverhead();
+  if (wo.again) { wo.again = false; loadOverhead(true); }
+}
+function overheadUi() {
+  const now = Date.now();
+  return { now, okAt: wo.okAt, state: W.overheadLive({ snapshot: !!window.WIT_SNAPSHOT, stream: wo.stream, has: !!wo.data, okAt: wo.okAt, failedAt: wo.failedAt, now }) };
+}
+function renderOverhead() {
+  const ui = overheadUi(), b = $("#wit-used");
+  b.dataset.state = ui.state;
+  b.innerHTML = W.overheadChip(wo.data, ui);
+  b.title = W.overheadTitle(wo.data, ui);
+  // Open: its numbers follow too, without moving focus.
+  const body = !$("#pop-wrap").hidden && popFrom === b && document.getElementById("wo-body");
+  if (body) body.innerHTML = W.overheadBody(wo.data, ui);
+}
+function overheadStream(open) { wo.stream = open; renderOverhead(); }
+renderOverhead();
+$("#wit-used").addEventListener("click", () => showPop($("#wit-used"), W.overheadPopover(wo.data, overheadUi())));
+setInterval(() => { renderOverhead(); if (document.visibilityState === "visible" && !window.WIT_SNAPSHOT && Date.now() - wo.last >= 10_000) loadOverhead(false); }, 5000);
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadOverhead(true); });
+addEventListener("focus", () => loadOverhead(false));
 document.getElementById("main").addEventListener("keydown", (e) => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.("[data-action][role=button], tr[data-action], li[data-action]")) { e.preventDefault(); e.target.dispatchEvent(new MouseEvent("click", { bubbles: true })); }
 });
@@ -7410,10 +7536,11 @@ function httpTransport() {
     es = new EventSource(`/api/stream${state.project ? `?project=${encodeURIComponent(state.project)}` : ""}`);
     es.addEventListener("changed", (e) => {
       const d = JSON.parse(e.data || "{}");
+      loadOverhead(true);
       if (d.lines) { pulse(); fire(); }
     });
-    es.onerror = () => $("#stamp").classList.add("stale");
-    es.onopen = () => $("#stamp").classList.remove("stale");
+    es.onerror = () => { $("#stamp").classList.add("stale"); overheadStream(false); };
+    es.onopen = () => { $("#stamp").classList.remove("stale"); overheadStream(true); loadOverhead(true); };
   };
   // A fallback for when the stream is down.
   setInterval(() => { if (!es || es.readyState !== 1) fire(); }, 30_000);
@@ -7490,6 +7617,7 @@ $("#project").addEventListener("change", (e) => {
   state.http?.stream();
   state.product = null;
   loadLens();
+  loadOverhead(true);
   changed();
 });
 
@@ -7503,6 +7631,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
+    loadOverhead(true);
     syncCompare(true);
     return;
   }
@@ -7515,6 +7644,7 @@ $("#project").addEventListener("change", (e) => {
     loadDefs();
     loadProjects();
     loadLens();
+    loadOverhead(true);
     syncCompare(true);
     return;
   }
@@ -7527,6 +7657,7 @@ $("#project").addEventListener("change", (e) => {
   loadDefs();
   loadProjects();
   loadLens();
+  loadOverhead(true);
   syncCompare(true);
 })();
 })();

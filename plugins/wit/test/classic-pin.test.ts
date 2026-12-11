@@ -9,6 +9,8 @@ import { renderGlossary, renderSummary, renderTabs, VIEWS } from "../web/src/nav
 import { paradigmOf, paradigmSwitcher, presentView } from "../web/src/paradigms/index.js";
 import { DEFS, FIXTURES, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
 import { repinMode } from "./helpers/repin.ts";
+import { overhead } from "../src/core/budget.ts";
+import { overheadChip, overheadPopover } from "../web/src/nav.js";
 
 const SNAP = join(FIXTURES, "classic-views.json");
 
@@ -21,6 +23,11 @@ function classicPages(): Record<string, string> {
   pages.tabs = renderTabs(VIEWS);
   // The page's own structure: the design bar above the header (UX-11), as a Classic page opens.
   pages["design-bar"] = paradigmSwitcher("classic");
+  // The header's "Wit used" chip and its popover (BUD-10), over the pinned spend fixture, live 3 s after reading.
+  const at = Date.UTC(2026, 11, 10, 12);
+  const spend = readFileSync(join(FIXTURES, "overhead-spend.jsonl"), "utf8").split("\n").filter((l) => l.startsWith("{")).map((l) => JSON.parse(l));
+  const o = overhead(at, spend);
+  pages["wit-used"] = overheadChip(o, { state: "live", now: at }) + overheadPopover(o, { state: "live", now: at + 3000, okAt: at });
   return pages;
 }
 
