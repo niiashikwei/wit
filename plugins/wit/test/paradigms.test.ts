@@ -62,6 +62,17 @@ test("the paradigm lives in the URL as `paradigm`: Classic is left out, a bad va
   assert.equal(paradigmFrom(undefined, null), "classic");
 });
 
+// @req UI-11 UX-1
+test("a design named before the # (`/?paradigm=matrix#cost`) is read too: the hash's own wins, a bad one is Classic, none keeps the saved choice", () => {
+  assert.equal(paradigmFrom("#cost", "samsara", "?paradigm=matrix"), "matrix", "the real query string counts");
+  assert.equal(paradigmFrom("#cost?paradigm=hybrid", "samsara", "?paradigm=matrix"), "hybrid", "the hash wins");
+  assert.equal(paradigmFrom("#cost", "samsara", "?paradigm=neon"), "classic", "a bad value is Classic");
+  assert.equal(paradigmFrom("#cost", "samsara", "?range=30d"), "samsara", "no design named keeps the saved choice");
+  assert.equal(paradigmFrom("#cost", "samsara", ""), "samsara");
+  assert.equal(paradigmFrom("#cost", "samsara"), "samsara");
+  assert.equal(paradigmFrom("#cost", "samsara", "?paradigm="), "classic", "an empty value is a bad one");
+});
+
 // @req UI-13
 test("the switcher is a labelled radiogroup with one checked, focusable radio; arrows, Home and End move the choice", () => {
   const html = paradigmSwitcher("matrix");

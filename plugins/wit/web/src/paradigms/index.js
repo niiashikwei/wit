@@ -94,10 +94,13 @@ export function paradigmStage(doc, win, page) {
   };
 }
 
-/** The paradigm a page opens in: the link's, when it names one (a bad one is Classic), else the saved choice. */
-export function paradigmFrom(hash, saved) {
+/** The paradigm a page opens in: the hash's, when it names one, else a `?paradigm=` before the # (a bad one is Classic), else the saved choice. */
+export function paradigmFrom(hash, saved, search = "") {
   const query = String(hash ?? "").split("?")[1] ?? "";
-  return paradigmOf(new URLSearchParams(query).has("paradigm") ? parseHash(hash).paradigm : saved).id;
+  const named = new URLSearchParams(query);
+  if (named.has("paradigm")) return paradigmOf(parseHash(hash).paradigm).id;
+  const outer = new URLSearchParams(search);
+  return paradigmOf(outer.has("paradigm") ? outer.get("paradigm") : saved).id;
 }
 
 /**

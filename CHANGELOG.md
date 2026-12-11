@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Fixed
+
+- A link that names the design before the `#` (`/?paradigm=matrix#cost`) is no longer ignored in favour of the saved design; it moves into the hash (UX-1).
+
 ## 2.5.1 (2026-12-10)
 
 ### Changed

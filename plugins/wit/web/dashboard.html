@@ -6257,10 +6257,13 @@ function paradigmStage(doc, win, page) {
   };
 }
 
-/** The paradigm a page opens in: the link's, when it names one (a bad one is Classic), else the saved choice. */
-function paradigmFrom(hash, saved) {
+/** The paradigm a page opens in: the hash's, when it names one, else a `?paradigm=` before the # (a bad one is Classic), else the saved choice. */
+function paradigmFrom(hash, saved, search = "") {
   const query = String(hash ?? "").split("?")[1] ?? "";
-  return paradigmOf(new URLSearchParams(query).has("paradigm") ? parseHash(hash).paradigm : saved).id;
+  const named = new URLSearchParams(query);
+  if (named.has("paradigm")) return paradigmOf(parseHash(hash).paradigm).id;
+  const outer = new URLSearchParams(search);
+  return paradigmOf(outer.has("paradigm") ? outer.get("paradigm") : saved).id;
 }
 
 /**
@@ -6481,7 +6484,7 @@ function go(patch, replace = false) {
 let lastKey = null;
 function applyHash() {
   Object.assign(state, W.parseHash(location.hash));
-  state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"));
+  state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
   store.set("wit-paradigm", state.paradigm);
@@ -7499,9 +7502,10 @@ if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceSt
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
-state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"));
+state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
 store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice from now on, so a bare tab click keeps it
-if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
+// A design named before the # moves into the hash (and the query goes), so it can't outlive a later pick.
+if (state.paradigm !== W.parseHash(location.hash).paradigm || new URLSearchParams(location.search).has("paradigm")) history.replaceState(null, "", location.pathname + W.toHash(hashState()));
 $("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
 applyParadigm();
 lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);

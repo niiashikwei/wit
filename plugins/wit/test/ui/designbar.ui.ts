@@ -118,3 +118,17 @@ test("at 360 px the bar is one row of icons, each keeping its name for screen re
     await page.close();
   }
 });
+
+// @req UX-11 UX-1
+test("a link that names the design before the # (/?paradigm=matrix#cost) beats the saved one, moves into the hash, and a later pick sticks", { skip }, async () => {
+  const { page } = await openPage(S, "#cost", { paradigm: "samsara" });
+  await page.goto(`${S.base}?paradigm=matrix#cost`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "matrix", { timeout: 20_000 });
+  const at = await page.evaluate(() => ({ search: location.search, hash: location.hash, saved: localStorage.getItem("wit-paradigm") }));
+  assert.deepEqual(at, { search: "", hash: "#cost?paradigm=matrix", saved: "matrix" });
+  await page.click('#paradigms [data-paradigm="classic"]');
+  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "classic", { timeout: 20_000 });
+  assert.equal(await page.evaluate(() => location.hash), "#cost", "picking Classic is not undone by the old query");
+  await forget(page);
+  await page.close();
+});
