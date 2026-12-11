@@ -352,7 +352,7 @@ export function itemsReport(root        , home = claudeHome(), witRoot = WIT_ROO
       _def: def,
     }        ;
   });
-  const groups               = (["wit", "project", "home"]               ).map((key) => {
+  const groups               = (["project", "wit", "home"]               ).map((key) => {
     const mine = items.filter((i) => i.group === key);
     return {
       key,

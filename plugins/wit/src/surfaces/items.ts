@@ -352,7 +352,7 @@ export function itemsReport(root: string, home = claudeHome(), witRoot = WIT_ROO
       _def: def,
     } as Item;
   });
-  const groups: ItemsGroup[] = (["wit", "project", "home"] as ItemGroup[]).map((key) => {
+  const groups: ItemsGroup[] = (["project", "wit", "home"] as ItemGroup[]).map((key) => {
     const mine = items.filter((i) => i.group === key);
     return {
       key,

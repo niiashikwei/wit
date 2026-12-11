@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- The Practices view lists **This project**'s hooks, skills and agents first, then Wit's own, then the home directory's (PRAC-23).
+
 ## 2.5.0 (2026-12-10)
 
 Switches for every hook, skill and agent in the Practices view, and Wit's own tokens, live, in the header of every view.

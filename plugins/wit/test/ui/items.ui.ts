@@ -68,7 +68,7 @@ async function pressSpace(page: Page, id: string, want: "true" | "false") {
 test("three groups; home switches disabled and unchangeable; a project skill and hook switch off and back on by keyboard, the exact bytes restored", { skip }, async () => {
   const { page, errors } = await openPage(S, "#practices");
   await page.waitForFunction(() => document.querySelectorAll("#det-practices .it-group").length === 3, { timeout: 15_000 });
-  assert.deepEqual(await page.$$eval("#det-practices .it-group", (gs) => gs.map((g) => (g as HTMLElement).dataset.group)), ["wit", "project", "home"]);
+  assert.deepEqual(await page.$$eval("#det-practices .it-group", (gs) => gs.map((g) => (g as HTMLElement).dataset.group)), ["project", "wit", "home"]);
   assert.deepEqual(await page.$$eval("#det-practices .it-group h4", (hs) => hs.map((h) => h.firstChild!.textContent!.trim())), ["Wit", "This project", "Home directory"]);
 
   // The home folder's: shown on, disabled, and a click changes neither the switch nor the file.
@@ -149,7 +149,7 @@ for (const paradigm of ["samsara", "matrix", "hybrid"]) {
     const { page, errors } = await openPage(S, "#practices", { paradigm });
     await page.waitForFunction(() => document.querySelectorAll("#det-practices .it-group").length === 3, { timeout: 15_000 });
     const groups = await page.$$eval("#det-practices .it-group", (gs) => gs.filter((g) => (g as HTMLElement).checkVisibility()).map((g) => (g as HTMLElement).dataset.group));
-    assert.deepEqual(groups, ["wit", "project", "home"]);
+    assert.deepEqual(groups, ["project", "wit", "home"]);
     const home = await page.$$eval("#det-practices .it-group[data-group=home] button.pr-sw", (bs) => bs.map((b) => (b as HTMLButtonElement).disabled));
     assert.ok(home.length >= 2 && home.every(Boolean), `home switches ${home}`);
     assert.equal((await sw(page, "project", "lint"))!.disabled, false);

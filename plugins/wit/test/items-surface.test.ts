@@ -48,7 +48,7 @@ test("the items are part of wit_practices' answer; the switch is a write tool th
   const root = proj("api");
   const p = project(root);
   const view = TOOLS.find((t) => t.name === "wit_practices")!.run(p, {}, NOW) as any;
-  assert.deepEqual(view.items.groups.map((g: any) => g.key), ["wit", "project", "home"]);
+  assert.deepEqual(view.items.groups.map((g: any) => g.key), ["project", "wit", "home"]);
   assert.ok(!("_items" in view.items), "only what the page needs");
   const lint = items(view).find((i: any) => i.name === "lint");
   assert.equal(lint.on, true);
