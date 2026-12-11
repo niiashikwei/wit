@@ -1,6 +1,6 @@
 {
   "name": "wit",
-  "version": "2.5.0",
+  "version": "2.5.1",
   "description": "Vendor-neutral AI coding analytics and token optimization: privacy-safe local metrics, adaptive guards and cheap subagents, plus a live local dashboard of every AI product you use (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor) with compare, Discover recommendations, trials and ranked improvements.",
   "author": {
     "name": "Nii (niiashikwei)",
