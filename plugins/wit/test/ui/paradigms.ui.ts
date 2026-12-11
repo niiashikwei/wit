@@ -1,5 +1,5 @@
 /**
- * Every paradigm in the registry (Classic, Samsara, Matrix, Hybrid), in headless Chrome, by
+ * Every paradigm in the registry (Classic, Samsara, Matrix, Bleach, Hybrid), in headless Chrome, by
  * the same checks: every view in light and dark at the answer level and with a "Why?" and the
  * details open passes axe, shows 3–4 key numbers and every tab, logs no console error and asks no
  * host but Wit's own; at 360 px nothing scrolls sideways; by keyboard the arrows walk the tabs and
@@ -35,6 +35,10 @@ const AT_VIEW: Record<string, (page: Page, v: string, whys: number) => Promise<s
     const sigs = await page.$$eval(`#sum-${v} .mx-signal .mx-sig`, (els) => els.length);
     return sigs === whys ? [] : [`${sigs} signal columns for ${whys} cards`];
   },
+  bleach: async (page, v, whys) => {
+    const panels = await page.$$eval(`#sum-${v} .bl-panel`, (els) => els.length);
+    return panels === whys ? [] : [`${panels} panels for ${whys} cards`];
+  },
 };
 
 /** What a paradigm adds to the per-view check at 360 px. */
@@ -60,7 +64,7 @@ const NARROW: Record<string, (page: Page, v: string) => Promise<string[]>> = {
   },
 };
 /** Classic's own detail charts and tables scroll sideways without a tab stop at 360 px: the shell's to fix, so left out where they show. */
-const NARROW_AXE_EXCLUDE: Record<string, string[]> = { classic: [".details"], samsara: [".details"], hybrid: [".details"] };
+const NARROW_AXE_EXCLUDE: Record<string, string[]> = { classic: [".details"], samsara: [".details"], bleach: [".details"], hybrid: [".details"] };
 
 /** Clicks the first visible match in the page (a fresh lookup: live updates re-render, so a handle can go stale). */
 const clickVisible = (page: Page, sel: string) =>

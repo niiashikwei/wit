@@ -46,6 +46,17 @@ async function chip(page: Page) {
   });
 }
 
+/** The open popover: every cell has its dollars beside the tokens, there is no separate Dollars row, and the estimate is explained. */
+async function dollarsBesideTokens(page: Page, id: string) {
+  const cells = await page.$$eval("#wo-pop tbody td", (t) => t.map((x) => (x.textContent ?? "").trim()));
+  assert.ok(cells.length >= 12, `${id}: every part by hour, day and 30 days, and the total`);
+  assert.deepEqual(cells.filter((c) => !/^≈?[\d.]+[kMB]? \((≈?\$[\d,.]+|≈?<\$0\.01|unpriced)[^)]*\)$/.test(c)), [], `${id}: a cell without its dollars`);
+  assert.deepEqual(await page.$$eval("#wo-pop tbody th", (t) => t.map((x) => x.textContent)).then((r) => r.filter((x) => x === "Dollars")), [], `${id}: no separate Dollars row`);
+  const total = await page.$$eval("#wo-pop tbody tr:last-child td", (t) => t.map((x) => x.textContent));
+  assert.deepEqual(total, ["≈1.2k (≈<$0.01)", "≈2.7k (≈<$0.01)", "≈153k (≈$0.91)"], `${id}: the total row`);
+  assert.match(await page.$eval("#wo-pop", (p) => (p as HTMLElement).innerText), /estimated at Sonnet 4\.5 input price/);
+}
+
 /** Moves to another view in the same page (the header stays), and waits for it. */
 async function goView(page: Page, v: string, id: string) {
   await page.evaluate((x) => { location.hash = x; }, `#${v}`);
@@ -64,7 +75,7 @@ for (const id of IDS) {
         const c = await chip(page);
         if (!c.inHeader || !c.onScreen) problems.push(`${v}: not on screen in the header`);
         if (c.windows.join() !== "wo-h,wo-d,wo-m" || !c.label) problems.push(`${v}: shows ${c.windows.join()} label ${c.label}`);
-        if (!/^Wit used 1h ≈1\.2k · 1d ≈2\.7k · 30d ≈153k/.test(c.text)) problems.push(`${v}: reads ${c.text}`);
+        if (!/^Wit used 1h ≈1\.2k \(≈<\$0\.01\) · 1d ≈2\.7k \(≈<\$0\.01\) · 30d ≈153k \(≈\$0\.91\)/.test(c.text)) problems.push(`${v}: reads ${c.text}`);
         if (shots && ["overview", "cost", "coach"].includes(v)) await page.screenshot({ path: join(shots, `${id}-${v}-${dark ? "dark" : "light"}-1440.png`) });
       }
       assert.deepEqual(problems, [], `${id}${dark ? " dark" : ""}`);
@@ -87,7 +98,7 @@ for (const id of IDS) {
         const c = await chip(page);
         assert.ok(c.inHeader && c.onScreen, `${id} ${v}: on screen`);
         assert.deepEqual([c.windows, c.label], [["wo-d"], false], `${id} ${v}`);
-        assert.match(c.text, /^1d ≈2\.7k/);
+        assert.match(c.text, /^1d ≈2\.7k \(≈<\$0\.01\)/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${id} ${v}: sideways scroll`);
         if (shots) await page.screenshot({ path: join(shots, `${id}-${v}-${dark ? "dark" : "light"}-360.png`) });
       }
@@ -96,6 +107,7 @@ for (const id of IDS) {
       assert.deepEqual(await page.$$eval("#wo-pop thead th", (t) => t.map((x) => x.textContent)), ["Part", "1 h", "1 day", "30 days"]);
       const pop = await page.$eval("#wo-pop", (p) => { const r = p.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; });
       assert.ok(pop, `${id}: the popover fits the screen`);
+      await dollarsBesideTokens(page, id);
       assert.deepEqual(await axe(page), [], `${id}${dark ? " dark" : ""} 360 with the popover open`);
       if (shots) await page.screenshot({ path: join(shots, `${id}-popover-${dark ? "dark" : "light"}-360.png`) });
       assert.deepEqual(errors, []);
@@ -125,6 +137,7 @@ test("the chip is a real button in every design: by keyboard it opens the breakd
     assert.match(text, /Judged \(Coach\)/);
     assert.match(text, /Benchmarks/);
     assert.match(text, /≈ marks an estimate/);
+    await dollarsBesideTokens(page, id);
     assert.match(text, /Updated \d+ s ago/);
     assert.equal(await page.$eval("#wo-pop a", (a) => a.getAttribute("href")), "#glossary?metric=budget.witTokens");
     assert.deepEqual(await axe(page), [], `${id} popover${dark ? " dark" : ""}`);
@@ -152,7 +165,7 @@ test("the figure updates without a reload when a hook injection is appended, and
   await page.evaluate(() => { (window as unknown as { kept: number }).kept = 1; });
   // An injection of 50k tokens, as a hook writes it: through the server's watcher and the stream.
   appendFileSync(spendFile(), line(0, "inject", 50_000, true, null));
-  await page.waitForFunction(() => /1h ≈51k/.test((document.getElementById("wit-used") as HTMLElement).innerText.replace(/\s+/g, " ")), { timeout: 8_000 });
+  await page.waitForFunction(() => /1h ≈51k \(≈\$0\.15\)/.test((document.getElementById("wit-used") as HTMLElement).innerText.replace(/\s+/g, " ")), { timeout: 8_000 });
   assert.equal(await page.evaluate(() => (window as unknown as { kept?: number }).kept), 1, "no reload");
   // The popover, open, follows too.
   await page.click("#wit-used");
@@ -195,4 +208,25 @@ test("an exported snapshot shows the figure as of its own time, not as live", { 
   assert.doesNotMatch(c.text, /not live/i);
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+// @req BUD-12 BUD-10
+test("with large figures and dollars the chip still fits the header in every design, and at 360 px", { skip }, async () => {
+  // A benchmark run of 123M tokens costing $4,321.50 a few minutes ago: the widest the chip gets.
+  appendFileSync(spendFile(), line(5 * 60_000, "bench", 123_456_789, false, 4321.5));
+  for (const id of IDS) {
+    const wide = await openPage(S, "#overview", { paradigm: id });
+    const c = await chip(wide.page);
+    assert.match(c.text, /^Wit used 1h ≈?12[34]\.\dM \(≈?\$4,32\d\+?\) · 1d ≈?12[34]\.\dM \(≈?\$4,32\d\+?\) · 30d ≈?12[34]\.\dM \(≈?\$4,32\d/, `${id}: ${c.text}`);
+    assert.ok(c.onScreen && c.inHeader, `${id}: the chip fits the header at 1440 (${c.text})`);
+    assert.equal(await wide.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${id}: sideways scroll`);
+    await wide.page.close();
+    const narrow = await openPage(S, "#overview", { paradigm: id, width: 360, height: 780 });
+    const n = await chip(narrow.page);
+    assert.ok(n.onScreen && n.inHeader, `${id}: the chip fits the header at 360 px (${n.text})`);
+    assert.deepEqual(n.windows, ["wo-d"]);
+    assert.equal(await narrow.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${id}: sideways scroll at 360`);
+    if (shots) await narrow.page.screenshot({ path: join(shots, `${id}-wide-chip-360.png`) });
+    await narrow.page.close();
+  }
 });

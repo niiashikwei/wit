@@ -1,4 +1,4 @@
-// The paradigm registry: ways to present the same views (Classic, Samsara, Matrix, Hybrid).
+// The paradigm registry: ways to present the same views (Classic, Samsara, Matrix, Bleach, Hybrid).
 // A paradigm changes presentation only, never the data. It is the only list of paradigms: the URL,
 // the design bar and the arrow keys all read it, so a new paradigm is one entry here. The contract:
 //   { id, label, blurb,                                         blurb: one line, shown on its lens in the design bar
@@ -32,12 +32,13 @@
 import { parseHash, renderSummary, VIEWS } from "../nav.js";
 import { esc } from "../format.js";
 import { classicParadigm } from "./classic.js";
+import { bleachParadigm } from "./bleach.js";
 import { hybridParadigm } from "./hybrid.js";
 import { matrixParadigm } from "./matrix.js";
 import { viewModel } from "./model.js";
 import { samsaraParadigm } from "./samsara.js";
 
-export const PARADIGMS = [classicParadigm, samsaraParadigm, matrixParadigm, hybridParadigm];
+export const PARADIGMS = [classicParadigm, samsaraParadigm, matrixParadigm, bleachParadigm, hybridParadigm];
 export const DEFAULT_PARADIGM = "classic";
 
 /** The paradigm with this id; anything unknown is Classic. */
@@ -105,12 +106,13 @@ export function paradigmFrom(hash, saved, search = "") {
 
 /**
  * Each lens's glyph, drawn in a 32×32 box with currentColor: a plain grid (Classic), a wheel
- * (Samsara), falling glyph columns (Matrix), a ruled editorial page (Hybrid). A paradigm without one gets the grid.
+ * (Samsara), falling glyph columns (Matrix), a slash through a dotted circle (Bleach), a ruled editorial page (Hybrid). A paradigm without one gets the grid.
  */
 const LENS_GLYPH = {
   classic: '<rect x="4" y="4" width="10" height="10" rx="2"/><rect x="18" y="4" width="10" height="10" rx="2"/><rect x="4" y="18" width="10" height="10" rx="2"/><rect x="18" y="18" width="10" height="10" rx="2"/>',
   samsara: '<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="3.5"/><path d="M16 4v8.5M16 19.5V28M4 16h8.5M19.5 16H28M7.5 7.5l6 6M18.5 18.5l6 6M24.5 7.5l-6 6M13.5 18.5l-6 6"/>',
   matrix: '<path d="M8 4v3M8 11v2M8 17v5M16 3v5M16 12v4M16 20v2M24 5v2M24 11v5M24 20v3"/><rect x="13.5" y="25" width="5" height="4" rx="1" fill="currentColor"/><rect x="5.5" y="25" width="5" height="4" rx="1" opacity=".55"/><rect x="21.5" y="26" width="5" height="3" rx="1" opacity=".55"/>',
+  bleach: '<circle cx="16" cy="16" r="11" stroke-dasharray="0.1 4.2"/><path d="M6 27L26 5"/><path d="M9.5 27.5L27.5 9" opacity=".45"/>',
   hybrid: '<path d="M7 3.5h14l5 5v20H7z"/><path d="M21 3.5v5h5M11 13h11M11 17h11M11 21h11M11 25h6"/>',
 };
 const glyph = (id) => `<svg class="lens-g" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LENS_GLYPH[id] ?? LENS_GLYPH.classic}</g></svg>`;

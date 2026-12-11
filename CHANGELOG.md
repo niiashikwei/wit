@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+### Changed
+
+- Wit's own tokens show their dollars beside them: in the header chip (`Wit used 1h ≈1.7k (≈$0.02) · 1d ≈157k (≈$0.41) · 30d ≈1.2M (≈$3.10)`, and in the words for screen readers) and in every cell of the popover, where the separate Dollars row is gone. Context Wit's hooks inject is now priced as an estimate (≈) at the input price of the model you used most in the last 30 days, which the popover names; with no usage to choose from it stays unpriced, never $0. `wit_overhead` gains `injectPrice` and per-window `usdEst` (BUD-12).
+
+## 2.6.0 (2026-12-11)
+
+### Added
+
+- Bleach, a fifth design: a manga page of diagonal-cut panels in paper, ink and one red, with a reiatsu burst behind each key number, numbered chapter tabs and a page wipe between views. The Slash (a drag across a panel, or the "Cut open: Why?" button) opens a number; Sealed, Shikai and Bankai choose how much is open, and Bankai lists the real items as a chapter list (UX-16, UX-17, UX-18).
+
 ## 2.5.2 (2026-12-11)
 
 ### Fixed

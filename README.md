@@ -1,9 +1,14 @@
 # Wit
 
-**Wit** is a Claude Code plugin that cuts the tokens Claude spends without slowing you down, and shows you, in a live local dashboard, how your project is delivered and what it costs. It is vendor-neutral: it reads Claude Code, Codex, Gemini CLI, Aider, GitHub Copilot and Cursor side by side, compares them on your own work, and tells you what to try, keep, switch or drop. It works in any project, in any language, and keeps everything on your machine.
+**Wit** is a Claude Code plugin that shows you where your AI coding tokens and money go, cuts the waste without slowing you down, and tells you, from your own project's data, which hooks, skills, agents, prompts, models and AI tools are actually helping. It reads Claude Code, Codex, Gemini CLI, Aider, GitHub Copilot and Cursor side by side, in any project and any language, and everything stays on your machine.
 
 Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 
+- [The problems Wit solves](#the-problems-wit-solves)
+- [How Wit solves them](#how-wit-solves-them)
+- [What Wit can do](#what-wit-can-do)
+- [Why use Wit](#why-use-wit)
+- [Use cases](#use-cases)
 - [Install](#install)
 - [Your first 5 minutes](#your-first-5-minutes)
 - [The token optimizer](#the-token-optimizer)
@@ -12,12 +17,82 @@ Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 - [Prompt Coach](#prompt-coach)
 - [Model fit](#model-fit)
 - [Actions: do this next](#actions-do-this-next)
+- [Practices: switch any hook, skill or agent](#practices-switch-any-hook-skill-or-agent)
+- [Wit's own tokens, live in every view](#wits-own-tokens-live-in-every-view)
 - [Every AI product, Discover and Compare](#every-ai-product-discover-and-compare)
 - [Privacy](#privacy)
 - [Reference](#reference): commands, CLI, MCP tools, configuration, data location
 - [Testing and contributing](#testing-and-contributing)
 
 Metric definitions: [docs/glossary.md](docs/glossary.md). Requirements: [REQUIREMENTS.md](REQUIREMENTS.md). Release notes: [CHANGELOG.md](CHANGELOG.md).
+
+## The problems Wit solves
+
+AI coding tools are easy to start and hard to steer. After a few weeks most teams hit the same walls:
+
+- **You can't see where the tokens and money go.** The bill arrives as one number. Which project, which task, which prompt, which model made it large is invisible.
+- **Context bloats and tokens get wasted.** Whole large files are read when a few lines would do, noisy shell output floods the context, a long `CLAUDE.md` is re-sent every turn, and nobody notices.
+- **You don't know whether your setup helps.** Hooks, skills, agents and MCP servers accumulate. Some save time, some cost more than they give, and some never run.
+- **Prompts never improve.** Nobody scores them, so the same vague "keep going" costs the same every week.
+- **The wrong model does the work.** A top-tier model answers a one-line question, or a small one flails on a cross-file change and gets corrected.
+- **You can't compare AI tools fairly.** Claude Code against Codex against Cursor is argued from impressions, not from your own sessions and commits.
+- **Good practice is claimed, not checked.** "We do TDD" is a belief until something shows how often it happens and whether it pays off.
+- **Delivery gets slower and nobody can say why.** CI waits, flaky tests and failed deploys hide inside the average.
+- **Tools that fix things are scary.** A change to a config file you can't undo is one you don't make.
+
+## How Wit solves them
+
+| Problem | What Wit does | Where to look |
+|---|---|---|
+| Can't see where tokens go | Reads each product's own local history into one store and prices it (an estimate is marked ≈, an unpriced model is shown as unpriced, never $0) | Cost view, `wit_tokens` |
+| Wasted context | Hooks warn on large full-file reads and on noisy shell commands (never a hard block), keep a ~120-token brief, and tune themselves at the end of every session from the last 14 days | [The token optimizer](#the-token-optimizer) |
+| Unknown value of hooks, skills, agents | Counts what ran, what it cost and what it saved; ranks what to remove, keep or change | Setup and Improvements views |
+| Prompts don't improve | Scores each prompt 0-100 by rules, shows one strength, one gap and a better version, and gives one focus tip a week | Coach view, `/wit:coach` |
+| Wrong model | Judges every prompt's demand from what happened (files, tool calls, failures) and says Right-sized, Overpowered or Underpowered, with a reason and a saving | [Model fit](#model-fit) |
+| Unfair tool comparison | Compares per prompt and per commit with 90% intervals and a list of confounders, and says "too early" when the data is thin | Compare, `/wit:compare` |
+| Practices unchecked | Switches on practices (TDD, coverage, SOLID and more) as session rules and compares sessions with and without them (about one in five runs without) on corrections, rework and cost | Practices view |
+| Slow delivery | DORA metrics, each CI run's critical path, flaky and failing tests, and before/after experiments | Flow and Quality views |
+| Changes you can't undo | Every action shows the exact diff, backs up the original bytes, refuses if the file changed, and undoes with one command | [Actions](#actions-do-this-next) |
+
+## What Wit can do
+
+- **See everything in one dashboard.** Ten views (Overview, Flow, Quality, Cost, Practices, Setup, Coach, Discover, Improvements, Glossary) that each lead with a few numbers and a "Why?" for every one. Five designs of the same data: Classic, Samsara (a wheel), Matrix (six levels from every project down to the real items), Bleach (a manga page cut into panels, with one red slash) and Hybrid (a briefing you can ask questions).
+- **Read six AI products.** Claude Code, Codex, Gemini CLI, Aider, GitHub Copilot and Cursor, tagged per product, so cost, tokens and tasks can be read together or one at a time.
+- **Cut token waste automatically** with hooks that hint and never block, subagents on cheaper models, and a self-tuning read guard.
+- **Coach your prompts and your model choices**, one next step at a time, with no streaks or leaderboards.
+- **Switch any hook, skill or agent on or off** for the project, undoably. Home-directory items show their state but are read-only.
+- **Show its own cost.** The header of every view shows the tokens Wit itself used in the last hour, day and 30 days.
+- **Tell you what to try, keep, switch or drop** (Discover), with an evidence grade, a switching cost and a 14-day trial that ends in keep, revert or inconclusive.
+- **Measure changes.** Experiments, benchmarks in fresh clones under a budget you set, and a guard that blocks a commit that skips tests or removes assertions.
+- **Stay local.** An offline snapshot export, no telemetry, and a server that listens on 127.0.0.1 only.
+
+## Why use Wit
+
+- **Your data, your answer.** Findings come from your own sessions and commits, not from benchmarks on someone else's code.
+- **Honest about what it doesn't know.** Estimates are marked ≈, thin data says "too early to say", and no verdict claims more than its evidence.
+- **It never gets in the way.** Hooks add about 30 ms and only ever hint. Nothing applies itself.
+- **Everything is reversible.** Every change is backed up, previewed as a diff and undoable.
+- **It watches its own overhead.** The live counter shows what Wit costs you, so the tool that saves tokens has to justify its own.
+- **Private by default.** Nothing leaves your machine unless you opt in to `gh`, a Coach rewrite or a Scan, and then only as described under [Privacy](#privacy).
+- **No setup and no dependencies.** Install the plugin and it starts recording. Everything else is opt-in.
+
+## Use cases
+
+**Cut the bill on a heavy project.** Open the Cost view. See the costliest tasks (the Matrix design's Wire level lists them), what share is avoidable spend, and the per-model split. Take the top Action ("route light questions to Haiku", "narrow these reads") as a diff you can apply and undo, and watch the next week's figure to see whether it worked.
+
+**Find the setup that costs more than it saves.** In Setup, see which hooks, skills and agents ran, how often, how long and at what cost. Remove the unused ones in Practices (they come back with one click), and let Improvements track whether the change helped.
+
+**Settle "Claude or Codex?" with evidence.** Run `/wit:compare` on the same project. Get cost and tokens per prompt, tool errors, tests per commit and reverts, each with an interval and the confounders that could explain it, instead of an opinion.
+
+**Check that your team really does TDD.** Switch the TDD practice on in Practices. Wit adds the rule to sessions, keeps about one session in five without it as a fair comparison, and shows whether the sessions with it needed fewer corrections, less rework or less cost per task, or says "too early" until it can tell.
+
+**Write better prompts without a course.** Open Coach. See your weakest recent prompt, what it missed and the same prompt with only the missing part added. One focus a week, with a before and after from your own history.
+
+**Find out why CI got slow.** With `"gh": true` in `.claude/wit.json`, Flow shows DORA metrics, each run's critical path, flaky tests and recent failed deploys. Start an experiment ("cache deps") and Wit compares run time before and after.
+
+**Roll Wit out to a team.** Add the marketplace and plugin to the project's `.claude/settings.json` so everyone is offered it. Set the project's targets in `.claude/wit/goals.yml` and the Overview leads with "3 of 5 targets met". Add `npx wit guard` to the pre-commit hook so a skipped test never lands.
+
+**Switch a project's hooks and agents off safely.** In Practices, a project's hooks, skills and agents each have a switch. Off writes a deny rule or moves a hook into a stash file, with a backup. Switch it back, or run `wit undo`, and the exact bytes return.
 
 ## Install
 
@@ -41,7 +116,7 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 
 **Open the dashboard.** Run `/wit:dashboard` (or ask Claude "how are my hooks doing?"). It opens http://localhost:4673. The first load reads the project's Claude Code history (a few seconds per GB); after that it updates live. Without the plugin: `npx github:niiashikwei/wit`.
 
-**Choose a design.** The scope bar's *Design* switch changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel), **Matrix** (green on black: follow the code down six levels, from every project to the real items) or **Hybrid** (answer-first, with a level dial and bullet-graph targets). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `paradigm=` in a link (`/#cost?paradigm=matrix`, or `/?paradigm=matrix#cost`).
+**Choose a design.** The scope bar's *Design* switch changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel), **Matrix** (green on black: follow the code down six levels, from every project to the real items), **Bleach** (ink on white: a manga page cut into panels, with a Slash that opens a number and Sealed, Shikai and Bankai release states) or **Hybrid** (answer-first, with a level dial and bullet-graph targets). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `paradigm=` in a link (`/#cost?paradigm=matrix`, or `/?paradigm=matrix#cost`).
 
 **The views**, each answering one question:
 
@@ -165,17 +240,17 @@ Not yet confirmed: that a deny rule with a plugin's `plugin:name` form (for exam
 
 ## Wit's own tokens, live in every view
 
-The header of every view, in every design, shows **Wit used** with the tokens Wit itself added or spent over the rolling last hour, day and 30 days, for example `Wit used 1h ≈1.7k · 1d ≈157k · 30d ≈1.2M`. Click it (or Enter) for the breakdown by part, their dollars and a link to the glossary entry. On a phone the header keeps the day's figure and the popover has all three.
+The header of every view, in every design, shows **Wit used** with the tokens Wit itself added or spent over the rolling last hour, day and 30 days, for example `Wit used 1h ≈1.7k (≈$0.02) · 1d ≈157k (≈$0.41) · 30d ≈1.2M (≈$3.10)`: every figure has its dollars beside it. Click it (or Enter) for the breakdown by part, each cell with its tokens and dollars, and a link to the glossary entry. On a phone the header keeps the day's figure with its dollars and the popover has all three.
 
 | Part | What it counts | Measured or estimated |
 |---|---|---|
-| Injected (hooks) | Each hook answer the model reads (SessionStart's etiquette, a practice's rules, the read guard's warning or reason), recorded when the hook runs: size and event only, never the text | Estimated, about 4 characters a token; unpriced (a hook isn't told the model) |
+| Injected (hooks) | Each hook answer the model reads (SessionStart's etiquette, a practice's rules, the read guard's warning or reason), recorded when the hook runs: size and event only, never the text | Estimated, about 4 characters a token; its dollars are an estimate too (≈): the tokens at the input price of the model you used most in the last 30 days, named in the popover (a hook isn't told the model), and unpriced when there is no usage to pick a model from |
 | Read (tool results) | Wit's MCP tool results read in this project's sessions | Estimated, about 4 characters a token, at the reading model's input price |
 | Judged (Coach, SOLID) | What Wit's judges sent and got back | Estimated from the text sent plus the reply's allowance |
 | Benchmarks | Benchmark runs | Measured when the agent reports its usage; otherwise estimated from the run's cost |
 | Scans | Registry requests | 0 tokens: they are not model calls |
 
-A figure with any estimate in it has ≈ and is never shown as measured. Spend lines written before 2.5.0 had no tokens: they are estimated from their dollars at the part's model input price (an upper bound). The figure follows the live stream: a new line in `~/.claude/wit/spend.jsonl` (a hook injection, a judge) updates every open page without a reload, and the page also reads it every 10 seconds while visible. If the connection drops or the last read failed or is over 30 seconds old, the chip greys and says **not live**; a `wit export` snapshot shows it as of the snapshot's time. `WIT_METRICS=off` stops the hooks recording injections. The same numbers are `wit_overhead` over MCP and the API.
+A figure with any estimate in it, tokens or dollars, has ≈ and is never shown as measured; what cannot be priced says **unpriced**, never $0, and totals include the estimated injection dollars, marked ≈. Spend lines written before 2.5.0 had no tokens: they are estimated from their dollars at the part's model input price (an upper bound). The figure follows the live stream: a new line in `~/.claude/wit/spend.jsonl` (a hook injection, a judge) updates every open page without a reload, and the page also reads it every 10 seconds while visible. If the connection drops or the last read failed or is over 30 seconds old, the chip greys and says **not live**; a `wit export` snapshot shows it as of the snapshot's time. `WIT_METRICS=off` stops the hooks recording injections. The same numbers are `wit_overhead` over MCP and the API.
 
 ## Every AI product, Discover and Compare
 

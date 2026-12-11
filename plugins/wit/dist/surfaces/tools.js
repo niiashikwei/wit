@@ -5,7 +5,7 @@
  * Discover, Scan, trials and benchmarks join them from discover.ts.
  */
 import { budgetStatus, overhead, PERIODS, readBudget, readSpend, selfCost, setBudget, WINDOWS } from "../core/budget.js";
-import { witReads } from "../analyze/witReads.js";
+import { mostUsedModel, witReads } from "../analyze/witReads.js";
 import { initTargets } from "../core/targets.js";
 import { detectProducts } from "../collect/inventory.js";
 import { PRODUCT_LABEL,             } from "../collect/products/port.js";
@@ -99,10 +99,10 @@ export const MORE_TOOLS         = [
   },
   {
     name: "wit_overhead",
-    description: "Wit's own tokens over the rolling last hour, day and 30 days: the context its hooks added to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spent, by part, with dollars (unpriced apart, never $0), whether any figure is an estimate (≈: about 4 characters a token) and when it was computed (now).",
+    description: "Wit's own tokens over the rolling last hour, day and 30 days: the context its hooks added to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spent, by part, with dollars (unpriced apart, never $0; the hook-injected context priced as an estimate at the input price of the model used most in the last 30 days, named in injectPrice), whether any figure is an estimate (≈: about 4 characters a token) and when it was computed (now).",
     inputSchema: { type: "object", properties: { project } },
     metrics: { "hour.tokens": "budget.witTokens", "day.tokens": "budget.witTokens", "month.tokens": "budget.witTokens", "usd": "budget.spent", "parts[].tokens": "budget.injected" },
-    run: (p, _input, now) => overhead(now, readSpend(), witReads(p.db, now - WINDOWS.month, now)),
+    run: (p, _input, now) => overhead(now, readSpend(), witReads(p.db, now - WINDOWS.month, now), mostUsedModel(p.db, now - WINDOWS.month, now)),
   },
   {
     name: "wit_budget_set",

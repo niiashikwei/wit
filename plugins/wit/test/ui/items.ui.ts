@@ -143,7 +143,7 @@ test("the switches pass axe in light and dark, and nothing scrolls sideways at 3
   await page.close();
 });
 
-for (const paradigm of ["samsara", "matrix", "hybrid"]) {
+for (const paradigm of ["samsara", "matrix", "bleach", "hybrid"]) {
   // @req PRAC-28
   test(`${paradigm}: the Practices view shows the same three groups, the home switches disabled`, { skip }, async () => {
     const { page, errors } = await openPage(S, "#practices", { paradigm });

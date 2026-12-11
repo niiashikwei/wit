@@ -7,7 +7,7 @@
 import { appendFileSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { witHome } from "./paths.js";
-import { costOf } from "./pricing.js";
+import { costOf, modelName } from "./pricing.js";
 
 /** Each period's length in days: rolling, so time zones and calendar months don't matter. */
 export const PERIODS = { day: 1, week: 7, month: 30, year: 365 }         ;
@@ -129,14 +129,22 @@ export function selfCost(from        , to        , spend          = readSpend(),
 /** A spend's tokens and whether they are estimated: a line without tokens is estimated from its dollars. */
 const tokensOf = (s       ) => (s.tokens === undefined ? { tokens: tokensFromUsd(s.part, s.usd), est: true } : { tokens: s.tokens, est: s.est === true });
 
+/** What hook injections are priced at, as an estimate (BUD-12): a model and its input price in dollars a million tokens. */
+                              
+                
+                     
+ 
+
 /**
  * Wit's own tokens (BUD-9) over the rolling last hour, day and 30 days ending `now` (each from
  * now − its span to now, both ends in), by part, with dollars (unpriced apart, never $0) and whether
- * any of it is an estimate. `since` is the oldest line, so a short history reads as one. Pure: the
- * same lines and moment give the same answer.
+ * any of it is an estimate. `since` is the oldest line, so a short history reads as one. A hook
+ * injection has no price of its own (a hook isn't told the model): with `inject` it is priced as an
+ * estimate at that model's input price (BUD-12, `usdEst`), without it it stays unpriced. Pure: the
+ * same lines, price and moment give the same answer.
  */
-export function overhead(now        , spend          = readSpend(), reads          = []) {
-  const all = [...spend, ...reads].map((s) => ({ ...s, ...tokensOf(s) }));
+export function overhead(now        , spend          = readSpend(), reads          = [], inject                     = null) {
+  const all = [...spend, ...reads].map((s) => ({ ...s, ...tokensOf(s) })).map((s) => (s.part === "inject" && s.usd === null && inject ? { ...s, usd: (s.tokens * inject.usdPerMTok) / 1e6, usdEst: true } : { ...s, usdEst: false }));
   const window = (span        ) => {
     const from = now - span;
     const mine = all.filter((s) => s.at >= from && s.at <= now);
@@ -150,10 +158,11 @@ export function overhead(now        , spend          = readSpend(), reads       
         usd: xs.reduce((n, s) => n + (s.usd ?? 0), 0),
         unpriced: xs.filter((s) => s.usd === null).length,
         est: xs.some((s) => s.est),
+        usdEst: xs.some((s) => s.usdEst),
       };
     });
     const sum = (k                               ) => parts.reduce((n, p) => n + p[k], 0);
-    return { from, to: now, tokens: sum("tokens"), usd: sum("usd"), unpriced: sum("unpriced"), estimated: parts.some((p) => p.est), parts };
+    return { from, to: now, tokens: sum("tokens"), usd: sum("usd"), unpriced: sum("unpriced"), estimated: parts.some((p) => p.est), usdEst: parts.some((p) => p.usdEst), parts };
   };
   const month = window(WINDOWS.month);
   return {
@@ -165,6 +174,7 @@ export function overhead(now        , spend          = readSpend(), reads       
     parts: month.parts,
     usd: month.usd,
     estimated: month.estimated,
+    injectPrice: inject ? { model: inject.model, label: modelName(inject.model), usdPerMTok: inject.usdPerMTok } : null,
   };
 }
                                                    

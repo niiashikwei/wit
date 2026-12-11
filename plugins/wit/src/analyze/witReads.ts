@@ -4,8 +4,8 @@
  * at the input price of the model that read it; unpriced when that model has no price.
  */
 import type { DatabaseSync } from "node:sqlite";
-import type { Spend } from "../core/budget.ts";
-import { costOf, isPriced } from "../core/pricing.ts";
+import type { InjectPrice, Spend } from "../core/budget.ts";
+import { costOf, isPriced, priceOf } from "../core/pricing.ts";
 
 /** Wit's tools as Claude Code names them: through the plugin, or a server added as `wit`. */
 const WIT_TOOL = /^mcp__(plugin_wit_wit|wit)__wit_/;
@@ -22,4 +22,19 @@ export function witReads(db: DatabaseSync, from: number, to: number): Spend[] {
       const tokensIn = Math.round(r.chars / 4);
       return { at: r.at, part: "reads" as const, usd: model && isPriced(model) ? costOf(model, { tokensIn, tokensOut: 0, tokensCached: 0 }) : null, count: 1, tokens: tokensIn, est: true };
     });
+}
+
+/**
+ * The model to price Wit's hook injections at (BUD-12): the one with the most tokens in the range
+ * among those that have a price, and its input price; null when there is no such usage.
+ */
+export function mostUsedModel(db: DatabaseSync, from: number, to: number): InjectPrice | null {
+  const rows = db
+    .prepare("select model from usage where at >= ? and at <= ? and model is not null group by model order by sum(tokens_in + tokens_out + tokens_cached) desc")
+    .all(from, to) as { model: string }[];
+  for (const { model } of rows) {
+    const price = priceOf(model);
+    if (price) return { model, usdPerMTok: price.input };
+  }
+  return null;
 }

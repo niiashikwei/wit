@@ -333,12 +333,29 @@ export function overheadLive({ snapshot, stream, has, okAt, failedAt, now }) {
 const WO_WINDOWS = [["hour", "wo-h", "1h", "1 h", "the last hour"], ["day", "wo-d", "1d", "1 day", "the last day"], ["month", "wo-m", "30d", "30 days", "the last 30 days"]];
 const woTok = (w) => (w ? fmtTok(w.tokens, w.estimated) : "–");
 /**
+ * A window's or part's dollars (BUD-12): ≈ when any of it is an estimate (hook injections priced at a
+ * model's input price), "unpriced" when all it has has no price (never $0), and what is left unpriced
+ * beside the rest ("+" in the chip, the count in full).
+ */
+export function woMoney(w, full = false) {
+  if (!w) return "–";
+  if (w.usd === 0 && w.unpriced) return "unpriced";
+  const m = `${w.usdEst ? "≈" : ""}${fmtMoney(w.usd)}`;
+  return w.unpriced ? (full ? `${m} + ${w.unpriced} unpriced` : `${m}+`) : m;
+}
+/** The same dollars in words for a screen reader. */
+const woSay = (w) => {
+  if (w.usd === 0 && w.unpriced) return "unpriced";
+  const m = fmtMoney(w.usd);
+  return `${w.usdEst ? "estimated " : ""}${m.startsWith("<") ? `under ${m.slice(1)}` : m}${w.unpriced ? " plus unpriced spend" : ""}`;
+};
+/**
  * The header chip's content: "Wit used 1h · 1d · 30d" (narrow screens keep the day), the same in
  * words for screen readers, and "not live" or a snapshot's time. Not a live region: it changes quietly.
  */
 export function overheadChip(o, ui) {
-  const windows = WO_WINDOWS.map(([k, cls, short]) => `<span class="wo-w ${cls}" aria-hidden="true"><span class="wo-k">${short}</span> ${esc(woTok(o?.[k]))}</span>`).join('<span class="wo-sep" aria-hidden="true">·</span>');
-  const said = o ? WO_WINDOWS.map(([k, , , , words]) => `${o[k].estimated ? "about " : ""}${woTok(o[k]).replace("≈", "")} in ${words}`).join(", ") : "loading";
+  const windows = WO_WINDOWS.map(([k, cls, short]) => `<span class="wo-w ${cls}" aria-hidden="true"><span class="wo-k">${short}</span> ${esc(woTok(o?.[k]))}${o ? ` ${esc(`(${woMoney(o[k])})`)}` : ""}</span>`).join('<span class="wo-sep" aria-hidden="true">·</span>');
+  const said = o ? WO_WINDOWS.map(([k, , , , words]) => `${o[k].estimated ? "about " : ""}${woTok(o[k]).replace("≈", "")} (${woSay(o[k])}) in ${words}`).join(", ") : "loading";
   const st = ui.state === "stale" ? "not live" : ui.state === "snapshot" && o ? `as of ${fmtClock(o.now)}` : "";
   return `<span class="wo-l" aria-hidden="true">Wit used</span>${windows}${st ? `<span class="wo-st">${esc(st)}</span>` : ""}<span class="sr">Wit's own tokens: ${esc(said)}${st ? `, ${esc(st)}` : ""}</span>`;
 }
@@ -355,13 +372,18 @@ export function overheadBody(o, ui) {
   const when = ui.state === "snapshot" ? `As of ${fmtClock(o.now)}, when this snapshot was taken.` : ui.state === "stale" ? `Not live: last updated ${fmtAgo(ui.okAt, ui.now)}.` : `Updated ${fmtAgo(ui.okAt, ui.now)}.`;
   const used = o.month.parts.map((p, i) => [p, i]).filter(([p]) => p.count);
   if (!used.length) return `<p class="meta">${esc(when)}</p><p>Nothing recorded yet: Wit's hooks, judges, benchmarks and tool results add to this as they run.</p>`;
-  const cell = (w, i) => `<td>${esc(fmtTok(o[w].parts[i].tokens, o[w].parts[i].est))}</td>`;
+  const cell = (w, i) => `<td>${esc(`${fmtTok(o[w].parts[i].tokens, o[w].parts[i].est)} (${woMoney(o[w].parts[i], true)})`)}</td>`;
   const rows = used.map(([p, i]) => `<tr><th scope="row">${esc(p.label)}</th>${["hour", "day", "month"].map((w) => cell(w, i)).join("")}</tr>`).join("");
-  const total = `<tr><th scope="row">Total</th>${["hour", "day", "month"].map((w) => `<td>${esc(woTok(o[w]))}</td>`).join("")}</tr>`;
-  const money = `<tr><th scope="row">Dollars</th>${["hour", "day", "month"].map((w) => `<td>${esc(fmtMoney(o[w].usd))}${o[w].unpriced ? ` (${o[w].unpriced} unpriced)` : ""}</td>`).join("")}</tr>`;
-  const est = o.estimated ? `<p class="meta">≈ marks an estimate: about 4 characters a token. Only benchmark runs that report their usage are measured. Injected context has no price (a hook isn't told the model), so it is counted apart, never as $0.</p>` : "";
+  const total = `<tr><th scope="row">Total</th>${["hour", "day", "month"].map((w) => `<td>${esc(`${woTok(o[w])} (${woMoney(o[w], true)})`)}</td>`).join("")}</tr>`;
+  const injected = used.some(([p]) => p.part === "inject");
+  const note = [
+    o.estimated ? "≈ marks an estimate: about 4 characters a token. Only benchmark runs that report their usage are measured." : "",
+    injected && o.injectPrice ? `Dollars for injected context are estimated at ${o.injectPrice.label} input price (the model you used most in the last 30 days), as a hook isn't told the model.` : "",
+    injected && !o.injectPrice ? "Injected context has no price (a hook isn't told the model and there is no usage to pick one from), so it is unpriced, never $0." : "",
+  ].filter(Boolean).join(" ");
+  const est = note ? `<p class="meta">${esc(note)}</p>` : "";
   return `<p class="meta">${esc(when)} Rolling windows ending now. Read counts this project's sessions; the rest, every project on this machine.</p>
-    <table class="wo-t"><thead><tr><th scope="col">Part</th>${WO_WINDOWS.map(([, , , head]) => `<th scope="col">${head}</th>`).join("")}</tr></thead><tbody>${rows}${total}${money}</tbody></table>
+    <table class="wo-t"><thead><tr><th scope="col">Part</th>${WO_WINDOWS.map(([, , , head]) => `<th scope="col">${head}</th>`).join("")}</tr></thead><tbody>${rows}${total}</tbody></table>
     ${est}<p class="meta">Counting since ${esc(new Date(o.since).toISOString().slice(0, 10))}.</p>`;
 }
 /** The popover the chip opens (a non-modal dialog, like the ⓘ one), with a link to the glossary entry. */

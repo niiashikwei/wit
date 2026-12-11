@@ -171,7 +171,8 @@ test("wit_overhead answers the three windows read-only, over the API and MCP, wi
   writeFileSync(join(witHome(), "spend.jsonl"), readFileSync(FIXTURE, "utf8"));
   const o = answer("wit_overhead", {}, { root, now: NOW }) as ReturnType<typeof overhead>;
   assert.deepEqual([o.now, o.hour.tokens, o.day.tokens, o.month.tokens, o.estimated], [NOW, 1712, 157_212, 1_157_212, true]);
-  assert.deepEqual(Object.keys(o).sort(), ["day", "estimated", "hour", "month", "now", "parts", "since", "usd"]);
+  assert.deepEqual(Object.keys(o).sort(), ["day", "estimated", "hour", "injectPrice", "month", "now", "parts", "since", "usd"]);
+  assert.equal(o.injectPrice, null, "no usage in this project: no model to price the injections at");
   assert.deepEqual(answer("wit_overhead", {}, { root, now: NOW }), o, "the same data, the same answer");
   const tool = TOOLS.find((t) => t.name === "wit_overhead")!;
   assert.equal(tool.write, undefined, "read-only");
@@ -182,4 +183,69 @@ test("wit_overhead answers the three windows read-only, over the API and MCP, wi
   const list = handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as { result: { tools: { name: string; description: string }[] } };
   assert.match(list.result.tools.find((t) => t.name === "wit_overhead")!.description, /last hour, day and 30 days/);
   assert.ok(SNAPSHOT_TOOLS.includes("wit_overhead"));
+});
+
+// @req BUD-12
+test("injected tokens are priced as an estimate at the input price passed in; without it they stay unpriced, never $0", () => {
+  const at = (ms: number, part: string, tokens: number, usd: number | null, est = true) => ({ at: NOW - ms, part, usd, count: 1, tokens, est }) as never;
+  const spend = [at(0, "inject", 1_000_000, null), at(HOUR, "inject", 500_000, null), at(2 * HOUR, "judge", 1000, 0.5), at(DAY / 2, "inject", 100, 0.25), at(DAY / 2, "bench", 10, null, false)];
+  const price = { model: "claude-sonnet-4-5", usdPerMTok: 3 };
+  const bare = overhead(NOW, spend);
+  assert.equal(bare.injectPrice, null);
+  assert.deepEqual([bare.hour.usd, bare.hour.unpriced, bare.hour.usdEst], [0, 2, false], "unpriced, not $0");
+  const o = overhead(NOW, spend, [], price);
+  assert.deepEqual(o.injectPrice, { model: "claude-sonnet-4-5", label: "Sonnet 4.5", usdPerMTok: 3 });
+  assert.ok(Math.abs(o.hour.usd - 4.5) < 1e-9, "1.5M tokens at $3 a million");
+  assert.deepEqual([o.hour.unpriced, o.hour.usdEst], [0, true]);
+  const inject = (w: typeof o.hour) => w.parts.find((p) => p.part === "inject")!;
+  assert.deepEqual([inject(o.hour).usdEst, inject(o.hour).unpriced], [true, 0]);
+  // A line that already has dollars keeps them; another part with no price stays unpriced.
+  assert.ok(Math.abs(o.day.usd - (4.5 + 0.5 + 0.25)) < 1e-9);
+  assert.deepEqual([o.day.unpriced, o.day.parts.find((p) => p.part === "bench")!.usdEst], [1, false], "only injections are estimated");
+  assert.equal(o.day.parts.find((p) => p.part === "judge")!.usdEst, false, "a measured price is no estimate");
+  assert.equal(o.usd, o.month.usd);
+  assert.equal(o.month.usdEst, true);
+  assert.deepEqual(overhead(NOW, spend, [], price), o, "pure");
+  // A part with nothing to price: no estimate.
+  assert.equal(overhead(NOW, [at(0, "judge", 5, 0.1)], [], price).hour.usdEst, false);
+});
+
+// @req BUD-12
+test("the model the injections are priced at is the one with the most tokens in the last 30 days that has a price", async () => {
+  const { openStore } = await import("../src/core/store.ts");
+  const { mostUsedModel } = await import("../src/analyze/witReads.ts");
+  const db = openStore(":memory:");
+  assert.equal(mostUsedModel(db, NOW - 30 * DAY, NOW), null, "no usage: nothing to price at");
+  const put = db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values ('s', ?, ?, ?, ?, ?, ?)");
+  put.run("a", NOW - DAY, "claude-sonnet-4-5", 1000, 500, 0);
+  put.run("b", NOW - DAY, "claude-opus-4-5", 400, 100, 0);
+  put.run("c", NOW - DAY, "mystery-model", 90_000, 90_000, 0);
+  put.run("d", NOW - DAY, null, 90_000, 0, 0);
+  put.run("e", NOW - 90 * DAY, "claude-opus-4-5", 9_000_000, 0, 0);
+  assert.deepEqual(mostUsedModel(db, NOW - 30 * DAY, NOW), { model: "claude-sonnet-4-5", usdPerMTok: 3 }, "the unpriced and the old do not count");
+  put.run("f", NOW - DAY, "claude-opus-4-5", 5000, 0, 0);
+  assert.deepEqual(mostUsedModel(db, NOW - 30 * DAY, NOW), { model: "claude-opus-4-5", usdPerMTok: 5 });
+  db.prepare("update usage set model = 'mystery-model'").run();
+  assert.equal(mostUsedModel(db, NOW - 30 * DAY, NOW), null, "only unpriced models: leave the injections unpriced");
+});
+
+// @req BUD-12
+test("wit_overhead prices the injections at the model used most in this project, and says which", async () => {
+  const { execFileSync } = await import("node:child_process");
+  const { answer, project } = await import("../src/surfaces/api.ts");
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "wit-overhead-m-")));
+  execFileSync("git", ["init", "-q", root]);
+  const p = project(root, { db: ":memory:", projectsDir: mkdtempSync(join(tmpdir(), "wit-overhead-mt-")) });
+  writeFileSync(join(witHome(), "spend.jsonl"), `${JSON.stringify({ at: NOW - 1000, part: "inject", usd: null, count: 1, tokens: 1_000_000, est: true })}\n`);
+  const none = answer("wit_overhead", {}, { root, now: NOW }) as ReturnType<typeof overhead>;
+  assert.deepEqual([none.injectPrice, none.hour.usd, none.hour.unpriced], [null, 0, 1]);
+  p.db.prepare("insert into usage (session, message_id, at, model, tokens_in) values ('s', 'm', ?, 'claude-sonnet-4-5', 10)").run(NOW - HOUR);
+  const o = answer("wit_overhead", {}, { root, now: NOW }) as ReturnType<typeof overhead>;
+  assert.deepEqual(o.injectPrice, { model: "claude-sonnet-4-5", label: "Sonnet 4.5", usdPerMTok: 3 });
+  assert.ok(Math.abs(o.hour.usd - 3) < 1e-9);
+  assert.equal(o.hour.usdEst, true);
+  const { definition } = await import("../src/core/definitions.ts");
+  assert.match(definition("budget.witTokens")!.definition, /injected context is priced as an estimate/i);
+  assert.match(definition("budget.injected")!.definition, /input price/);
+  assert.doesNotMatch(definition("budget.injected")!.definition, /and unpriced because/);
 });

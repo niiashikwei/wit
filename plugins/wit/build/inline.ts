@@ -5,7 +5,7 @@
 export const MODULES = [
   "format.js", "charts.js", "lens.js", "views.js", "nav.js",
   // The paradigms: shared helpers, then one file per paradigm, then the registry (which reads them all).
-  "paradigms/geometry.js", "paradigms/shared.js", "paradigms/items.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/hybrid.js", "paradigms/index.js",
+  "paradigms/geometry.js", "paradigms/shared.js", "paradigms/items.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/bleach-art.js", "paradigms/bleach.js", "paradigms/hybrid.js", "paradigms/index.js",
 ];
 
 export function bundle(read: (file: string) => string, modules = MODULES): string {

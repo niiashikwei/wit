@@ -813,13 +813,13 @@ export const DEFINITIONS               = [
     },
     "budget.witTokens": {
       name: "Wit's own tokens", short: "Tokens Wit itself added or spent: last hour, day, 30 days.",
-      definition: "Model tokens that exist because of Wit, over the rolling last hour, day and 30 days: the context its hooks add to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend. Only benchmark runs that report their usage are measured; the rest is an estimate at about 4 characters a token (a line written before 2.5.0 from its dollars at its model's input price), and a figure with any estimate in it is shown with ≈, never as measured.",
+      definition: "Model tokens that exist because of Wit, over the rolling last hour, day and 30 days: the context its hooks add to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend. Only benchmark runs that report their usage are measured; the rest is an estimate at about 4 characters a token (a line written before 2.5.0 from its dollars at its model's input price), and a figure with any estimate in it is shown with ≈, never as measured. Each figure carries its dollars: the injected context is priced as an estimate (≈) at the input price of the model used most in the last 30 days, and what has no price is shown as unpriced, never as $0.",
       formula: "Σ tokens recorded in each window, now − 1 h, 24 h or 30 days up to now, by part", source: "Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans) and this project's transcripts (Wit's tool results)",
       unit: "tokens", direction: "lower", related: ["budget.injected", "budget.spent"],
     },
     "budget.injected": {
       name: "Context Wit injected", short: "Tokens of context Wit's hooks added to your sessions.",
-      definition: "Each hook answer the model reads (SessionStart's etiquette, a working practice's rules, the read guard's warning or reason) counted when the hook ran at about 4 characters a token, rounded up: an estimate, and unpriced because a hook isn't told the model. Only the size and event are kept, never the text.",
+      definition: "Each hook answer the model reads (SessionStart's etiquette, a working practice's rules, the read guard's warning or reason) counted when the hook ran at about 4 characters a token, rounded up: an estimate. A hook isn't told the model, so its dollars are an estimate too (≈): the tokens at the input price of the model used most in the last 30 days; with no usage to pick a model from it is unpriced, never $0. Only the size and event are kept, never the text.",
       formula: "Σ ⌈characters the model reads ÷ 4⌉ per hook answer", source: "Wit's spend log in its data home (spend.jsonl), written by its hooks",
       unit: "tokens", direction: "lower", related: ["budget.witTokens", "tokens.hookContext"],
     },

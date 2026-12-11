@@ -1,5 +1,5 @@
-// The paradigm registry: four ways to present the same dashboard (Classic, Samsara, Matrix,
-// Hybrid), their tokens, the switcher and the paradigm's place in the URL.
+// The paradigm registry: five ways to present the same dashboard (Classic, Samsara, Matrix,
+// Bleach, Hybrid), their tokens, the switcher and the paradigm's place in the URL.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,8 +14,8 @@ const DEFS_STUB = [{ id: "x" }];
 const PARADIGM_IDS = (PARADIGMS as any[]).map((p) => p.id);
 
 // @req UI-3
-test("four paradigms, Classic first and the default; an unknown id is Classic", () => {
-  assert.deepEqual(PARADIGMS.map((p: any) => p.id), ["classic", "samsara", "matrix", "hybrid"]);
+test("five paradigms, Classic first and the default; an unknown id is Classic", () => {
+  assert.deepEqual(PARADIGMS.map((p: any) => p.id), ["classic", "samsara", "matrix", "bleach", "hybrid"]);
   assert.equal(DEFAULT_PARADIGM, "classic");
   for (const id of [undefined, null, "", "bogus", "__proto__", "Classic"]) assert.equal((paradigmOf(id) as any).id, "classic", String(id));
   for (const p of PARADIGMS as any[]) {
@@ -79,11 +79,11 @@ test("the switcher is a labelled radiogroup with one checked, focusable radio; a
   assert.match(html, /role="radiogroup"/);
   assert.match(html, /aria-labelledby="paradigm-l"/);
   assert.match(html, /<[a-z]+[^>]*id="paradigm-l"[^>]*>Design<\/[a-z]+>/);
-  assert.equal((html.match(/role="radio"/g) ?? []).length, 4);
+  assert.equal((html.match(/role="radio"/g) ?? []).length, 5);
   assert.equal((html.match(/aria-checked="true"/g) ?? []).length, 1);
   assert.match(html, /data-paradigm="matrix" aria-checked="true" tabindex="0"/);
-  assert.match(html, /role="radiogroup"[^>]*style="--n:4;--i:2"/, "the sliding indicator sits under the checked lens");
-  assert.equal((html.match(/tabindex="-1"/g) ?? []).length, 3, "roving tabindex: only the checked radio is in the tab order");
+  assert.match(html, /role="radiogroup"[^>]*style="--n:5;--i:2"/, "the sliding indicator sits under the checked lens");
+  assert.equal((html.match(/tabindex="-1"/g) ?? []).length, 4, "roving tabindex: only the checked radio is in the tab order");
   assert.match(paradigmSwitcher("bogus"), /data-paradigm="classic" aria-checked="true"/);
   for (const p of PARADIGMS as any[]) assert.ok(html.includes(p.blurb) && html.includes(p.label), p.id);
   assert.deepEqual(["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End", "x", "Enter"].map((k) => nextParadigm("classic", k)), ["samsara", "samsara", "hybrid", "hybrid", "classic", "hybrid", null, null]);
@@ -93,7 +93,7 @@ test("the switcher is a labelled radiogroup with one checked, focusable radio; a
 
 // @req UI-3
 test("the page bundle holds the paradigm files after nav.js, and all of them evaluate together in one scope (no clashing names)", () => {
-  for (const f of ["paradigms/geometry.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/hybrid.js", "paradigms/index.js"]) assert.ok(MODULES.includes(f), f);
+  for (const f of ["paradigms/geometry.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/bleach-art.js", "paradigms/bleach.js", "paradigms/hybrid.js", "paradigms/index.js"]) assert.ok(MODULES.includes(f), f);
   assert.ok(MODULES.indexOf("paradigms/index.js") === MODULES.length - 1 && MODULES.indexOf("nav.js") < MODULES.indexOf("paradigms/geometry.js"));
   const W = new Function(`${bundle((f) => readFileSync(join(SRC, f), "utf8"))}; return W;`)();
   assert.deepEqual(W.PARADIGMS.map((p: any) => p.id), PARADIGM_IDS);
@@ -123,7 +123,7 @@ function listenerCounter() {
 
 // @req UX-4 UX-5
 test("lifecycle: a paradigm's mount is optional; the stage disposes the one before, mounts the new one once, and leaves no listener behind", () => {
-  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "matrix", "hybrid"], "Samsara, Matrix and Hybrid wire the page");
+  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "matrix", "bleach", "hybrid"], "Samsara, Matrix, Bleach and Hybrid wire the page");
   const c = listenerCounter();
   const stage = paradigmStage(c.doc, c.win);
   assert.equal(stage.show(paradigmOf("classic")), true, "Classic has no mount: nothing wired");
@@ -196,7 +196,7 @@ test("ctx: nav gets only {view, defs}; present and frame get the page state plus
 });
 
 // @req UX-1 UI-11
-test("the URL accepts exactly the registry's ids, so a fifth paradigm is one registry entry", async () => {
+test("the URL accepts exactly the registry's ids, so a further paradigm is one registry entry", async () => {
   const nav = await import("../web/src/nav.js");
   assert.equal("PARADIGM_IDS" in nav, false, "no second list of ids outside the registry");
   const ids = (PARADIGMS as any[]).map((p) => p.id);
@@ -214,7 +214,7 @@ test("the URL accepts exactly the registry's ids, so a fifth paradigm is one reg
 });
 
 // @req UX-11
-test("the design bar: four lens tiles, each a drawn glyph, its name and its one line; never a .btn, and no paradigm token", () => {
+test("the design bar: five lens tiles, each a drawn glyph, its name and its one line; never a .btn, and no paradigm token", () => {
   const html = paradigmSwitcher("samsara");
   assert.doesNotMatch(html, /class="[^"]*\bbtn\b/, "not styled as a button among buttons");
   assert.doesNotMatch(html, /class="[^"]*\bseg\b/, "not the range buttons' segmented look");
@@ -234,14 +234,14 @@ test("the design bar: four lens tiles, each a drawn glyph, its name and its one 
   assert.equal(glyphs.size, PARADIGMS.length, "a different glyph for each lens");
   assert.match(html, /<span class="lens-ind" aria-hidden="true"><\/span>/, "one sliding indicator");
   assert.doesNotMatch(html, /var\(--(?!dbar-)/, "the bar reads no paradigm token");
-  assert.match(paradigmSwitcher("bogus"), /style="--n:4;--i:0"/);
+  assert.match(paradigmSwitcher("bogus"), /style="--n:5;--i:0"/);
   // A paradigm with no glyph of its own gets the plain grid.
-  (PARADIGMS as any[]).push({ ...paradigmOf("classic"), id: "fifth", label: "Fifth", blurb: "Another." });
+  (PARADIGMS as any[]).push({ ...paradigmOf("classic"), id: "sixth", label: "Sixth", blurb: "Another." });
   try {
-    const h = paradigmSwitcher("fifth");
-    assert.match(h, /style="--n:5;--i:4"/);
+    const h = paradigmSwitcher("sixth");
+    assert.match(h, /style="--n:6;--i:5"/);
     const svgs = [...h.matchAll(/<svg[\s\S]*?<\/svg>/g)].map((m) => m[0]);
-    assert.equal(svgs[4], svgs[0], "the grid");
+    assert.equal(svgs[5], svgs[0], "the grid");
   } finally {
     (PARADIGMS as any[]).pop();
   }
