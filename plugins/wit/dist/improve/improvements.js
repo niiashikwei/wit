@@ -54,7 +54,8 @@ export const SLOW_ANSWER_MS = 15 * 60_000;
                                                                          
                 
               
-                                              
+                                                                                                   
+                                                                                                                      
                                              
                                                  
                                                                            
@@ -155,9 +156,11 @@ export function rank(x        )                {
         link: { kind: "hook", name: h.name },
       }),
     );
-  for (const h of x.hooks) {
-    const event = h.event ?? x.defined.hookEvents?.[h.name] ?? null;
+  for (const h0 of x.hooks) {
+    const event = h0.event ?? x.defined.hookEvents?.[h0.name] ?? null;
     const budget = event ? HOOK_BUDGET_MS[event] : undefined;
+    // Timed on its main event alone when it runs on several.
+    const h = h0.eventRuns != null ? { ...h0, runs: h0.eventRuns, p50: h0.eventP50 ?? null, p95: h0.eventP95 ?? null } : h0;
     if (budget && h.p95 != null && h.p95 > budget && h.runs >= 5 && !hot.has(h.name))
       out.push(
         make({
@@ -172,13 +175,13 @@ export function rank(x        )                {
           link: { kind: "hook", name: h.name },
         }),
       );
-    const failed = (h.outcomes.cancelled ?? 0) + (h.outcomes.error ?? 0);
+    const failed = (h0.outcomes.cancelled ?? 0) + (h0.outcomes.error ?? 0);
     if (failed >= 2)
       out.push(
         make({
           id: `failing-hook-${h.name}`,
           title: `Stop ${h.name} timing out or erroring`,
-          evidence: `${failed} of ${count(h.runs, "run")} timed out or failed: those calls went unchecked.`,
+          evidence: `${failed} of ${count(h0.runs, "run")} timed out or failed: those calls went unchecked.`,
           how: "Read the failed runs in the drill-down; raise the hook's timeout or move the slow part out of it.",
           area: "hook",
           minutesPerWeek: perWeek(failed) * 2,

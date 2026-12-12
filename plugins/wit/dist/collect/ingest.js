@@ -11,6 +11,8 @@ import { parseEventLine, parseHookRunLine } from "./parse.js";
 import { logDirs } from "../core/paths.js";
 import { apply, readNew, stmt } from "./write.js";
 import { PRODUCTS } from "./products/registry.js";
+import { resolvePlaceholders } from "./hookNames.js";
+import {                inventory } from "./inventory.js";
                                                   
 
 export { apply, readNew, stmt } from "./write.js";
@@ -29,6 +31,8 @@ export { transcripts } from "./products/claude.js";
                 
                                                                     
                        
+                                                                                                       
+                                         
  
 
 /** Reads everything new. Returns how many lines it read. */
@@ -61,6 +65,7 @@ export function ingest(db              , opts               )         {
             apply(db, { runs: [r], results: [], prompts: [], usage: [], lastText: null, at: null });
         });
     }
+    resolvePlaceholders(db, () => opts.hookOrder ?? inventory(root).hookOrder);
     db.exec("commit");
   } catch (e) {
     db.exec("rollback");

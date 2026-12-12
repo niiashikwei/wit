@@ -416,15 +416,22 @@ export function items(
     .map(([name, list]) => {
       // The event a hook runs on most (PreToolUse, Stop…), for its time budget.
       const events                         = {};
+      const eventOf = new Map                 ();
       for (const r of list) {
-        const e = String(r.detail ?? "").split(":")[0];
+        const e = String(r.detail ?? "").split(":")[0] ;
+        eventOf.set(r, e);
         if (e) events[e] = (events[e] ?? 0) + 1;
       }
+      const event = Object.entries(events).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null;
+      // One script wired to several events (Wit's tok.py) is timed against each budget on its own:
+      // the runs on its main event, apart from the rest.
+      const onEvent = Object.keys(events).length > 1 ? summarise(list.filter((r) => eventOf.get(r) === event)         ) : null;
       return {
         name,
         ...summarise(list         ),
         workedAround: around[name]?.around ?? 0,
-        event: Object.entries(events).sort((a, b) => b[1] - a[1])[0]?.[0] ?? null,
+        event,
+        ...(onEvent ? { eventRuns: onEvent.runs, eventP50: onEvent.p50, eventP95: onEvent.p95 } : {}),
       };
     })
     .sort((a, b) => b.runs - a.runs);

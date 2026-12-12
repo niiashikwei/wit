@@ -3,6 +3,7 @@
  * durations, tool calls, skill loads, agent runs, prompt hints and each reply's tokens. Pure: no
  * files, no clock, so the tests can feed it lines.
  */
+import { formatPlaceholder } from "./hookPlaceholder.ts";
 
 export type Kind = "hook" | "tool" | "skill" | "agent" | "hint";
 export type Outcome = "ok" | "block" | "warn" | "error" | "cancelled" | "running";
@@ -368,7 +369,7 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
         kind: "hook", name, detail: event,
         durationMs: typeof h.durationMs === "number" ? h.durationMs : null,
         outcome: row.preventedContinuation ? "block" : failed ? "error" : "ok",
-        toolUseId: null, trigger: null,
+        toolUseId: null, trigger: formatPlaceholder(h.command),
         output: redact(failed ? row.hookErrors.map(String).join("\n") : row.stopReason || null),
       });
     });
@@ -423,6 +424,7 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
         : String(a.stdout ?? "").length + String(a.stderr ?? "").length;
     const command: string | undefined = a.command ?? said?.match(/^\[([^\]]+)\]/)?.[1];
     const name = hookScript(command, event);
+    const placeholder = formatPlaceholder(a.command, a.timeoutMs);
     const outcome: Outcome =
       a.type === "hook_blocking_error"
         ? "block"
@@ -433,14 +435,15 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
             : "ok";
     out.runs.push({
       ...base,
-      id: `hook:${a.toolUseID ?? row.uuid}:${event}:${name}`,
+      // Two numbered hooks on one call are two runs, not one.
+      id: `hook:${a.toolUseID ?? row.uuid}:${event}:${placeholder ? String(a.command).trim() : name}`,
       kind: "hook",
       name,
       detail: event,
       durationMs: typeof a.durationMs === "number" ? a.durationMs : null,
       outcome,
       toolUseId: a.toolUseID ?? null,
-      trigger: null,
+      trigger: placeholder,
       output: redact(typeof said === "string" ? said.replace(/^\[[^\]]+\]:\s*/, "") : null),
       chars,
     });

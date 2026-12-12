@@ -11,6 +11,8 @@ import { parseEventLine, parseHookRunLine } from "./parse.ts";
 import { logDirs } from "../core/paths.ts";
 import { apply, readNew, stmt } from "./write.ts";
 import { PRODUCTS } from "./products/registry.ts";
+import { resolvePlaceholders } from "./hookNames.ts";
+import { type HookSlot, inventory } from "./inventory.ts";
 import type { Product } from "./products/port.ts";
 
 export { apply, readNew, stmt } from "./write.ts";
@@ -29,6 +31,8 @@ export interface IngestOptions {
   home?: string;
   /** The products to read; by default every one in the registry. */
   products?: Product[];
+  /** Each event's hooks in Claude Code's order (inventory.ts); read from the project when left out. */
+  hookOrder?: Record<string, HookSlot[]>;
 }
 
 /** Reads everything new. Returns how many lines it read. */
@@ -61,6 +65,7 @@ export function ingest(db: DatabaseSync, opts: IngestOptions): number {
             apply(db, { runs: [r], results: [], prompts: [], usage: [], lastText: null, at: null });
         });
     }
+    resolvePlaceholders(db, () => opts.hookOrder ?? inventory(root).hookOrder);
     db.exec("commit");
   } catch (e) {
     db.exec("rollback");

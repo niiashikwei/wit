@@ -20,6 +20,7 @@ create index if not exists runs_kind_name on runs (kind, name, started_at);
 create index if not exists runs_kind_name_source on runs (kind, name, source, started_at);
 create index if not exists runs_started on runs (started_at);
 create index if not exists runs_tool_use on runs (tool_use_id);
+create index if not exists runs_placeholder on runs (id) where kind = 'hook' and name = detail and trigger like 'command hook %';
 create index if not exists runs_session on runs (session, started_at);
 create table if not exists agents (
   agent_id text primary key, session text, agent_type text, description text,
@@ -154,7 +155,7 @@ create table if not exists code_functions (
  * and a raise would drop history Claude Code may since have deleted: code_files and code_functions
  * (the code scan, keyed by path and git blob; figures and names, never source text) came in that way.
  */
-export const VERSION = 12;
+export const VERSION = 13;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",

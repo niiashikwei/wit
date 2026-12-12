@@ -168,10 +168,13 @@ export function quality(db: DatabaseSync, root: string, range: Range, now: numbe
   const cacheReadCost = sessionsCtx.reduce((s, x) => s + x.cacheReadCost, 0);
   // Time hooks hold the work up: those that run before a prompt, a tool call or a turn's end wait
   // in line; PostToolUse and SessionStart hooks are left out (they rarely gate the next step).
+  // Hooks on the same call run side by side, so a call waits for its longest one.
   const wait = db
     .prepare(
-      `select coalesce(sum(duration_ms), 0) as ms, count(duration_ms) as runs from runs where kind = 'hook' and started_at >= ? and started_at <= ?
-         and (detail like 'PreToolUse%' or detail like 'UserPromptSubmit%' or detail like 'PermissionRequest%' or detail in ('Stop', 'SubagentStop'))`,
+      `select coalesce(sum(ms), 0) as ms, count(*) as runs from (
+         select max(duration_ms) as ms from runs where kind = 'hook' and duration_ms is not null and started_at >= ? and started_at <= ?
+           and (detail like 'PreToolUse%' or detail like 'UserPromptSubmit%' or detail like 'PermissionRequest%' or detail in ('Stop', 'SubagentStop'))
+         group by coalesce(tool_use_id, id))`,
     )
     .get(from, now) as { ms: number; runs: number };
   const prompts = Number((db.prepare("select count(*) as n from prompts where at >= ? and at <= ?").get(from, now) as { n: number }).n);

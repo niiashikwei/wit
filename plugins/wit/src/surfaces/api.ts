@@ -125,7 +125,7 @@ export function refresh(p: Project, minMs = 2000): number {
   }
   if (now - p.readAt < minMs) return 0;
   p.readAt = now;
-  return ingest(p.db, { root: p.root, projectsDir: p.projectsDir });
+  return ingest(p.db, { root: p.root, projectsDir: p.projectsDir, hookOrder: p.def.hookOrder });
 }
 
 /**

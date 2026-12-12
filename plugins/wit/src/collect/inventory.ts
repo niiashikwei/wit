@@ -22,6 +22,19 @@ export interface Defined {
   where?: Record<string, Scope>;
   /** The event each hook script is wired to (its first), for its time budget. */
   hookEvents?: Record<string, string>;
+  /**
+   * Each event's hooks in the order Claude Code numbers them ("command hook 3"): the project's
+   * settings, its local settings, plugins, then your user settings (as DFH's transcripts show:
+   * the project's hooks take the first places and a user hook never takes one before them).
+   */
+  hookOrder?: Record<string, HookSlot[]>;
+}
+
+export interface HookSlot {
+  name: string;
+  /** The tools it runs for ("" or "*": all). */
+  matcher: string;
+  timeoutMs: number | null;
 }
 
 const json = (f: string): Record<string, any> => {
@@ -48,6 +61,18 @@ function hooksIn(settings: Record<string, any>): [string, string][] {
       for (const h of Array.isArray(g?.hooks) ? g.hooks : [])
         if (typeof h?.command === "string") out.push([hookName(h.command), event]);
   return out;
+}
+
+/** One settings file's hooks, in order, by event. */
+function slotsIn(settings: Record<string, any>, into: Record<string, HookSlot[]>) {
+  for (const [event, groups] of Object.entries(settings.hooks ?? {}))
+    for (const g of Array.isArray(groups) ? groups : [])
+      for (const h of Array.isArray(g?.hooks) ? g.hooks : [])
+        (into[event] ??= []).push({
+          name: typeof h?.command === "string" ? hookName(h.command) : `${h?.type ?? "other"} hook`,
+          matcher: typeof g?.matcher === "string" ? g.matcher : "",
+          timeoutMs: typeof h?.timeout === "number" ? h.timeout * 1000 : null,
+        });
 }
 
 /** Skill folders (with SKILL.md) and agent files (.md) under a .claude-like folder. */
@@ -104,7 +129,7 @@ export function installedPluginList(base: string): InstalledPlugin[] {
 /** The installed plugins' folders. */
 export const installedPlugins = (base: string): string[] => installedPluginList(base).map((p) => p.path);
 
-export function inventory(root: string, home = claudeHome()): Defined {
+export function inventory(root: string, home = claudeHome()): Defined & { hookOrder: Record<string, HookSlot[]> } {
   const where: Record<string, Scope> = {};
   const hookEvents: Record<string, string> = {};
   const skillChars: Record<string, number> = {};
@@ -131,6 +156,9 @@ export function inventory(root: string, home = claudeHome()): Defined {
     }
   };
   const project = join(root, ".claude");
+  const hookOrder: Record<string, HookSlot[]> = {};
+  slotsIn(json(join(project, "settings.json")), hookOrder);
+  slotsIn(json(join(project, "settings.local.json")), hookOrder);
   wire("project", hooksIn(json(join(project, "settings.json"))));
   wire("project", hooksIn(json(join(project, "settings.local.json"))));
   add("project", skillsAndAgents(project));
@@ -144,7 +172,9 @@ export function inventory(root: string, home = claudeHome()): Defined {
     seenPlugins.add(name);
     add("plugin", skillsAndAgents(p, `${name}:`));
     wire("plugin", hooksIn(json(join(p, "hooks", "hooks.json"))));
+    slotsIn(json(join(p, "hooks", "hooks.json")), hookOrder);
   }
+  slotsIn(json(join(home, "settings.json")), hookOrder);
   const rules: Record<string, string> = {};
   for (const [k, v] of Object.entries(json(join(project, "process.json"))))
     if (!k.startsWith("_")) rules[k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)] =
@@ -157,6 +187,7 @@ export function inventory(root: string, home = claudeHome()): Defined {
     skillChars,
     where,
     hookEvents,
+    hookOrder,
   };
 }
 

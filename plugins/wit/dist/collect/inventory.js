@@ -22,6 +22,19 @@ import {              PRODUCT_LABEL } from "./products/port.js";
                                 
                                                                                  
                                       
+     
+                                                                                               
+                                                                                               
+                                                                                            
+     
+                                         
+ 
+
+                           
+               
+                                                
+                  
+                           
  
 
 const json = (f        )                      => {
@@ -48,6 +61,18 @@ function hooksIn(settings                     )                     {
       for (const h of Array.isArray(g?.hooks) ? g.hooks : [])
         if (typeof h?.command === "string") out.push([hookName(h.command), event]);
   return out;
+}
+
+/** One settings file's hooks, in order, by event. */
+function slotsIn(settings                     , into                            ) {
+  for (const [event, groups] of Object.entries(settings.hooks ?? {}))
+    for (const g of Array.isArray(groups) ? groups : [])
+      for (const h of Array.isArray(g?.hooks) ? g.hooks : [])
+        (into[event] ??= []).push({
+          name: typeof h?.command === "string" ? hookName(h.command) : `${h?.type ?? "other"} hook`,
+          matcher: typeof g?.matcher === "string" ? g.matcher : "",
+          timeoutMs: typeof h?.timeout === "number" ? h.timeout * 1000 : null,
+        });
 }
 
 /** Skill folders (with SKILL.md) and agent files (.md) under a .claude-like folder. */
@@ -104,7 +129,7 @@ export function installedPluginList(base        )                    {
 /** The installed plugins' folders. */
 export const installedPlugins = (base        )           => installedPluginList(base).map((p) => p.path);
 
-export function inventory(root        , home = claudeHome())          {
+export function inventory(root        , home = claudeHome())                                                      {
   const where                        = {};
   const hookEvents                         = {};
   const skillChars                         = {};
@@ -131,6 +156,9 @@ export function inventory(root        , home = claudeHome())          {
     }
   };
   const project = join(root, ".claude");
+  const hookOrder                             = {};
+  slotsIn(json(join(project, "settings.json")), hookOrder);
+  slotsIn(json(join(project, "settings.local.json")), hookOrder);
   wire("project", hooksIn(json(join(project, "settings.json"))));
   wire("project", hooksIn(json(join(project, "settings.local.json"))));
   add("project", skillsAndAgents(project));
@@ -144,7 +172,9 @@ export function inventory(root        , home = claudeHome())          {
     seenPlugins.add(name);
     add("plugin", skillsAndAgents(p, `${name}:`));
     wire("plugin", hooksIn(json(join(p, "hooks", "hooks.json"))));
+    slotsIn(json(join(p, "hooks", "hooks.json")), hookOrder);
   }
+  slotsIn(json(join(home, "settings.json")), hookOrder);
   const rules                         = {};
   for (const [k, v] of Object.entries(json(join(project, "process.json"))))
     if (!k.startsWith("_")) rules[k.replace(/[A-Z]/g, (c) => `-${c.toLowerCase()}`)] =
@@ -157,6 +187,7 @@ export function inventory(root        , home = claudeHome())          {
     skillChars,
     where,
     hookEvents,
+    hookOrder,
   };
 }
 

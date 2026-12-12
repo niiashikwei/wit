@@ -339,7 +339,7 @@ test("a store file is private, kept across opens, and rebuilt when its tables ar
   process.chdir(dir("uri"));
   try {
     const mem = openStore("file:wit?mode=memory");
-    assert.equal(mem.prepare("pragma user_version").get()!.user_version, 12);
+    assert.equal(mem.prepare("pragma user_version").get()!.user_version, 13);
     assert.equal(existsSync("file:wit?mode=memory"), false);
   } finally {
     process.chdir(cwd);
