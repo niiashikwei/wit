@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- A **Code analysis** section at the end of Quality's details, in every design (Classic, Samsara, Matrix, Bleach, Hybrid), from `wit_quality`'s `code`: four tiles (Hotspots, Complexity, Test pyramid, Coverage where it matters), each with a Why? that gives its definition, provisional bands and glossary entry; then tables of hotspots (path, churn, max complexity, coverage), the most complex functions (path and line, cyclomatic, cognitive, nesting) and the pyramid's layers. It carries an "approximate" badge ("estimated from a token-based scan"), the scan's notes and age, a "still scanning" line while files are pending, and "not measured" with the reason wherever a figure is missing, never 0. The pyramid's shape is described, never graded, with how sure the layer sorting is (CODE-10, CODE-11).
+- A line under Quality's key numbers that opens the details at the section, and ⌘K entries for "hotspots", "complexity", "test pyramid" and "patch coverage" that do the same. Quality's four key numbers are unchanged (CODE-12).
+- Hotspot files and the most complex functions are Quality's items for `code.hotspots` and `code.complexity` (Matrix's Wire, Bleach's Bankai), each linking back to the section (CODE-10).
+
 ## 2.6.0 (2026-12-11)
 
 ### Added

@@ -29,6 +29,8 @@ export interface Project {
   dbFile: string | null;
   /** How `gh` is run (tests pass a fake). */
   gh?: Runner;
+  /** When the code was last scanned (by the `now` the asker passed); unset before the first. */
+  codeScanAt?: number;
 }
 
 export interface Tool {

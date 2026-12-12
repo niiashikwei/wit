@@ -160,6 +160,28 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ltbl table{min-width:720px}
 .grid2 .ltbl table{min-width:0}
 .ltbl td.mono{overflow-wrap:anywhere}
+/* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
+.code-link{margin:10px 0 0;font-size:14px}
+.code-an:focus{outline:none}
+.code-an h2 .tag{vertical-align:middle;margin-left:6px}
+.code-path{overflow-wrap:anywhere;word-break:break-word}
+.code-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.code-tile small{overflow-wrap:anywhere}
+.code-why summary{cursor:pointer;font-size:13px;color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px;width:max-content}
+.code-why[open]{padding-top:4px}
+.code-why summary:focus-visible,.code-tbl:focus-visible,.code-link a:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.code-why p{font-size:13px;margin:4px 0}
+.code-layers{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.code-layer-n{font-size:12.5px;font-weight:650;color:var(--ink)}
+.code-bar{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;align-items:center;gap:6px;font:11.5px var(--mono);color:var(--muted)}
+.code-bar-t{height:6px;border-radius:3px;background:var(--code-bg);overflow:hidden}
+.code-bar-t i{display:block;height:100%;background:var(--s1)}
+.code-bar-v{text-align:right}
+.code-sub{display:flex;flex-direction:column;gap:8px}
+.code-sub h3{font-size:16px}
+.code-an .ltbl table{min-width:0;width:100%}
+.code-an .ltbl tbody tr{cursor:default}
+.code-notes{margin:0}
 .ltbl th button{all:unset;cursor:pointer}
 .ltbl th button:focus-visible{outline:2px solid var(--new)}
 .ltbl th[aria-sort] button::after{content:" ↓"} .ltbl th[aria-sort="ascending"] button::after{content:" ↑"}
@@ -659,7 +681,8 @@ dialog.confirm code{overflow-wrap:anywhere}
   </section>
   <section class="viewpanel" data-view="quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
     <div class="summary" id="sum-quality"></div><div class="err" id="err-sum-quality" role="alert" hidden></div>
-    <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div></div>
+    <div class="code-link" id="code-link-quality"></div>
+    <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div><div class="view" id="v-code"></div></div>
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
@@ -949,7 +972,7 @@ function watch(tool, input, onData, section) {
 const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
-  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
+  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now() }) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
@@ -1040,6 +1063,21 @@ function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
   el.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], pageState());
+  // Quality's one line to its Code analysis section, with the page's scope in the link.
+  const link = state.view === "quality" ? W.codeAnalysisLink(hashState()) : "";
+  if (state.view === "quality" && $("#code-link-quality").innerHTML !== link) $("#code-link-quality").innerHTML = link;
+}
+// ---------- jumping to an in-page section (⌘K, the Code analysis link) ----------
+// The section is scrolled to and focused once the view's data has come, so what loads above it cannot move it away.
+function jumpTo(id) { state.jump = id; }
+function jumpNow() {
+  if (!state.jump || !state.details) return;
+  if ((W.VIEWS.find((v) => v.key === state.view)?.tools ?? []).some((t) => state.sdlc[t] === undefined)) return;
+  const el = document.getElementById(state.jump);
+  if (!el || el.closest("[hidden]")) return;
+  state.jump = null;
+  el.scrollIntoView({ block: "start" });
+  el.focus({ preventScroll: true });
 }
 /** The #ask slot: what the shown design's askSlot draws there (its Ask bar and answers), else nothing. */
 function renderAskSlot() {
@@ -1088,6 +1126,7 @@ function renderSdlcNow() {
     for (const x of el.querySelectorAll("details")) if (open.includes(x.querySelector("summary")?.textContent)) x.open = true;
   }
   if (state.view === "glossary" && state.metric) document.getElementById(`g-${state.metric.replace(/\./g, "-")}`)?.scrollIntoView({ block: "center" });
+  jumpNow();
 }
 $("#g-filter").addEventListener("input", () => renderSdlc());
 /** The input each SDLC tool gets from the page's state. */
@@ -1128,6 +1167,7 @@ function onAct(el, e) {
   if (act === "why") go({ metric: state.metric === id ? null : id });
   else if (act === "close-why") go({ metric: null });
   else if (act === "details") go({ details: !state.details });
+  else if (act === "code-jump") { e.preventDefault(); jumpTo("code-analysis"); go({ view: "quality", metric: null, details: true, alt: null }); }
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
@@ -1568,7 +1608,8 @@ function palPick(i) {
     else { go({ view: "setup", details: true }); openItem(it.kind, it.name); }
     return;
   }
-  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details });
+  if (r.target.section) jumpTo(r.target.section);
+  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details, ...(r.target.section ? { alt: null } : {}) });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;

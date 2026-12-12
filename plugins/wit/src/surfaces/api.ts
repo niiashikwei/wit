@@ -31,7 +31,9 @@ import { ingestReports } from "../collect/testreports.ts";
 import { allTests, discover, type FoundTest, type Grouping, latestCoverage, pyramidNode, testHistory } from "../analyze/pyramid.ts";
 import { type TaskSort, tasksReport } from "../analyze/tasks.ts";
 import { diskSample, resources, sample } from "../analyze/resources.ts";
-import { quality } from "../analyze/quality.ts";
+import { generatedTest, quality } from "../analyze/quality.ts";
+import { codeAnalysis } from "../analyze/codeAnalysis.ts";
+import { BUDGET_MS, scanCode } from "../collect/codescan.ts";
 import { status } from "../analyze/status.ts";
 import { health } from "../analyze/health.ts";
 import { ciView } from "../analyze/ci.ts";
@@ -164,6 +166,40 @@ export function testsView(p: Project, input: Record<string, unknown>, now: numbe
     failing: all.filter((t) => t.status === "failed").slice(0, 20).map((t) => ({ id: t.id, name: t.name, file: t.file, layer: t.layer })),
     reports,
   };
+}
+
+/** What codeView depends on: the scanner (the write side) and its clock and settings, and the analysis (the
+ *  read side). The product uses the defaults; tests pass fakes. */
+export interface CodeDeps {
+  scan: typeof scanCode;
+  /** The scanner's clock, for its time budget. */
+  clock: () => number;
+  /** At most one scan per project in this many ms (by the `now` the asker passes). */
+  minMs: number;
+  /** The scan's time budget: a first scan of a large project finishes over several asks. */
+  budgetMs: number;
+  analyse: typeof codeAnalysis;
+}
+
+export const CODE_DEPS: CodeDeps = { scan: scanCode, clock: Date.now, minMs: 15_000, budgetMs: BUDGET_MS, analyse: codeAnalysis };
+
+/**
+ * The Code analysis section of Quality (codeAnalysis.ts has the payload): scans what changed in the
+ * tracked files first, at most every 15 seconds and within the collector's time budget, then reads the
+ * store. A scan that fails leaves the store as it was, and the read answers from it.
+ */
+export function codeView(p: Project, range: Range, now: number, deps: Partial<CodeDeps> = {}) {
+  const d = { ...CODE_DEPS, ...deps };
+  if (now - (p.codeScanAt ?? -Infinity) >= d.minMs) {
+    p.codeScanAt = now;
+    try {
+      d.scan(p.db, p.root, { now: d.clock, budgetMs: d.budgetMs });
+    } catch {
+      // the store rolled the run back; the figures are the last scan's
+    }
+  }
+  const pyramid = pyramidNode(allTests(p.db, p.root, p.cfg, tests(p, now)), latestCoverage(p.db), "layer", []);
+  return d.analyse(p.db, { from: since(range, now), now, pyramid, generated: generatedTest(p.root) });
 }
 
 /** Everything the health scorecard needs, computed once. */
@@ -461,13 +497,14 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_quality",
-    metrics: { "ai.share": "ai.commitShare", "rework.ai.rate": "ai.rework", "efficiency.tokensPerCommit": "cost.perCommit", "efficiency.cacheHit": "tokens.cacheHitRate", "efficiency.contextPerReply": "context.size", "efficiency.cacheReadCost": "context.rereadCost", "efficiency.reported": "cost.reported", "process.compactions": "process.compactions", "process.denials": "process.denials", "process.interrupts": "process.interrupts", "process.correctionRate": "process.corrections", "process.toolErrorRate": "process.toolErrorRate", "process.hookWaitPerPrompt": "hooks.waitPerPrompt", "process.apiErrors": "process.apiErrors", "process.silentTurns": "process.silentTurns", "waiting.totalMs": "wait.total", "waiting.p50": "wait.p50", "levers.context.overCapShare": "context.over200k", "levers.ci.cost": "levers.ciWatching", "levers.hooks": "levers.hotHooks", "orchestration.mainShare": "cost.mainShare", "reviewers": "reviewers.catchRate", "tests.all.ratio": "tests.ratio", "hotspots": "quality.hotspots", "changedCoverage.lines": "coverage.changedCode" },
+    metrics: { "ai.share": "ai.commitShare", "rework.ai.rate": "ai.rework", "efficiency.tokensPerCommit": "cost.perCommit", "efficiency.cacheHit": "tokens.cacheHitRate", "efficiency.contextPerReply": "context.size", "efficiency.cacheReadCost": "context.rereadCost", "efficiency.reported": "cost.reported", "process.compactions": "process.compactions", "process.denials": "process.denials", "process.interrupts": "process.interrupts", "process.correctionRate": "process.corrections", "process.toolErrorRate": "process.toolErrorRate", "process.hookWaitPerPrompt": "hooks.waitPerPrompt", "process.apiErrors": "process.apiErrors", "process.silentTurns": "process.silentTurns", "waiting.totalMs": "wait.total", "waiting.p50": "wait.p50", "levers.context.overCapShare": "context.over200k", "levers.ci.cost": "levers.ciWatching", "levers.hooks": "levers.hotHooks", "orchestration.mainShare": "cost.mainShare", "reviewers": "reviewers.catchRate", "tests.all.ratio": "tests.ratio", "hotspots": "quality.hotspots", "changedCoverage.lines": "coverage.changedCode", "code.hotspots": "code.hotspots", "code.complexity.over10Share": "code.complexity", "code.patchCoverage.value": "code.patchCoverage", "code.pyramid.unitShare": "code.pyramidShape" },
     description:
-      "Whether AI help pays off and code stays healthy: AI co-authored share, AI lines redone within 14 days, tokens and cost per commit and line, cache hits, cost levers (context size bands, CI watching, hooks on every call), corrections, denials, compactions, tool errors, test-to-code ratio, churn hotspots and coverage of changed code.",
+      "Whether AI help pays off and code stays healthy: AI co-authored share, AI lines redone within 14 days, tokens and cost per commit and line, cache hits, cost levers (context size bands, CI watching, hooks on every call), corrections, denials, compactions, tool errors, test-to-code ratio, churn hotspots and coverage of changed code; and `code`, the static code analysis (approximate, token-based): hotspots (relative churn × cyclomatic complexity), the complexity distribution and worst functions, patch coverage (null with a reason when unmeasured) and the test pyramid's layers.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
     run: (p, input, now) => {
       const s = scopeOf(input);
-      return quality(p.db, p.root, s.range, now, tasksReport(p.db, { range: s.range }, now, { limit: 0 }).totals);
+      const q = quality(p.db, p.root, s.range, now, tasksReport(p.db, { range: s.range }, now, { limit: 0 }).totals);
+      return { ...q, code: codeView(p, q.range as Range, now) };
     },
   },
   {

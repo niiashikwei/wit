@@ -8,6 +8,9 @@ import { fmtAgo, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
 import { DEFAULTS, toHash } from "../nav.js";
 import { ASK_LABEL, INTENT_LABEL, KIND_LABEL, TASK_PAGE } from "../views.js";
 
+/** Where a Code analysis row leads: Quality with its details open (the section is there). */
+const ITEM_CODE_HREF = "#quality?details=1";
+
 /** The most rows one list returns; `more` counts the rest. */
 export const ITEM_LIMIT = 50;
 
@@ -68,6 +71,18 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     title: "Changed code, least covered first",
     columns: ["File", "Lines covered"],
     rows: (a) => itemList(a?.changedCoverage?.lowest).map((l) => ({ id: l.path, cells: [l.path, fmtPct(l.lines)] })),
+  },
+  "code-hotspots": {
+    tool: "wit_quality",
+    title: "Code hotspots",
+    columns: ["File", "Churn", "Max complexity", "Coverage"],
+    rows: (a) => itemList(a?.code?.hotspots).map((h) => ({ id: h.path, cells: [h.path, fmtNum(h.churn), fmtNum(h.maxCyclomatic), h.coverage == null ? "not measured" : fmtPct(h.coverage)], href: ITEM_CODE_HREF })),
+  },
+  "code-functions": {
+    tool: "wit_quality",
+    title: "Most complex functions",
+    columns: ["Function", "Where", "Cyclomatic", "Cognitive (approx.)", "Nesting"],
+    rows: (a) => itemList(a?.code?.complexity?.worst).map((f) => ({ id: `${f.path}:${f.line}:${f.name}`, cells: [f.name, `${f.path}:${f.line}`, fmtNum(f.cyclomatic), fmtNum(f.cognitive), fmtNum(f.nesting)], href: ITEM_CODE_HREF })),
   },
   guardrails: {
     tool: "wit_improvements",
@@ -136,7 +151,7 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
 const ITEM_VIEWS = {
   overview: ["status", { "health.score": "backlog", "targets.met": "backlog" }],
   flow: ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
-  quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails" }],
+  quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails", "code.hotspots": "code-hotspots", "code.complexity": "code-functions" }],
   cost: ["tasks", {}],
   practices: ["practices", {}],
   setup: ["hooks", { "agents.runs": "agents", "hints.followed": "skills" }],

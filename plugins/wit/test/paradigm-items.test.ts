@@ -11,7 +11,7 @@ import { discoverExtra } from "../web/src/lens.js";
 import { KEY_NUMBERS, renderActions, renderImprovements, VIEWS } from "../web/src/nav.js";
 import { ITEM_LIMIT, ITEM_SOURCES, itemsOf, itemsSource } from "../web/src/paradigms/items.js";
 import { viewModel } from "../web/src/paradigms/model.js";
-import { renderCi, renderCoach, renderDelivery, renderPractices, renderQuality, renderStatus, renderTests, renderTokens, TASK_PAGE } from "../web/src/views.js";
+import { renderCi, renderCodeAnalysis, renderCoach, renderDelivery, renderPractices, renderQuality, renderStatus, renderTests, renderTokens, TASK_PAGE } from "../web/src/views.js";
 import { FIXTURES } from "./helpers/paradigmFixture.ts";
 
 const seeded = JSON.parse(readFileSync(join(FIXTURES, "items-data.json"), "utf8"));
@@ -32,6 +32,8 @@ test("every view but the Glossary lists items from one of its own local tools; a
   assert.equal(by("quality", "coverage.lines"), "changed-coverage");
   assert.equal(by("quality", "guardrails.ok"), "guardrails");
   assert.equal(by("quality", "tests.duration"), "tests-slowest");
+  assert.equal(by("quality", "code.hotspots"), "code-hotspots");
+  assert.equal(by("quality", "code.complexity"), "code-functions");
   assert.equal(by("setup", "agents.runs"), "agents");
   assert.equal(by("setup", "hints.followed"), "skills");
   assert.equal(by("overview", "health.score"), "backlog");
@@ -67,7 +69,7 @@ test("each list has a title, its columns, and rows of plain-text cells with a un
     }
     sizes[kind] = out.rows.length;
   }
-  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length + DATA.wit_practices.items.total, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1 });
+  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, "code-hotspots": 2, "code-functions": 2, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length + DATA.wit_practices.items.total, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1 });
   const tasks = itemsOf((ITEM_SOURCES as any).tasks, DATA.wit_tasks, NOW);
   assert.equal(tasks.more, DATA.wit_tasks.list.length - TASK_PAGE, "the tasks past the first page, as Classic's Show more");
   assert.equal(itemsOf((ITEM_SOURCES as any).deploys, DATA.wit_dora, NOW).more, 0);
@@ -101,6 +103,8 @@ const CLASSIC: Record<string, (d: Record<string, any>) => string> = {
   "tests-unstable": (d) => renderTests(d.wit_tests),
   "tests-slowest": (d) => renderTests(d.wit_tests),
   "changed-coverage": (d) => renderQuality(d.wit_quality),
+  "code-hotspots": (d) => renderCodeAnalysis(d.wit_quality.code, { now: NOW }),
+  "code-functions": (d) => renderCodeAnalysis(d.wit_quality.code, { now: NOW }),
   guardrails: (d) => renderImprovements(d.wit_improvements),
   tasks: (d) => renderTokens(d.wit_tasks),
   practices: (d) => renderPractices(d.wit_practices),

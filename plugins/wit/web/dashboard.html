@@ -160,6 +160,28 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ltbl table{min-width:720px}
 .grid2 .ltbl table{min-width:0}
 .ltbl td.mono{overflow-wrap:anywhere}
+/* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
+.code-link{margin:10px 0 0;font-size:14px}
+.code-an:focus{outline:none}
+.code-an h2 .tag{vertical-align:middle;margin-left:6px}
+.code-path{overflow-wrap:anywhere;word-break:break-word}
+.code-tiles{grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.code-tile small{overflow-wrap:anywhere}
+.code-why summary{cursor:pointer;font-size:13px;color:var(--ink);text-decoration:underline dotted;text-underline-offset:3px;width:max-content}
+.code-why[open]{padding-top:4px}
+.code-why summary:focus-visible,.code-tbl:focus-visible,.code-link a:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+.code-why p{font-size:13px;margin:4px 0}
+.code-layers{display:flex;flex-direction:column;gap:6px;margin:6px 0}
+.code-layer-n{font-size:12.5px;font-weight:650;color:var(--ink)}
+.code-bar{display:grid;grid-template-columns:9em minmax(0,1fr) 6.5em;align-items:center;gap:6px;font:11.5px var(--mono);color:var(--muted)}
+.code-bar-t{height:6px;border-radius:3px;background:var(--code-bg);overflow:hidden}
+.code-bar-t i{display:block;height:100%;background:var(--s1)}
+.code-bar-v{text-align:right}
+.code-sub{display:flex;flex-direction:column;gap:8px}
+.code-sub h3{font-size:16px}
+.code-an .ltbl table{min-width:0;width:100%}
+.code-an .ltbl tbody tr{cursor:default}
+.code-notes{margin:0}
 .ltbl th button{all:unset;cursor:pointer}
 .ltbl th button:focus-visible{outline:2px solid var(--new)}
 .ltbl th[aria-sort] button::after{content:" ↓"} .ltbl th[aria-sort="ascending"] button::after{content:" ↑"}
@@ -659,7 +681,8 @@ dialog.confirm code{overflow-wrap:anywhere}
   </section>
   <section class="viewpanel" data-view="quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
     <div class="summary" id="sum-quality"></div><div class="err" id="err-sum-quality" role="alert" hidden></div>
-    <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div></div>
+    <div class="code-link" id="code-link-quality"></div>
+    <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div><div class="view" id="v-code"></div></div>
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
@@ -1836,6 +1859,99 @@ function renderQuality(q) {
   </div>`;
 }
 
+// ---------- Quality: Code analysis (CODE-10..CODE-12) ----------
+/** What a missing figure reads as: never 0. */
+const CODE_NM = "not measured";
+const codePct = (v) => (v == null || !Number.isFinite(v) ? CODE_NM : fmtPct(v));
+const codeList = (v) => (Array.isArray(v) ? v : []);
+const codePlural = (n, one, many) => (n === 1 ? one : many);
+/** A tile's "Why?": a disclosure with the definition, its bands (provisional) and its glossary entry. Never a data-act="why" control. */
+function codeWhy(id, defs) {
+  const d = byId(defs, id);
+  const name = d?.name ?? id;
+  const bands = !d ? "" : d.direction === "neutral" ? " · Read in context: described, never graded." : d.bands ? ` · Provisional bands: good ${esc(fmtMetric(d, d.bands.good))}, needs a look ${esc(fmtMetric(d, d.bands.ok))} (${esc(d.direction)} is better).` : "";
+  return `<details class="code-why"><summary>Why?<span class="sr"> ${esc(name)}</span></summary>${d ? `<p>${esc(d.definition)}</p><p class="meta">Formula: <code>${esc(d.formula)}</code>${bands}</p>` : ""}<a href="#glossary?metric=${esc(id)}">Open ${esc(name)} in the glossary</a></details>`;
+}
+const codeTile = (name, label, value, body, why) => `<div class="kpi code-tile" data-tile="${name}"><span>${esc(label)}</span><b>${esc(value)}</b>${body}${why}</div>`;
+/** One bar of a layer: its share as a bar in a track (none when not measured) and the figure in words. */
+const codeBar = (label, v) => {
+  const w = v == null || !Number.isFinite(v) ? null : Math.round(Math.max(0, Math.min(1, v)) * 100);
+  return `<div class="code-bar"><div class="code-bar-l">${esc(label)}</div><div class="code-bar-t" aria-hidden="true">${w == null ? "" : `<i style="width:${w}%"></i>`}</div><div class="code-bar-v">${esc(codePct(v))}</div></div>`;
+};
+const codeLayer = (l) => LAYER_NAME[l] ?? l;
+const codeTable = (label, head, rows, none) =>
+  rows.length ? `<div class="ltbl code-tbl" role="region" aria-label="${esc(label)}" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="meta">${esc(none)}</p>`;
+const codeTh = (cols) => cols.map(([t, num]) => `<th scope="col"${num ? ' class="num"' : ""}>${esc(t)}</th>`).join("");
+
+/** The four lead tiles: hotspots, complexity, the test pyramid and coverage where it matters. */
+function codeTiles(c, defs) {
+  const hot = codeList(c.hotspots);
+  const top = hot[0];
+  const hotBody = !hot.length
+    ? "<small>no file both changes often and holds complex code</small>"
+    : `<small>${codePlural(hot.length, "file", "files")} changing often with complex code; top: <code class="code-path">${esc(top.path)}</code></small>`;
+  const x = c.complexity ?? {};
+  const w = codeList(x.worst)[0];
+  const cxBody = x.over10Share == null
+    ? `<small>${esc(x.reason ?? CODE_NM)}</small>`
+    : `<small>of ${esc(fmtNum(x.functions))} functions over ${esc(x.limit)}; median ${esc(fmtNum(x.p50))}, 90th percentile ${esc(fmtNum(x.p90))}</small>${w ? `<small>Most complex: <code>${esc(w.name)}</code> in <code class="code-path">${esc(`${w.path}:${w.line}`)}</code>, cyclomatic ${esc(w.cyclomatic)}</small>` : ""}`;
+  const p = c.pyramid ?? {};
+  const shape = p.shape === "inverted" ? "More end-to-end than unit tests: an inverted pyramid." : p.shape === "classic" ? "More unit tests than end-to-end: the classic pyramid's shape." : p.reason ?? CODE_NM;
+  const conf = p.confidence;
+  const sure = conf?.explicit == null ? "How sure the layers are: not measured." : `How sure the layers are: ${fmtPct(conf.explicit)} of ${fmtNum(conf.tests)} tests sorted by an explicit marker, config or import; ${codePct(conf.assumed)} assumed unit (no rule matched).`;
+  const layers = codeList(p.layers).map((l) => `<div class="code-layer"><div class="code-layer-n">${esc(codeLayer(l.layer))}</div>${codeBar("tests", l.share)}${codeBar("run time", l.runtimeShare)}${codeBar("covered lines", l.coverageShare)}</div>`).join("");
+  const pyBody = `<small>${esc(shape)}${p.shape ? " A description, not a grade: no shape is proven better." : ""}</small>${layers ? `<div class="code-layers">${layers}</div>` : ""}<small>${esc(sure)}</small>`;
+  const pc = c.patchCoverage ?? {};
+  const pcText = pc.value == null ? esc(pc.reason ?? CODE_NM) : `of ${esc(fmtNum(pc.measuredLines))} changed lines measured (${esc(fmtNum(pc.changedLines))} changed, in ${esc(fmtNum(pc.files))} files), estimated from per-file coverage`;
+  const measured = hot.filter((h) => h.coverage != null && Number.isFinite(h.coverage));
+  // Weighted by each file's code lines (the scan only keeps files with some).
+  const onHot = !hot.length ? "no hotspots in this range" : !measured.length ? CODE_NM : `${fmtPct(measured.reduce((s, h) => s + h.coverage * h.nloc, 0) / measured.reduce((s, h) => s + h.nloc, 0))} of their lines covered (${measured.length} of ${hot.length} measured)`;
+  return `<div class="kpis code-tiles">${[
+    codeTile("hotspots", "Hotspots", c.filesScanned ? String(hot.length) : CODE_NM, hotBody, codeWhy("code.hotspots", defs)),
+    codeTile("complexity", "Complexity", codePct(x.over10Share), cxBody, codeWhy("code.complexity", defs)),
+    codeTile("pyramid", "Test pyramid", p.unitShare == null ? CODE_NM : `${fmtPct(p.unitShare)} unit`, pyBody, codeWhy("code.pyramidShape", defs)),
+    codeTile("coverage", "Coverage where it matters", codePct(pc.value), `<small>${pcText}</small><small>${esc(`On hotspots: ${onHot}`)}</small>`, codeWhy("code.patchCoverage", defs)),
+  ].join("")}</div><!--tiles-->`;
+}
+
+/** The tables below the tiles: hotspots, the most complex functions, the pyramid's layers. */
+function codeTables(c) {
+  const hot = codeTable("Hotspots", codeTh([["File"], ["Churn", 1], ["Max complexity", 1], ["Coverage", 1]]), codeList(c.hotspots).map((h) => `<tr><td class="mono">${esc(h.path)}</td><td class="num">${esc(fmtNum(h.churn))}</td><td class="num">${esc(fmtNum(h.maxCyclomatic))}</td><td class="num">${esc(codePct(h.coverage))}</td></tr>`), "No hotspots in this range.");
+  const fns = codeTable("Most complex functions", codeTh([["Function"], ["Where"], ["Cyclomatic", 1], ["Cognitive (approx.)", 1], ["Nesting", 1]]), codeList(c.complexity?.worst).map((f) => `<tr><td><code>${esc(f.name)}</code></td><td class="mono">${esc(`${f.path}:${f.line}`)}</td><td class="num">${esc(fmtNum(f.cyclomatic))}</td><td class="num">${esc(fmtNum(f.cognitive))}</td><td class="num">${esc(fmtNum(f.nesting))}</td></tr>`), "No functions scanned yet.");
+  const lay = codeTable("Test pyramid layers", codeTh([["Layer"], ["Tests", 1], ["Share of tests", 1], ["Share of run time", 1], ["Share of covered lines", 1]]), codeList(c.pyramid?.layers).map((l) => `<tr><th scope="row">${esc(codeLayer(l.layer))}</th><td class="num">${esc(fmtNum(l.tests))}</td><td class="num">${esc(codePct(l.share))}</td><td class="num">${esc(codePct(l.runtimeShare))}</td><td class="num">${esc(codePct(l.coverageShare))}</td></tr>`), "No tests sorted into layers yet.");
+  return `<div class="code-sub"><h3>Hotspots</h3><p class="note">Files in the top tenth for relative churn that hold a function over the complexity limit, highest churn × complexity first.</p>${hot}</div>
+  <div class="code-sub"><h3>Most complex functions</h3>${fns}</div>
+  <div class="code-sub"><h3>Test pyramid layers</h3>${lay}</div>`;
+}
+
+/**
+ * Quality's Code analysis section from wit_quality's `code` (src/analyze/codeAnalysis.ts): four lead
+ * tiles, each with its definition behind "Why?", the tables, the notes and how fresh the scan is.
+ * Pure; reads and never writes `code`. undefined is still loading, null a server that does not send it.
+ * ctx: { defs, now }.
+ */
+function renderCodeAnalysis(code, ctx = {}) {
+  const open = '<section class="code-an" id="code-analysis" tabindex="-1" aria-labelledby="code-analysis-h">';
+  if (code === undefined) return `${open}<h2 id="code-analysis-h">Code analysis</h2><p class="note" role="status" aria-busy="true">Reading the code scan…</p></section>`;
+  if (code === null) return `${open}<h2 id="code-analysis-h">Code analysis</h2><div class="notice"><p>This Wit server does not send code analysis yet: update Wit to see hotspots, complexity and the test pyramid here.</p></div></section>`;
+  const now = ctx.now ?? Date.now();
+  const fresh = code.scannedAt == null && !code.filesScanned;
+  const when = fresh ? "" : ` Scanned ${fmtAgo(code.scannedAt, now)} · ${fmtNum(code.filesScanned)} files scanned${code.filesSkipped ? ` · ${fmtNum(code.filesSkipped)} skipped` : ""}.`;
+  const pending = code.pending ? `<p class="note code-pending" role="status">Still scanning: ${esc(fmtNum(code.pending))} ${codePlural(code.pending, "file", "files")} pending. The figures fill in on the next refresh.</p>` : "";
+  const notes = codeList(code.notes);
+  return `${open}<div class="eyebrow">Where is the code risky, and are the tests where they need to be?</div>
+  <h2 id="code-analysis-h">Code analysis <span class="tag code-approx">approximate</span></h2>
+  <p class="note">Approximate: estimated from a token-based scan, not a parser.${esc(when)}</p>
+  ${pending}
+  ${fresh ? '<div class="notice" role="status"><p>Nothing scanned yet: open this view again in a moment.</p></div>' : codeTiles(code, ctx.defs ?? [])}
+  ${notes.length ? `<ul class="plain code-notes">${notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : ""}
+  ${fresh ? "" : codeTables(code)}</section>`;
+}
+
+/** The Quality page's one line to the section: opens the details at the anchor, keeping the page's scope. */
+const codeAnalysisLink = (s) =>
+  `<p class="code-link"><a href="${esc(toHash({ ...s, view: "quality", metric: null, details: true, alt: null }))}" data-act="code-jump" aria-describedby="code-link-d">Code analysis</a> <span class="meta" id="code-link-d">hotspots, complexity, the test pyramid and patch coverage, in the details</span></p>`;
+
 // ---------- Resources ----------
 function renderResources(d) {
   if (!d) return empty("Waiting for the first numbers…");
@@ -2787,6 +2903,10 @@ const INTENTS = [
   { label: "What waits on me?", terms: "what waits waiting on me blocked needs me approve question", target: { view: "overview", metric: "status.waiting" } },
   { label: "How fast do we ship?", terms: "how fast ship deploy release speed lead time dora", target: { view: "flow", metric: "dora.leadTime" } },
   { label: "Is coverage dropping?", terms: "coverage dropping lines tested untested", target: { view: "quality", metric: "coverage.lines" } },
+  { label: "Code hotspots", terms: "hotspots hotspot churn risky files change often complex code where to look", target: { view: "quality", details: true, section: "code-analysis" } },
+  { label: "Complexity: most complex functions", terms: "complexity cyclomatic cognitive complex functions nesting mccabe", target: { view: "quality", details: true, section: "code-analysis" } },
+  { label: "Test pyramid and its layers", terms: "test pyramid layers unit integration end-to-end e2e shape inverted", target: { view: "quality", details: true, section: "code-analysis" } },
+  { label: "Patch coverage", terms: "patch coverage changed lines diff covered where it matters", target: { view: "quality", details: true, section: "code-analysis" } },
   { label: "Which hooks are slow?", terms: "which hooks slow hook latency p95 wait", target: { view: "setup", metric: "hooks.p95" } },
   { label: "Cost per deploy", terms: "cost per deploy claude spend deploy", target: { view: "flow", metric: "dora.deployFrequency" } },
   { label: "What should I improve next?", terms: "what should improve next backlog fix todo recommendations", target: { view: "improvements" } },
@@ -2809,11 +2929,13 @@ const INTENTS = [
   { label: "Which AI products are used here?", terms: "products product claude codex gemini aider copilot cursor windsurf vendors", target: { view: "setup", details: true } },
   { label: "Switch project", terms: "switch project open folder another repository repo picker", target: { switcher: true } },
 ];
+/** In-page sections an intent can open at (their anchor id), by name. */
+const SECTION_LABEL = { "code-analysis": "Code analysis" };
 const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
 function searchIndex(defs = [], items = [], extra = []) {
-  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}`);
+  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
   return [
     ...[...INTENTS, ...extra].map((i) => ({ kind: "intent", label: i.label, hint: hintOf(i.target), terms: i.terms, target: i.target })),
     ...VIEWS.map((v) => ({ kind: "view", label: v.label, hint: v.question, terms: `${v.key} ${v.question}`, target: { view: v.key } })),
@@ -3071,6 +3193,9 @@ function tallyOf(verdicts, words) {
 
 
 
+/** Where a Code analysis row leads: Quality with its details open (the section is there). */
+const ITEM_CODE_HREF = "#quality?details=1";
+
 /** The most rows one list returns; `more` counts the rest. */
 const ITEM_LIMIT = 50;
 
@@ -3131,6 +3256,18 @@ const ITEM_SOURCES = Object.fromEntries(Object.entries({
     title: "Changed code, least covered first",
     columns: ["File", "Lines covered"],
     rows: (a) => itemList(a?.changedCoverage?.lowest).map((l) => ({ id: l.path, cells: [l.path, fmtPct(l.lines)] })),
+  },
+  "code-hotspots": {
+    tool: "wit_quality",
+    title: "Code hotspots",
+    columns: ["File", "Churn", "Max complexity", "Coverage"],
+    rows: (a) => itemList(a?.code?.hotspots).map((h) => ({ id: h.path, cells: [h.path, fmtNum(h.churn), fmtNum(h.maxCyclomatic), h.coverage == null ? "not measured" : fmtPct(h.coverage)], href: ITEM_CODE_HREF })),
+  },
+  "code-functions": {
+    tool: "wit_quality",
+    title: "Most complex functions",
+    columns: ["Function", "Where", "Cyclomatic", "Cognitive (approx.)", "Nesting"],
+    rows: (a) => itemList(a?.code?.complexity?.worst).map((f) => ({ id: `${f.path}:${f.line}:${f.name}`, cells: [f.name, `${f.path}:${f.line}`, fmtNum(f.cyclomatic), fmtNum(f.cognitive), fmtNum(f.nesting)], href: ITEM_CODE_HREF })),
   },
   guardrails: {
     tool: "wit_improvements",
@@ -3199,7 +3336,7 @@ const ITEM_SOURCES = Object.fromEntries(Object.entries({
 const ITEM_VIEWS = {
   overview: ["status", { "health.score": "backlog", "targets.met": "backlog" }],
   flow: ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
-  quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails" }],
+  quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails", "code.hotspots": "code-hotspots", "code.complexity": "code-functions" }],
   cost: ["tasks", {}],
   practices: ["practices", {}],
   setup: ["hooks", { "agents.runs": "agents", "hints.followed": "skills" }],
@@ -3236,7 +3373,7 @@ function itemsOf(src, answer, now = Date.now()) {
 const DETAIL_SECTIONS = {
   overview: [{ key: "status", label: "Status" }, { key: "health", label: "SDLC health" }],
   flow: [{ key: "delivery", label: "Delivery and CI" }],
-  quality: [{ key: "tests", label: "Tests" }, { key: "quality", label: "Quality" }],
+  quality: [{ key: "tests", label: "Tests" }, { key: "quality", label: "Quality" }, { key: "code", label: "Code analysis" }],
   cost: [{ key: "tokens", label: "Tokens and tasks" }, { key: "ai", label: "AI effectiveness" }, { key: "costprod", label: "Cost by product" }],
   practices: [{ key: "practices", label: "Practices" }],
   setup: [{ key: "products", label: "Products and what changed" }, { key: "modelfit", label: "Agent model fit" }, { key: "resources", label: "Resources" }],
@@ -7111,7 +7248,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>
@@ -7236,7 +7373,7 @@ function watch(tool, input, onData, section) {
 const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
-  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality) },
+  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now() }) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
@@ -7327,6 +7464,21 @@ function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
   el.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], pageState());
+  // Quality's one line to its Code analysis section, with the page's scope in the link.
+  const link = state.view === "quality" ? W.codeAnalysisLink(hashState()) : "";
+  if (state.view === "quality" && $("#code-link-quality").innerHTML !== link) $("#code-link-quality").innerHTML = link;
+}
+// ---------- jumping to an in-page section (⌘K, the Code analysis link) ----------
+// The section is scrolled to and focused once the view's data has come, so what loads above it cannot move it away.
+function jumpTo(id) { state.jump = id; }
+function jumpNow() {
+  if (!state.jump || !state.details) return;
+  if ((W.VIEWS.find((v) => v.key === state.view)?.tools ?? []).some((t) => state.sdlc[t] === undefined)) return;
+  const el = document.getElementById(state.jump);
+  if (!el || el.closest("[hidden]")) return;
+  state.jump = null;
+  el.scrollIntoView({ block: "start" });
+  el.focus({ preventScroll: true });
 }
 /** The #ask slot: what the shown design's askSlot draws there (its Ask bar and answers), else nothing. */
 function renderAskSlot() {
@@ -7375,6 +7527,7 @@ function renderSdlcNow() {
     for (const x of el.querySelectorAll("details")) if (open.includes(x.querySelector("summary")?.textContent)) x.open = true;
   }
   if (state.view === "glossary" && state.metric) document.getElementById(`g-${state.metric.replace(/\./g, "-")}`)?.scrollIntoView({ block: "center" });
+  jumpNow();
 }
 $("#g-filter").addEventListener("input", () => renderSdlc());
 /** The input each SDLC tool gets from the page's state. */
@@ -7415,6 +7568,7 @@ function onAct(el, e) {
   if (act === "why") go({ metric: state.metric === id ? null : id });
   else if (act === "close-why") go({ metric: null });
   else if (act === "details") go({ details: !state.details });
+  else if (act === "code-jump") { e.preventDefault(); jumpTo("code-analysis"); go({ view: "quality", metric: null, details: true, alt: null }); }
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
@@ -7855,7 +8009,8 @@ function palPick(i) {
     else { go({ view: "setup", details: true }); openItem(it.kind, it.name); }
     return;
   }
-  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details });
+  if (r.target.section) jumpTo(r.target.section);
+  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details, ...(r.target.section ? { alt: null } : {}) });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;

@@ -518,6 +518,10 @@ export const INTENTS = [
   { label: "What waits on me?", terms: "what waits waiting on me blocked needs me approve question", target: { view: "overview", metric: "status.waiting" } },
   { label: "How fast do we ship?", terms: "how fast ship deploy release speed lead time dora", target: { view: "flow", metric: "dora.leadTime" } },
   { label: "Is coverage dropping?", terms: "coverage dropping lines tested untested", target: { view: "quality", metric: "coverage.lines" } },
+  { label: "Code hotspots", terms: "hotspots hotspot churn risky files change often complex code where to look", target: { view: "quality", details: true, section: "code-analysis" } },
+  { label: "Complexity: most complex functions", terms: "complexity cyclomatic cognitive complex functions nesting mccabe", target: { view: "quality", details: true, section: "code-analysis" } },
+  { label: "Test pyramid and its layers", terms: "test pyramid layers unit integration end-to-end e2e shape inverted", target: { view: "quality", details: true, section: "code-analysis" } },
+  { label: "Patch coverage", terms: "patch coverage changed lines diff covered where it matters", target: { view: "quality", details: true, section: "code-analysis" } },
   { label: "Which hooks are slow?", terms: "which hooks slow hook latency p95 wait", target: { view: "setup", metric: "hooks.p95" } },
   { label: "Cost per deploy", terms: "cost per deploy claude spend deploy", target: { view: "flow", metric: "dora.deployFrequency" } },
   { label: "What should I improve next?", terms: "what should improve next backlog fix todo recommendations", target: { view: "improvements" } },
@@ -540,11 +544,13 @@ export const INTENTS = [
   { label: "Which AI products are used here?", terms: "products product claude codex gemini aider copilot cursor windsurf vendors", target: { view: "setup", details: true } },
   { label: "Switch project", terms: "switch project open folder another repository repo picker", target: { switcher: true } },
 ];
+/** In-page sections an intent can open at (their anchor id), by name. */
+const SECTION_LABEL = { "code-analysis": "Code analysis" };
 const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cost: "money spend dollars price", tokens: "usage", tests: "test suite", coverage: "covered", dora: "delivery shipping", hooks: "hook", agents: "subagent", resources: "cpu memory disk machine", context: "window", savings: "saved" };
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
 export function searchIndex(defs = [], items = [], extra = []) {
-  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}`);
+  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
   return [
     ...[...INTENTS, ...extra].map((i) => ({ kind: "intent", label: i.label, hint: hintOf(i.target), terms: i.terms, target: i.target })),
     ...VIEWS.map((v) => ({ kind: "view", label: v.label, hint: v.question, terms: `${v.key} ${v.question}`, target: { view: v.key } })),

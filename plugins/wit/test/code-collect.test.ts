@@ -1,0 +1,222 @@
+// The code scan collector (CODE-5): lists tracked files, scans changed blobs into the store, incremental,
+// bounded in time, resumable and never throwing. Unit tests inject the file list, the reader and the clock;
+// one test drives a real throwaway git repository.
+import assert from "node:assert/strict";
+import { mkdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { test } from "node:test";
+import { blobHash, type CodeSource, excludedPath, gitSource, scanCode } from "../src/collect/codescan.ts";
+import { getMeta, openStore } from "../src/core/store.ts";
+import { Repo, tmp } from "./sdlc-helpers.ts";
+
+type Content = string | Buffer | null;
+
+/** An in-memory project: its files, their blobs (null = the working copy differs from the index), and a read log. */
+function fake(files: Record<string, Content>, blobs: Record<string, string | null> = {}) {
+  const reads: string[] = [];
+  const source: CodeSource = {
+    list: () => Object.keys(files).map((path) => ({ path, blob: path in blobs ? blobs[path]! : files[path] == null ? "dead" : blobHash(Buffer.from(files[path]!)) })),
+    read: (path, max) => {
+      reads.push(path);
+      const c = files[path];
+      if (c == null) return null;
+      const bytes = Buffer.from(c);
+      return bytes.length > max ? { size: bytes.length, bytes: null } : { size: bytes.length, bytes };
+    },
+  };
+  return { source, reads, files };
+}
+
+const rowsOf = (db: ReturnType<typeof openStore>, sql: string, ...args: (string | number)[]) => db.prepare(sql).all(...args).map((r) => ({ ...r })) as Record<string, unknown>[];
+const none = () => false;
+const SRC = "export function f(a, b) {\n  if (a && b) return 1;\n  for (const x of a) { if (x) return 2; }\n  return 3;\n}\nconst g = () => 1;\n";
+
+// @req CODE-5
+test("a first scan stores per-file and per-function figures, tags tests, skips what it should with a reason, and stores no source text", () => {
+  const db = openStore(":memory:");
+  const { source } = fake({
+    "src/a.ts": `${SRC}// SECRET_COMMENT_42\nconst s = "SECRET_STRING_42";\n`,
+    "src/a.test.ts": 'test("x", () => { if (1) {} });\n',
+    "README.md": "# not code",
+    "node_modules/lib/index.js": SRC,
+    "vendor/x.go": "package x\nfunc F() {}\n",
+    "plugins/wit/dist/a.js": SRC,
+    "web/app.min.js": SRC,
+    "gen/types.ts": SRC,
+    "big.ts": "x".repeat(2000),
+    "bin.c": Buffer.from([1, 0, 2, 0]),
+    "mini.js": `${"var a=1;".repeat(200)}\n`,
+    "gone.py": null,
+    "lib.test.js": "y".repeat(2000),
+  });
+  const r = scanCode(db, "/nowhere", { source, now: () => 1000, maxBytes: 1800, generated: (p) => p.startsWith("gen/") });
+  assert.deepEqual(r, { listed: 12, scanned: 2, skipped: 10, cached: 0, removed: 0, pending: 0, complete: true });
+  const files = rowsOf(db, "select path, language, is_test, nloc, functions, max_cyclomatic, mean_cyclomatic, max_cognitive, max_nesting, skipped, scanned_at from code_files order by path");
+  const by = new Map(files.map((f) => [f.path, f]));
+  assert.ok(!by.has("README.md"), "a language Wit does not analyse is left out");
+  assert.deepEqual(by.get("src/a.ts"), { path: "src/a.ts", language: "typescript", is_test: 0, nloc: 7, functions: 2, max_cyclomatic: 5, mean_cyclomatic: 3, max_cognitive: 5, max_nesting: 1, skipped: null, scanned_at: 1000 });
+  assert.equal(by.get("src/a.test.ts")!.is_test, 1);
+  assert.equal(by.get("lib.test.js")!.is_test, 1, "a skipped test file is still tagged");
+  const reasons = Object.fromEntries(files.filter((f) => f.skipped).map((f) => [f.path, f.skipped]));
+  assert.deepEqual(reasons, {
+    "big.ts": "large", "bin.c": "binary", "gen/types.ts": "excluded", "gone.py": "unreadable", "lib.test.js": "large", "mini.js": "minified",
+    "node_modules/lib/index.js": "excluded", "plugins/wit/dist/a.js": "excluded", "vendor/x.go": "excluded", "web/app.min.js": "excluded",
+  });
+  for (const f of files.filter((x) => x.skipped)) assert.equal(f.functions, 0, `${f.path} has no figures`);
+  assert.deepEqual(rowsOf(db, "select name, start_line, end_line, nloc, params, cyclomatic, cognitive, nesting from code_functions where path = 'src/a.ts' order by idx"), [
+    { name: "f", start_line: 1, end_line: 5, nloc: 5, params: 2, cyclomatic: 5, cognitive: 5, nesting: 1 },
+    { name: "g", start_line: 6, end_line: 6, nloc: 1, params: 0, cyclomatic: 1, cognitive: 0, nesting: 0 },
+  ]);
+  // Privacy: names and counts only, never the text.
+  const dump = JSON.stringify([...rowsOf(db, "select * from code_files"), ...rowsOf(db, "select * from code_functions")]);
+  assert.doesNotMatch(dump, /SECRET_|return 3/);
+  assert.deepEqual(JSON.parse(getMeta(db, "code.scan")!), { at: 1000, pending: 0, listed: 12 });
+});
+
+// @req CODE-5
+test("the path rules: vendored, built, generated, minified and lockfile paths are excluded; tests are not", () => {
+  for (const p of ["node_modules/a.js", "a/vendor/b.go", "third_party/x.c", "dist/a.js", "pkg/build/a.js", "target/a.rs", "out/a.js", "coverage/a.js", ".venv/x.py", "Pods/a.cpp", "a.min.js", "a-min.js", "a.bundle.js", "x_pb2.py", "a.pb.go", "a/__generated__/x.ts", "yarn.lock"])
+    assert.ok(excludedPath(p), p);
+  for (const p of ["src/a.ts", "test/a.test.ts", "src/distance.ts", "builder/a.go", "src/vendored.ts", "plugins/wit/src/x.ts"]) assert.equal(excludedPath(p), false, p);
+});
+
+// @req CODE-5
+test("a rescan reads only what changed: same blob is a cache hit, a new blob is rescanned, a removed file's rows go", () => {
+  const db = openStore(":memory:");
+  const f = fake({ "a.ts": SRC, "b.ts": "function b() {}\n", "c.py": "def c():\n    pass\n" });
+  assert.equal(scanCode(db, "/x", { source: f.source, now: () => 1, generated: none }).scanned, 3);
+  f.reads.length = 0;
+  assert.deepEqual(scanCode(db, "/x", { source: f.source, now: () => 2, generated: none }), { listed: 3, scanned: 0, skipped: 0, cached: 3, removed: 0, pending: 0, complete: true });
+  assert.deepEqual(f.reads, [], "nothing is read when no blob changed");
+  f.files["b.ts"] = "function b(x) { return x ? 1 : 2; }\n";
+  delete f.files["c.py"];
+  const r = scanCode(db, "/x", { source: f.source, now: () => 3, generated: none });
+  assert.deepEqual(r, { listed: 2, scanned: 1, skipped: 0, cached: 1, removed: 1, pending: 0, complete: true });
+  assert.deepEqual(f.reads, ["b.ts"]);
+  assert.deepEqual(rowsOf(db, "select path, max_cyclomatic, scanned_at from code_files order by path"), [
+    { path: "a.ts", max_cyclomatic: 5, scanned_at: 1 },
+    { path: "b.ts", max_cyclomatic: 2, scanned_at: 3 },
+  ]);
+  assert.deepEqual(rowsOf(db, "select path, count(*) as n from code_functions group by path order by path"), [{ path: "a.ts", n: 2 }, { path: "b.ts", n: 1 }]);
+  // A skipped file is cached too: the same large blob is not read again.
+  const big = fake({ "big.ts": "x".repeat(50) });
+  scanCode(db, "/x", { source: big.source, now: () => 4, maxBytes: 10, generated: none });
+  big.reads.length = 0;
+  assert.equal(scanCode(db, "/x", { source: big.source, now: () => 5, maxBytes: 10, generated: none }).cached, 1);
+  assert.deepEqual(big.reads, []);
+});
+
+// @req CODE-5
+test("a working copy that differs from the index is hashed after reading; an unchanged hash is not rescanned", () => {
+  const db = openStore(":memory:");
+  const f = fake({ "a.ts": SRC }, { "a.ts": null });
+  assert.equal(scanCode(db, "/x", { source: f.source, now: () => 1, generated: none }).scanned, 1);
+  const stored = rowsOf(db, "select blob from code_files")[0]!.blob;
+  assert.equal(stored, blobHash(Buffer.from(SRC)));
+  // git's own blob id for the same bytes
+  assert.equal(blobHash(Buffer.from("hello\n")), "ce013625030ba8dba906f756967f9e9ca394464a");
+  const r = scanCode(db, "/x", { source: f.source, now: () => 2, generated: none });
+  assert.deepEqual([r.scanned, r.cached], [0, 1]);
+  assert.equal(rowsOf(db, "select scanned_at from code_files")[0]!.scanned_at, 1, "not rewritten");
+});
+
+// @req CODE-5
+test("each run stops at its time budget (after at least one file) and the next run resumes where it stopped; the file cap skips the rest", () => {
+  const db = openStore(":memory:");
+  const files: Record<string, string> = {};
+  for (let i = 0; i < 6; i++) files[`f${i}.ts`] = `function f${i}() { return ${i}; }\n`;
+  const f = fake(files);
+  let t = 0;
+  // Every read of the clock moves it 10 ms; a 25 ms budget fits a few files per run.
+  const clock = () => (t += 10);
+  const a = scanCode(db, "/x", { source: f.source, now: clock, budgetMs: 25, generated: none });
+  assert.ok(a.scanned >= 1 && a.pending > 0 && !a.complete, JSON.stringify(a));
+  assert.equal(a.scanned + a.pending, 6);
+  assert.equal(JSON.parse(getMeta(db, "code.scan")!).pending, a.pending);
+  // A zero budget still makes progress: one file per run.
+  const b = scanCode(db, "/x", { source: f.source, now: clock, budgetMs: 0, generated: none });
+  assert.deepEqual([b.scanned, b.cached, b.pending], [1, a.scanned, a.pending - 1]);
+  let runs = 0;
+  while (!scanCode(db, "/x", { source: f.source, now: clock, budgetMs: 25, generated: none }).complete) runs++;
+  assert.ok(runs < 6);
+  assert.deepEqual(rowsOf(db, "select path from code_files where skipped is null order by path").map((r) => r.path), Object.keys(files));
+  // The cap: files past it (in path order) are skipped, not read.
+  const db2 = openStore(":memory:");
+  const g = fake(files);
+  const c = scanCode(db2, "/x", { source: g.source, now: () => 0, maxFiles: 4, generated: none });
+  assert.deepEqual([c.scanned, c.skipped], [4, 2]);
+  assert.deepEqual(rowsOf(db2, "select path from code_files where skipped = 'cap' order by path").map((r) => r.path), ["f4.ts", "f5.ts"]);
+  assert.ok(!g.reads.includes("f5.ts"));
+  // Skipped by a rule that has not changed: left as it is on the next run.
+  assert.equal(scanCode(db2, "/x", { source: g.source, now: () => 0, maxFiles: 4, generated: none }).cached, 6);
+});
+
+// @req CODE-5
+test("never throws on a file: a scanner that throws marks the file, a scanner with no answer skips it, no repository stores nothing, a failing store rolls back", () => {
+  const db = openStore(":memory:");
+  const f = fake({ "a.ts": SRC, "b.ts": SRC, "c.ts": SRC });
+  const r = scanCode(db, "/x", {
+    source: f.source,
+    now: () => 0,
+    generated: none,
+    scan: (p) => {
+      if (p === "a.ts") throw new Error("boom");
+      return p === "b.ts" ? null : { language: "typescript", nloc: 0, functions: [], approximate: true };
+    },
+  });
+  assert.deepEqual([r.scanned, r.skipped], [1, 2]);
+  assert.deepEqual(rowsOf(db, "select path, skipped, functions, max_cyclomatic, mean_cyclomatic from code_files order by path"), [
+    { path: "a.ts", skipped: "error", functions: 0, max_cyclomatic: null, mean_cyclomatic: null },
+    { path: "b.ts", skipped: "error", functions: 0, max_cyclomatic: null, mean_cyclomatic: null },
+    { path: "c.ts", skipped: null, functions: 0, max_cyclomatic: null, mean_cyclomatic: null },
+  ]);
+  const empty = openStore(":memory:");
+  assert.deepEqual(scanCode(empty, "/x", { source: { list: () => null, read: () => null }, now: () => 0 }), { listed: 0, scanned: 0, skipped: 0, cached: 0, removed: 0, pending: 0, complete: true });
+  assert.equal(getMeta(empty, "code.scan"), null);
+  // The store failing mid-run undoes the run's writes (the one error that is raised: it is not a file's).
+  const half = openStore(":memory:");
+  const broken: CodeSource = { list: () => [{ path: "a.ts", blob: "1" }], read: () => (half.exec("drop table code_functions"), { size: 3, bytes: Buffer.from("x()") }) };
+  assert.throws(() => scanCode(half, "/x", { source: broken, now: () => 0, generated: none }), /code_functions/);
+  assert.equal(rowsOf(half, "select count(*) as n from code_files")[0]!.n, 0);
+  assert.equal(rowsOf(half, "select count(*) as n from code_functions")[0]!.n, 0, "the table is back");
+  // A source that throws is no different.
+  assert.equal(scanCode(empty, "/x", { source: { list: () => { throw new Error("x"); }, read: () => null } }).listed, 0);
+});
+
+// @req CODE-5
+test("in a real repository: tracked files only, symlinks and submodules left out, edits hashed, deletions dropped, .gitattributes generated files excluded", () => {
+  const r = new Repo();
+  r.write("src/a.ts", SRC);
+  r.write("src/b.py", "def b(x):\n    return 1 if x else 2\n");
+  r.write("src/gen.ts", SRC);
+  r.write("src/old.go", "package a\nfunc Old() {}\n");
+  r.write(".gitattributes", "src/gen.ts linguist-generated\n");
+  symlinkSync("a.ts", join(r.root, "src", "link.ts"));
+  r.commit("init", {}, Date.now());
+  r.git("update-index", "--add", "--cacheinfo", `160000,${r.git("rev-parse", "HEAD").trim()},sub.ts`);
+  r.write("untracked.ts", SRC);
+  r.write("src/b.py", "def b(x):\n    if x:\n        return 1\n    return 2\n");
+  unlinkSync(join(r.root, "src", "old.go"));
+  const src = gitSource(r.root);
+  const listed = src.list()!;
+  assert.deepEqual(listed.map((e) => e.path).sort(), [".gitattributes", "src/a.ts", "src/b.py", "src/gen.ts"]);
+  assert.equal(listed.find((e) => e.path === "src/b.py")!.blob, null, "an edited file's blob is worked out from its text");
+  assert.match(listed.find((e) => e.path === "src/a.ts")!.blob!, /^[0-9a-f]{40}$/);
+  assert.equal(listed.find((e) => e.path === "src/a.ts")!.blob, blobHash(Buffer.from(SRC)));
+  assert.equal(src.read("missing.ts", 100), null);
+  assert.equal(src.read("src", 100), null, "a folder is not a file");
+  assert.deepEqual(src.read("src/a.ts", 10), { size: Buffer.byteLength(SRC), bytes: null });
+  const db = openStore(":memory:");
+  const res = scanCode(db, r.root);
+  assert.deepEqual([res.listed, res.scanned, res.skipped, res.complete], [3, 2, 1, true]);
+  assert.deepEqual(rowsOf(db, "select path, skipped, max_cyclomatic from code_files order by path"), [
+    { path: "src/a.ts", skipped: null, max_cyclomatic: 5 },
+    { path: "src/b.py", skipped: null, max_cyclomatic: 2 },
+    { path: "src/gen.ts", skipped: "excluded", max_cyclomatic: null },
+  ]);
+  // Not a repository: nothing listed.
+  const plain = tmp();
+  mkdirSync(join(plain, "x"));
+  writeFileSync(join(plain, "x", "a.ts"), SRC);
+  assert.equal(gitSource(plain).list(), null);
+});

@@ -6,6 +6,7 @@
  *   wit [serve] [--port 4673] [--project <dir>] [--open]   the dashboard at http://localhost:4673
  *   wit mcp [--project <dir>]                               the MCP server (stdio)
  *   wit report [--range 7d] [--project <dir>]               a text summary
+ *   wit quality [--range 7d] [--project <dir>]              the Code analysis section, as text
  *   wit init [--dry-run | --undo] [--project <dir>]         time every hook run
  *   wit init --pre-push [--undo]                            run `npm run verify` before each git push
  *   wit ingest [--project <dir>]                            read new transcripts now
@@ -24,7 +25,7 @@
  */
 import { spawn } from "node:child_process";
 import { join } from "node:path";
-import { actionsView, answer, applyOne, project, refresh, refreshSdlc, toggleOne, undoOne } from "./api.js";
+import { actionsView, answer, applyOne,                project, refresh, refreshSdlc, toggleOne, undoOne } from "./api.js";
 import { readSnapshots } from "../collect/snapshots.js";
 import { audit, tokenReport } from "./audit.js";
 import { guard } from "./guard.js";
@@ -46,6 +47,7 @@ Usage:
   wit [serve] [--port 4673] [--project <dir>] [--open]
   wit mcp [--project <dir>]
   wit report [--range 1h|today|7d|30d|90d|all] [--project <dir>]
+  wit quality [--range 7d]            code analysis: hotspots, complexity, patch coverage, test pyramid
   wit init [--dry-run | --undo] [--project <dir>]
   wit ingest [--project <dir>]
   wit snapshot [--project <dir>]      record what the project has set up, when it changed
@@ -117,6 +119,35 @@ export function report(root        , range = "7d")         {
   return lines.join("\n");
 }
 
+/** The Code analysis section of `wit_quality` as short text: what is missing says why, never a zero. */
+export function codeSummary(c                             )         {
+  const not = (reason                    ) => `not measured (${reason})`;
+  const lines = [`Code analysis (approximate): ${c.filesScanned} files scanned, ${c.filesSkipped} skipped${c.pending ? `, ${c.pending} still to scan` : ""}`];
+  lines.push(`Hotspots: ${c.hotspots.length || "none"}`);
+  for (const h of c.hotspots.slice(0, 5))
+    lines.push(`  ${h.path}: relative churn ${+h.relativeChurn.toFixed(2)}, max cyclomatic ${h.maxCyclomatic}, coverage ${h.coverage == null ? "not measured" : pct(h.coverage)}`);
+  const x = c.complexity;
+  if (x.over10Share == null) lines.push(`Complexity: ${not(x.reason)}`);
+  else {
+    lines.push(`Complexity: ${x.functions} functions, ${pct(x.over10Share)} over ${x.limit} · p50 ${x.p50} · p90 ${x.p90} · max ${x.max}`);
+    for (const w of x.worst.slice(0, 3)) lines.push(`  worst: ${w.path}:${w.line} ${w.name} (cyclomatic ${w.cyclomatic}, cognitive ${w.cognitive})`);
+  }
+  const pc = c.patchCoverage;
+  lines.push(
+    pc.value == null
+      ? `Patch coverage: ${not(pc.reason)}`
+      : `Patch coverage: ${pct(pc.value)} of ${pc.measuredLines} changed lines measured (estimated from file-level coverage; ${pc.changedLines} lines changed)`,
+  );
+  const py = c.pyramid;
+  lines.push(
+    py.unitShare == null
+      ? `Test pyramid: ${not(py.reason)}`
+      : `Test pyramid: ${py.tests} tests · ${py.layers.map((l) => `${l.layer} ${pct(l.share )}`).join(" · ")} (${py.inversion ? "differs from the classic pyramid" : "classic"})`,
+  );
+  for (const n of c.notes) lines.push(`- ${n}`);
+  return lines.join("\n");
+}
+
 /* node:coverage disable */
 // Starts the OS browser: tests pass their own `open` rather than launch one.
 function openBrowser(url        ) {
@@ -176,6 +207,10 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       return serveMcp(root, input, output);
     case "report":
       return log(report(root, typeof flags.range === "string" ? flags.range : "7d"));
+    case "quality": {
+      const q = answer("wit_quality", { range: flags.range }, { root })                                         ;
+      return log(codeSummary(q.code));
+    }
     case "snapshot": {
       // The SessionStart hook's background job: opening the project records the toolset when it changed (INV-2).
       const p = project(root);

@@ -15,6 +15,8 @@ export const LAYERS = ["unit", "integration", "e2e"]         ;
                                             
 
                             
+                                                                                                                 
+                
                
                        
                
@@ -110,16 +112,135 @@ export function testFiles(root        , max = 5000)           {
   return out;
 }
 
-/** Which layer a test belongs to: the project's globs first, then folder and file conventions. */
-export function layerOf(file        , cfg                           )        {
-  for (const l of LAYERS) if (cfg.layers[l] && matches(file, cfg.layers[l] )) return l;
-  for (const [l, globs] of Object.entries(cfg.layers)) if (!LAYERS.includes(l         ) && matches(file, globs)) return "integration";
-  if (/(^|\/)(e2e|end-to-end|cypress|playwright|acceptance|ui-tests?|features|journeys)\//i.test(file) || /\.(e2e|cy|pw)\.[cm]?[jt]sx?$/.test(file) || /_e2e_test\./.test(file))
-    return "e2e";
+/** What the classifier says about a test. `contract` is a kind of its own; the pyramid folds it into integration. */
+                                      
+                                 
+              
+                                                                                                                                              
+               
+                     
+                   
+ 
+                                  
+                                    
+                             
+                                                                                                                 
+                                                    
+ 
+
+const CONFIG_C = 0.9, MARKER_C = 0.9, IMPORT_C = 0.85, PATH_C = 0.6, IO_C = 0.4, DURATION_C = 0.35, DEFAULT_C = 0.3;
+/** Only the start of a file is read: markers and imports sit at the top, and a test text can be huge. */
+const TEXT_LIMIT = 200_000;
+
+const markerLayer = (word        )              => {
+  const w = word.toLowerCase();
+  return w === "unit" ? "unit" : /^(integration|component)$/.test(w) ? "integration" : /^(e2e|end[-_]to[-_]end|acceptance)$/.test(w) ? "e2e" : /^(contract|pact)$/.test(w) ? "contract" : null;
+};
+
+/** Rule 1b: pytest markers, JUnit @Tag/@Category and Go build tags. (Jest and Vitest project names live in config, so they are reached through `layers`.) */
+function markerOf(text        )                                         {
+  const tries                     = [
+    [/@pytest\.mark\.(\w+)/g, "pytest"],
+    [/@Tag\(\s*"([\w-]+)"/g, "junit"],
+    [/@Category\(\s*(\w+?)(?:Tests?)?\.class/g, "junit"],
+    [/^\s*\/\/\s*(?:go:build|\+build)\s+(.*)$/gm, "go-build-tag"],
+  ];
+  for (const [re, family] of tries)
+    for (const m of text.matchAll(re)) {
+      for (const word of m[1] .split(/[\s,|&()!]+/)) {
+        const layer = markerLayer(word);
+        if (layer) return { layer, family };
+      }
+    }
+  return null;
+}
+
+const E2E_IMPORT = /^\s*(?:import|from|using|use)\b.*?(playwright|cypress|selenium|webdriver|puppeteer|detox|testcafe)|require\(\s*['"][^'"]*?(playwright|cypress|selenium|webdriver|puppeteer|detox|testcafe)|<reference\s+types="(cypress)"/im;
+const PACT_IMPORT = /^\s*(?:import|from|using|use)\b.*?\bpact|require\(\s*['"][^'"]*pact|\bau\.com\.dius/im;
+const DB_CLIENT = /\b(?:psycopg2?|asyncpg|pymysql|mysql\.connector|sqlalchemy|pymongo|mongoose|mongodb|mysql2|ioredis|redis|typeorm|sequelize|knex|prisma|gorm|jdbc|database\/sql)\b|from ['"]pg['"]|require\(['"]pg['"]\)/i;
+const TEST_DB = /test_?db|test_database|TEST_DATABASE|DATABASE_URL|(?:postgres|postgresql|mysql|mongodb|redis):\/\/|jdbc:|localhost:\d+|127\.0\.0\.1/i;
+
+/** Rule 2: what the file imports says what it drives. Browser drivers beat contract tooling, which beats server and container tooling. */
+function importOf(text        )                                       {
+  const e = E2E_IMPORT.exec(text);
+  if (e) return { layer: "e2e", rule: `import:${(e[1] ?? e[2] ?? e[3] ).toLowerCase()}` };
+  if (PACT_IMPORT.test(text)) return { layer: "contract", rule: "import:pact" };
+  const i = /testcontainers|supertest/i.exec(text);
+  if (i) return { layer: "integration", rule: `import:${i[0].toLowerCase()}` };
+  // httptest is only a signal when it stands up a server; NewRecorder drives a handler in-process.
+  if (/httptest\.New(?:TLS|Unstarted)?Server/.test(text)) return { layer: "integration", rule: "import:httptest-server" };
+  if (DB_CLIENT.test(text) && TEST_DB.test(text)) return { layer: "integration", rule: "import:db-client" };
+  return null;
+}
+
+const MOCKS = /\b(?:jest\.mock|vi\.mock|jest\.fn|vi\.fn|jest\.spyOn|vi\.spyOn|sinon|nock|msw|MagicMock|mock\.patch|unittest\.mock|monkeypatch|mockito|gomock|testify\/mock|Mockito|WireMock)\b|@(?:patch|Mock|MockBean)\b/;
+const IO_KINDS                     = [
+  ["network", /\bfetch\(|\baxios\b|\brequests\.(?:get|post|put|delete|request)\(|\burllib\b|\bhttp\.(?:Get|Post|NewRequest)\(|\bHttpClient\b|\bhttpx\./],
+  ["db", /\bsqlite3\.connect\(|\bnew (?:Pool|Client)\(|\bcreateConnection\(|\bDriverManager\.getConnection\(|\bsql\.Open\(|\bcursor\.execute\(/],
+  ["subprocess", /\bchild_process\b|\bsubprocess\.|\bexec\.Command\(|\bProcessBuilder\b|\bRuntime\.getRuntime\(\)\.exec/],
+];
+
+/**
+ * Rule 4: conservative. A test that reaches the network, a database or a subprocess with nothing
+ * mocked is integration-leaning; filesystem use alone says nothing (unit tests write temp files),
+ * and any mock library in the file switches the rule off.
+ */
+function ioOf(text        )                {
+  if (MOCKS.test(text)) return null;
+  const kinds = IO_KINDS.filter(([, re]) => re.test(text)).map(([k]) => k);
+  return kinds.length ? kinds.join("+") : null;
+}
+
+/** Rule 3: folder and file-name conventions. Go's external `_test` package is deliberately not one. */
+function pathOf(file        )                                       {
+  if (/(^|\/)(e2e|end-to-end|cypress|playwright|acceptance|ui-tests?|features|journeys)\//i.test(file) || /\.(e2e|cy|pw)\.[cm]?[jt]sx?$/.test(file) || /[._-]e2e[._-]/.test(basename(file)))
+    return { layer: "e2e", rule: "path:e2e" };
   // Rust: unit tests live beside the code (src/); files in a crate's tests/ folder are integration tests.
-  if (/(^|\/)(integration|integration-tests?|it|functional|api-tests?|contract)\//i.test(file) || /\.(int|integration)\.[^.]+$|IT\.(java|kt)$|_integration_test\./.test(file) || /(^|\/)tests\/[^/]+\.rs$/.test(file))
-    return "integration";
-  return "unit";
+  if (/(^|\/)(integration|integration-tests?|it|functional|api-tests?)\//i.test(file) || /\.(int|integration)\.[^.]+$|_integration_test\.|_it\.[^.]+$|[a-z]IT\.(java|kt|scala|cs|groovy)$/.test(file) || /(^|\/)tests\/[^/]+\.rs$/.test(file))
+    return { layer: "integration", rule: "path:integration" };
+  if (/(^|\/)contract\//i.test(file) || /\.contract\.[^.]+$/.test(file)) return { layer: "contract", rule: "path:contract" };
+  if (/(^|\/)unit\//i.test(file)) return { layer: "unit", rule: "path:unit" };
+  return null;
+}
+
+/**
+ * Which layer a test belongs to, and why. Pure: the text is passed in, nothing is read, nothing
+ * throws. First match wins: (1) the project's layer globs, then markers (0.9); (2) framework
+ * imports (0.85); (3) path and name conventions (0.6); (4) I/O without mocks (0.4); (5) run time,
+ * a tie-breaker (0.35); (6) unit, assumed (0.3).
+ */
+export function classifyTest(file                                 , ctx                 )                 {
+  try {
+    const path = String(file.path);
+    const layers = ctx.layers ?? {};
+    const hit = (layer      , rule        , confidence        )                 => ({ layer, rule, confidence, assumed: false });
+    for (const l of [...LAYERS, "contract"]         ) if (layers[l] && matches(path, layers[l] )) return hit(l, `config:${l}`, CONFIG_C);
+    for (const [name, globs] of Object.entries(layers)) if (!LAYERS.includes(name         ) && name !== "contract" && matches(path, globs)) return hit("integration", `config:${name}`, CONFIG_C);
+    // Binary or non-text content carries no signal; very long text is read from the top only.
+    const text = typeof file.text === "string" && !file.text.includes("\0") ? file.text.slice(0, TEXT_LIMIT) : "";
+    const marker = markerOf(text);
+    if (marker) return hit(marker.layer, `marker:${marker.family}`, MARKER_C);
+    const imp = importOf(text);
+    if (imp) return hit(imp.layer, imp.rule, IMPORT_C);
+    const byPath = pathOf(path);
+    if (byPath) return hit(byPath.layer, byPath.rule, PATH_C);
+    const io = ioOf(text);
+    if (io) return hit("integration", `io:${io}`, IO_C);
+    const ms = ctx.durationMs;
+    if (typeof ms === "number" && ms >= 0) {
+      if (ms < (ctx.thresholds?.fastMs ?? 100)) return hit("unit", "duration:fast", DURATION_C);
+      if (ms > (ctx.thresholds?.slowMs ?? 5000)) return hit("integration", "duration:slow", DURATION_C);
+    }
+  } catch {
+    /* a classifier must not break the pyramid: fall through to the default */
+  }
+  return { layer: "unit", rule: "default", confidence: DEFAULT_C, assumed: true };
+}
+
+/** Which layer a test file belongs to by its path alone: the project's globs, then conventions. Contract folds into integration. */
+export function layerOf(file        , cfg                           )        {
+  const k = classifyTest({ path: file }, { layers: cfg.layers }).layer;
+  return k === "contract" ? "integration" : k;
 }
 
 /** The source file a test file is about, by name: test_foo.py → foo.py, foo.test.ts → foo.ts. */
@@ -156,7 +277,13 @@ export function requirementSections(root        )                      {
 
                                          
              
+                                                                                        
                
+                                                                                                   
+             
+               
+                     
+                   
                  
                      
                                                  
@@ -197,6 +324,12 @@ export function latestCoverage(db              ) {
   return { files: all, byLayer };
 }
 
+/** The layer fields of a test: the classifier's verdict, with contract shown in the integration layer. */
+function classified(path        , text                    , cfg                           , durationMs               ) {
+  const c = classifyTest({ path, text }, { layers: cfg.layers, durationMs });
+  return { layer: (c.layer === "contract" ? "integration" : c.layer)         , kind: c.layer, rule: c.rule, confidence: c.confidence, assumed: c.assumed };
+}
+
 /** All tests, joined with their latest results and with flakiness over recent runs. */
 export function allTests(db              , root        , cfg           , found             )         {
   const sections = requirementSections(root);
@@ -224,7 +357,7 @@ export function allTests(db              , root        , cfg           , found  
     return {
       ...t,
       id: `${t.file}::${t.suite ? `${t.suite}::` : ""}${t.name}`,
-      layer: layerOf(t.file, cfg),
+      ...classified(t.file, t.text, cfg, r?.duration_ms ?? null),
       module: moduleOf(t.file),
       features: featuresOf(t.file, t.tags),
       status: (r?.status                  ) ?? null,
@@ -238,7 +371,7 @@ export function allTests(db              , root        , cfg           , found  
     const file = r.file ?? (r.suite ? r.suite.replace(/\./g, "/") : "(unknown)");
     tests.push({
       file, suite: r.suite, name: r.name, line: 0, tags: [], id: r.id,
-      layer: layerOf(file, cfg), module: moduleOf(file), features: featuresOf(file, []),
+      ...classified(file, undefined, cfg, r.duration_ms), module: moduleOf(file), features: featuresOf(file, []),
       status: r.status                  , durationMs: r.duration_ms, flaky: flakyKeys.has(k),
     });
   }
@@ -277,8 +410,12 @@ export const moduleOf = (file        ) => (dirname(file) === "." ? "(root)" : di
                      
                                      
                                                                     
+                                                                                                                                                    
+                        
+                               
+                                
                     
-                                                                                                                                                 
+                                                                                                                                                                                                                 
  
 
 /** Levels small enough that tests map to the code they target by name. */
@@ -292,6 +429,7 @@ const LEVELS = { layer: ["layer", "module", "file", "suite", "test"], feature: [
  */
 export function pyramidNode(tests        , cov                                   , grouping          , path          ) {
   const levels = LEVELS[grouping];
+  const shares = layerShares(tests, cov);
   const keyAt = (t      , level        )           =>
     level === "layer" ? [t.layer] : level === "module" ? [t.module] : level === "file" ? [t.file] : level === "suite" ? [t.suite ?? "(no class)"] : level === "feature" ? t.features : [t.id];
   let scope = tests;
@@ -343,16 +481,44 @@ export function pyramidNode(tests        , cov                                  
         const n = summarise(k, childLevel === "test" ? ts[0] .name : k, childLevel, ts, childLevel === "layer" ? k : layer);
         if (childLevel === "test") {
           const t = ts[0] ;
-          n.leaf = { file: t.file, line: t.line, suite: t.suite, status: t.status, durationMs: t.durationMs, flaky: t.flaky, tags: t.tags };
-        }
+          n.leaf = { file: t.file, line: t.line, suite: t.suite, status: t.status, durationMs: t.durationMs, flaky: t.flaky, tags: t.tags, rule: t.rule, confidence: t.confidence, assumed: t.assumed, kind: t.kind };
+        } else if (childLevel === "layer") Object.assign(n, shares.find((l) => l.layer === k));
         return n;
       })
       .sort((a, b) =>
         childLevel === "layer" ? LAYERS.indexOf(a.key         ) - LAYERS.indexOf(b.key         ) : childLevel === "test" ? (a.leaf .line - b.leaf .line) : b.tests - a.tests || a.key.localeCompare(b.key),
       );
   }
-  return { grouping, path, levels, node: self };
+  return { grouping, path, levels, node: self, layers: shares, confidence: confidenceOf(tests), inversion: invertedOf(shares) };
 }
+
+/** Each layer's share of all tests, of measured run time and of the covered lines of layer-tagged coverage reports; null where nothing was measured. */
+function layerShares(tests        , cov                                   ) {
+  const timed = tests.filter((t) => t.durationMs != null);
+  const ms = (l       ) => sum(timed.filter((t) => t.layer === l), (t) => t.durationMs );
+  const totalMs = sum(timed, (t) => t.durationMs );
+  const totalHit = sum([...cov.byLayer.values()], (c) => c.lh);
+  return LAYERS.map((layer) => {
+    const n = tests.filter((t) => t.layer === layer).length;
+    return {
+      layer,
+      tests: n,
+      share: tests.length ? n / tests.length : null,
+      runtimeShare: timed.length && totalMs ? ms(layer) / totalMs : null,
+      coverageShare: cov.byLayer.has(layer) && totalHit ? cov.byLayer.get(layer) .lh / totalHit : null,
+    };
+  });
+}
+
+/** How the layers were decided: the share set by config, markers or framework imports (rules 1 and 2), and the share that is only the unit default. Descriptive. */
+function confidenceOf(tests        ) {
+  if (!tests.length) return { tests: 0, explicit: null, assumed: null };
+  const explicit = tests.filter((t) => /^(config|marker|import):/.test(t.rule)).length;
+  return { tests: tests.length, explicit: explicit / tests.length, assumed: tests.filter((t) => t.assumed).length / tests.length };
+}
+
+/** The shape differs from the classic pyramid when end-to-end tests outnumber unit tests. A description, never a grade. */
+const invertedOf = (layers                                ) => (layers.find((l) => l.layer === "e2e") .share ?? 0) > (layers.find((l) => l.layer === "unit") .share ?? 0);
 
 const score = (candidate        , parts          ) => parts.filter((p) => !/^(tests?|spec|__tests__|\.)$/.test(p) && candidate.includes(`${p}/`)).length;
 
@@ -408,7 +574,10 @@ export function discover(root        )              {
     try {
       const st = statSync(join(root, f));
       if (st.size > 2 * 1024 * 1024) continue;
-      out.push(...findTests(f, readFileSync(join(root, f), "utf8")));
+      const text = readFileSync(join(root, f), "utf8");
+      // Every test in the file shares the one head of text the classifier reads.
+      const head = text.slice(0, 64 * 1024);
+      out.push(...findTests(f, text).map((t) => ({ ...t, text: head })));
     } catch {
       /* vanished */
     }

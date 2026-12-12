@@ -2362,7 +2362,108 @@
      "aiCommits": 0,
      "tokens": 43200
     }
-   ]
+   ],
+   "code": {
+    "hotspots": [
+     {
+      "path": "f3.ts",
+      "churn": 40,
+      "relativeChurn": 2,
+      "maxCyclomatic": 12,
+      "p90Cyclomatic": 12,
+      "nloc": 20,
+      "coverage": 0.5,
+      "score": 24
+     },
+     {
+      "path": "f2.ts",
+      "churn": 22,
+      "relativeChurn": 1.1,
+      "maxCyclomatic": 11,
+      "p90Cyclomatic": 11,
+      "nloc": 20,
+      "coverage": null,
+      "score": 12.1
+     }
+    ],
+    "complexity": {
+     "functions": 8,
+     "over10Share": 0.25,
+     "p50": 2,
+     "p90": 12,
+     "max": 12,
+     "worst": [
+      {
+       "path": "f3.ts",
+       "name": "parse",
+       "line": 4,
+       "cyclomatic": 12,
+       "cognitive": 15,
+       "nesting": 3
+      },
+      {
+       "path": "f2.ts",
+       "name": "route",
+       "line": 9,
+       "cyclomatic": 11,
+       "cognitive": 9,
+       "nesting": 2
+      }
+     ],
+     "approximate": true,
+     "limit": 10
+    },
+    "patchCoverage": {
+     "value": 0.6,
+     "changedLines": 62,
+     "measuredLines": 40,
+     "coveredLines": 24,
+     "files": 1,
+     "approximate": true
+    },
+    "pyramid": {
+     "tests": 4,
+     "unitShare": 0.75,
+     "shape": "classic",
+     "inversion": false,
+     "layers": [
+      {
+       "layer": "unit",
+       "tests": 3,
+       "share": 0.75,
+       "runtimeShare": 0.4,
+       "coverageShare": 0.8
+      },
+      {
+       "layer": "integration",
+       "tests": 1,
+       "share": 0.25,
+       "runtimeShare": 0.6,
+       "coverageShare": 0.2
+      },
+      {
+       "layer": "e2e",
+       "tests": 0,
+       "share": 0,
+       "runtimeShare": null,
+       "coverageShare": null
+      }
+     ],
+     "confidence": {
+      "tests": 4,
+      "explicit": 0.25,
+      "assumed": 0.5
+     }
+    },
+    "notes": [
+     "Complexity figures are approximate: a token-based scanner, not a parser. Test files are scanned but left out of hotspots and complexity."
+    ],
+    "scannedAt": 1796935880000,
+    "filesScanned": 6,
+    "filesSkipped": 0,
+    "pending": 0,
+    "approximate": true
+   }
   },
   "wit_prompts": {
    "calibrating": false,

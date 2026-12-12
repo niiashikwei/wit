@@ -8,7 +8,7 @@ import { itemsSource } from "./items.js";
 export const DETAIL_SECTIONS = {
   overview: [{ key: "status", label: "Status" }, { key: "health", label: "SDLC health" }],
   flow: [{ key: "delivery", label: "Delivery and CI" }],
-  quality: [{ key: "tests", label: "Tests" }, { key: "quality", label: "Quality" }],
+  quality: [{ key: "tests", label: "Tests" }, { key: "quality", label: "Quality" }, { key: "code", label: "Code analysis" }],
   cost: [{ key: "tokens", label: "Tokens and tasks" }, { key: "ai", label: "AI effectiveness" }, { key: "costprod", label: "Cost by product" }],
   practices: [{ key: "practices", label: "Practices" }],
   setup: [{ key: "products", label: "Products and what changed" }, { key: "modelfit", label: "Agent model fit" }, { key: "resources", label: "Resources" }],

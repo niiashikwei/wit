@@ -124,7 +124,7 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 |---|---|
 | **Overview** | How are things going, and what needs me? |
 | **Flow** | How fast does work get from idea to production, and where does it wait? |
-| **Quality** | Is quality holding? |
+| **Quality** | Is quality holding? (its details end with **Code analysis**: hotspots, complexity, the test pyramid and patch coverage) |
 | **Cost** | Where do tokens and money go, and what did Wit save? |
 | **Practices** | Which working practices are on, and are they paying off? |
 | **Setup** | Are my hooks, skills and agents helping? (plus the AI products found, the most used tools across them, and what changed when) |
@@ -133,7 +133,9 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 | **Improvements** | What should I change next, and did past changes work? |
 | **Glossary** | What does each number mean? |
 
-Each view leads with a few headline numbers; click one to see what drives it, and open **Details** for the full tables. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?" or "compare Claude vs Codex". The scope bar holds the project (**Switch…** for another), the AI product lens, the branch, the range and **Compare…**.
+Each view leads with a few headline numbers; click one to see what drives it, and open **Details** for the full tables.
+
+**Code analysis** (Quality, under **Details**, in every design; the line under Quality's numbers jumps to it, and so do "hotspots", "complexity", "test pyramid" and "patch coverage" in ⌘K) asks where the code is risky and whether the tests are there. Four tiles lead it: **Hotspots** (files in the top tenth for churn that hold a function over cyclomatic complexity 10), **Complexity** (the share of functions over 10, with the worst one), **Test pyramid** (the unit share, a bar per layer for tests, run time and covered lines, and how sure the sorting is; the shape is described, never graded) and **Coverage where it matters** (patch coverage, and coverage on the hotspots). Each tile's **Why?** gives its definition and glossary entry; tables of hotspots, the most complex functions and the layers follow. Its limits, said on the page: the figures come from a token-based scan, not a parser, so they are approximate; patch coverage is estimated from each changed file's line rate, not per line; the bands are provisional defaults; anything not measured reads "not measured" with the reason, never 0. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?" or "compare Claude vs Codex". The scope bar holds the project (**Switch…** for another), the AI product lens, the branch, the range and **Compare…**.
 
 **Optional: time every hook run.** Claude Code only records hooks that print something. To time every run, in the project run `npx github:niiashikwei/wit init` (`--dry-run` to preview, `--undo` to revert). It copies a small bash timer into `.claude/hooks/`, routes simple hook commands through it, and keeps a `.wit-bak` backup of each settings file. Restart your sessions afterwards.
 

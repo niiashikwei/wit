@@ -8,7 +8,8 @@ import { esc } from "../web/src/format.js";
 import { renderSummary, VIEWS } from "../web/src/nav.js";
 import { cssFor, PARADIGMS, presentView } from "../web/src/paradigms/index.js";
 import { viewModel } from "../web/src/paradigms/model.js";
-import { DATA as DATA_FOR_GATE, DEFS, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
+import { renderCodeAnalysis } from "../web/src/views.js";
+import { DATA as DATA_FOR_GATE, DEFS, NOW, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
 import { attr, tags } from "./helpers/htmlReach.ts";
 
 /** What a user can do on a page: each control (data-act with what it acts on) and each in-page link. */
@@ -65,6 +66,40 @@ test("the parity gate catches a paradigm that drops or hides what Classic shows"
   assert.ok(parityProblems(hidden).some((x) => x.includes("missing or hidden")), "hidden by an ancestor counts as missing");
   const headless = { ...classic, id: "headless", present: (_v: string, m: any) => (m.loading ? null : renderSummary(m.view, DATA_FOR_GATE, DEFS, {}).replace(/<p class="headline"[^>]*>[^<]*<\/p>/, "")) };
   assert.ok(parityProblems(headless).some((x) => x.endsWith("no headline")));
+});
+
+/**
+ * Quality with its details open as the page shows it in a design: the design's summary, then the
+ * Code analysis section the page draws under it for every design (shell.html DETAIL_RENDER), and
+ * what is wrong with it: the section missing, or the page's Why? controls outside 3–4.
+ */
+function qualityDetailsProblems(p: any, section = (code: any) => renderCodeAnalysis(code, { defs: DEFS, now: NOW })): string[] {
+  const problems: string[] = [];
+  for (const { key, s, data } of states("quality").filter((x) => x.s.details)) {
+    const model = viewModel("quality", data, { ...s, defs: DEFS });
+    const page = presentView(p, "quality", data, DEFS, s) + (model.details.sections.some((x: any) => x.key === "code") ? section(data.wit_quality.code) : "");
+    const at = `${p.id} ${key}`;
+    if (!page.includes('id="code-analysis"')) problems.push(`${at}: no Code analysis section`);
+    for (const t of ["hotspots", "complexity", "pyramid", "coverage"]) if (!page.includes(`data-tile="${t}"`)) problems.push(`${at}: no ${t} tile`);
+    const why = whyMetrics(page);
+    if (why.size < 3 || why.size > 4) problems.push(`${at}: ${why.size} Why? controls on the page (3–4 allowed)`);
+  }
+  return problems;
+}
+
+// @req CODE-10 UI-9
+test("parity: in every design, Quality's details show the Code analysis section's four tiles, and the page keeps 3–4 Why? controls", () => {
+  for (const p of PARADIGMS as any[]) assert.deepEqual(qualityDetailsProblems(p), [], p.id);
+  const matrix = (PARADIGMS as any[]).find((p) => p.id === "matrix");
+  assert.ok(presentView(matrix, "quality", DATA_FOR_GATE, DEFS, { details: true }).includes('data-mx-jump="v-code"'), "Matrix's Code level lists the section");
+});
+
+// @req CODE-10 UI-9
+test("the Quality details gate catches a section that adds its own Why? controls, or a page without the section", () => {
+  const classic = PARADIGMS[0] as any;
+  const noisy = (code: any) => renderCodeAnalysis(code, { defs: DEFS, now: NOW }) + ["code.hotspots", "code.complexity"].map((m) => `<button type="button" data-act="why" data-metric="${m}">Why?</button>`).join("");
+  assert.ok(qualityDetailsProblems(classic, noisy).some((x) => x.endsWith("6 Why? controls on the page (3–4 allowed)")));
+  assert.ok(qualityDetailsProblems(classic, () => "").some((x) => x.endsWith("no Code analysis section")));
 });
 
 // @req UI-8 UI-14 UI-13 UX-4

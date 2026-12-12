@@ -1,0 +1,292 @@
+// Measuring the functions found: cyclomatic, cognitive and nesting per function, in one pass over the
+// tokens (each token counts for the innermost function around it). Brace languages read blocks from braces;
+// Python from indentation. What a token does is looked up in small handler tables, and what differs by
+// language (its loop, switch and arm keywords) is data in languages.ts. Pure; the work stays linear.
+import type { Fn } from "./find.ts";
+import type { Spec } from "./languages.ts";
+import { ID, NUM, OP, STR, type Tok, type Work } from "./tokenize.ts";
+
+export type Measure = { cyclomatic: number; cognitive: number; nesting: number };
+
+const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false };
+const NOT_TERNARY = new Set(": ) , ] > ; = .".split(" ").concat(""));
+const NOT_OPERAND = new Set("return auto mut move const in of yield await case else do typeof not".split(" "));
+
+/** One file's tokens and its language, for the handlers. */
+type M = { toks: Tok[]; T: (i: number) => Tok; n: number; spec: Spec; work: Work };
+
+/** A brace-language function's running counts. `blocks`: one entry per open `{`, flags in the low bits
+ *  (1 structural, 2 a do-block, 4 a block of arms) and the paren depth above them; `pend`: the paren depth
+ *  of a statement header waiting for its block (-1 none), with `pendFlags` for it; `bool`: the last boolean
+ *  operator in the current run; `doClose`: the `}` that closed a do-block; `prev`: the function's last token. */
+type S = { cyc: number; cog: number; depth: number; max: number; paren: number; blocks: number[]; pend: number; pendFlags: number; bool: string; rec: boolean; doClose: number; prev: number };
+
+const result = (s: { cyc: number; cog: number; max: number; rec: boolean }): Measure => ({ cyclomatic: s.cyc, cognitive: s.cog + (s.rec ? 1 : 0), nesting: s.max });
+
+/** Brace languages: every function's counts. */
+export function measure(toks: Tok[], fns: Fn[], owner: Int32Array, spec: Spec, T: (i: number) => Tok, work: Work): Measure[] {
+  const m: M = { toks, T, n: toks.length, spec, work };
+  const st: S[] = fns.map(() => ({ cyc: 1, cog: 0, depth: 0, max: 0, paren: 0, blocks: [], pend: -1, pendFlags: 0, bool: "", rec: false, doClose: -1, prev: -1 }));
+  for (let i = 0; i < m.n; i++) {
+    work.n++;
+    const fi = owner[i]!;
+    if (fi >= 0) token(m, fns[fi]!, st[fi]!, i);
+  }
+  return st.map(result);
+}
+
+function token(m: M, f: Fn, s: S, i: number) {
+  const t = m.toks[i]!;
+  const prev = s.prev >= 0 ? m.toks[s.prev]! : NONE;
+  s.prev = i;
+  if (m.spec.lineEndsHeader && t.bol && s.pend === s.paren && t.t !== "{") s.pend = -1;
+  if (t.k === OP) operator(m, f, s, i, prev);
+  else if (t.k === ID) word(m, f, s, i, prev);
+}
+
+/** A statement header (if, loop, switch, catch, else) whose block is the next `{` at this paren depth. */
+function pending(s: S, flags: number) {
+  s.pend = s.paren;
+  s.pendFlags = flags;
+}
+
+// ---------------------------------------------------------------- operators
+
+type OpHandler = (m: M, f: Fn, s: S, i: number, prev: Tok) => void;
+
+const endBool: OpHandler = (_m, _f, s) => {
+  s.bool = "";
+};
+/** `;` `,` `=>` end a header still waiting for its block (except where headers hold them: Go's for). */
+const endHeader: OpHandler = (m, _f, s) => {
+  if (s.pend === s.paren && !m.spec.headerSemicolons) s.pend = -1;
+  s.bool = "";
+};
+const OPS = new Map<string, OpHandler>([
+  ["(", (_m, _f, s) => { s.paren++; }],
+  ["[", (_m, _f, s) => { s.paren++; }],
+  [")", (_m, _f, s) => { s.paren--; }],
+  ["]", (_m, _f, s) => { s.paren--; }],
+  ["{", openBrace],
+  ["}", closeBrace],
+  [";", endHeader],
+  [",", endHeader],
+  ["=>", endHeader],
+  ["=", endBool],
+  ["&&", boolOp],
+  ["||", boolOp],
+  ["?", ternary],
+]);
+
+function operator(m: M, f: Fn, s: S, i: number, prev: Tok) {
+  const t = m.toks[i]!.t;
+  if (t === m.spec.arm) arm(m, s, prev);
+  const h = OPS.get(t);
+  if (h) h(m, f, s, i, prev);
+  else if (m.spec.coalesce.has(t)) s.cyc++;
+}
+
+/** An arm arrow (`->`, `=>`) directly in a block of arms adds a path, unless it is the default arm. */
+function arm(m: M, s: S, prev: Tok) {
+  const top = s.blocks[s.blocks.length - 1];
+  if (top !== undefined && top & 4 && top >> 3 === s.paren && prev.t !== m.spec.armDefault) s.cyc++;
+}
+
+function openBrace(_m: M, f: Fn, s: S, i: number) {
+  let fl = 0;
+  if (i !== f.body && s.pend >= 0 && s.pend === s.paren) {
+    fl = 1 | s.pendFlags;
+    s.pend = -1;
+  }
+  s.blocks.push(fl | (s.paren << 3));
+  if (fl & 1) s.max = Math.max(s.max, ++s.depth);
+  s.bool = "";
+}
+
+function closeBrace(_m: M, _f: Fn, s: S, i: number) {
+  const e = s.blocks.pop();
+  if (e !== undefined && e & 1) s.depth--;
+  if (e !== undefined && e & 2) s.doClose = i;
+  s.bool = "";
+}
+
+/** `&&` `||` between operands: a path each, and a cognitive point per change of operator in a run (not
+ *  C++'s and Rust's `T&&` in a header). */
+function boolOp(m: M, f: Fn, s: S, i: number, prev: Tok) {
+  if (!operand(prev) || (m.spec.refAmp && i < f.body)) return;
+  const t = m.toks[i]!.t;
+  s.cyc++;
+  if (t !== s.bool) s.cog++;
+  s.bool = t;
+}
+
+const operand = (p: Tok) => p.k === NUM || p.k === STR || (p.k === ID && !NOT_OPERAND.has(p.t)) || p.t === ")" || p.t === "]" || p.t === "}" || p.t === "?";
+
+function ternary(m: M, _f: Fn, s: S, i: number) {
+  if (!m.spec.ternary || !isTernary(m, i)) return;
+  s.cyc++;
+  s.cog += 1 + s.depth;
+}
+
+/** A `?` with its `:` ahead at the same depth before the statement ends (not `a?.b`, `x?: T`, `T?`). */
+function isTernary(m: M, i: number): boolean {
+  if (NOT_TERNARY.has(m.T(i + 1).t)) return false;
+  let depth = 0;
+  let q = 1;
+  for (let j = i + 1; j < m.n && j < i + 400; j++) {
+    m.work.n++;
+    const t = m.toks[j]!;
+    if (t.k !== OP) continue;
+    if (t.t === "(" || t.t === "[" || t.t === "{") depth++;
+    else if (t.t === ")" || t.t === "]" || t.t === "}") {
+      if (depth === 0) return false;
+      depth--;
+    } else if (depth === 0 && (t.t === ";" || t.t === ",")) return false;
+    else if (depth === 0 && t.t === "?") q++;
+    else if (depth === 0 && t.t === ":" && --q === 0) return true;
+  }
+  return false;
+}
+
+// ---------------------------------------------------------------- keywords
+
+type WordHandler = (m: M, s: S, i: number, prev: Tok) => void;
+
+const WORDS = new Map<string, WordHandler>([
+  ["if", ifWord],
+  ["else", elseWord],
+  ["case", caseWord],
+  ["catch", caseWord],
+  ["goto", (_m, s) => { s.cog++; }],
+  ["break", jumpWord],
+  ["continue", jumpWord],
+  ["return", (_m, s) => { s.bool = ""; }],
+  ["throw", (_m, s) => { s.bool = ""; }],
+  ["yield", (_m, s) => { s.bool = ""; }],
+]);
+
+function word(m: M, f: Fn, s: S, i: number, prev: Tok) {
+  const w = m.toks[i]!.t;
+  if (w === f.name && m.T(i + 1).t === "(" && i > f.nameIdx && i >= f.body) s.rec = true;
+  const h = m.spec.loops.has(w) ? loopWord : m.spec.switches.has(w) ? switchWord : WORDS.get(w);
+  if (h) h(m, s, i, prev);
+}
+
+function ifWord(_m: M, s: S, _i: number, prev: Tok) {
+  s.cyc++;
+  s.cog += prev.t === "else" ? 1 : 1 + s.depth;
+  pending(s, 0);
+  s.bool = "";
+}
+
+/** `else` adds a flat point and opens a block, unless `else if` (counted at the if) or Kotlin's `else ->`. */
+function elseWord(m: M, s: S, i: number) {
+  const nx = m.T(i + 1).t;
+  if (nx === "if" || nx === m.spec.arm) return;
+  s.cog++;
+  pending(s, 0);
+}
+
+/** A loop: a path, a break plus nesting, a block (a do-block's closing `while` adds the path only). */
+function loopWord(m: M, s: S, i: number) {
+  const w = m.toks[i]!.t;
+  if (w === "while" && i - 1 === s.doClose) s.cyc++;
+  else {
+    if (m.spec.cyc.has(w)) s.cyc++;
+    s.cog += 1 + s.depth;
+    pending(s, w === "do" ? 2 : 0);
+  }
+  s.bool = "";
+}
+
+/** A switch-like statement: one break plus nesting for the whole; its arms count where they are. */
+function switchWord(m: M, s: S, i: number) {
+  s.cog += 1 + s.depth;
+  pending(s, m.toks[i]!.t === m.spec.armKw ? 4 : 0);
+}
+
+function caseWord(m: M, s: S, i: number) {
+  const w = m.toks[i]!.t;
+  if (m.spec.cyc.has(w)) s.cyc++;
+  if (w !== "catch") return;
+  s.cog += 1 + s.depth;
+  pending(s, 0);
+}
+
+/** A labelled `break label` or `continue@label`: a cognitive point. */
+function jumpWord(m: M, s: S, i: number) {
+  const nx = m.T(i + 1);
+  if ((nx.k === ID && nx.line === m.toks[i]!.line) || nx.t === "@") s.cog++;
+}
+
+// ---------------------------------------------------------------- Python
+
+/** A Python function's running counts: `blocks`, the open blocks by indentation and whether each is structural. */
+type P = { cyc: number; cog: number; depth: number; max: number; blocks: { indent: number; s: boolean }[]; bool: string; rec: boolean };
+
+/** Python: nesting from indentation (a stack of open blocks), statements by the keyword starting a logical line. */
+export function measurePython(toks: Tok[], fns: Fn[], owner: Int32Array, _spec: Spec, T: (i: number) => Tok, work: Work): Measure[] {
+  const n = toks.length;
+  // last token of each logical line, to tell `match x:` from a call to a function named match
+  const lastOf = new Int32Array(n);
+  for (let i = n - 1, last = n - 1; i >= 0; i--) {
+    work.n++;
+    lastOf[i] = last;
+    if (toks[i]!.bol) last = i - 1;
+  }
+  const st: P[] = fns.map(() => ({ cyc: 1, cog: 0, depth: 0, max: 0, blocks: [], bool: "", rec: false }));
+  for (let i = 0; i < n; i++) {
+    work.n++;
+    const fi = owner[i]!;
+    if (fi >= 0) pyToken(toks, T, lastOf, fns[fi]!, st[fi]!, i);
+  }
+  return st.map(result);
+}
+
+function pyToken(toks: Tok[], T: (i: number) => Tok, lastOf: Int32Array, f: Fn, s: P, i: number) {
+  const t = toks[i]!;
+  if (t.bol) {
+    while (s.blocks.length && s.blocks[s.blocks.length - 1]!.indent >= t.col) if (s.blocks.pop()!.s) s.depth--;
+    s.bool = "";
+  }
+  if (t.k === OP) {
+    if (t.t === "," || t.t === "=") s.bool = "";
+    return;
+  }
+  if (t.k !== ID || i === f.head) return;
+  const w = t.t;
+  if (w === f.name && T(i + 1).t === "(" && i > f.nameIdx) s.rec = true;
+  if (w === "and" || w === "or") {
+    s.cyc++;
+    if (w !== s.bool) s.cog++;
+    s.bool = w;
+  } else if (t.bol || (T(i - 1).bol && T(i - 1).t === "async")) pyStatement(T, lastOf, s, i, t.bol ? t.col : T(i - 1).col);
+  else if (w === "if") {
+    s.cyc++;
+    s.cog += 1 + s.depth;
+  } else if (w === "for") s.cyc++;
+}
+
+/** A keyword starting a logical line at column col: a decision, a block, or both. */
+function pyStatement(T: (i: number) => Tok, lastOf: Int32Array, s: P, i: number, col: number) {
+  const w = T(i).t;
+  const block = (structural: boolean) => {
+    s.blocks.push({ indent: col, s: structural });
+    if (structural) s.max = Math.max(s.max, ++s.depth);
+  };
+  if (w === "if" || w === "for" || w === "while" || w === "except") {
+    s.cyc++;
+    s.cog += 1 + s.depth;
+    block(true);
+  } else if (w === "elif" || w === "else") {
+    if (w === "elif") s.cyc++;
+    s.cog++;
+    block(true);
+  } else if (w === "match" && T(lastOf[i]!).t === ":") {
+    s.cog += 1 + s.depth;
+    block(true);
+  } else if (w === "case" && T(lastOf[i]!).t === ":") {
+    if (!(T(i + 1).t === "_" && T(i + 2).t === ":")) s.cyc++;
+    block(false);
+  } else if (w === "try" || w === "with" || w === "finally" || w === "class") block(false);
+}

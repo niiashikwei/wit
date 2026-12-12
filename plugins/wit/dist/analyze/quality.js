@@ -76,6 +76,17 @@ export function rework(rows           , from        ) {
   };
 }
 
+/**
+ * The source files changed (tests left out; callers drop generated files), in first-seen order, with
+ * the lines added to each and the file's latest coverage (null when no report measures it). Shared by
+ * changed-code coverage here and patch coverage in codeAnalysis.ts.
+ */
+export function changedSources   (files                                   , cov                ) {
+  const added = new Map                ();
+  for (const f of files) if (isCode(f.path) && !isTestFile(f.path)) added.set(f.path, (added.get(f.path) ?? 0) + f.added);
+  return [...added].map(([path, n]) => ({ path, added: n, cov: cov.get(path) ?? null }));
+}
+
 /** Lines in a file now (0 when it's gone or unreadable). */
 export function linesIn(root        , path        )         {
   try {
@@ -192,9 +203,8 @@ export function quality(db              , root        , range       , now       
     .slice(0, 15)
     .map((h) => ({ ...h, lines: linesIn(root, h.path) }));
   // Coverage of the code that changed in range (not tests), from the latest coverage reports.
-  const cov = latestCoverage(db).files;
-  const changed = [...new Set(files.filter((f) => isCode(f.path) && !isTestFile(f.path)).map((f) => f.path))];
-  const covered = changed.filter((p) => cov.has(p)).map((p) => ({ path: p, ...cov.get(p)  }));
+  const changed = changedSources(files, latestCoverage(db).files);
+  const covered = changed.filter((c) => c.cov).map((c) => ({ path: c.path, ...c.cov  }));
   const sum = covered.reduce((s, c) => ({ lt: s.lt + c.lt, lh: s.lh + c.lh }), { lt: 0, lh: 0 });
   const weeks                                                                         = [];
   for (let w = Math.max(from, now - 26 * 7 * DAY); w < now; w += 7 * DAY) {

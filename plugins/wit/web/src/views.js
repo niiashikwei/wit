@@ -2,7 +2,7 @@
 // every view can be tested with plain data. Interactive bits carry data-action attributes that
 // the page wires up: drill, crumb, group, sort, category, tab.
 import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedBars, treemap } from "./charts.js";
-import { playbook, skillBars } from "./nav.js";
+import { byId, fmtMetric, playbook, skillBars, toHash } from "./nav.js";
 import {
   BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtSpan, fmtUnit, fmtUntil, pill,
 } from "./format.js";
@@ -368,6 +368,99 @@ export function renderQuality(q) {
     ${section("Changed in this range, least covered first", "Coverage of changed code", c.lowest.length ? hbars(c.lowest.map((l) => ({ label: l.path, value: l.lines, sub: `${fmtPct(l.lines)} of ${fmtNum(l.linesTotal)} lines`, color: l.lines >= 0.8 ? "var(--ok)" : l.lines >= 0.6 ? "var(--part)" : "var(--miss)" })), { fmt: fmtPct }) : empty("Needs a coverage report that includes the files that changed."))}
   </div>`;
 }
+
+// ---------- Quality: Code analysis (CODE-10..CODE-12) ----------
+/** What a missing figure reads as: never 0. */
+const CODE_NM = "not measured";
+const codePct = (v) => (v == null || !Number.isFinite(v) ? CODE_NM : fmtPct(v));
+const codeList = (v) => (Array.isArray(v) ? v : []);
+const codePlural = (n, one, many) => (n === 1 ? one : many);
+/** A tile's "Why?": a disclosure with the definition, its bands (provisional) and its glossary entry. Never a data-act="why" control. */
+function codeWhy(id, defs) {
+  const d = byId(defs, id);
+  const name = d?.name ?? id;
+  const bands = !d ? "" : d.direction === "neutral" ? " · Read in context: described, never graded." : d.bands ? ` · Provisional bands: good ${esc(fmtMetric(d, d.bands.good))}, needs a look ${esc(fmtMetric(d, d.bands.ok))} (${esc(d.direction)} is better).` : "";
+  return `<details class="code-why"><summary>Why?<span class="sr"> ${esc(name)}</span></summary>${d ? `<p>${esc(d.definition)}</p><p class="meta">Formula: <code>${esc(d.formula)}</code>${bands}</p>` : ""}<a href="#glossary?metric=${esc(id)}">Open ${esc(name)} in the glossary</a></details>`;
+}
+const codeTile = (name, label, value, body, why) => `<div class="kpi code-tile" data-tile="${name}"><span>${esc(label)}</span><b>${esc(value)}</b>${body}${why}</div>`;
+/** One bar of a layer: its share as a bar in a track (none when not measured) and the figure in words. */
+const codeBar = (label, v) => {
+  const w = v == null || !Number.isFinite(v) ? null : Math.round(Math.max(0, Math.min(1, v)) * 100);
+  return `<div class="code-bar"><div class="code-bar-l">${esc(label)}</div><div class="code-bar-t" aria-hidden="true">${w == null ? "" : `<i style="width:${w}%"></i>`}</div><div class="code-bar-v">${esc(codePct(v))}</div></div>`;
+};
+const codeLayer = (l) => LAYER_NAME[l] ?? l;
+const codeTable = (label, head, rows, none) =>
+  rows.length ? `<div class="ltbl code-tbl" role="region" aria-label="${esc(label)}" tabindex="0"><table><thead><tr>${head}</tr></thead><tbody>${rows.join("")}</tbody></table></div>` : `<p class="meta">${esc(none)}</p>`;
+const codeTh = (cols) => cols.map(([t, num]) => `<th scope="col"${num ? ' class="num"' : ""}>${esc(t)}</th>`).join("");
+
+/** The four lead tiles: hotspots, complexity, the test pyramid and coverage where it matters. */
+function codeTiles(c, defs) {
+  const hot = codeList(c.hotspots);
+  const top = hot[0];
+  const hotBody = !hot.length
+    ? "<small>no file both changes often and holds complex code</small>"
+    : `<small>${codePlural(hot.length, "file", "files")} changing often with complex code; top: <code class="code-path">${esc(top.path)}</code></small>`;
+  const x = c.complexity ?? {};
+  const w = codeList(x.worst)[0];
+  const cxBody = x.over10Share == null
+    ? `<small>${esc(x.reason ?? CODE_NM)}</small>`
+    : `<small>of ${esc(fmtNum(x.functions))} functions over ${esc(x.limit)}; median ${esc(fmtNum(x.p50))}, 90th percentile ${esc(fmtNum(x.p90))}</small>${w ? `<small>Most complex: <code>${esc(w.name)}</code> in <code class="code-path">${esc(`${w.path}:${w.line}`)}</code>, cyclomatic ${esc(w.cyclomatic)}</small>` : ""}`;
+  const p = c.pyramid ?? {};
+  const shape = p.shape === "inverted" ? "More end-to-end than unit tests: an inverted pyramid." : p.shape === "classic" ? "More unit tests than end-to-end: the classic pyramid's shape." : p.reason ?? CODE_NM;
+  const conf = p.confidence;
+  const sure = conf?.explicit == null ? "How sure the layers are: not measured." : `How sure the layers are: ${fmtPct(conf.explicit)} of ${fmtNum(conf.tests)} tests sorted by an explicit marker, config or import; ${codePct(conf.assumed)} assumed unit (no rule matched).`;
+  const layers = codeList(p.layers).map((l) => `<div class="code-layer"><div class="code-layer-n">${esc(codeLayer(l.layer))}</div>${codeBar("tests", l.share)}${codeBar("run time", l.runtimeShare)}${codeBar("covered lines", l.coverageShare)}</div>`).join("");
+  const pyBody = `<small>${esc(shape)}${p.shape ? " A description, not a grade: no shape is proven better." : ""}</small>${layers ? `<div class="code-layers">${layers}</div>` : ""}<small>${esc(sure)}</small>`;
+  const pc = c.patchCoverage ?? {};
+  const pcText = pc.value == null ? esc(pc.reason ?? CODE_NM) : `of ${esc(fmtNum(pc.measuredLines))} changed lines measured (${esc(fmtNum(pc.changedLines))} changed, in ${esc(fmtNum(pc.files))} files), estimated from per-file coverage`;
+  const measured = hot.filter((h) => h.coverage != null && Number.isFinite(h.coverage));
+  // Weighted by each file's code lines (the scan only keeps files with some).
+  const onHot = !hot.length ? "no hotspots in this range" : !measured.length ? CODE_NM : `${fmtPct(measured.reduce((s, h) => s + h.coverage * h.nloc, 0) / measured.reduce((s, h) => s + h.nloc, 0))} of their lines covered (${measured.length} of ${hot.length} measured)`;
+  return `<div class="kpis code-tiles">${[
+    codeTile("hotspots", "Hotspots", c.filesScanned ? String(hot.length) : CODE_NM, hotBody, codeWhy("code.hotspots", defs)),
+    codeTile("complexity", "Complexity", codePct(x.over10Share), cxBody, codeWhy("code.complexity", defs)),
+    codeTile("pyramid", "Test pyramid", p.unitShare == null ? CODE_NM : `${fmtPct(p.unitShare)} unit`, pyBody, codeWhy("code.pyramidShape", defs)),
+    codeTile("coverage", "Coverage where it matters", codePct(pc.value), `<small>${pcText}</small><small>${esc(`On hotspots: ${onHot}`)}</small>`, codeWhy("code.patchCoverage", defs)),
+  ].join("")}</div><!--tiles-->`;
+}
+
+/** The tables below the tiles: hotspots, the most complex functions, the pyramid's layers. */
+function codeTables(c) {
+  const hot = codeTable("Hotspots", codeTh([["File"], ["Churn", 1], ["Max complexity", 1], ["Coverage", 1]]), codeList(c.hotspots).map((h) => `<tr><td class="mono">${esc(h.path)}</td><td class="num">${esc(fmtNum(h.churn))}</td><td class="num">${esc(fmtNum(h.maxCyclomatic))}</td><td class="num">${esc(codePct(h.coverage))}</td></tr>`), "No hotspots in this range.");
+  const fns = codeTable("Most complex functions", codeTh([["Function"], ["Where"], ["Cyclomatic", 1], ["Cognitive (approx.)", 1], ["Nesting", 1]]), codeList(c.complexity?.worst).map((f) => `<tr><td><code>${esc(f.name)}</code></td><td class="mono">${esc(`${f.path}:${f.line}`)}</td><td class="num">${esc(fmtNum(f.cyclomatic))}</td><td class="num">${esc(fmtNum(f.cognitive))}</td><td class="num">${esc(fmtNum(f.nesting))}</td></tr>`), "No functions scanned yet.");
+  const lay = codeTable("Test pyramid layers", codeTh([["Layer"], ["Tests", 1], ["Share of tests", 1], ["Share of run time", 1], ["Share of covered lines", 1]]), codeList(c.pyramid?.layers).map((l) => `<tr><th scope="row">${esc(codeLayer(l.layer))}</th><td class="num">${esc(fmtNum(l.tests))}</td><td class="num">${esc(codePct(l.share))}</td><td class="num">${esc(codePct(l.runtimeShare))}</td><td class="num">${esc(codePct(l.coverageShare))}</td></tr>`), "No tests sorted into layers yet.");
+  return `<div class="code-sub"><h3>Hotspots</h3><p class="note">Files in the top tenth for relative churn that hold a function over the complexity limit, highest churn × complexity first.</p>${hot}</div>
+  <div class="code-sub"><h3>Most complex functions</h3>${fns}</div>
+  <div class="code-sub"><h3>Test pyramid layers</h3>${lay}</div>`;
+}
+
+/**
+ * Quality's Code analysis section from wit_quality's `code` (src/analyze/codeAnalysis.ts): four lead
+ * tiles, each with its definition behind "Why?", the tables, the notes and how fresh the scan is.
+ * Pure; reads and never writes `code`. undefined is still loading, null a server that does not send it.
+ * ctx: { defs, now }.
+ */
+export function renderCodeAnalysis(code, ctx = {}) {
+  const open = '<section class="code-an" id="code-analysis" tabindex="-1" aria-labelledby="code-analysis-h">';
+  if (code === undefined) return `${open}<h2 id="code-analysis-h">Code analysis</h2><p class="note" role="status" aria-busy="true">Reading the code scan…</p></section>`;
+  if (code === null) return `${open}<h2 id="code-analysis-h">Code analysis</h2><div class="notice"><p>This Wit server does not send code analysis yet: update Wit to see hotspots, complexity and the test pyramid here.</p></div></section>`;
+  const now = ctx.now ?? Date.now();
+  const fresh = code.scannedAt == null && !code.filesScanned;
+  const when = fresh ? "" : ` Scanned ${fmtAgo(code.scannedAt, now)} · ${fmtNum(code.filesScanned)} files scanned${code.filesSkipped ? ` · ${fmtNum(code.filesSkipped)} skipped` : ""}.`;
+  const pending = code.pending ? `<p class="note code-pending" role="status">Still scanning: ${esc(fmtNum(code.pending))} ${codePlural(code.pending, "file", "files")} pending. The figures fill in on the next refresh.</p>` : "";
+  const notes = codeList(code.notes);
+  return `${open}<div class="eyebrow">Where is the code risky, and are the tests where they need to be?</div>
+  <h2 id="code-analysis-h">Code analysis <span class="tag code-approx">approximate</span></h2>
+  <p class="note">Approximate: estimated from a token-based scan, not a parser.${esc(when)}</p>
+  ${pending}
+  ${fresh ? '<div class="notice" role="status"><p>Nothing scanned yet: open this view again in a moment.</p></div>' : codeTiles(code, ctx.defs ?? [])}
+  ${notes.length ? `<ul class="plain code-notes">${notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : ""}
+  ${fresh ? "" : codeTables(code)}</section>`;
+}
+
+/** The Quality page's one line to the section: opens the details at the anchor, keeping the page's scope. */
+export const codeAnalysisLink = (s) =>
+  `<p class="code-link"><a href="${esc(toHash({ ...s, view: "quality", metric: null, details: true, alt: null }))}" data-act="code-jump" aria-describedby="code-link-d">Code analysis</a> <span class="meta" id="code-link-d">hotspots, complexity, the test pyramid and patch coverage, in the details</span></p>`;
 
 // ---------- Resources ----------
 export function renderResources(d) {
