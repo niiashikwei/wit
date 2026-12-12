@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { readFileSync } from "node:fs";
                                                 
 import { compareValues,                PERIOD_CONFOUNDER,              } from "../improve/compare.js";
-import {           fileSource, HOLDOUT_EVERY,                  PRACTICES, practiceById,                                         } from "../hooks/practices.js";
+import {                           fileSource, HOLDOUT_EVERY,                  PRACTICES, practiceById,                                         } from "../hooks/practices.js";
 import { layerOf, subjectOf } from "./pyramid.js";
 import { isTestCode, isTestCommand } from "../core/code.js";
 import { loadConfig } from "../core/config.js";
@@ -328,11 +328,14 @@ export function measure(db              , now        , root                = nul
 export function solidCandidates(db              , now        , source                 = fileSource)                             {
   const { tasks, per } = measure(db, now);
   const done = new Set(source.judged().map((j) => j.task));
-  const arms = new Map(source.arms().filter((a) => a.id === "solid").map((a) => [a.s, a.arm]));
+  const arms = armIndex(source.arms());
+  const periods = new Map([["solid", onPeriods("solid", source.state().solid?.since ?? null, source.history())]]);
   return tasks
-    .filter((t) => arms.has(t.session) && per.get(t.id) .coded && !done.has(t.id))
-    .sort((x, y) => y.at - x.at)
-    .map((task) => ({ task, arm: arms.get(task.session)  }));
+    .flatMap((task) => {
+      const arm = taskArm(arms, periods, "solid", task);
+      return arm && per.get(task.id) .coded && !done.has(task.id) ? [{ task, arm }] : [];
+    })
+    .sort((x, y) => y.task.at - x.task.at);
 }
 
 /**
@@ -415,12 +418,48 @@ function beforeAfter(o
   };
 }
 
+/**
+ * How long before its session's arm was recorded a task may start and still take it: the prompt is
+ * stamped before the hook that records the arm runs, and the record keeps whole seconds.
+ */
+export const ARM_GRACE_MS = 60_000;
+
+/** A session's arm for a practice, and from when it holds (ms; -Infinity for a record with no time). */
+                        
+           
+               
+ 
+
+/** Each session's first recorded arm for each practice, keyed `session|practice`, with when it was recorded. */
+export function armIndex(records                      )                     {
+  const out = new Map               ();
+  for (const a of records) {
+    const key = `${a.s}|${a.id}`;
+    if (!out.has(key)) out.set(key, { arm: a.arm, from: Number.isFinite(a.ts) ? a.ts * 1000 - ARM_GRACE_MS : -Infinity });
+  }
+  return out;
+}
+
+/**
+ * A task's arm for a practice (PRAC-29): its session's, but only for a task that started once the arm
+ * was recorded and while the practice was on (when its switches are known). A long session switched
+ * on today keeps its earlier tasks out of the holdout: they ran with no rule and no arm.
+ */
+export function taskArm(arms                            , periods                                         , id        , t                              )                  {
+  const a = arms.get(`${t.session}|${id}`);
+  if (!a || t.at < a.from) return undefined;
+  const on = periods.get(id);
+  return !on?.length || on.some(([from, to]) => t.at >= from && t.at < to) ? a.arm : undefined;
+}
+
 /** What a practice's measure reads: the tasks and what each did, the arms, the switches and the judge's scores. */
                                  
                          
                                                                   
-                                                                        
-                                 
+                                                                                                   
+                                   
+                                                                  
+                                                   
                        
                                                       
                     
@@ -451,7 +490,7 @@ const switchedOn = (id        ) => (c                ) => id in c.state;
 function taskMeasure(id        , unit        )                  {
   const perTask = {
     value: (t      , c                ) => c.per.get(t.id)?.values[id],
-    arm: (t      , c                ) => c.arms.get(`${t.session}|${id}`),
+    arm: (t      , c                ) => taskArm(c.arms, c.periods, id, t),
   };
   return {
     id, unit, better: better(id), perTask, holdout: true, proxies: false, on: switchedOn(id), fixed: () => null,
@@ -463,14 +502,18 @@ function taskMeasure(id        , unit        )                  {
   };
 }
 
-/** SOLID: the blind judge's scores, each with the arm it judged; not scored until the judge has run. */
+/**
+ * SOLID: the blind judge's scores, each with the arm it judged; not scored until the judge has run.
+ * A score for a task its session ran before its SOLID arm was recorded is left out (PRAC-29).
+ */
 const judgeMeasure = (id        )                  => ({
   id, unit: "score", better: better(id), perTask: null, holdout: true, proxies: true, on: switchedOn(id),
   fixed: (c) => (c.judged.length ? null : "not-scored"),
   observe: (c) =>
     c.judged.flatMap((j) => {
       const task = c.tasks.find((t) => t.id === j.task);
-      return task ? [{ task, arm: j.arm, value: j.score, reworked: c.per.get(task.id) .reworked }] : [];
+      const recorded = task && c.arms.get(`${task.session}|${id}`);
+      return task && !(recorded && task.at < recorded.from) ? [{ task, arm: j.arm, value: j.score, reworked: c.per.get(task.id) .reworked }] : [];
     }),
 });
 
@@ -527,14 +570,13 @@ export function practicesReport(db              , now        , routerOn = false,
   const { tasks, per } = measure(db, now, root);
   // SOLID's free layer: git proxies over the last 30 days, whenever the project's folder is known (PRAC-15).
   const proxies = root === null ? null : designProxies(db, root, now - 30 * DAY, now);
-  const arms = new Map             ();
-  for (const a of source.arms()) arms.set(`${a.s}|${a.id}`, a.arm);
   const state = source.state();
-  const ctx                 = { tasks, per, arms, state, judged: readJudged(source), routerOn };
+  const history = source.history();
+  const periods = new Map(MEASURES.map((m) => [m.id, onPeriods(m.id, state[m.id]?.since ?? null, history)]         ));
+  const ctx                 = { tasks, per, arms: armIndex(source.arms()), periods, state, judged: readJudged(source), routerOn };
   const findings = reviewerFindings(db);
   const products = new Map((db.prepare("select session, min(product) as product from prompts group by session").all()                                          ).map((r) => [r.session, r.product]));
   const productOf = (t      ) => products.get(t.session) ;
-  const history = source.history();
   const built = MEASURES.map((m) => {
     const p = practiceById(m.id) ;
     const obs = m.observe(ctx);
@@ -569,7 +611,7 @@ export function practicesReport(db              , now        , routerOn = false,
     const needsScore = fixed === "not-scored";
     const perTask = m.perTask;
     const ba = perTask && beforeAfter({
-      better: m.better, pct: share, periods: onPeriods(m.id, state[m.id]?.since ?? null, history), tasks,
+      better: m.better, pct: share, periods: periods.get(m.id) , tasks,
       valueOf: (t) => perTask.value(t, ctx), armOf: (t) => perTask.arm(t, ctx), productOf, holdout: verdict,
     });
     const cardState            = fixed ?? (verdict === "early" && ba && ba.verdict !== "early" ? "before-after" : !on && !obs.length ? "off" : verdict);

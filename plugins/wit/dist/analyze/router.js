@@ -98,9 +98,13 @@ export function parseDecisions(text        )             {
 
 const norm = (s        ) => s.replace(/\s+/g, " ").trim().slice(0, 40).toLowerCase();
 
-/** The decision the hook logged for a prompt: same opening words, within three minutes, closest first. */
+/**
+ * The decision the hook logged for a prompt: same opening words, within three minutes, closest first.
+ * A failed classification (route "-") decided nothing: the hook logs the fallback's decision beside
+ * it in the same second, and that one is the decision (ROUTE-11).
+ */
 export function matchDecision(t                             , byPrompt                         )                  {
-  const near = (byPrompt.get(norm(t.prompt)) ?? []).filter((d) => Math.abs(d.at - t.at) <= 180_000);
+  const near = (byPrompt.get(norm(t.prompt)) ?? []).filter((d) => d.route !== "-" && Math.abs(d.at - t.at) <= 180_000);
   near.sort((a, b) => Math.floor(Math.abs(a.at - t.at) / 2000) - Math.floor(Math.abs(b.at - t.at) / 2000) || Number(a.source !== "same-model") - Number(b.source !== "same-model"));
   return near[0] ?? null;
 }
@@ -277,7 +281,7 @@ export function routerReport(x             ) {
     const estA = costOnRoute(t, rp.route, "a");
     const estB = costOnRoute(t, rp.route, "b");
     const d = matchDecision(t, byPrompt);
-    const routed = d && d.route !== "-" ? d.route : null;
+    const routed = d ? d.route : null;
     mix[rp.route]++;
     rows.push({ at: t.at, session: t.session, text: t.prompt, model: t.main.model, actual: t.cost, route: rp.route, source: rp.source, why: rp.why, estA, estB, routed, saveA: t.cost - estA, saveB: t.cost - estB });
     const day = days.get(dayKey(t.at)) ?? { day: dayKey(t.at), spend: 0, a: 0, b: 0 };

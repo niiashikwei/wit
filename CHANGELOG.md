@@ -15,6 +15,8 @@
 
 ### Fixed
 
+- Practices' with and without numbers move with new work. A session's arm now counts only for the tasks it ran after the arm was recorded, while the practice was on; before, a long session switched on today carried weeks of earlier tasks into one side, which left the other side empty and the numbers frozen (PRAC-29). A session's arm is no longer recorded twice when its own state was lost (PRAC-30).
+- The router's "Really saved" counts real reroutes again. When Haiku couldn't classify a prompt, the failure logged in the same second as the rules' decision hid that decision, so nothing was ever counted (ROUTE-11).
 - Setup's overview panel no longer fails on a header element that is gone, which showed "The server didn't answer this time" under it.
 
 ## 2.6.0 (2026-12-11)

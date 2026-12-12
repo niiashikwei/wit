@@ -321,3 +321,17 @@ test("a prompt with no priced model adds no spend to the stronger-model share, a
   assert.equal(r.doing.find((d) => d.title === "Tunes its confidence threshold")!.status, "active");
   assert.equal(r.tuning.min_conf, 0.7, "nothing failed, but ten is too few to relax");
 });
+
+// @req ROUTE-11
+test("a failed classification is not a decision: the rule decision logged beside it is the one matched and counted", () => {
+  const t = task({ prompt: "Backstop capacity check across both Macs", model: SONNET, subs: [sub(HAIKU)] });
+  const key = "backstop capacity check across both macs";
+  const failed = decision({ at: t.at + 1000, source: "llm-fail", route: "-", prompt: t.prompt });
+  const rule = decision({ at: t.at + 1000, source: "rules", route: "haiku", prompt: t.prompt });
+  assert.equal(matchDecision(t, new Map([[key, [failed, rule]]])), rule, "logged first, the failure still doesn't hide the rule's decision");
+  assert.equal(matchDecision(t, new Map([[key, [failed]]])), null, "a failure alone decided nothing");
+  const r = routerReport({ tasks: [t], decisions: [failed, rule], rules, tuning: DEFAULT_TUNING, enabled: true, now: NOW });
+  assert.equal(r.real.rerouted, 1);
+  assert.equal(r.real.saved, realSaving(t));
+  assert.ok(r.real.saved > 0, "the Haiku agent cost less than the main model would have");
+});

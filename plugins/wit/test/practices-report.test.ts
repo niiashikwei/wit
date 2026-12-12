@@ -29,7 +29,7 @@ test("each practice has one entry in the measure table, in the list's order, say
   assert.deepEqual(Object.fromEntries(MEASURES.map((m) => [m.id, m.unit])), { router: "$", tdd: "%", coverage: "%", pyramid: "%", solid: "score", requirements: "%", research: "n", plan: "%", mockup: "%", parallel: "%" });
   // A per-task measure reads its own practice's value and its own arm, and nothing where none applies.
   const t = { id: "t1", session: "s1" } as Task;
-  const c = { per: new Map([["t1", { values: { tdd: 40 } }]]), arms: new Map([["s1|tdd", "with" as const]]) } as unknown as MeasureContext;
+  const c = { per: new Map([["t1", { values: { tdd: 40 } }]]), arms: new Map([["s1|tdd", { arm: "with" as const, from: -Infinity }]]), periods: new Map() } as unknown as MeasureContext;
   assert.deepEqual([by("tdd").perTask!.value(t, c), by("tdd").perTask!.arm(t, c)], [40, "with"]);
   assert.deepEqual([by("plan").perTask!.value(t, c), by("plan").perTask!.arm(t, c)], [undefined, undefined]);
   // On: the router's own flag, every other practice from the state file.

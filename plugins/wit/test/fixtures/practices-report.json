@@ -2,9 +2,9 @@
  "now": 1830675600000,
  "on": 5,
  "total": 10,
- "adherence": 47,
+ "adherence": 46,
  "gain": {
-  "usd": 36.48,
+  "usd": 27.06,
   "minutes": 20,
   "rule": "each task once"
  },
@@ -73,12 +73,12 @@
    "on": true,
    "since": 1803891600,
    "state": "helping",
-   "with": 87,
+   "with": 87.1,
    "without": 0,
-   "nWith": 46,
-   "nWithout": 23,
-   "sWith": 40,
-   "sWithout": 20,
+   "nWith": 31,
+   "nWithout": 14,
+   "sWith": 27,
+   "sWithout": 13,
    "needed": 10,
    "neededSessions": 8,
    "typicalSessions": 16,
@@ -86,30 +86,30 @@
    "verdict": "helping",
    "shared": {
     "corrected": [
-     21.7,
-     21.7
+     19.4,
+     21.4
     ],
     "rework": [
-     13,
-     13
+     12.9,
+     7.1
     ],
     "cost": [
      0.3,
-     1
+     1.1
     ],
     "minutes": [
      0.3,
-     0.3
+     0.2
     ]
    },
    "gain": {
     "usd": [
-     30.461538461538442,
-     41.30612244897957
+     22.124999999999993,
+     29.590909090909086
     ],
     "minutes": [
      0,
-     4.678632478632485
+     2.305625000000002
     ],
     "avoided": {
      "n": 8,
@@ -244,12 +244,12 @@
    "on": true,
    "since": 1798707600,
    "state": "hurting",
-   "with": 46.9,
-   "without": 76.9,
-   "nWith": 49,
-   "nWithout": 26,
-   "sWith": 43,
-   "sWithout": 23,
+   "with": 46.2,
+   "without": 85,
+   "nWith": 39,
+   "nWithout": 20,
+   "sWith": 34,
+   "sWithout": 18,
    "needed": 10,
    "neededSessions": 8,
    "typicalSessions": 16,
@@ -257,20 +257,20 @@
    "verdict": "hurting",
    "shared": {
     "corrected": [
-     20.4,
-     19.2
+     20.5,
+     20
     ],
     "rework": [
-     12.2,
-     11.5
+     12.8,
+     10
     ],
     "cost": [
      0.6,
-     0.2
+     0.3
     ],
     "minutes": [
-     0.7,
-     0.8
+     0.4,
+     0.5
     ]
    },
    "gain": null,
@@ -1166,12 +1166,12 @@
    "on": false,
    "since": null,
    "state": "early",
-   "with": 100,
+   "with": null,
    "without": 0,
-   "nWith": 3,
-   "nWithout": 3,
-   "sWith": 3,
-   "sWithout": 3,
+   "nWith": 0,
+   "nWithout": 1,
+   "sWith": 0,
+   "sWithout": 1,
    "needed": 10,
    "neededSessions": 8,
    "typicalSessions": 16,
@@ -1179,19 +1179,19 @@
    "verdict": "early",
    "shared": {
     "corrected": [
-     0,
+     null,
      0
     ],
     "rework": [
-     0,
+     null,
      0
     ],
     "cost": [
-     0,
+     null,
      0
     ],
     "minutes": [
-     7,
+     null,
      5
     ]
    },
@@ -1214,72 +1214,17 @@
    },
    "weeks": [
     {
-     "week": "2026-12-07",
-     "with": 100,
-     "without": null
-    },
-    {
      "week": "2026-12-14",
-     "with": null,
-     "without": 0
-    },
-    {
-     "week": "2026-12-21",
-     "with": 100,
-     "without": null
-    },
-    {
-     "week": "2026-12-28",
-     "with": null,
-     "without": 0
-    },
-    {
-     "week": "2027-01-04",
-     "with": 100,
-     "without": null
-    },
-    {
-     "week": "2027-01-11",
      "with": null,
      "without": 0
     }
    ],
    "tasks": [
     {
-     "at": 1799748000000,
-     "prompt": "ui 5",
-     "arm": "without",
-     "value": 0
-    },
-    {
-     "at": 1799143200000,
-     "prompt": "ui 4",
-     "arm": "with",
-     "value": 100
-    },
-    {
-     "at": 1798538400000,
-     "prompt": "ui 3",
-     "arm": "without",
-     "value": 0
-    },
-    {
-     "at": 1797933600000,
-     "prompt": "ui 2",
-     "arm": "with",
-     "value": 100
-    },
-    {
      "at": 1797328800000,
      "prompt": "ui 1",
      "arm": "without",
      "value": 0
-    },
-    {
-     "at": 1796724000000,
-     "prompt": "ui 0",
-     "arm": "with",
-     "value": 100
     }
    ],
    "needsScore": false,

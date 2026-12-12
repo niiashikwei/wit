@@ -11,6 +11,7 @@ import { reviewers } from "../src/analyze/flow.ts";
 import { agentVerdict, practiceVerdictOf } from "../src/collect/parse.ts";
 import { openStore } from "../src/core/store.ts";
 import { armOf, HOLDOUT_EVERY, PRACTICES, practiceRules, practicesDir, readArms } from "../src/hooks/practices.ts";
+import { stateDir } from "../src/hooks/store.ts";
 import { setAllPractices, setPractice } from "../src/surfaces/practices.ts";
 import { PLUGIN, Wit } from "./hooks-helpers.ts";
 
@@ -184,3 +185,21 @@ test("an agent's verdict is its VERDICT word, else its practice items, so review
   assert.equal(of("research"), null, "no reviewer");
 });
 
+
+// @req PRAC-30
+test("a session's arm is recorded once, even when its own state was lost between prompts", () => {
+  fresh();
+  stateOf(["tdd", "plan"]);
+  const s = sessionIn("with", ["tdd", "plan"]);
+  const rules = practiceRules(s);
+  rmSync(stateDir(), { recursive: true, force: true }); // the session's state file is gone (cleared, or a new process)
+  assert.equal(practiceRules(s), rules, "the same rules");
+  const lines = readFileSync(join(practicesDir(), "arms.jsonl"), "utf8").trim().split("\n");
+  assert.deepEqual(lines.map((l) => JSON.parse(l).id).sort(), ["plan", "tdd"], "no second record of either");
+  // A practice switched on later is still recorded for the same session.
+  stateOf(["tdd", "plan", "research"]);
+  rmSync(stateDir(), { recursive: true, force: true });
+  practiceRules(s);
+  assert.deepEqual(readArms().filter((a) => a.s === s).map((a) => a.id).sort(), ["plan", "research", "tdd"]);
+  assert.equal(readFileSync(join(practicesDir(), "arms.jsonl"), "utf8").trim().split("\n").length, 3);
+});

@@ -141,15 +141,21 @@ export function practiceRules(session        )                {
   const s = loadState(sid);
   const had = (s.arms ?? {})                       ;
   const arms = { ...had };
-  for (const p of on) arms[p.id] ??= armOf(session, p.id);
+  // The session's own state may be gone (cleared, or another process): an arm already in arms.jsonl
+  // stands, so it is never recorded twice (PRAC-30). Read only when the state is missing one.
+  const missing = on.filter((p) => !Object.hasOwn(had, p.id));
+  const recorded = missing.length ? new Map(readArms().filter((a) => a.s === session).map((a) => [a.id, a.arm])) : new Map             ();
+  for (const p of on) arms[p.id] ??= recorded.get(p.id) ?? armOf(session, p.id);
   const lines = on.filter((p) => arms[p.id] === "with").map((p) => `- ${p.rule}`);
   // Recording the arms, and that the rules went out, must never cost the prompt its rules.
-  const fresh = on.filter((p) => !Object.hasOwn(had, p.id));
+  const fresh = missing.filter((p) => !recorded.has(p.id));
   try {
-    if (fresh.length) {
-      mkdirSync(practicesDir(), { recursive: true });
-      const ts = Math.floor(Date.now() / 1000);
-      appendFileSync(join(practicesDir(), "arms.jsonl"), fresh.map((p) => JSON.stringify({ ts, s: session, id: p.id, arm: arms[p.id] }) + "\n").join(""));
+    if (missing.length) {
+      if (fresh.length) {
+        mkdirSync(practicesDir(), { recursive: true });
+        const ts = Math.floor(Date.now() / 1000);
+        appendFileSync(join(practicesDir(), "arms.jsonl"), fresh.map((p) => JSON.stringify({ ts, s: session, id: p.id, arm: arms[p.id] }) + "\n").join(""));
+      }
       s.arms = arms;
       saveState(sid, s);
     }
