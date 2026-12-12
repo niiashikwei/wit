@@ -3085,6 +3085,339 @@ function applyDialog(a) {
     <pre class="diff" tabindex="0" aria-label="The change">${lines.join("\n")}</pre><p class="meta">${esc(a.principle)}</p>`;
 }
 
+// live.js
+// The dashboard's live data: every view's answers read once just after the page opens, kept fresh in
+// the background, and read from memory when a tab is clicked, so a tab never opens empty. Pure
+// scheduling: the network (fetch), the clock (now), visibility and timers (schedule) are passed in,
+// so all of it is unit-tested with fakes (test/live.test.ts).
+
+/** The timings and lanes (ms and reads at once). */
+const LIVE = {
+  /** Every answer is read again at least this often while the page is visible. */
+  every: 30_000,
+  /** How often the clock is checked for old answers. */
+  tick: 5_000,
+  /** Older than this is read again on the next tick, or when the page is shown again. */
+  staleAfter: 25_000,
+  /** On a changed signal: the current view's answers younger than this are not read again… */
+  minAge: 3_000,
+  /** …nor the other views' younger than this (a busy session sends a change every second). */
+  backgroundMinAge: 10_000,
+  /** Changed signals closer together than this count once. */
+  debounce: 250,
+  /** Reads at once for the current view (its own lane, so a slow background read never holds it up)… */
+  foreground: 3,
+  /** …and for everything else. */
+  background: 2,
+  /** Waits before each retry after a failure; the last repeats. */
+  retry: [1000, 2000, 5000, 10_000, 30_000],
+};
+
+/** A tool and its input as one key, whatever the order of the input's keys. */
+function liveKey(tool, args = {}) {
+  return `${tool} ${JSON.stringify(Object.keys(args).sort().map((k) => [k, args[k]]))}`;
+}
+
+/**
+ * Entries in the order to read them: what every view needs (`always`), then the current view's
+ * tools, then the views next to it in tab order, nearest first; ties keep their order.
+ * @template {{ views: string[], always?: boolean }} T
+ * @param {T[]} entries
+ * @param {string[]} views
+ * @param {string | null} focus
+ * @returns {T[]}
+ */
+function prefetchOrder(entries, views, focus) {
+  const f = views.indexOf(focus);
+  const distance = (v) => {
+    const i = views.indexOf(v);
+    return i < 0 || f < 0 ? views.length : Math.abs(i - f);
+  };
+  const rank = (e) => (e.always ? -1 : Math.min(...e.views.map(distance)));
+  return entries.map((e, i) => [rank(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
+}
+
+/**
+ * The answers kept, one entry per tool and input: what to keep (`set`), dropping them all (`invalidate`),
+ * an entry's age and its last answer or failure (`get`). It knows nothing of when they are read.
+ * @param {() => number} now
+ */
+function liveStore(now) {
+  const entries = new Map();
+  let gen = 0;
+  return {
+    /** Every entry, in the order they were added. */
+    all: () => [...entries.values()],
+    /** How long ago an entry's last good answer was read (Infinity if never). */
+    age: (e) => (e.has ? now() - e.at : Infinity),
+    /** A check that `e` is still kept, in the same scope, when its read comes back: an answer for a scope or input that has gone since is dropped. */
+    claim(e) {
+      const g = gen;
+      return () => g === gen && entries.get(e.key) === e;
+    },
+    /** The entries to keep (tool, args, the views that read it, `always`): new ones are due, gone ones dropped, the rest kept. */
+    set(list) {
+      const want = new Map();
+      for (const x of list) {
+        const key = liveKey(x.tool, x.args);
+        const w = want.get(key);
+        if (w) { w.views = [...new Set([...w.views, ...x.views])]; w.always ||= !!x.always; }
+        else want.set(key, { tool: x.tool, args: x.args, views: [...x.views], always: !!x.always });
+      }
+      for (const key of [...entries.keys()]) if (!want.has(key)) entries.delete(key);
+      for (const [key, w] of want) {
+        const e = entries.get(key);
+        if (e) Object.assign(e, { views: w.views, always: w.always });
+        else entries.set(key, { ...w, key, has: false, payload: undefined, at: 0, error: null, fails: 0, retryAt: 0, due: true, busy: false, again: false });
+      }
+    },
+    /** A new scope: every entry dropped, and reads in flight no longer claimed. */
+    invalidate() {
+      gen++;
+      entries.clear();
+    },
+    /** The last good answer and when it was read (null if never), and the last failure since; undefined when neither. */
+    get(tool, args) {
+      const e = entries.get(liveKey(tool, args));
+      return e && (e.has || e.error) ? { payload: e.payload, at: e.has ? e.at : null, error: e.error } : undefined;
+    },
+  };
+}
+
+/**
+ * When the store's entries are read: two lanes (the view on screen's, the rest's), retries with growing
+ * waits, the changed signal's debounce, the stale tick and visibility. It reads through `c.fetch` and
+ * reports through `c.onData` / `c.onError`.
+ * @param {typeof LIVE & { fetch: Function, now: () => number, visible: () => boolean, schedule: (fn: () => void, ms: number) => () => void,
+ *   onData: Function, onError?: Function, views: string[], static?: boolean }} c
+ * @param {ReturnType<typeof liveStore>} store
+ */
+function liveScheduler(c, store) {
+  const lanes = { fg: 0, bg: 0 };
+  let focus = null, started = false, stopped = false;
+  let wake = null, debounce = null, tick = null;
+  const isFg = (e) => e.always || e.views.includes(focus);
+  // The background waits while the current view still has a tool with no first answer (and no failure).
+  const waiting = () => store.all().some((e) => isFg(e) && !e.has && !e.error);
+
+  function pump() {
+    if (!started || stopped || !c.visible()) return;
+    const t = c.now();
+    let next = Infinity;
+    for (const e of prefetchOrder(store.all(), c.views, focus)) {
+      if (!e.due || e.busy) continue;
+      if (e.retryAt > t) { next = Math.min(next, e.retryAt); continue; }
+      const fg = isFg(e);
+      if (fg ? lanes.fg >= c.foreground : lanes.bg >= c.background || waiting()) continue;
+      run(e, fg ? "fg" : "bg");
+    }
+    wake?.();
+    wake = next < Infinity ? c.schedule(() => { wake = null; pump(); }, next - t) : null;
+  }
+
+  function run(e, lane) {
+    e.busy = true;
+    e.due = false;
+    lanes[lane]++;
+    const mine = store.claim(e);
+    Promise.resolve()
+      .then(() => c.fetch(e.tool, e.args))
+      .then(
+        (payload) => {
+          if (!mine()) return;
+          Object.assign(e, { has: true, payload, at: c.now(), error: null, fails: 0, retryAt: 0 });
+          c.onData(e.tool, e.args, payload, e.at);
+        },
+        (error) => {
+          if (!mine()) return;
+          e.error = error;
+          e.fails++;
+          if (!c.static) {
+            e.due = true;
+            e.retryAt = c.now() + c.retry[Math.min(e.fails, c.retry.length) - 1];
+          }
+          c.onError?.(e.tool, e.args, error);
+        },
+      )
+      .finally(() => {
+        lanes[lane]--;
+        e.busy = false;
+        if (e.again) { e.again = false; e.due = true; }
+        pump();
+      });
+  }
+
+  /** Marks every answer at least `ms` old to be read again. */
+  function stale(ms) {
+    for (const e of store.all()) if (!e.busy && store.age(e) >= ms) e.due = true;
+    pump();
+  }
+  function onTick() {
+    tick = c.schedule(onTick, c.tick);
+    stale(c.staleAfter);
+  }
+
+  return {
+    /** Starts the reads that are due and may go now. */
+    pump,
+    /** The view on screen: its tools go first, and its answers older than the minimum age are read again quietly. */
+    focus(view) {
+      focus = view;
+      if (!c.static) for (const e of store.all()) if (e.views.includes(view) && !e.busy && store.age(e) >= c.minAge) e.due = true;
+      pump();
+    },
+    start() {
+      if (started) return;
+      started = true;
+      if (!c.static) tick = c.schedule(onTick, c.tick);
+      pump();
+    },
+    /** The live stream says something new was written. */
+    changed() {
+      if (c.static) return;
+      debounce?.();
+      debounce = c.schedule(() => {
+        debounce = null;
+        for (const e of store.all()) {
+          const fg = isFg(e);
+          if (e.busy) e.again ||= fg;
+          else if (store.age(e) >= (fg ? c.minAge : c.backgroundMinAge)) e.due = true;
+        }
+        pump();
+      }, c.debounce);
+    },
+    /** The page was shown or hidden. */
+    visibility() {
+      if (!c.static && c.visible()) stale(c.staleAfter);
+    },
+    /** Reads one answer (or every one) again now, whatever its age; one in flight is read once more after it. */
+    refresh(tool, args) {
+      if (c.static) return;
+      const key = tool === undefined ? null : liveKey(tool, args);
+      for (const e of store.all()) {
+        if (key && e.key !== key) continue;
+        if (e.busy) e.again = true;
+        else Object.assign(e, { due: true, retryAt: 0 });
+      }
+      pump();
+    },
+    stop() {
+      stopped = true;
+      for (const f of [wake, debounce, tick]) f?.();
+    },
+  };
+}
+
+/**
+ * The live data manager: a store of answers and a scheduler that reads them, composed.
+ * @param {{ fetch: (tool: string, args: Record<string, unknown>) => Promise<unknown>, now: () => number, visible: () => boolean,
+ *   schedule: (fn: () => void, ms: number) => () => void, onData: (tool: string, args: Record<string, unknown>, payload: unknown, at: number) => void,
+ *   onError?: (tool: string, args: Record<string, unknown>, error: unknown) => void, views: string[], static?: boolean }} opts
+ *   `static`: a snapshot, read once from the page and never again.
+ */
+function createLive(opts) {
+  const c = { ...LIVE, ...opts };
+  const store = liveStore(c.now);
+  const reads = liveScheduler(c, store);
+  /** The entries to keep live (tool, args, the views that read it, `always`): new ones are read, gone ones dropped, the rest kept. */
+  function set(list) {
+    store.set(list);
+    reads.pump();
+  }
+  return {
+    set,
+    /** A new scope: every answer dropped (reads in flight ignored), then `list` prefetched afresh. */
+    invalidate(list) {
+      store.invalidate();
+      set(list);
+    },
+    focus: reads.focus,
+    start: reads.start,
+    changed: reads.changed,
+    visibility: reads.visibility,
+    refresh: reads.refresh,
+    get: store.get,
+    stop: reads.stop,
+  };
+}
+
+// liveroutes.js
+// What an answer from the live data (web/src/live.js) does to the page, by tool: a table, so a new
+// tool or Setup panel is one entry. The page is passed in as hooks (its state, the inputs it reads
+// with, how it draws), so this is unit-tested with a fake page (test/liveroutes.test.ts); the hooks
+// themselves are the shell's DOM glue.
+
+/** Failures that are about reaching the server at all, not one tool: the page says so as a whole. */
+const CONNECTION_CODES = ["server_not_connected", "not_granted", "capability_disabled", "capability_removed", "approval_required", "not_in_manifest", "blocked_by_policy"];
+
+function setDefinitions(p, d) {
+  p.state.defs = d.definitions;
+  p.crumbs();
+}
+function keepTokens(p, d) {
+  p.state.tok = d;
+}
+function showMoments(p, d) {
+  p.coachMoments(d);
+}
+/** A Setup panel's route: its answer goes in `state[key]`, then it is drawn (and `after`, if any). */
+function panelRoute(key, render, after) {
+  return (p, d) => {
+    p.state[key] = d;
+    p.render[render]();
+    after?.(p);
+  };
+}
+
+/**
+ * By tool: `view` runs when the answer is for the input the views read (after it is kept in
+ * `state.sdlc`); `panel` when it is for the input Setup's panel reads, whose error line is `err`.
+ * Every Setup panel has an entry with `panel`.
+ * @type {Record<string, { view?: (p: any, d: any) => void, panel?: (p: any, d: any) => void, err?: string }>}
+ */
+const LIVE_ROUTES = {
+  wit_definitions: { view: setDefinitions },
+  wit_prompts: { view: showMoments },
+  wit_tokens: { view: keepTokens, panel: panelRoute("tok", "tokens"), err: "err-tok" },
+  wit_live: { panel: panelRoute("live", "live") },
+  wit_overview: { panel: panelRoute("overview", "overview", (p) => p.syncProject()), err: "err-overview" },
+  wit_timeline: { panel: panelRoute("tl", "timeline"), err: "err-tl" },
+  wit_coverage: { panel: panelRoute("cov", "coverage"), err: "err-cov" },
+  wit_items: { panel: panelRoute("rows", "table"), err: "err-table" },
+};
+
+const sameArgs = (tool, a, b) => liveKey(tool, a) === liveKey(tool, b);
+/** Whether an answer is for the input Setup's panel for `tool` reads now (an answer for an input gone since is not). */
+const forPanel = (p, tool, args) => {
+  const want = p.panelArgs()[tool];
+  return !!want && sameArgs(tool, args, want);
+};
+
+/** A good answer: kept for the views when it is for their input, drawn in Setup's panel when it is for its, and the view on screen drawn again. */
+function liveAnswer(p, tool, args, d) {
+  p.connected();
+  const route = LIVE_ROUTES[tool] ?? {};
+  if (sameArgs(tool, args, p.viewArgs(tool))) {
+    p.state.sdlc[tool] = d;
+    route.view?.(p, d);
+  }
+  const isPanel = forPanel(p, tool, args);
+  if (isPanel) {
+    if (route.err) p.hideError(route.err);
+    route.panel(p, d);
+  }
+  // Only the view on screen is drawn again; the others draw from state.sdlc when their tab is clicked.
+  if (p.viewTools().includes(tool) || (isPanel && p.state.view === "setup")) p.redraw();
+}
+
+/** A failed read: a connection problem for the whole page; a Setup panel's on its own line while Setup is on screen; the view on screen's status. */
+function liveFailure(p, tool, args, err) {
+  if (CONNECTION_CODES.includes(err?.code)) return p.handleError(err);
+  const route = LIVE_ROUTES[tool];
+  if (route?.err && p.state.view === "setup" && forPanel(p, tool, args)) p.handleError(err, route.err);
+  if (p.viewTools().includes(tool)) p.syncStatus();
+}
+
 // paradigms/geometry.js
 // Shared SVG geometry for the paradigms: polar coordinates (0 = 12 o'clock, clockwise), arcs,
 // ring segments, clamping and easing. Pure functions; every number that
@@ -7248,7 +7581,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>
@@ -7355,18 +7688,68 @@ async function call(tool, input) {
   const r = await state.mcp.callTool(SERVER, tool, withProject(input), { cache: { refresh: true } });
   return r.payload;
 }
-function watch(tool, input, onData, section) {
-  return state.mcp.watchTool(SERVER, tool, withProject(input), (ev) => {
-    if (ev.type === "data") {
-      connection("ok");
-      if (section) document.getElementById(section).hidden = true;
-      state.updatedAt = ev.result.cache?.storedAt ?? Date.now();
-      $("#stamp").classList.remove("stale");
-      onData(ev.result.payload);
-      tick();
-    } else handleError(ev.error, section);
-  }, { refetchInterval: 30_000, cache: { staleTime: 25_000, gcTime: 600_000 } });
+// ---------- live data (web/src/live.js) ----------
+// Every view's answers are read once just after the page opens (the current view first, then its
+// neighbours), kept fresh in the background (on each changed event and at least every 30 s, paused
+// while the page is hidden), and a tab shows them from memory the moment it is clicked.
+/** The input a view's tool is read with, its project included: the live data's key. */
+const liveArgs = (tool) => withProject(sdlcArgs(tool));
+/** Setup's own panels (live sessions, overview, timeline, coverage, tokens, the table), with their own inputs. */
+const panelArgs = () => ({
+  wit_live: withProject({ ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }),
+  wit_overview: withProject(scopeArgs()),
+  wit_timeline: withProject(tlArgs()),
+  wit_coverage: withProject({ range: "7d" }),
+  wit_tokens: withProject(scopeArgs()),
+  wit_items: withProject({ kind: state.table, ...scopeArgs() }),
+});
+function liveEntries() {
+  const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
+  for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
+  return out;
 }
+/** The tools the view on screen shows (the definitions every view uses included). */
+const viewTools = () => [...(W.VIEWS.find((v) => v.key === state.view)?.tools ?? []), "wit_definitions"];
+/** The page as the live answers' routes see it (web/src/liveroutes.js): its state, the inputs it reads with and how it draws. */
+const livePage = {
+  state,
+  viewArgs: (tool) => liveArgs(tool),
+  panelArgs: () => panelArgs(),
+  viewTools: () => viewTools(),
+  connected: () => connection("ok"),
+  crumbs: () => { $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs); },
+  coachMoments: (d) => coachMoments(d),
+  syncProject: () => syncProject(),
+  hideError: (id) => { const box = document.getElementById(id); if (box) box.hidden = true; },
+  handleError: (err, section) => handleError(err, section),
+  syncStatus: () => syncStatus(),
+  redraw: () => { syncStatus(); renderSdlc(); },
+  render: { live: () => renderLive(), overview: () => renderOverview(), timeline: () => renderTimeline(), coverage: () => renderCoverage(), tokens: () => renderTokens(), table: () => renderTable() },
+};
+/** The view's error line and stale mark from its tools' last reads: the last good answers stay on screen. */
+function syncStatus() {
+  const got = viewTools().map((t) => live.get(t, liveArgs(t))).filter(Boolean);
+  const failed = got.find((g) => g.error);
+  if (failed) handleError(failed.error, `err-sum-${state.view}`);
+  else {
+    const box = document.getElementById(`err-sum-${state.view}`);
+    if (box) box.hidden = true;
+    if (got.length) $("#stamp").classList.remove("stale");
+  }
+  tick();
+}
+const live = W.createLive({
+  fetch: (tool, args) => call(tool, args),
+  // A snapshot's answers are as old as the snapshot.
+  now: () => window.WIT_SNAPSHOT?.at ?? Date.now(),
+  visible: () => document.visibilityState !== "hidden",
+  schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+  onData: (tool, args, d) => W.liveAnswer(livePage, tool, args, d),
+  onError: (tool, args, err) => W.liveFailure(livePage, tool, args, err),
+  views: W.VIEWS.map((v) => v.key),
+  static: !!window.WIT_SNAPSHOT,
+});
+document.addEventListener("visibilitychange", () => live.visibility());
 // ---------- views ----------
 // The view, its "Why?" metric and whether details are open all live in the URL hash with the
 // scope, so links work and back/forward walk the disclosure levels.
@@ -7417,7 +7800,6 @@ function go(patch, replace = false) {
   if (h === location.hash) return applyHash();
   if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
 }
-let lastKey = null;
 function applyHash() {
   Object.assign(state, W.parseHash(location.hash));
   state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
@@ -7426,15 +7808,16 @@ function applyHash() {
   store.set("wit-paradigm", state.paradigm);
   if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
   applyParadigm();
-  // Data is read again only when the view or the scope changed, not for "Why?" or details.
-  const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
-  const moved = key !== lastKey;
-  lastKey = key;
-  showView(moved || !state.unsub.length);
+  showView();
   syncCompare();
 }
 window.addEventListener("hashchange", applyHash);
-function showView(resubscribe) {
+let lastView = null, lastProject;
+/**
+ * Shows the view from the answers already in memory, at once; the scope's answers are kept live
+ * (a new range, branch, session or product reads only the inputs that changed; a new project, all).
+ */
+function showView() {
   const v = W.VIEWS.find((x) => x.key === state.view);
   for (const a of document.querySelectorAll("#tabbar a")) { const on = a.dataset.view === state.view; a.setAttribute("aria-selected", on); a.tabIndex = on ? 0 : -1; if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   for (const p of document.querySelectorAll(".viewpanel")) p.hidden = p.dataset.view !== state.view;
@@ -7445,7 +7828,16 @@ function showView(resubscribe) {
   if (det) det.hidden = !state.details && state.view !== "practices";
   document.title = `${v.label} · Wit`;
   renderScope();
-  if (resubscribe) subscribe(); else renderSdlc();
+  if (lastProject !== undefined && state.project !== lastProject) live.invalidate(liveEntries()); else live.set(liveEntries());
+  lastProject = state.project;
+  if (state.view !== lastView) {
+    lastView = state.view;
+    live.focus(state.view);
+    viewTimers();
+    if (state.view === "discover") loadBench();
+  }
+  renderSdlc();
+  if (state.mcp) syncStatus();
 }
 // Arrow keys move between view tabs (the ARIA tabs pattern); Home/End jump to the ends.
 $("#tabbar").addEventListener("keydown", (e) => {
@@ -7492,7 +7884,11 @@ function items(view, metric = null) {
   const src = W.itemsSource(view, metric);
   if (!src) return Promise.resolve(W.itemsOf(null));
   if (!state.mcp) return Promise.reject(new Error("Wit isn't connected yet."));
-  return call(src.tool, { ...sdlcArgs(src.tool), ...src.input }).then((a) => W.itemsOf(src, a, Date.now()));
+  // The same answer the view's numbers came from, when it is already in memory.
+  const args = withProject({ ...sdlcArgs(src.tool), ...src.input });
+  const hit = live.get(src.tool, args);
+  if (hit?.at != null) return Promise.resolve(W.itemsOf(src, hit.payload, Date.now()));
+  return call(src.tool, args).then((a) => W.itemsOf(src, a, Date.now()));
 }
 // ---------- Ask: a design that answers plain questions (its ask), from ⌘K or its own Ask bar ----------
 async function askNow(text) {
@@ -7559,7 +7955,7 @@ document.getElementById("main").addEventListener("click", (e) => {
   else if (act === "router-only") { state.router.only = !state.router.only; state.router.show = null; renderSdlc(); return; }
   else if (act === "router-more") { state.router.show = (state.router.show ?? W.ROUTER_PAGE) + W.ROUTER_PAGE; renderSdlc(); return; }
   else if (act === "tab") { go({ view: W.parseHash(v).view, metric: null, details: true }); return; }
-  subscribe();
+  resync();
 });
 // Levels 2→3→4: a key number opens "Why?", ⓘ opens its definition, "Show details" the rest.
 function onAct(el, e) {
@@ -8028,36 +8424,44 @@ addEventListener("keydown", (e) => {
   else if (e.key === "Escape" && !$("#pop-wrap").hidden) closePop();
 });
 
+/** Everything read again now (after a change, or Refresh): the view on screen first. */
 function subscribe() {
   if (!state.mcp) return;
-  for (const u of state.unsub) u();
-  const view = W.VIEWS.find((v) => v.key === state.view);
+  live.set(liveEntries());
+  live.refresh();
   if (state.view === "discover") loadBench();
-  state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; if (tool === "wit_prompts") coachMoments(d); renderSdlc(); }, `err-sum-${state.view}`));
+}
+/** An input changed (a drill-down, a sort, the table, the timeline's session or range): its new answer is read, the rest kept. */
+function resync() {
+  live.set(liveEntries());
+  renderSdlc();
+}
+/** What a view reads on its own clock while it is open; the reads go through the live data, so they pause while hidden. */
+function viewTimers() {
+  for (const u of state.unsub) u();
+  state.unsub = [];
   // Status moves with the work: read it again every ten seconds while Overview is open.
   if (state.view === "overview") {
-    const timer = setInterval(() => call("wit_status", {}).then((d) => { state.sdlc.wit_status = d; if (state.view === "overview") renderSdlc(); }).catch(() => {}), 10_000);
+    const timer = setInterval(() => live.refresh("wit_status", liveArgs("wit_status")), 10_000);
     state.unsub.push(() => clearInterval(timer));
   }
+  // Resource use changes by the second: sample every five seconds while Setup's details are open.
   if (state.view === "setup") {
-    // Resource use changes by the second: sample every five seconds while Setup's details are open.
-    const timer = setInterval(() => { if (state.details) call("wit_resources", sdlcArgs("wit_resources")).then((d) => { state.sdlc.wit_resources = d; if (state.view === "setup") renderSdlc(); }).catch(() => {}); }, 5000);
+    const timer = setInterval(() => { if (state.details) live.refresh("wit_resources", liveArgs("wit_resources")); }, 5000);
     state.unsub.push(() => clearInterval(timer));
-    state.unsub.push(
-      watch("wit_live", { ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }, (d) => { state.live = d; renderLive(); }),
-      watch("wit_overview", scopeArgs(), (d) => { state.overview = d; renderOverview(); syncProject(); }, "err-overview"),
-      watch("wit_timeline", tlArgs(), (d) => { state.tl = d; renderTimeline(); }, "err-tl"),
-      watch("wit_coverage", { range: "7d" }, (d) => { state.cov = d; renderCoverage(); }, "err-cov"),
-      watch("wit_tokens", scopeArgs(), (d) => { state.tok = d; renderTokens(); }, "err-tok"),
-      watch("wit_items", { kind: state.table, ...scopeArgs() }, (d) => { state.rows = d; renderTable(); }, "err-table"),
-    );
   }
-  renderSdlc();
 }
 function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product }); }
 $("#refresh").onclick = () => { if (state.mcp) { $("#stamp").textContent = "Refreshing…"; subscribe(); } };
 $("#allow").onclick = async () => { try { state.live = await call("wit_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
-function tick() { if (state.updatedAt) $("#stamp").textContent = `Updated ${ago(state.updatedAt)}`; }
+/** "Updated … ago" for the view on screen: as old as the oldest answer it shows; "Refreshing…" while one has yet to come. */
+function tick() {
+  if (!state.mcp) return;
+  const got = viewTools().map((t) => live.get(t, liveArgs(t)));
+  const ats = got.map((g) => g?.at).filter((a) => a != null);
+  if (got.some((g) => !g)) $("#stamp").textContent = "Refreshing…";
+  else if (ats.length) $("#stamp").textContent = `Updated ${ago(Math.min(...ats))}`;
+}
 setInterval(tick, 5000);
 
 // ---------- render: timeline ----------
@@ -8124,10 +8528,10 @@ function renderTimeline() {
   $("#tl-list").innerHTML = evs.slice(-200).map((e, n) => `<li data-n="${evs.length - Math.min(200, evs.length) + n}"><time>${new Date(e.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time><span class="k k-${esc(e.kind)}">${esc(e.kind)}</span><span class="what">${"↳ ".repeat(e.depth)}<b>${esc(e.name)}</b> <small>${esc(e.what ?? "")}</small></span><span class="o o-${esc(e.outcome)}">${esc(e.outcome)}</span></li>`).join("");
   $("#tl-list").querySelectorAll("li").forEach((li) => { const e = evs[Number(li.dataset.n)]; li.onclick = () => e.kind !== "hint" && openItem(e.kind, baseName(e)); });
 }
-$("#tl-session").addEventListener("change", (e) => { state.tlSession = e.target.value || null; subscribe(); });
+$("#tl-session").addEventListener("change", (e) => { state.tlSession = e.target.value || null; resync(); });
 $("#tl-ranges").addEventListener("click", (e) => {
   const r = e.target.closest("button")?.dataset.r;
-  if (r) { state.tlRange = r; store.set("wit-tl-range", r); subscribe(); }
+  if (r) { state.tlRange = r; store.set("wit-tl-range", r); resync(); }
 });
 
 // ---------- render: coverage ----------
@@ -8301,7 +8705,6 @@ function renderLive() {
 function renderOverview() {
   const o = state.overview;
   if (!o) return;
-  if (o.project) $("#proj-name").textContent = `${o.project} · live from this machine`;
   renderNext();
   const k = o.kpis;
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : null);
@@ -8410,7 +8813,7 @@ $("#ttabs").addEventListener("click", (e) => {
   for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === k);
   state.rows = [];
   renderTable();
-  subscribe();
+  resync();
 });
 
 // ---------- drawer ----------
@@ -8462,14 +8865,12 @@ store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice 
 if (state.paradigm !== W.parseHash(location.hash).paradigm || new URLSearchParams(location.search).has("paradigm")) history.replaceState(null, "", location.pathname + W.toHash(hashState()));
 $("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
 applyParadigm();
-lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
-showView(false);
+showView();
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);
 renderTable();
 // Wit's own server: the same tools over /api, and a stream that says when Claude wrote
 // something new, so every watched view reloads within a second of it.
 function httpTransport() {
-  const watchers = new Set();
   const callTool = async (_server, tool, input) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(input ?? {})) if (v != null && v !== "") qs.set(k, String(v));
@@ -8478,30 +8879,18 @@ function httpTransport() {
     if (!r.ok) throw { code: "tool_error", message: body.error ?? `HTTP ${r.status}` };
     return { payload: body };
   };
-  const watchTool = (server, tool, input, handler) => {
-    let alive = true;
-    const run = () => callTool(server, tool, input)
-      .then((res) => alive && handler({ type: "data", result: { ...res, cache: { storedAt: Date.now() } } }))
-      .catch((error) => alive && handler({ type: "error", error }));
-    watchers.add(run);
-    run();
-    return () => { alive = false; watchers.delete(run); };
-  };
-  let es = null, timer = null;
-  const fire = () => { clearTimeout(timer); timer = setTimeout(() => { for (const w of watchers) w(); }, 150); };
+  let es = null;
   const stream = () => {
     es?.close();
     es = new EventSource(`/api/stream${state.project ? `?project=${encodeURIComponent(state.project)}` : ""}`);
     es.addEventListener("changed", (e) => {
       const d = JSON.parse(e.data || "{}");
       loadOverhead(true);
-      if (d.lines) { pulse(); fire(); }
+      if (d.lines) { pulse(); live.changed(); }
     });
     es.onerror = () => { $("#stamp").classList.add("stale"); overheadStream(false); };
     es.onopen = () => { $("#stamp").classList.remove("stale"); overheadStream(true); loadOverhead(true); };
   };
-  // A fallback for when the stream is down.
-  setInterval(() => { if (!es || es.readyState !== 1) fire(); }, 30_000);
   // Changes go as a same-origin POST with Wit's header: the server refuses them as a GET.
   const post = async (tool, input) => {
     const r = await fetch(`/api/${tool}`, { method: "POST", cache: "no-store", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(input ?? {}) });
@@ -8509,7 +8898,7 @@ function httpTransport() {
     if (!r.ok) throw { code: "tool_error", message: body.error ?? `HTTP ${r.status}` };
     return body;
   };
-  return { callTool, watchTool, stream, post };
+  return { callTool, stream, post };
 }
 // A snapshot from `wit export`: the answers are embedded in the page, so it works offline and changes nothing.
 function snapshotTransport(snap) {
@@ -8520,12 +8909,8 @@ function snapshotTransport(snap) {
       throw { code: "tool_error", message: e.message };
     }
   };
-  const watchTool = (server, tool, input, handler) => {
-    callTool(server, tool, input).then((res) => handler({ type: "data", result: { ...res, cache: { storedAt: snap.at } } }), (error) => handler({ type: "error", error }));
-    return () => {};
-  };
   const post = async () => { throw { code: "tool_error", message: "This is a read-only snapshot." }; };
-  return { callTool, watchTool, stream: () => {}, post };
+  return { callTool, stream: () => {}, post };
 }
 function pulse() {
   const d = $("#live-dot");
@@ -8540,9 +8925,6 @@ function syncProject() {
 }
 
 // The project picker: every project with Claude Code transcripts.
-async function loadDefs() {
-  try { state.defs = (await call("wit_definitions", {})).definitions; state.sdlc.wit_definitions = { definitions: state.defs }; showView(false); } catch (e) { handleError(e, `err-sum-${state.view}`); }
-}
 async function loadProjects() {
   try {
     // Ask the server which project it reads first: with nothing saved, the picker opens on that one.
@@ -8585,8 +8967,8 @@ $("#project").addEventListener("change", (e) => {
     state.standalone = true;
     state.http = snapshotTransport(window.WIT_SNAPSHOT);
     state.mcp = state.http;
-    subscribe();
-    loadDefs();
+    live.start();
+    loadBench();
     loadProjects();
     loadLens();
     loadOverhead(true);
@@ -8598,8 +8980,8 @@ $("#project").addEventListener("change", (e) => {
     state.http = httpTransport();
     state.mcp = state.http;
     state.http.stream();
-    subscribe();
-    loadDefs();
+    live.start();
+    loadBench();
     loadProjects();
     loadLens();
     loadOverhead(true);
@@ -8611,8 +8993,8 @@ $("#project").addEventListener("change", (e) => {
   state.sample = sample;
   if (!mcp) { connection("nohost", "This view can't reach servers on your machine here. Open the page in the Claude desktop app, or run Wit and open its own page."); return; }
   state.mcp = mcp;
-  subscribe();
-  loadDefs();
+  live.start();
+  loadBench();
   loadProjects();
   loadLens();
   loadOverhead(true);

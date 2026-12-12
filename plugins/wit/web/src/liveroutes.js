@@ -1,0 +1,76 @@
+// What an answer from the live data (web/src/live.js) does to the page, by tool: a table, so a new
+// tool or Setup panel is one entry. The page is passed in as hooks (its state, the inputs it reads
+// with, how it draws), so this is unit-tested with a fake page (test/liveroutes.test.ts); the hooks
+// themselves are the shell's DOM glue.
+import { liveKey } from "./live.js";
+
+/** Failures that are about reaching the server at all, not one tool: the page says so as a whole. */
+export const CONNECTION_CODES = ["server_not_connected", "not_granted", "capability_disabled", "capability_removed", "approval_required", "not_in_manifest", "blocked_by_policy"];
+
+function setDefinitions(p, d) {
+  p.state.defs = d.definitions;
+  p.crumbs();
+}
+function keepTokens(p, d) {
+  p.state.tok = d;
+}
+function showMoments(p, d) {
+  p.coachMoments(d);
+}
+/** A Setup panel's route: its answer goes in `state[key]`, then it is drawn (and `after`, if any). */
+function panelRoute(key, render, after) {
+  return (p, d) => {
+    p.state[key] = d;
+    p.render[render]();
+    after?.(p);
+  };
+}
+
+/**
+ * By tool: `view` runs when the answer is for the input the views read (after it is kept in
+ * `state.sdlc`); `panel` when it is for the input Setup's panel reads, whose error line is `err`.
+ * Every Setup panel has an entry with `panel`.
+ * @type {Record<string, { view?: (p: any, d: any) => void, panel?: (p: any, d: any) => void, err?: string }>}
+ */
+export const LIVE_ROUTES = {
+  wit_definitions: { view: setDefinitions },
+  wit_prompts: { view: showMoments },
+  wit_tokens: { view: keepTokens, panel: panelRoute("tok", "tokens"), err: "err-tok" },
+  wit_live: { panel: panelRoute("live", "live") },
+  wit_overview: { panel: panelRoute("overview", "overview", (p) => p.syncProject()), err: "err-overview" },
+  wit_timeline: { panel: panelRoute("tl", "timeline"), err: "err-tl" },
+  wit_coverage: { panel: panelRoute("cov", "coverage"), err: "err-cov" },
+  wit_items: { panel: panelRoute("rows", "table"), err: "err-table" },
+};
+
+const sameArgs = (tool, a, b) => liveKey(tool, a) === liveKey(tool, b);
+/** Whether an answer is for the input Setup's panel for `tool` reads now (an answer for an input gone since is not). */
+const forPanel = (p, tool, args) => {
+  const want = p.panelArgs()[tool];
+  return !!want && sameArgs(tool, args, want);
+};
+
+/** A good answer: kept for the views when it is for their input, drawn in Setup's panel when it is for its, and the view on screen drawn again. */
+export function liveAnswer(p, tool, args, d) {
+  p.connected();
+  const route = LIVE_ROUTES[tool] ?? {};
+  if (sameArgs(tool, args, p.viewArgs(tool))) {
+    p.state.sdlc[tool] = d;
+    route.view?.(p, d);
+  }
+  const isPanel = forPanel(p, tool, args);
+  if (isPanel) {
+    if (route.err) p.hideError(route.err);
+    route.panel(p, d);
+  }
+  // Only the view on screen is drawn again; the others draw from state.sdlc when their tab is clicked.
+  if (p.viewTools().includes(tool) || (isPanel && p.state.view === "setup")) p.redraw();
+}
+
+/** A failed read: a connection problem for the whole page; a Setup panel's on its own line while Setup is on screen; the view on screen's status. */
+export function liveFailure(p, tool, args, err) {
+  if (CONNECTION_CODES.includes(err?.code)) return p.handleError(err);
+  const route = LIVE_ROUTES[tool];
+  if (route?.err && p.state.view === "setup" && forPanel(p, tool, args)) p.handleError(err, route.err);
+  if (p.viewTools().includes(tool)) p.syncStatus();
+}

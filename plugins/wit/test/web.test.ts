@@ -353,6 +353,7 @@ test("the page is built from its modules into one file, with each module's expor
   assert.ok(page.includes("<\\/script>"));
   assert.throws(() => inlinePage("<p>no marker</p>", () => ""), /marker/);
   assert.deepEqual(MODULES.slice(0, 5), ["format.js", "charts.js", "lens.js", "views.js", "nav.js"]);
+  assert.equal(MODULES[5], "live.js", "the live data manager is on W before the paradigms and the shell");
   // The committed page is what the build makes from web/src.
   const built = inlinePage(readFileSync(join(WEB, "src", "shell.html"), "utf8"), (f) => readFileSync(join(WEB, "src", f), "utf8"));
   assert.equal(readFileSync(join(WEB, "dashboard.html"), "utf8"), built, "run npm run build");

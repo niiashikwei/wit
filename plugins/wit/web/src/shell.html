@@ -954,18 +954,68 @@ async function call(tool, input) {
   const r = await state.mcp.callTool(SERVER, tool, withProject(input), { cache: { refresh: true } });
   return r.payload;
 }
-function watch(tool, input, onData, section) {
-  return state.mcp.watchTool(SERVER, tool, withProject(input), (ev) => {
-    if (ev.type === "data") {
-      connection("ok");
-      if (section) document.getElementById(section).hidden = true;
-      state.updatedAt = ev.result.cache?.storedAt ?? Date.now();
-      $("#stamp").classList.remove("stale");
-      onData(ev.result.payload);
-      tick();
-    } else handleError(ev.error, section);
-  }, { refetchInterval: 30_000, cache: { staleTime: 25_000, gcTime: 600_000 } });
+// ---------- live data (web/src/live.js) ----------
+// Every view's answers are read once just after the page opens (the current view first, then its
+// neighbours), kept fresh in the background (on each changed event and at least every 30 s, paused
+// while the page is hidden), and a tab shows them from memory the moment it is clicked.
+/** The input a view's tool is read with, its project included: the live data's key. */
+const liveArgs = (tool) => withProject(sdlcArgs(tool));
+/** Setup's own panels (live sessions, overview, timeline, coverage, tokens, the table), with their own inputs. */
+const panelArgs = () => ({
+  wit_live: withProject({ ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }),
+  wit_overview: withProject(scopeArgs()),
+  wit_timeline: withProject(tlArgs()),
+  wit_coverage: withProject({ range: "7d" }),
+  wit_tokens: withProject(scopeArgs()),
+  wit_items: withProject({ kind: state.table, ...scopeArgs() }),
+});
+function liveEntries() {
+  const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
+  for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
+  return out;
 }
+/** The tools the view on screen shows (the definitions every view uses included). */
+const viewTools = () => [...(W.VIEWS.find((v) => v.key === state.view)?.tools ?? []), "wit_definitions"];
+/** The page as the live answers' routes see it (web/src/liveroutes.js): its state, the inputs it reads with and how it draws. */
+const livePage = {
+  state,
+  viewArgs: (tool) => liveArgs(tool),
+  panelArgs: () => panelArgs(),
+  viewTools: () => viewTools(),
+  connected: () => connection("ok"),
+  crumbs: () => { $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs); },
+  coachMoments: (d) => coachMoments(d),
+  syncProject: () => syncProject(),
+  hideError: (id) => { const box = document.getElementById(id); if (box) box.hidden = true; },
+  handleError: (err, section) => handleError(err, section),
+  syncStatus: () => syncStatus(),
+  redraw: () => { syncStatus(); renderSdlc(); },
+  render: { live: () => renderLive(), overview: () => renderOverview(), timeline: () => renderTimeline(), coverage: () => renderCoverage(), tokens: () => renderTokens(), table: () => renderTable() },
+};
+/** The view's error line and stale mark from its tools' last reads: the last good answers stay on screen. */
+function syncStatus() {
+  const got = viewTools().map((t) => live.get(t, liveArgs(t))).filter(Boolean);
+  const failed = got.find((g) => g.error);
+  if (failed) handleError(failed.error, `err-sum-${state.view}`);
+  else {
+    const box = document.getElementById(`err-sum-${state.view}`);
+    if (box) box.hidden = true;
+    if (got.length) $("#stamp").classList.remove("stale");
+  }
+  tick();
+}
+const live = W.createLive({
+  fetch: (tool, args) => call(tool, args),
+  // A snapshot's answers are as old as the snapshot.
+  now: () => window.WIT_SNAPSHOT?.at ?? Date.now(),
+  visible: () => document.visibilityState !== "hidden",
+  schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+  onData: (tool, args, d) => W.liveAnswer(livePage, tool, args, d),
+  onError: (tool, args, err) => W.liveFailure(livePage, tool, args, err),
+  views: W.VIEWS.map((v) => v.key),
+  static: !!window.WIT_SNAPSHOT,
+});
+document.addEventListener("visibilitychange", () => live.visibility());
 // ---------- views ----------
 // The view, its "Why?" metric and whether details are open all live in the URL hash with the
 // scope, so links work and back/forward walk the disclosure levels.
@@ -1016,7 +1066,6 @@ function go(patch, replace = false) {
   if (h === location.hash) return applyHash();
   if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
 }
-let lastKey = null;
 function applyHash() {
   Object.assign(state, W.parseHash(location.hash));
   state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
@@ -1025,15 +1074,16 @@ function applyHash() {
   store.set("wit-paradigm", state.paradigm);
   if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
   applyParadigm();
-  // Data is read again only when the view or the scope changed, not for "Why?" or details.
-  const key = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
-  const moved = key !== lastKey;
-  lastKey = key;
-  showView(moved || !state.unsub.length);
+  showView();
   syncCompare();
 }
 window.addEventListener("hashchange", applyHash);
-function showView(resubscribe) {
+let lastView = null, lastProject;
+/**
+ * Shows the view from the answers already in memory, at once; the scope's answers are kept live
+ * (a new range, branch, session or product reads only the inputs that changed; a new project, all).
+ */
+function showView() {
   const v = W.VIEWS.find((x) => x.key === state.view);
   for (const a of document.querySelectorAll("#tabbar a")) { const on = a.dataset.view === state.view; a.setAttribute("aria-selected", on); a.tabIndex = on ? 0 : -1; if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
   for (const p of document.querySelectorAll(".viewpanel")) p.hidden = p.dataset.view !== state.view;
@@ -1044,7 +1094,16 @@ function showView(resubscribe) {
   if (det) det.hidden = !state.details && state.view !== "practices";
   document.title = `${v.label} · Wit`;
   renderScope();
-  if (resubscribe) subscribe(); else renderSdlc();
+  if (lastProject !== undefined && state.project !== lastProject) live.invalidate(liveEntries()); else live.set(liveEntries());
+  lastProject = state.project;
+  if (state.view !== lastView) {
+    lastView = state.view;
+    live.focus(state.view);
+    viewTimers();
+    if (state.view === "discover") loadBench();
+  }
+  renderSdlc();
+  if (state.mcp) syncStatus();
 }
 // Arrow keys move between view tabs (the ARIA tabs pattern); Home/End jump to the ends.
 $("#tabbar").addEventListener("keydown", (e) => {
@@ -1091,7 +1150,11 @@ function items(view, metric = null) {
   const src = W.itemsSource(view, metric);
   if (!src) return Promise.resolve(W.itemsOf(null));
   if (!state.mcp) return Promise.reject(new Error("Wit isn't connected yet."));
-  return call(src.tool, { ...sdlcArgs(src.tool), ...src.input }).then((a) => W.itemsOf(src, a, Date.now()));
+  // The same answer the view's numbers came from, when it is already in memory.
+  const args = withProject({ ...sdlcArgs(src.tool), ...src.input });
+  const hit = live.get(src.tool, args);
+  if (hit?.at != null) return Promise.resolve(W.itemsOf(src, hit.payload, Date.now()));
+  return call(src.tool, args).then((a) => W.itemsOf(src, a, Date.now()));
 }
 // ---------- Ask: a design that answers plain questions (its ask), from ⌘K or its own Ask bar ----------
 async function askNow(text) {
@@ -1158,7 +1221,7 @@ document.getElementById("main").addEventListener("click", (e) => {
   else if (act === "router-only") { state.router.only = !state.router.only; state.router.show = null; renderSdlc(); return; }
   else if (act === "router-more") { state.router.show = (state.router.show ?? W.ROUTER_PAGE) + W.ROUTER_PAGE; renderSdlc(); return; }
   else if (act === "tab") { go({ view: W.parseHash(v).view, metric: null, details: true }); return; }
-  subscribe();
+  resync();
 });
 // Levels 2→3→4: a key number opens "Why?", ⓘ opens its definition, "Show details" the rest.
 function onAct(el, e) {
@@ -1627,36 +1690,44 @@ addEventListener("keydown", (e) => {
   else if (e.key === "Escape" && !$("#pop-wrap").hidden) closePop();
 });
 
+/** Everything read again now (after a change, or Refresh): the view on screen first. */
 function subscribe() {
   if (!state.mcp) return;
-  for (const u of state.unsub) u();
-  const view = W.VIEWS.find((v) => v.key === state.view);
+  live.set(liveEntries());
+  live.refresh();
   if (state.view === "discover") loadBench();
-  state.unsub = view.tools.map((tool) => watch(tool, sdlcArgs(tool), (d) => { state.sdlc[tool] = d; if (tool === "wit_definitions") state.defs = d.definitions; if (tool === "wit_tokens") state.tok = d; if (tool === "wit_prompts") coachMoments(d); renderSdlc(); }, `err-sum-${state.view}`));
+}
+/** An input changed (a drill-down, a sort, the table, the timeline's session or range): its new answer is read, the rest kept. */
+function resync() {
+  live.set(liveEntries());
+  renderSdlc();
+}
+/** What a view reads on its own clock while it is open; the reads go through the live data, so they pause while hidden. */
+function viewTimers() {
+  for (const u of state.unsub) u();
+  state.unsub = [];
   // Status moves with the work: read it again every ten seconds while Overview is open.
   if (state.view === "overview") {
-    const timer = setInterval(() => call("wit_status", {}).then((d) => { state.sdlc.wit_status = d; if (state.view === "overview") renderSdlc(); }).catch(() => {}), 10_000);
+    const timer = setInterval(() => live.refresh("wit_status", liveArgs("wit_status")), 10_000);
     state.unsub.push(() => clearInterval(timer));
   }
+  // Resource use changes by the second: sample every five seconds while Setup's details are open.
   if (state.view === "setup") {
-    // Resource use changes by the second: sample every five seconds while Setup's details are open.
-    const timer = setInterval(() => { if (state.details) call("wit_resources", sdlcArgs("wit_resources")).then((d) => { state.sdlc.wit_resources = d; if (state.view === "setup") renderSdlc(); }).catch(() => {}); }, 5000);
+    const timer = setInterval(() => { if (state.details) live.refresh("wit_resources", liveArgs("wit_resources")); }, 5000);
     state.unsub.push(() => clearInterval(timer));
-    state.unsub.push(
-      watch("wit_live", { ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }, (d) => { state.live = d; renderLive(); }),
-      watch("wit_overview", scopeArgs(), (d) => { state.overview = d; renderOverview(); syncProject(); }, "err-overview"),
-      watch("wit_timeline", tlArgs(), (d) => { state.tl = d; renderTimeline(); }, "err-tl"),
-      watch("wit_coverage", { range: "7d" }, (d) => { state.cov = d; renderCoverage(); }, "err-cov"),
-      watch("wit_tokens", scopeArgs(), (d) => { state.tok = d; renderTokens(); }, "err-tok"),
-      watch("wit_items", { kind: state.table, ...scopeArgs() }, (d) => { state.rows = d; renderTable(); }, "err-table"),
-    );
   }
-  renderSdlc();
 }
 function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product }); }
 $("#refresh").onclick = () => { if (state.mcp) { $("#stamp").textContent = "Refreshing…"; subscribe(); } };
 $("#allow").onclick = async () => { try { state.live = await call("wit_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
-function tick() { if (state.updatedAt) $("#stamp").textContent = `Updated ${ago(state.updatedAt)}`; }
+/** "Updated … ago" for the view on screen: as old as the oldest answer it shows; "Refreshing…" while one has yet to come. */
+function tick() {
+  if (!state.mcp) return;
+  const got = viewTools().map((t) => live.get(t, liveArgs(t)));
+  const ats = got.map((g) => g?.at).filter((a) => a != null);
+  if (got.some((g) => !g)) $("#stamp").textContent = "Refreshing…";
+  else if (ats.length) $("#stamp").textContent = `Updated ${ago(Math.min(...ats))}`;
+}
 setInterval(tick, 5000);
 
 // ---------- render: timeline ----------
@@ -1723,10 +1794,10 @@ function renderTimeline() {
   $("#tl-list").innerHTML = evs.slice(-200).map((e, n) => `<li data-n="${evs.length - Math.min(200, evs.length) + n}"><time>${new Date(e.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time><span class="k k-${esc(e.kind)}">${esc(e.kind)}</span><span class="what">${"↳ ".repeat(e.depth)}<b>${esc(e.name)}</b> <small>${esc(e.what ?? "")}</small></span><span class="o o-${esc(e.outcome)}">${esc(e.outcome)}</span></li>`).join("");
   $("#tl-list").querySelectorAll("li").forEach((li) => { const e = evs[Number(li.dataset.n)]; li.onclick = () => e.kind !== "hint" && openItem(e.kind, baseName(e)); });
 }
-$("#tl-session").addEventListener("change", (e) => { state.tlSession = e.target.value || null; subscribe(); });
+$("#tl-session").addEventListener("change", (e) => { state.tlSession = e.target.value || null; resync(); });
 $("#tl-ranges").addEventListener("click", (e) => {
   const r = e.target.closest("button")?.dataset.r;
-  if (r) { state.tlRange = r; store.set("wit-tl-range", r); subscribe(); }
+  if (r) { state.tlRange = r; store.set("wit-tl-range", r); resync(); }
 });
 
 // ---------- render: coverage ----------
@@ -1900,7 +1971,6 @@ function renderLive() {
 function renderOverview() {
   const o = state.overview;
   if (!o) return;
-  if (o.project) $("#proj-name").textContent = `${o.project} · live from this machine`;
   renderNext();
   const k = o.kpis;
   const pct = (a, b) => (b ? Math.round((100 * a) / b) : null);
@@ -2009,7 +2079,7 @@ $("#ttabs").addEventListener("click", (e) => {
   for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === k);
   state.rows = [];
   renderTable();
-  subscribe();
+  resync();
 });
 
 // ---------- drawer ----------
@@ -2061,14 +2131,12 @@ store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice 
 if (state.paradigm !== W.parseHash(location.hash).paradigm || new URLSearchParams(location.search).has("paradigm")) history.replaceState(null, "", location.pathname + W.toHash(hashState()));
 $("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
 applyParadigm();
-lastKey = JSON.stringify([state.view, state.range, state.branch, state.session, state.project, state.product]);
-showView(false);
+showView();
 for (const b of document.querySelectorAll("#ttabs button")) b.setAttribute("aria-pressed", b.dataset.k === state.table);
 renderTable();
 // Wit's own server: the same tools over /api, and a stream that says when Claude wrote
 // something new, so every watched view reloads within a second of it.
 function httpTransport() {
-  const watchers = new Set();
   const callTool = async (_server, tool, input) => {
     const qs = new URLSearchParams();
     for (const [k, v] of Object.entries(input ?? {})) if (v != null && v !== "") qs.set(k, String(v));
@@ -2077,30 +2145,18 @@ function httpTransport() {
     if (!r.ok) throw { code: "tool_error", message: body.error ?? `HTTP ${r.status}` };
     return { payload: body };
   };
-  const watchTool = (server, tool, input, handler) => {
-    let alive = true;
-    const run = () => callTool(server, tool, input)
-      .then((res) => alive && handler({ type: "data", result: { ...res, cache: { storedAt: Date.now() } } }))
-      .catch((error) => alive && handler({ type: "error", error }));
-    watchers.add(run);
-    run();
-    return () => { alive = false; watchers.delete(run); };
-  };
-  let es = null, timer = null;
-  const fire = () => { clearTimeout(timer); timer = setTimeout(() => { for (const w of watchers) w(); }, 150); };
+  let es = null;
   const stream = () => {
     es?.close();
     es = new EventSource(`/api/stream${state.project ? `?project=${encodeURIComponent(state.project)}` : ""}`);
     es.addEventListener("changed", (e) => {
       const d = JSON.parse(e.data || "{}");
       loadOverhead(true);
-      if (d.lines) { pulse(); fire(); }
+      if (d.lines) { pulse(); live.changed(); }
     });
     es.onerror = () => { $("#stamp").classList.add("stale"); overheadStream(false); };
     es.onopen = () => { $("#stamp").classList.remove("stale"); overheadStream(true); loadOverhead(true); };
   };
-  // A fallback for when the stream is down.
-  setInterval(() => { if (!es || es.readyState !== 1) fire(); }, 30_000);
   // Changes go as a same-origin POST with Wit's header: the server refuses them as a GET.
   const post = async (tool, input) => {
     const r = await fetch(`/api/${tool}`, { method: "POST", cache: "no-store", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(input ?? {}) });
@@ -2108,7 +2164,7 @@ function httpTransport() {
     if (!r.ok) throw { code: "tool_error", message: body.error ?? `HTTP ${r.status}` };
     return body;
   };
-  return { callTool, watchTool, stream, post };
+  return { callTool, stream, post };
 }
 // A snapshot from `wit export`: the answers are embedded in the page, so it works offline and changes nothing.
 function snapshotTransport(snap) {
@@ -2119,12 +2175,8 @@ function snapshotTransport(snap) {
       throw { code: "tool_error", message: e.message };
     }
   };
-  const watchTool = (server, tool, input, handler) => {
-    callTool(server, tool, input).then((res) => handler({ type: "data", result: { ...res, cache: { storedAt: snap.at } } }), (error) => handler({ type: "error", error }));
-    return () => {};
-  };
   const post = async () => { throw { code: "tool_error", message: "This is a read-only snapshot." }; };
-  return { callTool, watchTool, stream: () => {}, post };
+  return { callTool, stream: () => {}, post };
 }
 function pulse() {
   const d = $("#live-dot");
@@ -2139,9 +2191,6 @@ function syncProject() {
 }
 
 // The project picker: every project with Claude Code transcripts.
-async function loadDefs() {
-  try { state.defs = (await call("wit_definitions", {})).definitions; state.sdlc.wit_definitions = { definitions: state.defs }; showView(false); } catch (e) { handleError(e, `err-sum-${state.view}`); }
-}
 async function loadProjects() {
   try {
     // Ask the server which project it reads first: with nothing saved, the picker opens on that one.
@@ -2184,8 +2233,8 @@ $("#project").addEventListener("change", (e) => {
     state.standalone = true;
     state.http = snapshotTransport(window.WIT_SNAPSHOT);
     state.mcp = state.http;
-    subscribe();
-    loadDefs();
+    live.start();
+    loadBench();
     loadProjects();
     loadLens();
     loadOverhead(true);
@@ -2197,8 +2246,8 @@ $("#project").addEventListener("change", (e) => {
     state.http = httpTransport();
     state.mcp = state.http;
     state.http.stream();
-    subscribe();
-    loadDefs();
+    live.start();
+    loadBench();
     loadProjects();
     loadLens();
     loadOverhead(true);
@@ -2210,8 +2259,8 @@ $("#project").addEventListener("change", (e) => {
   state.sample = sample;
   if (!mcp) { connection("nohost", "This view can't reach servers on your machine here. Open the page in the Claude desktop app, or run Wit and open its own page."); return; }
   state.mcp = mcp;
-  subscribe();
-  loadDefs();
+  live.start();
+  loadBench();
   loadProjects();
   loadLens();
   loadOverhead(true);

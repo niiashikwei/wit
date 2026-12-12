@@ -320,3 +320,182 @@ test("a project that isn't an existing absolute folder answers 400, for reads, t
   assert.equal((await fetch(`http://127.0.0.1:${port}/api/overview?project=`)).status, 200, "empty means the server's own project");
   await stop(s);
 });
+
+/** A manual timer queue over a fake clock, for the server's warm-up. */
+function manual() {
+  let t = 1_000_000;
+  const q: { at: number; fn: () => void; dead: boolean }[] = [];
+  const next = () => {
+    const x = q.filter((y) => !y.dead).sort((a, b) => a.at - b.at)[0];
+    if (!x) return false;
+    x.dead = true;
+    t = Math.max(t, x.at);
+    x.fn();
+    return true;
+  };
+  return {
+    now: () => t,
+    tick: (ms: number) => { t += ms; },
+    schedule: (fn: () => void, ms: number) => { const x = { at: t + ms, fn, dead: false }; q.push(x); return () => { x.dead = true; }; },
+    next,
+    drain: () => { let n = 0; while (n < 1000 && next()) n++; return n; },
+  };
+}
+
+/** A server that keeps slow answers 10 s and warms them, over a fake clock and timers, counting each computation. */
+async function warmServer(name: string, extra: Partial<Parameters<typeof serveWeb>[0]> = {}) {
+  const { root, file } = repo(name);
+  const { answer } = await import("../src/surfaces/api.ts");
+  const c = manual();
+  const calls: string[] = [];
+  const counted = (tool: string, input: Record<string, unknown> = {}, o: { root?: string } = {}) => {
+    calls.push(tool);
+    return tool === "wit_prompts_reset" ? { reset: true } : answer(tool, input, o);
+  };
+  const s = await serveWeb({ root, port: 0, cacheMs: 10_000, warm: true, answer: counted, now: c.now, schedule: c.schedule, debounceMs: 10, pollMs: 60_000, beatMs: 60_000, ...extra });
+  const base = `http://127.0.0.1:${portOf(s)}`;
+  return {
+    root, file, c, s, base, calls,
+    count: (tool: string) => calls.filter((n) => n === tool).length,
+    /** Overview's read (as the page sends it), with more of a query string. */
+    over: async (q = "") => (await fetch(`${base}/api/overview?range=7d${q}`)).json(),
+    /** The x-wit-cache header of a read. */
+    hdr: async (path: string) => (await fetch(`${base}${path}`)).headers.get("x-wit-cache"),
+    post: () => fetch(`${base}/api/wit_prompts_reset`, { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: "{}" }),
+    /** A write still sending its body: a request in flight until `end` is called. */
+    slowPost() {
+      const req = request({ host: "127.0.0.1", port: portOf(s), path: "/api/wit_prompts_reset", method: "POST", headers: { host: `127.0.0.1:${portOf(s)}`, "content-type": "application/json", "x-wit": "1" } });
+      const answered = new Promise((r) => req.on("response", (res) => { res.resume(); res.on("end", r); }));
+      req.write("{");
+      return () => { req.end("}"); return answered; };
+    },
+  };
+}
+
+// @req PERF-5
+test("warm-up never runs inside start, waits while a request is in flight, then warms every slow tool once", async () => {
+  const { SLOW_TOOLS, WARM_INPUTS } = await import("../src/surfaces/warm.ts");
+  const w = await warmServer("warm-gate");
+  // The first request is answered at once: warm-up is only scheduled, never run inside start.
+  assert.equal((await fetch(`${w.base}/api/wit_status`)).status, 200);
+  assert.deepEqual(w.calls, ["wit_status"]);
+  // While a request is in flight (a write still sending its body), warm-up waits.
+  const end = w.slowPost();
+  await wait(50);
+  for (let i = 0; i < 5; i++) w.c.next();
+  assert.deepEqual(w.calls, ["wit_status"], "nothing warmed while the write is in flight");
+  await end();
+  w.c.drain();
+  for (const name of SLOW_TOOLS) assert.equal(w.count(name), 1, name);
+  assert.equal(w.calls.length, 2 + WARM_INPUTS.length, "the status read, the write and one warm-up step per slow tool");
+  await stop(w.s);
+  assert.equal(w.c.drain(), 0, "closed: no warm-up left");
+});
+
+// @req PERF-5
+test("warm-up waits 200 ms after the last request", async () => {
+  const w = await warmServer("warm-quiet");
+  w.c.tick(5_000); // past the first round's start
+  await fetch(`${w.base}/api/wit_status`);
+  await wait(20);
+  w.c.tick(199);
+  w.c.next(); // the round starts 199 ms after the request: it waits
+  assert.deepEqual(w.calls, ["wit_status"], "199 ms after a request, warm-up still waits");
+  // Its next look is 250 ms on: a request 50 ms from now makes that look exactly 200 ms after it.
+  w.c.tick(50);
+  await fetch(`${w.base}/api/wit_status`);
+  await wait(20);
+  w.c.next();
+  assert.equal(w.count("wit_health"), 1, "200 ms after a request, warm-up goes");
+  await stop(w.s);
+});
+
+// @req PERF-5
+test("a slow answer is a cache hit within its window, shared with the warm-up's computation and with or without its project", async () => {
+  const w = await warmServer("warm-hit");
+  w.c.drain();
+  const first = await w.over();
+  assert.deepEqual(await w.over(`&project=${encodeURIComponent(w.root)}`), first);
+  assert.equal(await w.hdr("/api/wit_overview?range=7d"), "hit");
+  assert.equal(w.count("wit_overview"), 1, "shared with the warm-up's computation");
+  assert.equal(await w.hdr("/api/wit_status"), null, "a tool that is never kept says nothing");
+  await stop(w.s);
+});
+
+// @req PERF-5
+test("a different input is a cache miss that computes its own; a tool never kept is computed every time", async () => {
+  const w = await warmServer("warm-miss");
+  w.c.drain();
+  assert.equal(await w.hdr("/api/wit_overview?range=7d&branch=main"), "miss");
+  assert.equal(w.count("wit_overview"), 2);
+  assert.equal(await w.hdr("/api/wit_overview?range=7d&branch=main"), "hit", "then kept");
+  await fetch(`${w.base}/api/wit_status`);
+  await fetch(`${w.base}/api/wit_status`);
+  assert.equal(w.count("wit_status"), 2, "cheap and sampled tools are never kept");
+  await stop(w.s);
+});
+
+// @req PERF-5
+test("a kept answer expires after its 10 s window", async () => {
+  const w = await warmServer("warm-expiry");
+  w.c.drain();
+  const path = "/api/wit_overview?range=7d&branch=main";
+  assert.equal(await w.hdr(path), "miss");
+  w.c.tick(9_999);
+  assert.equal(await w.hdr(path), "hit", "still in its window");
+  w.c.tick(1);
+  assert.equal(await w.hdr(path), "miss", "after the window, computed again");
+  assert.equal(w.count("wit_overview"), 3);
+  await stop(w.s);
+});
+
+// @req PERF-5
+test("a write (POST) drops every kept answer and is never kept itself", async () => {
+  const w = await warmServer("warm-post");
+  w.c.drain();
+  await w.over();
+  assert.equal(w.count("wit_overview"), 1);
+  await w.post();
+  await w.post();
+  assert.equal(w.count("wit_prompts_reset"), 2, "never kept");
+  await w.over();
+  assert.equal(w.count("wit_overview"), 2, "the write dropped the kept answer");
+  await stop(w.s);
+});
+
+// @req PERF-5
+test("a change on disk drops every kept answer and warms them again", async () => {
+  const w = await warmServer("warm-change");
+  w.c.drain();
+  await w.over();
+  assert.equal(w.count("wit_overview"), 1);
+  const live = await stream(portOf(w.s));
+  await live.until(/event: hello/);
+  const stopGrow = grow(w.file, 200);
+  await live.until(/event: changed\ndata: \{"lines":[1-9]/);
+  stopGrow();
+  await w.over();
+  assert.equal(w.count("wit_overview"), 2, "the change dropped the kept answer");
+  w.c.drain();
+  assert.equal(w.count("wit_overview"), 2, "warm-up found it already computed");
+  assert.equal(w.count("wit_health"), 2, "and warmed the rest again");
+  await live.close();
+  await wait(50);
+  await stop(w.s);
+  assert.equal(w.c.drain(), 0, "closed: no warm-up left");
+});
+
+// @req PERF-5
+test("the tools kept are an option: only those are cached and warmed", async () => {
+  const w = await warmServer("warm-only", { cachedTools: ["wit_status", "wit_health"] });
+  w.c.drain();
+  assert.deepEqual(w.calls, ["wit_health"], "only the kept slow tools are warmed");
+  assert.equal(await w.hdr("/api/wit_status"), "miss");
+  assert.equal(await w.hdr("/api/wit_status"), "hit");
+  assert.equal(w.count("wit_status"), 1);
+  assert.equal(await w.hdr("/api/wit_health?range=7d"), "hit", "warmed");
+  assert.equal(await w.hdr("/api/wit_overview?range=7d"), null, "a slow tool left out is never kept");
+  await w.over();
+  assert.equal(w.count("wit_overview"), 2);
+  await stop(w.s);
+});

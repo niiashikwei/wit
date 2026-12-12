@@ -116,6 +116,8 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 
 **Open the dashboard.** Run `/wit:dashboard` (or ask Claude "how are my hooks doing?"). It opens http://localhost:4673. The first load reads the project's Claude Code history (a few seconds per GB); after that it updates live. Without the plugin: `npx github:niiashikwei/wit`.
 
+**Every tab is ready when you click it.** Just after the page opens, every view's numbers are prefetched (the one on screen first, then its neighbours) and kept live in the background: read again whenever Claude writes something new and at least every 30 seconds, paused while the page is hidden. A tab opens at once from what is already there, and "Updated … ago" says how old its numbers are. The server shares and pre-computes its slowest answers, so those reads are quick too.
+
 **Choose a design.** The scope bar's *Design* switch changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel), **Matrix** (green on black: follow the code down six levels, from every project to the real items), **Bleach** (ink on white: a manga page cut into panels, with a Slash that opens a number and Sealed, Shikai and Bankai release states) or **Hybrid** (answer-first, with a level dial and bullet-graph targets). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `paradigm=` in a link (`/#cost?paradigm=matrix`, or `/?paradigm=matrix#cost`).
 
 **The views**, each answering one question:

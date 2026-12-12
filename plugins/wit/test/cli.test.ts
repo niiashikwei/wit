@@ -208,7 +208,7 @@ test("wit mcp answers JSON-RPC lines on the streams it's given", async () => {
   assert.equal(replies[1].result.structuredContent.root, root);
 });
 
-// @req PRIV-5 UI-6
+// @req PRIV-5 UI-6 PERF-5
 test("wit serve reads the transcripts, listens, and opens the browser with --open", async () => {
   const root = repo("served", 10);
   const c = io();
@@ -216,6 +216,11 @@ test("wit serve reads the transcripts, listens, and opens the browser with --ope
   assert.match(c.err.join(""), /Reading .*'s transcripts…\nRead 4 lines in \d+ ms\n/);
   assert.deepEqual(c.out, ["Wit is live at http://localhost:0/ (Ctrl+C to stop)"]);
   assert.deepEqual(c.opened, ["http://localhost:0/"]);
+  // Its slow answers are shared: the second read within the window is the first one's.
+  const url = `http://127.0.0.1:${(s.address() as { port: number }).port}/api/overview?range=7d`;
+  assert.equal((await fetch(url)).headers.get("x-wit-cache"), "miss");
+  assert.equal((await fetch(url)).headers.get("x-wit-cache"), "hit");
+  s.closeAllConnections();
   s.close();
   // The port comes from WIT_PORT too; without --open no browser starts.
   process.env.WIT_PORT = "0";

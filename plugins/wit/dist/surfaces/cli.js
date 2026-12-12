@@ -197,7 +197,8 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       status(`Reading ${root}'s transcripts…\n`);
       const n = refresh(p, 0);
       status(`Read ${n} lines in ${Date.now() - t} ms\n`);
-      const server = await serveWeb({ root, port });
+      // Every view of every open page reads the slow answers again and again: they are shared for 10 s and warmed (PERF-5).
+      const server = await serveWeb({ root, port, cacheMs: 10_000, warm: true });
       const url = `http://localhost:${port}/`;
       log(`Wit is live at ${url} (Ctrl+C to stop)`);
       if (flags.open) open(url);

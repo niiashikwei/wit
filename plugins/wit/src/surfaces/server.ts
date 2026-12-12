@@ -8,6 +8,7 @@ import { existsSync, mkdirSync, readFileSync, statSync, watch, type FSWatcher } 
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
 import { isAbsolute, join } from "node:path";
 import { answer, project, refresh, TOOLS } from "./api.ts";
+import { cacheKey, QUIET_MS, resultCache, SLOW_TOOLS, WARM_DELAY_MS, WARM_INPUTS, warmer } from "./warm.ts";
 import { logDirs, projectDirs, witHome } from "../core/paths.ts";
 
 /** The page: web/dashboard.html next to src/ (or dist/), two levels up from src/surfaces/. */
@@ -66,12 +67,47 @@ export interface ServeOptions {
   /** How often to look for new lines anyway, and to keep the stream open, ms. */
   pollMs?: number;
   beatMs?: number;
+  /** How long a slow read-only tool's answer is kept and shared by every caller, ms (0 or none: never kept). */
+  cacheMs?: number;
+  /** With a cache: warm the default scope's slow answers in the background on start and after each change. */
+  warm?: boolean;
+  /** The tools whose answers are kept (and, of those, the slow ones warmed); the slow read-only tools when none is given. */
+  cachedTools?: Iterable<string>;
+  /** Tests: the answering function, the clock and the warm-up's timers. */
+  answer?: typeof answer;
+  now?: () => number;
+  schedule?: (fn: () => void, ms: number) => () => void;
 }
 
 export function serveWeb(opts: ServeOptions) {
   const clients = new Set<Client>();
   const watchers = new Map<string, FSWatcher[]>();
   const timers = new Map<string, NodeJS.Timeout>();
+  const now = opts.now ?? Date.now;
+  const ask = opts.answer ?? answer;
+  // Slow read-only answers shared within their window (PERF-5): every view of every open page reads them.
+  const cache = resultCache({ ttlMs: opts.cacheMs ?? 0, now });
+  const cached = new Set(opts.cachedTools ?? SLOW_TOOLS);
+  const kept = (name: string) => !!opts.cacheMs && cached.has(name);
+  const read = (name: string, input: Record<string, unknown>) => {
+    const run = () => ask(name, input, { root: opts.root });
+    return kept(name) ? cache.get(cacheKey(name, input, opts.root), run) : run();
+  };
+  let active = 0;
+  let lastAt = -Infinity;
+  const warm = warmer({
+    steps: WARM_INPUTS.filter(([name]) => cached.has(name)),
+    run: read,
+    busy: () => active > 0 || now() - lastAt < QUIET_MS,
+    schedule:
+      opts.schedule ??
+      ((fn, ms) => {
+        const t = setTimeout(fn, ms).unref();
+        return () => clearTimeout(t);
+      }),
+    now,
+  });
+  const warming = !!(opts.warm && opts.cacheMs);
 
   /** Reads what's new for a project and tells its open pages. */
   const push = (root: string) => {
@@ -80,6 +116,11 @@ export function serveWeb(opts: ServeOptions) {
       lines = refresh(project(root), 0);
     } catch {
       return;
+    }
+    if (lines) {
+      // New lines: every kept answer may be out of date. Warm the default scope's again before the pages ask.
+      cache.clear();
+      if (warming) warm.start();
     }
     const msg = `event: changed\ndata: ${JSON.stringify({ lines, at: Date.now() })}\n\n`;
     for (const c of clients) if (c.root === root) c.res.write(msg);
@@ -132,8 +173,9 @@ export function serveWeb(opts: ServeOptions) {
     for (const c of clients) c.res.write(": keep-alive\n\n");
   }, opts.beatMs ?? 25_000).unref();
 
-  const send = (res: ServerResponse, status: number, body: string, type = "application/json") => {
+  const send = (res: ServerResponse, status: number, body: string, type = "application/json", extra: Record<string, string> = {}) => {
     res.writeHead(status, {
+      ...extra,
       "content-type": `${type}; charset=utf-8`,
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
@@ -146,6 +188,15 @@ export function serveWeb(opts: ServeOptions) {
     const port = (server.address() as { port: number } | null)?.port ?? opts.port;
     if (!localHost(req.headers.host, port)) return send(res, 403, '{"error":"localhost only"}');
     const url = new URL(req.url!, `http://${req.headers.host}`);
+    // Warm-up waits while a request (not the long-lived stream) is in flight, and just after one.
+    if (url.pathname !== "/api/stream") {
+      active++;
+      res.once("close", () => {
+        active--;
+        lastAt = now();
+      });
+      lastAt = now();
+    }
     const write = TOOLS.find((t) => t.write && url.pathname === `/api/${t.name}`);
     if (write) {
       // A change or token spend: only a POST from the page itself. Other sites can't add the header
@@ -158,7 +209,9 @@ export function serveWeb(opts: ServeOptions) {
         .then((body) => {
           const input = { ...inputOf(url), ...body };
           if (badProject(input.project)) return send(res, 400, BAD_PROJECT);
-          return Promise.resolve(answer(write.name, input, { root: opts.root })).then((out) => send(res, 200, JSON.stringify(out)));
+          // A change is never kept, and drops every kept answer: what it changed may be in them.
+          cache.clear();
+          return Promise.resolve(ask(write.name, input, { root: opts.root })).then((out) => send(res, 200, JSON.stringify(out)));
         })
         .catch((e) => send(res, 500, JSON.stringify({ error: (e as Error).message })));
     }
@@ -189,7 +242,10 @@ export function serveWeb(opts: ServeOptions) {
       const name = m[1]!.startsWith("wit_") ? m[1]! : `wit_${m[1]}`;
       if (!TOOLS.some((t) => t.name === name)) return send(res, 404, '{"error":"no such tool"}');
       try {
-        return send(res, 200, JSON.stringify(answer(name, inputOf(url), { root: opts.root })));
+        const input = inputOf(url);
+        // Whether a kept answer was shared (hit) or computed now (miss); nothing for a tool never kept.
+        const cached: Record<string, string> = kept(name) ? { "x-wit-cache": cache.fresh(cacheKey(name, input, opts.root)) ? "hit" : "miss" } : {};
+        return send(res, 200, JSON.stringify(read(name, input)), "application/json", cached);
       } catch (e) {
         return send(res, 500, JSON.stringify({ error: (e as Error).message }));
       }
@@ -197,6 +253,7 @@ export function serveWeb(opts: ServeOptions) {
     return send(res, 404, '{"error":"not found"}');
   });
   server.on("close", () => {
+    warm.stop();
     clearInterval(poll);
     clearInterval(beat);
     for (const list of watchers.values()) for (const w of list) w.close();
@@ -204,6 +261,9 @@ export function serveWeb(opts: ServeOptions) {
   });
   return new Promise<typeof server>((ok, fail) => {
     server.once("error", fail);
-    server.listen(opts.port, "127.0.0.1", () => ok(server));
+    server.listen(opts.port, "127.0.0.1", () => {
+      if (warming) warm.start(WARM_DELAY_MS);
+      ok(server);
+    });
   });
 }

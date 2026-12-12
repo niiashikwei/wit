@@ -8,6 +8,15 @@
 - A line under Quality's key numbers that opens the details at the section, and ⌘K entries for "hotspots", "complexity", "test pyramid" and "patch coverage" that do the same. Quality's four key numbers are unchanged (CODE-12).
 - Hotspot files and the most complex functions are Quality's items for `code.hotspots` and `code.complexity` (Matrix's Wire, Bleach's Bankai), each linking back to the section (CODE-10).
 
+### Changed
+
+- Every tab's data is ready before you click it, in every design: just after the page opens every view's answers are prefetched (the view on screen first, then its neighbours in tab order, two at a time beside the view on screen's own three), then kept live in the background, read again on each change the live stream reports and at least every 30 s, and paused while the page is hidden. A tab is drawn at once from what is in memory and refreshed quietly; "Updated … ago" is as old as the numbers it shows; a failed read keeps the last good numbers, marked stale, and is retried with growing waits. Snapshots stay static (UI-26, UI-27, UI-28, PERF-6).
+- `wit serve` keeps its slowest read-only answers for 10 s so every page and view asking for them shares one computation (`x-wit-cache: hit`), drops them on any change or write, and warms the default scope's in the background after start and after each change, never while a request is in flight (PERF-5).
+
+### Fixed
+
+- Setup's overview panel no longer fails on a header element that is gone, which showed "The server didn't answer this time" under it.
+
 ## 2.6.0 (2026-12-11)
 
 ### Added
