@@ -1,0 +1,46 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Setup
+  - heading "Setup" [level=1]
+  - paragraph: Are my hooks, skills and agents helping?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Setup":
+    - paragraph: Realm 5 of 6 · Setup
+    - paragraph: Your setup looks healthy.
+    - paragraph: 4 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Practices":
+        - /url: "#practices"
+      - link "Coach":
+        - /url: "#coach"
+    - button "Hook runs 0 trend flat 0% Why?"
+    - button "What is Hook runs?": ⓘ
+    - button "Hook p95 time – No data yet Why?"
+    - button "What is Hook p95 time?": ⓘ
+    - button "Hints followed – No data yet Why?"
+    - button "What is Hints followed?": ⓘ
+    - button "Agent runs 4 trend flat 0% Why?"
+    - button "What is Agent runs?": ⓘ
+    - button "Show details"

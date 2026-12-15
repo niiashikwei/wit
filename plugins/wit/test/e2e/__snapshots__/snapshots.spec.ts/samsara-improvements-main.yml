@@ -1,0 +1,46 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Improvements
+  - heading "Improvements" [level=1]
+  - paragraph: What should I change next, and did past changes work?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - paragraph: The next turn · Improvements
+    - paragraph: 1 improvement ranked; start with “Have reviewer end on a verdict line”.
+    - paragraph: 1 helping 3 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Discover":
+        - /url: "#discover"
+      - link "Glossary":
+        - /url: "#glossary"
+    - button "Improvement score 60 Why?"
+    - button "What is Improvement score?": ⓘ
+    - button "Minutes saved a week 0 min Why?"
+    - button "What is Minutes saved a week?": ⓘ
+    - button "Guardrails Holding Good Why?"
+    - button "What is Guardrails?": ⓘ
+    - button "Developer hours saved 0 h Why?"
+    - button "What is Developer hours saved?": ⓘ
+    - button "Show details"

@@ -11,3 +11,5 @@ node_modules/
 coverage/
 .claude/launch.json
 plugins/wit/router/.venv/
+test-results/
+playwright-report/

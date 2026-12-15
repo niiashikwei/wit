@@ -1,0 +1,96 @@
+- main:
+  - heading "Cost" [level=1]
+  - paragraph: Where do tokens and money go, and what did Wit save?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Cost":
+    - 'region "Depth: Operator, Cost"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "work/proj"
+          - listitem: / Cost
+      - paragraph: "Depth: Operator, Cost"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Cost
+      - paragraph: "Spend: estimated cost is rising ($0.31)."
+      - paragraph: 4 signals · 2 good
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The ten views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Estimated cost $0.31 trend up 100%"
+          - button "What is Estimated cost?": ⓘ
+        - listitem:
+          - button "Cache hit rate 90% Good"
+          - button "What is Cache hit rate?": ⓘ
+        - listitem:
+          - button "Cost per task $0.03"
+          - button "What is Cost per task?": ⓘ
+        - listitem:
+          - button "Avoidable spend $0 Good"
+          - button "What is Avoidable spend?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Estimated cost $0.31 Not judged
+          - listitem: Cache hit rate 90% Good
+          - listitem: Cost per task $0.03 Not judged
+          - listitem: Avoidable spend $0 Good
+          - listitem: Read the code for the full detail.
+      - region "Wit's own spend":
+        - heading "Wit's own spend" [level=2]
+        - paragraph: "Last 7 days: $0"
+        - paragraph: "No budget set: Wit spends only when you ask (a judge, a benchmark, a scan)."
+        - text: Budget, dollars
+        - spinbutton "Budget, dollars"
+        - text: Per
+        - combobox "Per":
+          - option "day"
+          - option "week"
+          - option "month" [selected]
+          - option "year"
+        - button "Set budget"
+      - button "Read the code · Show details"

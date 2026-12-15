@@ -1,0 +1,98 @@
+- main:
+  - heading "Coach" [level=1]
+  - paragraph: How well am I prompting, and what's my next step up?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Coach":
+    - 'region "Depth: Operator, Coach"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "work/proj"
+          - listitem: / Coach
+      - paragraph: "Depth: Operator, Coach"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Coach
+      - paragraph: "Prompting is Needs work (46). Next step up: success checks."
+      - paragraph: 4 signals · 3 bad · 1 good
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The ten views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Prompt score 46 Bad"
+          - button "What is Prompt score?": ⓘ
+        - listitem:
+          - button "Weakest skill Success check · 15 Bad"
+          - button "What is Weakest skill?": ⓘ
+        - listitem:
+          - button "Success-check rate 0% Bad"
+          - button "What is Success-check rate?": ⓘ
+        - listitem:
+          - button "Model fit 90 Good"
+          - button "What is Model fit?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Prompt score 46 Bad
+          - listitem: Weakest skill Success check · 15 Bad
+          - listitem: Success-check rate 0% Bad
+          - listitem: Model fit 90 Good
+          - listitem: Point Claude at the file and paste the error (up to +30 prompt score)
+      - region "Anomalies":
+        - heading "Anomalies" [level=2]
+        - list:
+          - listitem: Point Claude at the file and paste the error Suggested up to +30 prompt score · on Prompt score
+          - listitem: "Have Claude verify with `npm run verify` Suggested success checks 0% → 70%+ · on Success-check rate"
+        - paragraph: Open a signal above for its fix.
+      - region "Success check":
+        - text: This week's focus
+        - heading "Success check" [level=2]
+        - paragraph: "Say how to check it worked: a test to run, a command, or the expected output."
+        - figure "From your prompts, with only the missing part added":
+          - text: From your prompts, with only the missing part added
+          - paragraph:
+            - text: fix the failing test
+            - insertion: "Then run `npm run verify` and confirm it passes."
+      - button "Read the code · Show details"

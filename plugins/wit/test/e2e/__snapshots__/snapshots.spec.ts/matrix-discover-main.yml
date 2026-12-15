@@ -1,0 +1,84 @@
+- main:
+  - heading "Discover" [level=1]
+  - paragraph: What should I try, keep, switch or drop, and is a trial working?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Discover":
+    - 'region "Depth: Operator, Discover"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "work/proj"
+          - listitem: / Discover
+      - paragraph: "Depth: Operator, Discover"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Discover
+      - paragraph: "Nothing to recommend yet: scan the registries, or come back after more sessions."
+      - paragraph: 3 signals
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The ten views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Recommendations 0"
+          - button "What is Recommendations?": ⓘ
+        - listitem:
+          - button "Value a month – No data yet"
+          - button "What is Value a month?": ⓘ
+        - listitem:
+          - button "Trials running 0"
+          - button "What is Trials running?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Recommendations 0 Not judged
+          - listitem: Value a month – Not judged
+          - listitem: Trials running 0 Not judged
+          - listitem: Read the code for the full detail.
+      - status:
+        - text: Nothing to recommend right now
+        - paragraph: Recommendations come from this project's own sessions and what it uses. Scan the registries for listings that meet its needs, or come back after more sessions.
+      - paragraph: "Catalog: 6 listings from this machine only. Nothing has been asked of the registries yet."
+      - button "Scan the registries…"
+      - button "Read the code · Show details"

@@ -1,0 +1,51 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Improvements
+  - heading "Improvements" [level=1]
+  - paragraph: What should I change next, and did past changes work?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - paragraph: 1 improvement ranked; start with “Have reviewer end on a verdict line”.
+    - paragraph: Pressure 1 good · 3 not judged
+    - paragraph: Nothing has moved much over this range.
+    - paragraph: Release
+    - radiogroup "Release":
+      - radio "Sealed Overview" [checked]
+      - radio "Shikai Worst number open"
+      - radio "Bankai Everything and the items"
+    - paragraph: The headline and the key numbers, nothing cut open.
+    - group "Key numbers":
+      - 'button "Improvement score 60 Not judged Cut open: Why?"'
+      - button "What is Improvement score?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Minutes saved a week 0 min Not judged Cut open: Why?"'
+      - button "What is Minutes saved a week?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Guardrails Holding Good Cut open: Why?"'
+      - button "What is Guardrails?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Developer hours saved 0 h Not judged Cut open: Why?"'
+      - button "What is Developer hours saved?": ⓘ
+      - paragraph: Measured from this range's data.
+    - button "Show details"

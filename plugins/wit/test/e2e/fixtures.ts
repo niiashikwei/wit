@@ -1,0 +1,337 @@
+/**
+ * The browser tests' shared harness (test/e2e/*.spec.ts), as Playwright fixtures: find Chrome, seed
+ * one project at the frozen instant (a git repo with a tag and two Claude Code sessions that used
+ * skills and agents), serve it with Wit's own server in a child process whose clock is frozen
+ * (clock.ts), open pages in a paradigm and wait for them to settle on what the page does (the DOM
+ * going quiet, its transitions finishing), never on a fixed sleep; axe-core for accessibility.
+ *
+ * Each spec file makes its own `test` with uiTest(prefix, seed): every worker that runs it gets its
+ * own throwaway folder, store, home and server. Each test gets its own browser context (its own
+ * storage), its clock at WIT_E2E_NOW, the time zone UTC.
+ */
+import { test as base, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { execFileSync, spawn, type ChildProcess } from "node:child_process";
+import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
+import { NOW, NOW_ISO } from "./now.ts";
+
+export type { Page };
+export { NOW };
+
+export const CHROME = [
+  process.env.CHROME_PATH,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium",
+  "/usr/bin/chromium-browser",
+].find((p) => p && existsSync(p));
+export const NO_CHROME = "no Chrome or Chromium found (set CHROME_PATH to run the browser tests)";
+
+/** Every view key, in tab order. */
+export const VIEWS: string[] = (VIEW_DEFS as { key: string }[]).map((v) => v.key);
+/** Where WIT_UI_SHOTS asks for screenshots, if anywhere. */
+export const shots = process.env.WIT_UI_SHOTS;
+
+export type SeedOptions = {
+  /** A benchmark suite, so the Bench panel offers a round. */
+  bench?: boolean;
+  /** A second, busier and newer project listed before this one. */
+  otherProject?: boolean;
+  /** A real Codex session in this project, for the product lens. */
+  codex?: boolean;
+  /** More set-up before the server starts: the project's root and the throwaway folder (its Claude home is <tmp>/claude). */
+  extra?: (root: string, tmp: string) => void;
+};
+
+/** The environment the server and the answers child run in (and the worker, for the tests' own reads): everything in the throwaway folder. */
+function envFor(tmp: string, root: string): Record<string, string> {
+  const home = join(tmp, "home");
+  const env: Record<string, string> = {};
+  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== "WIT_PROJECT" && k !== "NODE_OPTIONS") env[k] = v;
+  return {
+    ...env,
+    HOME: home,
+    WIT_TEST_HOME: home,
+    WIT_HOME: join(tmp, "data"),
+    WIT_DB: ":memory:",
+    CLAUDE_CONFIG_DIR: join(tmp, "claude"),
+    CODEX_HOME: join(home, ".codex"),
+    WIT_UPDATE_CHECK: "off",
+    TZ: "UTC",
+    WIT_E2E_NOW: NOW_ISO,
+    WIT_E2E_ROOT: root,
+  };
+}
+
+/** Sets every file's times under `dir` (not .git) to `at`: nothing on disk carries the time the suite ran. */
+function stamp(dir: string, at: Date) {
+  for (const name of readdirSync(dir)) {
+    if (name === ".git") continue;
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) stamp(p, at);
+    utimesSync(p, at, at);
+  }
+}
+
+/** A git project with four commits and a tag, a reviewer agent, and two Claude Code sessions that used skills and agents, all at fixed times before NOW. */
+export async function seedProject(tmp: string, opts: SeedOptions = {}): Promise<string> {
+  // Under a fixed folder name, so the picker's "work/proj" reads the same on every run.
+  const root = join(tmp, "work", "proj");
+  mkdirSync(join(tmp, "home"), { recursive: true });
+  mkdirSync(join(root, ".claude", "wit"), { recursive: true });
+  mkdirSync(join(root, ".claude", "agents"), { recursive: true });
+  writeFileSync(join(root, ".claude", "agents", "reviewer.md"), "---\nname: reviewer\ndescription: reviews\n---\nReview.\n");
+  writeFileSync(join(root, "package.json"), JSON.stringify({ scripts: { verify: "npm test" } }));
+  if (opts.bench) {
+    const { EXAMPLE_SUITE } = await import("../../src/improve/bench/suite.ts");
+    writeFileSync(join(root, ".claude", "wit", "bench.json"), JSON.stringify(EXAMPLE_SUITE));
+  }
+  const gitEnv = { ...process.env, HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" };
+  const git = (env: Record<string, string>, ...a: string[]) => execFileSync("git", a, { cwd: root, env: { ...gitEnv, ...env } });
+  git({}, "init", "-q", "-b", "main");
+  for (let i = 0; i < 4; i++) {
+    // Each commit 10 minutes after the last, the last 10 minutes before NOW.
+    const when = new Date(NOW - (40 - i * 10) * 60_000).toISOString();
+    writeFileSync(join(root, `f${i}.ts`), `export const v${i} = ${i};\n`);
+    git({}, "add", ".");
+    git({ GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when }, "commit", "-q", "-m", `feat: change ${i}`);
+  }
+  git({}, "tag", "v1.0.0");
+  const { slug } = await import("../../src/core/paths.ts");
+  const dir = join(tmp, "claude", "projects", slug(root));
+  mkdirSync(dir, { recursive: true });
+  const now = NOW;
+  for (const s of ["s1", "s2"]) {
+    const lines: string[] = [];
+    let t = now - 3_600_000;
+    const at = () => new Date((t += 20_000)).toISOString();
+    const b = { sessionId: s, cwd: root, gitBranch: s === "s1" ? "main" : "feature/x" };
+    for (let i = 0; i < 6; i++) {
+      lines.push(JSON.stringify({ ...b, type: "user", timestamp: at(), uuid: `${s}-u${i}`, message: { role: "user", content: i % 2 ? "fix the failing test" : "add a feature to the parser" } }));
+      lines.push(JSON.stringify({ ...b, type: "assistant", timestamp: at(), uuid: `${s}-a${i}`, message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 1200, output_tokens: 400, cache_read_input_tokens: 30_000, cache_creation_input_tokens: 2000 }, content: [{ type: "tool_use", id: `${s}-t${i}`, name: i % 3 ? "Skill" : "Task", input: i % 3 ? { skill: "ship" } : { subagent_type: "reviewer", prompt: "review", description: "review" } }] } }));
+      lines.push(JSON.stringify({ ...b, type: "user", timestamp: at(), uuid: `${s}-r${i}`, message: { role: "user", content: [{ type: "tool_result", tool_use_id: `${s}-t${i}`, content: "ok" }] } }));
+    }
+    writeFileSync(join(dir, `${s}.jsonl`), lines.join("\n") + "\n");
+  }
+  if (opts.otherProject) {
+    const other = join(tmp, "work", "other");
+    mkdirSync(other, { recursive: true });
+    const odir = join(tmp, "claude", "projects", slug(other));
+    mkdirSync(odir, { recursive: true });
+    const ob = { sessionId: "o1", cwd: other, gitBranch: "main" };
+    writeFileSync(join(odir, "o1.jsonl"), [
+      JSON.stringify({ ...ob, type: "user", timestamp: new Date(now).toISOString(), uuid: "o-u", message: { role: "user", content: "hi" } }),
+      JSON.stringify({ ...ob, type: "assistant", timestamp: new Date(now + 1000).toISOString(), uuid: "o-a", message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 1, output_tokens: 1 }, content: [{ type: "text", text: "hello" }] } }),
+    ].join("\n") + "\n");
+  }
+  if (opts.codex) {
+    // A real Codex session (a set-up marker alone gets no chip), in this test's own throwaway CODEX_HOME.
+    const day = new Date(now - 3_600_000);
+    const rolloutDir = join(tmp, "home", ".codex", "sessions", String(day.getUTCFullYear()), String(day.getUTCMonth() + 1).padStart(2, "0"), String(day.getUTCDate()).padStart(2, "0"));
+    mkdirSync(rolloutDir, { recursive: true });
+    const cx = (dt: number, type: string, payload: object) => JSON.stringify({ timestamp: new Date(now - 3_600_000 + dt).toISOString(), type, payload });
+    writeFileSync(join(rolloutDir, "rollout-ui-smoke-codex.jsonl"), [
+      cx(0, "session_meta", { id: "codex-ui-1", cwd: root }),
+      cx(1000, "turn_context", { model: "gpt-5", cwd: root }),
+      cx(2000, "response_item", { type: "message", role: "user", content: [{ type: "input_text", text: "tidy the parser" }] }),
+      cx(3000, "event_msg", { type: "token_count", info: { last_token_usage: { input_tokens: 900, output_tokens: 200 }, total_token_usage: { total_tokens: 1100 } } }),
+    ].join("\n") + "\n");
+  }
+  opts.extra?.(root, tmp);
+  stamp(tmp, new Date(now - 30 * 60_000));
+  return root;
+}
+
+/** Starts Wit's server for `root` in a child process under the frozen clock; resolves with it and its port once it listens. */
+function startServer(env: Record<string, string>): Promise<{ child: ChildProcess; port: number }> {
+  const child = spawn(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "clock.ts"), join(import.meta.dirname, "serve.ts")], { env, stdio: ["ignore", "pipe", "pipe"] });
+  return new Promise((ok, fail) => {
+    let out = "";
+    let err = "";
+    child.stdout!.on("data", (c) => {
+      out += c;
+      const m = out.match(/port (\d+)/);
+      if (m) ok({ child, port: Number(m[1]) });
+    });
+    child.stderr!.on("data", (c) => (err += c));
+    child.once("exit", (code) => fail(new Error(`the e2e server exited (${code}) before listening:\n${err}`)));
+  });
+}
+
+/** One worker's seeded project and server (its fields), plus a browser that opens pages in the test's own context. */
+export type Suite = { tmp: string; root: string; base: string; env: Record<string, string>; browser: { newPage: () => Promise<Page> } };
+type Served = Omit<Suite, "browser">;
+/** How a test's pages keep time: fixed at NOW (timers still run), or starting at NOW and running on. */
+export type ClockMode = "fixed" | "running";
+
+/**
+ * The `test` for one spec file: before its first test a worker seeds a project in a throwaway folder
+ * and serves it on a free port; each test gets `S` (its fields and `S.browser.newPage()` in the test's
+ * own context) and `context`. Tests are skipped, with a message, when no Chrome is installed.
+ */
+export function uiTest(prefix: string, seed: SeedOptions = {}, clock: ClockMode = "fixed") {
+  return base.extend<{ noChrome: void; S: Suite }, { served: Served }>({
+    noChrome: [async ({}, use, info) => {
+      info.skip(!CHROME, NO_CHROME);
+      await use();
+    }, { auto: true }],
+    served: [async ({ browser }, use) => {
+      if (!CHROME) return use({ tmp: "", root: "", base: "", env: {} });
+      const tmp = realpathSync(mkdtempSync(join(tmpdir(), `${prefix}-`)));
+      const root = await seedProject(tmp, seed);
+      const env = envFor(tmp, root);
+      // The worker reads the same store for the tests' own checks (exports, files, answers).
+      Object.assign(process.env, env);
+      delete process.env.WIT_PROJECT;
+      const { child, port } = await startServer(env);
+      if (shots) mkdirSync(shots, { recursive: true });
+      const served = { tmp, root, base: `http://localhost:${port}/`, env };
+      await warm(browser, served, clock);
+      await use(served);
+      child.kill();
+      rmSync(tmp, { recursive: true, force: true });
+    }, { scope: "worker" }],
+    context: async ({ browser }, use) => {
+      const context = await newContext(browser, clock);
+      await use(context);
+      await context.close();
+    },
+    S: async ({ served, context }, use) => {
+      await use({ ...served, browser: { newPage: () => context.newPage() } });
+    },
+  });
+}
+
+/**
+ * One page opened on Overview and left until its prefetch of every view has finished, then closed:
+ * the server's first reads (cold caches, modules still compiling) are not left to a file's first
+ * test, which under parallel workers could pass its waits on a half-drawn page.
+ */
+async function warm(browser: Browser, served: Served, clock: ClockMode) {
+  const context = await newContext(browser, clock);
+  const page = await context.newPage();
+  const watched = watch(page);
+  await page.goto(`${served.base}#overview`, { waitUntil: "domcontentloaded" });
+  await ready(page, "overview");
+  await apiQuiet(watched, 500, 60_000);
+  await context.close();
+}
+
+/** A browser context as the e2e pages run in: UTC, US English, its clock at NOW (fixed, or running from there). */
+export async function newContext(browser: Browser, clock: ClockMode = "fixed"): Promise<BrowserContext> {
+  const context = await browser.newContext({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1440, height: 900 } });
+  if (clock === "fixed") await context.clock.setFixedTime(NOW);
+  else await context.clock.install({ time: NOW });
+  return context;
+}
+
+/**
+ * Waits until the page has settled: no change under #main for `quietMs`, then every finite
+ * animation and transition finished (infinite ones, such as a loading pulse, are left running).
+ */
+export async function settle(page: Page, quietMs = 120) {
+  await page.evaluate(
+    (q: number) =>
+      new Promise<void>((resolve) => {
+        const target = document.getElementById("main") ?? document.body;
+        let t = 0;
+        const cap = setTimeout(() => { obs.disconnect(); resolve(); }, 5_000);
+        const done = () => { obs.disconnect(); clearTimeout(cap); resolve(); };
+        const obs = new MutationObserver(() => { clearTimeout(t); t = setTimeout(done, q) as unknown as number; });
+        obs.observe(target, { subtree: true, childList: true, attributes: true, characterData: true });
+        t = setTimeout(done, q) as unknown as number;
+      }),
+    quietMs,
+  );
+  await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
+}
+
+/** The serious and critical axe-core findings on the page, leaving out `exclude` selectors. */
+const AXE = CHROME ? readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8") : "";
+export async function axe(page: Page, exclude: string[] = []): Promise<string[]> {
+  await page.evaluate(AXE);
+  return (await page.evaluate(async (ex: string[]) => {
+    // @ts-expect-error axe is injected above
+    const r = await window.axe.run({ include: [["html"]], exclude: ex.map((s) => [s]) }, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] });
+    return r.violations.filter((v: { impact: string }) => v.impact === "serious" || v.impact === "critical").map((v: { id: string; impact: string; nodes: { target: string[] }[] }) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`);
+  }, exclude)) as string[];
+}
+
+export type OpenOptions = { width?: number; height?: number; dark?: boolean; motion?: boolean; paradigm?: string };
+/** A page with what it logged and asked for: console errors, every request, the API reads still in flight. */
+export type Opened = { page: Page; errors: string[]; requests: string[]; inflight: Set<unknown> };
+
+/** The view a hash names (Overview when none). */
+export const viewOf = (hash: string) => hash.replace(/^#/, "").split("?")[0] || "overview";
+
+/** Waits for a view to fill in the page's paradigm: its headline and an ⓘ (the Glossary: an entry), then for the page to settle. */
+export async function ready(page: Page, view: string, paradigm?: string) {
+  await page.waitForFunction(
+    ([v, p]) => (!p || document.documentElement.dataset.paradigm === p) && (v === "glossary" ? !!document.querySelector("#v-glossary .g-item") : !!document.querySelector(`#sum-${v} .headline`) && !!document.querySelector(`#sum-${v} .info`)),
+    [view, paradigm ?? null] as const,
+    { timeout: 20_000 },
+  );
+  await settle(page);
+}
+
+/**
+ * Waits until a watched page has had no read of Wit's API in flight (the live stream aside) for
+ * `quietMs`, at most `capMs`: its prefetch of every view has finished.
+ */
+export async function apiQuiet(w: Pick<Opened, "inflight">, quietMs = 500, capMs = 30_000) {
+  const end = Date.now() + capMs;
+  let since = Date.now();
+  while (Date.now() < end) {
+    if (w.inflight.size) since = Date.now();
+    else if (Date.now() - since >= quietMs) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error(`still reading Wit's API after ${capMs} ms`);
+}
+
+/** Collects a page's console errors, uncaught errors and every request it makes. */
+export function watch(page: Page): Omit<Opened, "page"> {
+  const errors: string[] = [];
+  const requests: string[] = [];
+  const inflight = new Set<unknown>();
+  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("request", (r) => {
+    requests.push(r.url());
+    if (r.url().includes("/api/") && !r.url().includes("/api/stream")) inflight.add(r);
+  });
+  page.on("requestfinished", (r) => inflight.delete(r));
+  page.on("requestfailed", (r) => inflight.delete(r));
+  return { errors, requests, inflight };
+}
+
+/** Sets a page's colour scheme and motion preference. */
+export const media = (page: Page, opts: { dark?: boolean; motion?: boolean }) =>
+  page.emulateMedia({ colorScheme: opts.dark ? "dark" : "light", reducedMotion: opts.motion ? "no-preference" : "reduce" });
+
+/**
+ * Opens a hash (in `paradigm` when given: it goes in the link, so it is also the saved choice),
+ * motion reduced unless asked, and waits for the view to be ready. Collects console errors and every request.
+ */
+export async function openPage(s: Suite, hash: string, opts: OpenOptions = {}): Promise<Opened> {
+  const page = await s.browser.newPage();
+  const watched = watch(page);
+  await page.setViewportSize({ width: opts.width ?? 1440, height: opts.height ?? 900 });
+  await media(page, opts);
+  const link = opts.paradigm ? `${hash}${hash.includes("?") ? "&" : "?"}paradigm=${opts.paradigm}` : hash;
+  await page.goto(s.base + link, { waitUntil: "domcontentloaded" });
+  await ready(page, viewOf(hash), opts.paradigm);
+  return { page, ...watched };
+}
+
+/** Requests that left Wit's own server (data: URLs are inline). */
+export const offsite = (s: Suite, requests: string[]) => requests.filter((u) => !u.startsWith(s.base) && !u.startsWith("data:"));
+
+/** Tool answers computed apart from the page: a child process under the same frozen clock and store as the server. */
+export function answersFor(s: Suite, asks: [string, Record<string, unknown>][]): unknown[] {
+  const out = execFileSync(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "clock.ts"), join(import.meta.dirname, "answers.ts"), JSON.stringify(asks)], { env: s.env, maxBuffer: 64 << 20 });
+  return JSON.parse(String(out));
+}

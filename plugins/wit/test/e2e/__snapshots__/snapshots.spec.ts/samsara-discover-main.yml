@@ -1,0 +1,49 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Discover
+  - heading "Discover" [level=1]
+  - paragraph: What should I try, keep, switch or drop, and is a trial working?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Discover":
+    - paragraph: The next turn · Discover
+    - paragraph: "Nothing to recommend yet: scan the registries, or come back after more sessions."
+    - paragraph: 3 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Coach":
+        - /url: "#coach"
+      - link "Improvements":
+        - /url: "#improvements"
+    - button "Recommendations 0 Why?"
+    - button "What is Recommendations?": ⓘ
+    - button "Value a month – No data yet Why?"
+    - button "What is Value a month?": ⓘ
+    - button "Trials running 0 Why?"
+    - button "What is Trials running?": ⓘ
+    - status:
+      - text: Nothing to recommend right now
+      - paragraph: Recommendations come from this project's own sessions and what it uses. Scan the registries for listings that meet its needs, or come back after more sessions.
+    - paragraph: "Catalog: 6 listings from this machine only. Nothing has been asked of the registries yet."
+    - button "Scan the registries…"
+    - button "Show details"

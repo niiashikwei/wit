@@ -26,6 +26,7 @@ function page(view = "overview", tools = ["wit_status", "wit_definitions"]) {
     viewTools: () => tools,
     connected: log("connected"),
     crumbs: log("crumbs"),
+    scope: log("scope"),
     coachMoments: (d: unknown) => did.push(`coach ${JSON.stringify(d)}`),
     syncProject: log("syncProject"),
     hideError: (id: string) => did.push(`hide ${id}`),
@@ -63,7 +64,7 @@ test("the definitions, tokens and prompts answers also set the page's own state"
   const q = page();
   liveAnswer(q, "wit_tokens", VIEW_ARGS, { t: 1 });
   assert.deepEqual([q.state.tok, q.state.sdlc.wit_tokens], [{ t: 1 }, { t: 1 }]);
-  assert.deepEqual(q.did, ["connected"], "Cost's tokens are not on Overview");
+  assert.deepEqual(q.did, ["connected", "scope"], "the scope bar's branch list reads the sessions' branches; Cost's tokens are not on Overview");
   const r = page("coach", ["wit_prompts", "wit_definitions"]);
   liveAnswer(r, "wit_prompts", VIEW_ARGS, { moments: [] });
   assert.deepEqual(r.did, ["connected", `coach {"moments":[]}`, "redraw"]);

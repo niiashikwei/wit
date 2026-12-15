@@ -5,7 +5,9 @@
   "description": "Wit for Claude Code: self-tuning token optimization (hooks) and a live local dashboard of hooks, skills, agents and tokens (Node).",
   "license": "MIT",
   "type": "module",
-  "bin": { "wit": "plugins/wit/dist/surfaces/cli.js" },
+  "bin": {
+    "wit": "plugins/wit/dist/surfaces/cli.js"
+  },
   "files": [
     "plugins/wit/dist",
     "plugins/wit/web",
@@ -29,7 +31,7 @@
     "typecheck": "tsc --noEmit",
     "trace": "node plugins/wit/build/trace.ts",
     "check": "npm run typecheck && npm test && npm run test:router && npm run trace && npm run build && npm run test:ui && git diff --exit-code plugins/wit/dist plugins/wit/web/dashboard.html docs/glossary.md",
-    "test:ui": "node --test --import ./plugins/wit/test/setup.ts --test-concurrency=1 plugins/wit/test/ui/*.ui.ts",
+    "test:ui": "playwright test",
     "verify": "npm run check",
     "hooks:install": "node plugins/wit/src/surfaces/cli.ts init --pre-push",
     "hooks:uninstall": "node plugins/wit/src/surfaces/cli.ts init --pre-push --undo",
@@ -41,9 +43,9 @@
     "url": "https://github.com/niiashikwei/wit.git"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "@types/node": "^24.0.0",
     "axe-core": "^4.14.1",
-    "puppeteer-core": "^26.0.0",
     "typescript": "^5.9.0"
   }
 }

@@ -1,0 +1,90 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Coach
+  - heading "Coach" [level=1]
+  - paragraph: How well am I prompting, and what's my next step up?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - region "Ask the briefing":
+    - heading "Ask the briefing" [level=2]
+    - search "Ask a question of your data":
+      - text: Your question
+      - textbox "Your question":
+        - /placeholder: "Ask in plain words: why is cost up?"
+      - button "Ask"
+    - paragraph: Answered from your data · nothing leaves this machine. ⌘K asks too.
+    - paragraph:
+      - text: Try
+      - button "what needs me?"
+      - button "explain prompt score"
+      - button "what should I fix first?"
+      - button "explain cache hit rate"
+  - status
+  - tabpanel "Coach":
+    - article "Coach":
+      - paragraph: "Prompting is Needs work (46). Next step up: success checks."
+      - paragraph: "Assessment Needs attention 4 figures: 3 bad, 1 good · 4 judged against a band"
+      - region "The figures, most pressing first":
+        - heading "The figures, most pressing first" [level=2]
+        - list:
+          - listitem:
+            - paragraph:
+              - text: "Bad Prompt score:"
+              - button "46 (why?)"
+              - button "What is Prompt score?": ⓘ
+              - text: ", which is bad; good is at or above 70."
+            - paragraph: How well your prompts set Claude up, last 14 days. Measured
+          - listitem:
+            - paragraph:
+              - text: "Bad Weakest skill:"
+              - button "Success check · 15 (why?)"
+              - button "What is Weakest skill?": ⓘ
+              - text: ", which is bad; good is at or above 70."
+            - paragraph: The prompting skill with the most room to grow. Measured
+          - listitem:
+            - paragraph:
+              - text: "Bad Success-check rate:"
+              - button "0% (why?)"
+              - button "What is Success-check rate?": ⓘ
+              - text: ", which is bad; good is at or above 60%."
+            - paragraph: Fix and feature prompts that say how to check the result. Measured
+          - listitem:
+            - paragraph:
+              - text: "Good Model fit:"
+              - button "90 (why?)"
+              - button "What is Model fit?": ⓘ
+              - text: ", which is good; good is at or above 70."
+            - paragraph: Prompts handled by a model suited to the job. Measured
+      - paragraph: "Suggested Point Claude at the file and paste the error (up to +30 prompt score); Have Claude verify with `npm run verify` (success checks 0% → 70%+)."
+      - region "Success check":
+        - text: This week's focus
+        - heading "Success check" [level=2]
+        - paragraph: "Say how to check it worked: a test to run, a command, or the expected output."
+        - figure "From your prompts, with only the missing part added":
+          - text: From your prompts, with only the missing part added
+          - paragraph:
+            - text: fix the failing test
+            - insertion: "Then run `npm run verify` and confirm it passes."
+      - 'button "Read the details: tables, charts and method"'
+      - complementary "How this briefing is written":
+        - paragraph: "Written from Wit's figures for this view, most pressing first; a figure with no data says only that. Certainty: ●●● measured, ●●○ an estimate, ●○○ early, ○○○ no data yet."

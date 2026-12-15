@@ -1,0 +1,85 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Overview
+  - heading "Overview" [level=1]
+  - paragraph: How are things going, and what needs me?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Overview":
+    - paragraph: 4 of 4 targets met; nothing waits on you, nothing running.
+    - paragraph:
+      - 'link "Prompting is Needs work (46). Next step up: success checks."':
+        - /url: "#coach"
+    - paragraph: Pressure 1 good · 3 not judged
+    - paragraph: Nothing has moved much over this range.
+    - paragraph: Release
+    - radiogroup "Release":
+      - radio "Sealed Overview" [checked]
+      - radio "Shikai Worst number open"
+      - radio "Bankai Everything and the items"
+    - paragraph: The headline and the key numbers, nothing cut open.
+    - group "Key numbers":
+      - 'button "Waiting on you 0 Not judged Cut open: Why?"'
+      - button "What is Waiting on you?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Running now 0 Not judged Cut open: Why?"'
+      - button "What is Running now?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Health score 80 Good Cut open: Why?"'
+      - button "What is Health score?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Targets met 4 of 4 Not judged Cut open: Why?"'
+      - button "What is Targets met?": ⓘ
+      - paragraph: Measured from this range's data.
+    - region "Do this next":
+      - heading "Do this next" [level=2]
+      - list:
+        - listitem:
+          - text: "Have Claude verify with `npm run verify` Suggested success checks 0% → 70%+ · 70% sure"
+          - paragraph:
+            - text: A success check lets Claude prove its own work instead of you finding what broke.
+            - link "What's this?":
+              - /url: "#glossary?metric=coach.successCheckRate"
+          - paragraph: Only 0% of your fixes and features said how to check them.
+          - button "Apply…"
+          - button "Dismiss…"
+        - listitem:
+          - text: Point Claude at the file and paste the error Suggested up to +30 prompt score · 60% sure
+          - paragraph:
+            - text: "Context is what Claude can't find on its own: the file (@path) and the exact error save a round of searching."
+            - link "What's this?":
+              - /url: "#glossary?metric=coach.skillContext"
+          - paragraph: "Your prompts' context score is 20 over the last 14 days: Claude starts by searching for what you already know."
+          - text: "fix the failing test In @<file>. The error: ``` <paste the error or output> ```"
+          - link "Practise in the Coach":
+            - /url: "#coach"
+          - button "Dismiss…"
+      - link "Every action and how past ones worked":
+        - /url: "#improvements?details=1"
+    - region "Top improvements":
+      - heading "Top improvements" [level=2]
+      - list:
+        - listitem: Have reviewer end on a verdict line score 60
+      - link "See the whole backlog":
+        - /url: "#improvements"
+    - button "Show details"

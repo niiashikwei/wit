@@ -1,0 +1,47 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Coach
+  - heading "Coach" [level=1]
+  - paragraph: How well am I prompting, and what's my next step up?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Coach":
+    - paragraph: "Prompting is Needs work (46). Next step up: success checks."
+    - button "Prompt score 46 Bad"
+    - button "What is Prompt score?": ⓘ
+    - button "Weakest skill Success check · 15 Bad"
+    - button "What is Weakest skill?": ⓘ
+    - button "Success-check rate 0% Bad"
+    - button "What is Success-check rate?": ⓘ
+    - button "Model fit 90 Good"
+    - button "What is Model fit?": ⓘ
+    - region "Success check":
+      - text: This week's focus
+      - heading "Success check" [level=2]
+      - paragraph: "Say how to check it worked: a test to run, a command, or the expected output."
+      - figure "From your prompts, with only the missing part added":
+        - text: From your prompts, with only the missing part added
+        - paragraph:
+          - text: fix the failing test
+          - insertion: "Then run `npm run verify` and confirm it passes."
+    - button "Show details"

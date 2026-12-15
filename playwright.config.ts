@@ -1,0 +1,28 @@
+/**
+ * Wit's browser tests (plugins/wit/test/e2e/*.spec.ts) in the installed Chrome: no browser is
+ * downloaded. CHROME_PATH first, then the usual places; with none found every test is skipped with a
+ * message. Each worker seeds its own project and runs its own server (fixtures.ts).
+ * Run: npm run test:ui (WIT_UI_SHOTS=<dir> also saves screenshots; WIT_E2E_NOW moves the frozen instant).
+ */
+import { defineConfig } from "@playwright/test";
+import { CHROME, NO_CHROME } from "./plugins/wit/test/e2e/fixtures.ts";
+
+if (!CHROME) console.log(`# Browser tests skipped: ${NO_CHROME}.`);
+
+export default defineConfig({
+  testDir: "plugins/wit/test/e2e",
+  testMatch: "*.spec.ts",
+  snapshotPathTemplate: "{testDir}/__snapshots__/{testFileName}/{arg}{ext}",
+  timeout: 10 * 60_000,
+  expect: { timeout: 20_000 },
+  fullyParallel: false,
+  forbidOnly: true,
+  workers: process.env.WIT_UI_WORKERS ? Number(process.env.WIT_UI_WORKERS) : "50%",
+  reporter: [["list"]],
+  use: {
+    headless: true,
+    actionTimeout: 30_000,
+    navigationTimeout: 30_000,
+    launchOptions: { executablePath: CHROME, args: ["--no-first-run", "--no-default-browser-check"] },
+  },
+});

@@ -1,0 +1,83 @@
+- main:
+  - heading "Flow" [level=1]
+  - paragraph: How fast does work get from idea to production, and where does it wait?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Flow":
+    - 'region "Depth: Operator, Flow"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "work/proj"
+          - listitem: / Flow
+      - paragraph: "Depth: Operator, Flow"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Flow
+      - paragraph: Delivery is healthy.
+      - paragraph: 4 signals · 3 good
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The ten views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Deploy frequency 4.0/wk Good"
+          - button "What is Deploy frequency?": ⓘ
+        - listitem:
+          - button "Lead time for changes 0 ms Good"
+          - button "What is Lead time for changes?": ⓘ
+        - listitem:
+          - button "Change failure rate 0% Good"
+          - button "What is Change failure rate?": ⓘ
+        - listitem:
+          - button "Median critical path – No data yet"
+          - button "What is Median critical path?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Deploy frequency 4.0/wk Good
+          - listitem: Lead time for changes 0 ms Good
+          - listitem: Change failure rate 0% Good
+          - listitem: Median critical path – Not judged
+          - listitem: Read the code for the full detail.
+      - button "Read the code · Show details"

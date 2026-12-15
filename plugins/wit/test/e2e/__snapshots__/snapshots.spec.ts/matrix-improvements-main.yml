@@ -1,0 +1,83 @@
+- main:
+  - heading "Improvements" [level=1]
+  - paragraph: What should I change next, and did past changes work?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - 'region "Depth: Operator, Improvements"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "work/proj"
+          - listitem: / Improvements
+      - paragraph: "Depth: Operator, Improvements"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Improvements
+      - paragraph: 1 improvement ranked; start with “Have reviewer end on a verdict line”.
+      - paragraph: 4 signals · 1 good
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The ten views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Improvement score 60"
+          - button "What is Improvement score?": ⓘ
+        - listitem:
+          - button "Minutes saved a week 0 min"
+          - button "What is Minutes saved a week?": ⓘ
+        - listitem:
+          - button "Guardrails Holding Good"
+          - button "What is Guardrails?": ⓘ
+        - listitem:
+          - button "Developer hours saved 0 h"
+          - button "What is Developer hours saved?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Improvement score 60 Not judged
+          - listitem: Minutes saved a week 0 min Not judged
+          - listitem: Guardrails Holding Good
+          - listitem: Developer hours saved 0 h Not judged
+          - listitem: "Have Claude verify with `npm run verify` (success checks 0% → 70%+)"
+      - button "Read the code · Show details"

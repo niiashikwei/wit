@@ -1,0 +1,51 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Cost
+  - heading "Cost" [level=1]
+  - paragraph: Where do tokens and money go, and what did Wit save?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Cost":
+    - paragraph: "Spend: estimated cost is rising ($0.31)."
+    - button "Estimated cost $0.31 trend up 100%"
+    - button "What is Estimated cost?": ⓘ
+    - button "Cache hit rate 90% Good"
+    - button "What is Cache hit rate?": ⓘ
+    - button "Cost per task $0.03"
+    - button "What is Cost per task?": ⓘ
+    - button "Avoidable spend $0 Good"
+    - button "What is Avoidable spend?": ⓘ
+    - region "Wit's own spend":
+      - heading "Wit's own spend" [level=2]
+      - paragraph: "Last 7 days: $0"
+      - paragraph: "No budget set: Wit spends only when you ask (a judge, a benchmark, a scan)."
+      - text: Budget, dollars
+      - spinbutton "Budget, dollars"
+      - text: Per
+      - combobox "Per":
+        - option "day"
+        - option "week"
+        - option "month" [selected]
+        - option "year"
+      - button "Set budget"
+    - button "Show details"

@@ -1,0 +1,90 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Flow
+  - heading "Flow" [level=1]
+  - paragraph: How fast does work get from idea to production, and where does it wait?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Flow":
+    - paragraph: Flow · a reach of the plain
+    - paragraph: Delivery is healthy.
+    - paragraph: Next Hold a spren (click it or press Enter) to read it; ⌘K calls one by name.
+    - navigation "How close you have called it":
+      - list:
+        - listitem:
+          - button "Notice The scene"
+        - listitem:
+          - button "Hold One number in hand"
+        - listitem:
+          - button "Open the sphere Details"
+        - listitem:
+          - button "Look inside The items"
+    - button "List mode" [pressed]
+    - button "How to read this scene" [expanded]
+    - complementary "How to read this scene":
+      - heading "How to read this scene" [level=3]
+      - list:
+        - listitem: "Notice. Each number is a spren: the bigger, the more it needs a look. Its word and glyph say its verdict; its sphere's light says how sure the number is."
+        - listitem: "Hold. Click a spren, or Tab to it and press Enter, to bring it to your hand: its value, trend, bands, bonds and Why?."
+        - listitem: "Follow. Threads are bonds to related numbers: follow one to travel there. Open the sphere for the details, Look inside for the real items, and press Esc to let go."
+      - button "Got it"
+    - 'group "The plain: Flow''s key numbers as spren, the neediest first"':
+      - list:
+        - listitem:
+          - 'button "Deploy frequency 4.0/wk Good windspren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Deploy frequency?": ⓘ
+        - listitem:
+          - 'button "Lead time for changes 0 ms Good windspren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Lead time for changes?": ⓘ
+        - listitem:
+          - 'button "Change failure rate 0% Good windspren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Change failure rate?": ⓘ
+        - listitem:
+          - 'button "Median critical path – No data yet windspren · Dun: no data yet Hold: Why?"'
+          - button "What is Median critical path?": ⓘ
+      - list "Bonded spren beyond these numbers":
+        - listitem:
+          - link "Deploys related to Deploy frequency":
+            - /url: "#glossary?metric=dora.deploys"
+        - listitem:
+          - link "Claude cost per deploy related to Deploy frequency":
+            - /url: "#glossary?metric=cost.perDeploy"
+        - listitem:
+          - link "Median CI run related to Lead time for changes":
+            - /url: "#glossary?metric=ci.medianRun"
+        - listitem:
+          - link "Changes landed by merge or PR related to Lead time for changes":
+            - /url: "#glossary?metric=review.prShare"
+        - listitem:
+          - link "Sessions waited on you related to Lead time for changes":
+            - /url: "#glossary?metric=wait.total"
+        - listitem:
+          - link "Time to restore related to Change failure rate":
+            - /url: "#glossary?metric=dora.timeToRestore"
+        - listitem:
+          - link "Failing tests related to Change failure rate":
+            - /url: "#quality?metric=tests.failingShare"
+        - listitem:
+          - link "Changed code covered related to Change failure rate":
+            - /url: "#glossary?metric=coverage.changedCode"
+    - 'button "Open the sphere: show details"'

@@ -11,8 +11,10 @@ function setDefinitions(p, d) {
   p.state.defs = d.definitions;
   p.crumbs();
 }
+/** The tokens answer: kept, and the scope bar drawn again (its branch list reads the sessions' branches). */
 function keepTokens(p, d) {
   p.state.tok = d;
+  p.scope();
 }
 function showMoments(p, d) {
   p.coachMoments(d);

@@ -1,0 +1,64 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Cost
+  - heading "Cost" [level=1]
+  - paragraph: Where do tokens and money go, and what did Wit save?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Cost":
+    - paragraph: "Spend: estimated cost is rising ($0.31)."
+    - paragraph: Pressure 2 good · 2 not judged
+    - paragraph: "Biggest move: Estimated cost is rising, up 100%."
+    - paragraph: Release
+    - radiogroup "Release":
+      - radio "Sealed Overview" [checked]
+      - radio "Shikai Worst number open"
+      - radio "Bankai Everything and the items"
+    - paragraph: The headline and the key numbers, nothing cut open.
+    - group "Key numbers":
+      - 'button "Estimated cost $0.31 trend up 100% Not judged Cut open: Why?"'
+      - button "What is Estimated cost?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Cache hit rate 90% Good Cut open: Why?"'
+      - button "What is Cache hit rate?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Cost per task $0.03 Not judged Cut open: Why?"'
+      - button "What is Cost per task?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Avoidable spend $0 Good Cut open: Why?"'
+      - button "What is Avoidable spend?": ⓘ
+      - paragraph: Measured from this range's data.
+    - region "Wit's own spend":
+      - heading "Wit's own spend" [level=2]
+      - paragraph: "Last 7 days: $0"
+      - paragraph: "No budget set: Wit spends only when you ask (a judge, a benchmark, a scan)."
+      - text: Budget, dollars
+      - spinbutton "Budget, dollars"
+      - text: Per
+      - combobox "Per":
+        - option "day"
+        - option "week"
+        - option "month" [selected]
+        - option "year"
+      - button "Set budget"
+    - button "Show details"

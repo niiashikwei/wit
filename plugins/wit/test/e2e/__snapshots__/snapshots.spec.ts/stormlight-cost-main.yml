@@ -1,0 +1,94 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Cost
+  - heading "Cost" [level=1]
+  - paragraph: Where do tokens and money go, and what did Wit save?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Cost":
+    - paragraph: Cost · a reach of the plain
+    - paragraph: "Spend: estimated cost is rising ($0.31)."
+    - paragraph: Next Hold a spren (click it or press Enter) to read it; ⌘K calls one by name.
+    - navigation "How close you have called it":
+      - list:
+        - listitem:
+          - button "Notice The scene"
+        - listitem:
+          - button "Hold One number in hand"
+        - listitem:
+          - button "Open the sphere Details"
+        - listitem:
+          - button "Look inside The items"
+    - button "List mode" [pressed]
+    - button "How to read this scene" [expanded]
+    - complementary "How to read this scene":
+      - heading "How to read this scene" [level=3]
+      - list:
+        - listitem: "Notice. Each number is a spren: the bigger, the more it needs a look. Its word and glyph say its verdict; its sphere's light says how sure the number is."
+        - listitem: "Hold. Click a spren, or Tab to it and press Enter, to bring it to your hand: its value, trend, bands, bonds and Why?."
+        - listitem: "Follow. Threads are bonds to related numbers: follow one to travel there. Open the sphere for the details, Look inside for the real items, and press Esc to let go."
+      - button "Got it"
+    - 'group "The plain: Cost''s key numbers as spren, the neediest first"':
+      - list:
+        - listitem:
+          - 'button "Cache hit rate 90% Good flamespren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Cache hit rate?": ⓘ
+        - listitem:
+          - 'button "Avoidable spend $0 Good flamespren · Dim: an estimate (≈) Hold: Why?"'
+          - button "What is Avoidable spend?": ⓘ
+        - listitem:
+          - 'button "Estimated cost $0.31 trend up 100% Not judged flamespren · Dim: an estimate (≈) Hold: Why?"'
+          - button "What is Estimated cost?": ⓘ
+        - listitem:
+          - 'button "Cost per task $0.03 Not judged flamespren · Dim: an estimate (≈) Hold: Why?"'
+          - button "What is Cost per task?": ⓘ
+      - list "Bonded spren beyond these numbers":
+        - listitem:
+          - link "Context per reply related to Cache hit rate":
+            - /url: "#glossary?metric=context.size"
+        - listitem:
+          - link "Model fit related to Avoidable spend":
+            - /url: "#coach?metric=model.fit"
+        - listitem:
+          - link "Cost by branch related to Estimated cost":
+            - /url: "#glossary?metric=cost.byBranch"
+        - listitem:
+          - link "Cost Claude Code reports related to Estimated cost":
+            - /url: "#glossary?metric=cost.reported"
+        - listitem:
+          - link "New tokens per task related to Cost per task":
+            - /url: "#glossary?metric=tokens.perTask"
+    - region "Wit's own spend":
+      - heading "Wit's own spend" [level=2]
+      - paragraph: "Last 7 days: $0"
+      - paragraph: "No budget set: Wit spends only when you ask (a judge, a benchmark, a scan)."
+      - text: Budget, dollars
+      - spinbutton "Budget, dollars"
+      - text: Per
+      - combobox "Per":
+        - option "day"
+        - option "week"
+        - option "month" [selected]
+        - option "year"
+      - button "Set budget"
+    - 'button "Open the sphere: show details"'

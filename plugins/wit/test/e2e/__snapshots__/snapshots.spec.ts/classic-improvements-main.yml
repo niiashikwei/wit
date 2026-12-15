@@ -1,0 +1,38 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Improvements
+  - heading "Improvements" [level=1]
+  - paragraph: What should I change next, and did past changes work?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - paragraph: 1 improvement ranked; start with “Have reviewer end on a verdict line”.
+    - button "Improvement score 60"
+    - button "What is Improvement score?": ⓘ
+    - button "Minutes saved a week 0 min"
+    - button "What is Minutes saved a week?": ⓘ
+    - button "Guardrails Holding Good"
+    - button "What is Guardrails?": ⓘ
+    - button "Developer hours saved 0 h"
+    - button "What is Developer hours saved?": ⓘ
+    - button "Show details"

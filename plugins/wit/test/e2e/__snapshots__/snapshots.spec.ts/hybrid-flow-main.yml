@@ -1,0 +1,80 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Flow
+  - heading "Flow" [level=1]
+  - paragraph: How fast does work get from idea to production, and where does it wait?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - region "Ask the briefing":
+    - heading "Ask the briefing" [level=2]
+    - search "Ask a question of your data":
+      - text: Your question
+      - textbox "Your question":
+        - /placeholder: "Ask in plain words: why is cost up?"
+      - button "Ask"
+    - paragraph: Answered from your data · nothing leaves this machine. ⌘K asks too.
+    - paragraph:
+      - text: Try
+      - button "what needs me?"
+      - button "why is ci slow?"
+      - button "what should I fix first?"
+      - button "explain cache hit rate"
+  - status
+  - tabpanel "Flow":
+    - article "Flow":
+      - paragraph: Delivery is healthy.
+      - paragraph: "Assessment On track 4 figures: 3 good, 1 without data · 3 judged against a band"
+      - region "The figures, most pressing first":
+        - heading "The figures, most pressing first" [level=2]
+        - list:
+          - listitem:
+            - paragraph:
+              - text: "Good Deploy frequency:"
+              - button "4.0/wk (why?)"
+              - button "What is Deploy frequency?": ⓘ
+              - text: ", which is good; good is at or above 1.0/wk."
+            - paragraph: How often changes reach production. Measured
+          - listitem:
+            - paragraph:
+              - text: "Good Lead time for changes:"
+              - button "0 ms (why?)"
+              - button "What is Lead time for changes?": ⓘ
+              - text: ", which is good; good is at or below 7.0 d."
+            - paragraph: How long a commit takes to reach a deploy. Measured
+          - listitem:
+            - paragraph:
+              - text: "Good Change failure rate:"
+              - button "0% (why?)"
+              - button "What is Change failure rate?": ⓘ
+              - text: ", which is good; good is at or below 10%."
+            - paragraph: Share of deploys that needed a fix afterwards. Measured
+          - listitem:
+            - paragraph:
+              - text: "No data yet Median critical path:"
+              - button "no data yet (why?)"
+              - button "What is Median critical path?": ⓘ
+              - text: .
+            - paragraph: Typical time someone actually waited on CI. No data yet
+      - 'button "Read the details: tables, charts and method"'
+      - complementary "How this briefing is written":
+        - paragraph: "Written from Wit's figures for this view, most pressing first; a figure with no data says only that. Certainty: ●●● measured, ●●○ an estimate, ●○○ early, ○○○ no data yet."

@@ -1,0 +1,74 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Discover
+  - heading "Discover" [level=1]
+  - paragraph: What should I try, keep, switch or drop, and is a trial working?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Discover":
+    - paragraph: Discover · a reach of the plain
+    - paragraph: "Nothing to recommend yet: scan the registries, or come back after more sessions."
+    - paragraph: Next Hold a spren (click it or press Enter) to read it; ⌘K calls one by name.
+    - navigation "How close you have called it":
+      - list:
+        - listitem:
+          - button "Notice The scene"
+        - listitem:
+          - button "Hold One number in hand"
+        - listitem:
+          - button "Open the sphere Details"
+        - listitem:
+          - button "Look inside The items"
+    - button "List mode" [pressed]
+    - button "How to read this scene" [expanded]
+    - complementary "How to read this scene":
+      - heading "How to read this scene" [level=3]
+      - list:
+        - listitem: "Notice. Each number is a spren: the bigger, the more it needs a look. Its word and glyph say its verdict; its sphere's light says how sure the number is."
+        - listitem: "Hold. Click a spren, or Tab to it and press Enter, to bring it to your hand: its value, trend, bands, bonds and Why?."
+        - listitem: "Follow. Threads are bonds to related numbers: follow one to travel there. Open the sphere for the details, Look inside for the real items, and press Esc to let go."
+      - button "Got it"
+    - 'group "The plain: Discover''s key numbers as spren, the neediest first"':
+      - list:
+        - listitem:
+          - 'button "Recommendations 0 Not judged fractal spren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Recommendations?": ⓘ
+        - listitem:
+          - 'button "Value a month – No data yet fractal spren · Dun: no data yet Hold: Why?"'
+          - button "What is Value a month?": ⓘ
+        - listitem:
+          - 'button "Trials running 0 Not judged fractal spren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Trials running?": ⓘ
+      - list "Bonded spren beyond these numbers":
+        - listitem:
+          - link "Evidence grade related to Recommendations":
+            - /url: "#glossary?metric=discover.grade"
+        - listitem:
+          - link "Cost per prompt related to Trials running":
+            - /url: "#glossary?metric=compare.costPerPrompt"
+    - status:
+      - text: Nothing to recommend right now
+      - paragraph: Recommendations come from this project's own sessions and what it uses. Scan the registries for listings that meet its needs, or come back after more sessions.
+    - paragraph: "Catalog: 6 listings from this machine only. Nothing has been asked of the registries yet."
+    - button "Scan the registries…"
+    - 'button "Open the sphere: show details"'

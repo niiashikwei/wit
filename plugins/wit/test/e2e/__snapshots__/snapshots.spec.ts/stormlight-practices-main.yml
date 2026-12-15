@@ -1,0 +1,314 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Practices
+  - heading "Practices" [level=1]
+  - paragraph: Which working practices are on, and are they paying off?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Practices":
+    - paragraph: Practices · a reach of the plain
+    - paragraph: 0 of 10 practices on.
+    - paragraph: Next Hold a spren (click it or press Enter) to read it; ⌘K calls one by name.
+    - navigation "How close you have called it":
+      - list:
+        - listitem:
+          - button "Notice The scene"
+        - listitem:
+          - button "Hold One number in hand"
+        - listitem:
+          - button "Open the sphere Details"
+        - listitem:
+          - button "Look inside The items"
+    - button "List mode" [pressed]
+    - button "How to read this scene" [expanded]
+    - complementary "How to read this scene":
+      - heading "How to read this scene" [level=3]
+      - list:
+        - listitem: "Notice. Each number is a spren: the bigger, the more it needs a look. Its word and glyph say its verdict; its sphere's light says how sure the number is."
+        - listitem: "Hold. Click a spren, or Tab to it and press Enter, to bring it to your hand: its value, trend, bands, bonds and Why?."
+        - listitem: "Follow. Threads are bonds to related numbers: follow one to travel there. Open the sphere for the details, Look inside for the real items, and press Esc to let go."
+      - button "Got it"
+    - 'group "The plain: Practices''s key numbers as spren, the neediest first"':
+      - list:
+        - listitem:
+          - 'button "Practices on 0 of 10 Not judged logicspren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Practices on?": ⓘ
+        - listitem:
+          - 'button "Practice adherence – No data yet logicspren · Dun: no data yet Hold: Why?"'
+          - button "What is Practice adherence?": ⓘ
+        - listitem:
+          - 'button "Gain so far $0 Not judged logicspren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Gain so far?": ⓘ
+        - listitem:
+          - 'button "Would have saved $0 Not judged logicspren · Dim: an estimate (≈) Hold: Why?"'
+          - button "What is Would have saved?": ⓘ
+      - list "Bonded spren beyond these numbers":
+        - listitem:
+          - link "Router saved related to Gain so far":
+            - /url: "#glossary?metric=router.saved"
+        - listitem:
+          - link "Avoidable spend related to Would have saved":
+            - /url: "#cost?metric=model.avoidable"
+        - listitem:
+          - link "Model fit related to Would have saved":
+            - /url: "#coach?metric=model.fit"
+    - heading "All practices" [level=3]
+    - paragraph: All 10 are off. Switch on to turn every practice on.
+    - switch "All practices"
+    - text: Cost
+    - article:
+      - heading "Model router hook" [level=3]:
+        - button "Model router hook"
+      - paragraph: Sends each prompt to the cheapest model that can do it. Free rules go first, then Haiku classifies.
+      - switch "Model router"
+      - text: Would have saved $0 Really saved $0 Reroute score –
+      - button "Show details ▾"
+    - text: Testing
+    - article:
+      - 'heading "TDD agent: practice-tests" [level=3]':
+        - 'button "TDD agent: practice-tests"'
+      - paragraph: Write a failing test first, then the code. Measured from the order of edits and test runs in each task.
+      - switch "TDD"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - article:
+      - 'heading "100% coverage, every requirement and path agent: practice-tests" [level=3]':
+        - 'button "100% coverage, every requirement and path agent: practice-tests"'
+      - paragraph: Every change ships with tests covering all its requirements and all logical paths (lines and branches).
+      - switch "100% coverage, every requirement and path"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - article:
+      - 'heading "Healthy testing pyramid agent: practice-tests" [level=3]':
+        - 'button "Healthy testing pyramid agent: practice-tests"'
+      - paragraph: Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task writes or changes.
+      - switch "Healthy testing pyramid"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - text: Design
+    - article:
+      - 'heading "SOLID design agent: practice-design" [level=3]':
+        - 'button "SOLID design agent: practice-design"'
+      - paragraph: Single responsibility, open/closed, Liskov, interface segregation, dependency inversion. A blind judge scores a sample of tasks.
+      - switch "SOLID design"
+      - text: Not scored yet
+      - button "Show details ▾"
+    - text: Requirements
+    - article:
+      - 'heading "Requirements fully met agent: practice-requirements" [level=3]':
+        - 'button "Requirements fully met agent: practice-requirements"'
+      - paragraph: Every requirement captured, implemented and tested before a task is called done.
+      - switch "Requirements fully met"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - text: Process
+    - article:
+      - heading "Research first rule only" [level=3]:
+        - button "Research first rule only"
+      - paragraph: Read the code and the subject before planning. Measured by research calls before the first edit.
+      - switch "Research first"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - article:
+      - heading "Plan first, then clarify rule only" [level=3]:
+        - button "Plan first, then clarify rule only"
+      - paragraph: Plan before editing and clarify the plan before implementing. Measured by a plan and a question before the first edit.
+      - switch "Plan first, then clarify"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - article:
+      - heading "Playable mockup before UI work rule only" [level=3]:
+        - button "Playable mockup before UI work rule only"
+      - paragraph: For visual work, a clickable mockup is approved before any implementation.
+      - switch "Playable mockup before UI work"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - article:
+      - heading "Parallelise non-conflicting work rule only" [level=3]:
+        - button "Parallelise non-conflicting work rule only"
+      - paragraph: Run independent tasks side by side when they touch different files. Measured by how much the agents' time overlapped.
+      - switch "Parallelise non-conflicting work"
+      - text: Off With – vs without – 0 sessions with · 0 without
+      - button "Show details ▾"
+    - region "Hooks, skills and agents":
+      - heading "Hooks, skills and agents" [level=3]
+      - paragraph: 26 of 26 on
+      - paragraph: "Every switch is backed up and can be undone (switch it back, or `wit undo item:<id>`). Changes take effect in your next session."
+      - region "This project 1 of 1 on":
+        - heading "This project 1 of 1 on" [level=4]
+        - paragraph: Defined in this project's .claude/ folder, or by a plugin enabled for it. Off adds a deny rule to .claude/settings.json, or moves a hook into .claude/wit-disabled-hooks.json.
+        - heading "Hooks (0)" [level=5]
+        - paragraph: None.
+        - heading "Skills (0)" [level=5]
+        - paragraph: None.
+        - heading "Agents (1)" [level=5]
+        - list:
+          - listitem:
+            - text: reviewer .claude/agents/reviewer.md
+            - paragraph: "Off: Wit adds the deny rule `Agent(reviewer)` to .claude/settings.json."
+            - text: "on"
+            - switch "This project agent reviewer" [checked]
+      - region "Wit 25 of 25 on":
+        - heading "Wit 25 of 25 on" [level=4]
+        - paragraph: "The hooks, skills and agents Wit's plugin brings. Off for this project only: Wit's hooks skip, its skills and agents get a deny rule."
+        - heading "Hooks (8)" [level=5]
+        - list:
+          - listitem:
+            - text: "session_start SessionStart wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook session_start" [checked]
+          - listitem:
+            - text: "snapshot SessionStart wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook snapshot" [checked]
+          - listitem:
+            - text: "pre_read PreToolUse · Read wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook pre_read" [checked]
+          - listitem:
+            - text: "pre_bash PreToolUse · Bash wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook pre_bash" [checked]
+          - listitem:
+            - text: "post_tool PostToolUse · * wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook post_tool" [checked]
+          - listitem:
+            - text: "user_prompt UserPromptSubmit wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook user_prompt" [checked]
+          - listitem:
+            - text: "pre_compact PreCompact wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook pre_compact" [checked]
+          - listitem:
+            - text: "session_end SessionEnd wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook session_end" [checked]
+        - heading "Skills (11)" [level=5]
+        - list:
+          - listitem:
+            - text: "wit:api-cost-review wit: skills/api-cost-review/SKILL.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:api-cost-review)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:api-cost-review" [checked]
+          - listitem:
+            - text: "wit:bench wit: commands/bench.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:bench)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:bench" [checked]
+          - listitem:
+            - text: "wit:coach wit: commands/coach.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:coach)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:coach" [checked]
+          - listitem:
+            - text: "wit:compare wit: commands/compare.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:compare)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:compare" [checked]
+          - listitem:
+            - text: "wit:dashboard wit: commands/dashboard.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:dashboard)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:dashboard" [checked]
+          - listitem:
+            - text: "wit:discover wit: commands/discover.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:discover)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:discover" [checked]
+          - listitem:
+            - text: "wit:export wit: commands/export.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:export)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:export" [checked]
+          - listitem:
+            - text: "wit:process-report wit: commands/process-report.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:process-report)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:process-report" [checked]
+          - listitem:
+            - text: "wit:process-review wit: skills/process-review/SKILL.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:process-review)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:process-review" [checked]
+          - listitem:
+            - text: "wit:token-audit wit: skills/token-audit/SKILL.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:token-audit)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:token-audit" [checked]
+          - listitem:
+            - text: "wit:update wit: commands/update.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:update)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit skill wit:update" [checked]
+        - heading "Agents (6)" [level=5]
+        - list:
+          - listitem:
+            - text: "wit:implementer wit: agents/implementer.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:implementer)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit agent wit:implementer" [checked]
+          - listitem:
+            - text: "wit:practice-design wit: agents/practice-design.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:practice-design)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit agent wit:practice-design" [checked]
+          - listitem:
+            - text: "wit:practice-requirements wit: agents/practice-requirements.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:practice-requirements)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit agent wit:practice-requirements" [checked]
+          - listitem:
+            - text: "wit:practice-tests wit: agents/practice-tests.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:practice-tests)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit agent wit:practice-tests" [checked]
+          - listitem:
+            - text: "wit:scout wit: agents/scout.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:scout)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit agent wit:scout" [checked]
+          - listitem:
+            - text: "wit:token-steward wit: agents/token-steward.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:token-steward)` to .claude/settings.json."
+            - text: "on"
+            - switch "Wit agent wit:token-steward" [checked]
+      - region "Home directory 0 of 0 on":
+        - heading "Home directory 0 of 0 on" [level=4]
+        - paragraph: "Set in your home folder: they affect every project. Shown on or off here, never changed: change them in ~/.claude yourself."
+        - paragraph: "Set in your home folder: shown, not changed here."
+        - heading "Hooks (0)" [level=5]
+        - paragraph: None.
+        - heading "Skills (0)" [level=5]
+        - paragraph: None.
+        - heading "Agents (0)" [level=5]
+        - paragraph: None.

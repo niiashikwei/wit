@@ -1,0 +1,38 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Flow
+  - heading "Flow" [level=1]
+  - paragraph: How fast does work get from idea to production, and where does it wait?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Flow":
+    - paragraph: Delivery is healthy.
+    - button "Deploy frequency 4.0/wk Good"
+    - button "What is Deploy frequency?": ⓘ
+    - button "Lead time for changes 0 ms Good"
+    - button "What is Lead time for changes?": ⓘ
+    - button "Change failure rate 0% Good"
+    - button "What is Change failure rate?": ⓘ
+    - button "Median critical path – No data yet"
+    - button "What is Median critical path?": ⓘ
+    - button "Show details"
