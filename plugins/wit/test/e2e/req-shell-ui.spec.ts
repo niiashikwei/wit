@@ -10,6 +10,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { expect } from "@playwright/test";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
 import { fmtMs } from "../../web/src/format.js";
@@ -46,12 +47,13 @@ test("Setup shows sessions, hints followed, blocks, agent runs and tokens, and p
   assert.deepEqual(tools.filter((t) => t.name.startsWith("mcp__")).map((t) => [t.name, t.runs]), [["mcp__github__*", 2]]);
   const { page, errors } = await openPage(S, "#setup?details=1");
   await page.waitForSelector("#kpis .kpi", { state: "attached" });
-  assert.deepEqual(pick(await kpis(page)), setupKpisFor(o7));
+  // The first answer may predate the server's last read of the seeded logs; the live refresh brings it to the tool's answer.
+  await expect.poll(async () => pick(await kpis(page)), { timeout: 30_000 }).toEqual(setupKpisFor(o7));
   assert.equal((await page.$eval("#kpis .kpi:nth-child(5) small", (s) => s.textContent)), `${num(o7.kpis.agentTokens)} new tokens · ${num(o7.kpis.agentTokensCached)} cached reads`);
   assert.match(await page.$eval("#kpis .kpi:nth-child(4) small", (s) => s.textContent ?? ""), new RegExp(`^${o7.kpis.hintsConverted} of ${o7.kpis.hints} hints, loaded then or earlier in the session · ${o7.kpis.skillLoads} loads$`));
   // Hooks: runs, p50, p95, max, total.
   await page.waitForSelector("#tbl tbody tr[data-name]", { state: "attached" });
-  assert.deepEqual((await tableRows(page)).map((r) => r.slice(0, 6)), hooks.map((h) => [h.name, String(h.runs), fmtMs(h.p50), fmtMs(h.p95), fmtMs(h.max), fmtMs(h.totalMs)]));
+  await expect.poll(async () => (await tableRows(page)).map((r) => r.slice(0, 6)), { timeout: 30_000 }).toEqual(hooks.map((h) => [h.name, String(h.runs), fmtMs(h.p50), fmtMs(h.p95), fmtMs(h.max), fmtMs(h.totalMs)]));
   // Tools: the MCP server as one row.
   await page.click("#ttabs [data-k=tool]");
   await page.waitForSelector("#tbl tbody tr[data-name='mcp__github__*']", { state: "attached" });
