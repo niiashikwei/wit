@@ -356,8 +356,9 @@ const EFFORT_RISK                     = { apply: RISK.config, copy: RISK.config,
 export function buildActions(x              )           {
   const found = [...agentActions(x), defaultModelAction(x), effortAction(x), contextAction(x), successAction(x)].filter((a)                             => !!a);
   const byId = new Map(found.map((a) => [a.id, a]));
-  // Applied ones stay listed (as applied) even when their finding no longer shows.
-  for (const [id, r] of Object.entries(x.state.items)) if (!byId.has(id) && r.snapshot && r.status !== "suggested") byId.set(id, r.snapshot);
+  // Applied ones stay listed as the change Wit made (so Undo is offered), even when their finding
+  // no longer shows or, with the change in place, now reads as a Copy.
+  for (const [id, r] of Object.entries(x.state.items)) if (r.snapshot && r.status !== "suggested") byId.set(id, r.snapshot);
   const out           = [];
   for (const a of byId.values()) {
     const minutes = (a.impact.unit === "usd" ? a.impact.high * MIN_PER_USD : a.impact.high * MIN_PER_POINT) * (x.state.weights[a.kind] ?? 1);

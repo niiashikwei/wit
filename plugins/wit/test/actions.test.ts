@@ -507,6 +507,18 @@ test("status moves Suggested → Applied → Measuring → Worked; dismissing hi
   assert.equal(measuring.find((a) => a.id === "success-check")!.status, "measuring");
 });
 
+// @req ACT-8 ACT-10
+test("an applied action stays the change Wit made (Apply, so Undo is offered) even when its finding, with the change now in place, reads as Copy", () => {
+  const base = inputs();
+  const snap = { ...buildActions(base).find((a) => a.id === "success-check")! };
+  assert.equal(snap.do, "apply");
+  // CLAUDE.md now holds the verify line Wit wrote: the finding itself would only offer the snippet.
+  const written = { ...base, read: (f: string) => (f.endsWith("CLAUDE.md") ? snap.change!.after : base.read(f)) };
+  assert.equal(buildActions(written).find((a) => a.id === "success-check")!.do, "copy");
+  const applied = buildActions({ ...written, state: { items: { "success-check": { status: "applied", at: NOW, snapshot: snap, wrote: snap.change!.after } }, weights: {} } }).find((a) => a.id === "success-check")!;
+  assert.deepEqual([applied.status, applied.do, applied.change?.file], ["applied", "apply", snap.change!.file]);
+});
+
 // @req ACT-9
 test("the SessionStart brief names the top open action; a Practise one only while it is the Coach's focus", () => {
   const list = buildActions(inputs());
