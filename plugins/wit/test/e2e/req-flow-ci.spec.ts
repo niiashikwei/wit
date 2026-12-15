@@ -133,7 +133,7 @@ test("the CI heat map in Flow's details has a row per stage, hottest first, and 
   await map.waitFor();
   assert.deepEqual(await map.locator("thead th").allTextContents(), ["Stage", ...HEAT.periods.map((p: string) => p.slice(5))]);
   const rows = await map.locator("tbody tr").evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent)));
-  assert.deepEqual(rows, HEAT.stages.map((s: string, i: number) => [s, ...HEAT.minutes[i].map(String)]));
+  assert.deepEqual(rows, HEAT.stages.map((s: string, i: number) => [s, ...HEAT.minutes[i]!.map(String)]));
   // Shaded cells keep their text readable, in light and dark.
   assert.deepEqual(await axe(page), []);
   await page.emulateMedia({ colorScheme: "dark" });

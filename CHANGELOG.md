@@ -25,6 +25,10 @@
 - SOLID's card shows its free git layer, or says there are no commits in the last 30 days yet (PRAC-15).
 - The Branch picker lists the sessions' branches as soon as the token answer arrives, not after something else redraws the scope bar.
 - Setup's Most used table names its rank column.
+- The Cost view under the lens of a product whose tokens Wit can't read (Aider) says "tokens not recorded" instead of $0 and a healthy headline.
+- Improvements lists experiments with their verdicts and reasons (they read "[object Object]") and held items with why they are held, in every design.
+- An applied action keeps its Undo: once its change was in place, it came back as Copy and lost the button.
+- When the server refuses an Apply or a Dismiss (a file changed since the diff, say), the page says why instead of nothing.
 
 ## 2.7.0 (2026-12-13)
 
