@@ -14,6 +14,8 @@ import {
 import { getMeta, openStore } from "../src/core/store.ts";
 import { buildTasks, CATEGORIES, categorise, isCorrection, tasksReport } from "../src/analyze/tasks.ts";
 import { DAY, HOUR, Repo, tmp } from "./sdlc-helpers.ts";
+import { renderAI, renderTokens } from "../web/src/views.js";
+import { fmtMoney, fmtNum } from "../web/src/format.js";
 
 const NOW = Date.UTC(2026, 10, 12, 12);
 
@@ -143,6 +145,29 @@ test("the task report totals tokens and cost by category, model and day, and sor
   const empty = tasksReport(openStore(":memory:"), { range: "all" }, NOW);
   assert.deepEqual([empty.totals.perTask, empty.totals.costPerTask, empty.totals.cacheHit], [null, null, null]);
   assert.equal(empty.days.length, 1);
+});
+
+// @req PRICE-2 PRICE-3
+test("the task report marks a model priced as its family (≈) and one with no price, and a task with no price says unpriced, never $0", () => {
+  const db = taskDb();
+  db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, work, orchestration, text, branch) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run("s2", "m6", NOW - HOUR + 3000, "claude-sonnet-9-9", 4000, 1000, 0, 0, 0, 0, 1, "feat");
+  const r = tasksReport(db, { range: "7d" }, NOW);
+  const by = Object.fromEntries(r.byModel.map((m) => [m.model, m]));
+  assert.deepEqual([by["claude-opus-5-5"]!.priced, by["claude-opus-5-5"]!.approx], [true, false]);
+  assert.deepEqual([by["claude-sonnet-9-9"]!.priced, by["claude-sonnet-9-9"]!.approx], [true, true]);
+  assert.deepEqual([by.unknown!.priced, by.unknown!.approx], [false, false]);
+  const task = (p: string) => r.list.find((t) => t.prompt === p)!;
+  assert.deepEqual([task("no, the other one").priced, task("no, the other one").cost], [false, 0]);
+  assert.equal(task("add a cart feature").priced, true);
+  const html = renderTokens(r);
+  assert.ok(html.includes(`${fmtNum(5000)} · ≈${fmtMoney(by["claude-sonnet-9-9"]!.cost)}`), "the family-priced model's cost is marked ≈");
+  assert.ok(html.includes(`<span class="hb-l">unknown</span><span class="stamp">${fmtNum(110)} · unpriced</span>`), "the unpriced model says unpriced, not $0");
+  assert.match(html, /no, the other one[\s\S]*?<td class="num">unpriced<\/td>/, "the unpriced task says unpriced, not $0");
+  assert.ok(!html.includes(`${fmtNum(110)} · $0`), "nor its category");
+  const chore = r.byCategory.find((c) => c.category === "chore")!;
+  assert.deepEqual([chore.priced, r.byCategory.find((c) => c.category === "feature")!.priced], [false, true]);
+  assert.match(renderAI(quality(db, tmp(), "7d", NOW), r), /chore<\/span><\/td><td class="num">1<\/td><td class="num">110<\/td><td class="num">unpriced<\/td>/);
 });
 
 // @req DATA-6

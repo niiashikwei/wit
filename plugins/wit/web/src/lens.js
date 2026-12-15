@@ -92,7 +92,7 @@ const PERIOD_WORD = { day: "day", week: "week", month: "month", year: "year" };
 export function budgetCard(b, ui = {}) {
   if (!b) return "";
   const st = b.budget;
-  const parts = b.parts.filter((p) => p.count).map((p) => `<li>${esc(p.label)} <span class="meta">${fmtNum(p.count)} ${esc(p.unit)}${p.count === 1 ? "" : "s"} · ${esc(fmtMoney(p.cost))}${p.unpriced ? ` · ${p.unpriced} unpriced` : ""}</span></li>`).join("");
+  const parts = b.parts.filter((p) => p.count).map((p) => `<li>${esc(p.label)} <span class="meta">${fmtNum(p.count)} ${esc(p.unit)}${p.count === 1 ? "" : "s"}${p.cost || !p.unpriced ? ` · ${esc(fmtMoney(p.cost))}` : ""}${p.unpriced ? ` · ${p.unpriced} unpriced` : ""}</span></li>`).join("");
   const state = st
     ? `<p>${pill(st.over ? "bad" : st.warn ? "warn" : "good", st.over ? "Over budget: benchmark runs are blocked" : st.warn ? "Past 80% of the budget" : "Within budget")} ${esc(fmtMoney(st.spent))} of ${esc(fmtMoney(st.amount))} a ${esc(st.period)} · ${esc(fmtMoney(Math.max(0, st.left)))} left</p><div class="meter" role="meter" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.round(Math.min(1, st.share) * 100)}" aria-valuetext="${esc(fmtPct(st.share))} used"><i class="s-${st.over ? "bad" : st.warn ? "warn" : "good"}" style="width:${Math.round(Math.min(1, st.share) * 100)}%"></i></div>`
     : `<p class="meta">No budget set: Wit spends only when you ask (a judge, a benchmark, a scan).</p>`;

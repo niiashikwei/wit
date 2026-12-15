@@ -5,7 +5,7 @@
  * its tokens split new / cached, its estimated cost, its time and its tool calls.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { costOf } from "../core/pricing.ts";
+import { costOf, quote } from "../core/pricing.ts";
 import { isTestCommand } from "../core/code.ts";
 import { PROMPT_EXCERPT } from "../core/store.ts";
 import { dayKey, dayKeys, type Scope, since } from "./metrics.ts";
@@ -275,12 +275,14 @@ export type TaskSort = "tokens" | "cost" | "duration" | "recent";
 /** Tokens and cost by category, model and day, plus the task list (sorted) or one task. */
 export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: { sort?: TaskSort; category?: string | null; limit?: number } = {}) {
   const all = buildTasks(db, scope, now);
-  const cats = new Map<string, { category: string; tasks: number; tokensNew: number; tokensCached: number; cost: number; durationMs: number; corrected: number; toolErrors: number; toolCalls: number }>();
-  const models = new Map<string, { model: string; tokensNew: number; cost: number; rightSized?: number }>();
+  const cats = new Map<string, { category: string; tasks: number; tokensNew: number; tokensCached: number; cost: number; priced: boolean; durationMs: number; corrected: number; toolErrors: number; toolCalls: number }>();
+  const pricedTask = (t: Task) => Object.keys(t.models).some((m) => quote(m) !== null);
+  const models = new Map<string, { model: string; tokensNew: number; cost: number; priced: boolean; approx: boolean; rightSized?: number }>();
   const days = new Map<string, Record<string, number>>();
   for (const t of all) {
-    const c = cats.get(t.category) ?? { category: t.category, tasks: 0, tokensNew: 0, tokensCached: 0, cost: 0, durationMs: 0, corrected: 0, toolErrors: 0, toolCalls: 0 };
+    const c = cats.get(t.category) ?? { category: t.category, tasks: 0, tokensNew: 0, tokensCached: 0, cost: 0, priced: false, durationMs: 0, corrected: 0, toolErrors: 0, toolCalls: 0 };
     c.tasks++;
+    c.priced ||= pricedTask(t);
     c.tokensNew += t.tokensNew;
     c.tokensCached += t.tokensCached;
     c.cost += t.cost;
@@ -295,7 +297,9 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
   // Models from every reply in range, so replies outside any task (resumed sessions) still count.
   const from = since(scope.range, now);
   for (const u of db.prepare(`select model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h from usage where at >= ?${scope.product ? " and product = ?" : ""}`).all(from, ...(scope.product ? [scope.product] : [])) as unknown as UsageRow[]) {
-    const m = models.get(u.model ?? "unknown") ?? { model: u.model ?? "unknown", tokensNew: 0, cost: 0 };
+    // Priced as its family is approximate (≈); no price at all is unpriced, never $0 (PRICE-2, PRICE-3).
+    const q = quote(u.model);
+    const m = models.get(u.model ?? "unknown") ?? { model: u.model ?? "unknown", tokensNew: 0, cost: 0, priced: q !== null, approx: !!q?.approx };
     m.tokensNew += u.tokens_in + u.tokens_out;
     m.cost += costOf(u.model, { tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h });
     models.set(m.model, m);
@@ -357,7 +361,8 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
     byModel: [...models.values()].sort((a, b) => b.tokensNew - a.tokensNew),
     byBranch: [...branches.values()].sort((a, b) => b.cost - a.cost).slice(0, 15),
     days: dayKeys(scope.range === "all" ? first : from, now).map((d) => ({ day: d, ...(days.get(d) ?? {}) })),
-    list: list.slice(0, opts.limit ?? 200).map((t) => ({ ...t, fit: fits.get(t.id)! })),
+    // A task none of whose replies had a price is unpriced, not $0.
+    list: list.slice(0, opts.limit ?? 200).map((t) => ({ ...t, priced: pricedTask(t), fit: fits.get(t.id)! })),
     overpowered: judged
       .filter((j) => j.fit.verdict === "over")
       .sort((a, b) => b.fit.saving - a.fit.saving)
