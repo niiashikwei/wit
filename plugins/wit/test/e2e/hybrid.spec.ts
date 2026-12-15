@@ -17,8 +17,7 @@ const open = (S: Suite, hash: string, opts: OpenOptions = {}) => openPage(S, has
 
 /** Asks through the Ask bar and waits for the answer to come first. */
 async function askBar(page: Page, q: string) {
-  // The page settles first and the question is filled whole: typed key by key into a page still
-  // drawing, its first letters could go to an Ask bar about to be replaced.
+  // The page settles first so the answer that follows is this question's, not a late redraw's.
   await settle(page);
   await page.fill("#hyb-q", q);
   await page.press("#hyb-q", "Enter");
@@ -69,6 +68,23 @@ test("hybrid Ask: the bar answers first, labelled as local, announced politely; 
   assert.equal(await page.$eval("#ask details.hyb-older summary", (s) => s.textContent), "1 earlier answer", "the oldest folds away");
   assert.deepEqual(await axe(page), []);
   assert.deepEqual(offsite(S, requests), []);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req UI-27 UX-13
+test("a live redraw while you type keeps what is typed in the Ask bar, its focus and the caret", async ({ S }) => {
+  const { page, errors } = await open(S, "#cost");
+  await settle(page);
+  await page.click("#hyb-q");
+  await page.keyboard.type("why is co");
+  await page.evaluate(() => (document.querySelector("#hyb-q") as HTMLInputElement).setSelectionRange(4, 4));
+  // Any redraw of the view does: the glossary filter's input redraws without moving focus.
+  await page.evaluate(() => { (window as any).before = document.querySelector("#hyb-q"); document.querySelector("#g-filter")!.dispatchEvent(new Event("input")); });
+  assert.equal(await page.evaluate(() => (window as any).before !== document.querySelector("#hyb-q")), true, "the Ask bar was drawn again");
+  assert.deepEqual(await page.evaluate(() => { const q = document.querySelector("#hyb-q") as HTMLInputElement; return [q.value, document.activeElement === q, q.selectionStart]; }), ["why is co", true, 4]);
+  await page.keyboard.type("X");
+  assert.equal(await page.inputValue("#hyb-q"), "why Xis co");
   assert.deepEqual(errors, []);
   await page.close();
 });

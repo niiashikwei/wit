@@ -81,9 +81,9 @@ test("three groups; home switches disabled and unchangeable; a project skill and
   assert.ok(await page.$eval("#det-practices .it-group[data-group=home]", (g) => g.textContent!.includes("Set in your home folder")));
   // The API refuses a home item too, whatever the page does.
   const refused = await page.evaluate(async ([id, root]) => (await fetch("/api/wit_item_toggle", { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify({ id, on: false, project: root }) })).status, [(await sw(page, "home", "tidy"))!.id, S.root] as const);
-  assert.notEqual(refused, 200);
+  assert.equal(refused, 409, "a refused change is a conflict");
   // The browser logs that deliberate refusal as a failed load: not one of the page's errors.
-  const failed = errors.findIndex((e) => e.includes("status of 500"));
+  const failed = errors.findIndex((e) => e.includes("status of 409"));
   if (failed >= 0) errors.splice(failed, 1);
   assert.equal(read(homeSettings(S)), homeBytes, "the home folder's settings are never written");
 

@@ -179,7 +179,7 @@ test("the dashboard switches the router only by a same-origin POST with Wit's he
   assert.equal(view.enabled, true);
   writeFileSync(settingsFile, "{nope");
   const bad = await fetch(url, { method: "POST", headers: hdr, body: JSON.stringify({ on: true }) });
-  assert.equal(bad.status, 500);
+  assert.equal(bad.status, 409, "a refused change is a conflict");
   assert.match((await bad.json()).error, /not valid JSON/);
   s.closeAllConnections();
   await new Promise((r) => s.close(r));

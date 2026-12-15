@@ -9,7 +9,7 @@ import type { Kind } from "../src/collect/parse.ts";
 import { recordSnapshot } from "../src/collect/snapshots.ts";
 import { mostUsed } from "../src/analyze/products.ts";
 import { tasksReport } from "../src/analyze/tasks.ts";
-import { tokens, toolsTable } from "../src/analyze/metrics.ts";
+import { overview, tokens, toolsTable } from "../src/analyze/metrics.ts";
 import { openStore } from "../src/core/store.ts";
 import { answer, productInput, project, scopeOf } from "../src/surfaces/api.ts";
 
@@ -71,6 +71,22 @@ test("the product lens: a scope's product narrows tasks, tokens and the tables t
   const names = (s: { product?: string | null }) => (toolsTable(db, { range: "7d", ...s }, NOW) as { name: string }[]).map((r) => r.name).sort();
   assert.deepEqual(names({ product: "codex" }), ["Read", "shell"]);
   assert.ok(names({}).includes("shell") && names({}).includes("Read"));
+});
+
+// @req PROD-13 UI-23
+test("Setup's sessions count a product's sessions with no hook or tool runs, as Aider's are: from its prompts and replies too", () => {
+  const db = seeded();
+  const at = NOW - 3_600_000;
+  apply(db, { runs: [], results: [], prompts: [{ session: "ai1", at: at - 60_000, text: "rename it" }], usage: [], lastText: null, at: at + 500 }, undefined, undefined, "aider");
+  apply(db, { runs: [], results: [], prompts: [], usage: [{ session: "cx2", messageId: "cx2-m", model: "gpt-5.2", branch: "dev", tokensIn: 5, tokensOut: 1, tokensCached: 0, work: 1, orchestration: 0, text: 0 }], lastText: null, at: at + 500 }, undefined, undefined, "codex");
+  const sessions = (s: Record<string, string>) => overview(db, { range: "7d", ...s }, NOW).kpis.sessions;
+  assert.equal(sessions({ product: "aider" }), 1, "Aider's session, known only from its prompt");
+  assert.equal(sessions({ product: "codex" }), 2, "a session known only from its replies counts too");
+  assert.equal(sessions({}), 4);
+  // A prompt has no branch: under a branch only runs and replies can say which.
+  assert.equal(sessions({ branch: "dev" }), 1);
+  assert.equal(sessions({ session: "ai1" }), 1);
+  assert.equal(sessions({ range: "1h", product: "aider" }), 0, "outside the range");
 });
 
 // @req INV-3

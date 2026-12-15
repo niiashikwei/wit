@@ -213,7 +213,8 @@ export function serveWeb(opts              ) {
           cache.clear();
           return Promise.resolve(ask(write.name, input, { root: opts.root })).then((out) => send(res, 200, JSON.stringify(out)));
         })
-        .catch((e) => send(res, 500, JSON.stringify({ error: (e         ).message })));
+        // A change Wit refused (the file changed, a home item, a lock) is a conflict, not a server failure.
+        .catch((e) => send(res, /^Refused: /.test((e         ).message) ? 409 : 500, JSON.stringify({ error: (e         ).message })));
     }
     if (req.method !== "GET") return send(res, 405, '{"error":"GET only"}');
     if (badProject(url.searchParams.get("project"))) return send(res, 400, BAD_PROJECT);

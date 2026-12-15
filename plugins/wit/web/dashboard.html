@@ -8879,8 +8879,15 @@ function focusKey() {
 }
 function renderSdlc() {
   const fk = focusKey();
+  // A field being typed in keeps its text and caret too: a live redraw never eats what you typed.
+  const a = document.activeElement;
+  const typed = fk && a?.matches?.("input[type=text], input[type=search], textarea") ? { value: a.value, start: a.selectionStart, end: a.selectionEnd } : null;
   renderSdlcNow();
-  if (fk && (document.activeElement === document.body || !document.activeElement)) document.querySelector(`#main ${fk}`)?.focus({ preventScroll: true });
+  if (fk && (document.activeElement === document.body || !document.activeElement)) {
+    const el = document.querySelector(`#main ${fk}`);
+    el?.focus({ preventScroll: true });
+    if (typed && el && el !== a && "value" in el) { el.value = typed.value; el.setSelectionRange?.(typed.start, typed.end); }
+  }
 }
 function renderSdlcNow() {
   renderAskSlot();

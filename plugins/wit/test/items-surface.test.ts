@@ -88,9 +88,10 @@ test("the dashboard switches an item only by a same-origin POST with Wit's heade
   assert.deepEqual(await ok.json(), { id: hook.id, on: false, changed: true, files: [file, join(root, ".claude", "wit-disabled-hooks.json")], restored: "edit", warning: null });
   assert.equal(JSON.parse(readFileSync(file, "utf8")).hooks.Stop, undefined);
   const bad = await fetch(url, { method: "POST", headers: hdr, body: JSON.stringify({ id: home.id, on: false }) });
-  assert.equal(bad.status, 500);
+  assert.equal(bad.status, 409, "a refused change is a conflict, not a server failure");
   assert.match((await bad.json()).error, /home folder/);
   const stale = await fetch(url, { method: "POST", headers: hdr, body: JSON.stringify({ id: hook.id, on: true, expect: hook.expect }) });
+  assert.equal(stale.status, 409);
   assert.match((await stale.json()).error, /changed since you saw it/);
   s.closeAllConnections();
   await new Promise((r) => s.close(r));

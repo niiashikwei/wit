@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.1 (2026-12-15)
+
+### Fixed
+- Setup's Sessions counts every session in range that has a run, a reply or a prompt. Before, it counted only sessions with hook or tool runs, so under the Aider lens (Aider runs none) Setup said "No sessions" even though Aider had one.
+- A live redraw no longer deletes what you are typing in a field such as Hybrid's Ask bar. The text and caret are kept, along with focus as before.
+- The local server answers a refused change (a file changed since you looked, a home-folder item, a settings file that isn't valid JSON) with 409 Conflict and the reason. Other failures still answer 500.
+
 ## 2.8.0 (2026-12-15)
 
 ### Added

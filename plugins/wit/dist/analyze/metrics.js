@@ -119,6 +119,26 @@ function where(scope       , now        , extra = "")                           
 }
 
 /**
+ * Sessions in the scope: any with a run, a reply or a prompt, so a product that runs no hooks or
+ * tools Wit sees (Aider) still counts. A prompt has no branch, so under a branch it can't say.
+ */
+function sessionCount(db              , scope       , now        )         {
+  const top = (c        ) => `substr(${c}, 1, instr(${c} || '/', '/') - 1)`;
+  const other = (t                     ) => {
+    const parts = [`x.at >= ?`];
+    const args                      = [since(scope.range, now)];
+    if (scope.session) { parts.push("(x.session = ? or x.session like ?)"); args.push(scope.session, `${scope.session}/agent-%`); }
+    if (scope.branch) { if (t === "prompts") parts.push("0"); else { parts.push("x.branch = ?"); args.push(scope.branch); } }
+    if (scope.product) { parts.push("x.product = ?"); args.push(scope.product); }
+    return { sql: `select ${top("x.session")} as s from ${t} x where ${parts.join(" and ")}`, args };
+  };
+  const r = where(scope, now);
+  const u = other("usage");
+  const p = other("prompts");
+  return (db.prepare(`select count(distinct s) as n from (select ${top("r.session")} as s from runs r where ${r.sql} union ${u.sql} union ${p.sql})`).get(...r.args, ...u.args, ...p.args)       ).n          ;
+}
+
+/**
  * Hook runs: each hook's own timing once it has one (hooks/wit-time.sh), the transcript's
  * records before it and for hooks without it (those only keep the runs that printed something).
  * Per hook, so timing one hook doesn't hide another's transcript records.
@@ -318,13 +338,7 @@ export function overview(db              , scope       , now        , skills    
         (db.prepare("select min(started_at) as t from runs where source = 'timing'").get()       )
           .t ?? null,
       overrides: overrides.n,
-      sessions: (
-        db
-          .prepare(
-            `select count(distinct substr(r.session, 1, instr(r.session || '/', '/') - 1)) as n from runs r where ${where(scope, now).sql}`,
-          )
-          .get(...where(scope, now).args)       
-      ).n,
+      sessions: sessionCount(db, scope, now),
     },
     days,
     detail: { around, missedHints: hint.missed },

@@ -248,7 +248,7 @@ test("Apply backs up, writes and refuses a file changed since the diff; again it
   await ready(page, "overview");
   assert.equal(await page.$("#sum-overview .do-next li.act[data-id=context-template]"), null);
   // The two refusals (Apply and Undo) come back as errors the browser logs; nothing else.
-  assert.deepEqual(errors, Array(2).fill("Failed to load resource: the server responded with a status of 500 (Internal Server Error)"));
+  assert.deepEqual(errors, Array(2).fill("Failed to load resource: the server responded with a status of 409 (Conflict)"));
   await page.close();
 });
 
