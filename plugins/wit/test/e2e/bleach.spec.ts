@@ -10,6 +10,7 @@
  * (WIT_UI_SHOTS=<dir> also saves Cost at every release state, light and dark, at 1440 and 360 px.)
  */
 import assert from "node:assert/strict";
+import { expect } from "@playwright/test";
 import { join } from "node:path";
 import { axe, offsite, openPage, settle, shots, uiTest, VIEWS, type Page } from "./fixtures.ts";
 
@@ -122,10 +123,11 @@ test("reduced motion: opening a number plays nothing (no halves, no wipe) and th
   await calm.page.click(".bl-panel:nth-child(2) [data-act=why]");
   await waitState(calm.page, "shikai");
   assert.equal(await calm.page.evaluate(() => document.querySelectorAll(".bl-half,.bl-slash,.bl-wipe").length), 0);
-  assert.equal(await calm.page.$eval(".bl-burst", (b) => getComputedStyle(b).animationName), "none");
+  await expect.poll(() => calm.page.$eval(".bl-burst", (b) => getComputedStyle(b).animationName), { timeout: 15_000 }).toBe("none");
   await calm.page.close();
   const live = await openPage(S, "#cost", { paradigm: "bleach", motion: true });
-  assert.equal(await live.page.$eval(".bl-burst", (b) => getComputedStyle(b).animationName), "bl-pulse");
+  // Read once the page has settled: the burst is redrawn as the first answers land.
+  await expect.poll(() => live.page.$eval(".bl-burst", (b) => getComputedStyle(b).animationName), { timeout: 15_000 }).toBe("bl-pulse");
   await live.page.evaluate(() => document.documentElement.classList.add("bl-still"));
   assert.equal(await live.page.$eval(".bl-burst", (b) => getComputedStyle(b).animationPlayState), "paused");
   await live.page.close();
