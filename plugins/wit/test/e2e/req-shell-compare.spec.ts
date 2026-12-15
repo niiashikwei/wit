@@ -159,6 +159,8 @@ test("with and without a tool: the drawer lists the tools used in some sessions 
   await openDrawer(page);
   await page.click("#drawer [data-act=compare-mode][data-mode=tool]");
   await page.waitForFunction(() => location.hash.includes("compare=tool%3A"));
+  // The drawer redraws on the hash change, a task after the URL moves: wait for the tool comparison itself.
+  await page.waitForFunction(() => document.querySelectorAll("#cmp-t option").length > 1 && /With fmt/.test(document.querySelector("#drawer thead")?.textContent ?? ""), undefined, { timeout: 20_000 });
   const d = await drawer(page);
   assert.deepEqual(await page.$$eval("#cmp-t option", (o) => o.map((x) => x.textContent)), ["Most evidence", "fmt (6 with, 21 without)", "lint (6 with, 21 without)", "reviewer (2 with, 25 without)", "ship (2 with, 25 without)"]);
   assert.deepEqual(d.head, ["Metric", "Without fmt", "With fmt", "Difference", "Verdict"]);
