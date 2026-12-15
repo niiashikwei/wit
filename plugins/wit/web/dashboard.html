@@ -2538,6 +2538,8 @@ const bars = (rows, fmt = fmtNum) => (rows.length ? hbars(rows.map((r) => ({ ...
 const sum = (xs) => xs.reduce((a, b) => a + (b ?? 0), 0);
 const pyr = (d) => d.wit_tests?.pyramid ?? d.wit_health?.pyramid ?? null;
 const kids = (d) => pyr(d)?.children ?? [];
+/** Failures among the tests that ran (passed or failed): never-run and skipped tests say nothing yet, as in the scorecard. */
+const failingShare = (p) => (p && p.passed + p.failed ? p.failed / (p.passed + p.failed) : null);
 
 /**
  * Each view's 3–4 key numbers: registry id, value from the views' tool data, a series for the
@@ -2557,7 +2559,7 @@ const KEY_NUMBERS = {
     { id: "ci.criticalPath", get: (d) => d.wit_ci?.medianPathMs, driver: (d) => (d.wit_ci?.bottlenecks?.length ? bars(d.wit_ci.bottlenecks.slice(0, 6).map((b) => ({ label: b.stage, value: b.shareOfCriticalPath, sub: `${b.minutesPerWeek} min/wk · ${b.trend}` })), fmtPct) : ""), empty: 'No CI jobs read yet. Turn on <code>"gh": true</code> in <code>.claude/wit.json</code> to read GitHub Actions runs with the <code>gh</code> CLI.' },
   ],
   quality: [
-    { id: "tests.failingShare", get: (d) => (pyr(d)?.tests ? pyr(d).failed / pyr(d).tests : null), driver: (d) => bars(kids(d).map((c) => ({ label: c.label ?? c.key, value: c.failed, sub: `${fmtNum(c.tests)} tests` })), fmtNum), empty: "No test results yet. Have your test runner write JUnit XML (and lcov for coverage) where Wit can read it." },
+    { id: "tests.failingShare", get: (d) => failingShare(pyr(d)), driver: (d) => bars(kids(d).map((c) => ({ label: c.label ?? c.key, value: c.failed, sub: `${fmtNum(c.tests)} tests` })), fmtNum), empty: "No test results yet. Have your test runner write JUnit XML (and lcov for coverage) where Wit can read it." },
     { id: "coverage.lines", get: (d) => pyr(d)?.coverage?.lines ?? null, driver: (d) => bars(kids(d).filter((c) => c.coverage).map((c) => ({ label: c.label ?? c.key, value: c.coverage.lines })), fmtPct), empty: "No coverage report found. Write lcov (e.g. coverage/lcov.info) from your test run." },
     { id: "tests.flaky", get: (d) => pyr(d)?.flaky ?? null, driver: (d) => listOf((d.wit_tests?.flaky ?? []).slice(0, 8).map((f) => `<code>${esc(f.name ?? f.test ?? f.id ?? "")}</code>`), "No flaky tests in recent runs.") },
     { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => listOf((d.wit_improvements?.guardrails.results ?? []).map((r) => `${pill(r.ok ? "good" : "bad", r.ok ? "holds" : "broken")} <code>${esc(r.rule)}</code> <span class="meta">${esc(r.detail)}</span>`), "No guardrail checked yet.") },

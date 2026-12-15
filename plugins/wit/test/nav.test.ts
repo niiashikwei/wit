@@ -364,3 +364,13 @@ test("a cost key number whose totals include a model priced as its family is sho
   assert.deepEqual(show({ approx: true }), ["≈$12.50", "≈$0.40"]);
   assert.deepEqual(show({ approx: true, cost: null, costPerTask: null }), ["–", "–"]);
 });
+
+// @req QUAL-3
+test("Quality's failing-tests number is failures among tests that ran, as its definition and the scorecard say: never-run and skipped tests are left out", () => {
+  const ran = (pyramid: Record<string, number>) => keyNumbers("quality", data({ wit_tests: { pyramid: { children: [], ...pyramid }, flaky: [] } }), defs)[0];
+  // 8 tests: 5 passed, 1 failed, 1 skipped, 1 never ran: 1 of 6 ran failed.
+  assert.equal(ran({ tests: 8, passed: 5, failed: 1, skipped: 1 }).value, 1 / 6);
+  assert.equal(ran({ tests: 8, passed: 5, failed: 1, skipped: 1 }).display, "17%");
+  // Tests found but none ran: no data, not 0%.
+  assert.equal(ran({ tests: 3, passed: 0, failed: 0, skipped: 0 }).value, null);
+});

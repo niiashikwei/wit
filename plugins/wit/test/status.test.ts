@@ -12,6 +12,8 @@ import { renderAI, renderStatus } from "../web/src/views.js";
 import { costOf } from "../src/core/pricing.ts";
 import { quality } from "../src/analyze/quality.ts";
 import { tmp } from "./sdlc-helpers.ts";
+import { ingestGh } from "../src/collect/gh.ts";
+import { DEFAULTS } from "../src/core/config.ts";
 
 const NOW = Date.UTC(2026, 10, 16, 15, 0);
 const MIN = 60_000;
@@ -298,4 +300,21 @@ test("Claude Code's own cost for a session is kept and shown beside Wit's estima
   has(renderAI(q, null), "Cost Claude Code reports", "1 session, whole life");
   has(renderAI({ ...q, efficiency: { ...q.efficiency, reported: { sessions: 2, cost: 30, estimate: 28 } } }, null), "2 sessions, whole life");
   assert.ok(!renderAI({ ...q, efficiency: { ...q.efficiency, reported: null } }, null).includes("Claude Code reports"));
+});
+
+// @req FLOW-4
+test("CI runs GitHub still reports as queued or in progress are running now, as the gh read stores them", () => {
+  const db = openStore(":memory:");
+  const run = (id: number, workflow: string, from: number, to: number | null, status: string, conclusion: string, branch: string | null) =>
+    ({ databaseId: id, workflowName: workflow, createdAt: iso(from), updatedAt: iso(to ?? from), status, conclusion, headSha: null, headBranch: branch, event: "push", attempt: 1 });
+  const runs = [
+    run(1, "ci", NOW - 3 * 3_600_000, NOW - 3 * 3_600_000 + 8 * MIN, "completed", "success", "main"),
+    run(2, "ci", NOW - 2 * 3_600_000, NOW - 2 * 3_600_000 + 10 * MIN, "completed", "failure", "main"),
+    run(3, "ci", NOW - 3 * MIN, NOW - MIN, "in_progress", "", "main"),
+    run(4, "deploy", NOW - MIN, null, "queued", "", null),
+  ];
+  ingestGh(db, "/r", { ...DEFAULTS, gh: true }, NOW, (args) => (args[0] === "run" ? JSON.stringify(runs) : "[]"));
+  const ci = status(db, NOW).inFlight.filter((f) => f.kind === "ci");
+  // The running ci run finishes in the usual time of the two finished ones; the queued deploy has no history yet.
+  assert.deepEqual(ci.map((f) => [f.label, f.detail, f.samples, f.eta]), [["ci", "main", 2, NOW - 3 * MIN + 8 * MIN], ["deploy", null, 0, null]]);
 });
