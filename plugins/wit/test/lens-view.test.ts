@@ -127,6 +127,14 @@ test("Cost shows Wit's own spend by part and its budget, set or cleared on Wit's
   has(budgetCard({ days: 7, cost: 12, parts: [], budget: st(12) }), "benchmark runs are blocked", "$0 left", 'aria-valuenow="100"', "s-bad");
 });
 
+// @req BUD-5 BUD-2
+test("a part of Wit's own spend with no price says how many were unpriced, never $0", () => {
+  const parts = [{ label: "Scans", unit: "request", count: 3, cost: 0, unpriced: 1 }, { label: "Bench", unit: "run", count: 2, cost: 0.5, unpriced: 1 }];
+  const html = budgetCard({ days: 7, cost: 0.5, parts, budget: null });
+  has(html, "3 requests · 1 unpriced", "2 runs · $0.50 · 1 unpriced");
+  not(html, "$0 · 1 unpriced");
+});
+
 const rec = (over: Record<string, unknown> = {}) => ({
   id: "try:mcp:playwright", rank: 1, kind: "try", title: "Try Playwright MCP", why: "A web front end with no browser tests.", need: "browser-tests", toolId: "mcp:playwright",
   listing: { id: "mcp:playwright", name: "Playwright MCP" }, evidence: { grade: "C", label: "widely used", basis: "Many downloads." },
