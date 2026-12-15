@@ -146,3 +146,42 @@ test("the Coach view shows the cost header, the suggestions and why a prompt cos
   has(whyCostRow({ cost: null, replies: 1, rereadPerReply: null, cacheRead: 0, fresh: 1, output: 1, subagents: [], largestOutputs: [] }), "Why it cost what it did", "1 reply</li>");
   has(renderCoach({ ...report(), suggestions: [{ label: "Scope", tip: "t", example: null, worth: null }], cost: { prompts: 1, priced: 1, median: 0.1, top10: 0.1 } }), "Suggestions", "median $0.10");
 });
+
+// @req COACH-13 COACH-15
+test("the Coach shows each prompt's Cost size and how many prompts are in each size, beside the cost header", async () => {
+  const { costSizeLine, INTENT_LABEL } = await import("../web/src/views.js");
+  assert.equal(costSizeLine(null), "");
+  assert.equal(costSizeLine({ prompts: 0 }), "");
+  const sizes = [
+    { id: "light", label: "Light", cost: 0.05, tokens: 250000 },
+    { id: "typical", label: "Typical", cost: 0.5, tokens: 1000000 },
+    { id: "heavy", label: "Heavy", cost: 2, tokens: 5000000 },
+    { id: "very-heavy", label: "Very heavy", cost: null, tokens: null },
+  ];
+  const counts = [{ id: "light", count: 3 }, { id: "typical", count: 1 }, { id: "heavy", count: 0 }, { id: "very-heavy", count: 2 }];
+  has(costSizeLine({ prompts: 6, sizes }, counts.slice(1)), "Light (under $0.05) 0");
+  assert.equal(costSizeLine({ prompts: 2 }), "", "no bands, no line");
+  has(costSizeLine({ prompts: 6, sizes }, counts), "Cost size:", "Light (under $0.05) 3", "Typical (under $0.50) 1", "Heavy (under $2.00) 0", "Very heavy (from $2.00) 2");
+  const r = report();
+  const html = renderCoach(r, { now: NOW });
+  has(html, "Light (under $0.05)", `Light (under $0.05) ${r.costSizes[0].count}`);
+  // Each prompt's row names its size.
+  has(html, `${(INTENT_LABEL as any)[r.prompts[0].intent]} · ${r.costSizes.find((s: any) => s.id === r.prompts[0].size).label} · `);
+  const bare = renderCoach({ ...r, prompts: [{ ...r.prompts[0], size: undefined }] }, { now: NOW });
+  assert.ok(!bare.includes("undefined") && bare.includes(`${(INTENT_LABEL as any)[r.prompts[0].intent]} · `), "a prompt without a size shows none");
+});
+
+// @req COACH-1
+test("every intent the categoriser gives has a label in the Coach: an opinion prompt never reads \"undefined\"", async () => {
+  const { INTENTS } = await import("../src/analyze/prompts.ts");
+  const { INTENT_LABEL } = await import("../web/src/views.js");
+  for (const i of INTENTS) assert.ok((INTENT_LABEL as Record<string, string>)[i], i);
+  const db = openStore(":memory:");
+  savePrompt(db, "s", NOW - 1000, "what do you think, is zod better than yup for this?");
+  const r = coachReport(db, NOW) as any;
+  assert.equal(r.prompts[0].intent, "opinion");
+  const html = renderCoach(r, { now: NOW });
+  has(html, "opinion · ");
+  assert.ok(!html.includes("undefined"));
+  has(coachCard({ ...card(), intent: "opinion" }), "opinion prompt");
+});

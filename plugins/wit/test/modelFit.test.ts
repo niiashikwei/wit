@@ -247,7 +247,7 @@ test("tasks carry the main thread's model, effort and fast mode, folders, test r
   assert.ok(buildTasks(db, { range: "30d" }, NOW).at(-1)!.subagents.some((s) => s.type === "agent"));
 });
 
-// @req MODEL-7
+// @req MODEL-7 COACH-17
 test("the Coach, the Cost view, Setup, Improvements and the Overview line all show model fit", () => {
   const db = store();
   const c = coachReport(db, NOW, { session: "s", at: NOW - 3 * 86_400_000 }) as any;
@@ -273,6 +273,11 @@ test("the Coach, the Cost view, Setup, Improvements and the Overview line all sh
   const behind = both(OPUS);
   assert.ok(behind.weakest && behind.modelFit.score < behind.weakest.score);
   assert.equal(behind.focus.skill, "model");
+  // COACH-17: the first suggestion is the week's focus, so model fit leads them when it is the focus, still at most three.
+  assert.deepEqual([behind.suggestions[0].skill, behind.suggestions[0].label, behind.suggestions[0].worth], ["model", "Model fit", null]);
+  assert.ok(behind.suggestions.length <= 3 && behind.suggestions.slice(1).every((s: any) => s.skill !== "model"));
+  assert.equal(behind.suggestions[1].skill, behind.weakest.skill, "then the weakest skills");
+  assert.equal(fine.suggestions[0].skill, fine.focus.skill, "a skill focus is the first suggestion as before");
   // Key numbers: Coach and Cost each swap one in, still 4.
   assert.equal(KEY_NUMBERS.coach.length, 4);
   assert.equal(KEY_NUMBERS.cost.length, 4);
