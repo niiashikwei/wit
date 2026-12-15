@@ -11,11 +11,12 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { range } from "../../src/analyze/modelFit.ts";
-import { scoreOf } from "../../src/improve/backlog.ts";
+import { checkSmallBatch, scoreOf } from "../../src/improve/backlog.ts";
 import { slug } from "../../src/core/paths.ts";
 import { fmtMoney, fmtMs, fmtNum } from "../../web/src/format.js";
 import { answersFor, openPage, ready, uiTest, type Page, type Suite } from "./fixtures.ts";
 import { improveSeed } from "./req-shell-improve-seed.ts";
+import { claudeSession } from "./req-shell-seed.ts";
 
 const test = uiTest("wit-req-improve", { extra: improveSeed, otherProject: true });
 
@@ -114,6 +115,32 @@ test("every score is minutes a week (plus 30 a point of risk) × confidence ÷ (
   assert.doesNotMatch(await page.$eval("#v-improvements", (v) => v.textContent ?? ""), /Held back/);
   // The headline and the top tile follow the first.
   assert.equal(await page.$eval("#sum-improvements .headline", (h) => h.textContent), `${d.backlog.ranked.length} improvements ranked; start with “${d.backlog.ranked[0]!.title}”.`);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req IMPR-3
+test("an item too big for one change, or without its hypothesis or target, is held out of the ranking and listed under Held back with why", async ({ S }) => {
+  // No finding today estimates more than 60 changed lines, so the server never holds one: the page's
+  // own answer is extended with one, its reasons from the same small-batch rule the server uses.
+  const real = improvements(S);
+  const big = { ...real.backlog.ranked[0]!, id: "split-monolith", title: "Rewrite the hook runner" };
+  const problems = [...checkSmallBatch({ changedLines: 480, hypothesis: big.how, targetMetric: big.area }), ...checkSmallBatch({ changedLines: 50, hypothesis: "", targetMetric: "" })];
+  assert.equal(problems.length, 3, problems.join(" | "));
+  const page = await S.browser.newPage();
+  await page.route(/\/api\/wit_improvements(\?|$)/, async (route) => {
+    const r = await route.fetch();
+    const body = await r.json();
+    body.backlog.held = [{ ...big, problems }];
+    await route.fulfill({ response: r, json: body });
+  });
+  const errors: string[] = [];
+  page.on("pageerror", (e) => errors.push(String(e)));
+  await page.goto(`${S.base}#improvements?details=1`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => /Held back/.test(document.querySelector("#v-improvements")?.textContent ?? ""), undefined, { timeout: 30_000 });
+  const held = await page.$$eval("#v-improvements li", (l) => l.map((x) => x.textContent!.replace(/\s+/g, " ").trim()).filter((t) => t.startsWith("Rewrite the hook runner")));
+  assert.deepEqual(held, [`Rewrite the hook runner ${problems.join("; ")}`]);
+  assert.ok(!(await rows(page)).some((r) => r[1]!.startsWith("Rewrite the hook runner")), "a held item is not ranked");
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -249,6 +276,44 @@ test("Apply backs up, writes and refuses a file changed since the diff; again it
   assert.equal(await page.$("#sum-overview .do-next li.act[data-id=context-template]"), null);
   // The two refusals (Apply and Undo) come back as errors the browser logs; nothing else.
   assert.deepEqual(errors, Array(2).fill("Failed to load resource: the server responded with a status of 409 (Conflict)"));
+  await page.close();
+});
+
+// @req ACT-8
+test("an applied action is Applied until a relevant prompt comes after it, Measuring with its count until ten have, then Worked or Didn't help, said on its card", async ({ S }) => {
+  const NOW_MS = Date.parse(process.env.WIT_E2E_NOW ?? "2026-06-01T12:00:00Z");
+  const file = join(S.root, "CLAUDE.md");
+  rmSync(file, { force: true });
+  const card = "#v-improvements li.act[data-id=success-check]";
+  const one = async () => ((await api(S, "wit_actions")) as Actions).actions.find((a) => a.id === "success-check") as Action & { status: string; result: { verdict: string | null; samples: number; text: string } | null };
+  const applied = await post(S, "wit_action_apply", { id: "success-check" });
+  assert.equal(applied.status, 200, JSON.stringify(applied.body));
+  assert.equal((await one()).status, "applied", "no relevant prompt since it was applied");
+  const { page, errors } = await openPage(S, "#improvements?details=1");
+  const onCard = async (re: RegExp) => {
+    await page.waitForFunction(([sel, src]) => new RegExp(src).test(document.querySelector(sel)?.textContent ?? ""), [card, re.source] as const, { timeout: 30_000 });
+    return page.$eval(card, (c) => c.textContent ?? "");
+  };
+  assert.match(await onCard(/Applied/), /Applied/);
+  // One relevant prompt after the change: Measuring, 1 of 10.
+  claudeSession(S.tmp, S.root, { id: "after-0", at: NOW_MS, prompts: ["fix the failing test"], usage: { input: 1000, output: 300, read: 20_000, write: 1000 } });
+  let a = await one();
+  for (let i = 0; i < 40 && a.status !== "measuring"; i++) { await new Promise((r) => setTimeout(r, 500)); a = await one(); }
+  assert.equal(a.status, "measuring");
+  assert.equal(a.result!.text, `Measuring: ${a.result!.samples} of 10 relevant prompts since.`);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  assert.match(await onCard(/Measuring/), new RegExp(a.result!.text.replace(/[.]/g, "\\.")));
+  // Nine more: a verdict, before against after.
+  for (let i = 1; i < 10; i++) claudeSession(S.tmp, S.root, { id: `after-${i}`, at: NOW_MS, prompts: ["fix the failing test"], usage: { input: 1000, output: 300, read: 20_000, write: 1000 } });
+  for (let i = 0; i < 40 && (a.status === "measuring" || a.status === "applied"); i++) { await new Promise((r) => setTimeout(r, 500)); a = await one(); }
+  assert.ok(a.status === "worked" || a.status === "didnt", a.status);
+  assert.match(a.result!.text, /^Since you applied it: /);
+  await page.reload({ waitUntil: "domcontentloaded" });
+  const text = await onCard(a.status === "worked" ? /Worked/ : /Didn't help/);
+  assert.ok(text.includes(a.result!.text), text);
+  // Leave the project as it was.
+  await post(S, "wit_action_undo", { id: "success-check" });
+  assert.deepEqual(errors, []);
   await page.close();
 });
 
