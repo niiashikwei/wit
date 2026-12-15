@@ -22,6 +22,8 @@ const AGENT_QUIET_MS = 10 * MIN;
 const WORKING_MS = 2 * MIN;
 /** Background work older than this, and three times its usual time, never reported back. */
 export const LOST_MS = 3 * HOUR;
+/** GitHub's statuses for a run that has not finished. */
+const RUNNING_CI = ["queued", "in_progress", "requested", "waiting", "pending", "running"].map((s) => `'${s}'`).join(", ");
 /** Past runs of the same kind needed before a finish time is given. */
 const MIN_SAMPLES = 2;
 
@@ -154,7 +156,8 @@ export function status(db              , now        ) {
   const ciTook = new Map                  ();
   for (const c of db.prepare("select workflow, duration_ms from ci_runs where duration_ms is not null and conclusion is not null").all()                                               )
     (ciTook.get(c.workflow) ?? ciTook.set(c.workflow, []).get(c.workflow) ).push(c.duration_ms);
-  for (const c of db.prepare("select workflow, at, branch from ci_runs where conclusion is null and at > ?").all(now - SESSION_WINDOW)                                                             )
+  // The GitHub read stores a run not finished yet with its status (queued, in_progress, …) for a conclusion.
+  for (const c of db.prepare(`select workflow, at, branch from ci_runs where (conclusion is null or conclusion in (${RUNNING_CI})) and at > ?`).all(now - SESSION_WINDOW)                                                             )
     inFlight.push({ kind: "ci", session: "", title: null, label: c.workflow, startedAt: c.at, ...eta(c.at, ciTook.get(c.workflow) ?? [], now), detail: c.branch });
   inFlight.sort((a, b) => Number(b.overdue) - Number(a.overdue) || (a.eta ?? Infinity) - (b.eta ?? Infinity) || a.startedAt - b.startedAt);
 
