@@ -118,7 +118,7 @@ test("a listing's trust is the weighted share of its known checks: the reviewed,
   await page.close();
 });
 
-// @req DISC-9 DISC-12
+// @req DISC-9 DISC-12 DISC-10
 test("every value carries ≈; the switch's month is capped at what Claude Code's sessions cost a month in whole cents; nothing priced is “Not known yet”", async ({ S }) => {
   const d = discover(S);
   const products = answersFor(S, [["wit_products", { days: 7 }]])[0] as Products;
@@ -143,7 +143,7 @@ test("every value carries ≈; the switch's month is capped at what Claude Code'
   await page.close();
 });
 
-// @req TRIAL-3 TRIAL-4
+// @req TRIAL-3 TRIAL-4 TRIAL-2
 test("the Discover view lists trials ready, running, waiting and ended, with sessions before and since, the verdict and its confounder, and keep or revert", async ({ S }) => {
   const d = discover(S);
   const { page, errors } = await openPage(S, "#discover?details=1");

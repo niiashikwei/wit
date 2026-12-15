@@ -33,7 +33,7 @@ async function card(page: Page, t: Task): Promise<string> {
 
 const byPrompt = (t: Tasks, p: string) => t.list.find((x) => x.prompt === p)!;
 
-// @req MODEL-4
+// @req MODEL-4 MODEL-3
 test("Each prompt is Right-sized, Overpowered (with the saving) or Underpowered (only with evidence), with one sentence why and one suggestion; go-aheads and prompts with no model are not judged", async ({ S }) => {
   const o = await view(S, "#cost?details=1");
   const [t] = answers<Tasks>(S, o, "wit_tasks");

@@ -112,7 +112,7 @@ test("Setup lists what was added, updated (with the version change, ? when unkno
   assert.deepEqual(errors, []);
 });
 
-// @req TIME-2
+// @req TIME-2 TUNE-3
 test("the tuner's changes to the hooks, with their reasons, and the practices switched on join the same timeline", async ({ T }) => {
   const { events } = await api(T);
   const tuned = events.find((e) => e.kind === "tuned")!;
