@@ -275,3 +275,16 @@ test("one switch above the cards turns every practice on or off, and shows a hal
   assert.match(sw([card()], {}), /data-act="practice-all" data-on="false" disabled>/);
   assert.ok(!/practice-all/.test(sw([])), "no cards, no master switch");
 });
+
+// @req PRAC-15
+test("the SOLID card shows its free git layer: files per commit, new-file share, large-file growth and 30-day survival; no commits says so, never zeros", () => {
+  const solid = (proxies: unknown) => card({ id: "solid", label: "SOLID design", group: "Design", agent: "practice-design", unit: "score", state: "not-scored", verdict: "early", needsScore: true, with: null, without: null, gain: null, weeks: [], tasks: [], proxies });
+  const html = renderPractices(data([solid({ commits: 4, filesPerCommit: 1, newFileShare: 1, largeFileGrowth: 0.25, survivalAi: null, survivalOther: 0.9 })]), { open: ["solid"] });
+  for (const t of ["From git, last 30 days (4 commits)", "1 source file per commit (median)", "100% of added lines in new files", "25% into files already 400+ lines", "Not redone within 30 days: AI –, others 90%"]) assert.ok(html.includes(t), t);
+  const none = renderPractices(data([solid({ commits: 0, filesPerCommit: null, newFileShare: null, largeFileGrowth: null, survivalAi: null, survivalOther: null })]), { open: ["solid"] });
+  assert.ok(none.includes("No commits in the last 30 days, so no git signals yet."));
+  assert.ok(!none.includes("0% of added lines"));
+  assert.ok(!renderPractices(data([card({ proxies: null })]), { open: ["tdd"] }).includes("From git"), "only SOLID carries the git layer");
+  const two = renderPractices(data([solid({ commits: 3, filesPerCommit: 2.5, newFileShare: 0, largeFileGrowth: 0, survivalAi: 0.5, survivalOther: null })]), { open: ["solid"] });
+  assert.ok(two.includes("2.5 source files per commit (median)") && two.includes("AI 50%, others –"));
+});

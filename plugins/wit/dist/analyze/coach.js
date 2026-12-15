@@ -312,9 +312,11 @@ export function coachReport(db              , now        , input                
   // Model fit takes the week's one focus when it is further behind than the weakest skill.
   const fitFocus = modelFit.score != null && modelFit.score < 85 && (!weakest || modelFit.score < weakest.score );
   // Suggestions (COACH-16): up to three habits, the weakest skills first, each a before→after from your own prompts.
-  const suggestions = skillsNow.filter((s) => s.samples >= 3 && s.score  < 85).sort((a, b) => a.score  - b.score ).slice(0, 3)
+  const habits = skillsNow.filter((s) => s.samples >= 3 && s.score  < 85).sort((a, b) => a.score  - b.score )
     .map((s) => ({ ...focusCard(scored, s.skill, fill), worth: skillWorth(scored, s.skill, costs) }));
-  const focus = fitFocus ? modelFocus(modelFit, judgedTasks) : (suggestions[0] ?? null);
+  const focus = fitFocus ? modelFocus(modelFit, judgedTasks) : (habits[0] ?? null);
+  // The first suggestion is the week's focus (COACH-17): model fit leads them when it is the focus (MODEL-7).
+  const suggestions = (fitFocus ? [{ ...focus , worth: null }, ...habits] : habits).slice(0, 3);
   const week = (from        , to        , s       ) => mean(scored.filter((p) => p.at > from && p.at <= to && p.skills[s]).map((p) => p.skills[s] .score));
   const gains = SKILLS.map((s) => ({ skill: s, label: label(s), delta: Math.round((week(now - 7 * DAY, now, s) ?? NaN) - (week(now - 14 * DAY, now - 7 * DAY, s) ?? NaN)) }))
     .filter((g) => Number.isFinite(g.delta) && g.delta >= 3)

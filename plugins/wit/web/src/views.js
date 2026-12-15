@@ -500,7 +500,8 @@ export function renderAgentFit(m) {
 }
 
 // ---------- Coach ----------
-export const INTENT_LABEL = { explore: "explore", question: "question", fix: "fix", feature: "feature", refactor: "refactor", review: "review", ops: "ops", reply: "reply (not scored)" };
+export const INTENT_LABEL = { explore: "explore", question: "question", fix: "fix", feature: "feature", refactor: "refactor", review: "review", ops: "ops", opinion: "opinion", reply: "reply (not scored)" };
+const SIZE_LABEL = { light: "Light", typical: "Typical", heavy: "Heavy", "very-heavy": "Very heavy" };
 const BAND_CLASS = { Sharp: "good", Solid: "good", Developing: "warn", "Needs work": "bad" };
 /** A prompt's score as a dot with its number and band in words (colour is never the only cue). */
 export const scoreDot = (score, band) =>
@@ -543,6 +544,15 @@ export function promptCostLine(c) {
   return `<p class="meta">${esc(fmtNum(c.prompts))} prompt${c.prompts === 1 ? "" : "s"} in this range · median ${esc(fmtMoney(c.median))} · top 10% from ${esc(fmtMoney(c.top10))}${c.priced < c.prompts ? ` · ${esc(fmtNum(c.prompts - c.priced))} unpriced left out` : ""}</p>`;
 }
 
+/** The Cost size bands beside the cost header (COACH-13, COACH-15): each band's bound and how many prompts fell in it. */
+export function costSizeLine(c, counts = []) {
+  if (!c?.prompts || !c.sizes) return "";
+  const n = new Map(counts.map((x) => [x.id, x.count]));
+  const last = c.sizes[c.sizes.length - 2];
+  const band = (s) => `${esc(s.label)} (${s.cost == null ? `from ${esc(fmtMoney(last.cost))}` : `under ${esc(fmtMoney(s.cost))}`}) ${esc(fmtNum(n.get(s.id) ?? 0))}`;
+  return `<p class="meta cost-sizes">Cost size: ${c.sizes.map(band).join(" · ")}</p>`;
+}
+
 /** One prompt in full: strength, gap, the minimal rewrite, the judge, and "this tip is wrong". */
 export function coachCard(p, ui = {}) {
   if (!p) return "";
@@ -574,7 +584,7 @@ export function renderCoach(d, ui = {}) {
     ? `<ol class="ptl" aria-label="Your prompts, newest first">${d.prompts
         .map((p) => {
           const on = sel && sel.session === p.session && sel.at === p.at;
-          return `<li><button type="button" class="ptl-row${on ? " on" : ""}" data-act="coach-open" data-session="${esc(p.session)}" data-at="${esc(p.at)}" aria-expanded="${!!on}"${on ? ' aria-controls="coach-card"' : ""}>${scoreDot(p.score, p.band)}${modelDot(p.model)}<span class="ptl-t">${esc(p.excerpt)}</span><span class="meta">${esc(INTENT_LABEL[p.intent])} · ${esc(fmtAgo(p.at, ui.now))}</span></button>${on ? coachCard(sel, ui) : ""}</li>`;
+          return `<li><button type="button" class="ptl-row${on ? " on" : ""}" data-act="coach-open" data-session="${esc(p.session)}" data-at="${esc(p.at)}" aria-expanded="${!!on}"${on ? ' aria-controls="coach-card"' : ""}>${scoreDot(p.score, p.band)}${modelDot(p.model)}<span class="ptl-t">${esc(p.excerpt)}</span><span class="meta">${esc(INTENT_LABEL[p.intent])} · ${SIZE_LABEL[p.size] ? `${SIZE_LABEL[p.size]} · ` : ""}${esc(fmtAgo(p.at, ui.now))}</span></button>${on ? coachCard(sel, ui) : ""}</li>`;
         })
         .join("")}</ol>`
     : empty("No prompts yet. Your next prompt in this project shows up here within a second or two.");
@@ -587,7 +597,7 @@ export function renderCoach(d, ui = {}) {
   ${d.suggestions?.length ? section("From your own prompts", "Suggestions", suggestionList(d.suggestions)) : ""}
   ${section(`Week of ${d.recap.weekOf}`, "Weekly recap", recap)}
   ${d.modelFit?.playbook?.length ? section("From your own prompts in the last 14 days", "Which model for what", playbook(d.modelFit), "Questions rarely need more than Haiku; fixes in a file or two suit Sonnet; cross-file work and hard problems are where Opus pays. A cheaper model is never suggested for a kind of task where your cheaper runs were corrected.") : ""}
-  ${section("Newest first · open one for its coaching", "Your prompts", promptCostLine(d.cost) + list)}
+  ${section("Newest first · open one for its coaching", "Your prompts", promptCostLine(d.cost) + costSizeLine(d.cost, d.costSizes) + list)}
   ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
 }
 
@@ -745,6 +755,23 @@ function practiceReviewer(c) {
   return `<p class="note pr-reviewer">Reviewer (${esc(c.agent)}): ${esc(found)}</p>`;
 }
 
+/** SOLID's free layer from git over the last 30 days (PRAC-15): signals, not a verdict; none without commits. */
+function practiceProxies(c) {
+  const p = c.proxies;
+  if (!p) return "";
+  if (!p.commits) return `<p class="note pr-proxies">No commits in the last 30 days, so no git signals yet.</p>`;
+  const pct = fmtPct;
+  // With commits there is always a median.
+  const files = String(Math.round(p.filesPerCommit * 10) / 10);
+  const parts = [
+    `${files} source file${p.filesPerCommit === 1 ? "" : "s"} per commit (median)`,
+    `${pct(p.newFileShare)} of added lines in new files`,
+    `${pct(p.largeFileGrowth)} into files already 400+ lines`,
+    `Not redone within 30 days: AI ${pct(p.survivalAi)}, others ${pct(p.survivalOther)}`,
+  ];
+  return `<div class="pr-proxies"><div class="eyebrow">From git, last 30 days (${esc(count(p.commits, "commit"))})</div><p class="note">${esc(parts.join(" · "))}</p></div>`;
+}
+
 /** What the unit means where it isn't obvious: parallel's % is a share of time, and lower is better. */
 const practiceUnit = (c) =>
   c.id === "parallel" ? `<p class="note pr-unit">% is the agents' wall time as a share of their summed time: 100% one after another, 50% two side by side. Lower is more parallel.</p>` : "";
@@ -841,8 +868,8 @@ function practiceCard(c, state) {
   const sw = switchOf("practice-toggle");
   const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
   const contrast = c.needsScore
-    ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}${practiceReviewer(c)}`
-    : `${practiceBars(c)}${practiceUnit(c)}<div class="note">${practiceVerdict(c)}</div>${practiceWhy(c)}${practiceHistory(c)}${practiceReviewer(c)}${practiceSoFar(c, state)}${practiceShared(c)}`;
+    ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}${practiceProxies(c)}${practiceReviewer(c)}`
+    : `${practiceBars(c)}${practiceUnit(c)}<div class="note">${practiceVerdict(c)}</div>${practiceWhy(c)}${practiceHistory(c)}${practiceProxies(c)}${practiceReviewer(c)}${practiceSoFar(c, state)}${practiceShared(c)}`;
   const mid = `<div class="pr-contrast"><div class="eyebrow">${esc(c.measure)}</div>${contrast}</div>`;
   return `<article class="${cls}" data-id="${esc(c.id)}">${head(sw)}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
 }
