@@ -2,7 +2,7 @@
   "mcpServers": {
     "wit": {
       "command": "node",
-      "args": ["${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js", "mcp"]
+      "args": ["--disable-warning=ExperimentalWarning", "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js", "mcp"]
     }
   }
 }

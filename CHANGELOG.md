@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.8.2 (2026-12-15)
+
+### Fixed
+- With `WIT_METRICS=off`, Wit no longer records which practice arm each session got (`practices/arms.jsonl`, which carried the raw session id) and no longer counts savings in a session's state. The arm still decides the rules; nothing about it is kept.
+- `wit --version`, `wit help` and the MCP server reported version 0.1.0. They now report the plugin's version.
+- `wit audit --project <dir>` audited the folder it ran in instead of the one given.
+- Every `/wit:*` command, both skills that run the CLI, and the MCP server printed Node's "SQLite is an experimental feature" warning to stderr, so Claude read it in every command's answer. They now start Node with that warning off.
+
+### Changed
+- `npm run verify` also runs the hook, CLI and update tests against the built `dist/` files as separate processes (`npm run test:dist`).
+- New tests: the CLI commands run as their own processes; every hook event, the tuner and the snapshot run with all network access made to fail loudly, and none tried it (PRIV-3); `WIT_METRICS=off` with every practice on, through every hook event (PRIV-2).
+
 ## 2.8.1 (2026-12-15)
 
 ### Fixed

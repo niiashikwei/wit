@@ -146,5 +146,7 @@
   {"id":"CODE-2","layer":"internal","reason":"Cyclomatic complexity computation"},
   {"id":"CODE-3","layer":"internal","reason":"Cognitive complexity computation"},
   {"id":"CODE-4","layer":"internal","reason":"Scanner never-throw robustness"},
-  {"id":"CODE-5","layer":"internal","reason":"Tracked file listing via git ls-files"}
+  {"id":"CODE-5","layer":"internal","reason":"Tracked file listing via git ls-files"},
+  {"id":"PKG-13","layer":"cli","reason":"The CLI and MCP server report the plugin version"},
+  {"id":"PKG-14","layer":"cli","reason":"How the commands start node, and their stderr"}
 ]

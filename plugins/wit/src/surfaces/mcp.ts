@@ -3,11 +3,14 @@
  * tools, so Claude, the Claude desktop app and claude.ai artifacts can ask it questions. Nothing
  * leaves your machine.
  */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { createInterface } from "node:readline";
 import { answer, TOOLS } from "./api.ts";
 
 const PROTOCOL = "2025-06-18";
-export const VERSION = "0.1.0";
+/** The plugin's version, from its manifest (two folders up in src/ and dist/ alike). */
+export const VERSION: string = JSON.parse(readFileSync(join(import.meta.dirname, "..", "..", ".claude-plugin", "plugin.json"), "utf8")).version;
 
 export type Message = {
   jsonrpc: "2.0";

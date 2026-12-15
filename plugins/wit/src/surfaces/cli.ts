@@ -223,7 +223,7 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
       return log(`Read ${n} new lines in ${Date.now() - t} ms`);
     }
     case "audit":
-      return log(audit(args[0]));
+      return log(audit(args[0] ?? root));
     case "tokens":
       return log(tokenReport());
     case "guard": {

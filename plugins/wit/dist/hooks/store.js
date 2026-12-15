@@ -91,9 +91,12 @@ export const h = (value         ) =>
     .digest("hex")
     .slice(0, 12);
 
+/** Whether Wit keeps a record of what happens: WIT_METRICS=off keeps none (PRIV-2). */
+export const recording = () => (process.env.WIT_METRICS ?? "on").toLowerCase() !== "off";
+
 /** Appends one event to metrics.jsonl, stamped with the time in seconds. */
 export function log(event                         ) {
-  if ((process.env.WIT_METRICS ?? "on").toLowerCase() === "off") return;
+  if (!recording()) return;
   mkdirSync(home(), { recursive: true });
   event.ts = Math.floor(Date.now() / 1000);
   appendFileSync(metricsFile(), pyCompact(event) + "\n");
@@ -117,7 +120,7 @@ export function emit(eventName        , systemMessage                = null, fie
  * hook isn't told the model). Off with WIT_METRICS=off; a failure never breaks the hook.
  */
 export function recordInjection(eventName        , chars        ) {
-  if ((process.env.WIT_METRICS ?? "on").toLowerCase() === "off") return;
+  if (!recording()) return;
   try {
     mkdirSync(home(), { recursive: true });
     appendFileSync(join(home(), "spend.jsonl"), `${JSON.stringify({ at: Date.now(), part: "inject", usd: null, count: 1, tokens: Math.ceil(chars / 4), est: true, event: eventName })}\n`);
@@ -158,7 +161,7 @@ export function saveState(sid        , s       ) {
  * would otherwise be re-sent on every later turn.
  */
 export function recordSaving(sid        , s       , kind        , tokens        ) {
-  if (tokens <= 0) return;
+  if (tokens <= 0 || !recording()) return;
   s.saved += tokens;
   log({ e: "saved", s: sid, k: kind, tok: tokens });
 }

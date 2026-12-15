@@ -14,7 +14,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { home, h, loadState, log, saveState } from "./store.ts";
+import { home, h, loadState, log, recording, saveState } from "./store.ts";
 
 export type Group = "Cost" | "Testing" | "Design" | "Requirements" | "Process";
 export type Arm = "with" | "without";
@@ -151,7 +151,8 @@ export function practiceRules(session: string): string | null {
   const fresh = missing.filter((p) => !recorded.has(p.id));
   try {
     if (missing.length) {
-      if (fresh.length) {
+      // With metrics off the arm still decides the rules, but no record of it is kept.
+      if (fresh.length && recording()) {
         mkdirSync(practicesDir(), { recursive: true });
         const ts = Math.floor(Date.now() / 1000);
         appendFileSync(join(practicesDir(), "arms.jsonl"), fresh.map((p) => JSON.stringify({ ts, s: session, id: p.id, arm: arms[p.id] }) + "\n").join(""));

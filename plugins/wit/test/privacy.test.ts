@@ -96,6 +96,28 @@ test("WIT_METRICS=off records nothing", () => {
   assert.equal(w.rawMetrics(), "");
 });
 
+// @req PRIV-2
+test("WIT_METRICS=off with every practice on, through every hook event: only the files Wit needs to work, none holding what happened", () => {
+  const w = new Wit();
+  w.env.WIT_METRICS = "off";
+  mkdirSync(join(w.home, "practices"), { recursive: true });
+  writeFileSync(join(w.home, "practices", "state.json"), JSON.stringify(Object.fromEntries(["tdd", "coverage", "pyramid", "solid", "requirements", "research", "plan"].map((id) => [id, { on: true, since: 1 }]))));
+  const userHome = files(w.env.HOME!);
+  exerciseEverything(w);
+  w.hook("pre_bash", { session_id: "s2", cwd: w.work, tool_name: "Bash", tool_input: { command: "cat build.log" } });
+  for (const s of ["s1", "s2", "s3"]) w.hook("user_prompt", { session_id: s, cwd: w.work, prompt: "fix the failing test" });
+  w.hook("session_end", { session_id: "s1", cwd: w.work });
+  w.hook("snapshot", { session_id: "s1", cwd: w.work });
+  const kept = files(w.home).map((p) => p.slice(w.home.length + 1)).sort();
+  // The salt (to hash), the tuned settings, each session's guard state and the practice switches.
+  for (const f of kept) assert.match(f, /^(\.salt|tuning\.json|state\/[0-9a-f]{12}\.json|practices\/state\.json)$/, `${f} was written with metrics off`);
+  for (const f of kept.filter((f) => f.startsWith("state/"))) assert.equal(JSON.parse(readFileSync(join(w.home, f), "utf8")).saved, 0, `${f} counts savings`);
+  const tuning = JSON.parse(readFileSync(join(w.home, "tuning.json"), "utf8"));
+  assert.ok(!(tuning.history?.length) && !tuning.saved, "tuning.json keeps no history or savings");
+  assert.deepEqual(files(w.env.HOME!), userHome, "nothing in the home folder");
+  assert.deepEqual(files(w.work).sort(), [w.big, w.small].sort(), "nothing in the project");
+});
+
 // @req PRIV-3
 test("no network modules are imported by the hooks", () => {
   const NETWORK = /^(node:)?(net|dgram|dns|http|https|http2|tls|inspector|worker_threads|undici)(\/|$)/;
@@ -113,6 +135,53 @@ test("no network modules are imported by the hooks", () => {
       assert.ok(SLIM.has(spec) || /^\.\/[\w-]+\.ts$/.test(spec), `${f} imports ${spec}`);
     }
   }
+});
+
+// @req PRIV-3
+test("the hooks start only the tuner, the toolset snapshot and Claude Code's own `claude plugin` commands, in the sources and the built files", () => {
+  for (const [dir, ext] of [["src", ".ts"], ["dist", ".js"]] as const) {
+    const at = join(PLUGIN, dir, "hooks");
+    const users = readdirSync(at).filter((f) => f.endsWith(ext) && /node:child_process/.test(readFileSync(join(at, f), "utf8"))).sort();
+    assert.deepEqual(users, ["handlers", "snapshot", "update"].map((f) => f + ext), `${dir}: who starts processes`);
+    const calls = users.flatMap((f) => [...readFileSync(join(at, f), "utf8").matchAll(/\b(spawn|spawnSync|spawnChild|execFile|execFileSync|execSync|exec|fork)\(([^;]*?)[,)]/g)].map((m) => `${f}: ${m[1]}(${m[2]!.trim()}`));
+    // Node itself (on the tuner, cli.js snapshot or update.js), or the `claude` binary; nothing else.
+    for (const c of calls) assert.match(c, /: (spawn|spawnChild)\(process\.execPath|: spawnSync\(claude|: spawn\(\.\.\.args|: spawn\("(check|apply)"/, c);
+    const src = (f: string) => readFileSync(join(at, f + ext), "utf8");
+    assert.match(src("handlers"), /tuner\$\{extname\(import\.meta\.filename\)\}|tuner\.js/);
+    assert.match(src("snapshot"), /"snapshot", "--project"/);
+    assert.match(src("update"), /surfaces["'], [`"']update\$\{extname/);
+  }
+});
+
+// @req PRIV-3
+test("at run time no hook, nor the tuner or snapshot they start, reaches for the network: from source and from dist", () => {
+  const w = new Wit();
+  const log = join(w.home, "net.log");
+  w.env.NODE_OPTIONS = `--import=${join(PLUGIN, "test", "no-network.mjs")}`;
+  w.env.WIT_NET_LOG = log;
+  w.env.WIT_UPDATE_CHECK = "on"; // the update check runs, detached, through `claude plugin`: never Wit's own request
+  const t = Date.now();
+  for (const runner of [HOOK, join(PLUGIN, "dist", "hooks", "run.js")]) {
+    const ask = (e: string, p: Record<string, unknown>) => w.run(runner, [e], { stdin: JSON.stringify(p) });
+    ask("session_start", { session_id: "n1", cwd: w.work });
+    ask("pre_read", { session_id: "n1", cwd: w.work, tool_name: "Read", tool_input: { file_path: w.big } });
+    ask("pre_bash", { session_id: "n1", cwd: w.work, tool_name: "Bash", tool_input: { command: "cat build.log" } });
+    ask("post_tool", { session_id: "n1", cwd: w.work, tool_name: "Bash", tool_input: { command: "ls" }, tool_response: { stdout: "a" } });
+    ask("pre_compact", { session_id: "n1", trigger: "auto" });
+    ask("user_prompt", { session_id: "n1", cwd: w.work, prompt: "fix the failing test" });
+    ask("snapshot", { session_id: "n1", cwd: w.work });
+    ask("session_end", { session_id: "n1", cwd: w.work, transcript_path: "" });
+  }
+  // What they start detached, run here in the open so its every call is seen.
+  for (const dir of ["src", "dist"]) {
+    const ext = dir === "src" ? ".ts" : ".js";
+    w.run(join(PLUGIN, dir, "hooks", `tuner${ext}`), ["--session", "n1", "--transcript", "", "--cwd", w.work], { check: false });
+    w.run(join(PLUGIN, dir, "surfaces", `cli${ext}`), ["snapshot", "--project", w.work], { check: false });
+  }
+  assert.ok(Date.now() - t < 120_000);
+  let tried = "";
+  try { tried = readFileSync(log, "utf8"); } catch { /* none: nothing tried */ }
+  assert.equal(tried, "");
 });
 
 // @req PRIV-4 COACH-6

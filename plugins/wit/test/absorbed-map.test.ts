@@ -47,7 +47,7 @@ test("the /wit:* commands cover discover, compare, bench, export and coach, each
   for (const name of ["discover", "compare", "bench", "export", "coach"]) {
     const md = readFileSync(join(dir, `${name}.md`), "utf8");
     assert.match(md, /^---\ndescription: .{20,}\n(argument-hint: .+\n)?---\n/, `${name} frontmatter`);
-    assert.ok(md.includes('node "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js"'), `${name} calls the CLI`);
+    assert.ok(md.includes('node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js"'), `${name} calls the CLI`);
     assert.ok(!/curl|wget|https?:\/\//.test(md), `${name} names no network call of its own`);
   }
   // Anything that spends tokens or reaches the network waits for the person.

@@ -78,8 +78,8 @@ test("skills and commands have frontmatter", () => {
 test("the MCP server, dashboard and commands point at shipped files", () => {
   const server = load(PLUGIN, ".mcp.json").mcpServers.wit;
   assert.equal(server.command, "node");
-  assert.equal(server.args[1], "mcp");
-  assert.ok(existsSync(server.args[0].replace("${CLAUDE_PLUGIN_ROOT}", PLUGIN)));
+  assert.deepEqual([server.args[0], server.args[2]], ["--disable-warning=ExperimentalWarning", "mcp"]);
+  assert.ok(existsSync(server.args[1].replace("${CLAUDE_PLUGIN_ROOT}", PLUGIN)));
   assert.ok(existsSync(join(PLUGIN, "web", "dashboard.html")));
   assert.ok(existsSync(join(PLUGIN, "hooks", "wit-time.sh")));
   const tree = (top: string, ext: string) =>

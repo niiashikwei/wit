@@ -6,8 +6,8 @@ description: Audit a project's Claude Code setup and local usage metrics for tok
 
 Run Wit's bundled commands. They are deterministic, so don't re-derive their findings by reading files yourself.
 
-1. `node ${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js audit <project-root>`: static findings as JSON (CLAUDE.md size, MCP servers, skills/agents config, large unignored files).
-2. `node ${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js tokens`: privacy-safe usage metrics from `~/.claude/wit/` (token mix, cache hit rate, biggest tool outputs, guard outcomes, tuning history).
+1. `node --disable-warning=ExperimentalWarning ${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js audit <project-root>`: static findings as JSON (CLAUDE.md size, MCP servers, skills/agents config, large unignored files).
+2. `node --disable-warning=ExperimentalWarning ${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js tokens`: privacy-safe usage metrics from `~/.claude/wit/` (token mix, cache hit rate, biggest tool outputs, guard outcomes, tuning history).
 3. Optional: `node ${CLAUDE_PLUGIN_ROOT}/dist/hooks/tuner.js --dry-run` previews what the next self-tuning pass would change.
 
 Then hand both outputs to the `token-steward` subagent and present its top fixes to the user. Apply a fix only if the user says so.
