@@ -9505,7 +9505,7 @@ function renderTimeline() {
     r.addEventListener("focus", showTip);
     const open = () => e.kind !== "hint" && openItem(e.kind, baseName(e));
     r.addEventListener("click", open);
-    r.addEventListener("keydown", (k) => { if (k.key === "Enter") open(); });
+    r.addEventListener("keydown", (k) => { if (k.key === "Enter") { k.preventDefault(); open(); } });
   });
   $("#tl-list").innerHTML = evs.slice(-200).map((e, n) => `<li data-n="${evs.length - Math.min(200, evs.length) + n}"><time>${new Date(e.start).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })}</time><span class="k k-${esc(e.kind)}">${esc(e.kind)}</span><span class="what">${"↳ ".repeat(e.depth)}<b>${esc(e.name)}</b> <small>${esc(e.what ?? "")}</small></span><span class="o o-${esc(e.outcome)}">${esc(e.outcome)}</span></li>`).join("");
   $("#tl-list").querySelectorAll("li").forEach((li) => { const e = evs[Number(li.dataset.n)]; li.onclick = () => e.kind !== "hint" && openItem(e.kind, baseName(e)); });
@@ -9531,7 +9531,7 @@ function renderCoverage() {
     const r = rows[Number(tr.dataset.n)];
     const open = () => openItem(r.kind, r.name);
     tr.onclick = open;
-    tr.onkeydown = (e) => { if (e.key === "Enter") open(); };
+    tr.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } };
   });
 }
 $("#cov-sum").addEventListener("click", (e) => {
@@ -9677,7 +9677,7 @@ function renderLive() {
     li.tabIndex = 0;
     const open = () => r.kind !== "hint" && openItem(kindFor, r.name);
     li.onclick = open;
-    li.onkeydown = (e) => { if (e.key === "Enter") open(); };
+    li.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } };
     feed.appendChild(li);
   }
   if (!d.feed.length) feed.innerHTML = `<li style="cursor:default"><span></span><span></span><span class="what">Nothing recorded in this scope yet.</span><span></span></li>`;
@@ -9778,7 +9778,7 @@ function renderTable() {
   for (const tr of document.querySelectorAll("#tbl tbody tr[data-name]")) {
     const open = () => state.table !== "tool" && openItem(state.table, tr.dataset.name);
     tr.onclick = open;
-    tr.onkeydown = (e) => { if (e.key === "Enter") open(); };
+    tr.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } };
   }
 }
 $("#tbl").addEventListener("click", (e) => {
@@ -9828,6 +9828,8 @@ async function openItem(kind, name) {
         <div class="top"><span>${new Date(r.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span><span>${ms(r.ms)}</span><span class="o o-${esc(r.outcome)}">${esc(r.outcome)}</span>${r.rule && r.rule !== name ? `<span>rule ${esc(r.rule)}</span>` : ""}${r.event ? `<span>${esc(r.event)}</span>` : ""}${r.verdict ? `<span>verdict ${esc(r.verdict)}</span>` : ""}${r.tokens ? `<span>${num(r.tokens)} tokens</span>` : ""}${r.branch ? `<button class="link" type="button" data-branch="${esc(r.branch)}">${esc(r.branch)}</button>` : ""}</div>
         ${r.trigger ? `<code>${esc(r.trigger)}</code>` : ""}${r.output ? `<code class="said">${esc(r.output)}</code>` : ""}</li>`).join("") || `<li>No runs in this range.</li>`}</ul></div>`;
     $("#d-close").onclick = closeDrawer;
+    // Its contents were drawn again: focus was on the Close button just replaced, so put it back there.
+    if (!d.contains(document.activeElement)) $("#d-close").focus();
     for (const b of d.querySelectorAll("[data-session]")) b.onclick = () => narrow("session", b.dataset.session);
     for (const b of d.querySelectorAll("[data-branch]")) b.onclick = () => narrow("branch", b.dataset.branch);
   } catch (e) {

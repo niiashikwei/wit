@@ -1,0 +1,13 @@
+{
+  "modules": [
+    "src/hooks/store.ts",
+    "src/hooks/practices.ts",
+    "src/surfaces/apply.ts",
+    "src/surfaces/items.ts",
+    "src/core/budget.ts",
+    "src/core/pricing.ts",
+    "src/analyze/health.ts",
+    "src/improve/compare.ts"
+  ],
+  "equivalent": []
+}

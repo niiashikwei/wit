@@ -148,5 +148,7 @@
   {"id":"CODE-4","layer":"internal","reason":"Scanner never-throw robustness"},
   {"id":"CODE-5","layer":"internal","reason":"Tracked file listing via git ls-files"},
   {"id":"PKG-13","layer":"cli","reason":"The CLI and MCP server report the plugin version"},
-  {"id":"PKG-14","layer":"cli","reason":"How the commands start node, and their stderr"}
+  {"id":"PKG-14","layer":"cli","reason":"How the commands start node, and their stderr"},
+  {"id":"QUAL-11","layer":"internal","reason":"The gate on the browser tests' own coverage; it runs after them"},
+  {"id":"QUAL-12","layer":"internal","reason":"Mutation testing of the unit tests; no page involved"}
 ]

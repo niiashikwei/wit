@@ -17,6 +17,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
 import { NOW, NOW_ISO } from "./now.ts";
+import { shellScript } from "../../build/shell-coverage.ts";
 
 export type { Page };
 export { NOW };
@@ -225,7 +226,40 @@ export async function newContext(browser: Browser, clock: ClockMode = "fixed"): 
   const context = await browser.newContext({ timezoneId: "UTC", locale: "en-US", viewport: { width: 1440, height: 900 } });
   if (clock === "fixed") await context.clock.setFixedTime(NOW);
   else await context.clock.install({ time: NOW });
+  recordShellCoverage(context);
   return context;
+}
+
+/**
+ * The shell's own script, measured (QUAL-11): every page records V8's block coverage from its first
+ * navigation, and when it or its context closes, what covers the shell's <script> is written to
+ * test-results/shell-coverage (with its source as "@shell", to keep the files small).
+ * npm run coverage:shell merges it and applies the gate.
+ */
+const SHELL_SOURCE = shellScript(readFileSync(join(import.meta.dirname, "..", "..", "web", "src", "shell.html"), "utf8")).source;
+const COVERAGE_DIR = join(import.meta.dirname, "..", "..", "..", "..", "test-results", "shell-coverage");
+let covered = 0;
+function recordShellCoverage(context: BrowserContext) {
+  const open = new Set<Page>();
+  const save = async (page: Page) => {
+    if (!open.delete(page)) return;
+    const entries = await page.coverage.stopJSCoverage().catch(() => []);
+    const mine = entries.filter((e) => e.source === SHELL_SOURCE).map((e) => ({ url: e.url, source: "@shell", functions: e.functions }));
+    if (!mine.length) return;
+    mkdirSync(COVERAGE_DIR, { recursive: true });
+    writeFileSync(join(COVERAGE_DIR, `${process.pid}-${++covered}.json`), JSON.stringify(mine));
+  };
+  const newPage = context.newPage.bind(context);
+  context.newPage = async () => {
+    const page = await newPage();
+    await page.coverage.startJSCoverage({ resetOnNavigation: false });
+    open.add(page);
+    const close = page.close.bind(page);
+    page.close = async (o) => { await save(page); return close(o); };
+    return page;
+  };
+  const closeAll = context.close.bind(context);
+  context.close = async (o) => { for (const p of [...open]) await save(p); return closeAll(o); };
 }
 
 /**

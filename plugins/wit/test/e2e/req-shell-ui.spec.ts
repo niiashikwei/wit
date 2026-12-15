@@ -14,7 +14,7 @@ import { expect } from "@playwright/test";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
 import { fmtMs } from "../../web/src/format.js";
-import { answersFor, openPage, ready, uiTest, watch, type Page, type Suite } from "./fixtures.ts";
+import { answersFor, openPage, ready, settle, uiTest, watch, type Page, type Suite } from "./fixtures.ts";
 import { HOOK_MS, STOP_PROMPT, uiSeed } from "./req-shell-ui-seed.ts";
 
 const test = uiTest("wit-req-ui", { extra: uiSeed });
@@ -303,5 +303,44 @@ test("the snapshot shows home as ~ even in escaped text, a prompt can't close it
   await page.waitForFunction(() => /This snapshot has the last 7, 30 and 90 days\./.test([...document.querySelectorAll(".err")].map((e) => (e as HTMLElement).hidden ? "" : e.textContent).join(" ")), undefined, { timeout: 20_000 });
   assert.deepEqual(w.errors, []);
   assert.deepEqual(w.requests.filter((u) => !u.startsWith("file://") && !u.startsWith("data:")), [], "the snapshot asks no server");
+  await page.close();
+});
+
+// @req UI-29
+test("a Setup row opens its item's drawer, by click or Enter: runs, p50, p95, total, the run-time histogram, its sessions and recent runs; a session narrows the scope; Close and Esc give focus back", async ({ S }) => {
+  type Item = { summary: { runs: number; p50: number | null; p95: number | null; totalMs: number }; histogram: { upTo: number | null; runs: number }[]; bySession: { session: string; runs: number }[]; recent: unknown[] };
+  const [x] = answersFor(S, [["wit_item", { kind: "hook", name: "fmt" }]]) as [Item];
+  assert.equal(x.summary.runs, HOOK_MS.length);
+  const { page, errors } = await openPage(S, "#setup?details=1");
+  const row = '#tbl tbody tr[data-name="fmt"]';
+  await page.waitForSelector(row, { state: "attached", timeout: 30_000 });
+  // Setup draws in stages as its answers land: click once it has settled, so the click lands on the final row.
+  await settle(page);
+  await page.click(row);
+  await page.waitForFunction(() => !!document.querySelector("#drawer:not([hidden]) .stats"), undefined, { timeout: 20_000 });
+  assert.equal(await page.$eval("#d-title", (h) => h.textContent), "fmt");
+  // Focus is in the drawer, on Close, once its numbers have loaded.
+  assert.equal(await page.evaluate(() => document.activeElement?.id), "d-close");
+  assert.deepEqual(await page.$$eval("#drawer .stats > div", (d) => d.slice(0, 4).map((x) => [x.querySelector("b")!.textContent, x.querySelector("span")!.textContent])), [
+    [x.summary.runs.toLocaleString("en-US"), "runs"], [fmtMs(x.summary.p50), "p50"], [fmtMs(x.summary.p95), "p95"], [fmtMs(x.summary.totalMs), "total"],
+  ]);
+  // One bar per bucket, titled with its runs; together they hold every timed run.
+  assert.deepEqual(await page.$$eval("#drawer .chart rect title", (t) => t.map((x) => x.textContent)), x.histogram.map((h) => `${h.runs} runs`));
+  assert.equal(await page.$$eval("#drawer .runs li", (l) => l.length), Math.max(1, x.recent.length));
+  assert.equal(await page.$$eval("#drawer [data-session]", (b) => b.length), Math.min(8, x.bySession.length));
+  // Esc closes it and gives focus back to the row.
+  await page.keyboard.press("Escape");
+  assert.equal(await page.$eval("#drawer", (d) => (d as HTMLElement).hidden), true);
+  assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.name), "fmt");
+  // Enter on the focused row opens it again; a session in it narrows the whole page to that session.
+  await page.keyboard.press("Enter");
+  await page.waitForFunction(() => !!document.querySelector("#drawer:not([hidden]) [data-session]"), undefined, { timeout: 20_000 });
+  // The same Enter doesn't also press the Close button it moved focus to.
+  await page.waitForTimeout(300);
+  assert.equal(await page.$eval("#drawer", (d) => (d as HTMLElement).hidden), false, "Enter opened it and it stayed open");
+  const session = await page.$eval("#drawer [data-session]", (b) => (b as HTMLElement).dataset.session!);
+  await page.click("#drawer [data-session]");
+  await page.waitForFunction((s) => new URLSearchParams(location.hash.split("?")[1]).get("session") === s, session, { timeout: 20_000 });
+  assert.deepEqual(errors, []);
   await page.close();
 });

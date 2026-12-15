@@ -334,7 +334,7 @@ test("ingests a session, its agent, the hooks' timing and logs, and merges the h
   assert.equal(ingest(db, { root: f.root, projectsDir: f.projects }), 1);
 });
 
-// @req UI-1
+// @req UI-1 UI-29
 test("the overview counts sessions, hints, blocks and agent time", () => {
   const f = fixture();
   const db = openStore(":memory:");
@@ -358,6 +358,10 @@ test("the overview counts sessions, hints, blocks and agent time", () => {
     "a hook shows the call it ran for",
   );
   assert.equal(detail.bySession[0]?.session, "s1");
+  // The drawer's numbers: every timed run in exactly one bucket of the histogram, the last open-ended.
+  assert.equal(detail.histogram.reduce((n, h) => n + h.runs, 0), detail.recent.filter((r) => typeof r.ms === "number").length);
+  assert.deepEqual(detail.histogram.map((h) => h.upTo), [100, 250, 500, 1000, 2500, 5000, 10_000, 30_000, 60_000, 300_000, null]);
+  assert.equal(detail.bySession.reduce((n, b) => n + b.runs, 0), detail.summary.runs, "each run counted once, an agent's under its session");
   const scoped = overview(db, { range: "all", branch: "feat/other" }, f.now);
   assert.equal(scoped.kpis.hookRuns, 0);
   const now = live(db, Date.parse(f.at(250)));
