@@ -99,7 +99,7 @@ test("the Slash: the real 'Cut open: Why?' button cuts a number open (a bubble, 
   await waitState(page, "sealed");
   assert.equal(await page.$(".bl-bubble"), null);
   await page.$eval(".bl-panel:nth-child(3)", (p) => p.scrollIntoView({ block: "center" }));
-  const box = (await (await page.$(".bl-panel:nth-child(3)"))!.boundingBox())!;
+  const box = (await page.locator(".bl-panel:nth-child(3)").boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.45, box.y + box.height * 0.2);
   await page.mouse.down();
   await page.mouse.move(box.x + box.width * 0.6, box.y + box.height * 0.5, { steps: 4 });

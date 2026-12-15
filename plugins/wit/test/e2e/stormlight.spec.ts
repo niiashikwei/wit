@@ -182,7 +182,7 @@ test("in the scene the arrow keys move between spren by where they stand; a drag
   }
   assert.ok(moved.size >= 2, "the arrows move between spren");
   const before = await page.$$eval(".sl-lit", (l) => l.map((e) => (e as HTMLElement).dataset.slId).join(","));
-  const box = (await (await page.$(".sl-plain"))!.boundingBox())!;
+  const box = (await page.locator(".sl-plain").boundingBox())!;
   await page.mouse.move(box.x + 30, box.y + box.height - 20);
   await page.mouse.down();
   await page.mouse.move(box.x + 20, box.y + box.height - 10, { steps: 3 });

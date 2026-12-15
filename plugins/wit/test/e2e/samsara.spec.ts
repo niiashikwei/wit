@@ -99,7 +99,10 @@ test("samsara turning: the turn links keep the range and design and drop the Why
 // @req UX-6 UX-4 UI-11
 test("samsara dragging: the realms turn the view, the rim turns the time range", async ({ S }) => {
   const { page, errors } = await open(S, "#flow?range=7d");
-  const box = (await (await page.$("#sum-flow .sam-wheel svg"))!.boundingBox())!;
+  // A locator, not a handle: a live refresh may redraw the wheel between finding and measuring it.
+  const wheel = page.locator("#sum-flow .sam-wheel svg");
+  await wheel.waitFor({ state: "visible" });
+  const box = (await wheel.boundingBox())!;
   const cx = box.x + box.width / 2;
   const cy = box.y + box.height / 2;
   const r = box.width / 2;
@@ -237,7 +240,7 @@ test("samsara turns smoothly: by tab, turn link and realm the wheel eases from w
 test("samsara drags smoothly: a realm let go turns on from where it was let go; a short drag and the rim ease back, never snap", async ({ S }) => {
   const { page, errors } = await open(S, "#flow?range=7d", { motion: true });
   const drag = async (view: string, rad: number, to: number) => {
-    const box = (await (await page.$(`#sum-${view} .sam-wheel svg`))!.boundingBox())!;
+    const box = (await page.locator(`#sum-${view} .sam-wheel svg`).boundingBox())!;
     const pt = (deg: number) => ({ x: box.x + box.width / 2 + rad * (box.width / 2) * Math.sin((deg * Math.PI) / 180), y: box.y + box.height / 2 - rad * (box.width / 2) * Math.cos((deg * Math.PI) / 180) });
     await page.mouse.move(pt(0).x, pt(0).y);
     await page.mouse.down();
