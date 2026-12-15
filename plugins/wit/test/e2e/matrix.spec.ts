@@ -268,7 +268,12 @@ test("matrix motion: a change of level dissolves (the old picture out, a glyph c
   assert.equal(await moving.page.evaluate(() => (window as any).ghosts), 0, "the same level redrawn does not dissolve");
   await moving.page.close();
   const still = await open(S, "#cost", 2);
-  await still.page.$eval("#mx-red", (b) => (b as HTMLElement).click());
+  // A live redraw landing on the click can swallow it: press again only while the level has not moved.
+  const level = () => still.page.evaluate(() => document.querySelector(".mx-scene[data-mx-level]")?.getAttribute("data-mx-level"));
+  for (let i = 0; i < 3 && (await level()) === "2"; i++) {
+    await still.page.locator("#mx-red").click();
+    await still.page.waitForFunction(() => document.querySelector(".mx-scene[data-mx-level]")?.getAttribute("data-mx-level") !== "2", undefined, { timeout: 5000 }).catch(() => {});
+  }
   await at(still.page, 3);
   assert.equal((await still.page.$$(".mx-ghost, .mx-curtain")).length, 0, "reduced motion: no dissolve");
   assert.equal(await running(still.page), 0, "nothing moves");
