@@ -143,7 +143,7 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     tool: "wit_improvements",
     title: "Experiments",
     columns: ["Experiment", "Verdict", "What changed"],
-    rows: (a) => itemList(a?.experiments).map((e) => ({ id: e.name, cells: [e.name, e.verdict, e.summary ?? e.detail ?? ""] })),
+    rows: (a) => itemList(a?.experiments).map((e) => ({ id: e.name, cells: [e.name, e.verdict.kind, e.verdict.reasons.join("; ")] })),
   },
 }).map(([kind, s]) => [kind, { kind, input: {}, ...s }]));
 

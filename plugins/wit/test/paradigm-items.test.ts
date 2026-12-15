@@ -213,5 +213,5 @@ test("rows cope with the optional parts of an answer: no id, no fit or an unknow
   assert.equal(rows("practices", { cards: [{ id: "a", label: "A", group: "Cost", on: true }] })[0].cells[2], "On");
   assert.deepEqual(rows("prompts", { prompts: [{ session: "s", at: 1, intent: "new", score: 80, excerpt: "e" }] })[0].cells.slice(1, 3), ["new", "80"]);
   assert.equal(rows("backlog", { backlog: { ranked: [{ title: "T", area: "a", score: 1, minutesPerWeek: 2 }] } })[0].id, "T");
-  assert.deepEqual(rows("experiments", { experiments: [{ name: "x", verdict: "adopt", detail: "d" }, { name: "y", verdict: "reject" }] }).map((r: any) => r.cells[2]), ["d", ""]);
+  assert.deepEqual(rows("experiments", { experiments: [{ name: "x", verdict: { kind: "adopt", reasons: ["d", "e"] } }, { name: "y", verdict: { kind: "reject", reasons: [] } }] }).map((r: any) => r.cells.slice(1)), [["adopt", "d; e"], ["reject", ""]]);
 });

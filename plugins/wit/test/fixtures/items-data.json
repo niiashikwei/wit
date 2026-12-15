@@ -4018,7 +4018,9 @@
     "held": [
      {
       "title": "Split the parser",
-      "why": "too big for one change"
+      "problems": [
+        "estimated 340 changed lines exceeds 200; split it"
+       ]
      }
     ]
    },
@@ -4050,8 +4052,12 @@
    "experiments": [
     {
      "name": "cache prompts",
-     "verdict": "adopt",
-     "summary": "tokens down 20%"
+     "verdict": {
+      "kind": "adopt",
+      "reasons": [
+       "tokens down 20%"
+      ]
+     }
     }
    ],
    "savings": {

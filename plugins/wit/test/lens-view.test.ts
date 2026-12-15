@@ -321,6 +321,26 @@ test("a product lens with no sessions in the range says so, instead of $0 and a 
   assert.ok(!renderSummary("cost", some, defs, { product: "codex" }).includes("No sessions for"));
 });
 
+// @req UI-23 PROD-12
+test("Cost under the lens of a product whose tokens Wit can't read says “tokens not recorded”, never $0 or a healthy headline", async () => {
+  const { renderSummary } = await import("../web/src/nav.js");
+  const { DEFINITIONS } = await import("../src/core/definitions.ts");
+  const defs = DEFINITIONS as any[];
+  // Aider's one session in the range: a task, but no tokens, so no cost.
+  const data = {
+    wit_tasks: { totals: { tasks: 1, cost: 0, cacheHit: null, costPerTask: 0, avoidable: 0, tokensCached: 0, tokensNew: 0 }, days: [], byCategory: [], byModel: [], overpowered: [] },
+    wit_products: { days: 7, products: [{ family: "claude-code", label: "Claude Code", sessions: 2, tokens: 100, cost: 1 }, { family: "aider", label: "Aider", sessions: 1, prompts: 1, tokens: null, cost: null }], found: [] },
+  };
+  const cost = renderSummary("cost", data, defs, { product: "aider" });
+  assert.ok(cost.includes("Tokens not recorded for Aider in this range: Wit can't read its tokens, so it shows no cost."), cost.slice(0, 400));
+  assert.ok(!/\$0\b/.test(cost) && !/healthy/i.test(cost), "no $0 and no healthy headline");
+  assert.equal((cost.match(/<span class="num-val">tokens not recorded<\/span>/g) ?? []).length, 4, "each key number says so");
+  // Another product's lens, or none, keeps its numbers; Setup is not about tokens.
+  assert.ok(!renderSummary("cost", data, defs, { product: "claude-code" }).includes("not recorded"));
+  assert.ok(!renderSummary("cost", data, defs, {}).includes("not recorded"));
+  assert.ok(!renderSummary("setup", { ...data, wit_overview: { kpis: { sessions: 1, hookRuns: 0, hookP95: null, hints: 0, hintsConverted: 0, skillLoads: 0, agentRuns: 0 }, days: [] } }, defs, { product: "aider" }).includes("not recorded"));
+});
+
 // @req UI-24
 test("a range is shown only when its two ends differ as displayed; equal ends are one value", async () => {
   const { fmtSpan, fmtMoney } = await import("../web/src/format.js");

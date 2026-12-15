@@ -31,9 +31,9 @@ function data(over: Record<string, any> = {}): any {
     wit_ci: { medianPathMs: 600_000, bottlenecks: [{ stage: "test", shareOfCriticalPath: 0.6, minutesPerWeek: 40, trend: "rising" }] },
     wit_tests: { pyramid: { tests: 20, failed: 1, flaky: 2, coverage: { lines: 0.7 }, children: [{ key: "unit", label: "Unit", tests: 15, failed: 1, coverage: { lines: 0.8 } }, { key: "e2e", tests: 5, failed: 0, coverage: null }] }, flaky: [{ name: "a.test" }, { test: "b" }, { id: "c" }, {}] },
     wit_improvements: {
-      backlog: { ranked: [{ title: "Trim agent", evidence: "e", how: "h", area: "agent", score: 9.4, minutesPerWeek: 18, effortHours: 1, risk: 0 }, { title: "Time hooks", evidence: "e2", how: "h2", area: "setup", score: 4, minutesPerWeek: 0, effortHours: 0.25, risk: 1 }], held: [{ title: "Big one", why: "too big" }, { item: { title: "Bigger" }, reason: "risky" }, {}] },
+      backlog: { ranked: [{ title: "Trim agent", evidence: "e", how: "h", area: "agent", score: 9.4, minutesPerWeek: 18, effortHours: 1, risk: 0 }, { title: "Time hooks", evidence: "e2", how: "h2", area: "setup", score: 4, minutesPerWeek: 0, effortHours: 0.25, risk: 1 }], held: [{ title: "Big one", problems: ["estimated 340 changed lines exceeds 200; split it"] }, { title: "Bigger", problems: ["missing hypothesis", "missing target metric"] }] },
       guardrails: { ok: false, results: [{ rule: "coverage.lines", ok: true, detail: "90% -> 90%" }, { rule: "tests", ok: false, detail: "fewer" }] },
-      experiments: [{ name: "cache", verdict: "adopt", summary: "faster" }, { name: "b", verdict: "reject", detail: "slower" }, { name: "c", verdict: "inconclusive" }],
+      experiments: [{ name: "cache", verdict: { kind: "adopt", reasons: ["faster"] } }, { name: "b", verdict: { kind: "reject", reasons: ["slower", "guardrail x failed"] } }, { name: "c", verdict: { kind: "inconclusive", reasons: [] } }],
       savings: { tokens: { last_30d: 5000 }, developerHours: { perWeek: 1.5, allTime: 12 } },
     },
     wit_tasks: { totals: { cost: 12.5, cacheHit: 0.45, costPerTask: 0.4, tokensCached: 100, tokensNew: 50 }, days: [{ day: "a", x: 10 }, { day: "b" }, { day: "c", x: 30, y: 5 }], byCategory: [{ category: "feature", cost: 10, tasks: 3 }], byModel: [{ model: "m", cost: 12.5, tokensNew: 50 }] },
@@ -234,10 +234,14 @@ test("a summary shows levels 1–2 only; Why? and details appear when asked; ske
   has(emptyState("None", "do <code>x</code>"), 'role="status"', "<b>None</b>", "<code>x</code>");
 });
 
-// @req IMPR-1 UI-12
-test("Improvements lists the ranked backlog, held items, guardrails and experiments with verdicts, with empty states", () => {
+// @req IMPR-1 IMPR-3 IMPR-4 UI-12
+test("Improvements lists the ranked backlog, held items with why, guardrails and experiments with verdicts and reasons, with empty states", () => {
   const d = data().wit_improvements;
-  has(renderImprovements(d), "Ranked backlog", "Trim agent", ">9<", "Held back", "Big one", "too big", "Bigger", "risky", "A guardrail broke", "Experiments", "adopt", "p-good", "reject", "p-bad", "inconclusive", "faster", "slower");
+  const html = renderImprovements(d);
+  has(html, "Ranked backlog", "Trim agent", ">9<", "Held back", "Big one", "estimated 340 changed lines exceeds 200; split it", "Bigger", "missing hypothesis; missing target metric", "A guardrail broke", "Experiments", "p-good", "p-bad", "faster", "slower; guardrail x failed");
+  // The verdict's word, never the object it is kept in.
+  has(html, "</span> adopt</span>", "</span> reject</span>", "</span> inconclusive</span>");
+  assert.ok(!html.includes("[object Object]"));
   const none = renderImprovements({ backlog: { ranked: [], held: [] }, guardrails: { ok: true, results: [] }, experiments: [], savings: {} });
   has(none, "Nothing to improve right now", "All holding", "No guardrail checked yet", "No experiments yet", "wit.json");
   assert.ok(!none.includes("Held back"));

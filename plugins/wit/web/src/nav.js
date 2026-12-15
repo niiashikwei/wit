@@ -416,6 +416,8 @@ const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
 /** A product lens on a view with nothing from that product in the range: no figures to show, not zeros. */
 const lensEmpty = (view, data, product) =>
   !!product && (view === "cost" ? data.wit_tasks?.totals.tasks === 0 : view === "setup" ? data.wit_overview?.kpis.sessions === 0 : false);
+/** Cost under the lens of a product whose tokens Wit can't read: "tokens not recorded", never $0. */
+const lensUnrecorded = (view, data, product) => !!product && view === "cost" && !!data.wit_products?.products.some((p) => p.family === product && p.tokens == null);
 
 /**
  * The parts of a view's levels 1–3, worked out once: Classic's renderSummary lays them out, and the
@@ -425,7 +427,8 @@ export function summaryParts(view, data, defs, s = {}) {
   const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
   if (loading) return { loading };
   const none = lensEmpty(view, data, s.product);
-  const nums = keyNumbers(view, data, defs).map((n) => (none ? { ...n, value: null, display: "–", status: "unknown", trend: null } : n));
+  const unrecorded = !none && lensUnrecorded(view, data, s.product);
+  const nums = keyNumbers(view, data, defs).map((n) => (none || unrecorded ? { ...n, value: null, display: unrecorded ? "tokens not recorded" : "–", status: "unknown", trend: null } : n));
   const ui = { canApply: !!s.canApply };
   const extra = view === "overview"
     ? doNextCard(data.wit_actions, ui) + topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? [])
@@ -440,7 +443,7 @@ export function summaryParts(view, data, defs, s = {}) {
     loading,
     nums,
     lens: lensNote(view, s.product),
-    headline: none ? `No sessions for ${productLabel(s.product)} in this range.` : headline(view, nums, data),
+    headline: none ? `No sessions for ${productLabel(s.product)} in this range.` : unrecorded ? `Tokens not recorded for ${productLabel(s.product)} in this range: Wit can't read its tokens, so it shows no cost.` : headline(view, nums, data),
     why: s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : "",
     extra,
     detailsToggle: view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`,
@@ -480,9 +483,9 @@ export function renderImprovements(d) {
   const rows = ranked
     .map((i, n) => `<tr><td class="num">${n + 1}</td><td><b>${esc(i.title)}</b><br><span class="meta">${esc(i.evidence)}</span><br><span class="meta">${esc(i.how)}</span></td><td>${esc(i.area)}</td><td class="num">${esc(Math.round(i.score))}</td><td class="num">${esc(fmtNum(i.minutesPerWeek))}</td><td class="num">${esc(fmtNum(i.effortHours))} h</td><td class="num">${esc(fmtPct(i.risk))}</td></tr>`)
     .join("");
-  const held = d.backlog.held.map((h) => `<li><b>${esc(h.title ?? h.item?.title ?? "")}</b> <span class="meta">${esc(h.why ?? h.reason ?? "")}</span></li>`).join("");
+  const held = d.backlog.held.map((h) => `<li><b>${esc(h.title)}</b> <span class="meta">${esc(h.problems.join("; "))}</span></li>`).join("");
   const exps = d.experiments
-    .map((e) => `<tr><td>${esc(e.name)}</td><td>${pill(e.verdict === "adopt" ? "good" : e.verdict === "reject" ? "bad" : "unknown", e.verdict)}</td><td>${esc(e.summary ?? e.detail ?? "")}</td></tr>`)
+    .map((e) => `<tr><td>${esc(e.name)}</td><td>${pill(e.verdict.kind === "adopt" ? "good" : e.verdict.kind === "reject" ? "bad" : "unknown", e.verdict.kind)}</td><td>${esc(e.verdict.reasons.join("; "))}</td></tr>`)
     .join("");
   const g = d.guardrails;
   return `<section><h2>Ranked backlog</h2><p class="note">Score = minutes saved a week × confidence ÷ (effort × (1 + change risk)).</p>

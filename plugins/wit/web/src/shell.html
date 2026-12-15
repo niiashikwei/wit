@@ -1513,8 +1513,11 @@ async function actionAct(act, el) {
       dlg.showModal();
       dlg.addEventListener("close", async () => {
         if (dlg.returnValue !== "apply") return el.focus();
-        const r = await state.http.post("wit_action_apply", withProject({ id, expect: a.change.hash }));
-        toast(r.result === "already" ? "Already in place." : `Applied to ${r.file}. Undo any time from Improvements.`);
+        // A refusal (the file changed since the diff was shown) is said, not swallowed by the listener.
+        try {
+          const r = await state.http.post("wit_action_apply", withProject({ id, expect: a.change.hash }));
+          toast(r.result === "already" ? "Already in place." : `Applied to ${r.file}. Undo any time from Improvements.`);
+        } catch (e) { toast(e?.message ?? "That didn't work; try again."); }
         subscribe();
       }, { once: true });
     } else if (act === "action-undo") {
@@ -1528,8 +1531,10 @@ async function actionAct(act, el) {
       dlg.showModal();
       dlg.addEventListener("close", async () => {
         if (dlg.returnValue !== "dismiss") return el.focus();
-        await state.http.post("wit_action_dismiss", withProject({ id, reason: $("#dismiss-why").value }));
-        toast("Dismissed. Actions like it rank lower now.");
+        try {
+          await state.http.post("wit_action_dismiss", withProject({ id, reason: $("#dismiss-why").value }));
+          toast("Dismissed. Actions like it rank lower now.");
+        } catch (e) { toast(e?.message ?? "That didn't work; try again."); }
         subscribe();
       }, { once: true });
     }
