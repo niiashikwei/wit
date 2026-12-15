@@ -67,7 +67,7 @@ test("the e2e gate: a listed id that is also tagged, an unknown or badly listed 
   assert.deepEqual(e2eProblems({ reqs, tagged, listed }, false), both);
   assert.deepEqual(e2eProblems({ reqs, tagged, listed }, true), [...both, "UI-2 is user-visible and has no e2e test"]);
   assert.deepEqual(e2eProblems({ reqs, tagged, listed: listed.slice(0, 2).map((l) => ({ ...l, id: l.id === "HOOK-1" ? "UI-2" : l.id })) }, true), [], "clean when strict");
-  assert.equal(E2E_STRICT, false, "report mode in this phase");
+  assert.equal(E2E_STRICT, true, "every user-visible requirement must have an e2e test");
 });
 
 // @req PKG-4

@@ -12,11 +12,8 @@ const root = join(import.meta.dirname, "..", "..", "..");
 const testDir = join(root, "plugins", "wit", "test");
 const e2eDir = join(testDir, "e2e");
 
-/**
- * Whether a user-visible requirement without an e2e test fails the build. Off while the e2e suite is
- * being filled in (it is reported instead); on once every user-visible requirement has its spec.
- */
-export const E2E_STRICT = false;
+/** A user-visible requirement without an e2e test fails the build (every one has its spec). */
+export const E2E_STRICT = true;
 
 /** Requirement ID → its text. */
 export function requirements(): Map<string, string> {
