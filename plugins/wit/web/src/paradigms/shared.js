@@ -21,3 +21,16 @@ export function tallyOf(verdicts, words) {
     .filter(([, n]) => n)
     .map(([k, n, w]) => [k, `${n} ${typeof w === "function" ? w(n) : w}`]);
 }
+
+/** What a number can rest on, least sure first: no data yet, early (still calibrating), an estimate, measured. */
+export const CERTAINTY = ["none", "early", "estimate", "measured"];
+const CERTAINTY_ESTIMATE = /≈|estimat|would|likely/i;
+/**
+ * How sure a key number is, as an index into CERTAINTY: calibrating is early, no value is none, a
+ * display or definition that says it is estimated (≈, estimated, would, likely) is an estimate, else measured.
+ */
+export function certaintyOf(n, def) {
+  if (/^Calibrating/.test(n.display)) return 1;
+  if (n.value == null) return 0;
+  return CERTAINTY_ESTIMATE.test(`${n.display} ${def?.short} ${def?.definition}`) ? 2 : 3;
+}

@@ -265,12 +265,12 @@ const render = (view: string, s: Record<string, any> = {}, data: any = DATA) => 
 const ITEMS = { title: "Tasks", columns: ["When", "Prompt", "Cost"], rows: [{ id: "a", cells: ["1/2 10:00", "fix the <b>parser</b>", "$0.40"], href: "#cost?session=s1&details=1", why: "ran on <i>Opus</i>" }, { id: "b", cells: ["1/2 11:00", "add tests", "$0.10"] }], more: 3 };
 
 // @req UX-16
-test("bleach: its id, label and one-line blurb, its place in the registry between Matrix and Hybrid, and every top-level name in its files starts with bl", () => {
+test("bleach: its id, label and one-line blurb, its place in the registry between Matrix and Stormlight, and every top-level name in its files starts with bl", () => {
   assert.equal(P.id, "bleach");
   assert.equal(P.label, "Bleach");
   assert.equal(P.blurb, "Ink on white: a manga page cut into panels, one red slash, reiatsu in every number.");
   assert.equal(paradigmOf("bleach"), P);
-  assert.deepEqual((PARADIGMS as any[]).map((p) => p.id), ["classic", "samsara", "matrix", "bleach", "hybrid"]);
+  assert.deepEqual((PARADIGMS as any[]).map((p) => p.id), ["classic", "samsara", "matrix", "bleach", "stormlight", "hybrid"]);
   for (const f of ["bleach.js", "bleach-art.js"]) {
     const src = readFileSync(join(SRC, f), "utf8");
     for (const m of src.matchAll(/^(?:export\s+)?(?:async\s+)?(?:function\*?|const|let|class)\s+([\w$]+)/gm)) assert.match(m[1]!, /^(bl|BL_|bleach)/, `${f}: ${m[1]}`);

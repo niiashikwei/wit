@@ -13,7 +13,7 @@ import { actionFor, byId, fmtMetric, KEY_NUMBERS, toHash, VIEWS } from "../nav.j
 import { ASK_LABEL } from "../views.js";
 import { arcPath, clamp, pathNum, polarToXY, segmentAngles, TAU } from "./geometry.js";
 import { viewModel } from "./model.js";
-import { BAND_WORD, pctText, tallyOf } from "./shared.js";
+import { BAND_WORD, certaintyOf, pctText, tallyOf } from "./shared.js";
 
 // ---------- one key number, worked out once ----------
 
@@ -45,12 +45,7 @@ const HYB_CERT = [
   { pips: 2, word: "Estimate" },
   { pips: 3, word: "Measured" },
 ];
-const HYB_ESTIMATE = /≈|estimat|would|likely/i;
-function hybCertainty(n, def) {
-  if (/^Calibrating/.test(n.display)) return HYB_CERT[1];
-  if (n.value == null) return HYB_CERT[0];
-  return HYB_ESTIMATE.test(`${n.display} ${def?.short} ${def?.definition}`) ? HYB_CERT[2] : HYB_CERT[3];
-}
+const hybCertainty = (n, def) => HYB_CERT[certaintyOf(n, def)];
 const hybPips = (c) => `<span class="hyb-pips" aria-hidden="true">${[1, 2, 3].map((i) => `<i class="hyb-pip${i <= c.pips ? " on" : ""}"></i>`).join("")}</span>`;
 
 /** Where "good" starts for a banded metric, in the unit the figure shows (deploy frequency's bands are per day, its figure per week). */

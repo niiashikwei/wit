@@ -31,6 +31,10 @@ test("the model holds what Classic shows: its headline, its key numbers (by id) 
         assert.ok(classic.includes(esc(n.display)), `${key} ${n.id}: display`);
         assert.ok(n.label && typeof n.why === "string" && n.why.length > 0, `${key} ${n.id}: why text`);
         assert.equal(n.open, n.id === s.metric);
+        const def = DEFS.find((d: any) => d.id === n.id);
+        assert.deepEqual(n.related, def.related.filter((r: string) => r !== n.id), `${key} ${n.id}: its related metrics, from the registry`);
+        assert.ok(["none", "early", "estimate", "measured"].includes(n.certainty), `${key} ${n.id}: certainty`);
+        if (n.value == null && !/^Calibrating/.test(n.display)) assert.equal(n.certainty, "none", `${key} ${n.id}`);
       }
       assert.equal(m.why.metric, s.metric && m.why.html ? s.metric : null, key);
       if (m.why.html) assert.ok(classic.includes(m.why.html), `${key}: the open Why? is Classic's`);
@@ -65,6 +69,7 @@ test("the Glossary's model is its question with no key numbers; defs default to 
   const bare = viewModel("flow", DATA);
   assert.equal(bare.keyNumbers[0].why, "", "no registry, no definition text");
   assert.equal(bare.keyNumbers[0].unit, null);
+  assert.deepEqual(bare.keyNumbers[0].related, [], "no registry, no related metrics");
   const lensed = viewModel("cost", { ...DATA, wit_tasks: { ...DATA.wit_tasks, totals: { ...DATA.wit_tasks.totals, tasks: 0 } } }, { defs: DEFS, product: "codex" });
   assert.match(lensed.headline, /No sessions for Codex CLI/);
   assert.ok(lensed.keyNumbers.every((n: any) => n.value == null && n.display === "–"));

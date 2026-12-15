@@ -3,6 +3,7 @@
 // Classic renders (nav.js summaryParts). Every paradigm renders from it, so parity is checkable.
 import { actionFor, summaryParts, VIEWS } from "../nav.js";
 import { itemsSource } from "./items.js";
+import { CERTAINTY, certaintyOf } from "./shared.js";
 
 /** The detail sections each view's "Show details" reveals, in the page's order (shell.html DETAIL_RENDER). */
 export const DETAIL_SECTIONS = {
@@ -45,7 +46,7 @@ export function viewModel(view, data, ctx = {}) {
   if (view === "glossary") return { ...base, loading: false, headline: v.question, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
   const p = summaryParts(view, data, defs, ctx);
   if (p.loading) return { ...base, loading: true, headline: null, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
-  const keyNumbers = p.nums.map((n) => ({ id: n.id, label: n.name, value: n.value, display: n.display, unit: n.def?.unit ?? null, verdict: n.status, trend: n.trend, why: n.def?.short ?? "", open: n.id === ctx.metric }));
+  const keyNumbers = p.nums.map((n) => ({ id: n.id, label: n.name, value: n.value, display: n.display, unit: n.def?.unit ?? null, verdict: n.status, trend: n.trend, why: n.def?.short ?? "", open: n.id === ctx.metric, related: (n.def?.related ?? []).filter((r) => r !== n.id), certainty: CERTAINTY[certaintyOf(n, n.def)] }));
   return {
     ...base,
     loading: false,

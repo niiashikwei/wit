@@ -64,7 +64,7 @@ const NARROW: Record<string, (page: Page, v: string) => Promise<string[]>> = {
   },
 };
 /** Classic's own detail charts and tables scroll sideways without a tab stop at 360 px: the shell's to fix, so left out where they show. */
-const NARROW_AXE_EXCLUDE: Record<string, string[]> = { classic: [".details"], samsara: [".details"], bleach: [".details"], hybrid: [".details"] };
+const NARROW_AXE_EXCLUDE: Record<string, string[]> = { classic: [".details"], samsara: [".details"], bleach: [".details"], stormlight: [".details"], hybrid: [".details"] };
 
 /** Clicks the first visible match in the page (a fresh lookup: live updates re-render, so a handle can go stale). */
 const clickVisible = (page: Page, sel: string) =>

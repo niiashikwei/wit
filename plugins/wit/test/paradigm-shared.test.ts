@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { MODULES } from "../build/inline.ts";
-import { BAND_WORD, pctText, SEVERITY, tallyOf } from "../web/src/paradigms/shared.js";
+import { BAND_WORD, CERTAINTY, certaintyOf, pctText, SEVERITY, tallyOf } from "../web/src/paradigms/shared.js";
 
 const DIR = join(import.meta.dirname, "..", "web", "src", "paradigms");
 
@@ -34,6 +34,19 @@ test("shared: a tally counts verdicts in the words' order, leaves zeros out, and
   assert.deepEqual(tallyOf([], words), []);
 });
 
+// @req UX-19 UX-13
+test("shared: what a number rests on, from its display and definition: no data, early (calibrating), an estimate (≈, estimated, would, likely) or measured", () => {
+  assert.deepEqual(CERTAINTY, ["none", "early", "estimate", "measured"]);
+  const def = { short: "Share of runs.", definition: "Counted from runs." };
+  assert.equal(certaintyOf({ value: null, display: "–" }, def), 0);
+  assert.equal(certaintyOf({ value: 3, display: "Calibrating 3/10" }, def), 1, "calibrating is early, whatever the value");
+  assert.equal(certaintyOf({ value: null, display: "Calibrating 0/10" }, def), 1);
+  assert.equal(certaintyOf({ value: 2, display: "≈$2" }, def), 2);
+  for (const w of ["Estimated from tokens.", "What it would cost.", "The likely saving."]) assert.equal(certaintyOf({ value: 1, display: "1" }, { short: "", definition: w }), 2, w);
+  assert.equal(certaintyOf({ value: 1, display: "1" }, def), 3);
+  assert.equal(certaintyOf({ value: 1, display: "1" }, null), 3, "no definition: what the display says");
+});
+
 // @req UX-5 UI-3
 test("shared: bundled before the paradigms, and the paradigms word these things through it, not their own copies", () => {
   assert.ok(MODULES.indexOf("paradigms/shared.js") >= 0 && MODULES.indexOf("paradigms/shared.js") < MODULES.indexOf("paradigms/samsara.js"));
@@ -43,4 +56,5 @@ test("shared: bundled before the paradigms, and the paradigms word these things 
     assert.doesNotMatch(src, /"sharply"/, `${f}: the trend size comes from pctText`);
     assert.doesNotMatch(src, /"Needs a look"/, `${f}: the band word comes from BAND_WORD`);
   }
+  assert.doesNotMatch(readFileSync(join(DIR, "hybrid.js"), "utf8"), /estimat\|would\|likely/, "Hybrid's certainty comes from certaintyOf");
 });

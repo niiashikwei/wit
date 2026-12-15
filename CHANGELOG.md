@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.8.0 (unreleased)
+
+### Added
+
+- Stormlight, a sixth design: a living scene instead of a page. Each key number is a spren on a dusk plain (its kind from its view or state, as big as its need for a look, drifting by its verdict, with an infused sphere whose light says how sure and how fresh the number is), and only what is near your lantern is lit, at most twelve at a time; the rest is fog, dimmed, never hidden. Hold a spren to bring it to your hand (value, trend, sphere, bands, definition, its bonds and its Why?), follow a bond to travel to a related number (stored relations only), open the sphere for the details and look inside for the real items as a ring of motes; each step is in the URL, Esc lets go one step. A list mode shows the same spren as a plain list sorted by need, the default on narrow screens and under reduced motion, with a hint line and a three-step reading guide. The ten views are a quiet rail of stones (UX-19, UX-20, UX-21).
+- Each key number in the shared view model carries its related metrics (from the registry) and how sure it is (measured, an estimate, still calibrating, no data), worked out once for every design; Hybrid's certainty pips now read the same rule (UX-19, UX-13).
+
 ## 2.7.0 (2026-12-13)
 
 ### Added
