@@ -47,6 +47,8 @@ export function fmtSpan(lo, hi, f) {
   const a = f(lo), b = f(hi);
   return a === b ? a : `${a}–${b}`;
 }
+/** Dollars, with ≈ when part of them was priced by model family (PRICE-2); "–" with no value. */
+export const fmtMoneyApprox = (v, approx) => `${approx && v != null && Number.isFinite(v) ? "≈" : ""}${fmtMoney(v)}`;
 export function fmtMoney(v) {
   if (v == null || !Number.isFinite(v)) return "–";
   if (v === 0) return "$0";

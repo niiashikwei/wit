@@ -36,7 +36,7 @@ test("Cost details: each task's category, tokens, cost, time and correction, tot
   const det = page.locator("#det-cost");
   // The tiles: new and cached tokens, the estimate, per task, and corrected tasks.
   assert.deepEqual(await kpi(det, "New tokens"), { value: fmtNum(t.totals.tokensNew), sub: `${fmtNum(t.totals.tasks)} tasks`, status: "" });
-  assert.equal((await kpi(det, "Estimated cost")).value, fmtMoney(t.totals.cost));
+  assert.equal((await kpi(det, "Estimated cost")).value, `${t.totals.approx ? "≈" : ""}${fmtMoney(t.totals.cost)}`);
   assert.equal((await kpi(det, "Corrected tasks")).sub, `${t.totals.corrected} followed by a correction`);
   // A task is a prompt and what it set off: the compaction summary is no prompt, so 12 + pay1's 4 + heavy + fam's 2 + unk.
   assert.equal(t.totals.tasks, 12 + 4 + 1 + 2 + 1);
@@ -327,6 +327,11 @@ test("A model priced as its family shows ≈ on the totals that include it; a mo
   const fam = t.byModel.find((m) => m.model === FAMILY_MODEL)!;
   assert.equal(models[FAMILY_MODEL], `${fmtNum(fam.tokensNew)} · ≈${fmtMoney(fam.cost)}`);
   assert.equal(models[UNPRICED_MODEL], `${fmtNum(t.byModel.find((m) => m.model === UNPRICED_MODEL)!.tokensNew)} · unpriced`);
+  // The totals that include the family-priced model carry ≈: the key numbers and the details tiles.
+  assert.equal(t.totals.approx, true);
+  assert.equal((await page.locator('.num[data-metric="cost.estimated"] .num-val').innerText()).split("\n")[0], `≈${fmtMoney(t.totals.cost)}`);
+  assert.equal((await page.locator('.num[data-metric="cost.perTask"] .num-val').innerText()).split("\n")[0], `≈${fmtMoney(t.totals.costPerTask)}`);
+  assert.equal((await kpi(page.locator("#det-cost"), "Estimated cost")).value, `≈${fmtMoney(t.totals.cost)}`);
   // The unpriced model's task says unpriced, not $0.
   const unk = await rowsOf(page.locator("#det-cost table").filter({ has: page.locator("th", { hasText: "Model fit" }) }));
   const r = unk.find((x) => x[2] === "explain the cache layer")!;

@@ -170,6 +170,21 @@ test("the task report marks a model priced as its family (≈) and one with no p
   assert.match(renderAI(quality(db, tmp(), "7d", NOW), r), /chore<\/span><\/td><td class="num">1<\/td><td class="num">110<\/td><td class="num">unpriced<\/td>/);
 });
 
+// @req PRICE-2
+test("the task totals say approx when a family-priced model added to them, and the cost tiles show the total with ≈", () => {
+  const db = taskDb();
+  const exact = tasksReport(db, { range: "7d" }, NOW);
+  assert.equal(exact.totals.approx, false);
+  assert.ok(renderTokens(exact).includes(`<b>${fmtMoney(exact.totals.cost)}</b>`));
+  db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, work, orchestration, text, branch) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)")
+    .run("s2", "m6", NOW - HOUR + 3000, "claude-sonnet-9-9", 4000, 1000, 0, 0, 0, 0, 1, "feat");
+  const r = tasksReport(db, { range: "7d" }, NOW);
+  assert.equal(r.totals.approx, true);
+  const html = renderTokens(r);
+  assert.ok(html.includes(`<b>≈${fmtMoney(r.totals.cost)}</b>`), "Estimated cost tile");
+  assert.ok(html.includes(`≈${fmtMoney(r.totals.costPerTask)} each`), "Per task tile");
+});
+
 // @req DATA-6
 test("ps output is parsed and processes are sorted into Claude Code, MCP servers, hooks, commands and Wit", () => {
   const ps = parsePs([

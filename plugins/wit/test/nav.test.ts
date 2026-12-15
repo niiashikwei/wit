@@ -355,3 +355,12 @@ test("Discover's key numbers, headline and Why? read the recommendations, their 
   has(renderSummary("cost", data({ wit_budget: { days: 7, cost: 0, parts: [], budget: null } }), defs, { canApply: true, product: "codex" }), "Wit's own spend", 'data-act="budget-set"');
   has(renderSummary("flow", data(), defs, { product: "codex" }), "Showing every product here");
 });
+
+// @req PRICE-2
+test("a cost key number whose totals include a model priced as its family is shown with ≈; exact totals, or no data, are not", () => {
+  const show = (totals: any) => keyNumbers("cost", data({ wit_tasks: { ...data().wit_tasks, totals: { ...data().wit_tasks.totals, ...totals } } }), defs).filter((n: any) => n.id === "cost.estimated" || n.id === "cost.perTask").map((n: any) => n.display);
+  assert.deepEqual(show({ approx: false }), ["$12.50", "$0.40"]);
+  assert.deepEqual(show({}), ["$12.50", "$0.40"]);
+  assert.deepEqual(show({ approx: true }), ["≈$12.50", "≈$0.40"]);
+  assert.deepEqual(show({ approx: true, cost: null, costPerTask: null }), ["–", "–"]);
+});

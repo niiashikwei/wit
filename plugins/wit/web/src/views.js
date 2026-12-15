@@ -4,7 +4,8 @@
 import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedBars, treemap } from "./charts.js";
 import { byId, fmtMetric, playbook, skillBars, toHash } from "./nav.js";
 import {
-  BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtSpan, fmtUnit, fmtUntil, pill,
+  BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney,
+  fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtSpan, fmtUnit, fmtUntil, pill,
 } from "./format.js";
 
 /** Task categories in a fixed colour order; the last two share the muted "other" colour. */
@@ -53,7 +54,7 @@ export function renderHealth(d) {
   <div class="stages">${stages}</div>
   <div class="kpis">
     ${tile("Tasks", fmtNum(d.tokens.tasks), `${fmtNum(d.tokens.perTask)} new tokens each`)}
-    ${tile("Estimated cost", fmtMoney(d.tokens.cost), `${fmtMoney(d.tokens.costPerTask)} a task`)}
+    ${tile("Estimated cost", fmtMoneyApprox(d.tokens.cost, d.tokens.approx), `${fmtMoneyApprox(d.tokens.costPerTask, d.tokens.approx)} a task`)}
     ${tile("Cache hit rate", fmtPct(d.tokens.cacheHit), "of input read from cache", d.tokens.cacheHit == null ? null : d.tokens.cacheHit >= 0.7 ? "good" : "warn")}
     ${tile("AI co-authored commits", fmtPct(d.ai.share), `${fmtNum(d.ai.commits)} commits`)}
     ${tile("Tests", fmtNum(p.tests), p.coverage ? `${fmtPct(p.coverage.lines)} lines covered` : "no coverage report", p.failed ? "bad" : null)}
@@ -193,8 +194,8 @@ export function renderTokens(d, state = {}) {
   return `<div class="kpis">
     ${tile("New tokens", fmtNum(t.tokensNew), `${fmtNum(t.tasks)} tasks`)}
     ${tile("Cached reads", fmtNum(t.tokensCached), `${fmtPct(t.cacheHit)} of input from cache`)}
-    ${tile("Estimated cost", fmtMoney(t.cost), "list prices, an estimate")}
-    ${tile("Per task", fmtNum(t.perTask), `${fmtMoney(t.costPerTask)} each`)}
+    ${tile("Estimated cost", fmtMoneyApprox(t.cost, t.approx), "list prices, an estimate")}
+    ${tile("Per task", fmtNum(t.perTask), `${fmtMoneyApprox(t.costPerTask, t.approx)} each`)}
     ${tile("Corrected tasks", fmtPct(t.tasks ? t.corrected / t.tasks : null), `${t.corrected} followed by a correction`, t.tasks ? (t.corrected / t.tasks <= 0.1 ? "good" : "warn") : null)}
   </div>
   ${section("New tokens per day, by task category", "Where the tokens go", cats.length ? `${legend(cats.map((c) => ({ label: c, color: categoryColor(c) })))}<div class="chart">${stackedBars(days, cats, { label: "New tokens per day by category", color: categoryColor })}</div>` : empty("No tasks in this range."))}

@@ -356,6 +356,8 @@ export function tasksReport(db: DatabaseSync, scope: Scope, now: number, opts: {
       corrected: all.filter((t) => t.corrected).length,
       avoidable: [...saved.values()].reduce((a, b) => a + b, 0),
       avoidableLow,
+      // A family-priced model added to the totals, so they are shown with ≈ (PRICE-2).
+      approx: [...models.values()].some((m) => m.approx && m.cost > 0),
     },
     byCategory: [...cats.values()].sort((a, b) => b.tokensNew - a.tokensNew),
     byModel: [...models.values()].sort((a, b) => b.tokensNew - a.tokensNew),

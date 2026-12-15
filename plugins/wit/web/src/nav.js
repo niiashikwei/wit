@@ -2,7 +2,7 @@
 // and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
 // only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
-import { esc, fmtAgo, fmtClock, fmtMoney, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
+import { esc, fmtAgo, fmtClock, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
 import { budgetCard, discoverExtra, lensNote, productLabel, targetsDriver, targetsLead, targetsShow, valueText } from "./lens.js";
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
@@ -149,9 +149,9 @@ export const KEY_NUMBERS = {
     { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => listOf((d.wit_improvements?.guardrails.results ?? []).map((r) => `${pill(r.ok ? "good" : "bad", r.ok ? "holds" : "broken")} <code>${esc(r.rule)}</code> <span class="meta">${esc(r.detail)}</span>`), "No guardrail checked yet.") },
   ],
   cost: [
-    { id: "cost.estimated", get: (d) => d.wit_tasks?.totals.cost, series: (d) => d.wit_tasks?.days.map((x) => sum(Object.entries(x).filter(([k]) => k !== "day").map(([, v]) => v))), driver: (d) => bars((d.wit_tasks?.byCategory ?? []).map((c) => ({ label: c.category, value: c.cost, sub: `${fmtNum(c.tasks)} tasks` })), fmtMoney), empty: "No Claude Code replies in this range yet; tokens come from the session transcripts." },
+    { id: "cost.estimated", get: (d) => d.wit_tasks?.totals.cost, show: (d) => fmtMoneyApprox(d.wit_tasks?.totals.cost, d.wit_tasks?.totals.approx), series: (d) => d.wit_tasks?.days.map((x) => sum(Object.entries(x).filter(([k]) => k !== "day").map(([, v]) => v))), driver: (d) => bars((d.wit_tasks?.byCategory ?? []).map((c) => ({ label: c.category, value: c.cost, sub: `${fmtNum(c.tasks)} tasks` })), fmtMoney), empty: "No Claude Code replies in this range yet; tokens come from the session transcripts." },
     { id: "tokens.cacheHitRate", get: (d) => d.wit_tasks?.totals.cacheHit, driver: (d) => (d.wit_tasks ? bars([{ label: "Read from cache", value: d.wit_tasks.totals.tokensCached }, { label: "New input and output", value: d.wit_tasks.totals.tokensNew }], fmtNum) : "") },
-    { id: "cost.perTask", get: (d) => d.wit_tasks?.totals.costPerTask, driver: (d) => bars((d.wit_tasks?.byModel ?? []).map((m) => ({ label: m.model, value: m.cost, sub: `${fmtNum(m.tokensNew)} new tokens` })), fmtMoney) },
+    { id: "cost.perTask", get: (d) => d.wit_tasks?.totals.costPerTask, show: (d) => fmtMoneyApprox(d.wit_tasks?.totals.costPerTask, d.wit_tasks?.totals.approx), driver: (d) => bars((d.wit_tasks?.byModel ?? []).map((m) => ({ label: m.model, value: m.cost, sub: `${fmtNum(m.tokensNew)} new tokens` })), fmtMoney) },
     { id: "model.avoidable", get: (d) => d.wit_tasks?.totals.avoidable, driver: (d) => overList(d.wit_tasks?.overpowered ?? []), empty: "No overpowered prompts in this range: every prompt ran on a model suited to it." },
   ],
   setup: [

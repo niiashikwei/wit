@@ -340,6 +340,14 @@ test("the health tab shows the score, DORA tiles with trends, each stage with it
   has(renderHealth(null), "Waiting");
 });
 
+// @req PRICE-2
+test("the health tab's estimated cost carries ≈ when a family-priced model is in the total, and not otherwise", () => {
+  const tok = (approx: boolean) => renderHealth(healthData({ tokens: { tasks: 3, perTask: 1000, cost: 2, costPerTask: 0.66, cacheHit: 0.8, approx } }));
+  has(tok(true), "<b>≈$2.00</b>", "≈$0.66 a task");
+  has(tok(false), "<b>$2.00</b>", "$0.66 a task");
+  assert.ok(!tok(false).includes("≈$2.00"));
+});
+
 // @req UI-3
 test("the page is built from its modules into one file, with each module's exports on W", () => {
   const files: Record<string, string> = { "a.js": 'import { y } from "./b.js";\nexport function f() { return y; }\nexport const g = 1;\nexport async function h() {}\nexport class K {}', "b.js": "export let y = 2;\nconst hidden = 3;" };
