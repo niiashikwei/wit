@@ -6,6 +6,25 @@
 
 - Stormlight, a sixth design: a living scene instead of a page. Each key number is a spren on a dusk plain (its kind from its view or state, as big as its need for a look, drifting by its verdict, with an infused sphere whose light says how sure and how fresh the number is), and only what is near your lantern is lit, at most twelve at a time; the rest is fog, dimmed, never hidden. Hold a spren to bring it to your hand (value, trend, sphere, bands, definition, its bonds and its Why?), follow a bond to travel to a related number (stored relations only), open the sphere for the details and look inside for the real items as a ring of motes; each step is in the URL, Esc lets go one step. A list mode shows the same spren as a plain list sorted by need, the default on narrow screens and under reduced motion, with a hint line and a three-step reading guide. The ten views are a quiet rail of stones (UX-19, UX-20, UX-21).
 - Each key number in the shared view model carries its related metrics (from the registry) and how sure it is (measured, an estimate, still calibrating, no data), worked out once for every design; Hybrid's certainty pips now read the same rule (UX-19, UX-13).
+- Flow's details draw the CI heat map: critical-path minutes per stage and day (or week, from Monday), hottest stage first, each cell's minutes written in it and shaded to repeat them (CI-5).
+- Every requirement you can see in the dashboard or the local HTTP API now has a browser test, and the build checks it: `npm run trace` lists each requirement's unit and browser tests, and the traceability test fails when a visible requirement has no browser test. Requirements only the hooks, router, collectors or CLI can show are listed with their reason in `test/e2e/not-e2e.json`.
+
+### Changed
+
+- The browser tests run on Playwright instead of Puppeteer, with the Chrome you have installed (no browser download). The seeded project, the server and the page share one frozen clock, so every number is known; every view in every design is pinned by an accessibility-tree snapshot (all its text and numbers), and each view's key numbers are checked against the tools' own answers.
+- Stormlight's 60-spren layout budget (20 ms) is timed in the perf suite, outside coverage, so a busy machine no longer fails the coverage run.
+
+### Fixed
+
+- Totals that include a model priced as its family's entry carry `≈` everywhere: the Cost view's Estimated cost and Cost per task, the Cost details tiles and Health's tile, and every model, category and task row; a model with no price says unpriced instead of `$0`, and so does a part of Wit's own spend with no price (PRICE-2, PRICE-3, BUD-5).
+- A change written just after the page read the view on screen is read once that answer is 3 s old; before, it was dropped until the 30 s refresh (UI-27).
+- CI still queued or running shows under Overview's Running now (GitHub's read stores those states where Wit looked for none).
+- Quality's Failing tests number divides failures by the tests that ran, as its definition and the scorecard do, not by every test found.
+- Quality's Shape tile follows the inversion rule (end-to-end tests outnumber unit tests) and is no longer coloured as a grade.
+- The Coach shows each prompt's Cost size and a count per size beside the cost header (COACH-13, COACH-15); prompts asking for an opinion show their intent; when model fit is the week's focus it leads the suggestions.
+- SOLID's card shows its free git layer, or says there are no commits in the last 30 days yet (PRAC-15).
+- The Branch picker lists the sessions' branches as soon as the token answer arrives, not after something else redraws the scope bar.
+- Setup's Most used table names its rank column.
 
 ## 2.7.0 (2026-12-13)
 
