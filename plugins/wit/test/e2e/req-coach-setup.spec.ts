@@ -63,7 +63,7 @@ test("Most used: one ranking of the tools, skills, agents, hooks and MCP servers
   const { page, errors } = await openPage(S, "#setup?details=1");
   await page.waitForSelector("#rank-h", { state: "attached", timeout: 20_000 });
   const sec = 'section[aria-labelledby="rank-h"]';
-  assert.deepEqual(await page.$$eval(`${sec} thead th`, (t) => t.map((x) => x.textContent)), ["", "Name", "Kind", "Used from", "Uses", "Last used"], "the rank column, then the rest");
+  assert.deepEqual(await page.$$eval(`${sec} thead th`, (t) => t.map((x) => x.textContent)), ["Rank", "Name", "Kind", "Used from", "Uses", "Last used"], "the rank column, then the rest");
   const rows = await page.$$eval(`${sec} tbody tr`, (r) => r.map((x) => [...x.children].map((c) => (c.textContent ?? "").trim())));
   assert.deepEqual(rows, d.ranking.map((r, i) => [String(i + 1), r.name, r.kind === "skill" ? "Skill" : "Agent", "Claude Code", fmtNum(r.uses), fmtAgo(r.lastAt, NOW)]));
   assert.deepEqual(errors, []);

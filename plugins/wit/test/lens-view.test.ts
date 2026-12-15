@@ -88,6 +88,9 @@ test("Setup lists each product's activity honestly, where each is set up, and on
   assert.equal(renderRanking(null), "");
   const r = renderRanking({ ranking: [{ kind: "mcp", name: "github", products: ["claude-code", "codex"], uses: 12, lastAt: NOW - 3_600_000 }, { kind: "odd", name: "x", products: [], uses: 1, lastAt: NOW }] }, NOW);
   has(r, "Most used", "MCP server", "github", "Claude Code", "Codex CLI", ">12<", "1 h ago", ">odd<");
+  // Every column has a header a screen reader can say, the rank column included.
+  has(r, '<th scope="col" class="num">Rank</th>');
+  not(r, '<th scope="col" class="num"></th>');
   has(renderRanking({ ranking: [] }), "Nothing used in this range");
   has(renderRanking({}), "Nothing used in this range");
 });

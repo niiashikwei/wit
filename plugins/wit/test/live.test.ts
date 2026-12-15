@@ -205,7 +205,7 @@ test("a failure is retried with growing waits, keeps the last good answer, and n
 });
 
 // @req UI-27
-test("a changed signal refreshes every view's answers once (debounced), skipping the ones just read", async () => {
+test("a changed signal refreshes every view's answers once (debounced); the current view's just read are read once they reach the minimum age, never dropped", async () => {
   const h = harness();
   h.live.set(ENTRIES);
   h.live.focus("c");
@@ -213,23 +213,28 @@ test("a changed signal refreshes every view's answers once (debounced), skipping
   await flush();
   for (let i = 0; i < 4; i++) await h.answer();
   assert.equal(h.calls.length, 6);
-  // Within the minimum age nothing is read again.
+  // Within the minimum age nothing is read at once, but the current view's answer is read when it reaches it (the change is not lost); the others wait.
   h.live.changed();
   await h.advance(LIVE.debounce);
   assert.equal(h.calls.length, 6);
+  await h.advance(LIVE.minAge - LIVE.debounce - 1);
+  assert.equal(h.calls.length, 6, "not before the minimum age");
+  await h.advance(1);
+  assert.deepEqual(h.tools().slice(6), ["t4"]);
+  await h.answer();
   // Past the current view's minimum age, only its tools; past the background's, all of them; a burst counts once.
   await h.advance(LIVE.minAge);
   h.live.changed(); h.live.changed(); h.live.changed();
   await h.advance(LIVE.debounce - 1);
-  assert.equal(h.calls.length, 6, "debounced");
+  assert.equal(h.calls.length, 7, "debounced");
   await h.advance(1);
-  assert.deepEqual(h.tools().slice(6), ["t4"]);
+  assert.deepEqual(h.tools().slice(7), ["t4"]);
   await h.answer();
   await h.advance(LIVE.backgroundMinAge);
   h.live.changed();
   await h.advance(LIVE.debounce);
   await h.answer(); await h.answer(); await h.answer(); await h.answer();
-  assert.deepEqual(h.tools().slice(7).sort(), ["t1", "t2", "t3", "t4", "t5", "t6"]);
+  assert.deepEqual(h.tools().slice(8).sort(), ["t1", "t2", "t3", "t4", "t5", "t6"]);
   // A change while the current view's read is in flight reads it again after; a background one waits for the next.
   await h.advance(LIVE.backgroundMinAge);
   h.live.refresh();

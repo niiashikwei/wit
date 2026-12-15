@@ -1260,7 +1260,7 @@ const USED_KIND = { tool: "Built-in tool", mcp: "MCP server", skill: "Skill", ag
 function renderRanking(d, now = Date.now()) {
   if (!d) return "";
   const rows = (d.ranking ?? []).map((u, i) => `<tr><td class="num">${i + 1}</td><th scope="row">${esc(u.name)}</th><td>${esc(USED_KIND[u.kind] ?? u.kind)}</td><td>${u.products.map((f) => `<span class="pchip">${swatch(f)}${esc(productLabel(f))}</span>`).join(" ")}</td><td class="num">${fmtNum(u.uses)}</td><td>${esc(fmtAgo(u.lastAt, now))}</td></tr>`).join("");
-  return sec("rank-h", "Most used", rows ? table("Everything used, most first", ["#", "Name", "Kind", "Used from", "#Uses", "Last used"], rows) : box("Nothing used in this range", "Tools, MCP servers, skills, agents and hooks are ranked here once any product uses them."), "Built-in tools, MCP servers (their tools together), skills, agents and hooks, across every product.");
+  return sec("rank-h", "Most used", rows ? table("Everything used, most first", ["#Rank", "Name", "Kind", "Used from", "#Uses", "Last used"], rows) : box("Nothing used in this range", "Tools, MCP servers, skills, agents and hooks are ranked here once any product uses them."), "Built-in tools, MCP servers (their tools together), skills, agents and hooks, across every product.");
 }
 
 const CHANGE_WORD = { added: "Added", updated: "Updated", removed: "Removed", "first-use": "First used", tuned: "Tuned", "practice-on": "Practice on" };
@@ -3128,7 +3128,7 @@ const LIVE = {
   tick: 5_000,
   /** Older than this is read again on the next tick, or when the page is shown again. */
   staleAfter: 25_000,
-  /** On a changed signal: the current view's answers younger than this are not read again… */
+  /** On a changed signal: the current view's answers younger than this are read again only once they reach it… */
   minAge: 3_000,
   /** …nor the other views' younger than this (a busy session sends a change every second). */
   backgroundMinAge: 10_000,
@@ -3311,6 +3311,8 @@ function liveScheduler(c, store) {
           const fg = isFg(e);
           if (e.busy) e.again ||= fg;
           else if (store.age(e) >= (fg ? c.minAge : c.backgroundMinAge)) e.due = true;
+          // The view on screen's answer read just now is read again once it reaches the minimum age, so a change is never dropped.
+          else if (fg) Object.assign(e, { due: true, retryAt: Math.max(e.retryAt, c.now() + c.minAge - store.age(e)) });
         }
         pump();
       }, c.debounce);

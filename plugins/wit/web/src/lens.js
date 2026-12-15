@@ -63,7 +63,7 @@ const USED_KIND = { tool: "Built-in tool", mcp: "MCP server", skill: "Skill", ag
 export function renderRanking(d, now = Date.now()) {
   if (!d) return "";
   const rows = (d.ranking ?? []).map((u, i) => `<tr><td class="num">${i + 1}</td><th scope="row">${esc(u.name)}</th><td>${esc(USED_KIND[u.kind] ?? u.kind)}</td><td>${u.products.map((f) => `<span class="pchip">${swatch(f)}${esc(productLabel(f))}</span>`).join(" ")}</td><td class="num">${fmtNum(u.uses)}</td><td>${esc(fmtAgo(u.lastAt, now))}</td></tr>`).join("");
-  return sec("rank-h", "Most used", rows ? table("Everything used, most first", ["#", "Name", "Kind", "Used from", "#Uses", "Last used"], rows) : box("Nothing used in this range", "Tools, MCP servers, skills, agents and hooks are ranked here once any product uses them."), "Built-in tools, MCP servers (their tools together), skills, agents and hooks, across every product.");
+  return sec("rank-h", "Most used", rows ? table("Everything used, most first", ["#Rank", "Name", "Kind", "Used from", "#Uses", "Last used"], rows) : box("Nothing used in this range", "Tools, MCP servers, skills, agents and hooks are ranked here once any product uses them."), "Built-in tools, MCP servers (their tools together), skills, agents and hooks, across every product.");
 }
 
 const CHANGE_WORD = { added: "Added", updated: "Updated", removed: "Removed", "first-use": "First used", tuned: "Tuned", "practice-on": "Practice on" };

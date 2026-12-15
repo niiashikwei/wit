@@ -11,7 +11,7 @@ export const LIVE = {
   tick: 5_000,
   /** Older than this is read again on the next tick, or when the page is shown again. */
   staleAfter: 25_000,
-  /** On a changed signal: the current view's answers younger than this are not read again… */
+  /** On a changed signal: the current view's answers younger than this are read again only once they reach it… */
   minAge: 3_000,
   /** …nor the other views' younger than this (a busy session sends a change every second). */
   backgroundMinAge: 10_000,
@@ -194,6 +194,8 @@ export function liveScheduler(c, store) {
           const fg = isFg(e);
           if (e.busy) e.again ||= fg;
           else if (store.age(e) >= (fg ? c.minAge : c.backgroundMinAge)) e.due = true;
+          // The view on screen's answer read just now is read again once it reaches the minimum age, so a change is never dropped.
+          else if (fg) Object.assign(e, { due: true, retryAt: Math.max(e.retryAt, c.now() + c.minAge - store.age(e)) });
         }
         pump();
       }, c.debounce);
