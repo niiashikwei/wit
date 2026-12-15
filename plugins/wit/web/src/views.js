@@ -92,7 +92,18 @@ export function renderCi(c) {
   if (!c.runs) return section("GitHub Actions jobs", "CI critical path", empty('No CI jobs read yet. With <code>"gh": true</code> in <code>.claude/wit.json</code>, each finished run\'s jobs are read once with the <code>gh</code> CLI.'));
   const bars = hbars(c.bottlenecks.slice(0, 8).map((b) => ({ label: b.stage, value: b.shareOfCriticalPath, sub: `${b.minutesPerWeek} min/wk · ${b.trend}`, color: b.trend === "rising" ? "var(--s8)" : "var(--s1)" })), { fmt: fmtPct });
   const paths = c.paths.slice(0, 5).map((p) => `<li><span class="meta">${esc(fmtDate(p.startedAt))} · ${esc(p.workflow)} · ${esc(fmtMs(p.totalMs))}</span><br>${p.segments.map((s) => `<span class="tag${s.stage === "queue" ? " t-warn" : ""}">${esc(s.job)} ${esc(fmtMs(s.ms))}</span>`).join(" › ")}</li>`).join("");
-  return section("GitHub Actions jobs", "CI critical path", `<div class="kpis">${tile("Runs with jobs", fmtNum(c.runs))}${tile("Median critical path", fmtMs(c.medianPathMs))}</div><div class="grid2"><div>${bars}</div><ul class="plain">${paths}</ul></div>`, "Stages ranked by their share of the time someone waited on CI; waits for a runner count as queue.");
+  return section("GitHub Actions jobs", "CI critical path", `<div class="kpis">${tile("Runs with jobs", fmtNum(c.runs))}${tile("Median critical path", fmtMs(c.medianPathMs))}</div><div class="grid2"><div>${bars}</div><ul class="plain">${paths}</ul></div>${ciHeat(c.heatmap)}`, "Stages ranked by their share of the time someone waited on CI; waits for a runner count as queue.");
+}
+
+/** CI-5: critical-path minutes per stage and day (or week), hottest stage first; each cell says its minutes, its shade only repeats them. */
+function ciHeat(h) {
+  if (!h?.periods?.length) return "";
+  const caption = h.granularity === "week" ? "Critical-path minutes per stage and week (starting Monday)" : "Critical-path minutes per stage and day";
+  const top = Math.max(...h.minutes.flat(), 0);
+  const shade = (m) => (top ? Math.round((m / top) * 100) / 100 : 0);
+  const head = h.periods.map((p) => `<th scope="col">${esc(p.slice(5))}</th>`).join("");
+  const rows = h.stages.map((stage, i) => `<tr><th scope="row">${esc(stage)}</th>${h.minutes[i].map((m) => `<td class="heat" style="--heat:${shade(m)}">${esc(String(m))}</td>`).join("")}</tr>`).join("");
+  return `<div class="ltbl heatmap" tabindex="0" role="region" aria-label="${esc(caption)}"><table><caption class="sr">${esc(caption)}</caption><thead><tr><th scope="col">Stage</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
 export function renderDelivery(d, jobs = null) {
@@ -151,7 +162,9 @@ export function renderTests(d, state = {}) {
   const hist = d.history;
   const cov = hist.coverage.map((c) => ({ at: c.at, v: c.lines ?? 0 }));
   const unit = top.children?.find((c) => c.key === "unit")?.tests ?? 0;
-  const shape = top.tests ? (unit / top.tests >= 0.5 ? "pyramid" : "inverted") : null;
+  const e2e = top.children?.find((c) => c.key === "e2e")?.tests ?? 0;
+  // PYR-3: inverted when end-to-end tests outnumber unit tests; a description, never a grade.
+  const shape = top.tests ? (e2e > unit ? "inverted" : "pyramid") : null;
   return `<div class="bar"><div class="seg" role="group" aria-label="Group tests by"><button type="button" data-action="group" data-path="layer" aria-pressed="${grouping === "layer"}">By layer</button><button type="button" data-action="group" data-path="feature" aria-pressed="${grouping === "feature"}">By feature</button></div><nav class="crumbs" aria-label="Where you are">${crumbs}</nav></div>
   <div class="kpis">
     ${tile("Tests here", fmtNum(n.tests), `${n.passed} passed · ${n.failed} failed · ${n.skipped} skipped`, n.failed ? "bad" : null)}
@@ -159,7 +172,7 @@ export function renderTests(d, state = {}) {
     ${tile("Branch coverage", n.coverage?.branches != null ? fmtPct(n.coverage.branches) : "–", n.coverage?.branchesTotal ? `${fmtNum(n.coverage.branchesHit)}/${fmtNum(n.coverage.branchesTotal)} branches` : "")}
     ${tile("Flaky", fmtNum(n.flaky), "passed and failed in recent runs", n.flaky ? "warn" : null)}
     ${tile("Time", fmtMs(n.durationMs), "latest results")}
-    ${shape ? tile("Shape", shape === "pyramid" ? "Pyramid" : "Inverted", `${fmtPct(unit / top.tests)} unit tests`, shape === "pyramid" ? "good" : "warn") : ""}
+    ${shape ? tile("Shape", shape === "pyramid" ? "Pyramid" : "Inverted", `${fmtPct(unit / top.tests)} unit tests`) : ""}
   </div>
   ${body}
   <div class="grid2">

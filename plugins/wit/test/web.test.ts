@@ -159,12 +159,17 @@ const testsData = (over: Record<string, unknown> = {}) => {
   };
 };
 
-// @req QUAL-1 UI-3
+// @req QUAL-1 UI-3 PYR-3
 test("the tests tab draws the pyramid, then treemaps and tables as you zoom in, down to single tests", () => {
   const top = renderTests(testsData());
   has(top, "By layer", 'aria-pressed="true"', "Pyramid", "Testing pyramid by layer", "8 passed", "Shape", "Pyramid", "80% unit tests", "Line coverage", "Tests and failures", "slow", "broken", "wobbly", "junit.xml", "integration layer", "50% branches");
   const inverted = testsData({ pyramid: { ...testsData().pyramid, children: [node("unit", 1), node("e2e", 9)] } });
   has(renderTests(inverted), "Inverted");
+  // PYR-3: the shape describes, never grades: no good or warn colour; inverted only when end-to-end tests outnumber unit tests.
+  assert.match(renderTests(inverted), /<div class="kpi"><span>Shape<\/span><b>Inverted<\/b>/);
+  assert.match(top, /<div class="kpi"><span>Shape<\/span><b>Pyramid<\/b>/);
+  const lowUnit = testsData({ pyramid: { ...testsData().pyramid, children: [node("unit", 4), node("integration", 3), node("e2e", 3)] } });
+  assert.match(renderTests(lowUnit), /<span>Shape<\/span><b>Pyramid<\/b><small>40% unit tests<\/small>/);
   const modules = { ...node("unit", 8), level: "layer", children: [node("src/api", 6, { level: "module" }), node("src/empty", 0, { level: "module" }), node("lib", 2, { level: "module", coverage: null })] };
   const mod = renderTests(testsData({ path: ["unit"], node: modules }));
   has(mod, "Unit</button>", "Tests by module", 'data-path="unit|src/api"', "src/api", "no cov.");

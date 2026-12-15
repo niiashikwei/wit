@@ -159,6 +159,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .ltbl{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
 .ltbl table{min-width:720px}
 .grid2 .ltbl table{min-width:0}
+.heatmap{margin-top:12px}.heatmap table{min-width:0}
+td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--s8) calc(var(--heat) * 35%),transparent)}
 .ltbl td.mono{overflow-wrap:anywhere}
 /* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
 .code-link{margin:10px 0 0;font-size:14px}

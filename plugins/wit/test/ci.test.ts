@@ -341,3 +341,25 @@ test("wit_ci and wit_improvements answer through the API, and the Delivery tab s
   assert.ok(renderCi({ ...ci, bottlenecks: [{ stage: "e2e", minutesPerWeek: 1, shareOfCriticalPath: 1, trend: "rising" }] }).includes("var(--s8)"));
   assert.ok(renderDelivery(null, ci).includes("Waiting"));
 });
+
+// @req CI-5
+test("Flow's CI section draws the heat map: a row per stage, hottest first, a column per day, each cell's minutes written in it (never colour alone)", () => {
+  const heat = { granularity: "day", periods: ["2026-11-02", "2026-11-03"], stages: ["e2e", "unit"], minutes: [[12.5, 0], [3, 1.5]] };
+  const base = { runs: 2, medianPathMs: 60_000, bottlenecks: [], paths: [] };
+  const html = renderCi({ ...base, heatmap: heat });
+  assert.match(html, /<caption[^>]*>Critical-path minutes per stage and day<\/caption>/);
+  assert.match(html, /<th scope="col">11-02<\/th><th scope="col">11-03<\/th>/);
+  // Rows in the payload's order (hottest first); each cell says its minutes, an empty cell says 0.
+  assert.match(html, /<th scope="row">e2e<\/th><td class="heat"[^>]*>12.5<\/td><td class="heat"[^>]*>0<\/td>[\s\S]*<th scope="row">unit<\/th><td class="heat"[^>]*>3<\/td><td class="heat"[^>]*>1.5<\/td>/);
+  // The hottest cell is the deepest; shade scales with minutes.
+  assert.ok(html.includes('style="--heat:1"'));
+  assert.ok(html.includes('style="--heat:0"'));
+  assert.ok(html.includes('style="--heat:0.24"'));
+  // Weekly maps label their columns as weeks starting Monday.
+  assert.match(renderCi({ ...base, heatmap: { ...heat, granularity: "week" } }), /Critical-path minutes per stage and week \(starting Monday\)/);
+  // A day with no critical-path minutes at all shades nothing.
+  assert.ok(renderCi({ ...base, heatmap: { ...heat, minutes: [[0, 0], [0, 0]] } }).includes('<td class="heat" style="--heat:0">0</td>'));
+  // No heat map (no periods) draws none.
+  assert.ok(!renderCi({ ...base, heatmap: { granularity: "day", periods: [], stages: [], minutes: [] } }).includes("Critical-path minutes per stage"));
+  assert.ok(!renderCi(base).includes("Critical-path minutes per stage"));
+});

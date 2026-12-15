@@ -6,7 +6,7 @@
  * their share and trend, and the local HTTP API returns the critical paths, bottlenecks, heat map,
  * recent runs and the improvements' backlog, guardrails, experiments and savings. Expected values
  * come from the analysis functions (src/analyze/ci.ts) run on the same seeded jobs, and from the
- * tools' own answers. The heat map (CI-5) is not drawn in the dashboard: it is checked through the API.
+ * tools' own answers. The heat map (CI-5) is drawn in Flow's details and checked against the API's.
  *
  * Run: npm run build && npx playwright test req-flow-ci
  */
@@ -16,7 +16,7 @@ import { join } from "node:path";
 import { criticalPaths, heatMap, rankBottlenecks, type Job } from "../../src/analyze/ci.ts";
 import { stageOf } from "../../src/collect/ci.ts";
 import { fmtMs } from "../../web/src/format.js";
-import { answersFor, NOW, openPage, uiTest, type Suite } from "./fixtures.ts";
+import { answersFor, axe, NOW, openPage, uiTest, type Suite } from "./fixtures.ts";
 
 const MIN = 60_000;
 const DAY = 86_400_000;
@@ -119,7 +119,7 @@ test("Flow's details rank the CI stages by critical-path minutes a week, each wi
 });
 
 // @req CI-5
-test("the CI heat map (over the HTTP API; the dashboard does not draw it) has a row per stage, hottest first, and a column per day", async ({ S, request }) => {
+test("the CI heat map in Flow's details has a row per stage, hottest first, and a column per day, each cell saying its minutes", async ({ S, request }) => {
   const ci = await api(S, request, "api/wit_ci?range=7d");
   assert.deepEqual(ci.heatmap, HEAT);
   assert.equal(ci.heatmap.granularity, "day");
@@ -127,6 +127,19 @@ test("the CI heat map (over the HTTP API; the dashboard does not draw it) has a 
   const totals = ci.heatmap.minutes.map((row: number[]) => row.reduce((a, b) => a + b, 0));
   assert.deepEqual(totals, [...totals].sort((a: number, b: number) => b - a), "hottest stage first");
   assert.deepEqual([...ci.heatmap.stages].sort(), ["build", "e2e", "install", "queue", "unit"]);
+  // On screen: the same rows and columns, every cell's minutes written in it.
+  const { page, errors } = await openPage(S, "#flow?details=1");
+  const map = page.getByRole("region", { name: "Critical-path minutes per stage and day" });
+  await map.waitFor();
+  assert.deepEqual(await map.locator("thead th").allTextContents(), ["Stage", ...HEAT.periods.map((p: string) => p.slice(5))]);
+  const rows = await map.locator("tbody tr").evaluateAll((trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent)));
+  assert.deepEqual(rows, HEAT.stages.map((s: string, i: number) => [s, ...HEAT.minutes[i].map(String)]));
+  // Shaded cells keep their text readable, in light and dark.
+  assert.deepEqual(await axe(page), []);
+  await page.emulateMedia({ colorScheme: "dark" });
+  assert.deepEqual(await axe(page), []);
+  assert.deepEqual(errors, []);
+  await page.close();
 });
 
 // @req CI-6
