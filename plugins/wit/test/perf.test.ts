@@ -13,6 +13,7 @@ import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 import { after, test, type TestContext } from "node:test";
 import { DIST_HOOK, DIST_TUNER, type Json, Wit } from "./hooks-helpers.ts";
+import { slLayout } from "../web/src/paradigms/stormlight-art.js";
 
 const RUNS = 30;
 const WARMUPS = 5;
@@ -173,4 +174,20 @@ test("the tuner handles a full metrics file quickly", { skip }, (t) => {
   ];
   writeFileSync(join(w.home, "metrics.jsonl"), Array.from({ length: 20000 }, (_, i) => JSON.stringify({ ...kinds[i % 5], s: `s${i % 300}`, ts }) + "\n").join(""));
   judge(t, "tuner (20k-line metrics)", measure(w, "tuner (20k-line metrics)", DIST_TUNER, [], "", 3, 2000), 2000);
+});
+
+// @req UX-19
+test("Stormlight lays out 60 spren in under 20 ms (best of five, after a warm-up)", { skip }, () => {
+  const sixty = [
+    ...Array.from({ length: 4 }, (_, i) => ({ id: `k${i}`, r: 90, ring: 0 })),
+    ...Array.from({ length: 56 }, (_, i) => ({ id: `r${i}`, r: 55, ring: 1, near: `k${i % 4}` })),
+  ];
+  slLayout(sixty, 1);
+  let best = Infinity;
+  for (let i = 0; i < 5; i++) {
+    const t = performance.now();
+    slLayout(sixty, i + 1);
+    best = Math.min(best, performance.now() - t);
+  }
+  assert.ok(best < 20, `layout took ${best.toFixed(2)} ms`);
 });

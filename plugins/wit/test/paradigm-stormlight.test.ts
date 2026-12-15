@@ -168,16 +168,9 @@ test("layout: the same scene every time; key spren near the lantern, relatives f
 });
 
 // @req UX-19
-test("layout: bounded and fast: 60 spren in under 20 ms, and a crowd that cannot fit still comes back", () => {
-  const sixty = nodes(4, 56);
-  slLayout(sixty, 1);
-  let best = Infinity;
-  for (let i = 0; i < 5; i++) {
-    const t = performance.now();
-    slLayout(sixty, i + 1);
-    best = Math.min(best, performance.now() - t);
-  }
-  assert.ok(best < 20, `layout took ${best.toFixed(2)} ms`);
+test("layout: bounded: 60 spren all placed, and a crowd that cannot fit still comes back (its speed is timed in perf.test.ts)", () => {
+  const sixty = slLayout(nodes(4, 56), 1);
+  assert.equal(sixty.length, 60);
   const crowd = slLayout(Array.from({ length: 200 }, (_, i) => ({ id: `c${i}`, r: 120, ring: i % 2 })), 2);
   assert.equal(crowd.length, 200);
   assert.ok(crowd.every((p: any) => Number.isFinite(p.x) && Number.isFinite(p.y)));
