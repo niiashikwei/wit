@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 2.8.4 (2026-12-16)
 
 ### Changed
 - The 100% branch coverage gate could pass with branches no test reached: Node merges the coverage of each test process in an order that varies, and usually counted a never-taken branch as covered. 46 such branches in 22 files had no test; they now do, and the one that could never run is removed. `npm test` now also judges every process's coverage itself and fails on any branch or function no test reaches (QUAL-13).
