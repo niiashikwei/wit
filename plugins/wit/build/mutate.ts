@@ -14,6 +14,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { availableParallelism, tmpdir } from "node:os";
 import { basename, join } from "node:path";
 import ts from "typescript";
+import { ignoredLines } from "./branch-gate.ts";
 
 export type Mutant = { file: string; line: number; col: number; start: number; end: number; original: string; replacement: string; id: string };
 export type Run = "pass" | "fail" | "timeout";
@@ -36,22 +37,6 @@ const SWAP: Partial<Record<ts.SyntaxKind, string>> = {
   [ts.SyntaxKind.AsteriskToken]: "/",
   [ts.SyntaxKind.SlashToken]: "*",
 };
-
-/** Lines the coverage gate ignores (`node:coverage ignore next N`, `disable` … `enable`): not mutated either. */
-function ignoredLines(source: string): Set<number> {
-  const lines = source.split("\n");
-  const out = new Set<number>();
-  let off = false;
-  lines.forEach((text, i) => {
-    const n = i + 1;
-    if (/node:coverage disable/.test(text)) off = true;
-    if (off) out.add(n);
-    if (/node:coverage enable/.test(text)) off = false;
-    const next = /node:coverage ignore next(?: (\d+))?/.exec(text);
-    if (next) for (let k = 1; k <= Number(next[1] ?? 1); k++) out.add(n + k);
-  });
-  return out;
-}
 
 /** A + that joins text, not numbers: a string or template on either side (left-leaning chains too). */
 const stringy = (n: ts.Node): boolean =>
