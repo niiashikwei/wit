@@ -49,7 +49,7 @@ const json = (f        )                      => {
 export function hookName(command        )         {
   return (
     command.match(/([\w.-]+)\.(sh|ts|js|mjs|cjs|py|rb)\b/)?.[1] ??
-    basename(command.trim().split(/\s+/)[0] ?? "hook")
+    basename(command.trim().split(/\s+/)[0] )
   );
 }
 
