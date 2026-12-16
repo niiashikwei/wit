@@ -8,6 +8,7 @@
  * Run: npm run build && npx playwright test req-shell-improve
  */
 import assert from "node:assert/strict";
+import { expect } from "@playwright/test";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { range } from "../../src/analyze/modelFit.ts";
@@ -290,23 +291,25 @@ test("an applied action is Applied until a relevant prompt comes after it, Measu
   assert.equal(applied.status, 200, JSON.stringify(applied.body));
   assert.equal((await one()).status, "applied", "no relevant prompt since it was applied");
   const { page, errors } = await openPage(S, "#improvements?details=1");
+  // Every wait below is for its condition, with no limit of its own: new sessions reach the server's
+  // answers when its folder watcher (or its 15 s fallback poll) reads them, which under load can take
+  // longer than any fixed wait. Only the test's own timeout bounds them.
   const onCard = async (re: RegExp) => {
-    await page.waitForFunction(([sel, src]) => new RegExp(src).test(document.querySelector(sel)?.textContent ?? ""), [card, re.source] as const, { timeout: 30_000 });
+    await page.waitForFunction(([sel, src]) => new RegExp(src).test(document.querySelector(sel)?.textContent ?? ""), [card, re.source] as const, { timeout: 0 });
     return page.$eval(card, (c) => c.textContent ?? "");
   };
   assert.match(await onCard(/Applied/), /Applied/);
   // One relevant prompt after the change: Measuring, 1 of 10.
   claudeSession(S.tmp, S.root, { id: "after-0", at: NOW_MS, prompts: ["fix the failing test"], usage: { input: 1000, output: 300, read: 20_000, write: 1000 } });
   let a = await one();
-  for (let i = 0; i < 40 && a.status !== "measuring"; i++) { await new Promise((r) => setTimeout(r, 500)); a = await one(); }
-  assert.equal(a.status, "measuring");
+  const statusUntil = (want: RegExp) => expect.poll(async () => (a = await one()).status, { timeout: 0, intervals: [250, 500, 1000] }).toMatch(want);
+  await statusUntil(/^measuring$/);
   assert.equal(a.result!.text, `Measuring: ${a.result!.samples} of 10 relevant prompts since.`);
   await page.reload({ waitUntil: "domcontentloaded" });
   assert.match(await onCard(/Measuring/), new RegExp(a.result!.text.replace(/[.]/g, "\\.")));
   // Nine more: a verdict, before against after.
   for (let i = 1; i < 10; i++) claudeSession(S.tmp, S.root, { id: `after-${i}`, at: NOW_MS, prompts: ["fix the failing test"], usage: { input: 1000, output: 300, read: 20_000, write: 1000 } });
-  for (let i = 0; i < 40 && (a.status === "measuring" || a.status === "applied"); i++) { await new Promise((r) => setTimeout(r, 500)); a = await one(); }
-  assert.ok(a.status === "worked" || a.status === "didnt", a.status);
+  await statusUntil(/^(worked|didnt)$/);
   assert.match(a.result!.text, /^Since you applied it: /);
   await page.reload({ waitUntil: "domcontentloaded" });
   const text = await onCard(a.status === "worked" ? /Worked/ : /Didn't help/);

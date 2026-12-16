@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { evidence, isTestFile, isTestSide, leafResults, relativeImports, renderEvidence, verdictOf, type CommitEvidence } from "../../../scripts/tdd-evidence-lib.ts";
+import { evidence, isTestFile, oneAtATime, isTestSide, leafResults, relativeImports, renderEvidence, verdictOf, type CommitEvidence } from "../../../scripts/tdd-evidence-lib.ts";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 
@@ -143,4 +143,30 @@ test("the reviewer is told to run the TDD evidence script, and the script is wir
   assert.match(agent, /PRACTICE-VERDICT \{items\}/);
   const pkg = JSON.parse(readFileSync(join(REPO, "package.json"), "utf8")) as { scripts: Record<string, string> };
   assert.equal(pkg.scripts["tdd:evidence"], "node scripts/tdd-evidence.ts");
+});
+
+// @req PRAC-22
+test("worktree changes to one repository run one at a time (git can't add two at once), other repositories in parallel, and a failure doesn't block the queue", async () => {
+  const running = new Map<string, number>();
+  const most = new Map<string, number>();
+  let now = 0;
+  let peak = 0;
+  const tick = () => new Promise((r) => setTimeout(r, 5));
+  const task = (key: string, fail = false) =>
+    oneAtATime(key, async () => {
+      running.set(key, (running.get(key) ?? 0) + 1);
+      most.set(key, Math.max(most.get(key) ?? 0, running.get(key)!));
+      peak = Math.max(peak, ++now);
+      await tick();
+      running.set(key, running.get(key)! - 1);
+      now--;
+      if (fail) throw new Error("git worktree failed (128)");
+      return key;
+    });
+  assert.deepEqual(await Promise.all([task("a"), task("a"), task("b"), task("a"), task("b")]), ["a", "a", "b", "a", "b"]);
+  assert.equal(most.get("a"), 1, "never two at once in one repository");
+  assert.equal(most.get("b"), 1);
+  assert.equal(peak, 2, "two repositories at once");
+  await assert.rejects(task("a", true), /128/);
+  assert.equal(await task("a"), "a", "the next one still runs after a failure");
 });

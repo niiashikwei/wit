@@ -188,8 +188,22 @@ export const removeLive = (): void => {
   live.clear();
 };
 
+const queues = new Map<string, Promise<unknown>>();
+/**
+ * Runs `fn` after every earlier task with the same key has settled: git can't add or remove two
+ * worktrees of one repository at once (it fails reading the other's half-written files, exit 128),
+ * while different repositories still run in parallel. A failure doesn't hold up the next task.
+ */
+export const oneAtATime = <T>(key: string, fn: () => Promise<T>): Promise<T> => {
+  const next = (queues.get(key) ?? Promise.resolve()).then(fn, fn);
+  const settled = next.then(() => undefined, () => undefined);
+  queues.set(key, settled);
+  void settled.then(() => { if (queues.get(key) === settled) queues.delete(key); });
+  return next;
+};
+
 const worktree = async (repo: string, dir: string, rev: string, nodeModules?: string) => {
-  await git(repo, "worktree", "add", "--detach", "-q", dir, rev);
+  await oneAtATime(repo, () => git(repo, "worktree", "add", "--detach", "-q", dir, rev));
   if (nodeModules && existsSync(nodeModules) && !existsSync(join(dir, "node_modules"))) symlinkSync(nodeModules, join(dir, "node_modules"), "dir");
 };
 
@@ -228,9 +242,9 @@ export const commitEvidence = async (repo: string, hash: string, opts: { setup?:
     const c = { ...base, tests, added: tests.filter((t) => !own.tests.has(t)), red, green, unloaded: [...red0.unloaded].sort(), hung };
     return { ...c, verdict: verdictOf(c) };
   } finally {
-    for (const d of [before, at]) await run("git", ["worktree", "remove", "--force", d], repo);
+    for (const d of [before, at]) await oneAtATime(repo, () => run("git", ["worktree", "remove", "--force", d], repo));
     rmSync(tmp, { recursive: true, force: true });
-    await run("git", ["worktree", "prune"], repo);
+    await oneAtATime(repo, () => run("git", ["worktree", "prune"], repo));
     live.delete(tmp);
   }
 };
