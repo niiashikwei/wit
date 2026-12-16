@@ -9,5 +9,54 @@
     "src/analyze/health.ts",
     "src/improve/compare.ts"
   ],
-  "equivalent": []
+  "equivalent": [
+    {
+      "id": "src/hooks/store.ts:80:36 0o600 → 385",
+      "reason": "chmodSync(path, 0o600) on the next line sets the salt file's mode whatever writeFileSync used; the test checks the file ends up 0600"
+    },
+    {
+      "id": "src/hooks/store.ts:215:20 > → >=",
+      "reason": "with one word, words[1] is undefined and SUBCOMMANDS.has(undefined) is false, so the result is the same"
+    },
+    {
+      "id": "src/surfaces/items.ts:402:76 false → true",
+      "reason": "denyChanges keeps only each denial's .rule; the home flag it builds for denials() is never read on this path"
+    },
+    {
+      "id": "src/analyze/health.ts:44:66 < → <=",
+      "reason": "worst(): two statuses at the same ORDER index are the same string, so returning s or w is the same"
+    },
+    {
+      "id": "src/analyze/health.ts:50:66 > → >=",
+      "reason": "best(): the same as worst()"
+    },
+    {
+      "id": "src/improve/compare.ts:118:62 0 → 1",
+      "reason": "minObs defaulting to 1 is already implied: every caller needs at least 3 clusters and each cluster has at least one unit per side"
+    },
+    {
+      "id": "src/improve/compare.ts:242:162 0 → 1",
+      "reason": "an unpriced session's costPerPrompt unit has den 0, and bootstrap drops every den <= 0 unit before reading num"
+    },
+    {
+      "id": "src/improve/compare.ts:243:159 0 → 1",
+      "reason": "the same for tokensPerPrompt on a session with no replies"
+    },
+    {
+      "id": "src/improve/compare.ts:330:55 > → >=",
+      "reason": "only reached when |mb - ma| > 14 days, so mb never equals ma there"
+    },
+    {
+      "id": "src/core/pricing.ts:251:111 0 → 1",
+      "reason": "savingRange with no context: cache writes are capped by tokensIn, which is 0 there, so a 1 for tokensWrite is capped back to 0"
+    },
+    {
+      "id": "src/core/pricing.ts:251:142 0 → 1",
+      "reason": "the same for tokensWrite1h"
+    },
+    {
+      "id": "src/core/budget.ts:63:39 > → >=",
+      "reason": "Only usd 0 differs, and 0 dollars divided by the price is 0 tokens either way; NaN fails both."
+    }
+  ]
 }

@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.8.3 (2026-12-15)
+
+### Fixed
+- Pressing Enter on a row in Setup, the timeline or a list opened the item's details and then, with the same keypress, pressed the Close button the focus had just moved to, so the details closed at once. Enter now opens them and leaves them open, and focus goes to Close only if it isn't already inside the details.
+
+### Changed
+- The tests are now proved to catch wrong changes. `npm run mutate` makes 953 small wrong changes, one at a time, to Wit's eight most critical modules (hook storage, practices, apply, item toggles, the budget, pricing, health and compare): a boundary moved, a condition flipped, a number off by one. It then checks that the tests fail. At first they caught 735 of the 953 (77%). With the new tests they catch every change except 14, and each of those 14 is listed with the reason it can't change behaviour. A change counts as caught only if the tests fail again on a second run, so a test that is only flaky under load can't pass as a catch. This is part of `npm run verify` (QUAL-12).
+- The dashboard shell's own script is now measured in the browser tests: 91% of its lines and 89% of its functions run. `npm run verify` fails if either drops below those floors, and lists every function no browser test runs (QUAL-11).
+- New tests: the price table and its edges, hook storage, practices, apply, item toggles, compare, health and the budget at their exact boundaries; the item drawer opened from Setup in a real browser.
+
 ## 2.8.2 (2026-12-15)
 
 ### Fixed

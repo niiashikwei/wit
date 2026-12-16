@@ -5,7 +5,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { applyMutant, gate, importers, mutants, type Result } from "../build/mutate.ts";
+import { applyMutant, gate, importers, judge, mutants, type Result } from "../build/mutate.ts";
 
 const SRC = `import type { X } from "./x.ts";
 type Limit = 3 | 4;
@@ -103,4 +103,29 @@ test("the gate: killed, survived and timed-out per module; a survivor fails unle
   assert.match(stale.text, /Listed as equivalent but caught or gone: src\/a\.ts:4:9 < → <=/);
   // An entry with no reason is refused.
   assert.equal(gate(results, { equivalent: [{ id: "src/a.ts:5:3 && → ||", reason: "" }] }).ok, false);
+});
+
+// @req QUAL-12
+test("judge: a catch counts only when it happens again, so a test that fails or runs slow under load can't pass for one", () => {
+  assert.equal(judge("pass"), "survived", "passing once is enough to survive: no second run");
+  assert.equal(judge("fail", "fail"), "killed");
+  assert.equal(judge("timeout", "timeout"), "timeout", "timed out again with twice the time");
+  assert.equal(judge("timeout", "fail"), "killed");
+  assert.equal(judge("fail", "timeout"), "killed");
+  assert.equal(judge("fail", "pass"), "flaky");
+  assert.equal(judge("timeout", "pass"), "flaky");
+});
+
+// @req QUAL-12
+test("the gate: a flaky result is not a catch, and is named", () => {
+  const results: Result[] = [
+    { file: "src/a.ts", id: "src/a.ts:1:1 < → <=", line: 1, outcome: "killed" },
+    { file: "src/a.ts", id: "src/a.ts:2:1 0 → 1", line: 2, outcome: "flaky" },
+  ];
+  const g = gate(results, { equivalent: [] });
+  assert.equal(g.ok, false);
+  assert.match(g.text, /^Mutation testing: 1 of 2 caught \(50\.00%\)/);
+  assert.match(g.text, /\nCaught once, then passed \(a test that is unreliable under load\):\n {2}src\/a\.ts:2:1 0 → 1/);
+  // Listing a flaky one as equivalent doesn't hide it: it isn't a survivor.
+  assert.equal(gate(results, { equivalent: [{ id: "src/a.ts:2:1 0 → 1", reason: "x" }] }).ok, false);
 });

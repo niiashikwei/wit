@@ -16,7 +16,8 @@ import { basename, join } from "node:path";
 import ts from "typescript";
 
 export type Mutant = { file: string; line: number; col: number; start: number; end: number; original: string; replacement: string; id: string };
-export type Result = { file: string; id: string; line: number; outcome: "killed" | "survived" | "timeout" };
+export type Run = "pass" | "fail" | "timeout";
+export type Result = { file: string; id: string; line: number; outcome: "killed" | "survived" | "timeout" | "flaky" };
 export type Config = { equivalent: { id: string; reason: string }[] };
 
 const SWAP: Partial<Record<ts.SyntaxKind, string>> = {
@@ -101,8 +102,18 @@ export function importers(testDir: string, modulePath: string): string[] {
     .map((f) => `${basename(testDir)}/${f}`);
 }
 
+/**
+ * What a mutant's runs say. Passing once survives. A failure or timeout counts only if a second run
+ * (with twice the time) fails or times out too; otherwise it was the machine, not the tests: flaky.
+ */
+export function judge(first: Run, second?: Run): Result["outcome"] {
+  if (first === "pass") return "survived";
+  if (second === "pass") return "flaky";
+  return first === "timeout" && second === "timeout" ? "timeout" : "killed";
+}
+
 const pct = (n: number, d: number) => `${((n / d) * 100).toFixed(2)}%`;
-const caught = (rs: Result[]) => rs.filter((r) => r.outcome !== "survived").length;
+const caught = (rs: Result[]) => rs.filter((r) => r.outcome === "killed" || r.outcome === "timeout").length;
 
 /** Passes when every mutant was caught or is listed, with a reason, as equivalent, and no listing is stale. */
 export function gate(results: Result[], config: Config): { ok: boolean; text: string } {
@@ -110,6 +121,7 @@ export function gate(results: Result[], config: Config): { ok: boolean; text: st
   const survivors = results.filter((r) => r.outcome === "survived");
   const unexplained = survivors.filter((r) => !listed.has(r.id));
   const survivorIds = new Set(survivors.map((r) => r.id));
+  const flaky = results.filter((r) => r.outcome === "flaky");
   const stale = config.equivalent.filter((e) => !survivorIds.has(e.id));
   const reasonless = config.equivalent.filter((e) => !e.reason.trim());
   const files = [...new Set(results.map((r) => r.file))];
@@ -121,17 +133,18 @@ export function gate(results: Result[], config: Config): { ok: boolean; text: st
       return `  ${f}  ${caught(rs)} of ${rs.length} caught`;
     }),
     ...(unexplained.length ? ["No test caught:", ...unexplained.map((r) => `  ${r.id}`)] : []),
+    ...(flaky.length ? ["Caught once, then passed (a test that is unreliable under load):", ...flaky.map((r) => `  ${r.id}`)] : []),
     ...stale.map((e) => `Listed as equivalent but caught or gone: ${e.id}`),
     ...reasonless.map((e) => `Listed as equivalent with no reason: ${e.id}`),
   ].join("\n");
-  return { ok: unexplained.length === 0 && stale.length === 0 && reasonless.length === 0, text };
+  return { ok: unexplained.length === 0 && flaky.length === 0 && stale.length === 0 && reasonless.length === 0, text };
 }
 
 // Copies the repository per worker, runs each mutant's tests there, and applies the gate; the logic
 // above is what the tests cover.
 /* node:coverage disable */
 const run = (cwd: string, files: string[], timeoutMs: number) =>
-  new Promise<"pass" | "fail" | "timeout">((done) => {
+  new Promise<Run>((done) => {
     const child = spawn(process.execPath, ["--test", "--import", "./plugins/wit/test/setup.ts", "--test-reporter=dot", ...files.map((f) => `plugins/wit/${f}`)], { cwd, stdio: "ignore", detached: true });
     const timer = setTimeout(() => {
       try { process.kill(-child.pid!, "SIGKILL"); } catch { /* gone */ }
@@ -160,7 +173,8 @@ async function main() {
     const source = readFileSync(join(plugin, mod), "utf8");
     const t0 = Date.now();
     if ((await run(copies[0]!, tests, 300_000)) !== "pass") throw new Error(`${mod}'s tests fail before any change: ${tests.join(" ")}`);
-    const timeoutMs = Math.max(15_000, (Date.now() - t0) * 4);
+    // Measured with the machine idle; the mutants run several at a time, so leave room.
+    const timeoutMs = Math.max(60_000, (Date.now() - t0) * 6);
     for (const m of mutants(source, mod)) jobs.push({ m, tests, timeoutMs, source });
   }
   console.log(`${jobs.length} mutants in ${modules.length} modules, ${workers} at a time`);
@@ -172,9 +186,10 @@ async function main() {
         const { m, tests, timeoutMs, source } = jobs[next++]!;
         const path = join(dir, "plugins", "wit", m.file);
         writeFileSync(path, applyMutant(source, m));
-        const got = await run(dir, tests, timeoutMs);
+        const first = await run(dir, tests, timeoutMs);
+        const second = first === "pass" ? undefined : await run(dir, tests, timeoutMs * 2);
         writeFileSync(path, source);
-        results.push({ file: m.file, id: m.id, line: m.line, outcome: got === "pass" ? "survived" : got === "fail" ? "killed" : "timeout" });
+        results.push({ file: m.file, id: m.id, line: m.line, outcome: judge(first, second) });
         if (results.length % 50 === 0) console.log(`  ${results.length} of ${jobs.length}`);
       }
     }),
