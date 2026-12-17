@@ -5,10 +5,7 @@
   - heading "Code" [level=1]
   - paragraph: How is the code put together, and where is it tangled?
   - group "Scope":
-    - text: Project
-    - combobox "Project":
-      - option "work/proj · 2 sessions" [selected]
-    - button "Switch…"
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
     - text: Branch
     - combobox "Branch":
       - option "All branches" [selected]

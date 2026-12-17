@@ -674,8 +674,7 @@ dialog.confirm code{overflow-wrap:anywhere}
     <h1 id="tab-title" tabindex="-1">Overview</h1>
     <p class="lede" id="tab-lede">How are things going, and what needs me?</p>
     <div class="bar scopebar" role="group" aria-label="Scope">
-      <label class="proj">Project <select id="project"></select></label>
-      <button class="btn ghost" type="button" id="proj-switch" aria-haspopup="dialog">Switch…</button>
+      <button class="btn ghost proj-btn" type="button" id="proj-switch" aria-haspopup="dialog" aria-label="Switch project">Project ▾</button>
       <div id="lens"></div>
       <label class="proj">Branch <select id="branch"><option value="">All branches</option></select></label>
       <div class="scope" id="scope" role="group" aria-label="Narrowed to"></div>
@@ -1526,12 +1525,17 @@ function renderCompare(c, ui = {}) {
 
 // ---------- the project switcher ----------
 /** Where to go: projects next to this one, recent ones, a folder dialog and a pasted path. */
+/** Above this many listed projects the switcher offers a filter. */
+const SWITCH_FILTER_AT = 12;
 function renderSwitcher(ch, ui = {}) {
   if (!ch) return `<p class="meta" role="status">Loading…</p>`;
-  const go = (p) => `<li><button type="button" class="link" data-act="proj-go" data-root="${esc(p.root)}">${esc(p.name)}</button> <span class="meta">${esc(p.shown)}</span></li>`;
+  const count = (n) => (n == null ? "" : ` · ${fmtNum(n)} ${n === 1 ? "session" : "sessions"}`);
+  const go = (p) => `<li><button type="button" class="link" data-act="proj-go" data-root="${esc(p.root)}" data-name="${esc(p.name)}">${esc(p.name)}</button> <span class="meta">${esc(p.shown)}${count(p.sessions)}</span></li>`;
   const list = (id, title, ps) => (ps.length ? `<h3 class="sub" id="${id}">${esc(title)}</h3><ul class="plain" aria-labelledby="${id}">${ps.map(go).join("")}</ul>` : "");
   const pick = ui.canChange ? `<button type="button" class="btn" data-act="proj-pick">Choose a folder…</button>` : "";
-  return `<p class="meta">Now: <code>${esc(ch.current.shown)}</code></p>${list("sw-sib", "Next to this project", ch.siblings)}${list("sw-rec", "Recent", ch.recent)}
+  // Past a dozen projects, a filter narrows the lists by name as you type.
+  const filter = ch.siblings.length + ch.recent.length > SWITCH_FILTER_AT ? `<div class="sw-filter"><label for="proj-filter">Filter projects</label><input id="proj-filter" type="search" autocomplete="off" spellcheck="false"></div>` : "";
+  return `<p class="meta">Now: <code>${esc(ch.current.shown)}</code></p>${filter}${list("sw-sib", "Next to this project", ch.siblings)}${list("sw-rec", "Recent", ch.recent)}
     <div class="sw-paste"><label for="proj-path">Or paste a path</label><div class="sw-row"><input type="text" id="proj-path" autocomplete="off" spellcheck="false" placeholder="~/code/app"><button type="button" class="btn" data-act="proj-paste">Open</button></div></div>${pick}${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}`;
 }
 
@@ -3134,20 +3138,18 @@ function renderResults(results, active = 0) {
 const scopeText = (s) => [RANGE_LABEL[s.range] ?? RANGE_LABEL["7d"], s.product ? productLabel(s.product) : null, s.branch ? `branch ${s.branch}` : "all branches", s.session ? `session ${String(s.session).slice(0, 8)}` : null].filter(Boolean).join(" · ");
 
 
-// ---------- project picker and theme ----------
-const shortRoot = (root) => String(root).split("/").slice(-2).join("/");
+// ---------- project control and theme ----------
 /**
- * The project picker's options. It opens on the project in the link or saved earlier, else on the
- * project the server itself reads (never on whichever project happens to be listed first); a chosen
- * project with no transcripts yet is listed first so the picker never shows another one.
+ * The scope bar's one project control: it names the project in the link or saved earlier, else the
+ * project the server itself reads (never whichever is listed first), and opens the switcher.
  */
-function projectOptions(list, chosen, serverRoot) {
-  const current = chosen || serverRoot || "";
-  const opts = (list ?? []).map((p) => ({ root: p.root, label: `${shortRoot(p.root)} · ${p.sessions} sessions`, selected: p.root === current }));
-  if (current && !opts.some((o) => o.selected)) opts.unshift({ root: current, label: shortRoot(current), selected: true });
-  return opts;
+/** A project's folder name, "" when none is known. */
+const projectName = (root) => String(root ?? "").replace(/\/+$/, "").split("/").pop();
+function projectButton(chosen, serverRoot) {
+  const root = chosen || serverRoot || "";
+  const name = projectName(root);
+  return name ? { text: `Project: ${name} ▾`, title: root, aria: `Project: ${name}. Switch project` } : { text: "Project ▾", title: "", aria: "Switch project" };
 }
-const renderProjectOptions = (opts) => opts.map((o) => `<option value="${esc(o.root)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`).join("");
 
 const THEMES = ["system", "light", "dark"];
 const THEME_LABEL = { system: "System", light: "Light", dark: "Dark" };
@@ -3161,7 +3163,7 @@ const themeAttr = (t) => (themeOf(t) === "system" ? null : themeOf(t));
 const themeLabel = (t) => ({ text: `Theme: ${THEME_LABEL[themeOf(t)]}`, aria: `Colour theme: ${THEME_LABEL[themeOf(t)]}. Activate to switch to ${THEME_LABEL[nextTheme(t)]}.` });
 
 // ---------- Actions: findings you can act on ----------
-const STATUS_PILL = { suggested: ["unknown", "Suggested"], applied: ["warn", "Applied"], measuring: ["warn", "Measuring"], worked: ["good", "Worked"], didnt: ["bad", "Didn't help"], dismissed: ["unknown", "Dismissed"] };
+const STATUS_PILL = { suggested: ["unknown", "Suggested"], applied: ["warn", "Applied"], measuring: ["warn", "Measuring"], worked: ["good", "Worked"], didnt: ["bad", "Didn't help"], measured: ["unknown", "Measured"], dismissed: ["unknown", "Dismissed"] };
 /** An action's status as a chip, in words (colour is never the only cue). */
 const statusChip = (s) => pill(...(STATUS_PILL[s] ?? STATUS_PILL.suggested));
 const DO_LABEL = { apply: "Apply…", copy: "Copy", practise: "Practise in the Coach" };
@@ -3172,7 +3174,7 @@ const DO_LABEL = { apply: "Apply…", copy: "Copy", practise: "Practise in the C
  */
 function actionButton(a, ui = {}) {
   if (!a) return "";
-  if (a.status === "applied" || a.status === "measuring" || a.status === "worked" || a.status === "didnt")
+  if (a.status === "applied" || a.status === "measuring" || a.status === "worked" || a.status === "didnt" || a.status === "measured")
     return a.do === "apply" ? (ui.canApply ? `<button type="button" class="btn ghost" data-act="action-undo" data-id="${esc(a.id)}">Undo</button>` : `<code>wit undo ${esc(a.id)}</code>`) : "";
   if (a.do === "apply")
     return ui.canApply ? `<button type="button" class="btn" data-act="action-apply" data-id="${esc(a.id)}">${DO_LABEL.apply}</button>` : `<span class="meta">Run <code>wit apply ${esc(a.id)}</code> in the project</span>`;
@@ -5435,13 +5437,11 @@ function matrixRemember(view, m) {
 }
 const matrixMemoOf = (view) => matrixWorld.memo.get(`${matrixState().project ?? ""}|${view}`) ?? null;
 
-/** The shell's project picker options as nodes: root, a short name, sessions and which one is open. */
-function matrixProjectsFrom(options) {
-  return [...(options ?? [])].filter((o) => o.value).map((o) => {
-    const label = String(o.textContent ?? "");
-    const n = /(\d[\d,]*) sessions?/.exec(label);
-    return { root: o.value, name: label.split(" · ")[0], sessions: n ? Number(n[1].replace(/,/g, "")) : null, current: !!o.selected };
-  });
+/** The shell's projects as nodes: root, its folder name, sessions and which one is open (listed first when it has no transcripts yet). */
+function matrixProjectsFrom(list, current) {
+  const node = (p) => ({ root: p.root, name: p.root.split("/").pop(), sessions: p.sessions ?? null, current: p.root === current });
+  const nodes = (list ?? []).map(node);
+  return current && !nodes.some((n) => n.current) ? [node({ root: current }), ...nodes] : nodes;
 }
 
 /** The open project's health from the views read so far: judged key numbers that are good. */
@@ -5456,7 +5456,7 @@ function matrixHealth() {
 /** A verdict's glyph, always beside its word: never a colour alone. */
 const MATRIX_MARK = { good: "✓", warn: "▲", bad: "✕", unknown: "○" };
 /** An action's status glyph. */
-const MATRIX_FLAG = { worked: "✓", didnt: "✕", applied: "◆", measuring: "◆" };
+const MATRIX_FLAG = { worked: "✓", didnt: "✕", measured: "·", applied: "◆", measuring: "◆" };
 /** A number as two digits. */
 const matrixPad = (n) => String(n).padStart(2, "0");
 
@@ -5585,7 +5585,7 @@ function matrixTrace(view, m) {
   return `<section class="mx-trace" aria-labelledby="mx-trace-${esc(view)}"><h2 id="mx-trace-${esc(view)}">Trace</h2><ol class="mx-lines">${lines}${next}</ol></section>`;
 }
 
-const matrixStatusWord = { suggested: "Suggested", applied: "Applied", measuring: "Measuring", worked: "Worked", didnt: "Didn't help", dismissed: "Dismissed" };
+const matrixStatusWord = { suggested: "Suggested", applied: "Applied", measuring: "Measuring", worked: "Worked", didnt: "Didn't help", measured: "Measured", dismissed: "Dismissed" };
 /** Anomalies: the view's actions (findings with a fix), where Classic's summary does not already list them; status as a glyph and a word. */
 function matrixAnomalies(view, m) {
   if (view === "overview" || view === "improvements" || !m.actions.length) return "";
@@ -5914,11 +5914,7 @@ function matrixMount(doc, win, page) {
     const patch = to == null ? matrixStepPatch(dir, s) : matrixPatchTo(to, to === 2 && focus ? { ...s, view: focus } : to === 3 && focus ? { ...s, metric: focus } : s);
     if (!patch) return false;
     pending = { anchor, dir: to == null ? dir : Math.sign(to - i.level), keyboard };
-    const sel = project ? doc.getElementById("project") : null;
-    if (sel && sel.value !== project) {
-      sel.value = project;
-      sel.dispatchEvent(new win.Event("change", { bubbles: true }));
-    }
+    if (project && project !== page.projects().current) page.setProject(project);
     page.go(patch);
     return true;
   };
@@ -6052,15 +6048,17 @@ function matrixMount(doc, win, page) {
   const readProjects = () => {
     // The Construct's nodes and every breadcrumb name the projects: draw again only when the list changed.
     const before = JSON.stringify(matrixWorld.projects);
-    matrixWorld.projects = matrixProjectsFrom(doc.getElementById("project")?.options);
+    const p = page.projects();
+    matrixWorld.projects = matrixProjectsFrom(p.list, p.current);
     if (JSON.stringify(matrixWorld.projects) !== before && doc.querySelector(".mx-scene")) page.rerender();
   };
   const main = doc.getElementById("main") ?? doc.body;
-  const obs = new win.MutationObserver(sync);
+  // Each draw: the shell's projects are read again (a switch draws the page), then the scene is synced.
+  const obs = new win.MutationObserver(() => {
+    readProjects();
+    sync();
+  });
   obs.observe(main, { childList: true, subtree: true });
-  const projSel = doc.getElementById("project");
-  const projObs = new win.MutationObserver(readProjects);
-  if (projSel) projObs.observe(projSel, { childList: true, subtree: true, attributes: true });
   readProjects();
   sync();
   const listeners = [["click", onClick, true], ["dblclick", onDbl, false], ["wheel", onWheel, { passive: false }], ["pointerdown", onDown, false], ["pointermove", onMove, false], ["pointerup", onUp, false], ["pointercancel", onUp, false], ["keydown", onKey, false]];
@@ -6068,7 +6066,6 @@ function matrixMount(doc, win, page) {
   return () => {
     for (const [k, f, o] of listeners) doc.removeEventListener(k, f, o);
     obs.disconnect();
-    projObs.disconnect();
     rain.stop();
     say.remove();
     matrixWorld.page = null;
@@ -9248,7 +9245,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, codeCtx, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, codeIntents, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, CV_MEASURES, cvTreemapLayout, cvHeat, cvName, cvFit, cvModuleTable, cvRenderTreemap, cvTarjan, cvLayered, cvCrossings, cvRenderDepMap, cvMatrixRows, cvRenderMatrix, CV_APPROX, CODE_LENSES, cvLensOf, cvFocusOf, cvLevelOf, cvParent, cvTrail, cvNoScan, cvKey, cvStateOf, renderCodeView, renderCodeDetails, codeViewModel, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, cvFramed, cvFrameCss, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, SWITCH_FILTER_AT, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, codeCtx, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, codeIntents, withAsk, renderResults, scopeText, projectName, projectButton, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, CV_MEASURES, cvTreemapLayout, cvHeat, cvName, cvFit, cvModuleTable, cvRenderTreemap, cvTarjan, cvLayered, cvCrossings, cvRenderDepMap, cvMatrixRows, cvRenderMatrix, CV_APPROX, CODE_LENSES, cvLensOf, cvFocusOf, cvLevelOf, cvParent, cvTrail, cvNoScan, cvKey, cvStateOf, renderCodeView, renderCodeDetails, codeViewModel, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, cvFramed, cvFrameCss, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>
@@ -9276,7 +9273,7 @@ const state = {
   practices: { scoring: false, open: [] },
   product: null, compare: null,
   discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false, moreOpen: false },
-  bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null },
+  bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null }, projects: [],
   sdlc: {},
   answers: [], // the shown design's Ask answers, newest first (paradigms/index.js addAnswer)
 };
@@ -9441,7 +9438,7 @@ const hashState = () => ({ view: state.view, range: state.range, branch: state.b
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
 // A paradigm's mount gets the page's hooks: the items feed, the URL state (go, state), a redraw and Ask.
-const paradigmStage = W.paradigmStage(document, window, { items, go, state: () => hashState(), rerender: () => renderSdlc(), ask: (text) => askNow(text) });
+const paradigmStage = W.paradigmStage(document, window, { items, go, state: () => hashState(), rerender: () => renderSdlc(), ask: (text) => askNow(text), projects: () => ({ list: state.projects ?? [], current: currentProject() }), setProject: (root) => switchTo(root) });
 function applyParadigm() {
   const p = W.paradigmOf(state.paradigm);
   if (!paradigmStage.show(p)) return;
@@ -9502,7 +9499,7 @@ function showView() {
   $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs);
   const det = document.getElementById(`det-${state.view}`);
   if (det) det.hidden = !state.details && state.view !== "practices";
-  document.title = `${v.label} · Wit`;
+  syncTitle();
   renderScope();
   if (lastProject !== undefined && state.project !== lastProject) live.invalidate(liveEntries()); else live.set(liveEntries());
   lastProject = state.project;
@@ -9793,14 +9790,25 @@ async function openSwitcher() {
 function drawSwitcher() {
   $("#proj-body").innerHTML = state.proj.choices || state.proj.error ? W.renderSwitcher(state.proj.choices ?? { current: { shown: state.project ?? "" }, siblings: [], recent: [] }, { canChange: !!state.http && !window.WIT_SNAPSHOT, error: state.proj.error }) : W.renderSwitcher(null);
 }
+/**
+ * The one way the project changes (the switcher, a pasted path, the folder dialog, Matrix's
+ * Construct). The old project's answers go at once, so every view shows it is loading until the
+ * new project's arrive; the control, the title and a toast name the new one.
+ */
 function switchTo(root) {
-  $("#proj-dlg").close();
+  if ($("#proj-dlg").open) $("#proj-dlg").close();
+  if (root === currentProject()) return;
   state.project = root;
   store.set("wit-project", root);
   state.session = null; state.branch = null; state.tlSession = null; state.product = null;
+  state.sdlc = {};
+  state.overview = null;
   state.http?.stream();
   loadLens();
+  loadOverhead(true);
+  syncProject();
   changed();
+  toast(`Now showing ${W.projectName(root)}.`);
 }
 async function projPick() {
   try { const r = await state.http.post("wit_pick_folder", withProject({})); if (r?.root) switchTo(r.root); else toast("No folder chosen."); }
@@ -9818,6 +9826,12 @@ async function projPaste() {
 $("#proj-switch").onclick = openSwitcher;
 $("#proj-dlg").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) { e.preventDefault(); lensAct(a.dataset.act, a); } });
 $("#proj-dlg").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "proj-path") { e.preventDefault(); projPaste(); } });
+// The filter narrows the listed projects by name as you type.
+$("#proj-dlg").addEventListener("input", (e) => {
+  if (e.target.id !== "proj-filter") return;
+  const q = e.target.value.trim().toLowerCase();
+  for (const b of $("#proj-dlg").querySelectorAll("[data-act=proj-go]")) b.closest("li").hidden = !b.dataset.name.toLowerCase().includes(q);
+});
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
 let coachLineWeek = null;
@@ -10623,22 +10637,31 @@ function pulse() {
   d.classList.remove("ping"); void d.offsetWidth; d.classList.add("ping");
 }
 
-// The picker shows the project being read: the one chosen, else the server's own, once it is known.
+// The project being read: the one chosen, else the server's own, once it is known.
+function currentProject() { return state.project ?? state.overview?.project ?? state.serverRoot ?? null; }
+// The scope bar's one project control names it; the page title does too.
 function syncProject() {
-  const current = state.project ?? state.overview?.project ?? state.serverRoot;
-  const sel = $("#project");
-  if (current && sel.value !== current && [...sel.options].some((o) => o.value === current)) sel.value = current;
+  const b = W.projectButton(state.project, state.overview?.project ?? state.serverRoot);
+  const btn = $("#proj-switch");
+  btn.textContent = b.text;
+  btn.title = b.title;
+  btn.setAttribute("aria-label", b.aria);
+  syncTitle();
+}
+function syncTitle() {
+  const v = W.VIEWS.find((x) => x.key === state.view);
+  const name = W.projectName(currentProject());
+  document.title = `${v.label} · ${name ? `${name} · ` : ""}Wit`;
 }
 
-// The project picker: every project with Claude Code transcripts.
+// Every project with Claude Code transcripts (the switcher lists them; Matrix's Construct draws them).
 async function loadProjects() {
-  try {
-    // Ask the server which project it reads first: with nothing saved, the picker opens on that one.
-    const [list, inv] = await Promise.all([call("wit_projects", {}), call("wit_inventory", {}).catch(() => null)]);
-    if (inv) { state.inventory = inv; state.serverRoot = inv.root; }
-    $("#project").innerHTML = W.renderProjectOptions(W.projectOptions(list, state.project, state.serverRoot ?? state.overview?.project));
-    syncProject();
-  } catch { $("#project").closest("label").hidden = true; }
+  // Ask the server which project it reads too: with nothing saved, the control names that one.
+  const [list, inv] = await Promise.all([call("wit_projects", {}).catch(() => []), call("wit_inventory", {}).catch(() => null)]);
+  if (inv) { state.inventory = inv; state.serverRoot = inv.root; }
+  state.projects = list;
+  syncProject();
+  renderSdlc();
 }
 // The light/dark/system toggle: saved in wit-theme; "system" follows prefers-color-scheme.
 function applyTheme(t) {
@@ -10655,16 +10678,6 @@ $("#theme-btn").addEventListener("click", () => {
   const t = W.nextTheme($("#theme-btn").dataset.theme);
   store.set("wit-theme", t);
   applyTheme(t);
-});
-$("#project").addEventListener("change", (e) => {
-  state.project = e.target.value || null;
-  store.set("wit-project", state.project ?? "");
-  state.session = null; state.branch = null; state.tlSession = null;
-  state.http?.stream();
-  state.product = null;
-  loadLens();
-  loadOverhead(true);
-  changed();
 });
 
 (async () => {

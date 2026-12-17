@@ -286,11 +286,16 @@ export function renderCompare(c, ui = {}) {
 
 // ---------- the project switcher ----------
 /** Where to go: projects next to this one, recent ones, a folder dialog and a pasted path. */
+/** Above this many listed projects the switcher offers a filter. */
+export const SWITCH_FILTER_AT = 12;
 export function renderSwitcher(ch, ui = {}) {
   if (!ch) return `<p class="meta" role="status">Loading…</p>`;
-  const go = (p) => `<li><button type="button" class="link" data-act="proj-go" data-root="${esc(p.root)}">${esc(p.name)}</button> <span class="meta">${esc(p.shown)}</span></li>`;
+  const count = (n) => (n == null ? "" : ` · ${fmtNum(n)} ${n === 1 ? "session" : "sessions"}`);
+  const go = (p) => `<li><button type="button" class="link" data-act="proj-go" data-root="${esc(p.root)}" data-name="${esc(p.name)}">${esc(p.name)}</button> <span class="meta">${esc(p.shown)}${count(p.sessions)}</span></li>`;
   const list = (id, title, ps) => (ps.length ? `<h3 class="sub" id="${id}">${esc(title)}</h3><ul class="plain" aria-labelledby="${id}">${ps.map(go).join("")}</ul>` : "");
   const pick = ui.canChange ? `<button type="button" class="btn" data-act="proj-pick">Choose a folder…</button>` : "";
-  return `<p class="meta">Now: <code>${esc(ch.current.shown)}</code></p>${list("sw-sib", "Next to this project", ch.siblings)}${list("sw-rec", "Recent", ch.recent)}
+  // Past a dozen projects, a filter narrows the lists by name as you type.
+  const filter = ch.siblings.length + ch.recent.length > SWITCH_FILTER_AT ? `<div class="sw-filter"><label for="proj-filter">Filter projects</label><input id="proj-filter" type="search" autocomplete="off" spellcheck="false"></div>` : "";
+  return `<p class="meta">Now: <code>${esc(ch.current.shown)}</code></p>${filter}${list("sw-sib", "Next to this project", ch.siblings)}${list("sw-rec", "Recent", ch.recent)}
     <div class="sw-paste"><label for="proj-path">Or paste a path</label><div class="sw-row"><input type="text" id="proj-path" autocomplete="off" spellcheck="false" placeholder="~/code/app"><button type="button" class="btn" data-act="proj-paste">Open</button></div></div>${pick}${ui.error ? `<p class="err" role="alert">${esc(ui.error)}</p>` : ""}`;
 }

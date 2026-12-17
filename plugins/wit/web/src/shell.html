@@ -674,8 +674,7 @@ dialog.confirm code{overflow-wrap:anywhere}
     <h1 id="tab-title" tabindex="-1">Overview</h1>
     <p class="lede" id="tab-lede">How are things going, and what needs me?</p>
     <div class="bar scopebar" role="group" aria-label="Scope">
-      <label class="proj">Project <select id="project"></select></label>
-      <button class="btn ghost" type="button" id="proj-switch" aria-haspopup="dialog">Switch…</button>
+      <button class="btn ghost proj-btn" type="button" id="proj-switch" aria-haspopup="dialog" aria-label="Switch project">Project ▾</button>
       <div id="lens"></div>
       <label class="proj">Branch <select id="branch"><option value="">All branches</option></select></label>
       <div class="scope" id="scope" role="group" aria-label="Narrowed to"></div>
@@ -918,7 +917,7 @@ const state = {
   practices: { scoring: false, open: [] },
   product: null, compare: null,
   discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false, moreOpen: false },
-  bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null },
+  bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null }, projects: [],
   sdlc: {},
   answers: [], // the shown design's Ask answers, newest first (paradigms/index.js addAnswer)
 };
@@ -1083,7 +1082,7 @@ const hashState = () => ({ view: state.view, range: state.range, branch: state.b
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
 // A paradigm's mount gets the page's hooks: the items feed, the URL state (go, state), a redraw and Ask.
-const paradigmStage = W.paradigmStage(document, window, { items, go, state: () => hashState(), rerender: () => renderSdlc(), ask: (text) => askNow(text) });
+const paradigmStage = W.paradigmStage(document, window, { items, go, state: () => hashState(), rerender: () => renderSdlc(), ask: (text) => askNow(text), projects: () => ({ list: state.projects ?? [], current: currentProject() }), setProject: (root) => switchTo(root) });
 function applyParadigm() {
   const p = W.paradigmOf(state.paradigm);
   if (!paradigmStage.show(p)) return;
@@ -1144,7 +1143,7 @@ function showView() {
   $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs);
   const det = document.getElementById(`det-${state.view}`);
   if (det) det.hidden = !state.details && state.view !== "practices";
-  document.title = `${v.label} · Wit`;
+  syncTitle();
   renderScope();
   if (lastProject !== undefined && state.project !== lastProject) live.invalidate(liveEntries()); else live.set(liveEntries());
   lastProject = state.project;
@@ -1435,14 +1434,25 @@ async function openSwitcher() {
 function drawSwitcher() {
   $("#proj-body").innerHTML = state.proj.choices || state.proj.error ? W.renderSwitcher(state.proj.choices ?? { current: { shown: state.project ?? "" }, siblings: [], recent: [] }, { canChange: !!state.http && !window.WIT_SNAPSHOT, error: state.proj.error }) : W.renderSwitcher(null);
 }
+/**
+ * The one way the project changes (the switcher, a pasted path, the folder dialog, Matrix's
+ * Construct). The old project's answers go at once, so every view shows it is loading until the
+ * new project's arrive; the control, the title and a toast name the new one.
+ */
 function switchTo(root) {
-  $("#proj-dlg").close();
+  if ($("#proj-dlg").open) $("#proj-dlg").close();
+  if (root === currentProject()) return;
   state.project = root;
   store.set("wit-project", root);
   state.session = null; state.branch = null; state.tlSession = null; state.product = null;
+  state.sdlc = {};
+  state.overview = null;
   state.http?.stream();
   loadLens();
+  loadOverhead(true);
+  syncProject();
   changed();
+  toast(`Now showing ${W.projectName(root)}.`);
 }
 async function projPick() {
   try { const r = await state.http.post("wit_pick_folder", withProject({})); if (r?.root) switchTo(r.root); else toast("No folder chosen."); }
@@ -1460,6 +1470,12 @@ async function projPaste() {
 $("#proj-switch").onclick = openSwitcher;
 $("#proj-dlg").addEventListener("click", (e) => { const a = e.target.closest("[data-act]"); if (a) { e.preventDefault(); lensAct(a.dataset.act, a); } });
 $("#proj-dlg").addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.id === "proj-path") { e.preventDefault(); projPaste(); } });
+// The filter narrows the listed projects by name as you type.
+$("#proj-dlg").addEventListener("input", (e) => {
+  if (e.target.id !== "proj-filter") return;
+  const q = e.target.value.trim().toLowerCase();
+  for (const b of $("#proj-dlg").querySelectorAll("[data-act=proj-go]")) b.closest("li").hidden = !b.dataset.name.toLowerCase().includes(q);
+});
 // ---------- Coach ----------
 // The Overview shows the Coach's sentence once a week: the first time the page opens in a new week.
 let coachLineWeek = null;
@@ -2265,22 +2281,31 @@ function pulse() {
   d.classList.remove("ping"); void d.offsetWidth; d.classList.add("ping");
 }
 
-// The picker shows the project being read: the one chosen, else the server's own, once it is known.
+// The project being read: the one chosen, else the server's own, once it is known.
+function currentProject() { return state.project ?? state.overview?.project ?? state.serverRoot ?? null; }
+// The scope bar's one project control names it; the page title does too.
 function syncProject() {
-  const current = state.project ?? state.overview?.project ?? state.serverRoot;
-  const sel = $("#project");
-  if (current && sel.value !== current && [...sel.options].some((o) => o.value === current)) sel.value = current;
+  const b = W.projectButton(state.project, state.overview?.project ?? state.serverRoot);
+  const btn = $("#proj-switch");
+  btn.textContent = b.text;
+  btn.title = b.title;
+  btn.setAttribute("aria-label", b.aria);
+  syncTitle();
+}
+function syncTitle() {
+  const v = W.VIEWS.find((x) => x.key === state.view);
+  const name = W.projectName(currentProject());
+  document.title = `${v.label} · ${name ? `${name} · ` : ""}Wit`;
 }
 
-// The project picker: every project with Claude Code transcripts.
+// Every project with Claude Code transcripts (the switcher lists them; Matrix's Construct draws them).
 async function loadProjects() {
-  try {
-    // Ask the server which project it reads first: with nothing saved, the picker opens on that one.
-    const [list, inv] = await Promise.all([call("wit_projects", {}), call("wit_inventory", {}).catch(() => null)]);
-    if (inv) { state.inventory = inv; state.serverRoot = inv.root; }
-    $("#project").innerHTML = W.renderProjectOptions(W.projectOptions(list, state.project, state.serverRoot ?? state.overview?.project));
-    syncProject();
-  } catch { $("#project").closest("label").hidden = true; }
+  // Ask the server which project it reads too: with nothing saved, the control names that one.
+  const [list, inv] = await Promise.all([call("wit_projects", {}).catch(() => []), call("wit_inventory", {}).catch(() => null)]);
+  if (inv) { state.inventory = inv; state.serverRoot = inv.root; }
+  state.projects = list;
+  syncProject();
+  renderSdlc();
 }
 // The light/dark/system toggle: saved in wit-theme; "system" follows prefers-color-scheme.
 function applyTheme(t) {
@@ -2297,16 +2322,6 @@ $("#theme-btn").addEventListener("click", () => {
   const t = W.nextTheme($("#theme-btn").dataset.theme);
   store.set("wit-theme", t);
   applyTheme(t);
-});
-$("#project").addEventListener("change", (e) => {
-  state.project = e.target.value || null;
-  store.set("wit-project", state.project ?? "");
-  state.session = null; state.branch = null; state.tlSession = null;
-  state.http?.stream();
-  state.product = null;
-  loadLens();
-  loadOverhead(true);
-  changed();
 });
 
 (async () => {

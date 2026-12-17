@@ -58,8 +58,9 @@ test("wit actions prints an applied action as [status] and its before/after resu
   const c = cli(root);
   await c.run("actions");
   const text = c.out.join("\n");
-  assert.match(text, /\[(worked|didnt)\] .*success/i);
-  assert.match(text, /\n  (Since you applied it: .*|.* since, with nothing before to compare\.)/);
+  // Every prompt came after it was applied: nothing before to compare, so Measured, with no verdict.
+  assert.match(text, /\[measured\] .*success/i);
+  assert.match(text, /\n  .* since, with nothing before to compare\./);
 });
 
 // @req BUD-1

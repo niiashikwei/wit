@@ -222,7 +222,9 @@ test("matrix Construct: every project the shell lists is a terminal with its hea
   const other = await page.$eval(".mx-proj:not(.mx-here) .mx-go", (b) => b.getAttribute("data-mx-project")!);
   await page.$eval(".mx-proj:not(.mx-here) .mx-go", (b) => (b as HTMLElement).click());
   await at(page, 1);
-  assert.equal(await page.$eval("#project", (s) => (s as HTMLSelectElement).value), other, "the shell's picker switched");
+  await page.waitForFunction((root) => document.getElementById("proj-switch")?.getAttribute("title") === root, other);
+  // The same one way as the switcher: a toast names it.
+  await page.waitForFunction((name) => document.getElementById("toast")?.textContent === `Now showing ${name}.`, other.split("/").pop());
   assert.ok(await page.evaluate((o: string) => decodeURIComponent(location.hash).includes(`project=${o}`), other));
   assert.deepEqual(errors, []);
   await page.close();

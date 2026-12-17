@@ -5,10 +5,7 @@
   - heading "Discover" [level=1]
   - paragraph: What should I try, keep, switch or drop, and is a trial working?
   - group "Scope":
-    - text: Project
-    - combobox "Project":
-      - option "work/proj · 2 sessions" [selected]
-    - button "Switch…"
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
     - text: Branch
     - combobox "Branch":
       - option "All branches" [selected]

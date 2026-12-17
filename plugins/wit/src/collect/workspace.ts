@@ -11,7 +11,6 @@ import { basename, delimiter, dirname, join, resolve } from "node:path";
 import { listProjects } from "../core/paths.ts";
 
 export const MAX_SIBLINGS = 30;
-export const MAX_RECENT = 10;
 const tilde = (p: string, home = homedir()) => (p === home || p.startsWith(`${home}/`) ? `~${p.slice(home.length)}` : p);
 
 /** Sibling folders that are git repositories, by name. */
@@ -35,7 +34,7 @@ export function projectChoices(root: string, recent = listProjects(), home = hom
   return {
     current: { root, name: basename(root), shown: tilde(root, home) },
     siblings: siblings(root).map((s) => ({ ...s, shown: tilde(s.root, home) })),
-    recent: recent.filter((p) => p.root !== root && existsSync(p.root)).slice(0, MAX_RECENT).map((p) => ({ root: p.root, name: basename(p.root), shown: tilde(p.root, home), lastAt: p.lastAt })),
+    recent: recent.filter((p) => p.root !== root && existsSync(p.root)).map((p) => ({ root: p.root, name: basename(p.root), shown: tilde(p.root, home), sessions: p.sessions, lastAt: p.lastAt })),
   };
 }
 

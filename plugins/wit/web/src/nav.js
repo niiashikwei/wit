@@ -663,20 +663,18 @@ export function renderResults(results, active = 0) {
 export const scopeText = (s) => [RANGE_LABEL[s.range] ?? RANGE_LABEL["7d"], s.product ? productLabel(s.product) : null, s.branch ? `branch ${s.branch}` : "all branches", s.session ? `session ${String(s.session).slice(0, 8)}` : null].filter(Boolean).join(" · ");
 
 
-// ---------- project picker and theme ----------
-const shortRoot = (root) => String(root).split("/").slice(-2).join("/");
+// ---------- project control and theme ----------
 /**
- * The project picker's options. It opens on the project in the link or saved earlier, else on the
- * project the server itself reads (never on whichever project happens to be listed first); a chosen
- * project with no transcripts yet is listed first so the picker never shows another one.
+ * The scope bar's one project control: it names the project in the link or saved earlier, else the
+ * project the server itself reads (never whichever is listed first), and opens the switcher.
  */
-export function projectOptions(list, chosen, serverRoot) {
-  const current = chosen || serverRoot || "";
-  const opts = (list ?? []).map((p) => ({ root: p.root, label: `${shortRoot(p.root)} · ${p.sessions} sessions`, selected: p.root === current }));
-  if (current && !opts.some((o) => o.selected)) opts.unshift({ root: current, label: shortRoot(current), selected: true });
-  return opts;
+/** A project's folder name, "" when none is known. */
+export const projectName = (root) => String(root ?? "").replace(/\/+$/, "").split("/").pop();
+export function projectButton(chosen, serverRoot) {
+  const root = chosen || serverRoot || "";
+  const name = projectName(root);
+  return name ? { text: `Project: ${name} ▾`, title: root, aria: `Project: ${name}. Switch project` } : { text: "Project ▾", title: "", aria: "Switch project" };
 }
-export const renderProjectOptions = (opts) => opts.map((o) => `<option value="${esc(o.root)}"${o.selected ? " selected" : ""}>${esc(o.label)}</option>`).join("");
 
 export const THEMES = ["system", "light", "dark"];
 const THEME_LABEL = { system: "System", light: "Light", dark: "Dark" };
@@ -690,7 +688,7 @@ export const themeAttr = (t) => (themeOf(t) === "system" ? null : themeOf(t));
 export const themeLabel = (t) => ({ text: `Theme: ${THEME_LABEL[themeOf(t)]}`, aria: `Colour theme: ${THEME_LABEL[themeOf(t)]}. Activate to switch to ${THEME_LABEL[nextTheme(t)]}.` });
 
 // ---------- Actions: findings you can act on ----------
-const STATUS_PILL = { suggested: ["unknown", "Suggested"], applied: ["warn", "Applied"], measuring: ["warn", "Measuring"], worked: ["good", "Worked"], didnt: ["bad", "Didn't help"], dismissed: ["unknown", "Dismissed"] };
+const STATUS_PILL = { suggested: ["unknown", "Suggested"], applied: ["warn", "Applied"], measuring: ["warn", "Measuring"], worked: ["good", "Worked"], didnt: ["bad", "Didn't help"], measured: ["unknown", "Measured"], dismissed: ["unknown", "Dismissed"] };
 /** An action's status as a chip, in words (colour is never the only cue). */
 export const statusChip = (s) => pill(...(STATUS_PILL[s] ?? STATUS_PILL.suggested));
 const DO_LABEL = { apply: "Apply…", copy: "Copy", practise: "Practise in the Coach" };
@@ -701,7 +699,7 @@ const DO_LABEL = { apply: "Apply…", copy: "Copy", practise: "Practise in the C
  */
 export function actionButton(a, ui = {}) {
   if (!a) return "";
-  if (a.status === "applied" || a.status === "measuring" || a.status === "worked" || a.status === "didnt")
+  if (a.status === "applied" || a.status === "measuring" || a.status === "worked" || a.status === "didnt" || a.status === "measured")
     return a.do === "apply" ? (ui.canApply ? `<button type="button" class="btn ghost" data-act="action-undo" data-id="${esc(a.id)}">Undo</button>` : `<code>wit undo ${esc(a.id)}</code>`) : "";
   if (a.do === "apply")
     return ui.canApply ? `<button type="button" class="btn" data-act="action-apply" data-id="${esc(a.id)}">${DO_LABEL.apply}</button>` : `<span class="meta">Run <code>wit apply ${esc(a.id)}</code> in the project</span>`;

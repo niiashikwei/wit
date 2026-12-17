@@ -67,8 +67,8 @@ test("a read, the stream and a change are refused with 400 for a relative or mis
   assert.equal(((await r.json()) as { sessions: number }).sessions, (answersFor(S, [["wit_overview", { project: other }]])[0] as { sessions: number }).sessions);
 });
 
-// @req UI-15
-test("the switcher lists this project, its sibling git repositories and recent projects that still exist with home as ~; a pasted path must be a full path to a folder; the folder dialog is a same-origin POST only", async ({ S }) => {
+// @req UI-15 UI-19
+test("the switcher lists this project, its sibling git repositories and recent projects that still exist with home as ~ and their sessions; a pasted path must be a full path to a folder; the folder dialog is a same-origin POST only", async ({ S }) => {
   const home = join(S.tmp, "home");
   const choices = (await (await fetch(`${S.base}api/wit_project_choices`)).json()) as ReturnType<typeof projectChoices>;
   assert.deepEqual(choices.current, { root: S.root, name: "proj", shown: S.root });
@@ -104,20 +104,63 @@ test("the switcher lists this project, its sibling git repositories and recent p
   await page.click("#proj-switch");
   await page.waitForSelector("#proj-dlg[open] #proj-path", { state: "attached" });
   const lists = await page.$$eval("#proj-dlg ul.plain", (u) => u.map((l) => [l.getAttribute("aria-labelledby"), [...l.querySelectorAll("li")].map((li) => li.textContent!.replace(/\s+/g, " ").trim())]));
-  assert.deepEqual(lists, [["sw-sib", [`sib ${join(S.tmp, "work", "sib")}`]], ["sw-rec", recent.map(([n, shown]) => `${n} ${shown}`)]]);
+  const sessions = (n: number) => `${n} ${n === 1 ? "session" : "sessions"}`;
+  assert.deepEqual(lists, [["sw-sib", [`sib ${join(S.tmp, "work", "sib")}`]], ["sw-rec", choices.recent.map((p) => `${p.name} ${p.shown} · ${sessions(p.sessions)}`)]]);
   assert.equal(await page.$eval("#proj-dlg .meta code", (c) => c.textContent), S.root);
   assert.ok(await page.$("#proj-dlg [data-act=proj-pick]"), "the live page offers the folder dialog");
   await page.fill("#proj-path", "code/app");
   await page.keyboard.press("Enter");
   await page.waitForSelector("#proj-dlg .err", { state: "attached" });
   assert.equal(await page.$eval("#proj-dlg .err", (e) => e.textContent), "Paste a full path, such as ~/code/app or /Users/you/code/app.");
+  const app = join(home, "code", "app");
+  const asked = page.waitForRequest((q) => q.url().includes("/api/wit_overview") && new URL(q.url()).searchParams.get("project") === app, { timeout: 20_000 });
+  // The new project's overview is held back, to see what the page shows until it comes.
+  let release!: () => void;
+  const held = new Promise<void>((r) => (release = r));
+  await page.route((u) => u.pathname === "/api/wit_overview" && u.searchParams.get("project") === app, async (r) => { await held; await r.continue(); });
   await page.fill("#proj-path", "~/code/app");
   await page.click("#proj-dlg [data-act=proj-paste]");
   await page.waitForFunction(() => !document.querySelector("#proj-dlg[open]"));
-  // The page now reads that project: it is kept, picked in the project list, and its stream says hello for it.
-  const app = join(home, "code", "app");
-  await page.waitForFunction((root) => (document.getElementById("project") as HTMLSelectElement).value === root, app, { timeout: 20_000 });
+  // The page now reads that project and says so: the one control, the title and a toast name it;
+  // its answers are asked for; it is kept in the link and for the next visit.
+  await asked;
+  await page.waitForFunction(() => document.getElementById("toast")?.textContent === "Now showing app.", undefined, { timeout: 20_000 });
+  assert.deepEqual(await page.$eval("#proj-switch", (b) => [b.textContent, b.getAttribute("title"), b.getAttribute("aria-label")]), ["Project: app ▾", app, "Project: app. Switch project"]);
+  assert.equal(await page.title(), "Overview · app · Wit");
+  // The old project's numbers are gone at once: the view shows it is loading until the new ones come.
+  assert.ok(await page.$("#sum-overview [aria-busy=true]"), "loading, not the old project's numbers");
+  release();
+  await page.waitForSelector("#sum-overview .headline", { state: "attached", timeout: 20_000 });
+  assert.ok(await page.evaluate((root) => new URLSearchParams(location.hash.split("?")[1]).get("project") === root, app), "in the link");
   assert.ok([app, JSON.stringify(app)].includes((await page.evaluate(() => localStorage.getItem("wit-project")))!), "kept for the next visit");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req UI-15 UI-19
+test("past 12 projects the switcher's filter narrows them by name as you type; choosing the open project changes nothing", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#overview");
+  // Thirteen recent projects, the open one among them.
+  const recent = [{ root: S.root, name: S.root.split("/").pop()!, shown: S.root, sessions: 3, lastAt: 13 }, ...Array.from({ length: 12 }, (_, i) => ({ root: `/w/p${i}`, name: i % 2 ? `odd${i}` : `even${i}`, shown: `/w/p${i}`, sessions: 1, lastAt: 12 - i }))];
+  await page.route("**/api/wit_project_choices*", (r) => r.fulfill({ json: { current: { root: S.root, name: "proj", shown: S.root }, siblings: [], recent } }));
+  await page.click("#proj-switch");
+  await page.waitForSelector("#proj-dlg[open] #proj-filter", { state: "attached" });
+  const shown = () => page.$$eval("#proj-dlg [data-act=proj-go]", (b) => b.filter((x) => !x.closest("li")!.hidden).map((x) => x.textContent));
+  assert.equal((await shown()).length, 13);
+  await page.fill("#proj-filter", "ODD");
+  assert.deepEqual(await shown(), ["odd1", "odd3", "odd5", "odd7", "odd9", "odd11"], "by name, any case");
+  await page.fill("#proj-filter", "");
+  assert.equal((await shown()).length, 13);
+  // The open project: the dialog closes, nothing else happens (no toast, no new read, the link unchanged).
+  const hash = await page.evaluate(() => location.hash);
+  let read = false;
+  page.on("request", (q) => { if (q.url().includes("/api/wit_overview")) read = true; });
+  await page.click(`#proj-dlg [data-act=proj-go][data-root="${S.root}"]`);
+  await page.waitForFunction(() => !document.querySelector("#proj-dlg[open]"));
+  await page.waitForTimeout(300);
+  assert.equal(await page.evaluate(() => location.hash), hash);
+  assert.equal(await page.$eval("#toast", (t) => (t as HTMLElement).hidden || !/Now showing/.test(t.textContent ?? "")), true);
+  assert.equal(read, false);
   assert.deepEqual(errors, []);
   await page.close();
 });

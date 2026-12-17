@@ -4,7 +4,7 @@ import { DEFINITIONS } from "../src/core/definitions.ts";
 import {
   bandOf, byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, LEGACY_TABS, levelOf,
   numberTile, parseHash, RANGE_LABEL, renderGlossary, renderImprovements, renderResults, renderSummary, scopeText, search, searchIndex, skeleton,
-  toHash, trendOf, VIEWS, whyPanel, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel,
+  toHash, trendOf, VIEWS, whyPanel, projectButton, projectName, THEMES, themeOf, nextTheme, themeAttr, themeLabel,
 } from "../web/src/nav.js";
 
 const defs = DEFINITIONS as any[];
@@ -314,18 +314,13 @@ test("view logic copes with missing pieces: no registry, unlabeled rows, unknown
   has(renderSummary("nope", {}, defs), "aria-busy");
 });
 
-// @req UI-11
-test("the project picker opens on the served project when nothing is saved, never on the first listed", () => {
-  const list = [{ root: "/w/busy", sessions: 40 }, { root: "/w/served", sessions: 2 }];
-  const sel = (o: any[]) => o.filter((x) => x.selected).map((x) => x.root);
-  assert.deepEqual(sel(projectOptions(list, null, "/w/served")), ["/w/served"]);
-  assert.deepEqual(sel(projectOptions(list, "/w/busy", "/w/served")), ["/w/busy"], "a saved or linked choice wins");
-  const fresh = projectOptions(list, null, "/w/new/proj");
-  assert.deepEqual(fresh[0], { root: "/w/new/proj", label: "new/proj", selected: true }, "a served project with no transcripts is listed first");
-  assert.equal(fresh.length, 3);
-  assert.deepEqual(sel(projectOptions(list, null, undefined)), [], "nothing known: nothing forced");
-  assert.deepEqual(projectOptions(null, null, null), []);
-  assert.equal(renderProjectOptions(projectOptions([{ root: "/a/<b>", sessions: 1 }, { root: "/c/d", sessions: 2 }], null, "/a/<b>")), '<option value="/a/&lt;b&gt;" selected>a/&lt;b&gt; · 1 sessions</option><option value="/c/d">c/d · 2 sessions</option>');
+// @req UI-11 UI-19
+test("the scope bar's one project control names the project in the link or saved, else the one the server reads, never the first listed", () => {
+  assert.deepEqual(projectButton("/w/busy", "/w/served"), { text: "Project: busy ▾", title: "/w/busy", aria: "Project: busy. Switch project" }, "a saved or linked choice wins");
+  assert.equal(projectButton(null, "/w/served").text, "Project: served ▾");
+  assert.equal(projectButton("/w/trailing/", null).text, "Project: trailing ▾");
+  assert.deepEqual(projectButton(null, undefined), { text: "Project ▾", title: "", aria: "Switch project" }, "nothing known: nothing named");
+  assert.deepEqual([projectName("/w/sheild"), projectName("/w/x/"), projectName(null)], ["sheild", "x", ""]);
 });
 
 // @req UI-13

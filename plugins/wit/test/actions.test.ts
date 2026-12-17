@@ -468,10 +468,11 @@ test("an applied action is measured over the next relevant prompts, then judged 
   assert.equal(won.status, "worked");
   assert.match(won.result!.text, /\$1\.00 → \$0\.1/);
   assert.equal(measure(a, at, { judged: [...before, ...judged(Array(12).fill(1), at)], prompts: [] }).status, "didnt");
-  // Few samples before: means compared; none before: nothing to compare.
+  // Few samples before: means compared; none before: Measured, with the value since and no verdict
+  // (nothing says it helped or not).
   assert.equal(measure(a, at, { judged: [...judged([1, 1], at - DAY), ...judged(Array(10).fill(0.5), at)], prompts: [] }).status, "worked");
   const fresh = measure(a, at, { judged: judged(Array(10).fill(0.5), at), prompts: [] });
-  assert.deepEqual([fresh.status, fresh.result!.text], ["didnt", "cost per Explore run: $0.50 since, with nothing before to compare."]);
+  assert.deepEqual([fresh.status, fresh.result!.verdict, fresh.result!.before, fresh.result!.samples, fresh.result!.text], ["measured", null, null, 10, "cost per Explore run: $0.50 since, with nothing before to compare."]);
   // Higher is better for scores.
   const p = (score: number, t: number) => ({ at: t, skills: { context: { score } } });
   const ctx = { measure: { metric: "coach.skill.context", label: "context score", better: "higher" as const }, impact: { unit: "points" as const, low: 1, high: 2, text: "" } };
@@ -782,9 +783,10 @@ test("the Do-this-next card, each action's button, status chips, and the Apply d
   assert.equal(actionButton(null), "");
   has(actionButton(ui({ status: "applied" }), { canApply: true }), 'data-act="action-undo"');
   has(actionButton(ui({ status: "worked" })), "wit undo agent-model-x");
+  has(actionButton(ui({ status: "measured" }), { canApply: true }), 'data-act="action-undo"');
   assert.equal(actionButton(ui({ status: "measuring", do: "copy" })), "");
   assert.ok(!actionCard(ui(), {}).includes("Dismiss"), "dismiss needs Wit's own page");
-  for (const [s, word] of [["suggested", "Suggested"], ["applied", "Applied"], ["measuring", "Measuring"], ["worked", "Worked"], ["didnt", "Didn't help"], ["dismissed", "Dismissed"], ["weird", "Suggested"]] as const) has(statusChip(s), word);
+  for (const [s, word] of [["suggested", "Suggested"], ["applied", "Applied"], ["measuring", "Measuring"], ["worked", "Worked"], ["didnt", "Didn't help"], ["measured", "Measured"], ["dismissed", "Dismissed"], ["weird", "Suggested"]] as const) has(statusChip(s), word);
   const dlg = applyDialog(ui());
   has(dlg, 'id="apply-h"', "Changes <code>/p/.claude/agents/x.md</code>", '<span class="sr">Removed: </span>', '<span class="sr">Added: </span>', 'class="dl del"', 'class="dl add"');
   has(applyDialog(ui({ change: { file: "/f", scope: "user", before: null, after: "x\n", diff: "+ x\n  y" } })), "Creates", 'class="dl ctx"');

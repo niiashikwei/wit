@@ -26,8 +26,8 @@ const DAY = 86_400_000;
 const WINDOW = 14 * DAY;
 
                                                
-                                                                                              
-export const STATUS_LABEL                         = { suggested: "Suggested", applied: "Applied", measuring: "Measuring", worked: "Worked", didnt: "Didn't help", dismissed: "Dismissed" };
+                                                                                                           
+export const STATUS_LABEL                         = { suggested: "Suggested", applied: "Applied", measuring: "Measuring", worked: "Worked", didnt: "Didn't help", measured: "Measured", dismissed: "Dismissed" };
 
 /** One file change an Apply makes: the bytes before (null for a new file), after, and the diff. */
                          
@@ -406,11 +406,13 @@ export function measure(a                                    , appliedAt        
   const af = mean(after);
   const fmt = (v        ) => (a.impact.unit === "usd" && a.measure.metric !== "model.under" ? money(v) : String(Math.round(v * 10) / 10));
   if (after.length < MEASURE_AFTER) return { status: "measuring", result: { verdict: null, before: b, after: af, samples: after.length, text: `Measuring: ${after.length} of ${MEASURE_AFTER} relevant prompts since.` } };
+  // Nothing from before it was applied: the value since, with no verdict either way.
+  if (b == null) return { status: "measured", result: { verdict: null, before: null, after: af, samples: after.length, text: `${a.measure.label}: ${fmt(af)} since, with nothing before to compare.` } };
   const sign = a.measure.better === "lower" ? 1 : -1;
   let worked         ;
   if (before.length >= MIN_RUNS) worked = compareValues(before, after, { better: a.measure.better, minUnits: MIN_RUNS }, [PERIOD_CONFOUNDER]).verdict === "helping";
-  else worked = b != null && sign * (b - af) > Math.abs(b) * 0.05;
-  const text = b == null ? `${a.measure.label}: ${fmt(af)} since, with nothing before to compare.` : `Since you applied it: ${a.measure.label} ${fmt(b)} → ${fmt(af)}${worked ? "" : ", not a clear change"}.`;
+  else worked = sign * (b - af) > Math.abs(b) * 0.05;
+  const text = `Since you applied it: ${a.measure.label} ${fmt(b)} → ${fmt(af)}${worked ? "" : ", not a clear change"}.`;
   return { status: worked ? "worked" : "didnt", result: { verdict: worked ? "worked" : "didnt", before: b, after: af, samples: after.length, text } };
 }
 
@@ -438,7 +440,7 @@ export function buildActions(x              )           {
     else if (r && r.status !== "suggested") ({ status, result } = measure(a, r.at, x));
     out.push({ ...a, score: s, status, appliedAt: r && r.status !== "dismissed" && r.status !== "suggested" ? r.at : null, result });
   }
-  const order                         = { suggested: 0, measuring: 1, applied: 1, worked: 2, didnt: 2, dismissed: 3 };
+  const order                         = { suggested: 0, measuring: 1, applied: 1, worked: 2, didnt: 2, measured: 2, dismissed: 3 };
   return out.sort((a, b) => order[a.status] - order[b.status] || b.score - a.score || a.id.localeCompare(b.id));
 }
 

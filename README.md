@@ -18,6 +18,7 @@ Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
 - [Model fit](#model-fit)
 - [Actions: do this next](#actions-do-this-next)
 - [Practices: switch any hook, skill or agent](#practices-switch-any-hook-skill-or-agent)
+- [Model router](#model-router)
 - [Wit's own tokens, live in every view](#wits-own-tokens-live-in-every-view)
 - [Every AI product, Discover and Compare](#every-ai-product-discover-and-compare)
 - [Privacy](#privacy)
@@ -45,6 +46,7 @@ AI coding tools are easy to start and hard to steer. After a few weeks most team
 | Problem | What Wit does | Where to look |
 |---|---|---|
 | Can't see where tokens go | Reads each product's own local history into one store and prices it (an estimate is marked ≈, an unpriced model is shown as unpriced, never $0) | Cost view, `wit_tokens` |
+| Tangled code | Maps modules and imports, and flags import cycles, layering-rule breaks, untested hubs and orphan files, from the whole codebase down to one function | Code view, `wit_codebase` |
 | Wasted context | Hooks warn on large full-file reads and on noisy shell commands (never a hard block), keep a ~120-token brief, and tune themselves at the end of every session from the last 14 days | [The token optimizer](#the-token-optimizer) |
 | Unknown value of hooks, skills, agents | Counts what ran, what it cost and what it saved; ranks what to remove, keep or change | Setup and Improvements views |
 | Prompts don't improve | Scores each prompt 0-100 by rules, shows one strength, one gap and a better version, and gives one focus tip a week | Coach view, `/wit:coach` |
@@ -56,7 +58,8 @@ AI coding tools are easy to start and hard to steer. After a few weeks most team
 
 ## What Wit can do
 
-- **See everything in one dashboard.** Ten views (Overview, Flow, Quality, Cost, Practices, Setup, Coach, Discover, Improvements, Glossary) that each lead with a few numbers and a "Why?" for every one. Six designs of the same data: Classic, Samsara (a wheel), Matrix (six levels from every project down to the real items), Bleach (a manga page cut into panels, with one red slash), Stormlight (a living scene of spren you hold and follow) and Hybrid (a briefing you can ask questions).
+- **See everything in one dashboard.** Eleven views (Overview, Flow, Quality, Code, Cost, Practices, Setup, Coach, Discover, Improvements, Glossary) that each lead with a few numbers and a "Why?" for every one. Six designs of the same data: Classic, Samsara (a wheel), Matrix (six levels from every project down to the real items), Bleach (a manga page cut into panels, with one red slash), Stormlight (a living scene of spren you hold and follow) and Hybrid (a briefing you can ask questions).
+- **See how the code fits together.** The Code view maps modules and imports and flags import cycles, layering-rule breaks, untested hubs and orphan files, from the whole codebase down to one function.
 - **Read six AI products.** Claude Code, Codex, Gemini CLI, Aider, GitHub Copilot and Cursor, tagged per product, so cost, tokens and tasks can be read together or one at a time.
 - **Cut token waste automatically** with hooks that hint and never block, subagents on cheaper models, and a self-tuning read guard.
 - **Coach your prompts and your model choices**, one next step at a time, with no streaks or leaderboards.
@@ -112,13 +115,15 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 **What happens automatically.** As soon as Wit is installed, its hooks start working in every session:
 - each session starts with a short token-etiquette brief and tips learned from your past sessions;
 - full reads of very large files and noisy shell commands get a hint (never a hard block);
+- each prompt you send gets the rules of the practices you have switched on (not in the one session in five kept as a comparison), and a one-line model hint if `WIT_MODEL_HINT=on`;
+- the project's toolset is recorded in the background at session start, and compactions are recorded too;
 - privacy-safe metrics are recorded, and at the end of each session Wit re-tunes itself and tells you next time how many tokens it saved.
 
 **Open the dashboard.** Run `/wit:dashboard` (or ask Claude "how are my hooks doing?"). It opens http://localhost:4673. The first load reads the project's Claude Code history (a few seconds per GB); after that it updates live. Without the plugin: `npx github:niiashikwei/wit`.
 
 **Every tab is ready when you click it.** Just after the page opens, every view's numbers are prefetched (the one on screen first, then its neighbours) and kept live in the background: read again whenever Claude writes something new and at least every 30 seconds, paused while the page is hidden. A tab opens at once from what is already there, and "Updated … ago" says how old its numbers are. The server shares and pre-computes its slowest answers, so those reads are quick too.
 
-**Choose a design.** The scope bar's *Design* switch changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel), **Matrix** (green on black: follow the code down six levels, from every project to the real items), **Bleach** (ink on white: a manga page cut into panels, with a Slash that opens a number and Sealed, Shikai and Bankai release states), **Stormlight** (a living scene: each number a spren on a dusk plain, sized by how much it needs a look and lit only near your lantern; hold one to read it, follow its bonds to related numbers, open its sphere for the details and look inside for the real items; a plain list mode is one switch away and the default on narrow screens and under reduced motion) or **Hybrid** (answer-first, with a level dial and bullet-graph targets). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `paradigm=` in a link (`/#cost?paradigm=matrix`, or `/?paradigm=matrix#cost`).
+**Choose a design.** The design bar at the top of the page changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel), **Matrix** (green on black: follow the code down six levels, from every project to the real items), **Bleach** (ink on white: a manga page cut into panels, with a Slash that opens a number and Sealed, Shikai and Bankai release states), **Stormlight** (a living scene, its tabs a quiet rail of stones: each number a spren on a dusk plain, sized by how much it needs a look and lit only near your lantern; hold one to read it, follow its bonds to related numbers, open its sphere for the details and look inside for the real items; a plain list mode is one switch away and the default on narrow screens and under reduced motion) or **Hybrid** (a briefing in sentences made from your data, most pressing first, with an Ask bar). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `paradigm=` in a link (`/#cost?paradigm=matrix`, or `/?paradigm=matrix#cost`).
 
 **The views**, each answering one question:
 
@@ -131,14 +136,14 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 | **Cost** | Where do tokens and money go, and what did Wit save? |
 | **Practices** | Which working practices are on, and are they paying off? |
 | **Setup** | Are my hooks, skills and agents helping? (plus the AI products found, the most used tools across them, and what changed when) |
-| **Coach** | How good are my prompts, and what is the one thing to improve? |
+| **Coach** | How well am I prompting, and what's my next step up? |
 | **Discover** | What should I try, keep, switch or drop, and is a trial working? |
 | **Improvements** | What should I change next, and did past changes work? |
 | **Glossary** | What does each number mean? |
 
 Each view leads with a few headline numbers; click one to see what drives it, and open **Details** for the full tables.
 
-**Code analysis** (Quality, under **Details**, in every design; the line under Quality's numbers jumps to it, and so do "hotspots", "complexity", "test pyramid" and "patch coverage" in ⌘K) asks where the code is risky and whether the tests are there. Four tiles lead it: **Hotspots** (files in the top tenth for churn that hold a function over cyclomatic complexity 10), **Complexity** (the share of functions over 10, with the worst one), **Test pyramid** (the unit share, a bar per layer for tests, run time and covered lines, and how sure the sorting is; the shape is described, never graded) and **Coverage where it matters** (patch coverage, and coverage on the hotspots). Each tile's **Why?** gives its definition and glossary entry; tables of hotspots, the most complex functions and the layers follow. Its limits, said on the page: the figures come from a token-based scan, not a parser, so they are approximate; patch coverage is estimated from each changed file's line rate, not per line; the bands are provisional defaults; anything not measured reads "not measured" with the reason, never 0. **Code** goes from the whole codebase down to one function, one level at a time, and keeps where you are in the address so a link opens the same place. The codebase level shows the modules (the folders at the depth that gives 4 to 15 of them, or `architecture.depth` in `.claude/wit.json`) as a layered map with import arrows, a treemap coloured by size, complexity, churn or coverage, or a dependency matrix, each with an equal table. Insights come first, most serious first: import cycles, breaks of the layering rules you set (`"architecture": { "rules": [{ "from": "src/analyze/**", "mustNot": "src/surfaces/**" }] }`), hubs that are untested or hotspots, orphan files nothing imports that aren't entry points, and the outside packages used most. A module shows its parts, what it imports and what imports it, its public surface and its instability; a file shows its imports and importers with lines, its classes and functions with complexity, churn, coverage and Claude's reads and edits. Ask ⌘K "who imports src/analyze", "dependencies of X", "cycles" or "hotspots in X". It is approximate, and says so: imports are read from tokens, so dynamic loading, reflection and dependency injection aren't seen. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?" or "compare Claude vs Codex". The scope bar holds the project (**Switch…** for another), the AI product lens, the branch, the range and **Compare…**.
+**Code analysis** (Quality, under **Details**, in every design; the line under Quality's numbers jumps to it, and so do "hotspots", "complexity", "test pyramid" and "patch coverage" in ⌘K) asks where the code is risky and whether the tests are there. Four tiles lead it: **Hotspots** (files in the top tenth for churn that hold a function over cyclomatic complexity 10), **Complexity** (the share of functions over 10, with the worst one), **Test pyramid** (the unit share, a bar per layer for tests, run time and covered lines, and how sure the sorting is; the shape is described, never graded) and **Coverage where it matters** (patch coverage, and coverage on the hotspots). Each tile's **Why?** gives its definition and glossary entry; tables of hotspots, the most complex functions and the layers follow. Its limits, said on the page: the figures come from a token-based scan, not a parser, so they are approximate; patch coverage is estimated from each changed file's line rate, not per line; the bands are provisional defaults; anything not measured reads "not measured" with the reason, never 0. **Code** goes from the whole codebase down to one function, one level at a time, and keeps where you are in the address so a link opens the same place. The codebase level shows the modules (the folders at the depth that gives 4 to 15 of them, or `architecture.depth` in `.claude/wit.json`) as a layered map with import arrows, a treemap coloured by size, complexity, churn or coverage, or a dependency matrix, each with an equal table. Insights come first, most serious first: import cycles, breaks of the layering rules you set (`"architecture": { "rules": [{ "from": "src/analyze/**", "mustNot": "src/surfaces/**" }] }`), hubs that are untested or hotspots, orphan files nothing imports that aren't entry points, and the outside packages used most. A module shows its parts, what it imports and what imports it, its public surface and its instability; a file shows its imports and importers with lines, its classes and functions with complexity, churn, coverage and Claude's reads and edits. Ask ⌘K "who imports src/analyze", "dependencies of X", "cycles" or "hotspots in X". It is approximate, and says so: imports are read from tokens, so dynamic loading, reflection and dependency injection aren't seen. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?" or "compare Claude vs Codex". The scope bar holds the project, the AI product lens, the branch, the range and **Compare…**. **Project: <name> ▾** opens the switcher: projects next to this one and recent ones, each with its session count (a filter appears past 12), your folder dialog, or a pasted path. Switching clears the old numbers until the new project's arrive, and the title and a toast name it.
 
 **Optional: time every hook run.** Claude Code only records hooks that print something. To time every run, in the project run `npx github:niiashikwei/wit init` (`--dry-run` to preview, `--undo` to revert). It copies a small bash timer into `.claude/hooks/`, routes simple hook commands through it, and keeps a `.wit-bak` backup of each settings file. Restart your sessions afterwards.
 
@@ -218,7 +223,7 @@ Every finding comes with what to do about it.
 
 - **What, why and what it's worth.** Each Action says what to do, the evidence behind it, the principle in one line (with its glossary entry), its impact ($ a week as a range, or prompt-score points) and how sure Wit is.
 - **Three ways to act.** *Apply*: Wit shows the exact diff to a Claude config file (an agent's `model:` or description, the project's `.claude/settings.json`, or `CLAUDE.md`) and makes it when you click. *Copy*: a snippet or a prompt template filled from your own project (`npm run verify`, `@src/file.ts`, the failing test). *Practise*: a tip for the Coach's weekly focus.
-- **Where.** The Overview's "Do this next" shows the top 1–3, ranked by impact × confidence ÷ effort. Every "Why?" ends with its matching Action. Improvements lists them all, each Suggested, Applied, Measuring, Worked or Didn't help, with before and after. SessionStart names the top one in a line.
+- **Where.** The Overview's "Do this next" shows the top 1–3, ranked by impact × confidence ÷ effort. Every "Why?" ends with its matching Action. Improvements lists them all, each Suggested, Applied, Measuring, Worked or Didn't help, with before and after (Measured, with the value since, when there's nothing from before to compare). SessionStart names the top one in a line.
 - **Safe to try.** Apply writes only Claude config files, backs up the exact bytes under `~/.claude/wit/backups/` first, refuses if the file changed since you saw the diff, and `wit undo <id>` (or Undo on the page) puts them back. It is never offered over MCP and never automatic. Dismiss one with a reason and its kind ranks lower.
 
 `wit actions` lists them, `wit apply <id>` shows the diff and applies it, `wit undo <id>` restores the file.
@@ -229,7 +234,7 @@ Below the working-practice switches, the Practices view lists every hook, skill 
 
 - **Wit**: the hooks, skills and agents Wit's own plugin brings. Switchable, for this project only.
 - **This project**: the project's `.claude/` settings hooks, skills, commands and agents, and plugins enabled for the project. Switchable.
-- **Home directory (read-only)**: your `~/.claude` settings hooks, skills and agents, and plugins installed for you. They show on or off, but their switches are disabled: Wit never writes your home folder. Change them in `~/.claude` yourself.
+- **Home directory (read-only)**: your `~/.claude` settings hooks, skills and agents, and plugins installed for you. They show on or off, but their switches are disabled: Wit never writes your home folder for these. Change them in `~/.claude` yourself. The one exception is switching the [model router](#model-router) on, which adds its hook to `~/.claude/settings.json` after a backup.
 
 On or off is read the way Claude Code reads it: a skill is off when a `permissions.deny` rule `Skill(name)` matches it, an agent when `Agent(name)` (or the older `Task(name)`) does, in the project's `settings.json`, its `settings.local.json` or your user `settings.json` (a deny anywhere wins); a plugin's items go with the plugin's `enabledPlugins` switch. Switching writes only the project's files:
 
@@ -242,6 +247,36 @@ On or off is read the way Claude Code reads it: a skill is off when a `permissio
 Every switch is backed up first (exact bytes), refuses if the file changed since you saw it, and is undone by switching it back or `wit undo item:<id>`. Switching off a Wit hook that records sessions, tool calls or prompts warns that Wit stops collecting it for the project. An item turned off by a broader rule, a home-folder rule or its plugin shows why and can't be switched on here. Changes take effect in your next session. The switches are only on the dashboard and the CLI (`wit items list`, `wit items on|off <id>`), never over MCP. Every design (Classic, Samsara, Matrix, Bleach, Stormlight, Hybrid) shows the same switches.
 
 Not yet confirmed: that a deny rule with a plugin's `plugin:name` form (for example `Skill(wit:coach)`) turns off that plugin's skill or agent. Claude Code's docs show the rule with a plain name; if the prefixed form doesn't match, the switch is written but the item stays available.
+
+### Practices
+
+Above the item switches, the Practices view lists a fixed set of working practices. Each is off until you switch it on. While one is on, its short rule is added to your sessions, and Wit compares sessions with and without it.
+
+| Practice | What it asks for |
+|---|---|
+| Model router | Send each prompt to the cheapest model that can do it (see [Model router](#model-router)) |
+| TDD | Write a failing test first, then the code |
+| 100% coverage, every requirement and path | Cover every requirement and every line and branch you change |
+| Healthy testing pyramid | Mostly unit tests, fewer integration tests, the fewest end-to-end tests |
+| SOLID design | Apply the SOLID principles |
+| Requirements fully met | Every requirement captured, implemented and tested before a task is done |
+| Research first | Read the code and search before planning or editing |
+| Plan first, then clarify | Write a plan and clarify it with you before any edit |
+| Playable mockup before UI work | Build a clickable mockup and get your approval before UI work |
+| Parallelise non-conflicting work | Run independent tasks side by side in separate subagents |
+
+The **All practices** switch turns every practice on or off at once, and so does `wit practices on all` or `wit practices off all`. The switches are kept in `practices/state.json` in Wit's data home. A missing or broken file means all off. The testing, design and requirements practices each have a read-only reviewer agent (`practice-tests`, `practice-design`, `practice-requirements`). The rule asks Claude to run the reviewer on the finished diff, when the work is done.
+
+## Model router
+
+The router sends each prompt to the cheapest model that can do it. It is off until you switch it on, and does nothing while off.
+
+- **How it picks.** Free rules go first: overrides, system messages and short follow-ups. Only the rest goes to Haiku, through `ANTHROPIC_API_KEY` or your own `claude -p`. Haiku's pick is used only when it is confident, is not `main` and is not the model the session already runs on. If Haiku can't be reached, the rules decide.
+- **Overrides.** Start a prompt with `!opus`, `!sonnet`, `!haiku` or `!main` to choose the model yourself.
+- **Switching it on.** It copies its script and rules into `router/` in Wit's data home, backs up `~/.claude/settings.json` and adds its hook there. It refuses, changing nothing, if that file is not valid JSON. Switching it off only removes the flag.
+- **Learning.** `wit router tune` (or the dashboard) turns your overrides and poorly scored reroutes into examples for Haiku and moves the confidence threshold.
+- **What it shows.** The Router card in Practices shows what the router would have saved against what it really saved, by day or week, with a score for each real reroute and a table of every prompt. `wit router` prints the same totals. The router has no with/without comparison: it routes every prompt while on.
+- **Privacy.** Its log keeps the first 80 characters of each prompt, secrets masked, in Wit's data home only.
 
 ## Wit's own tokens, live in every view
 
@@ -275,12 +310,12 @@ A figure with any estimate in it, tokens or dollars, has ≈ and is never shown 
 
 ## Privacy
 
-Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI, or you click the Coach's "Show a better version", which sends that one prompt through your own `claude` CLI, or you ask for a **Scan**. Scan sends HTTPS GET requests to registry.modelcontextprotocol.io, registry.npmjs.org, api.npmjs.org and api.github.com, with Wit's own topic words only (never your project's name, paths, code or prompts). It makes at most 30 GitHub requests and keeps the answers 7 days. Benchmark runs and the judges use your own CLIs and count toward Wit's budget.
+Everything stays on your machine. Nothing is sent anywhere unless you set `"gh": true`, and then only through your own `gh` CLI, or you click the Coach's "Show a better version", which sends that one prompt through your own `claude` CLI, or you ask for a **Scan**, or you switch on the model router. The router sends each prompt to Haiku to classify it (through `ANTHROPIC_API_KEY` or your own `claude -p`) and keeps the first 80 characters of each prompt, secrets masked, in its own log in Wit's data home. Scan sends HTTPS GET requests to registry.modelcontextprotocol.io, registry.npmjs.org, api.npmjs.org and api.github.com, with Wit's own topic words only (never your project's name, paths, code or prompts). It makes at most 30 GitHub requests and keeps the answers 7 days. Benchmark runs and the judges use your own CLIs and count toward Wit's budget.
 
 | | Recorded | Never recorded |
 |---|---|---|
 | Token optimizer metrics (`~/.claude/wit/`) | counts, byte sizes, token totals, tool names, file extensions, command families from a fixed allowlist; paths, sessions and projects only as hashes salted per machine | prompts, file contents, paths, full commands, tool output |
-| Dashboard store (`~/.claude/wit/db/`) | what happened in your sessions: short excerpts of commands and hook output with secrets masked, your prompts in full (up to 8 KB, secrets masked) for the Coach, agent verdicts | agents' message bodies; prompts never appear in metrics, logs or hook output |
+| Dashboard store (`~/.claude/wit/db/`) | what happened in your sessions: short excerpts of commands and hook output with secrets masked, your prompts in full (up to 8 KB, secrets masked) for the Coach, agent verdicts | agents' message bodies; prompts never appear in metrics, logs or hook output (the opt-in router's own log is the one exception: 80 characters, secrets masked) |
 
 The web server listens on 127.0.0.1 only and refuses requests not addressed to localhost. `WIT_METRICS=off` records nothing; delete a project's `.db` file to forget it, or `rm -rf ~/.claude/wit` to forget everything.
 
@@ -291,7 +326,7 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | Name | Kind | What it does |
 |---|---|---|
 | `/wit:dashboard` | command | Open the dashboard for this project |
-| `/wit:process-report [1h\|today\|7d\|30d\|all]` | command | Text summary of hooks, skills, agents and tokens, with top improvements |
+| `/wit:process-report [1h\|today\|7d\|30d\|90d\|all]` | command | Text summary of hooks, skills, agents and tokens, with top improvements |
 | `/wit:token-audit` | command and skill | Audit setup and metrics for token waste; propose fixes |
 | `/wit:update [auto [off]]` | command | Install a newer Wit, or turn automatic updates on or off |
 | `/wit:coach [prompt]` | command | Free prompt coaching in this session: a strength, a gap and a better version |
@@ -302,6 +337,7 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `process-review` | skill | Answers "how is my Claude Code setup working?" from Wit's MCP tools |
 | `api-cost-review` | skill | Cost review of code that calls the Claude API |
 | `scout`, `implementer`, `token-steward` | agents | Cheap exploration, routine implementation, audit-to-fixes |
+| `practice-tests`, `practice-design`, `practice-requirements` | agents | Read-only reviewers of a finished diff for the testing, design and requirements practices |
 
 ### CLI
 
@@ -310,10 +346,12 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | Command | What it does |
 |---|---|
 | `wit` / `wit serve [--port 4673] [--open]` | Serve the dashboard |
-| `wit report [--range 1h\|today\|7d\|30d\|all]` | Text summary and top improvements |
+| `wit report [--range 1h\|today\|7d\|30d\|90d\|all]` | Text summary and top improvements |
+| `wit quality [--range 7d]` | The Code analysis section as text: hotspots, complexity, patch coverage, test pyramid |
+| `wit snapshot` | Record what the project has set up, when it changed (the SessionStart hook runs it in the background) |
 | `wit mcp` | The MCP server (stdio) |
 | `wit init [--dry-run \| --undo]` | Time every hook run |
-| `wit init --pre-push [--undo]` | Opt-in git pre-push hook that runs `npm run verify` |
+| `wit init --pre-push [--dry-run \| --undo]` | Opt-in git pre-push hook that runs `npm run verify` |
 | `wit ingest` | Read new transcripts now |
 | `wit projects` | Every project Claude Code has history for |
 | `wit audit [dir]` | Static token audit of a project |
@@ -325,16 +363,17 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit apply <id>` | Show an Action's diff and make the change (backed up first) |
 | `wit undo <id> [--force]` | Restore the file exactly as it was before `wit apply` |
 | `wit router [status \| on \| off \| tune]` | The opt-in model router |
-| `wit practices [status \| on <id> \| off <id> \| score]` | The working practices, switched and measured: sessions and tasks with and without each (1 session in 5 runs without it on purpose), a verdict once there are 8 sessions and 10 tasks a side, and a weaker before/after since you switched it on |
+| `wit practices [status \| on <id> \| off <id> \| on all \| off all \| score]` | The working practices, switched and measured: sessions and tasks with and without each (1 session in 5 runs without it on purpose), a verdict once there are 8 sessions and 10 tasks a side, and a weaker before/after since you switched it on |
 | `wit items [list \| on <id> \| off <id>]` | Every hook, skill and agent for this project in three groups (this project, Wit, your home folder) with its state, id and file; switch one of Wit's or the project's on or off (backed up; `wit undo item:<id>` undoes it) |
 | `wit targets [init]` | Your targets and how many are met; `init` writes `.claude/wit/goals.yml` |
 | `wit budget [<dollars> [day\|week\|month\|year] \| off]` | What Wit itself spent, and its budget |
 | `wit compare [<a> <b> \| --tool <id> \| --at <date>] [--days n]` | Compare two products, a tool with and without, or before and after a moment |
 | `wit ask [--range 7d]` | The overview, Coach and Discover as one compact JSON answer |
 | `wit export [--out file] [--with-prompts]` | An offline HTML snapshot of the dashboard |
-| `wit discover` | Needs, recommendations and trials (this machine and the cache only) |
-| `wit scan` | Ask the four public registries (the only network call Wit makes) |
+| `wit discover [--days n]` | Needs, recommendations and trials (this machine and the cache only) |
+| `wit scan [--days n]` | Ask the four public registries (the only network call Wit makes) |
 | `wit trial start <listing-id> \| end <id> keep\|revert` | Start or end a trial |
+| `wit --version`, `wit help` | The version; the list of commands |
 | `wit bench [init \| plan \| run --yes [--round n]]` | The benchmark suite, its plan and cost, and rounds |
 
 ### MCP tools
@@ -377,6 +416,11 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_overhead` | Wit's own tokens over the last hour, day and 30 days, by part, ≈ where estimated |
 | `wit_project_choices` | Where the project switcher can go |
 | `wit_discover` | Needs, recommendations and trials (this machine and the cache only) |
+| `wit_bench` | The benchmark suite, the likely cost of a round against Wit's budget, and past rounds' results. It never starts a run |
+
+### HTTP API
+
+The dashboard's server answers every read tool at `GET /api/<tool>` (for example `/api/wit_overview`) and pushes live updates over `/api/stream`. The write tools need a `POST` with the header `x-wit: 1`, from the page's own origin; anything else is refused. They are never offered over MCP: `wit_targets_init`, `wit_budget_set`, `wit_pick_folder`, `wit_scan`, `wit_trial_start`, `wit_trial_end`, `wit_bench_run`, `wit_router_toggle`, `wit_router_tune`, `wit_item_toggle`, `wit_practice_toggle`, `wit_practices_all`, `wit_practice_score`, `wit_action_apply`, `wit_action_undo`, `wit_action_dismiss` and `wit_prompts_reset`.
 
 ### Configuration
 
@@ -399,7 +443,9 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `architecture.rules` | none | Layering rules, `[{ "from": "<glob>", "mustNot": "<glob>" }]`: each import from a `from` file into a `mustNot` file is a rule break in the Code view |
 | `disabled_hooks` | none | Wit hook names (e.g. `pre_read`) that skip in this project; the Practices switches write it |
 
-**`~/.claude/wit/tuning.json`** (written by the tuner; safe to edit): `read_guard.mode` (`off`/`warn`/`nudge`), `read_guard.max_lines`, `bash.noisy_bytes`, `claude_md_max_lines`, `pinned`, `update.check`, and the `history` of changes.
+**`~/.claude/wit/tuning.json`** (written by the tuner; safe to edit): `read_guard.mode` (`off`/`warn`/`nudge`), `read_guard.max_lines`, `bash.noisy_bytes`, `claude_md_max_lines`, `pinned`, `update.check`, `update.auto` and the `history` of changes.
+
+**`~/.claude/wit/prices.json`** (optional; you write it) adds or overrides model prices, in dollars per million tokens: `{ "<model>": { "input": 3, "output": 15, "cacheRead": 0.3, "cacheWrite": 3.75, "cacheWrite1h": 6 } }`. `input` and `output` are required; a cache price left out follows Anthropic's multiples. Anything else is ignored, and a missing or broken file adds nothing.
 
 **Environment variables:**
 
@@ -419,7 +465,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 
 ### Data location and upgrading
 
-All of Wit's data lives in `~/.claude/wit/`: `tuning.json` and metrics for the token optimizer, `db/<project>.db` (one SQLite file per project) for the dashboard, and `logs/<project>/` for hook logs (`runs.jsonl`, `events.jsonl`; format in [docs/wit-data.md](docs/wit-data.md)).
+All of Wit's data lives in `~/.claude/wit/`: `tuning.json` and metrics for the token optimizer, `db/<project>.db` (one SQLite file per project) for the dashboard, and `logs/<project>/` for hook logs (`runs.jsonl`, `events.jsonl`; format in [docs/wit-data.md](docs/wit-data.md)). Also there: `spend.jsonl` (what Wit itself spent), `backups/` (the exact bytes before every change), `exports/` (offline snapshots), `practices/` (`state.json`, the switches, and the with/without record), `router/` (the model router's script, rules and log), `prices.json` (your own prices), `scan.json` (the Scan cache) and `trials.json` (Discover's trials).
 
 Upgrading from a release before 1.0.0: data from the old app-data folder and the old per-repository log folders is copied into `~/.claude/wit/` once, the first time it's needed; the old folders are left for you to delete. Environment variables from earlier releases still work for this release; switch to the `WIT_*` names. See [CHANGELOG.md](CHANGELOG.md).
 

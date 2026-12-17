@@ -12,8 +12,14 @@
 - The scan now reads each file's imports and declared classes, interfaces, structs, enums, types and traits in JS/TS, Python, Go, Java, Kotlin, C#, Rust and C/C++, resolves them to files in the repository (tsconfig paths, Go modules, Python source roots) or to outside packages, and keeps them up to date incrementally (ARCH-1 to ARCH-4). A file that runs itself (`import.meta.main`, `__name__ == "__main__"`) counts as an entry point.
 - `wit_codebase` over MCP and the API: the same structure at any level, for Claude to ask (ARCH-9). The offline export includes it.
 
+- **One way to switch projects.** The scope bar had a Project dropdown and a Switch… button that did the same thing two ways, and the dropdown gave no sign it had worked: the old numbers stayed until the new ones arrived. Now one button names the open project ("Project: wit ▾") and opens the switcher, which lists every project you've used Claude Code in, with its sessions (and a filter past 12), the projects next to this one, your folder dialog and a pasted path. Switching clears the old numbers at once, and the title and a toast name the new project (UI-15, UI-19). Matrix's Construct switches the same way.
+
 ### Changed
 - The actions take the standing check from their caller, so the Coach and the actions always agree on it.
+
+### Fixed
+- An applied action with nothing from before it to compare said "Didn't help" (the success check did, live, right after 2.8.5). It now reads **Measured**, with the value since and no verdict (ACT-8).
+- The README covers everything Wit does: the eleven views, the one project control, the Practices and the model router, every MCP tool and CLI command, the HTTP API, and what the router sends and keeps.
 
 ## 2.8.5 (2026-12-17)
 

@@ -291,9 +291,13 @@ test("the project switcher offers siblings, recent projects, a folder dialog on 
   const html = renderSwitcher(ch, { canChange: true, error: "~/nope is not a folder on this machine." });
   has(html, "Now: <code>~/code/wit</code>", "Next to this project", 'data-act="proj-go" data-root="/u/code/app"', "~/code/app", 'for="proj-path"', 'data-act="proj-paste"', 'data-act="proj-pick"', 'role="alert"', "not a folder");
   not(html, ">Recent<");
-  const plain = renderSwitcher({ ...ch, siblings: [], recent: [{ root: "/r", name: "r", shown: "/r" }] });
-  has(plain, "Recent");
-  not(plain, "proj-pick", "Next to this project", 'role="alert"');
+  const plain = renderSwitcher({ ...ch, siblings: [], recent: [{ root: "/r", name: "r", shown: "/r", sessions: 1 }, { root: "/s", name: "<s>", shown: "/s", sessions: 527 }] });
+  has(plain, "Recent", "/r · 1 session<", "/s · 527 sessions<", "&lt;s&gt;");
+  not(plain, "proj-pick", "Next to this project", 'role="alert"', 'id="proj-filter"');
+  // Every project with sessions is listed, as the scope bar's old list was; past 12 a filter narrows them by name.
+  const many = (n: number) => renderSwitcher({ ...ch, siblings: [], recent: Array.from({ length: n }, (_, i) => ({ root: `/p${i}`, name: `p${i}`, shown: `/p${i}`, sessions: 2 })) });
+  not(many(12), 'id="proj-filter"');
+  has(many(13), '<label for="proj-filter">Filter projects</label>', 'id="proj-filter" type="search"', 'data-act="proj-go" data-root="/p12" data-name="p12"');
 });
 
 // @req UI-20

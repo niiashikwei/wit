@@ -742,16 +742,16 @@ test("Wire level in a page: the log picture and the table at alt=l5, the row fro
 
 // @req UX-12
 test("Construct: the shell's projects as nodes (name, sessions, which is open), the open one's health from the views read so far, the rest not read here", () => {
-  const opts = [{ value: "", textContent: "Choose…" }, { value: "/w/alpha", textContent: "alpha · 12 sessions", selected: true }, { value: "/w/beta", textContent: "beta · 1 session" }, { value: "/w/gamma", textContent: "gamma" }];
-  assert.deepEqual(matrixProjectsFrom(opts), [
+  const list = [{ root: "/w/alpha", sessions: 12 }, { root: "/w/beta", sessions: 1 }, { root: "/w/gamma" }];
+  assert.deepEqual(matrixProjectsFrom(list, "/w/alpha"), [
     { root: "/w/alpha", name: "alpha", sessions: 12, current: true },
     { root: "/w/beta", name: "beta", sessions: 1, current: false },
     { root: "/w/gamma", name: "gamma", sessions: null, current: false },
   ]);
-  assert.deepEqual(matrixProjectsFrom(undefined), []);
-  assert.deepEqual(matrixProjectsFrom([{ value: "/x", textContent: undefined }] as any), [{ root: "/x", name: "", sessions: null, current: false }]);
-  assert.deepEqual(matrixProjectsFrom([{ value: "/x", textContent: "x · 1,204 sessions" }])[0]!.sessions, 1204);
-  matrixWorld.projects = matrixProjectsFrom(opts);
+  assert.deepEqual(matrixProjectsFrom(undefined, null), []);
+  // The open project is listed even with no transcripts yet, first.
+  assert.deepEqual(matrixProjectsFrom([{ root: "/w/beta", sessions: 1 }], "/w/new"), [{ root: "/w/new", name: "new", sessions: null, current: true }, { root: "/w/beta", name: "beta", sessions: 1, current: false }]);
+  matrixWorld.projects = matrixProjectsFrom(list, "/w/alpha");
   let p = matrixConstructPanel();
   assert.match(p, /<h2 id="mx-ph">Projects on this machine<\/h2>/);
   assert.match(p, /<button type="button" class="mx-go" data-mx-to="1" data-mx-project="\/w\/alpha" aria-current="true"><span class="mx-go-t">alpha<\/span><span class="mx-go-s">You are here · 12 sessions · Health not judged yet: visit its views<\/span>/);
@@ -941,7 +941,9 @@ function makeWin(reduce = false) {
 function makePage(st: Record<string, any>) {
   const gos: any[] = [];
   let rerenders = 0;
-  const page = { gos, get rerenders() { return rerenders; }, st, state: () => st, go: (p: any) => { gos.push(p); Object.assign(st, p); }, rerender: () => { rerenders++; }, items: () => Promise.resolve(ITEMS) };
+  const sets: string[] = [];
+  const proj: { list: { root: string; sessions?: number }[]; current: string | null } = { list: [], current: null };
+  const page = { gos, sets, proj, get rerenders() { return rerenders; }, st, state: () => st, go: (p: any) => { gos.push(p); Object.assign(st, p); }, rerender: () => { rerenders++; }, items: () => Promise.resolve(ITEMS), projects: () => proj, setProject: (root: string) => { sets.push(root); proj.current = root; } };
   return page;
 }
 const draw = (doc: any, win: any, view: string, s: Record<string, any>) => { doc.show(render(view, s)); win.mutate(); };
@@ -951,8 +953,8 @@ const ev = (target: any, more: Record<string, any> = {}) => ({ target, clientX: 
 test("mount: an announcer and its listeners while Matrix is shown; reading the shell's projects; disposing removes every listener, observer and the announcer", () => {
   const doc = makeDoc();
   const win = makeWin();
-  doc.add('<select id="project"><option value="/w/a" selected>a · 2 sessions</option><option value="/w/b">b · 1 session</option></select>');
   const page = makePage({ view: "cost" });
+  Object.assign(page.proj, { list: [{ root: "/w/a", sessions: 2 }, { root: "/w/b", sessions: 1 }], current: "/w/a" });
   draw(doc, win, "cost", { alt: "l0" });
   const dispose = matrixMount(doc, win, page as any);
   assert.equal(matrixWorld.page, page);
@@ -962,13 +964,11 @@ test("mount: an announcer and its listeners while Matrix is shown; reading the s
   assert.equal(say.getAttribute("role"), "status");
   assert.equal(say.className, "sr");
   assert.equal(doc.live(), 8, "no canvas context here: no rain listeners");
-  assert.equal(win.observers.filter((o: any) => o.on).length, 2, "the page and the project picker");
+  assert.equal(win.observers.filter((o: any) => o.on).length, 1, "the page: the shell's projects are read each time it draws");
   draw(doc, win, "cost", {});
-  win.observers[1].cb([]);
   assert.equal(page.rerenders, 1, "same projects: no redraw");
-  doc.getElementById("project").children[1].attrs.selected = "";
-  delete doc.getElementById("project").children[0].attrs.selected;
-  win.observers[1].cb([]);
+  page.proj.current = "/w/b";
+  win.mutate();
   assert.equal(page.rerenders, 2, "another project open: drawn again at any level");
   assert.equal(matrixWorld.projects.find((x: any) => x.current)?.name, "b");
   dispose();
@@ -994,7 +994,7 @@ test("mount starts the rain behind the page and stops it on dispose", () => {
 });
 
 // @req UX-12 UX-4
-test("mount without a project picker or #main: the body is watched, no nodes but this one", () => {
+test("mount with no projects listed or #main: the body is watched, no nodes", () => {
   const doc = makeDoc();
   doc.main.attrs.id = "elsewhere";
   const win = makeWin();
@@ -1009,8 +1009,8 @@ test("mount without a project picker or #main: the body is watched, no nodes but
 test("mount: every button goes by the URL (the pills, gauge, breadcrumb, a terminal, a project), pans the picture, jumps to a section, selects a row and retries", () => {
   const doc = makeDoc();
   const win = makeWin(true);
-  doc.add('<select id="project"><option value="/w/a" selected>a</option><option value="/w/b">b</option></select>');
   const page = makePage({ view: "cost", metric: null, alt: null });
+  Object.assign(page.proj, { list: [{ root: "/w/a" }, { root: "/w/b" }], current: "/w/a" });
   const dispose = matrixMount(doc, win, page as any);
   draw(doc, win, "cost", {});
   const click = (sel: string, more = {}) => doc.fire("click", ev(doc.find(sel), more));
@@ -1049,18 +1049,17 @@ test("mount: every button goes by the URL (the pills, gauge, breadcrumb, a termi
   assert.deepEqual(page.gos.pop(), { view: "quality", alt: null, metric: null, details: false }, "a terminal in the picture");
   click('.mx-crumb[data-mx-to="0"]');
   assert.deepEqual(page.gos.pop(), { alt: "l0", metric: null, details: false });
-  // Construct: another project switches the shell's picker first, then goes in.
+  // Construct: another project switches the shell's project first, then goes in.
   draw(doc, win, "cost", { alt: "l0" });
   click('.mx-go[data-mx-project="/w/b"]');
-  assert.deepEqual(doc.dispatched, ["project", "change"]);
-  assert.equal(doc.getElementById("project").value, "/w/b");
+  assert.deepEqual(page.sets, ["/w/b"]);
   assert.deepEqual(page.gos.pop(), { alt: "l1", metric: null, details: false });
-  doc.dispatched = null;
-  doc.getElementById("project").value = "/w/a";
+  page.sets.length = 0;
+  page.proj.current = "/w/a";
   click('.mx-go[data-mx-project="/w/a"]');
-  assert.equal(doc.dispatched, null, "the open project: no switch");
+  assert.deepEqual(page.sets, [], "the open project: no switch");
   click('g[data-mx-project="/w/b"]');
-  assert.deepEqual(doc.dispatched, ["project", "change"], "a node in the picture too");
+  assert.deepEqual(page.sets, ["/w/b"], "a node in the picture too");
   // Source: a neighbouring node opens that metric instead.
   page.st.alt = null;
   draw(doc, win, "cost", { metric: "tokens.cacheHitRate" });
@@ -1175,11 +1174,11 @@ test("mount: dragging pans the picture within its limits and the click that ends
   matrixWorld.cams.set("cost|2|", { ...matrixCamRest(), lock: Date.now() + 10_000 });
   doc.fire("dblclick", ev(stage));
   assert.equal(page.gos.length, 0, "just gone: locked");
-  doc.add('<select id="project"><option value="/w/a" selected>a</option><option value="/w/b">b</option></select>');
-  matrixWorld.projects = matrixProjectsFrom([{ value: "/w/a", textContent: "a", selected: true }, { value: "/w/b", textContent: "b" }]);
+  Object.assign(page.proj, { list: [{ root: "/w/a" }, { root: "/w/b" }], current: "/w/a" });
+  matrixWorld.projects = matrixProjectsFrom(page.proj.list, "/w/a");
   draw(doc, win, "cost", { alt: "l0" });
   doc.fire("dblclick", ev(doc.find('g[data-mx-project="/w/b"]')));
-  assert.deepEqual(doc.dispatched, ["project", "change"]);
+  assert.deepEqual(page.sets, ["/w/b"]);
   dispose();
 });
 

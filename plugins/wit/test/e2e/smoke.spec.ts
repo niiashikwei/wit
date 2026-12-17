@@ -66,11 +66,13 @@ test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows
   await page.close();
 });
 
-// @req UI-11
-test("with nothing saved, the project picker opens on the project the server reads", async ({ S }) => {
+// @req UI-11 UI-19
+test("with nothing saved, the one project control names the project the server reads, and the title does too", async ({ S }) => {
   const { page, errors } = await open(S, "#overview");
-  await page.waitForFunction(() => (document.getElementById("project") as HTMLSelectElement).options.length >= 2, undefined, { timeout: 15_000 });
-  assert.equal(await page.$eval("#project", (s) => (s as HTMLSelectElement).value), S.root);
+  await page.waitForFunction((root) => document.getElementById("proj-switch")?.getAttribute("title") === root, S.root, { timeout: 15_000 });
+  assert.equal(await page.$eval("#proj-switch", (b) => b.textContent), `Project: ${S.root.split("/").pop()} ▾`);
+  assert.equal(await page.title(), `Overview · ${S.root.split("/").pop()} · Wit`);
+  assert.equal(await page.$("#project"), null, "one control: no second picker");
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -297,12 +299,12 @@ test("the project switcher opens by keyboard with sibling projects and a paste b
 });
 
 // @req UI-20 UI-13
-test("keyboard only: the scope bar's order is project, switch, lens, branch, range, compare; Overview answers within 300 ms warm", async ({ S }) => {
+test("keyboard only: the scope bar's order is project, lens, branch, range, compare; Overview answers within 300 ms warm", async ({ S }) => {
   const { page, errors } = await open(S, "#overview");
   await page.waitForSelector("#lens .lchip", { state: "attached" });
   const path = await tabTo(page, "#open-cmp");
   const at = (re: RegExp) => path.findIndex((p) => re.test(p));
-  const order = [/^project:/, /^proj-switch:/, /^lens:All/, /^branch:/, /^BUTTON:7 days|^BUTTON:1 h/, /^open-cmp:/].map(at);
+  const order = [/^proj-switch:/, /^lens:All/, /^branch:/, /^BUTTON:7 days|^BUTTON:1 h/, /^open-cmp:/].map(at);
   assert.ok(order.every((i, k) => i >= 0 && (k === 0 || i > order[k - 1]!)), `focus order: ${path.join(" → ")}`);
   await page.close();
   // Warm: the second load of Overview shows its answer (headline over real numbers) within 300 ms.

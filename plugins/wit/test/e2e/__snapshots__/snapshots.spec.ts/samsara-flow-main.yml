@@ -5,10 +5,7 @@
   - heading "Flow" [level=1]
   - paragraph: How fast does work get from idea to production, and where does it wait?
   - group "Scope":
-    - text: Project
-    - combobox "Project":
-      - option "work/proj · 2 sessions" [selected]
-    - button "Switch…"
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
     - text: Branch
     - combobox "Branch":
       - option "All branches" [selected]

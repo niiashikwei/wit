@@ -366,13 +366,11 @@ export function matrixRemember(view, m) {
 }
 const matrixMemoOf = (view) => matrixWorld.memo.get(`${matrixState().project ?? ""}|${view}`) ?? null;
 
-/** The shell's project picker options as nodes: root, a short name, sessions and which one is open. */
-export function matrixProjectsFrom(options) {
-  return [...(options ?? [])].filter((o) => o.value).map((o) => {
-    const label = String(o.textContent ?? "");
-    const n = /(\d[\d,]*) sessions?/.exec(label);
-    return { root: o.value, name: label.split(" · ")[0], sessions: n ? Number(n[1].replace(/,/g, "")) : null, current: !!o.selected };
-  });
+/** The shell's projects as nodes: root, its folder name, sessions and which one is open (listed first when it has no transcripts yet). */
+export function matrixProjectsFrom(list, current) {
+  const node = (p) => ({ root: p.root, name: p.root.split("/").pop(), sessions: p.sessions ?? null, current: p.root === current });
+  const nodes = (list ?? []).map(node);
+  return current && !nodes.some((n) => n.current) ? [node({ root: current }), ...nodes] : nodes;
 }
 
 /** The open project's health from the views read so far: judged key numbers that are good. */
@@ -387,7 +385,7 @@ export function matrixHealth() {
 /** A verdict's glyph, always beside its word: never a colour alone. */
 export const MATRIX_MARK = { good: "✓", warn: "▲", bad: "✕", unknown: "○" };
 /** An action's status glyph. */
-const MATRIX_FLAG = { worked: "✓", didnt: "✕", applied: "◆", measuring: "◆" };
+const MATRIX_FLAG = { worked: "✓", didnt: "✕", measured: "·", applied: "◆", measuring: "◆" };
 /** A number as two digits. */
 const matrixPad = (n) => String(n).padStart(2, "0");
 
@@ -516,7 +514,7 @@ export function matrixTrace(view, m) {
   return `<section class="mx-trace" aria-labelledby="mx-trace-${esc(view)}"><h2 id="mx-trace-${esc(view)}">Trace</h2><ol class="mx-lines">${lines}${next}</ol></section>`;
 }
 
-const matrixStatusWord = { suggested: "Suggested", applied: "Applied", measuring: "Measuring", worked: "Worked", didnt: "Didn't help", dismissed: "Dismissed" };
+const matrixStatusWord = { suggested: "Suggested", applied: "Applied", measuring: "Measuring", worked: "Worked", didnt: "Didn't help", measured: "Measured", dismissed: "Dismissed" };
 /** Anomalies: the view's actions (findings with a fix), where Classic's summary does not already list them; status as a glyph and a word. */
 export function matrixAnomalies(view, m) {
   if (view === "overview" || view === "improvements" || !m.actions.length) return "";
@@ -845,11 +843,7 @@ export function matrixMount(doc, win, page) {
     const patch = to == null ? matrixStepPatch(dir, s) : matrixPatchTo(to, to === 2 && focus ? { ...s, view: focus } : to === 3 && focus ? { ...s, metric: focus } : s);
     if (!patch) return false;
     pending = { anchor, dir: to == null ? dir : Math.sign(to - i.level), keyboard };
-    const sel = project ? doc.getElementById("project") : null;
-    if (sel && sel.value !== project) {
-      sel.value = project;
-      sel.dispatchEvent(new win.Event("change", { bubbles: true }));
-    }
+    if (project && project !== page.projects().current) page.setProject(project);
     page.go(patch);
     return true;
   };
@@ -983,15 +977,17 @@ export function matrixMount(doc, win, page) {
   const readProjects = () => {
     // The Construct's nodes and every breadcrumb name the projects: draw again only when the list changed.
     const before = JSON.stringify(matrixWorld.projects);
-    matrixWorld.projects = matrixProjectsFrom(doc.getElementById("project")?.options);
+    const p = page.projects();
+    matrixWorld.projects = matrixProjectsFrom(p.list, p.current);
     if (JSON.stringify(matrixWorld.projects) !== before && doc.querySelector(".mx-scene")) page.rerender();
   };
   const main = doc.getElementById("main") ?? doc.body;
-  const obs = new win.MutationObserver(sync);
+  // Each draw: the shell's projects are read again (a switch draws the page), then the scene is synced.
+  const obs = new win.MutationObserver(() => {
+    readProjects();
+    sync();
+  });
   obs.observe(main, { childList: true, subtree: true });
-  const projSel = doc.getElementById("project");
-  const projObs = new win.MutationObserver(readProjects);
-  if (projSel) projObs.observe(projSel, { childList: true, subtree: true, attributes: true });
   readProjects();
   sync();
   const listeners = [["click", onClick, true], ["dblclick", onDbl, false], ["wheel", onWheel, { passive: false }], ["pointerdown", onDown, false], ["pointermove", onMove, false], ["pointerup", onUp, false], ["pointercancel", onUp, false], ["keydown", onKey, false]];
@@ -999,7 +995,6 @@ export function matrixMount(doc, win, page) {
   return () => {
     for (const [k, f, o] of listeners) doc.removeEventListener(k, f, o);
     obs.disconnect();
-    projObs.disconnect();
     rain.stop();
     say.remove();
     matrixWorld.page = null;

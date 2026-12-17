@@ -21,7 +21,10 @@ test("siblings are the git repositories next to the project; recent ones exist a
   const c = projectChoices(app, [{ root: app, sessions: 1, lastAt: 2 }, { root: join(base, "lib"), sessions: 3, lastAt: 1 }, { root: join(base, "gone"), sessions: 1, lastAt: 0 }], base);
   assert.deepEqual(c.current, { root: app, name: "app", shown: "~/app" });
   assert.deepEqual(c.siblings.map((s) => s.shown), ["~/core", "~/lib"]);
-  assert.deepEqual(c.recent.map((r) => r.shown), ["~/lib"]);
+  assert.deepEqual(c.recent.map((r) => [r.shown, r.sessions]), [["~/lib", 3]]);
+  // Every recent project that still exists, newest first as listed: no cap.
+  const lots = Array.from({ length: 15 }, (_, i) => ({ root: base, sessions: i, lastAt: 100 - i }));
+  assert.equal(projectChoices(app, lots, base).recent.length, 15);
   assert.equal(projectChoices("/x/y", [], "/home/me").current.shown, "/x/y");
 });
 

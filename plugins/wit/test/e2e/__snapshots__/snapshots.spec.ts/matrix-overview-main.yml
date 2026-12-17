@@ -2,10 +2,7 @@
   - heading "Overview" [level=1]
   - paragraph: How are things going, and what needs me?
   - group "Scope":
-    - text: Project
-    - combobox "Project":
-      - option "work/proj · 2 sessions" [selected]
-    - button "Switch…"
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
     - text: Branch
     - combobox "Branch":
       - option "All branches" [selected]
@@ -30,7 +27,7 @@
             - button "Construct"
           - listitem:
             - text: /
-            - button "work/proj"
+            - button "proj"
           - listitem: / Overview
       - paragraph: "Depth: Operator, Overview"
       - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
