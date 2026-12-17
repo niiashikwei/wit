@@ -327,3 +327,28 @@ test("Discover's recommendations and their value follow the range picked: 7, 30 
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// @req UI-30 UI-25
+test("the AI product picked stays as you move between views, and picking All clears it for every view", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#cost");
+  const product = () => page.evaluate(() => new URLSearchParams(location.hash.split("?")[1]).get("product"));
+  const pressed = () => page.$eval("#lens .lchip[aria-pressed=true]", (b) => b.textContent!.trim());
+  await page.waitForSelector("#lens .lchip[data-product=codex]", { state: "attached" });
+  await page.click("#lens .lchip[data-product=codex]");
+  await page.waitForFunction(() => location.hash.includes("product=codex"));
+  await page.click("#tab-setup");
+  await page.waitForFunction(() => location.hash.startsWith("#setup"));
+  await page.waitForSelector("#lens .lchip[data-product=codex][aria-pressed=true]", { state: "attached" });
+  assert.equal(await product(), "codex", "kept on Setup");
+  // All: no product, here and on the next view.
+  await page.click('#lens .lchip[data-product=""]');
+  await page.waitForFunction(() => !location.hash.includes("product="));
+  await page.waitForSelector('#lens .lchip[data-product=""][aria-pressed=true]', { state: "attached" });
+  assert.equal(await pressed(), "All");
+  await page.click("#tab-cost");
+  await page.waitForFunction(() => location.hash.startsWith("#cost"));
+  await page.waitForSelector('#lens .lchip[data-product=""][aria-pressed=true]', { state: "attached" });
+  assert.equal(await product(), null, "All stays All");
+  assert.deepEqual(errors, []);
+  await page.close();
+});

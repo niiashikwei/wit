@@ -12,6 +12,8 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { projectChoices } from "../../src/collect/workspace.ts";
 import { handle } from "../../src/surfaces/mcp.ts";
+import { PARADIGMS } from "../../web/src/paradigms/index.js";
+import { VIEWS } from "../../web/src/nav.js";
 import { answersFor, openPage, uiTest } from "./fixtures.ts";
 import { claudeSession, HOUR, NOW } from "./req-shell-seed.ts";
 
@@ -163,4 +165,53 @@ test("past 12 projects the switcher's filter narrows them by name as you type; c
   assert.equal(read, false);
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+// @req UI-30
+test("the project and range chosen stay as you move through every view by its tab, each view's answers asked for that project, and a reload keeps them", async ({ S }) => {
+  const app = join(S.tmp, "home", "code", "app");
+  const { page, errors, requests } = await openPage(S, `#overview?project=${encodeURIComponent(app)}&range=30d`);
+  await page.waitForFunction(() => document.title.includes("· app ·"), undefined, { timeout: 20_000 });
+  const scope = () => page.evaluate(() => {
+    const q = new URLSearchParams(location.hash.split("?")[1]);
+    return { project: q.get("project"), range: q.get("range"), title: document.title, button: document.getElementById("proj-switch")?.textContent, stored: localStorage.getItem("wit-project") };
+  });
+  for (const v of (VIEWS as { key: string; label: string }[]).filter((x) => x.key !== "overview")) {
+    const before = requests.length;
+    await page.click(`#tab-${v.key}`);
+    // Once the page has taken the link in, its title names the view.
+    await page.waitForFunction((t) => document.title.startsWith(t), `${v.label} ·`, { timeout: 20_000 });
+    const now = await scope();
+    assert.ok([app, JSON.stringify(app)].includes(now.stored!), `${v.key}: kept for the next visit (${now.stored})`);
+    assert.deepEqual({ ...now, stored: null }, { project: app, range: "30d", title: `${v.label} · app · Wit`, button: "Project: app ▾", stored: null }, v.key);
+    // Whatever the view asks for now is that project's.
+    await page.waitForTimeout(300);
+    const asked = requests.slice(before).filter((u) => u.includes("/api/wit_") && !/wit_(definitions|project_choices|live)/.test(u));
+    for (const u of asked) assert.equal(new URL(u).searchParams.get("project"), app, `${v.key}: ${u}`);
+  }
+  await page.reload();
+  await page.waitForFunction(() => document.title.includes("· app ·"), undefined, { timeout: 20_000 });
+  assert.equal((await scope()).project, app, "a reload keeps it");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req UI-30
+test("in every design, a view link that doesn't name the project, range or AI product keeps the ones chosen", async ({ S }) => {
+  const app = join(S.tmp, "home", "code", "app");
+  for (const { id } of PARADIGMS as { id: string }[]) {
+    const { page, errors } = await openPage(S, `#overview?range=30d&project=${encodeURIComponent(app)}&product=claude-code&paradigm=${id}`);
+    await page.waitForFunction(() => document.title.includes("· app ·"), undefined, { timeout: 20_000 });
+    // The design's own link to Flow, bare as every design draws its navigation.
+    assert.ok(await page.$('a[href="#flow"]'), `${id} draws a bare link to Flow`);
+    await page.$eval('a[href="#flow"]', (a) => (a as HTMLAnchorElement).click());
+    await page.waitForFunction(() => document.title.startsWith("Flow ·"), undefined, { timeout: 20_000 });
+    const q = await page.evaluate(() => {
+      const p = new URLSearchParams(location.hash.split("?")[1]);
+      return [p.get("project"), p.get("range"), p.get("product"), document.title];
+    });
+    assert.deepEqual(q, [app, "30d", "claude-code", "Flow · app · Wit"], id);
+    assert.deepEqual(errors, [], id);
+    await page.close();
+  }
 });

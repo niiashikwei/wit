@@ -375,7 +375,7 @@ test("Practices cards in every state (too early, helping, hurting, no difference
 const paradigmState = (page: Page) =>
   page.evaluate(() => [document.documentElement.dataset.paradigm, localStorage.getItem("wit-paradigm"), document.querySelector("#paradigms [aria-checked=true]")?.getAttribute("data-paradigm"), location.hash]);
 
-// @req UI-11 UI-13 UX-1 UX-11
+// @req UI-11 UI-13 UX-1 UX-11 UI-30
 test("the design switcher: a labelled radiogroup in the design bar; arrows switch by keyboard; kept in the URL and wit-paradigm; view, range and Why? stay", async ({ S }) => {
   const { page, errors } = await open(S, "#flow?range=30d&metric=dora.leadTime");
   assert.equal(await page.$eval("#paradigms", (g) => [g.getAttribute("role"), document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent].join(" ")), "radiogroup Design");
@@ -407,7 +407,8 @@ test("the design switcher: a labelled radiogroup in the design bar; arrows switc
   await page.waitForFunction(() => location.hash.includes("paradigm=hybrid"));
   await page.keyboard.press("Home");
   await page.waitForFunction(() => document.documentElement.dataset.paradigm === "classic");
-  assert.deepEqual(await paradigmState(page), ["classic", "classic", "classic", "#overview"]);
+  // Classic is left out of the URL; the 30-day range chosen at the start stays through the bare links (UI-30).
+  assert.deepEqual(await paradigmState(page), ["classic", "classic", "classic", "#overview?range=30d"]);
   // A bad value in a link is Classic.
   await page.goto(S.base + "#overview?paradigm=neon", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => !!document.querySelector("#sum-overview [data-act=why]"));

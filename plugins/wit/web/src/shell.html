@@ -1108,13 +1108,19 @@ $("#paradigm-pick").addEventListener("keydown", (e) => {
   document.querySelector(`#paradigms [data-paradigm="${id}"]`)?.focus();
 });
 function go(patch, replace = false) {
+  // A scope the patch sets, or clears (null: the server's project, every product), is the one to keep from
+  // here: the link may leave a cleared one out, and a link that leaves it out keeps the state's (UI-30).
+  for (const k of W.SCOPE) if (k in patch) state[k] = patch[k];
   const h = W.toHash({ ...hashState(), ...patch });
   if (h === location.hash) return applyHash();
   if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
 }
 function applyHash() {
   const was = { view: state.view, focus: state.focus, lens: state.lens };
-  Object.assign(state, W.parseHash(location.hash));
+  // A link that doesn't name the project, range or AI product keeps the ones chosen (UI-30).
+  const named = W.parseHash(location.hash);
+  Object.assign(state, W.withScope(location.hash, state));
+  const kept = W.SCOPE.some((k) => state[k] !== named[k]);
   if (state.view === "code") {
     // A new level (focus) or picture (lens) on the Code view: keyboard focus follows it once it is drawn.
     if (was.view === "code" && (was.focus !== state.focus || was.lens !== state.lens)) state.cvMove = was.focus !== state.focus ? "level" : "lens";
@@ -1123,7 +1129,8 @@ function applyHash() {
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
   store.set("wit-paradigm", state.paradigm);
-  if (state.paradigm !== W.parseHash(location.hash).paradigm) history.replaceState(null, "", W.toHash(hashState()));
+  // The link then names what the page shows (the design, and the scope kept), so a reload keeps it.
+  if (kept || state.paradigm !== named.paradigm) history.replaceState(null, "", W.toHash(hashState()));
   applyParadigm();
   showView();
   syncCompare();

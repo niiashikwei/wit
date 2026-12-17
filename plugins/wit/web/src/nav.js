@@ -76,6 +76,21 @@ export function toHash(s) {
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
 }
 
+/** The page-wide scope a link keeps when it doesn't name it: the project, the time range and the AI product. */
+export const SCOPE = ["project", "range", "product"];
+
+/**
+ * Page state from a link, keeping the scope already chosen (UI-30): every design's view links are bare
+ * (`#flow`), so a link that doesn't name the project, range or product keeps `prev`'s; one that names
+ * them wins. Branch and session belong to the view they were picked in, so they aren't carried.
+ */
+export function withScope(hash, prev) {
+  const s = parseHash(hash);
+  const named = new URLSearchParams(String(hash ?? "").split("?")[1] ?? "");
+  for (const k of SCOPE) if (!named.has(k) && prev[k]) s[k] = prev[k];
+  return s;
+}
+
 /** The disclosure level a state is at: 2 key numbers (default), 3 a "Why?" open, 4 details shown. */
 export const levelOf = (s) => (s.details ? 4 : s.metric ? 3 : 2);
 

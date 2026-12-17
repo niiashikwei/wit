@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.10.1 (2026-12-17)
+
+### Fixed
+- **The project you pick stays as you move between views.** Every view's tab and link kept only the view, so the page went back to the project it was started in, and forgot your time range and AI product the same way. Now a link that doesn't name them keeps the ones you chose, in every design; the page's link names them, so a reload keeps them, and each view reads that project's data (UI-30).
+
 ## 2.10.0 (2026-12-17)
 
 ### Added

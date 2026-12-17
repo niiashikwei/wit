@@ -5,7 +5,7 @@ import { DEFINITIONS } from "../src/core/definitions.ts";
 import {
   byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, LEGACY_TABS, levelOf,
   numberTile, parseHash, RANGE_LABEL, renderGlossary, renderImprovements, renderResults, renderSummary, scopeText, search, searchIndex, skeleton,
-  toHash, trendOf, VIEWS, whyPanel, projectButton, projectName, THEMES, themeOf, nextTheme, themeAttr, themeLabel,
+  toHash, trendOf, VIEWS, whyPanel, withScope, projectButton, projectName, THEMES, themeOf, nextTheme, themeAttr, themeLabel,
 } from "../web/src/nav.js";
 
 const defs = DEFINITIONS as any[];
@@ -373,4 +373,27 @@ test("Quality's failing-tests number is failures among tests that ran, as its de
   assert.equal(ran({ tests: 8, passed: 5, failed: 1, skipped: 1 }).display, "17%");
   // Tests found but none ran: no data, not 0%.
   assert.equal(ran({ tests: 3, passed: 0, failed: 0, skipped: 0 }).value, null);
+});
+
+// @req UI-30
+test("a link that doesn't name the project, range or AI product keeps the ones chosen; one that names them wins; drill-downs aren't carried", () => {
+  const prev = { project: "/work/app", range: "30d", product: "codex", branch: "main", session: "s1" };
+  // Every design's view links are bare (#flow): the scope chosen stays.
+  const bare = withScope("#flow", prev);
+  assert.deepEqual([bare.view, bare.project, bare.range, bare.product], ["flow", "/work/app", "30d", "codex"]);
+  assert.deepEqual([bare.branch, bare.session], [null, null], "branch and session belong to the view they were picked in");
+  // The rest of the page state comes from the link.
+  const deep = withScope("#cost?metric=cost.total&details=1", prev);
+  assert.deepEqual([deep.view, deep.metric, deep.details, deep.project], ["cost", "cost.total", true, "/work/app"]);
+  // A link that names them wins, each on its own.
+  assert.equal(withScope("#flow?project=%2Fwork%2Fother", prev).project, "/work/other");
+  assert.equal(withScope("#flow?range=today", prev).range, "today");
+  assert.equal(withScope("#flow?range=7d", prev).range, "7d", "even the default, when the link names it");
+  assert.equal(withScope("#flow?product=claude-code", prev).product, "claude-code");
+  assert.deepEqual([withScope("#flow?range=today", prev).project, withScope("#flow?project=%2Fx", prev).range], ["/work/app", "30d"]);
+  // No hash at all (a first visit): Overview, in the scope chosen.
+  assert.deepEqual([withScope(undefined, prev).view, withScope(undefined, prev).project], ["overview", "/work/app"]);
+  // Nothing chosen yet: the server's own project and the defaults.
+  assert.deepEqual(withScope("#flow", {}), parseHash("#flow"));
+  assert.deepEqual(withScope("#flow", { project: null, range: undefined }), parseHash("#flow"));
 });
