@@ -77,6 +77,15 @@ test("the steps a command runs are named by its script or tool and subcommand, a
 });
 
 // @req FLOW-6
+test("a step inside a subshell after a wrapper, or after killing an old run, is named by what it runs", () => {
+  assert.equal(stepOf("time (npx playwright test snapshots --update-snapshots --workers 6 > x.log 2>&1); grep -c passed x.log"), "npx playwright");
+  assert.equal(stepOf("time ( { npm test; } )"), "npm test", "a bracket standing alone is dropped too");
+  assert.equal(stepOf('pkill -f "dist/surfaces/cli.js serve"; sleep 1; cd ~/projects/token-optimizer && node plugins/wit/dist/surfaces/cli.js serve 2>&1 | grep -v -i "experimental"'), "cli.js serve");
+  assert.equal(stepOf("kill 123; killall node; python3 tools/check.py fast"), "check.py fast");
+  assert.equal(stepOf("node --test a.test.ts"), "node", "an interpreter not given a script keeps its own name");
+});
+
+// @req FLOW-6
 test("the local pipeline counts background runs by step, with failures, runs stopped by hand and the time failed runs took", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into bg (tool_use_id, session, kind, label, command, started_at, ended_at, status) values (?, 's', ?, ?, ?, ?, ?, ?)");

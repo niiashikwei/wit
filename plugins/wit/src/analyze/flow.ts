@@ -43,17 +43,30 @@ export function waitedOnYou(db: DatabaseSync, from: number, now: number) {
 const WAITING = /^(until|while|sleep|for|tail|cat|ls|pgrep|ps|wait)$/;
 const WRAPPERS = new Set(["bash", "sh", "zsh", "time", "nohup", "env", "exec", "command", "caffeinate"]);
 /** Set-up and look-around commands that come before or after the real step. */
-const CHORES = /^(cd|rm|mkdir|cp|mv|set|export|unset|echo|printf|date|true|false|source|\.|test|\[|touch|chmod|ln|trap|read|head|grep|wc|sort|jq|git (branch|status|log|fetch|checkout|switch|stash|rev-parse|diff|show|config|worktree))$/;
+const CHORES = /^(cd|rm|kill|pkill|killall|mkdir|cp|mv|set|export|unset|echo|printf|date|true|false|source|\.|test|\[|touch|chmod|ln|trap|read|head|grep|wc|sort|jq|git (branch|status|log|fetch|checkout|switch|stash|rev-parse|diff|show|config|worktree))$/;
 /** Tools that run tests, checks and builds: a segment with one of these is the step. */
 const BUILD = /\.(sh|py|ts|js|mjs|rb)$|^(npm|pnpm|yarn|npx|bun|deno|make|gradle|gradlew|mvn|cargo|go|pytest|jest|vitest|playwright|maestro|xcodebuild|fastlane|docker|bundle|rake|tsc|eslint|uv|poetry|tox|nox)$/;
 
-/** One command of a shell line as words, without wrappers (`bash`, `timeout 600`, `env`). */
+/** Interpreters named before the script they run: the script is the step (`node cli.js serve`). */
+const INTERPRETERS = /^(node|python3?|ruby|tsx)$/;
+const SCRIPT = /\.(js|mjs|cjs|ts|py|rb)$/;
+
+/** One command of a shell line as words, without wrappers (`bash`, `timeout 600`, `env`) or the subshell brackets around them. */
 function words(segment: string): string[] {
-  const w = segment.replace(/^[({\s]+/, "").split(/\s+/).filter(Boolean);
+  const w = segment.split(/\s+/).filter(Boolean);
+  const unbracket = () => {
+    while (/^[({]/.test(w[0] ?? "")) {
+      w[0] = w[0]!.replace(/^[({]+/, "");
+      if (!w[0]) w.shift();
+    }
+  };
+  unbracket();
   while (w.length && (WRAPPERS.has(w[0]!) || w[0] === "timeout")) {
     if (w.shift() === "timeout") w.shift();
     while (w[0]?.startsWith("-")) w.shift(); // the wrapper's own flags: caffeinate -i, bash -lc
+    unbracket(); // time (npx playwright test)
   }
+  if (INTERPRETERS.test(w[0] ?? "") && SCRIPT.test(w[1] ?? "")) w.shift();
   return w;
 }
 
