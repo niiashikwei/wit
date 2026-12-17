@@ -100,6 +100,8 @@ export interface ActionInputs {
   state: ActionState;
   /** Fix and feature tasks that changed source, each verified (100) or not (0) by a passing run after its last source edit. */
   verified?: VerifiedSample[];
+  /** Whether the project's check command stands in its CLAUDE.md (standingCheck), worked out once by the caller, so the Coach and the actions agree. */
+  standing: boolean;
 }
 
 // ---------------------------------------------------------------- diffs and edits
@@ -418,7 +420,7 @@ const EFFORT_RISK: Record<Do, number> = { apply: RISK.config, copy: RISK.config,
 
 /** Every action, open ones ranked first by score, then applied, measured and dismissed ones. */
 export function buildActions(x: ActionInputs): Action[] {
-  const standing = standingCheck(x.root, x.read, x.fill.testCommand);
+  const { standing } = x;
   const found = [...agentActions(x), defaultModelAction(x), effortAction(x), contextAction(x), successAction(x, standing)].filter((a): a is NonNullable<typeof a> => !!a);
   const byId = new Map(found.map((a) => [a.id, a]));
   // Applied ones stay listed as the change Wit made (so Undo is offered), even when their finding

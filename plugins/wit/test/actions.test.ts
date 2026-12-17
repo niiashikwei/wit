@@ -14,7 +14,7 @@ import { CUT_BOUNDS, DEFAULT_CUTS, DEMANDS, demandOf, type FitInput, fitAll, jud
 import { coached, coachReport, learnFromCorrections, modelCuts, modelFeedback, resetPrompts, rewriteContext, savePrompt, setState } from "../src/analyze/coach.ts";
 import { fillRewrite, testCommandOf } from "../src/analyze/prompts.ts";
 import { agentDefs, defFor, frontmatter } from "../src/collect/agentDefs.ts";
-import { type Action, type ActionInputs, briefLine, buildActions, dismiss, doNext, editSettings, emptyState, lineDiff, measure, samplesFor, setFrontmatter } from "../src/improve/actions.ts";
+import { type Action, type ActionInputs, briefLine, buildActions, dismiss, doNext, editSettings, emptyState, lineDiff, measure, samplesFor, setFrontmatter, standingCheck } from "../src/improve/actions.ts";
 import { allowed, applyAction, backupDir, hash, undoAction } from "../src/surfaces/apply.ts";
 import { actionState, answer, applyOne, project, TOOLS, undoOne } from "../src/surfaces/api.ts";
 import { handle } from "../src/surfaces/mcp.ts";
@@ -367,13 +367,14 @@ function inputs(over: Partial<ActionInputs> = {}, files: Record<string, string> 
   const prompts = [
     ...Array.from({ length: 5 }, (_, i) => ({ session: "s", at: NOW - DAY + i, intent: i ? "fix" : "feature", score: 40, band: "Developing", text: `fix bug ${i}`, skills: { context: { score: 20, hits: [] }, success: { score: 10, hits: [] } }, corrected: false, repeated: false, judged: null })),
   ] as any;
-  return {
+  const x: ActionInputs = {
     now: NOW, root: "/p", home: "/h",
     fit: { agents: [], patterns: [] } as any,
     judged: [], prompts, defs: [], fill: { testCommand: "npm run verify", recentFiles: ["src/a.ts"] },
     read: (f) => files[f] ?? null,
-    state: emptyState(), ...over,
+    state: emptyState(), standing: false, ...over,
   };
+  return { ...x, standing: over.standing ?? standingCheck(x.root, x.read, x.fill.testCommand) };
 }
 
 // @req ACT-7
@@ -512,8 +513,8 @@ test("an applied action stays the change Wit made (Apply, so Undo is offered) ev
   const base = inputs();
   const snap = { ...buildActions(base).find((a) => a.id === "success-check")! };
   assert.equal(snap.do, "apply");
-  // CLAUDE.md now holds the verify line Wit wrote: the finding itself would only offer the snippet.
-  const written = { ...base, read: (f: string) => (f.endsWith("CLAUDE.md") ? snap.change!.after : base.read(f)), verified: [0, 1, 2].map((i) => ({ at: NOW - DAY + i, intent: "fix" as const, v: 0 })) };
+  // CLAUDE.md now holds the verify line Wit wrote, so the check stands: the finding itself would only offer the snippet.
+  const written = { ...base, read: (f: string) => (f.endsWith("CLAUDE.md") ? snap.change!.after : base.read(f)), standing: true, verified: [0, 1, 2].map((i) => ({ at: NOW - DAY + i, intent: "fix" as const, v: 0 })) };
   assert.equal(buildActions(written).find((a) => a.id === "success-check")!.do, "copy");
   const applied = buildActions({ ...written, state: { items: { "success-check": { status: "applied", at: NOW, snapshot: snap, wrote: snap.change!.after } }, weights: {} } }).find((a) => a.id === "success-check")!;
   assert.deepEqual([applied.status, applied.do, applied.change?.file], ["applied", "apply", snap.change!.file]);

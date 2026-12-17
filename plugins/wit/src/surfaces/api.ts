@@ -271,7 +271,7 @@ export function actions(p: Project, now: number, home = claudeHome(), ctx = coac
   const { fill, standing } = ctx;
   return buildActions({
     now, root: p.root, home, fit: modelFit(p, now), judged, prompts: coached(p.db, { standing }), defs: agentDefs(p.root, home),
-    fill, read: readText, state: actionState(p), verified: standing ? verifiedTasks(p.db, now, p.root) : [],
+    fill, read: readText, state: actionState(p), standing, verified: standing ? verifiedTasks(p.db, now, p.root) : [],
   });
 }
 

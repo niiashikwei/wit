@@ -131,10 +131,11 @@ const VERIFIED = { metric: "tasks.verified", label: "fix and feature tasks verif
 /** Five fix prompts with no success check, as actions.test.ts's inputs. */
 function inputs(over: Partial<ActionInputs> = {}, files: Record<string, string> = {}): ActionInputs {
   const prompts = Array.from({ length: 5 }, (_, i) => ({ session: "s", at: NOW - DAY + i, intent: "fix", score: 40, band: "Developing", text: `fix bug ${i}`, skills: { context: { score: 80, hits: ["path"] }, success: { score: 10, hits: [] } }, corrected: false, repeated: false, judged: null })) as any;
-  return {
+  const x: ActionInputs = {
     now: NOW, root: "/p", home: "/h", fit: { agents: [], patterns: [] } as any, judged: [], prompts, defs: [],
-    fill: { testCommand: "npm run verify", recentFiles: ["src/a.ts"] }, read: (f) => files[f] ?? null, state: emptyState(), ...over,
+    fill: { testCommand: "npm run verify", recentFiles: ["src/a.ts"] }, read: (f) => files[f] ?? null, state: emptyState(), standing: false, ...over,
   };
+  return { ...x, standing: over.standing ?? standingCheck(x.root, x.read, x.fill.testCommand) };
 }
 const samples = (vs: number[], from = NOW - DAY, intent: "fix" | "feature" = "fix") => vs.map((v, i) => ({ at: from + i * MIN, intent, v }));
 const success = (x: ActionInputs) => buildActions(x).find((a) => a.id === "success-check");
