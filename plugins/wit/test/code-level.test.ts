@@ -12,6 +12,8 @@ import { CODE_LENSES, CV_APPROX, codeViewModel, cvFocusOf, cvKey, cvLensOf, cvLe
 import { cssFor, PARADIGMS, presentView } from "../web/src/paradigms/index.js";
 import { DETAIL_SECTIONS, viewModel } from "../web/src/paradigms/model.js";
 import { cvFramed } from "../web/src/paradigms/shared.js";
+import { CV_MEASURES } from "../web/src/code/treemap.js";
+import { CODE_MEASURES } from "../src/surfaces/api.ts";
 import { ITEM_SOURCES, itemsOf } from "../web/src/paradigms/items.js";
 import { renderCodeAnalysis } from "../web/src/views.js";
 import { esc } from "../web/src/format.js";
@@ -266,4 +268,12 @@ test("one rule for what the view shows: still reading another focus, no scan yet
     assert.equal((codeViewModel(a, { focus }) as any).level, want);
     assert.ok(renderCodeView(a, codeCtx({ focus, discover: { now: NOW } })).includes(`data-cv-level="${want}"`));
   }
+});
+
+// @req ARCH-10 ARCH-11
+test("the page and the tool name the same measures: the treemap's colours, the lens links and wit_codebase's lens", () => {
+  assert.deepEqual(Object.keys(CV_MEASURES), [...CODE_MEASURES], "treemap colours = the tool's lenses");
+  // The treemap lenses: the bare one (complexity, the default colour) and one per other measure.
+  assert.deepEqual(CODE_LENSES.filter((l) => l.startsWith("treemap:")).map((l) => l.slice("treemap:".length)).sort(), CODE_MEASURES.filter((m) => m !== "complexity").sort());
+  assert.deepEqual(CODE_LENSES.filter((l) => !l.includes(":")), ["map", "treemap", "matrix"]);
 });

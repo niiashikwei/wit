@@ -209,7 +209,9 @@ function rescan(p: Project, now: number, d: CodeDeps) {
 }
 
 const LEVELS: Level[] = ["system", "module", "file", "function"];
-const MEASURES: Measure[] = ["complexity", "churn", "coverage", "size"];
+/** The measures wit_codebase can colour and order by (`lens`); the page's treemap names the same ones (checked by a test). */
+export const CODE_MEASURES: readonly Measure[] = ["complexity", "churn", "coverage", "size"];
+const MEASURES = CODE_MEASURES;
 
 /** wit_codebase's question from its input: a known level and lens, a tidy focus path, a depth from 1 to 20 (else null). */
 export function codebaseScope(input: Record<string, unknown>): Required<Pick<CodebaseScope, "focus">> & CodebaseScope {
