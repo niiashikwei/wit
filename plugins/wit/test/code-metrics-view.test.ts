@@ -159,3 +159,17 @@ test("the riskiest files and least cohesive classes: each a link to its file wit
   assert.match(risky, /<li><a href="#code\?focus=src%2F%3Ca%3E\.ts" data-focus="src\/&lt;a&gt;\.ts">src\/&lt;a&gt;\.ts<\/a> line 12 <code>route<\/code> <span class="meta">81\.2<\/span><\/li>/);
   assert.match(cvFiles("x", "T", [], href, "Nothing <here>."), /<p class="meta">Nothing &lt;here&gt;\.<\/p>/);
 });
+
+// @req FLOW-10 ARCH-17 ARCH-18
+test("the ratings at their edges: build success, build duration, instability and cohesion", () => {
+  const rate = (id: string, over: { m?: object; d?: object }) =>
+    cvMetricRows({ ...metrics, ...over.m }, { ...dora, delivery: { ...pipeline, ...over.d } }, DEFINITIONS).find((r) => r.id === id)!.status;
+  // Build success: 98% and over good, 95% to 98% moderate, under 95% poor.
+  assert.deepEqual([0.98, 0.97, 0.95, 0.949].map((v) => rate("ci.buildSuccess", { d: { buildSuccess: v } })), ["good", "warn", "warn", "bad"]);
+  // Build duration: 10 minutes or less good, longer poor (no moderate band).
+  assert.deepEqual([600_000, 600_001].map((v) => rate("ci.buildDuration", { d: { buildDurationP50: v } })), ["good", "bad"]);
+  // Instability: 0.20 or less good, to 0.40 moderate, over that poor.
+  assert.deepEqual([0.2, 0.3, 0.4, 0.41].map((v) => rate("arch.instability", { m: { instability: v } })), ["good", "warn", "warn", "bad"]);
+  // Cohesion: 70% and over good, 40% to 70% moderate, under 40% poor.
+  assert.deepEqual([0.7, 0.55, 0.4, 0.39].map((v) => rate("code.cohesion", { m: { cohesion: { share: v, classes: 3, worst: [] } } })), ["good", "warn", "warn", "bad"]);
+});

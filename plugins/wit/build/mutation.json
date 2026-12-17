@@ -81,15 +81,15 @@
       "reason": "a sort comparator is read by its sign only; 2 sorts as 1"
     },
     {
-      "id": "src/analyze/code/cohesion.ts:117:56 < → <=",
+      "id": "src/analyze/code/cohesion.ts:120:56 < → <=",
       "reason": "a function's last token is never the next function's first: they differ, so end equals head never"
     },
     {
-      "id": "src/analyze/code/cohesion.ts:119:45 < → <=",
+      "id": "src/analyze/code/cohesion.ts:122:45 < → <=",
       "reason": "a class body's first token (its { or Python name) is never a function's first token"
     },
     {
-      "id": "src/analyze/code/cohesion.ts:123:71 < → <=",
+      "id": "src/analyze/code/cohesion.ts:126:71 < → <=",
       "reason": "a function's first token is never a class body's first token (its { or Python name)"
     }
   ]

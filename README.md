@@ -384,7 +384,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 |---|---|
 | `wit_status` | What's running now and what waits on you |
 | `wit_health` | One scorecard across plan, code, review, test, build, deploy, operate and AI efficiency |
-| `wit_dora` | The four DORA metrics, trend and recent deploys |
+| `wit_dora` | The four DORA metrics, trend and recent deploys, and the delivery pipeline (`delivery`: build duration and success on the main branch, commits to main a week) |
 | `wit_ci` | CI critical path, bottlenecks, heat map |
 | `wit_tests` | The testing pyramid by layer or feature, with results and coverage |
 | `wit_codebase` | The code's structure at a level (system, module, file, function): modules, import edges, cycles, layering rule breaks and ranked insights |
