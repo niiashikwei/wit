@@ -30,10 +30,10 @@ type Cls = { name: string; line: number; open: number; end: number };
 
 /** What the scanner already has for one file: its tokens (and T, which reads past the end safely), the brackets'
  *  matches, its functions and the function owning each token, and its symbols. */
-export type Scanned = { toks: Tok[]; T: (i: number) => Tok; match: Int32Array; fns: Fn[]; owner: Int32Array; symbols: SymbolScan[]; work: Work };
+export type ClassScanInput = { toks: Tok[]; T: (i: number) => Tok; match: Int32Array; fns: Fn[]; owner: Int32Array; symbols: SymbolScan[]; work: Work };
 
 /** Every class's cohesion, in source order; none for a language whose spec names no member word. */
-export function cohesionOf(spec: Pick<Spec, "member" | "family">, { toks, T, match, fns, owner, symbols, work }: Scanned): ClassCohesion[] {
+export function cohesionOf(spec: Pick<Spec, "member" | "family">, { toks, T, match, fns, owner, symbols, work }: ClassScanInput): ClassCohesion[] {
   const self = spec.member;
   if (!self) return [];
   const cls = classes(toks, symbols, match, spec.family === "python", work);

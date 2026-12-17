@@ -30,10 +30,10 @@ const MEMBER = new Set([".", "->"]);
 
 /** What the scanner already has for one file: its tokens (and T, which reads past the end safely), the brackets'
  *  matches, its functions and the function owning each token, and its symbols. */
-                                                                                                                                                 
+                                                                                                                                                        
 
 /** Every class's cohesion, in source order; none for a language whose spec names no member word. */
-export function cohesionOf(spec                                 , { toks, T, match, fns, owner, symbols, work }         )                  {
+export function cohesionOf(spec                                 , { toks, T, match, fns, owner, symbols, work }                )                  {
   const self = spec.member;
   if (!self) return [];
   const cls = classes(toks, symbols, match, spec.family === "python", work);
