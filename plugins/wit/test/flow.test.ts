@@ -84,6 +84,7 @@ test("a step inside a subshell after a wrapper, or after killing an old run, is 
   assert.equal(stepOf('pkill -f "dist/surfaces/cli.js serve"; sleep 1; cd ~/projects/token-optimizer && node plugins/wit/dist/surfaces/cli.js serve 2>&1 | grep -v -i "experimental"'), "cli.js serve");
   assert.equal(stepOf("kill 123; killall node; python3 tools/check.py fast"), "check.py fast");
   assert.equal(stepOf("node --test a.test.ts"), "node", "an interpreter not given a script keeps its own name");
+  assert.equal(stepOf("python3"), "python3", "nor one given nothing");
 });
 
 // @req FLOW-6
