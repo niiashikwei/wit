@@ -79,20 +79,20 @@ type Coverage = ReturnType<typeof latestCoverage>;
 // ---------------------------------------------------------------- queries
 
 /** The last scan run's marker; null before the first. */
-const scanMeta = (db: DatabaseSync) => JSON.parse(getMeta(db, "code.scan") ?? "null") as Scan | null;
+export const scanMeta = (db: DatabaseSync) => JSON.parse(getMeta(db, "code.scan") ?? "null") as Scan | null;
 
 /** Files with figures and files skipped with a reason. */
-const fileCounts = (db: DatabaseSync) =>
+export const fileCounts = (db: DatabaseSync) =>
   db.prepare("select count(*) - count(skipped) as scanned, count(skipped) as skipped from code_files").get() as { scanned: number; skipped: number };
 
 /** The scanned source files (tests and skipped files left out), by path. */
-function scannedSources(db: DatabaseSync): Map<string, Source> {
+export function scannedSources(db: DatabaseSync): Map<string, Source> {
   const rows = db.prepare("select path, nloc, max_cyclomatic as max from code_files where skipped is null and is_test = 0 and nloc > 0").all() as Source[];
   return new Map(rows.map((f) => [f.path, f]));
 }
 
 /** The scanned source files' functions. */
-function scannedFunctions(db: DatabaseSync): Fn[] {
+export function scannedFunctions(db: DatabaseSync): Fn[] {
   return db
     .prepare(
       `select f.path, f.name, f.start_line as line, f.cyclomatic, f.cognitive, f.nesting from code_functions f
@@ -102,7 +102,7 @@ function scannedFunctions(db: DatabaseSync): Fn[] {
 }
 
 /** Lines added and deleted per file per commit in the range, merges and generated files left out. */
-function changesIn(db: DatabaseSync, from: number, now: number, generated: (path: string) => boolean): Change[] {
+export function changesIn(db: DatabaseSync, from: number, now: number, generated: (path: string) => boolean): Change[] {
   const rows = db
     .prepare("select f.path, f.added, f.deleted from commit_files f join commits c on c.sha = f.sha where c.at >= ? and c.at <= ? and c.is_merge = 0")
     .all(from, now) as Change[];
@@ -179,7 +179,7 @@ export function patchCoverageOf(rows: Change[], cov: Coverage, notes: string[]) 
 export const pyramidOf = (p: PyramidInput | null) => (p ? pyramidSummary(p) : NO_PYRAMID);
 
 /** Notes on the scan itself: not run yet, or files still to do. */
-function scanNotes(scan: Scan | null, notes: string[]) {
+export function scanNotes(scan: Scan | null, notes: string[]) {
   if (!scan) notes.push("The code has not been scanned yet.");
   else if (scan.pending) notes.push(`${scan.pending} files are still to scan; the figures fill in on the next refresh.`);
 }

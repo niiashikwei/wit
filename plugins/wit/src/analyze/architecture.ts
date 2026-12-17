@@ -1,0 +1,512 @@
+/**
+ * The Code view's analysis (ARCH-5..ARCH-9). Pure functions over plain rows: the module tree and its
+ * depth (ARCH-5); the dependency graph at that depth, with edges weighted by import statements, cycles
+ * as strongly connected components (Tarjan), fan-in, fan-out, instability, hubs, orphans and external
+ * packages (ARCH-6); layering rules (ARCH-7); and the ranked insights (ARCH-8). Then `codebase`, a thin
+ * reader of the store's code tables that calls them and answers `wit_codebase` (ARCH-9).
+ *
+ * Imports come from a token-based scan, so everything here is approximate: dynamic loading,
+ * reflection and dependency injection aren't seen.
+ */
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
+import type { DatabaseSync } from "node:sqlite";
+import { globRe, type LayerRule } from "../core/config.ts";
+import type { CodebaseAnswer, Cycle, Edge, Insight, Level, Measure, ModuleNode, RuleBreak, SymbolScan } from "./codebaseTypes.ts";
+import { changesIn, fileCounts, hotspotsOf, scanMeta, scanNotes, scannedFunctions, scannedSources } from "./codeAnalysis.ts";
+import { latestCoverage } from "./pyramid.ts";
+
+/** A scanned file (code_files, skipped files left out). */
+export type FileRow = { path: string; language: string | null; isTest: boolean; nloc: number; functions: number; maxCyclomatic: number | null };
+/** An import as stored (code_imports): target is a repo file, a package name when external, or null when unresolved. */
+export type ImportRow = { path: string; line: number; spec: string; kind: string; target: string | null; external: boolean };
+/** Per-file figures from outside the scan: churn in the range, line coverage, hotspots and symbol counts. */
+export interface Facts {
+  churn: Map<string, number>;
+  coverage: Map<string, { lt: number; lh: number }>;
+  hotspots: Set<string>;
+  symbols: Map<string, number>;
+}
+/** from → to → import statements. */
+export type Graph = Map<string, Map<string, number>>;
+
+const MIN_MODULES = 4;
+const MAX_MODULES = 15;
+const HUB_FAN = 5;
+const UNTESTED = 0.5;
+const TOP_EXTERNALS = 5;
+const MAX_INSIGHTS = 50;
+const ENTRY_NAMES = new Set(["main", "index", "cli", "server", "app", "mod"]);
+
+const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
+const baseOf = (path: string) => path.slice(path.lastIndexOf("/") + 1);
+/** A path below `root`, without it. */
+const below = (path: string, root: string) => (root ? path.slice(root.length + 1) : path);
+/** Whether `path` is `folder` or inside it ("" holds everything). */
+export const under = (path: string, folder: string) => !folder || path === folder || path.startsWith(`${folder}/`);
+
+// ---------------------------------------------------------------- ARCH-5: modules
+
+/** The deepest folder every path sits under ("" when they share none). */
+export function sourceRoot(paths: string[]): string {
+  if (!paths.length) return "";
+  let parts = folderOf(paths[0]!).split("/");
+  for (const p of paths) {
+    const segs = folderOf(p).split("/");
+    let i = 0;
+    while (i < parts.length && parts[i] === segs[i]) i++;
+    parts = parts.slice(0, i);
+  }
+  return parts.join("/");
+}
+
+/** A file's module: its folder, cut to `depth` folders below `root`. */
+export function moduleOf(path: string, root: string, depth: number): string {
+  const folders = below(path, root).split("/").slice(0, -1).slice(0, depth);
+  return [...(root ? [root] : []), ...folders].join("/");
+}
+
+/**
+ * The module depth: `configured` when set, else the shallowest giving 4 to 15 modules; when none
+ * does, the one closest to that range, the shallower on a tie.
+ */
+export function chooseDepth(paths: string[], root: string, configured: number | null): number {
+  if (configured) return configured;
+  const deepest = Math.max(1, ...paths.map((p) => below(p, root).split("/").length - 1));
+  let best = { depth: 1, off: Infinity };
+  for (let d = 1; d <= deepest; d++) {
+    const n = new Set(paths.map((p) => moduleOf(p, root, d))).size;
+    const off = n < MIN_MODULES ? MIN_MODULES - n : n > MAX_MODULES ? n - MAX_MODULES : 0;
+    if (off < best.off) best = { depth: d, off };
+    if (!off) break;
+  }
+  return best.depth;
+}
+
+/** The files' figures summed per node (`keyOf` null: outside the view), in path order; fan-in and fan-out still 0. */
+export function aggregate(files: FileRow[], keyOf: (path: string) => string | null, facts: Facts): Map<string, ModuleNode> {
+  const nodes = new Map<string, ModuleNode & { lt: number; lh: number }>();
+  for (const f of [...files].sort((a, b) => a.path.localeCompare(b.path))) {
+    const key = keyOf(f.path);
+    if (key === null) continue;
+    const n = nodes.get(key) ?? nodes.set(key, { path: key, name: baseOf(key) || ".", files: 0, nloc: 0, functions: 0, symbols: 0, maxCyclomatic: null, churn: 0, coverage: null, hotspots: 0, fanIn: 0, fanOut: 0, instability: null, children: [], lt: 0, lh: 0 }).get(key)!;
+    n.files++;
+    n.nloc += f.nloc;
+    n.functions += f.functions;
+    n.symbols += facts.symbols.get(f.path) ?? 0;
+    if (f.maxCyclomatic !== null) n.maxCyclomatic = Math.max(n.maxCyclomatic ?? 0, f.maxCyclomatic);
+    n.churn += facts.churn.get(f.path) ?? 0;
+    const c = facts.coverage.get(f.path);
+    if (c) [n.lt, n.lh] = [n.lt + c.lt, n.lh + c.lh];
+    if (facts.hotspots.has(f.path)) n.hotspots++;
+  }
+  return new Map([...nodes].map(([k, { lt, lh, ...n }]) => [k, { ...n, coverage: lt ? lh / lt : null }]));
+}
+
+/** How each lens ranks a node: higher first. Coverage puts the least covered first, unmeasured last. */
+const LENS: Record<Measure, (n: ModuleNode) => number> = {
+  size: (n) => n.nloc,
+  complexity: (n) => n.maxCyclomatic ?? -1,
+  churn: (n) => n.churn,
+  coverage: (n) => (n.coverage === null ? -2 : -n.coverage),
+};
+
+/** The nodes in the lens's order (size by default), ties by path; the input is left as it was. */
+export function orderNodes(nodes: ModuleNode[], lens: Measure = "size"): ModuleNode[] {
+  const v = LENS[lens];
+  return [...nodes].sort((a, b) => v(b) - v(a) || a.path.localeCompare(b.path));
+}
+
+// ---------------------------------------------------------------- ARCH-6: the graph
+
+/** Import statements per pair of files: resolved, not external, and (given `known`) only files the scan knows. */
+export function fileGraph(imports: ImportRow[], known?: Set<string>): Graph {
+  const g: Graph = new Map();
+  for (const r of imports) {
+    if (r.external || r.target === null || (known && !known.has(r.target))) continue;
+    const out = g.get(r.path) ?? g.set(r.path, new Map()).get(r.path)!;
+    out.set(r.target, (out.get(r.target) ?? 0) + 1);
+  }
+  return g;
+}
+
+/** The graph between nodes: weights summed, imports inside a node or outside the view dropped; a file's self-import kept. */
+export function collapse(g: Graph, keyOf: (path: string) => string | null): Graph {
+  const out: Graph = new Map();
+  for (const [from, tos] of g) {
+    const kf = keyOf(from);
+    for (const [to, w] of tos) {
+      const kt = keyOf(to);
+      if (kf === null || kt === null || (kf === kt && from !== to)) continue;
+      const m = out.get(kf) ?? out.set(kf, new Map()).get(kf)!;
+      m.set(kt, (m.get(kt) ?? 0) + w);
+    }
+  }
+  return out;
+}
+
+/** Every node of the graph, sources and targets, in first-seen order. */
+const nodesOf = (g: Graph) => [...new Set([...g.keys(), ...[...g.values()].flatMap((m) => [...m.keys()])])];
+
+/** Strongly connected components (Tarjan's algorithm, iterative): every node in exactly one. */
+export function sccs(g: Graph): string[][] {
+  const index = new Map<string, number>();
+  const low = new Map<string, number>();
+  const onStack = new Set<string>();
+  const stack: string[] = [];
+  const out: string[][] = [];
+  let next = 0;
+  for (const start of nodesOf(g)) {
+    if (index.has(start)) continue;
+    const work: { node: string; succ: Iterator<string> }[] = [];
+    const visit = (node: string) => {
+      index.set(node, next);
+      low.set(node, next++);
+      stack.push(node);
+      onStack.add(node);
+      work.push({ node, succ: (g.get(node)?.keys() ?? [].values()) as Iterator<string> });
+    };
+    visit(start);
+    while (work.length) {
+      const top = work[work.length - 1]!;
+      const step = top.succ.next();
+      if (!step.done) {
+        const w = step.value;
+        if (!index.has(w)) visit(w);
+        else if (onStack.has(w)) low.set(top.node, Math.min(low.get(top.node)!, index.get(w)!));
+        continue;
+      }
+      work.pop();
+      if (work.length) {
+        const parent = work[work.length - 1]!.node;
+        low.set(parent, Math.min(low.get(parent)!, low.get(top.node)!));
+      }
+      if (low.get(top.node) === index.get(top.node)) {
+        const comp: string[] = [];
+        let w: string;
+        do {
+          w = stack.pop()!;
+          onStack.delete(w);
+          comp.push(w);
+        } while (w !== top.node);
+        out.push(comp);
+      }
+    }
+  }
+  return out;
+}
+
+/** Import cycles: components of more than one node, or a node importing itself; biggest first, then by name. */
+export function cyclesOf(g: Graph): Cycle[] {
+  return sccs(g)
+    .filter((c) => c.length > 1 || g.get(c[0]!)?.has(c[0]!))
+    .map((c) => {
+      const members = [...c].sort();
+      const inside = new Set(members);
+      const edges = members.reduce((s, m) => s + [...g.get(m)!.keys()].filter((t) => inside.has(t)).length, 0);
+      return { members, edges };
+    })
+    .sort((a, b) => b.members.length - a.members.length || b.edges - a.edges || a.members[0]!.localeCompare(b.members[0]!));
+}
+
+/** The edges, heaviest first, each marked when it lies inside a cycle. */
+export function edgesOf(g: Graph, cycles: Cycle[]): Edge[] {
+  const comp = new Map<string, number>();
+  cycles.forEach((c, i) => c.members.forEach((m) => comp.set(m, i)));
+  const out: Edge[] = [];
+  for (const [from, tos] of g) for (const [to, weight] of tos) out.push({ from, to, weight, cyclic: comp.has(from) && comp.get(from) === comp.get(to) });
+  return out.sort((a, b) => b.weight - a.weight || a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
+}
+
+/** Per node: distinct nodes importing it and distinct nodes it imports, never counting itself. */
+export function fanOf(g: Graph): Map<string, { fanIn: number; fanOut: number }> {
+  const out = new Map(nodesOf(g).map((n) => [n, { fanIn: 0, fanOut: 0 }]));
+  for (const [from, tos] of g)
+    for (const to of tos.keys())
+      if (from !== to) {
+        out.get(from)!.fanOut++;
+        out.get(to)!.fanIn++;
+      }
+  return out;
+}
+
+/** fan-out ÷ (fan-in + fan-out): 0 when only imported (stable), 1 when only importing; null when neither. */
+export const instability = (fanIn: number, fanOut: number): number | null => (fanIn + fanOut ? fanOut / (fanIn + fanOut) : null);
+
+/** Files with fan-in and fan-out both at least 5, busiest first. */
+export function hubsOf(g: Graph): { path: string; fanIn: number; fanOut: number }[] {
+  return [...fanOf(g)]
+    .filter(([, f]) => f.fanIn >= HUB_FAN && f.fanOut >= HUB_FAN)
+    .map(([path, f]) => ({ path, ...f }))
+    .sort((a, b) => b.fanIn + b.fanOut - (a.fanIn + a.fanOut) || a.path.localeCompare(b.path));
+}
+
+/** Whether a file is an entry point: a main/index/cli/server/app/mod file, a package entry, in a Go main package, or under bin/ or scripts/. */
+export function isEntry(path: string, entries: Set<string>, goMains: Set<string>): boolean {
+  const name = baseOf(path).replace(/\.[^.]*$/, "");
+  return ENTRY_NAMES.has(name) || entries.has(path) || /(^|\/)(bin|scripts)\//.test(path) || (path.endsWith(".go") && goMains.has(folderOf(path)));
+}
+
+/** package.json's main, bin and exports (at any depth), as repo paths. */
+export function packageEntries(pkg: unknown): string[] {
+  if (!pkg || typeof pkg !== "object" || Array.isArray(pkg)) return [];
+  const out: string[] = [];
+  const walk = (v: unknown) => {
+    if (typeof v === "string") out.push(v.replace(/^\.\//, ""));
+    else if (v && typeof v === "object") Object.values(v).forEach(walk);
+  };
+  const p = pkg as Record<string, unknown>;
+  for (const k of ["main", "bin", "exports"]) walk(p[k]);
+  return out;
+}
+
+/** Source files nothing imports (a self-import doesn't count) that are not entry points, by path. */
+export function orphansOf(sources: string[], g: Graph, entries: string[]): string[] {
+  const used = new Set<string>();
+  for (const [from, tos] of g) for (const to of tos.keys()) if (to !== from) used.add(to);
+  const goMains = new Set(sources.filter((p) => baseOf(p) === "main.go").map(folderOf));
+  const entrySet = new Set(entries);
+  return sources.filter((p) => !used.has(p) && !isEntry(p, entrySet, goMains)).sort();
+}
+
+/** External packages with how many distinct files import each, most used first. */
+export function externalsOf(imports: ImportRow[]): { name: string; files: number }[] {
+  const by = new Map<string, Set<string>>();
+  for (const r of imports) if (r.external && r.target) (by.get(r.target) ?? by.set(r.target, new Set()).get(r.target)!).add(r.path);
+  return [...by].map(([name, s]) => ({ name, files: s.size })).sort((a, b) => b.files - a.files || a.name.localeCompare(b.name));
+}
+
+// ---------------------------------------------------------------- ARCH-7: layering rules
+
+/** Every resolved import from a file matching a rule's `from` into a file matching its `mustNot`, by file and line. */
+export function ruleBreaks(imports: ImportRow[], rules: LayerRule[]): RuleBreak[] {
+  const compiled = rules.map((r) => ({ rule: `${r.from} must not import ${r.mustNot}`, from: globRe(r.from), to: globRe(r.mustNot) }));
+  const out: RuleBreak[] = [];
+  for (const r of imports) {
+    if (r.external || r.target === null) continue;
+    for (const c of compiled) if (c.from.test(r.path) && c.to.test(r.target)) out.push({ rule: c.rule, from: r.path, to: r.target, line: r.line, spec: r.spec });
+  }
+  return out.sort((a, b) => a.from.localeCompare(b.from) || a.line - b.line || a.rule.localeCompare(b.rule));
+}
+
+// ---------------------------------------------------------------- ARCH-8: insights
+
+export const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;
+const SEVERITY = { bad: 0, warn: 1, info: 2 };
+type Sized = { insight: Insight; size: number };
+
+/** Bad first, then needs-a-look, then information; within each by size, then by path; at most `cap`. */
+export function rankInsights(list: Sized[], cap = MAX_INSIGHTS): Insight[] {
+  return [...list]
+    .sort((a, b) => SEVERITY[a.insight.severity] - SEVERITY[b.insight.severity] || b.size - a.size || a.insight.focus.localeCompare(b.insight.focus) || a.insight.title.localeCompare(b.insight.title))
+    .slice(0, cap)
+    .map((x) => x.insight);
+}
+
+/** "a, b and c", naming at most five. */
+function names(xs: string[]): string {
+  const shown = xs.slice(0, 5);
+  const rest = xs.length - shown.length;
+  return rest ? `${shown.join(", ")} and ${rest} more` : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
+}
+
+export interface InsightInput {
+  cycles: { cycle: Cycle; noun: string }[];
+  breaks: RuleBreak[];
+  hubs: { path: string; fanIn: number; fanOut: number; coverage: number | null; hotspot: number | null }[];
+  orphans: { path: string; nloc: number }[];
+  externals: { name: string; files: number }[];
+}
+
+/** The insights, ranked: see ARCH-8. */
+export function insightsOf(x: InsightInput): Insight[] {
+  const out: Sized[] = [];
+  const add = (size: number, i: Insight) => out.push({ insight: i, size });
+  for (const { cycle: c, noun } of x.cycles) {
+    const [first] = c.members;
+    if (c.members.length === 1) add(c.edges, { kind: "cycle", severity: "bad", title: `${first} imports itself`, evidence: `${first} imports itself.`, focus: first!, metric: "arch.cycles" });
+    else add(c.edges, { kind: "cycle", severity: "bad", title: `Import cycle between ${plural(c.members.length, noun)}`, evidence: `${names(c.members)} import one another (${plural(c.edges, "link")} between them).`, focus: first!, metric: "arch.cycles" });
+  }
+  const byRule = new Map<string, RuleBreak[]>();
+  for (const b of x.breaks) (byRule.get(b.rule) ?? byRule.set(b.rule, []).get(b.rule)!).push(b);
+  for (const [rule, bs] of byRule) {
+    const b = bs[0]!;
+    const more = bs.length > 1 ? `; and ${bs.length - 1} more` : "";
+    add(bs.length, { kind: "rule", severity: "bad", title: `Rule broken ${plural(bs.length, "time")}: ${rule}`, evidence: `${b.from} imports ${b.spec} (line ${b.line}), reaching ${b.to}${more}.`, focus: b.from, metric: "arch.ruleBreaks" });
+  }
+  for (const h of x.hubs) {
+    const fan = h.fanIn + h.fanOut;
+    const untested = h.coverage !== null && h.coverage < UNTESTED;
+    if (untested) add(fan, { kind: "untested-hub", severity: "warn", title: `Hub with little test coverage: ${h.path}`, evidence: `${plural(h.fanIn, "file")} import it and it imports ${h.fanOut}; ${Math.round(h.coverage! * 100)}% of its lines are covered.`, focus: h.path, metric: "arch.hubs" });
+    if (h.hotspot !== null) add(h.hotspot, { kind: "hotspot-in-hub", severity: "warn", title: `Hotspot inside a hub: ${h.path}`, evidence: `It changes often and has complex code (hotspot score ${h.hotspot.toFixed(1)}), and ${plural(h.fanIn, "file")} import it.`, focus: h.path, metric: "code.hotspots" });
+    if (!untested && h.hotspot === null) add(fan, { kind: "hub", severity: "info", title: `Hub: ${h.path}`, evidence: `${plural(h.fanIn, "file")} import it and it imports ${h.fanOut}.`, focus: h.path, metric: "arch.hubs" });
+  }
+  for (const o of x.orphans) add(o.nloc, { kind: "orphan", severity: "info", title: `Nothing imports ${o.path}`, evidence: `${plural(o.nloc, "line")}, not an entry point: unused, or loaded in a way the scan can't see.`, focus: o.path, metric: "arch.orphans" });
+  for (const e of x.externals.slice(0, TOP_EXTERNALS)) add(e.files, { kind: "external", severity: "info", title: `Most used package: ${e.name}`, evidence: `${plural(e.files, "file")} import it.`, focus: e.name, metric: "arch.externals" });
+  return rankInsights(out);
+}
+
+// ---------------------------------------------------------------- ARCH-9: the wit_codebase answer
+
+/** What to answer for: a level (inferred from the focus when not given), a focus path, the lens and a depth. */
+export interface CodebaseScope {
+  level?: Level;
+  /** "" for the system; a folder; a file; or a function as path#name. */
+  focus?: string;
+  lens?: Measure;
+  depth?: number | null;
+}
+export interface CodebaseOptions {
+  /** The range for churn and Claude's reads and edits. */
+  from: number;
+  now: number;
+  /** `.claude/wit.json`'s architecture settings. */
+  architecture?: { depth: number | null; rules: LayerRule[] };
+  generated?: (path: string) => boolean;
+}
+
+export const APPROXIMATE = "Approximate: imports are read from tokens; dynamic loading, reflection and dependency injection aren't seen.";
+const EDITS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
+
+/** Everything the levels share, read once. */
+function readStore(db: DatabaseSync, root: string, opts: CodebaseOptions) {
+  const files = (db.prepare("select path, language, is_test as isTest, nloc, functions, max_cyclomatic as maxCyclomatic from code_files where skipped is null").all() as unknown as FileRow[]).map((f) => ({ ...f, isTest: !!f.isTest }));
+  const imports = (db.prepare("select path, line, spec, kind, target, external from code_imports").all() as unknown as ImportRow[]).map((r) => ({ ...r, external: !!r.external }));
+  const symbols = new Map((db.prepare("select path, count(*) as n from code_symbols group by path").all() as { path: string; n: number }[]).map((r) => [r.path, r.n]));
+  const changes = changesIn(db, opts.from, opts.now, opts.generated ?? (() => false));
+  const churn = new Map<string, number>();
+  for (const c of changes) churn.set(c.path, (churn.get(c.path) ?? 0) + c.added + c.deleted);
+  const cov = latestCoverage(db);
+  const hot = new Map(hotspotsOf(scannedSources(db), scannedFunctions(db), changes, cov, []).map((h) => [h.path, h.score]));
+  const facts: Facts = { churn, coverage: cov.files, hotspots: new Set(hot.keys()), symbols };
+  const known = new Set(files.map((f) => f.path));
+  const graph = fileGraph(imports, known);
+  const sources = files.filter((f) => !f.isTest).map((f) => f.path);
+  const sourceSet = new Set(sources);
+  const sourceGraph = collapse(graph, (p) => (sourceSet.has(p) ? p : null));
+  return { files, imports, facts, hot, known, graph, sources, sourceGraph, entries: packageEntries(readJson(join(root, "package.json"))) };
+}
+type Store = ReturnType<typeof readStore>;
+
+function readJson(file: string): unknown {
+  try {
+    return JSON.parse(readFileSync(file, "utf8"));
+  } catch {
+    return null;
+  }
+}
+
+/** A focus's level when none is asked for: the system, a function (path#name), a file, else a folder. */
+const levelOf = (focus: string, known: Set<string>): Level => (!focus ? "system" : focus.includes("#") ? "function" : known.has(focus) ? "file" : "module");
+
+/** The part of `folder` a file belongs to: the child folder it is in, or the file itself; null outside. */
+const partOf = (folder: string) => (path: string) => {
+  if (!under(path, folder) || path === folder) return null;
+  const rest = below(path, folder);
+  const slash = rest.indexOf("/");
+  return slash < 0 ? path : [...(folder ? [folder] : []), rest.slice(0, slash)].join("/");
+};
+
+/** Line coverage of a file from the newest report; null when none measures it. */
+const rateOf = (s: Store, path: string) => {
+  const c = s.facts.coverage.get(path);
+  return c?.lt ? c.lh / c.lt : null;
+};
+
+/** The ranked insights, rule breaks, external packages and hotspot count for the files `inScope` keeps. */
+function findings(s: Store, inScope: (path: string) => boolean, shown: Cycle[], noun: string, rules: LayerRule[]) {
+  const seen = new Set(shown.map((c) => c.members.join("\n")));
+  const fileCycles = cyclesOf(s.graph).filter((c) => c.members.some(inScope) && !seen.has(c.members.join("\n")));
+  const breaks = ruleBreaks(s.imports, rules).filter((b) => inScope(b.from) || inScope(b.to));
+  const external = externalsOf(s.imports.filter((r) => inScope(r.path)));
+  const nloc = new Map(s.files.map((f) => [f.path, f.nloc]));
+  const insights = insightsOf({
+    cycles: [...shown.map((cycle) => ({ cycle, noun })), ...fileCycles.map((cycle) => ({ cycle, noun: "file" }))],
+    breaks,
+    hubs: hubsOf(s.sourceGraph).filter((h) => inScope(h.path)).map((h) => ({ ...h, coverage: rateOf(s, h.path), hotspot: s.hot.get(h.path) ?? null })),
+    orphans: orphansOf(s.sources, s.sourceGraph, s.entries).filter(inScope).map((path) => ({ path, nloc: nloc.get(path)! })),
+    externals: external,
+  });
+  return { breaks, external, insights, hotspots: [...s.hot.keys()].filter(inScope).length };
+}
+
+/** Nodes and the graph between them for a view (`keyOf`), with fan-in, fan-out and instability. */
+function view(s: Store, keyOf: (path: string) => string | null, lens: Measure | undefined) {
+  const nodes = aggregate(s.files, keyOf, s.facts);
+  const g = collapse(s.graph, keyOf);
+  const cycles = cyclesOf(g);
+  const fan = fanOf(g);
+  for (const n of nodes.values()) {
+    const f = fan.get(n.path) ?? { fanIn: 0, fanOut: 0 };
+    Object.assign(n, f, { instability: instability(f.fanIn, f.fanOut) });
+  }
+  return { modules: orderNodes([...nodes.values()], lens), edges: edgesOf(g, cycles), cycles };
+}
+
+/** How often Claude read and edited a file in the range: its path in this checkout or any other (a worktree). */
+function claudeTouches(db: DatabaseSync, path: string, from: number, now: number) {
+  const r = db
+    .prepare(
+      `select total(name = 'Read') as reads, total(name in (${EDITS.map(() => "?").join(", ")})) as edits from runs
+        where kind = 'tool' and started_at >= ? and started_at <= ? and (trigger = ? or substr(trigger, -?) = ?)`,
+    )
+    .get(...EDITS, from, now, path, path.length + 1, `/${path}`) as { reads: number; edits: number };
+  return { reads: r.reads, edits: r.edits };
+}
+
+/** A file in full: see CodebaseAnswer.file. */
+function fileDetail(db: DatabaseSync, s: Store, path: string, opts: CodebaseOptions): NonNullable<CodebaseAnswer["file"]> {
+  const f = s.files.find((x) => x.path === path)!;
+  return {
+    path,
+    language: f.language,
+    nloc: f.nloc,
+    imports: s.imports.filter((r) => r.path === path && r.target !== null).sort((a, b) => a.line - b.line).map((r) => ({ target: r.target!, spec: r.spec, line: r.line, external: r.external })),
+    importers: s.imports.filter((r) => !r.external && r.target === path).map((r) => ({ path: r.path, line: r.line })).sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line),
+    symbols: (db.prepare("select name, kind, line, exported from code_symbols where path = ? order by line, name").all(path) as unknown as SymbolScan[]).map((x) => ({ ...x, exported: !!x.exported })),
+    functions: (db.prepare("select name, start_line as startLine, cyclomatic, cognitive, nloc from code_functions where path = ? order by start_line, idx").all(path) as NonNullable<CodebaseAnswer["file"]>["functions"]).map((x) => ({ ...x })),
+    churn: s.facts.churn.get(path) ?? 0,
+    coverage: rateOf(s, path),
+    hotspot: s.hot.has(path),
+    claude: claudeTouches(db, path, opts.from, opts.now),
+  };
+}
+
+/** The wit_codebase answer (ARCH-9): see CodebaseAnswer. An unknown focus gives an empty level and a note. */
+export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, opts: CodebaseOptions): CodebaseAnswer {
+  const notes = [APPROXIMATE];
+  const scan = scanMeta(db);
+  const counts = fileCounts(db);
+  scanNotes(scan, notes);
+  const s = readStore(db, root, opts);
+  const rules = opts.architecture?.rules ?? [];
+  const srcRoot = sourceRoot([...s.known]);
+  const depth = chooseDepth([...s.known], srcRoot, scope.depth ?? opts.architecture?.depth ?? null);
+  const level = scope.level ?? levelOf(scope.focus ?? "", s.known);
+  const focus = level === "system" ? "" : (scope.focus ?? "");
+  const empty: CodebaseAnswer = {
+    level, focus, depth, scanned: { files: counts.scanned, skipped: counts.skipped, at: scan?.at ?? null, pending: scan?.pending ?? 0 }, approximate: true, notes,
+    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
+  };
+  const missing = () => (notes.push(`Nothing called ${focus} in the scan: no such file, folder or function.`), empty);
+  const answer = (v: { modules: ModuleNode[]; edges: Edge[]; cycles: Cycle[] }, inScope: (p: string) => boolean, noun: string): CodebaseAnswer => {
+    const f = findings(s, inScope, v.cycles, noun, rules);
+    return { ...empty, ...v, ruleBreaks: f.breaks, insights: f.insights, external: f.external, key: { modules: v.modules.length, cycles: v.cycles.length, ruleBreaks: f.breaks.length, hotspots: f.hotspots } };
+  };
+  if (level === "system") return answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true, "module");
+  if (level === "module") {
+    const keyOf = partOf(focus);
+    if (![...s.known].some((p) => keyOf(p) !== null)) return missing();
+    return answer(view(s, keyOf, scope.lens), (p) => under(p, focus), "part");
+  }
+  if (level === "file") {
+    if (!s.known.has(focus)) return missing();
+    const cycles = cyclesOf(s.graph).filter((c) => c.members.includes(focus));
+    return { ...answer({ modules: [], edges: [], cycles }, (p) => p === focus, "file"), file: fileDetail(db, s, focus, opts) };
+  }
+  const hash = focus.lastIndexOf("#");
+  const fn = db
+    .prepare("select path, name, start_line as startLine, end_line as endLine, nloc, params, cyclomatic, cognitive, nesting from code_functions where path = ? and name = ? order by start_line limit 1")
+    .get(focus.slice(0, hash), focus.slice(hash + 1)) as CodebaseAnswer["fn"] | undefined;
+  return fn ? { ...empty, fn: { ...fn } } : missing();
+}
