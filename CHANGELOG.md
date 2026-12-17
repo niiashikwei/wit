@@ -1,5 +1,17 @@
 # Changelog
 
+## 2.8.5 (2026-12-17)
+
+### Fixed
+- "Time in failed runs" counted a dashboard server as a failed run: it ran 75 minutes until a restart stopped it, and Wit added all 75 minutes as lost time. A server or watcher (`serve`, `dev`, `start`, `watch`, `preview`, or `--watch`) that ends that way was stopped from outside, so it now counts as stopped, with no time lost. Steps are also named better: `time (npx playwright …)` is "npx playwright", not "(npx playwright", and `pkill …; node cli.js serve` is "cli.js serve", not "pkill" (FLOW-6).
+- A test fixed between two runs before committing was called flaky, because both runs were tagged with the same commit. Results are now tagged with the commit plus a hash of the uncommitted changes, so only a test that passed and failed on the same code is flaky (QUAL-5).
+- The Review stage was graded on its worst number, so a project that lands straight on main after a review agent approves was always "bad" on its pull-request share. It is now graded on the share of landings reviewed by either route, a merge or PR, or a review agent's approval since the previous landing, as FLOW-8 always said; the two routes are shown as its parts (QUAL-3, FLOW-8).
+- "Have Claude verify with `npm run verify`" said "Didn't help" after it worked: once the check is in CLAUDE.md, prompts no longer need to say it, so the per-prompt score it was judged by fell. With a standing check, the action is judged by whether Claude ran a passing check after each fix or feature, and the Coach counts the check as met for those prompts instead of marking them down (COACH-2, ACT-7).
+
+### Changed
+- With no CI data, Build & CI is graded on Claude's local background runs, with a note saying so, instead of showing no data (QUAL-3).
+- Two tests that could fail under load are now stable: the practice rules' 60 ms budget is measured in the performance suite (no coverage, one retry, overload-aware) instead of inside the coverage run, and the metrics-off privacy test waits for the tuner it starts instead of racing it.
+
 ## 2.8.4 (2026-12-16)
 
 ### Changed

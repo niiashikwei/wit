@@ -379,8 +379,8 @@ export function allTests(db              , root        , cfg           , found  
 }
 
 /**
- * Which tests are flaky: one that both passed and failed on the same commit, where the commit is
- * known; results without a commit fall back to having had more than one outcome. Skips don't count.
+ * Which tests are flaky: one that both passed and failed on the same commit and working tree, where
+ * that is known; results without a commit fall back to having had more than one outcome. Skips don't count.
  */
 export function flakyTests(results                                                       )              {
   const outcomes = new Map                     ();

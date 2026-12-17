@@ -104,6 +104,7 @@ test("a target grades the health metric it covers in place of the default thresh
     tasks: { totals: { tasks: 10, corrected: 0, cacheHit: 0.3 } },
     quality: { rework: { ai: { rate: 0.1 } }, process: { toolErrorRate: 0.01 }, efficiency: { contextPerReply: null }, changedCoverage: { lines: null } },
     tests: { node: { tests: 0, passed: 0, failed: 0, flaky: 0, coverage: null } },
+    pipeline: { runs: 0, stopped: 0, failRate: null },
     ghOn: false,
   } as any;
   const metric = (h: any, id: string) => h.stages.flatMap((s: any) => s.metrics).find((m: any) => m.id === id);

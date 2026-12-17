@@ -20,6 +20,8 @@ export interface Metric {
   unit: Unit;
   target: string;
   status: Status;
+  /** False for a metric shown for context only: it does not grade its stage. */
+  graded?: false;
 }
 export interface Stage {
   key: string;
@@ -38,16 +40,10 @@ export function grade(v: number | null | undefined, good: number, ok: number, up
 }
 export const bandStatus = (b: Band): Status => (b == null ? "unknown" : b === "elite" || b === "high" ? "good" : b === "medium" ? "warn" : "bad");
 const ORDER: Status[] = ["bad", "warn", "good"];
-/** A stage is as healthy as its worst known metric. */
+/** A stage is as healthy as its worst known graded metric. */
 export function worst(ms: Metric[]): Status {
-  const known = ms.map((m) => m.status).filter((s) => s !== "unknown");
+  const known = ms.filter((m) => m.graded !== false).map((m) => m.status).filter((s) => s !== "unknown");
   return known.length ? known.reduce((w, s) => (ORDER.indexOf(s) < ORDER.indexOf(w) ? s : w)) : "unknown";
-}
-
-/** The best known metric: a stage any one of whose routes is enough (a PR or an agent review). */
-export function best(ms: Metric[]): Status {
-  const known = ms.map((m) => m.status).filter((s) => s !== "unknown");
-  return known.length ? known.reduce((b, s) => (ORDER.indexOf(s) > ORDER.indexOf(b) ? s : b)) : "unknown";
 }
 
 /** A squash-merged pull request: GitHub ends its subject with the PR number. */
@@ -55,30 +51,71 @@ const PR_SUBJECT = /\(#\d+\)\s*$/;
 /** Commits reaching main within this long of each other landed together (a rebased or cherry-picked batch). */
 export const BATCH_GAP_MS = 10 * 60_000;
 
+const REVIEW_AGENT = "(agent_type like '%review%' or agent_type like '%practice-%')";
+
+type Landed = { at: number; is_merge: number; subject: string | null };
+export type Batch = { end: number; pr: boolean };
+
 /**
- * How changes reached the main branch: by a merge or a squash-merged pull request, or in batches
- * (commits landing within ten minutes of each other) set against the review agents' approvals.
+ * Commits on main grouped into landings: a merge or a squash-merged PR starts its own, and commits
+ * within ten minutes of the one before join it. Pure; `rows` are in time order.
  */
-export function landings(db: DatabaseSync, from: number) {
-  const rows = db.prepare("select at, is_merge, subject from commits where landed = 1 and at >= ? order by at").all(from) as { at: number; is_merge: number; subject: string | null }[];
+export function batchLandings(rows: Landed[]): { batches: Batch[]; viaPr: number } {
   let viaPr = 0;
-  let batches = 0;
+  const batches: Batch[] = [];
   let prev: number | null = null;
   for (const r of rows) {
     const pr = r.is_merge === 1 || PR_SUBJECT.test(r.subject ?? "");
     if (pr) viaPr++;
-    if (pr || prev == null || r.at - prev > BATCH_GAP_MS) batches++;
+    if (pr || prev == null || r.at - prev > BATCH_GAP_MS) batches.push({ end: r.at, pr });
+    else batches.at(-1)!.end = r.at;
     prev = r.at;
   }
-  const verdicts = db.prepare("select verdict from agents where (agent_type like '%review%' or agent_type like '%practice-%') and coalesce(first_at, last_at) >= ?").all(from) as { verdict: string | null }[];
+  return { batches, viaPr };
+}
+
+/**
+ * How many landings were reviewed: started by a merge or PR, or with a review agent's approval after
+ * the previous landing (`since` for the first) and up to this one's last commit. Pure.
+ */
+export function reviewedBatches(batches: Batch[], approvedAt: number[], since: number): number {
+  let lo = since;
+  let n = 0;
+  for (const b of batches) {
+    const after = lo;
+    if (b.pr || approvedAt.some((t) => t > after && t <= b.end)) n++;
+    lo = b.end;
+  }
+  return n;
+}
+
+/**
+ * How changes reached the main branch: by a merge or a squash-merged pull request, or in batches
+ * (commits landing within ten minutes of each other) set against the review agents' approvals. A
+ * landing (a batch) is reviewed when a merge or PR started it, or when a review agent approved (by
+ * the time it finished) after the previous landing and up to this landing's last commit. Reads the
+ * store; the grouping and the matching are the pure batchLandings and reviewedBatches.
+ */
+export function landings(db: DatabaseSync, from: number) {
+  const rows = db.prepare("select at, is_merge, subject from commits where landed = 1 and at >= ? order by at").all(from) as Landed[];
+  const { batches, viaPr } = batchLandings(rows);
+  const verdicts = db.prepare(`select verdict from agents where ${REVIEW_AGENT} and coalesce(first_at, last_at) >= ?`).all(from) as { verdict: string | null }[];
   const approvals = verdicts.filter((v) => verdictKind(v.verdict) === "approve").length;
+  const approvedAt = (db.prepare(`select verdict, coalesce(last_at, first_at) as at from agents where ${REVIEW_AGENT} and coalesce(last_at, first_at) is not null`).all() as { verdict: string | null; at: number }[])
+    .filter((a) => verdictKind(a.verdict) === "approve")
+    .map((a) => a.at);
+  // The first landing in range looks back to the last one before it.
+  const since = (db.prepare("select max(at) as at from commits where landed = 1 and at < ?").get(from) as { at: number | null }).at ?? -Infinity;
+  const reviewedLandings = reviewedBatches(batches, approvedAt, since);
   return {
     commits: rows.length,
     viaPr,
-    batches,
+    batches: batches.length,
     approvals,
+    reviewedLandings,
     prShare: rows.length ? viaPr / rows.length : null,
-    reviewedShare: rows.length && approvals ? Math.min(1, approvals / batches) : null,
+    reviewedShare: rows.length && approvals ? Math.min(1, approvals / batches.length) : null,
+    landedReviewedShare: batches.length ? reviewedLandings / batches.length : null,
   };
 }
 
@@ -87,6 +124,8 @@ export interface HealthInputs {
   tasks: { totals: { tasks: number; corrected: number; cacheHit: number | null } };
   quality: { rework: { ai: { rate: number | null } }; process: { toolErrorRate: number | null }; efficiency: { contextPerReply: number | null }; changedCoverage: { lines: number | null } };
   tests: { node: { tests: number; passed: number; failed: number; flaky: number; coverage: { lines: number } | null } };
+  /** Claude's local background runs over the same range (flow.ts localPipeline): Build & CI's fallback with no CI data. */
+  pipeline: { runs: number; stopped: number; failRate: number | null };
   ghOn: boolean;
   /** Your targets' results (TARGET-3): those that cover a metric grade it. */
   targets?: Pick<TargetResult, "metric" | "status" | "label" | "direction" | "unit" | "target">[];
@@ -94,6 +133,8 @@ export interface HealthInputs {
 
 export function health(db: DatabaseSync, range: Range, now: number, x: HealthInputs) {
   const m = (id: string, label: string, value: number | string | null, unit: Unit, target: string, status: Status): Metric => ({ id, label, value, unit, target, status });
+  /** Shown for context, not graded (the stage is graded on another metric). */
+  const shown = (mm: Metric): Metric => ({ ...mm, graded: false });
   /** Graded by the registry's bands for `id`. */
   const g = (id: string, v: number | null | undefined) => {
     const b = bandsOf(id);
@@ -106,6 +147,8 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
   // Only tests with a result count: tests found in the source but never run say nothing yet.
   const ran = t.passed + t.failed;
   const failShare = ran ? t.failed / ran : null;
+  // No CI data, but local background runs that finished: Build & CI is graded on those.
+  const local = x.dora.ci.passRate == null && x.pipeline.runs - x.pipeline.stopped > 0;
   const stages: Stage[] = [
     {
       key: "plan", label: "Plan", question: "Does Claude understand what you ask the first time?",
@@ -120,8 +163,10 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
     {
       key: "review", label: "Review", question: "Do changes land through review?",
       metrics: [
-        m("review.prShare", "Changes landed by merge or PR", land.prShare, "pct", "≥ 80%", g("review.prShare", land.prShare)),
-        ...(land.reviewedShare == null ? [] : [m("review.agentApproval", "Landings approved by a review agent", land.reviewedShare, "pct", "≥ 80%", g("review.agentApproval", land.reviewedShare))]),
+        // Either route is enough (FLOW-8): graded on landings reviewed by a PR or an agent; each route's own share is context.
+        m("review.landedReviewed", "Landings reviewed by either route", land.landedReviewedShare, "pct", "≥ 80%", g("review.landedReviewed", land.landedReviewedShare)),
+        shown(m("review.prShare", "Changes landed by merge or PR", land.prShare, "pct", "≥ 80%", g("review.prShare", land.prShare))),
+        ...(land.reviewedShare == null ? [] : [shown(m("review.agentApproval", "Landings approved by a review agent", land.reviewedShare, "pct", "≥ 80%", g("review.agentApproval", land.reviewedShare)))]),
       ],
       hint: land.prShare == null ? "No changes landed on the main branch in this range." : null, status: "unknown",
     },
@@ -137,8 +182,12 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
     },
     {
       key: "build", label: "Build & CI", question: "Does CI stay green?",
-      metrics: [m("ci.passRate", "CI runs passing", x.dora.ci.passRate, "pct", "≥ 90%", g("ci.passRate", x.dora.ci.passRate))],
-      hint: x.ghOn ? (x.dora.ci.runs ? null : "No CI runs found on GitHub for this range.") : 'Turn on GitHub data with "gh": true in .claude/wit.json (uses the gh CLI).', status: "unknown",
+      metrics: local
+        ? [m("pipeline.failRate", "Background runs failing", x.pipeline.failRate, "pct", "≤ 5%", g("pipeline.failRate", x.pipeline.failRate))]
+        : [m("ci.passRate", "CI runs passing", x.dora.ci.passRate, "pct", "≥ 90%", g("ci.passRate", x.dora.ci.passRate))],
+      hint: local
+        ? 'From Claude\'s local background runs (no CI data). Turn on GitHub data with "gh": true in .claude/wit.json.'
+        : x.ghOn ? (x.dora.ci.runs ? null : "No CI runs found on GitHub for this range.") : 'Turn on GitHub data with "gh": true in .claude/wit.json (uses the gh CLI).', status: "unknown",
     },
     {
       key: "deploy", label: "Deploy", question: "How often and how fast do changes ship?",
@@ -176,8 +225,7 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
       mm.target = `your target: ${t.label.toLowerCase()} ${t.direction === "higher" ? "≥" : "≤"} ${t.unit === "pct" ? `${Math.round(t.target * 100)}%` : t.target}`;
     }
   }
-  // Review passes by either route: a pull request or an agent's review before landing.
-  for (const s of stages) s.status = s.key === "review" ? best(s.metrics) : worst(s.metrics);
+  for (const s of stages) s.status = worst(s.metrics);
   const known = stages.filter((s) => s.status !== "unknown");
   const score = known.length ? Math.round((100 * known.reduce((sum, s) => sum + (s.status === "good" ? 1 : s.status === "warn" ? 0.5 : 0), 0)) / known.length) : null;
   return { score, stages, measured: known.length };

@@ -227,13 +227,14 @@ test("each review agent's runs, change requests, catch rate and cost, the overal
 });
 
 // @req FLOW-8
-test("the Review stage counts squash-merged PRs and review agents' approvals of landings (batches within ten minutes), and passes on the better route", async ({ S }) => {
+test("the Review stage is graded on landings (batches within ten minutes) reviewed by either route: a squash-merged PR, or a review agent's approval since the previous landing", async ({ S }) => {
   const h = ask(S, "wit_health", { range: "7d" });
   const review = h.stages.find((s: { key: string }) => s.key === "review");
-  const [pr, agent] = review.metrics;
+  const [either, pr, agent] = review.metrics;
   // Six landings, one by a PR; the four commits ten minutes apart and the revert land as one batch, the PR as another; twelve approvals cap at 100%.
-  assert.deepEqual([pr.id, pr.value, agent.id, agent.value, review.status], ["review.prShare", 1 / 6, "review.agentApproval", 1, "good"]);
-  assert.equal(pr.status, "bad");
+  // The batch is reviewed by the approvals before it, the PR by itself: both landings reviewed, and the stage is graded on that alone.
+  assert.deepEqual([either.id, either.value, either.graded, pr.id, pr.value, pr.graded, agent.id, agent.value, agent.graded, review.status], ["review.landedReviewed", 1, undefined, "review.prShare", 1 / 6, false, "review.agentApproval", 1, false, "good"]);
+  assert.equal(pr.status, "bad", "shown, but not graded");
   const { page, errors } = await openPage(S, "#overview?details=1");
   await page.waitForSelector("#v-health .stage");
   const stage = await page.$$eval("#v-health .stage", (ss) => {
@@ -241,7 +242,7 @@ test("the Review stage counts squash-merged PRs and review agents' approvals of 
     return { cls: s.className, items: [...s.querySelectorAll("li")].map((li) => (li as HTMLElement).innerText.replace(/\s+/g, " ").trim()) };
   });
   assert.match(stage.cls, /\bs-good\b/);
-  assert.deepEqual(stage.items, [`Changes landed by merge or PR ${fmtPct(1 / 6)} target ≥ 80%`, "Landings approved by a review agent 100% target ≥ 80%"]);
+  assert.deepEqual(stage.items, ["Landings reviewed by either route 100% target ≥ 80%", `Changes landed by merge or PR ${fmtPct(1 / 6)} target ≥ 80%`, "Landings approved by a review agent 100% target ≥ 80%"]);
   assert.deepEqual(errors, []);
 });
 

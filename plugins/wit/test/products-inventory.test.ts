@@ -102,8 +102,11 @@ test("an async SessionStart hook records the toolset in the background: never wa
       store.close();
     }
   };
+  // Waits for the detached job by its result, up to a minute (a loaded test run can take seconds).
   const until = async (n: number) => {
-    for (let i = 0; i < 300 && snapshots().length < n; i++) await new Promise((r) => setTimeout(r, 20));
+    for (const end = Date.now() + 60_000; snapshots().length < n; await new Promise((r) => setTimeout(r, 20))) {
+      assert.ok(Date.now() < end, `no snapshot ${n} after a minute`);
+    }
     return snapshots();
   };
   // The hook returns at once: the work is a detached child.

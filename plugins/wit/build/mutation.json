@@ -23,12 +23,8 @@
       "reason": "denyChanges keeps only each denial's .rule; the home flag it builds for denials() is never read on this path"
     },
     {
-      "id": "src/analyze/health.ts:44:66 < → <=",
+      "id": "src/analyze/health.ts:46:66 < → <=",
       "reason": "worst(): two statuses at the same ORDER index are the same string, so returning s or w is the same"
-    },
-    {
-      "id": "src/analyze/health.ts:50:66 > → >=",
-      "reason": "best(): the same as worst()"
     },
     {
       "id": "src/improve/compare.ts:118:62 0 → 1",

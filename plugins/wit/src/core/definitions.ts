@@ -151,6 +151,12 @@ export const DEFINITIONS: Definition[] = [
       formula: "min(1, review-agent approvals ÷ landings)", source: `${TRANSCRIPTS} and ${GIT}`,
       unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.4 }, related: ["review.prShare", "reviewers.catchRate"],
     },
+    "review.landedReviewed": {
+      name: "Landings reviewed by either route", short: "Share of landings reviewed through a PR or a review agent.",
+      definition: "A landing on main (commits landed within ten minutes of each other count as one) is reviewed when a merge commit or squash-merged pull request brought it, or when a review agent (an agent type with \"review\" or \"practice-\" in the name) approved after the previous landing and up to this one. The Review stage is graded on this alone.",
+      formula: "landings via merge or PR, or approved by a review agent since the previous landing ÷ landings", source: `${TRANSCRIPTS} and ${GIT}`,
+      unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.4 }, related: ["review.prShare", "review.agentApproval", "reviewers.catchRate"],
+    },
   }),
   ...group("flow", "CI", {
     "ci.passRate": {
@@ -243,7 +249,7 @@ export const DEFINITIONS: Definition[] = [
     },
     "tests.flaky": {
       name: "Flaky tests", short: "Tests that both passed and failed on the same code.",
-      definition: "A test is flaky when it passed and failed on the same commit; without commit information, when it had more than one outcome. Skips don't count.",
+      definition: "A test is flaky when it passed and failed on the same commit and working tree; without commit information, when it had more than one outcome. Skips don't count.",
       formula: "count of tests with mixed outcomes on one commit", source: REPORTS,
       unit: "count", direction: "lower", bands: { good: 0, ok: 3 }, related: ["tests.failingShare", "ci.passRate", "pipeline.failRate"],
     },
@@ -806,6 +812,12 @@ export const DEFINITIONS: Definition[] = [
       definition: "The share of tasks that did what each switched-on practice asks, in sessions that were given its rule. It is measured from what the session did (the order of edits, test runs and reads), not from what it said.",
       formula: "mean over the percentage practices that are on of tasks that followed the practice ÷ tasks it applied to, in the with arm", source: PRACTICES,
       unit: "percent", direction: "higher", related: ["practices.on", "practices.gain"],
+    },
+    "tasks.verified": {
+      name: "Verified tasks", short: "Fixes and features Claude checked with a passing run.",
+      definition: "The share of fix and feature tasks that changed source code where a passing test or check run followed the last source edit. Once the project's check command stands in CLAUDE.md, this is what the success-check action is judged by, not what each prompt says.",
+      formula: "fix and feature tasks with a passing run after their last source edit ÷ fix and feature tasks that changed source", source: "each task's prompt, edits and test runs in Claude Code's transcripts",
+      unit: "percent", direction: "higher", related: ["coach.successCheckRate", "practices.adherence"],
     },
     "practices.gain": {
       name: "Gain so far", short: "What the practices saved, once they are proven.",

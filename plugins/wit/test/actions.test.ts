@@ -433,7 +433,7 @@ test("each action adapts to what's already there: a cheap default, an existing c
   const by = Object.fromEntries(buildActions(sonnet).map((a) => [a.id, a]));
   assert.equal(by["default-model"]!.what, "Turn on Wit's live model hint");
   assert.equal(by["default-model"]!.change!.after, '{\n  "env": {\n    "A": "1",\n    "WIT_MODEL_HINT": "on"\n  }\n}\n');
-  assert.equal(by["success-check"]!.do, "copy", "CLAUDE.md already names the command");
+  assert.equal(by["success-check"], undefined, "CLAUDE.md already names the command: a standing check, judged by verified tasks (none here)");
   const broken = buildActions(inputs({ fit: { agents: [], patterns: [{ id: "model-route-questions", evidence: "e", perWeek: { low: 1, high: 2 } }] } as any, fill: {} }, { "/p/.claude/settings.json": "{broken", "/h/settings.json": "[]" }));
   const b = Object.fromEntries(broken.map((a) => [a.id, a]));
   assert.deepEqual([b["default-model"]!.do, b["default-model"]!.change], ["copy", null], "invalid settings: copy, never overwrite");
@@ -513,7 +513,7 @@ test("an applied action stays the change Wit made (Apply, so Undo is offered) ev
   const snap = { ...buildActions(base).find((a) => a.id === "success-check")! };
   assert.equal(snap.do, "apply");
   // CLAUDE.md now holds the verify line Wit wrote: the finding itself would only offer the snippet.
-  const written = { ...base, read: (f: string) => (f.endsWith("CLAUDE.md") ? snap.change!.after : base.read(f)) };
+  const written = { ...base, read: (f: string) => (f.endsWith("CLAUDE.md") ? snap.change!.after : base.read(f)), verified: [0, 1, 2].map((i) => ({ at: NOW - DAY + i, intent: "fix" as const, v: 0 })) };
   assert.equal(buildActions(written).find((a) => a.id === "success-check")!.do, "copy");
   const applied = buildActions({ ...written, state: { items: { "success-check": { status: "applied", at: NOW, snapshot: snap, wrote: snap.change!.after } }, weights: {} } }).find((a) => a.id === "success-check")!;
   assert.deepEqual([applied.status, applied.do, applied.change?.file], ["applied", "apply", snap.change!.file]);

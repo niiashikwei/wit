@@ -21,7 +21,7 @@ import { recordSpend } from "../core/budget.js";
 import { costOf } from "../core/pricing.js";
 import {
   bandOf, coach, fillRewrite,                                   testCommandOf, LEVELS, masteryOf, nearDuplicate, scoreOf, scorePrompt, shingles, shrink,
-  SKILL_LABEL, SKILLS,                         
+  SKILL_LABEL, SKILLS,                          withStanding,
 } from "./prompts.js";
 
 const DAY = 86_400_000;
@@ -95,8 +95,17 @@ function recentShingles(db              )                {
 
 const excerpt = (t        , n = 160) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
 
-/** Every prompt since the reset, oldest first, with outcome signals folded in. */
-export function coached(db              )                  {
+/** How prompts are read: `standing` when the project has a standing check (its check command in CLAUDE.md). */
+                               
+                     
+ 
+
+/**
+ * Every prompt since the reset, oldest first, with outcome signals folded in. Skills are stored as
+ * the prompt said them; the standing check is applied here, as the project is now, so adding or
+ * removing it needs no rescoring.
+ */
+export function coached(db              , opts               = {})                  {
   const reset = resetPoint(db).at;
   const tune = tuning(db);
   const rows = db
@@ -106,7 +115,7 @@ export function coached(db              )                  {
   const out                  = [];
   rows.forEach((r, i) => {
     const next = rows[i + 1]?.session === r.session ? rows[i + 1]  : null;
-    const skills = JSON.parse(r.skills_json)          ;
+    const skills = withStanding(JSON.parse(r.skills_json)          , r.intent, !!opts.standing);
     // The next message pushing back ("no, I meant…", an interrupt) says this one wasn't clear enough.
     const corrected = !!next && r.intent !== "reply" && next.at - r.at < 30 * 60_000 && isCorrection(next.text );
     if (corrected) skills.fit = { score: Math.max(0, skills.fit .score - 40), hits: ["corrected"] };
@@ -162,7 +171,8 @@ function moments(scored                 , roll                                  
       was = now;
     }
   }
-  const first = scored.find((p) => p.skills.success?.hits.some((h) => h !== "repeated"));
+  // The project's standing check is not a check you wrote.
+  const first = scored.find((p) => p.skills.success?.hits.some((h) => h !== "repeated" && h !== "standing"));
   if (first) out.push({ kind: "first", text: "First prompt with a success check.", at: first.at });
   return { list: out.sort((a, b) => b.at - a.at).slice(0, 10), best };
 }
@@ -278,11 +288,11 @@ function skillWorth(scored                 , skill       , costs                
   return r.verdict === "helping" ? { did: r.b , didnt: r.a , prompts: did.length + didnt.length } : null;
 }
 
-export function coachReport(db              , now        , input                          = {}, fill                 = {}) {
+export function coachReport(db              , now        , input                          = {}, fill                 = {}, opts               = {}) {
   // The range narrows the prompt list and what prompts cost; the score keeps its own 14 days (COACH-4).
   const range = RANGES.includes(input.range         ) ? (input.range         ) : null;
   const from = range ? since(range, now) : 0;
-  const all = coached(db);
+  const all = coached(db, opts);
   const scored = all.filter((p) => p.score != null);
   const roll = rolling(scored);
   const inWindow = (from        , to        ) => scored.filter((p) => p.at > from && p.at <= to).map((p) => p.score );

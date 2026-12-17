@@ -102,7 +102,22 @@ const OPINION = /\b(better|worse) than\b|\b(honest|your) (opinion|take|view|thou
 const level = (hits        , none        , one = 75) => (hits === 0 ? none : hits === 1 ? one : 100);
 const NONE                                                                         = { context: [20, 70], success: [15, 75], scope: [35, 85], examples: [40, 85] };
 
-/** Each applicable skill's score and the detectors that fired. `repeated` boilerplate earns no keyword credit. */
+/** Fixes and features: the work a success check (or a standing one) is expected for. */
+export const isCheckedIntent = (intent        ) => intent === "fix" || intent === "feature";
+
+/**
+ * A project's standing check (its check command in CLAUDE.md) is the success check for fixes and
+ * features: met, whatever the prompt says, so it is never their gap. Other intents keep their own.
+ * Applied by the callers that know the project (scorePrompt, the Coach), not by `detect`.
+ */
+export function withStanding(skills        , intent        , standing         )         {
+  return standing && isCheckedIntent(intent) ? { ...skills, success: { score: 100, hits: ["standing"] } } : skills;
+}
+
+/**
+ * Each applicable skill's score and the detectors that fired, from the prompt's text alone.
+ * `repeated` boilerplate earns no keyword credit.
+ */
 export function detect(text        , intent        , repeated = false)         {
   const out         = {};
   const n = words(text).length;
@@ -272,9 +287,9 @@ export function nearDuplicate(a             , b             )          {
  
 
 /** Everything the Coach says about one prompt. */
-export function scorePrompt(text        , opts                                                                = {})         {
+export function scorePrompt(text        , opts                                                                                    = {})         {
   const intent = intentOf(text);
-  const skills = detect(text, intent, !!opts.repeated);
+  const skills = withStanding(detect(text, intent, !!opts.repeated), intent, !!opts.standing);
   const score = scoreOf(skills, opts.tune);
   return { intent, score, skills, coaching: coach(text, skills), verify: score != null && score >= 85, checks: clarityChecks(text) };
 }
