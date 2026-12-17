@@ -15,7 +15,7 @@ import { join } from "node:path";
 import { CV_APPROX } from "../../web/src/code/view.js";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { CODEBASE } from "../helpers/paradigmFixture.ts";
-import { axe, CODEBASE_SERVED, media, NO_CODEBASE, NOW, offsite, ready, settle, shots, uiTest, watch, type Opened, type Page, type Suite } from "./fixtures.ts";
+import { axe, media, NOW, offsite, ready, settle, shots, uiTest, watch, type Opened, type Page, type Suite } from "./fixtures.ts";
 
 const test = uiTest("wit-codeview");
 const DESIGNS: string[] = (PARADIGMS as { id: string }[]).map((p) => p.id);
@@ -160,16 +160,6 @@ test("⌘K: \"who imports src/analyze\" opens the Code view at that module", asy
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => location.hash.startsWith("#code?focus=src%2Fanalyze"));
   await level(page, "module");
-  assert.deepEqual(errors, []);
-  await page.close();
-});
-
-// @req ARCH-10 ARCH-13
-test("the real wit_codebase: the Code view reads it and shows a level, or that no scan has run yet", async ({ S }) => {
-  test.skip(!CODEBASE_SERVED, NO_CODEBASE);
-  const { page, errors, requests } = await open(S, "#code", "classic", { stub: false });
-  await page.waitForFunction(() => ["system", "none"].includes((document.querySelector("#sum-code .cv") as HTMLElement | null)?.dataset.cvLevel ?? ""), undefined, { timeout: 60_000 });
-  assert.ok(requests.some((u) => u.includes("/api/wit_codebase")), "the view asked the tool");
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -151,6 +151,7 @@
   {"id":"ARCH-2","layer":"internal","reason":"Scanner symbol extraction (pure, per file)"},
   {"id":"ARCH-3","layer":"internal","reason":"Import resolution (pure over the tracked-file list)"},
   {"id":"ARCH-4","layer":"internal","reason":"Collector storage of imports and symbols in code_imports and code_symbols"},
+  {"id":"ARCH-14","layer":"internal","reason":"A performance budget, timed in perf.test.ts; the e2e specs prove what the Code view shows, not how fast"},
   {"id":"PKG-13","layer":"cli","reason":"The CLI and MCP server report the plugin version"},
   {"id":"PKG-14","layer":"cli","reason":"How the commands start node, and their stderr"},
   {"id":"QUAL-11","layer":"internal","reason":"The gate on the browser tests' own coverage; it runs after them"},

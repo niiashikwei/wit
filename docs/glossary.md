@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 137 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 144 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -452,7 +452,7 @@ Test coverage of the files changed recently. Line coverage over the files change
 
 ### Code hotspots (`code.hotspots`)
 
-Files that change a lot and hold complex code. Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.
+Files that change a lot and hold complex code. Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. Any cycle needs attention.
 
 - **Formula:** count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic
 - **Source:** the project's git history and Wit's scan of the tracked source (approximate)
@@ -463,7 +463,7 @@ Files that change a lot and hold complex code. Source files in the top tenth for
 
 ### Complex functions (`code.complexity`)
 
-Share of functions with cyclomatic complexity over 10. Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults.
+Share of functions with cyclomatic complexity over 10. Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. Any cycle needs attention.
 
 - **Formula:** functions with cyclomatic complexity > 10 ÷ functions scanned
 - **Source:** Wit's scan of the tracked source (approximate)
@@ -474,7 +474,7 @@ Share of functions with cyclomatic complexity over 10. Cyclomatic complexity cou
 
 ### Patch coverage (`code.patchCoverage`)
 
-Share of lines changed in the range that tests cover. Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. The bands are provisional defaults.
+Share of lines changed in the range that tests cover. Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. Any cycle needs attention.
 
 - **Formula:** Σ (lines added × the file's lines hit ÷ its lines measured) ÷ lines added, over changed files the report measures
 - **Source:** the project's git history and test and coverage reports your test runs leave
@@ -581,6 +581,85 @@ Share of edits, commands and reads that errored. Tool calls that returned an err
 - **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
 - **Group:** AI effectiveness
 - **Related:** `process.denials`, `context.size`
+
+## Code
+
+### Modules (`arch.modules`)
+
+Folders the code is grouped into for the Code view. The folders at the depth below the common source root that gives 4 to 15 of them, or the depth set as architecture.depth in .claude/wit.json. Each sums its files' size, functions, symbols, churn, coverage and hotspots.
+
+- **Formula:** distinct folders cut to the module depth, over scanned files
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code structure
+- **Related:** `arch.instability`, `arch.cycles`, `code.hotspots`
+
+### Import cycles (`arch.cycles`)
+
+Groups of modules or files that import one another in a loop. Strongly connected components of the import graph with more than one member, or a file importing itself. Code in a cycle can't be changed, tested or reused apart. Any cycle needs attention.
+
+- **Formula:** strongly connected components (Tarjan) of more than one node, plus self-imports
+- **Source:** imports in Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** lower
+- **Bands:** good ≤ 0, needs a look ≤ 0, else bad
+- **Group:** Code structure
+- **Related:** `arch.modules`, `arch.ruleBreaks`, `arch.instability`
+
+### Layering rule breaks (`arch.ruleBreaks`)
+
+Imports the architecture rules in .claude/wit.json forbid. Each import from a file matching a rule's from glob into a file matching its mustNot glob. With no rules there are none: Wit never guesses your layers.
+
+- **Formula:** resolved imports matching a rule's from and mustNot globs
+- **Source:** imports in Wit's scan and the rules in .claude/wit.json
+- **Unit:** count · **Better:** lower
+- **Bands:** good ≤ 0, needs a look ≤ 0, else bad
+- **Group:** Code structure
+- **Related:** `arch.cycles`, `arch.modules`
+
+### Hub files (`arch.hubs`)
+
+Files many others import that also import many. Source files with at least 5 distinct files importing them and at least 5 they import. A change to a hub reaches far, so a hub under 50% line coverage or that is a hotspot needs a look.
+
+- **Formula:** source files with fan-in ≥ 5 and fan-out ≥ 5 (distinct files; tests left out)
+- **Source:** imports in Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code structure
+- **Related:** `arch.instability`, `code.hotspots`, `coverage.lines`
+
+### Orphan files (`arch.orphans`)
+
+Source files nothing imports that aren't entry points. Source files no other file imports that are not entry points (main, index, cli, server, app or mod files, package.json main, bin or exports, Go main packages, files under bin/ or scripts/). Each is unused, or loaded in a way the scan can't see.
+
+- **Formula:** source files with fan-in 0, entry points and tests left out
+- **Source:** imports in Wit's scan and the project's package.json
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Code structure
+- **Related:** `arch.hubs`, `arch.modules`
+
+### Instability (`arch.instability`)
+
+How much a module leans on others rather than others on it. The share of a module's dependencies that go out: 0 when only others import it (stable, costly to change), 1 when it only imports others (free to change). Empty when it has neither.
+
+- **Formula:** fan-out ÷ (fan-in + fan-out)
+- **Source:** imports in Wit's scan of the tracked source (approximate)
+- **Unit:** ratio · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code structure
+- **Related:** `arch.modules`, `arch.hubs`, `arch.cycles`
+
+### External packages (`arch.externals`)
+
+Outside packages the code imports, with how many files use each. Imports that resolve to no file in the repository, by package name (a scoped name, the first path part, or the top Python module), with the number of distinct files importing each.
+
+- **Formula:** distinct importing files per external package
+- **Source:** imports in Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code structure
+- **Related:** `arch.modules`, `arch.orphans`
 
 ## Cost
 

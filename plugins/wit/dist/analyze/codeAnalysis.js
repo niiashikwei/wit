@@ -79,20 +79,20 @@ const NO_PYRAMID = { tests: 0, unitShare: null, shape: null, inversion: false, l
 // ---------------------------------------------------------------- queries
 
 /** The last scan run's marker; null before the first. */
-const scanMeta = (db              ) => JSON.parse(getMeta(db, "code.scan") ?? "null")               ;
+export const scanMeta = (db              ) => JSON.parse(getMeta(db, "code.scan") ?? "null")               ;
 
 /** Files with figures and files skipped with a reason. */
-const fileCounts = (db              ) =>
+export const fileCounts = (db              ) =>
   db.prepare("select count(*) - count(skipped) as scanned, count(skipped) as skipped from code_files").get()                                        ;
 
 /** The scanned source files (tests and skipped files left out), by path. */
-function scannedSources(db              )                      {
+export function scannedSources(db              )                      {
   const rows = db.prepare("select path, nloc, max_cyclomatic as max from code_files where skipped is null and is_test = 0 and nloc > 0").all()            ;
   return new Map(rows.map((f) => [f.path, f]));
 }
 
 /** The scanned source files' functions. */
-function scannedFunctions(db              )       {
+export function scannedFunctions(db              )       {
   return db
     .prepare(
       `select f.path, f.name, f.start_line as line, f.cyclomatic, f.cognitive, f.nesting from code_functions f
@@ -102,7 +102,7 @@ function scannedFunctions(db              )       {
 }
 
 /** Lines added and deleted per file per commit in the range, merges and generated files left out. */
-function changesIn(db              , from        , now        , generated                           )           {
+export function changesIn(db              , from        , now        , generated                           )           {
   const rows = db
     .prepare("select f.path, f.added, f.deleted from commit_files f join commits c on c.sha = f.sha where c.at >= ? and c.at <= ? and c.is_merge = 0")
     .all(from, now)            ;
@@ -179,7 +179,7 @@ export function patchCoverageOf(rows          , cov          , notes          ) 
 export const pyramidOf = (p                     ) => (p ? pyramidSummary(p) : NO_PYRAMID);
 
 /** Notes on the scan itself: not run yet, or files still to do. */
-function scanNotes(scan             , notes          ) {
+export function scanNotes(scan             , notes          ) {
   if (!scan) notes.push("The code has not been scanned yet.");
   else if (scan.pending) notes.push(`${scan.pending} files are still to scan; the figures fill in on the next refresh.`);
 }

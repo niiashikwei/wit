@@ -13,8 +13,9 @@ export const PP = 4;
 
 /** One token: text (strings and regex are a placeholder, never their content), kind, first and last line,
  *  indentation column (meaningful for the first token on a line, tabs to multiples of 8), and whether it
- *  starts a line (a logical line for Python, a physical one elsewhere). */
-                                                                                                 
+ *  starts a line (a logical line for Python, a physical one elsewhere); `at` and `to` are its offsets in the
+ *  text (to exclusive), so a literal's text can be read back where an import needs it (ARCH-1). */
+                                                                                                                         
 
 /** A step counter: the tests pass one to check the work stays linear; the product passes none. */
                                  
@@ -104,7 +105,7 @@ function colAt(s        , from        , to        ) {
 
 /** Adds the token that started at tokStart and ends here. */
 export function push(L       , t        , k        ) {
-  L.toks.push({ t, k, line: L.tokLine, end: L.line, col: L.tokCol, bol: L.logical });
+  L.toks.push({ t, k, line: L.tokLine, end: L.line, col: L.tokCol, bol: L.logical, at: L.tokStart, to: L.i });
   L.firstOnLine = false;
   L.logical = false;
 }

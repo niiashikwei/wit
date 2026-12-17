@@ -145,6 +145,15 @@ create table if not exists code_functions (
   end_line integer not null, nloc integer not null, params integer not null, cyclomatic integer not null,
   cognitive integer not null, nesting integer not null, primary key (path, idx)
 );
+create table if not exists code_imports (
+  path text not null, line integer not null, spec text not null, kind text not null,
+  target text, external integer not null default 0, primary key (path, line, spec)
+);
+create index if not exists code_imports_target on code_imports (target);
+create table if not exists code_symbols (
+  path text not null, line integer not null, name text not null, kind text not null,
+  exported integer not null default 0, primary key (path, line, name)
+);
 `;
 
 /**
@@ -153,13 +162,14 @@ create table if not exists code_functions (
  * prompts you deleted. Nor is inventory_snapshots: what was set up when can't be read again.
  * A table that is only added needs no raise (`create table if not exists` makes it in an older store),
  * and a raise would drop history Claude Code may since have deleted: code_files and code_functions
- * (the code scan, keyed by path and git blob; figures and names, never source text) came in that way.
+ * (the code scan, keyed by path and git blob; figures and names, never source text) came in that way,
+ * and so did code_imports and code_symbols (ARCH-4: import specifiers and declared names, never source text).
  */
 export const VERSION = 13;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",
-  "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions",
+  "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions", "code_imports", "code_symbols",
 ];
 
 /** The tables a rebuild leaves alone, because what they hold cannot be read again (see above). */

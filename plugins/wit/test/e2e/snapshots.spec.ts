@@ -14,7 +14,7 @@ import { dirname } from "node:path";
 import { DEFINITIONS } from "../../src/core/definitions.ts";
 import { keyNumbers } from "../../web/src/nav.js";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
-import { answersFor, apiQuiet, openPage, SERVED_VIEWS, settle, uiTest } from "./fixtures.ts";
+import { answersFor, apiQuiet, openPage, VIEWS, settle, uiTest } from "./fixtures.ts";
 
 const test = uiTest("wit-snap");
 // Each test only reads, so they spread over the workers (each with its own store and server).
@@ -62,7 +62,7 @@ type Num = { id: string; display: string; value: unknown };
 const hybridWords = (n: Num) => (n.value == null && n.display === "–" ? "no data yet" : /^[A-Z][a-z]+$/.test(n.display) ? n.display.toLowerCase() : n.display);
 
 for (const id of IDS) {
-  for (const view of SERVED_VIEWS) {
+  for (const view of VIEWS) {
     // @req UX-2 UI-9 UI-8
     test(`${id} ${view}: the header and main content match their snapshot, and the key numbers match the tools' own answers`, async ({ S }) => {
       const opened = await openPage(S, `#${view}`, { paradigm: id, width: 1280, height: 900 });

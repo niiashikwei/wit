@@ -10,7 +10,7 @@
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { openPage, ready, SERVED_VIEWS, uiTest } from "./fixtures.ts";
+import { openPage, ready, VIEWS, uiTest } from "./fixtures.ts";
 import { claudeSession, DAY, hookRuns, HOUR, marketplace, MIN, NOW } from "./req-shell-seed.ts";
 
 /** Markup that sets a flag if it is ever parsed: an image's error handler, and a bold tag to find. */
@@ -52,7 +52,7 @@ const test = uiTest("wit-req-poison", {
 // @req PKG-10
 test("every view, summary and details, renders poisoned prompts, branch, file, tool, skill, agent, hook and listing names as text: nothing runs and no element of theirs exists", async ({ S }) => {
   const seen = new Set<string>();
-  for (const v of SERVED_VIEWS) {
+  for (const v of VIEWS) {
     const { page, errors } = await openPage(S, `#${v}?details=1`);
     await ready(page, v);
     // Every view's details and its tables: Setup's tabs, the Coach's first prompt, the Compare drawer.

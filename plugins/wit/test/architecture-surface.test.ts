@@ -81,7 +81,7 @@ test("the Code view's numbers are defined: modules, cycles, rule breaks, hubs, o
   for (const id of ["arch.modules", "arch.cycles", "arch.ruleBreaks", "arch.hubs", "arch.orphans", "arch.instability", "arch.externals"]) {
     const d = definition(id);
     assert.ok(d, id);
-    assert.equal(d.view, "quality", id);
+    assert.equal(d.view, "code", id);
     assert.equal(d.group, "Code structure", id);
   }
   assert.equal(definition("arch.instability")!.formula, "fan-out ÷ (fan-in + fan-out)");

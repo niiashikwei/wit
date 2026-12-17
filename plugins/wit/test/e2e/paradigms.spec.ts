@@ -13,7 +13,7 @@
 import assert from "node:assert/strict";
 import { join } from "node:path";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
-import { axe, offsite, openPage, ready, SERVED_VIEWS, settle, shots, uiTest, VIEWS, type Page } from "./fixtures.ts";
+import { axe, offsite, openPage, ready, settle, shots, uiTest, VIEWS, type Page } from "./fixtures.ts";
 
 const test = uiTest("wit-paradigms");
 const IDS: string[] = (PARADIGMS as { id: string }[]).map((p) => p.id);
@@ -76,7 +76,7 @@ for (const id of IDS) {
   // @req UX-4 UX-2 UX-9 UI-8 UI-9 UI-13
   test(`${id}: every view in light and dark, at the answer and with Why? and details open, is axe clean with 3–4 key numbers, every tab, no console error and no other host`, async ({ S }) => {
     const problems: string[] = [];
-    for (const v of SERVED_VIEWS) {
+    for (const v of VIEWS) {
       for (const dark of [false, true]) {
         const at = `${v} ${dark ? "dark" : "light"}`;
         const { page, errors, requests } = await openPage(S, `#${v}`, { dark, paradigm: id });
@@ -114,7 +114,7 @@ for (const id of IDS) {
   // @req UX-4 UX-8 UI-13
   test(`${id} at 360 px: no sideways scroll on any view with its details open, axe clean, no console error`, async ({ S }) => {
     const problems: string[] = [];
-    for (const v of SERVED_VIEWS) {
+    for (const v of VIEWS) {
       const { page, errors } = await openPage(S, `#${v}${v === "glossary" || v === "practices" ? "" : "?details=1"}`, { width: 360, height: 780, paradigm: id });
       const [sw, w] = (await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])) as [number, number];
       if (sw > w) problems.push(`${v}: page is ${sw}px wide in a ${w}px window`);

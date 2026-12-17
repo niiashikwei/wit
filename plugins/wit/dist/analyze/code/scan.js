@@ -12,17 +12,23 @@
 // added to the enclosing function's; Python lambdas, Java/C#/C++ lambdas, Kotlin lambdas and Rust closures
 // are not functions here, so their decisions count in the enclosing function.
 //
+// Per file it also lists the imports as written (imports.ts, ARCH-1) and the declared symbols (symbols.ts,
+// ARCH-2), from the same tokens.
+//
 // Pure: no file, git or network access; deterministic; never throws; returns names, never source text.
                                     
+                                                                  
+import { importsOf } from "./imports.js";
 import { languageOf, SPECS,           } from "./languages.js";
+import { symbolsOf } from "./symbols.js";
 import { lex, OP,                     } from "./tokenize.js";
 
 export { languageOf } from "./languages.js";
 
                                                                                                                                                                 
-                                                                                                  
+                                                                                                                                                
 
-const NONE      = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false };
+const NONE      = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 
 /** Scans one file. `work` counts the steps taken (the tests' linear-work guard); leave it out otherwise. */
 export function scanSource(path        , text        , opts                  = {})                  {
@@ -30,7 +36,8 @@ export function scanSource(path        , text        , opts                  = {
   const language = languageOf(path);
   const spec = language ? SPECS[language] : undefined;
   if (!language || !spec) return null;
-  const { toks, code, lines } = lex(typeof text === "string" ? text : "", spec.lex, work);
+  const src = typeof text === "string" ? text : "";
+  const { toks, code, lines } = lex(src, spec.lex, work);
   const prefix = new Int32Array(lines + 2);
   for (let l = 1; l <= lines + 1; l++) prefix[l] = prefix[l - 1]  + code[l] ;
   const match = brackets(toks, work);
@@ -43,7 +50,9 @@ export function scanSource(path        , text        , opts                  = {
     const endLine = Math.max(startLine, T(f.end).end);
     return { name: f.name, startLine, endLine, nloc: prefix[endLine]  - prefix[startLine - 1] , params: params(toks, match, f, spec, work), ...m };
   });
-  return { language, nloc: prefix[lines] , functions, approximate: true };
+  const imports = importsOf(language, toks, T, src, work);
+  const symbols = symbolsOf(language, path, toks, T, match, work, src);
+  return { language, nloc: prefix[lines] , functions, imports, symbols, approximate: true };
 }
 
 /** Matching bracket for every ( [ {, both ways; -1 when unmatched. One pass with a stack (bounded look-down). */

@@ -437,8 +437,13 @@ export function ingestReports(db              , root        , cfg           )   
 
 function goModule(root        )                {
   try {
-    return readFileSync(join(root, "go.mod"), "utf8").match(/^module\s+(\S+)/m)?.[1] ?? null;
+    return goModulePath(readFileSync(join(root, "go.mod"), "utf8"));
   } catch {
     return null;
   }
+}
+
+/** The module path a go.mod declares; null when it names none (the code scan's resolver reads it too). */
+export function goModulePath(text        )                {
+  return text.match(/^module\s+(\S+)/m)?.[1] ?? null;
 }

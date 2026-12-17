@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
-import { axe, media, NOW, offsite, ready, SERVED_VIEWS, uiTest, type Page, type Suite } from "./fixtures.ts";
+import { axe, media, NOW, offsite, ready, VIEWS, uiTest, type Page, type Suite } from "./fixtures.ts";
 
 // The page's clock runs on from NOW: the live data's ages (what is due for a read) are measured by it.
 const test = uiTest("wit-live", {}, "running");
@@ -93,7 +93,7 @@ async function grow(S: Suite, n: number) {
 }
 
 /** Tab order starting after `from` and ending on it, so every tab is clicked once. */
-const around = (from: string) => { const i = SERVED_VIEWS.indexOf(from); return [...SERVED_VIEWS.slice(i + 1), ...SERVED_VIEWS.slice(0, i + 1)]; };
+const around = (from: string) => { const i = VIEWS.indexOf(from); return [...VIEWS.slice(i + 1), ...VIEWS.slice(0, i + 1)]; };
 
 // @req UI-26 PERF-6 UI-3
 test("once prefetched, every tab shows its content within one animation frame of its click, with no loading placeholder, in every design, light and dark", async ({ S }) => {

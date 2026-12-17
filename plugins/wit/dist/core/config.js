@@ -44,6 +44,14 @@ import { join } from "node:path";
                                    
                                                                                                    
                                 
+                                                                                                                 
+                                                             
+ 
+
+/** A layering rule: no file matching `from` may import a file matching `mustNot` (globs, as globRe reads them). */
+                            
+               
+                  
  
 
                                  
@@ -67,6 +75,7 @@ export const DEFAULTS            = {
   sampleSeconds: 5,
   ciStages: {},
   experiments: [],
+  architecture: { depth: null, rules: [] },
 };
 
 const isGlobMap = (v         )                                =>
@@ -106,7 +115,18 @@ export function normalise(raw         )            {
         ? [{ name: e.name, at: e.at, ...(typeof e.workflow === "string" ? { workflow: e.workflow } : {}), ...(e.metric === "tokens" ? { metric: "tokens"          } : {}) }]
         : [],
     );
+  out.architecture = architectureOf(c.architecture);
   return out;
+}
+
+/** `architecture`: a whole depth from 1 to 20, and rules with both globs; a fresh object every time. */
+function architectureOf(v         )                            {
+  const a                          = v && typeof v === "object" && !Array.isArray(v) ? (v         ) : {};
+  const depth = Number.isInteger(a.depth) && (a.depth          ) >= 1 && (a.depth          ) <= 20 ? (a.depth          ) : null;
+  const rules = (Array.isArray(a.rules) ? a.rules : []).flatMap((r)              =>
+    r && typeof r === "object" && typeof r.from === "string" && typeof r.mustNot === "string" && r.from && r.mustNot ? [{ from: r.from, mustNot: r.mustNot }] : [],
+  );
+  return { depth, rules };
 }
 
 /** The project's settings: `.claude/wit.json` over the defaults. */

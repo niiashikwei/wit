@@ -9,7 +9,7 @@
  * Run: npm run build && npx playwright test hybrid
  */
 import assert from "node:assert/strict";
-import { axe, offsite, openPage, SERVED_VIEWS, settle, uiTest, VIEWS, type OpenOptions, type Page, type Suite } from "./fixtures.ts";
+import { axe, offsite, openPage, settle, uiTest, VIEWS, type OpenOptions, type Page, type Suite } from "./fixtures.ts";
 
 // The page's clock runs on from NOW: Hybrid tells a new answer from the last by the time it was given.
 const test = uiTest("wit-hyb", {}, "running");
@@ -122,7 +122,7 @@ test("hybrid with an answer, every view in light and dark: axe clean, landmarks 
   for (const dark of [false, true]) {
     const { page, errors } = await open(S, "#overview", { dark });
     await askBar(page, "what needs me?");
-    for (const v of SERVED_VIEWS) {
+    for (const v of VIEWS) {
       await page.evaluate((x: string) => { location.hash = `#${x}?paradigm=hybrid`; }, v);
       await page.waitForFunction((x: string) => !(document.querySelector(`.viewpanel[data-view="${x}"]`) as HTMLElement).hidden && (x === "glossary" || !!document.querySelector(`#sum-${x} .hyb-lede, #sum-${x} .hyb-skel`)), v);
       await settle(page);

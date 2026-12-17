@@ -16,6 +16,7 @@ export const WARM_INPUTS                                     = [
   ["wit_prompts", { range: "7d" }],
   ["wit_actions", {}],
   ["wit_quality", { range: "7d" }],
+  ["wit_codebase", { range: "7d" }],
   ["wit_tests", { grouping: "layer" }],
   ["wit_tasks", { range: "7d", sort: "tokens" }],
   ["wit_practices", {}],

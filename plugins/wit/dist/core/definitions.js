@@ -8,7 +8,7 @@
 /** Which way is better: more, less, or neither (a count to read in context). */
                                                        
 /** The dashboard view a metric lives in. */
-                                                                                                           
+                                                                                                                    
                                                                                                                                              
 
 /**
@@ -301,19 +301,19 @@ export const DEFINITIONS               = [
   ...group("quality", "Code analysis", {
     "code.hotspots": {
       name: "Code hotspots", short: "Files that change a lot and hold complex code.",
-      definition: "Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.",
+      definition: "Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. Any cycle needs attention.",
       formula: "count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic", source: `${GIT} and Wit's scan of the tracked source (approximate)`,
       unit: "count", direction: "lower", bands: { good: 0, ok: 5 }, related: ["code.complexity", "quality.hotspots", "code.patchCoverage"],
     },
     "code.complexity": {
       name: "Complex functions", short: "Share of functions with cyclomatic complexity over 10.",
-      definition: "Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults.",
+      definition: "Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. Any cycle needs attention.",
       formula: "functions with cyclomatic complexity > 10 ÷ functions scanned", source: "Wit's scan of the tracked source (approximate)",
       unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.1 }, related: ["code.hotspots", "code.patchCoverage"],
     },
     "code.patchCoverage": {
       name: "Patch coverage", short: "Share of lines changed in the range that tests cover.",
-      definition: "Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. The bands are provisional defaults.",
+      definition: "Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. Any cycle needs attention.",
       formula: "Σ (lines added × the file's lines hit ÷ its lines measured) ÷ lines added, over changed files the report measures", source: `${GIT} and ${REPORTS}`,
       unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.6 }, related: ["coverage.changedCode", "coverage.lines", "code.hotspots"],
     },
@@ -322,6 +322,50 @@ export const DEFINITIONS               = [
       definition: "Tests sorted into unit, integration and end-to-end layers, each with its share of tests, of run time and of covered lines, and how sure the sorting is. Described, never graded: no shape is proven better, and more end-to-end than unit tests is noted as differing from the classic pyramid.",
       formula: "unit tests ÷ tests; per layer: tests, run time and covered lines ÷ the whole", source: `the project's source and ${REPORTS}`,
       unit: "percent", direction: "neutral", related: ["tests.pyramidShape", "tests.count", "code.patchCoverage"],
+    },
+  }),
+  ...group("code", "Code structure", {
+    "arch.modules": {
+      name: "Modules", short: "Folders the code is grouped into for the Code view.",
+      definition: "The folders at the depth below the common source root that gives 4 to 15 of them, or the depth set as architecture.depth in .claude/wit.json. Each sums its files' size, functions, symbols, churn, coverage and hotspots.",
+      formula: "distinct folders cut to the module depth, over scanned files", source: "Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.instability", "arch.cycles", "code.hotspots"],
+    },
+    "arch.cycles": {
+      name: "Import cycles", short: "Groups of modules or files that import one another in a loop.",
+      definition: "Strongly connected components of the import graph with more than one member, or a file importing itself. Code in a cycle can't be changed, tested or reused apart. Any cycle needs attention.",
+      formula: "strongly connected components (Tarjan) of more than one node, plus self-imports", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 0 }, related: ["arch.modules", "arch.ruleBreaks", "arch.instability"],
+    },
+    "arch.ruleBreaks": {
+      name: "Layering rule breaks", short: "Imports the architecture rules in .claude/wit.json forbid.",
+      definition: "Each import from a file matching a rule's from glob into a file matching its mustNot glob. With no rules there are none: Wit never guesses your layers.",
+      formula: "resolved imports matching a rule's from and mustNot globs", source: "imports in Wit's scan and the rules in .claude/wit.json",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 0 }, related: ["arch.cycles", "arch.modules"],
+    },
+    "arch.hubs": {
+      name: "Hub files", short: "Files many others import that also import many.",
+      definition: "Source files with at least 5 distinct files importing them and at least 5 they import. A change to a hub reaches far, so a hub under 50% line coverage or that is a hotspot needs a look.",
+      formula: "source files with fan-in ≥ 5 and fan-out ≥ 5 (distinct files; tests left out)", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.instability", "code.hotspots", "coverage.lines"],
+    },
+    "arch.orphans": {
+      name: "Orphan files", short: "Source files nothing imports that aren't entry points.",
+      definition: "Source files no other file imports that are not entry points (main, index, cli, server, app or mod files, package.json main, bin or exports, Go main packages, files under bin/ or scripts/). Each is unused, or loaded in a way the scan can't see.",
+      formula: "source files with fan-in 0, entry points and tests left out", source: "imports in Wit's scan and the project's package.json",
+      unit: "count", direction: "lower", related: ["arch.hubs", "arch.modules"],
+    },
+    "arch.instability": {
+      name: "Instability", short: "How much a module leans on others rather than others on it.",
+      definition: "The share of a module's dependencies that go out: 0 when only others import it (stable, costly to change), 1 when it only imports others (free to change). Empty when it has neither.",
+      formula: "fan-out ÷ (fan-in + fan-out)", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "ratio", direction: "neutral", related: ["arch.modules", "arch.hubs", "arch.cycles"],
+    },
+    "arch.externals": {
+      name: "External packages", short: "Outside packages the code imports, with how many files use each.",
+      definition: "Imports that resolve to no file in the repository, by package name (a scoped name, the first path part, or the top Python module), with the number of distinct files importing each.",
+      formula: "distinct importing files per external package", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.modules", "arch.orphans"],
     },
   }),
   ...group("quality", "AI effectiveness", {
@@ -973,7 +1017,7 @@ const fmtBand = (d            ) => {
 
 /** docs/glossary.md, generated from the registry. */
 export function glossary()         {
-  const views         = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover"];
+  const views         = ["overview", "flow", "quality", "code", "cost", "practices", "setup", "coach", "discover"];
   const out = [
     "# Wit glossary",
     "",

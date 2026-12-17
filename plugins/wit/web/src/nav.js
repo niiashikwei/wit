@@ -647,7 +647,7 @@ export function codeIntents(text) {
 
 /** The results with "Ask: <text>" first, when the design answers questions (its `ask`) and something is typed. */
 export function withAsk(results, text, canAsk) {
-  const q = String(text).trim();
+  const q = String(text ?? "").trim();
   return canAsk && q ? [{ kind: "ask", label: `Ask: ${q}`, hint: "Answered from your data", terms: "", target: { ask: q } }, ...results] : results;
 }
 

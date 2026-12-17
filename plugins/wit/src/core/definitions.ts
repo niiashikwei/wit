@@ -8,7 +8,7 @@
 /** Which way is better: more, less, or neither (a count to read in context). */
 export type Direction = "higher" | "lower" | "neutral";
 /** The dashboard view a metric lives in. */
-export type View = "overview" | "flow" | "quality" | "cost" | "practices" | "setup" | "coach" | "discover";
+export type View = "overview" | "flow" | "quality" | "code" | "cost" | "practices" | "setup" | "coach" | "discover";
 export type Unit = "percent" | "ms" | "count" | "tokens" | "usd" | "per week" | "bytes" | "ratio" | "minutes" | "hours" | "score" | "status";
 
 /**
@@ -301,19 +301,19 @@ export const DEFINITIONS: Definition[] = [
   ...group("quality", "Code analysis", {
     "code.hotspots": {
       name: "Code hotspots", short: "Files that change a lot and hold complex code.",
-      definition: "Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.",
+      definition: "Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. Any cycle needs attention.",
       formula: "count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic", source: `${GIT} and Wit's scan of the tracked source (approximate)`,
       unit: "count", direction: "lower", bands: { good: 0, ok: 5 }, related: ["code.complexity", "quality.hotspots", "code.patchCoverage"],
     },
     "code.complexity": {
       name: "Complex functions", short: "Share of functions with cyclomatic complexity over 10.",
-      definition: "Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults.",
+      definition: "Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. Any cycle needs attention.",
       formula: "functions with cyclomatic complexity > 10 ÷ functions scanned", source: "Wit's scan of the tracked source (approximate)",
       unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.1 }, related: ["code.hotspots", "code.patchCoverage"],
     },
     "code.patchCoverage": {
       name: "Patch coverage", short: "Share of lines changed in the range that tests cover.",
-      definition: "Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. The bands are provisional defaults.",
+      definition: "Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. Any cycle needs attention.",
       formula: "Σ (lines added × the file's lines hit ÷ its lines measured) ÷ lines added, over changed files the report measures", source: `${GIT} and ${REPORTS}`,
       unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.6 }, related: ["coverage.changedCode", "coverage.lines", "code.hotspots"],
     },
@@ -324,7 +324,7 @@ export const DEFINITIONS: Definition[] = [
       unit: "percent", direction: "neutral", related: ["tests.pyramidShape", "tests.count", "code.patchCoverage"],
     },
   }),
-  ...group("quality", "Code structure", {
+  ...group("code", "Code structure", {
     "arch.modules": {
       name: "Modules", short: "Folders the code is grouped into for the Code view.",
       definition: "The folders at the depth below the common source root that gives 4 to 15 of them, or the depth set as architecture.depth in .claude/wit.json. Each sums its files' size, functions, symbols, churn, coverage and hotspots.",
@@ -333,9 +333,9 @@ export const DEFINITIONS: Definition[] = [
     },
     "arch.cycles": {
       name: "Import cycles", short: "Groups of modules or files that import one another in a loop.",
-      definition: "Strongly connected components of the import graph with more than one member, or a file importing itself. Code in a cycle can't be changed, tested or reused apart. The bands are provisional defaults.",
+      definition: "Strongly connected components of the import graph with more than one member, or a file importing itself. Code in a cycle can't be changed, tested or reused apart. Any cycle needs attention.",
       formula: "strongly connected components (Tarjan) of more than one node, plus self-imports", source: "imports in Wit's scan of the tracked source (approximate)",
-      unit: "count", direction: "lower", bands: { good: 0, ok: 2 }, related: ["arch.modules", "arch.ruleBreaks", "arch.instability"],
+      unit: "count", direction: "lower", bands: { good: 0, ok: 0 }, related: ["arch.modules", "arch.ruleBreaks", "arch.instability"],
     },
     "arch.ruleBreaks": {
       name: "Layering rule breaks", short: "Imports the architecture rules in .claude/wit.json forbid.",
@@ -1017,7 +1017,7 @@ const fmtBand = (d: Definition) => {
 
 /** docs/glossary.md, generated from the registry. */
 export function glossary(): string {
-  const views: View[] = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover"];
+  const views: View[] = ["overview", "flow", "quality", "code", "cost", "practices", "setup", "coach", "discover"];
   const out = [
     "# Wit glossary",
     "",

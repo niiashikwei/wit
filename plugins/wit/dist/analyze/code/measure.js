@@ -8,7 +8,7 @@ import { ID, NUM, OP, STR,                     } from "./tokenize.js";
 
                                                                                  
 
-const NONE      = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false };
+const NONE      = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 const NOT_TERNARY = new Set(": ) , ] > ; = .".split(" ").concat(""));
 const NOT_OPERAND = new Set("return auto mut move const in of yield await case else do typeof not".split(" "));
 
