@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.9.0 (2026-12-17)
+
+### Added
+- **The Code view**, a new tab between Quality and Cost, in every design: how the code is put together and where it is tangled, from the whole codebase down to one function, one level at a time (ARCH-10).
+  - **Codebase:** the modules as a layered map with import arrows (cycles drawn apart), a treemap coloured by size, complexity, churn or coverage, or a dependency matrix, each with an equal table (ARCH-11). Key numbers: modules, import cycles, layering rule breaks and hotspots.
+  - **Insights first**, most serious first: import cycles, breaks of the layering rules you set in `.claude/wit.json` (`architecture.rules`), hubs that are untested or hotspots, orphan files nothing imports, and the outside packages used most (ARCH-6 to ARCH-8).
+  - **A module:** its parts, what it imports and what imports it, its public surface and its instability. **A file:** imports and importers with lines, its classes and functions with complexity, churn, coverage and Claude's reads and edits. **A function:** its complexity, size, parameters and nesting.
+  - Where you are lives in the address (`focus=`, `lens=`), so a link or a reload opens the same place; ⌘K answers "who imports X", "dependencies of X", "cycles" and "hotspots in X"; Quality's Code analysis links to it.
+  - Honest about its limits: imports are read from tokens, so dynamic loading, reflection and dependency injection aren't seen, and it says so, with the scan's age and the files it skipped (ARCH-13).
+- The scan now reads each file's imports and declared classes, interfaces, structs, enums, types and traits in JS/TS, Python, Go, Java, Kotlin, C#, Rust and C/C++, resolves them to files in the repository (tsconfig paths, Go modules, Python source roots) or to outside packages, and keeps them up to date incrementally (ARCH-1 to ARCH-4). A file that runs itself (`import.meta.main`, `__name__ == "__main__"`) counts as an entry point.
+- `wit_codebase` over MCP and the API: the same structure at any level, for Claude to ask (ARCH-9). The offline export includes it.
+
+### Changed
+- The actions take the standing check from their caller, so the Coach and the actions always agree on it.
+
 ## 2.8.5 (2026-12-17)
 
 ### Fixed

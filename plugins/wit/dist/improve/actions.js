@@ -100,6 +100,8 @@ export const emptyState = ()              => ({ items: {}, weights: {} });
                      
                                                                                                                                
                               
+                                                                                                                                                        
+                    
  
 
 // ---------------------------------------------------------------- diffs and edits
@@ -418,7 +420,7 @@ const EFFORT_RISK                     = { apply: RISK.config, copy: RISK.config,
 
 /** Every action, open ones ranked first by score, then applied, measured and dismissed ones. */
 export function buildActions(x              )           {
-  const standing = standingCheck(x.root, x.read, x.fill.testCommand);
+  const { standing } = x;
   const found = [...agentActions(x), defaultModelAction(x), effortAction(x), contextAction(x), successAction(x, standing)].filter((a)                             => !!a);
   const byId = new Map(found.map((a) => [a.id, a]));
   // Applied ones stay listed as the change Wit made (so Undo is offered), even when their finding
