@@ -1,0 +1,91 @@
+/**
+ * The Code view's shared shapes (ARCH-1..ARCH-14): what the scanner adds per file, how imports resolve,
+ * and the wit_codebase answer the view draws. Types only: the scanner (analyze/code), the analysis
+ * (analyze/architecture.ts) and the renderers (web/src/code) all code against these.
+ */
+
+// ---------------------------------------------------------------- (a) scanner output, added to FileScan
+export type ImportKind = "static" | "reexport" | "require" | "dynamic" | "include" | "use";
+/** One import as written: the specifier text, never resolved here (the scanner is per file and pure). */
+export type ImportScan = { spec: string; line: number; kind: ImportKind; names: string[] /* imported names, [] if all or unknown */ };
+export type SymbolKind = "class" | "interface" | "struct" | "enum" | "type" | "trait" | "object" | "module" | "function";
+/** A declared type-like symbol (functions stay in FnScan; exported top-level functions appear here as kind "function"). */
+export type SymbolScan = { name: string; kind: SymbolKind; line: number; exported: boolean };
+// FileScan gains: imports: ImportScan[]; symbols: SymbolScan[]
+
+// ---------------------------------------------------------------- (a) resolution and store rows
+/** Pure: map a specifier to a tracked repo file, or to an external package name. */
+export type Resolved = { target: string; external: false } | { target: string /* package name */; external: true } | null; // null: unresolvable relative path
+export type ResolveContext = {
+  files: ReadonlySet<string>;              // tracked paths, repo-relative
+  tsPaths?: { baseUrl: string; paths: Record<string, string[]> } | null;
+  goModule?: string | null;
+  pythonRoots?: string[];                  // e.g. ["", "src"]
+};
+// table code_imports(path, target, spec, line, kind, external)   primary key (path, line, spec)
+// table code_symbols(path, name, kind, line, exported)           primary key (path, line, name)
+
+// ---------------------------------------------------------------- (b) analysis, the wit_codebase answer
+export type Level = "system" | "module" | "file" | "function";
+export type Measure = "complexity" | "churn" | "coverage" | "size";
+
+export interface ModuleNode {
+  path: string;            // folder, "" for the root
+  name: string;
+  files: number;
+  nloc: number;
+  functions: number;
+  symbols: number;
+  maxCyclomatic: number | null;
+  churn: number;           // lines added + deleted in range
+  coverage: number | null; // line share from the newest report
+  hotspots: number;
+  fanIn: number;           // distinct modules importing it
+  fanOut: number;          // distinct modules it imports
+  instability: number | null; // fanOut / (fanIn + fanOut)
+  children: ModuleNode[];  // only to the requested depth
+}
+export interface Edge { from: string; to: string; weight: number /* import statements */; cyclic: boolean }
+export interface Cycle { members: string[]; edges: number }
+export interface RuleBreak { rule: string; from: string; to: string; line: number; spec: string }
+export type InsightKind = "cycle" | "rule" | "hub" | "untested-hub" | "hotspot-in-hub" | "orphan" | "external";
+export interface Insight {
+  kind: InsightKind;
+  severity: "bad" | "warn" | "info";
+  title: string;           // plain words, no markup
+  evidence: string;
+  focus: string;           // path to drill into
+  metric: string;          // registry id, e.g. arch.cycles
+}
+
+export interface CodebaseAnswer {
+  level: Level;
+  focus: string;           // "" at system level
+  depth: number;           // module folder depth used
+  scanned: { files: number; skipped: number; at: number | null; pending: number };
+  approximate: true;
+  notes: string[];
+  key: { modules: number; cycles: number; ruleBreaks: number; hotspots: number }; // the 3-4 key numbers
+  modules: ModuleNode[];   // system: top modules; module: its children
+  edges: Edge[];           // between the shown nodes
+  cycles: Cycle[];
+  ruleBreaks: RuleBreak[];
+  insights: Insight[];     // ranked
+  external: { name: string; files: number }[];
+  file?: {                 // level "file"
+    path: string; language: string | null; nloc: number;
+    imports: { target: string; spec: string; line: number; external: boolean }[];
+    importers: { path: string; line: number }[];
+    symbols: SymbolScan[];
+    functions: { name: string; startLine: number; cyclomatic: number; cognitive: number; nloc: number }[];
+    churn: number; coverage: number | null; hotspot: boolean;
+    claude: { reads: number; edits: number };
+  };
+  fn?: { path: string; name: string; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number };
+}
+
+// ---------------------------------------------------------------- (c) renderers (web/src/code/*.js, pure)
+// treemap(nodes: {id,label,value,colorValue}[], box:{w,h}) -> {id,x,y,w,h}[]   squarified
+// layered(nodes: string[], edges: Edge[]) -> {id,x,y,layer}[] + routed edges    SCC condensation, barycentre
+// matrix(nodes, edges) -> rows for an accessible table
+// render*(...) -> HTML/SVG string; escapes every string; never mutates input
