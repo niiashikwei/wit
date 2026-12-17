@@ -1012,7 +1012,7 @@ const panelArgs = () => ({
   wit_items: withProject({ kind: state.table, ...scopeArgs() }),
 });
 function liveEntries() {
-  // The code map is read on demand: from the first time the Code view is opened, kept live after (a slow tool, ARCH-9).
+  // Every view's answers, the Code view's map (wit_codebase, ARCH-9) among them, are read ahead so each tab shows at once.
   const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
   for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
   return out;
