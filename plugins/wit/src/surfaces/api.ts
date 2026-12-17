@@ -45,14 +45,14 @@ import { definitionsView } from "../core/definitions.ts";
 import { coached, coachReport, feedback, getState, judge, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.ts";
 import { buildTasks } from "../analyze/tasks.ts";
 import { agentDefs } from "../collect/agentDefs.ts";
-import { type Action, type ActionState, briefLine, buildActions, dismiss, doNext, emptyState } from "../improve/actions.ts";
+import { type Action, type ActionState, briefLine, buildActions, dismiss, doNext, emptyState, standingCheck } from "../improve/actions.ts";
 import { applyAction, hash, undoAction } from "./apply.ts";
 import { claudeHome } from "../core/paths.ts";
 import { h, home as hooksHome } from "../hooks/store.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { learn, routerReport } from "../analyze/router.ts";
-import { practicesReport } from "../analyze/practices.ts";
+import { practicesReport, verifiedTasks } from "../analyze/practices.ts";
 import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
 import { itemsView, toggleItem } from "./items.ts";
@@ -231,19 +231,26 @@ const readText = (f: string) => {
 export const actionState = (p: Project): ActionState => ({ ...emptyState(), ...JSON.parse(getState(p.db, "actions") ?? "{}") });
 const saveActions = (p: Project, s: ActionState) => setState(p.db, "actions", JSON.stringify(s));
 
-/** Every action for the project, worked out now. */
+/** What fills the Coach's rewrites, and whether the project has a standing check (its check command in CLAUDE.md). */
+function coachContext(p: Project, now: number) {
+  const fill = rewriteContext(p.db, p.root, now);
+  return { fill, standing: standingCheck(p.root, readText, fill.testCommand) };
+}
+
+/** Every action for the project, worked out now. Verified tasks are read only when a check stands: nothing else measures by them. */
 export function actions(p: Project, now: number, home = claudeHome()): Action[] {
   const judged = judgedTasks(p, now);
+  const { fill, standing } = coachContext(p, now);
   return buildActions({
-    now, root: p.root, home, fit: modelFit(p, now), judged, prompts: coached(p.db), defs: agentDefs(p.root, home),
-    fill: rewriteContext(p.db, p.root, now), read: readText, state: actionState(p),
+    now, root: p.root, home, fit: modelFit(p, now), judged, prompts: coached(p.db, { standing }), defs: agentDefs(p.root, home),
+    fill, read: readText, state: actionState(p), verified: standing ? verifiedTasks(p.db, now, p.root) : [],
   });
 }
 
 /** The actions with the "Do this next" few; writes the SessionStart brief line to Wit's data home. */
 export function actionsView(p: Project, now: number) {
   const list = actions(p, now);
-  const focus = coachReport(p.db, now, { limit: 1 }).focus?.skill ?? null;
+  const focus = coachReport(p.db, now, { limit: 1 }, {}, { standing: coachContext(p, now).standing }).focus?.skill ?? null;
   const line = briefLine(list, focus);
   const dir = join(hooksHome(), "briefs");
   mkdirSync(dir, { recursive: true });
@@ -556,7 +563,10 @@ export const TOOLS: Tool[] = [
         project: scopeProps.project,
       },
     },
-    run: (p, input, now) => coachReport(p.db, now, input, rewriteContext(p.db, p.root, now)),
+    run: (p, input, now) => {
+      const { fill, standing } = coachContext(p, now);
+      return coachReport(p.db, now, input, fill, { standing });
+    },
   },
   {
     name: "wit_model_fit",

@@ -763,6 +763,12 @@ export const DEFINITIONS: Definition[] = [
       formula: "mean over the percentage practices that are on of tasks that followed the practice ÷ tasks it applied to, in the with arm", source: PRACTICES,
       unit: "percent", direction: "higher", related: ["practices.on", "practices.gain"],
     },
+    "tasks.verified": {
+      name: "Verified tasks", short: "Fixes and features Claude checked with a passing run.",
+      definition: "The share of fix and feature tasks that changed source code where a passing test or check run followed the last source edit. Once the project's check command stands in CLAUDE.md, this is what the success-check action is judged by, not what each prompt says.",
+      formula: "fix and feature tasks with a passing run after their last source edit ÷ fix and feature tasks that changed source", source: "each task's prompt, edits and test runs in Claude Code's transcripts",
+      unit: "percent", direction: "higher", related: ["coach.successCheckRate", "practices.adherence"],
+    },
     "practices.gain": {
       name: "Gain so far", short: "What the practices saved, once they are proven.",
       definition: "Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost (the same 90% interval as the verdict, resampled by session) times the tasks that ran with the practice. Each task counts once: a task in the with-arm of several helping practices is credited only the largest of their per-task savings. Practices still too early to tell add nothing, and before/after results never claim a saving.",
