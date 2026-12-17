@@ -5,13 +5,13 @@ import { test } from "node:test";
 import { isTestFile } from "../src/core/code.ts";
 import { DEFAULTS } from "../src/core/config.ts";
 import {
-  allTests, discover, findTests, latestCoverage, layerOf, moduleOf, pyramidNode, requirementSections, subjectOf, testFiles, testHistory,
+  allTests, discover, flakyTests, findTests, latestCoverage, layerOf, moduleOf, pyramidNode, requirementSections, subjectOf, testFiles, testHistory,
 } from "../src/analyze/pyramid.ts";
 import {
   attrs, findFiles, findReports, ingestReports, parseCobertura, parseCoverageJson, parseGoCover, parseJaCoCo, parseJestJson, parseJUnit, parseLcov, projectPath, rel, sniff, unxml, workspaceGlobs,
 } from "../src/collect/testreports.ts";
 import { openStore } from "../src/core/store.ts";
-import { tmp } from "./sdlc-helpers.ts";
+import { Repo, tmp } from "./sdlc-helpers.ts";
 
 const cfg = (over = {}) => ({ ...DEFAULTS, ...over });
 function write(root: string, path: string, text: string, mtime?: number) {
@@ -465,4 +465,66 @@ test("reports are found in a monorepo's packages and in worktrees, newest copy f
   const cases = db.prepare("select name, file, status, duration_ms from test_cases").all() as any[];
   assert.deepEqual(cases.map((c) => [c.name, c.file, c.status, c.duration_ms]), [["works", "packages/core/src/a.test.ts", "passed", 3]]);
   assert.equal((db.prepare("select kind, framework from test_reports where path like '%test-results.json'").get() as any).framework, "jest");
+});
+
+// Test results are tagged with the code they ran against: HEAD, plus a hash of the uncommitted changes.
+const result = (name: string, ok: boolean) => `<testsuite><testcase name="${name}">${ok ? "" : "<failure/>"}</testcase></testsuite>`;
+function shaRepo() {
+  const repo = new Repo();
+  const head = repo.commit("init", { "src/a.ts": "one\n" }, Date.UTC(2026, 9, 1));
+  return { repo, head, db: openStore(":memory:") };
+}
+const shas = (db: ReturnType<typeof openStore>) => (db.prepare("select sha from test_cases order by at, rowid").all() as any[]).map((r) => r.sha);
+let tick = Date.UTC(2026, 9, 2);
+const ingest = (db: ReturnType<typeof openStore>, root: string, ok: boolean) => {
+  write(root, "junit.xml", result("t", ok), (tick += 1000));
+  ingestReports(db, root, cfg());
+};
+
+// @req QUAL-5
+test("a clean tree tags results with plain HEAD", () => {
+  const { repo, head, db } = shaRepo();
+  ingest(db, repo.root, true);
+  assert.deepEqual(shas(db), [head]);
+});
+
+// @req QUAL-5
+test("a dirty tree tags results HEAD+hash of the diff, the same hash for the same diff", () => {
+  const { repo, head, db } = shaRepo();
+  repo.write("src/a.ts", "two\n");
+  ingest(db, repo.root, true);
+  ingest(db, repo.root, false);
+  const [a, b] = shas(db);
+  assert.match(a, new RegExp(`^${head}\\+[0-9a-f]{12}$`));
+  assert.equal(a, b);
+});
+
+// @req QUAL-5
+test("untracked-only changes tag results with plain HEAD", () => {
+  const { repo, head, db } = shaRepo();
+  repo.write("notes.txt", "scratch\n");
+  ingest(db, repo.root, true);
+  assert.deepEqual(shas(db), [head]);
+});
+
+// @req QUAL-5
+test("a fail, an edit, then a pass at the same HEAD is not flaky", () => {
+  const { repo, db } = shaRepo();
+  repo.write("src/a.ts", "two\n");
+  ingest(db, repo.root, false);
+  repo.write("src/a.ts", "three\n");
+  ingest(db, repo.root, true);
+  const rows = db.prepare("select name, sha, status from test_cases").all() as any[];
+  assert.notEqual(rows[0].sha, rows[1].sha);
+  assert.equal(flakyTests(rows.map((r) => ({ key: r.name, sha: r.sha, status: r.status }))).size, 0);
+});
+
+// @req QUAL-5
+test("a pass and a fail against the same working tree is flaky", () => {
+  const { repo, db } = shaRepo();
+  repo.write("src/a.ts", "two\n");
+  ingest(db, repo.root, true);
+  ingest(db, repo.root, false);
+  const rows = db.prepare("select name, sha, status from test_cases").all() as any[];
+  assert.deepEqual([...flakyTests(rows.map((r) => ({ key: r.name, sha: r.sha, status: r.status })))], ["t"]);
 });

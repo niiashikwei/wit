@@ -525,7 +525,7 @@
         - text: Flaky tests
         - code: tests.flaky
       - definition:
-        - paragraph: A test is flaky when it passed and failed on the same commit; without commit information, when it had more than one outcome. Skips don't count.
+        - paragraph: A test is flaky when it passed and failed on the same commit and working tree; without commit information, when it had more than one outcome. Skips don't count.
         - paragraph:
           - text: "Formula:"
           - code: count of tests with mixed outcomes on one commit
