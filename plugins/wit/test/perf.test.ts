@@ -15,7 +15,8 @@ import { join } from "node:path";
 import { after, test, type TestContext } from "node:test";
 import { DIST_HOOK, DIST_TUNER, type Json, Wit } from "./hooks-helpers.ts";
 import { slLayout } from "../web/src/paradigms/stormlight-art.js";
-import { PRACTICES, practiceRules, practicesDir } from "../src/hooks/practices.ts";
+// The built module, as the hook runs it (and so mutation testing never picks this timing file for the source).
+import { PRACTICES, practiceRules, practicesDir } from "../dist/hooks/practices.js";
 
 const RUNS = 30;
 const WARMUPS = 5;
