@@ -452,7 +452,7 @@ Test coverage of the files changed recently. Line coverage over the files change
 
 ### Code hotspots (`code.hotspots`)
 
-Files that change a lot and hold complex code. Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. Any cycle needs attention.
+Files that change a lot and hold complex code. Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.
 
 - **Formula:** count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic
 - **Source:** the project's git history and Wit's scan of the tracked source (approximate)
@@ -463,7 +463,7 @@ Files that change a lot and hold complex code. Source files in the top tenth for
 
 ### Complex functions (`code.complexity`)
 
-Share of functions with cyclomatic complexity over 10. Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. Any cycle needs attention.
+Share of functions with cyclomatic complexity over 10. Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults.
 
 - **Formula:** functions with cyclomatic complexity > 10 ÷ functions scanned
 - **Source:** Wit's scan of the tracked source (approximate)
@@ -474,7 +474,7 @@ Share of functions with cyclomatic complexity over 10. Cyclomatic complexity cou
 
 ### Patch coverage (`code.patchCoverage`)
 
-Share of lines changed in the range that tests cover. Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. Any cycle needs attention.
+Share of lines changed in the range that tests cover. Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. The bands are provisional defaults.
 
 - **Formula:** Σ (lines added × the file's lines hit ÷ its lines measured) ÷ lines added, over changed files the report measures
 - **Source:** the project's git history and test and coverage reports your test runs leave
