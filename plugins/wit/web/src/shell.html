@@ -162,6 +162,43 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .heatmap{margin-top:12px}.heatmap table{min-width:0}
 td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--s8) calc(var(--heat) * 35%),transparent)}
 .ltbl td.mono{overflow-wrap:anywhere}
+/* The Code view (web/src/code/*.js): the shared renderers in the page's own tokens; each design maps its own onto --cv-* in its .cv-frame. */
+:root{--cv-node:var(--surface);--cv-node-ink:var(--ink);--cv-edge:var(--muted);--cv-cycle:var(--miss);--cv-heat-0:var(--ok-bg);--cv-heat-1:color-mix(in srgb,var(--ok-bg),var(--part-bg));--cv-heat-2:var(--part-bg);--cv-heat-3:color-mix(in srgb,var(--part-bg),var(--miss-bg));--cv-heat-4:var(--miss-bg);--cv-heat-none:var(--code-bg)}
+.cv{display:flex;flex-direction:column;gap:18px}
+.cv h2:focus{outline:none}.cv h2:focus-visible{outline:2px solid var(--new);outline-offset:3px}
+.cv-crumbs ol{display:flex;flex-wrap:wrap;gap:4px 8px;list-style:none;margin:0;padding:0;font-size:13.5px}
+.cv-crumbs li+li::before{content:"›";margin-right:8px;color:var(--muted)}
+.cv-crumbs a,.cv-back,.cv a{color:var(--ink)}
+.cv-back{font-size:14px;width:max-content}
+.cv-honest{display:flex;flex-direction:column;gap:4px}
+.cv-approx{background:var(--part-bg);color:var(--part)}
+.cv-approx-t{font-size:14px;color:var(--ink-2,var(--ink))}
+.cv-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:0}
+.cv-facts div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.cv-facts dt{font-size:12px;color:var(--muted)}.cv-facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.cv-ins ol{display:flex;flex-direction:column;gap:8px}
+.cv-pic-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.cv-lens{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cv-lens a{padding:6px 12px;font-size:13.5px;text-decoration:none}
+.cv-lens a[aria-current="true"]{background:var(--ink);color:var(--bg)}
+.cv-fig{margin:0;display:flex;flex-direction:column;gap:10px}
+.cv-svg{width:100%;height:auto;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.cv-node rect{fill:var(--cv-node);stroke:var(--cv-edge);stroke-width:1}
+.cv-tree .cv-node rect{stroke:var(--surface)}
+.cv-node.cv-in-cyc rect{stroke:var(--cv-cycle);stroke-width:2}
+.cv-node text,.cv-l{fill:var(--cv-node-ink);font:600 12px var(--body);pointer-events:none}
+.cv-node:focus{outline:none}.cv-node:focus-visible rect,.cv-node:hover rect{stroke:var(--new);stroke-width:3}
+.cv-edge{fill:none;stroke:var(--cv-edge)}.cv-arrow{fill:var(--cv-edge)}
+.cv-cyc path{stroke:var(--cv-cycle);stroke-dasharray:5 4;stroke-width:1.6;fill:none}
+.cv-el{fill:var(--cv-cycle);font:600 11px var(--mono)}
+.cv-list,.cv-ins ol,.cv-cycles ul{font-size:14px}
+.cv-cyc-t{color:var(--miss)}
+.cv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.cv-2 h4{margin:0 0 6px;font-size:14px}
+.cv .ltbl table,.cv-more .ltbl table{min-width:0}
+.cv-matrix td.cv-mcyc{color:var(--miss);font-weight:650}
+.cv-reading{font-style:italic}
+.code-open{font-size:14px}
 /* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
 .code-link{margin:10px 0 0;font-size:14px}
 .code-an:focus{outline:none}
@@ -686,6 +723,10 @@ dialog.confirm code{overflow-wrap:anywhere}
     <div class="code-link" id="code-link-quality"></div>
     <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div><div class="view" id="v-code"></div></div>
   </section>
+  <section class="viewpanel" data-view="code" role="tabpanel" aria-labelledby="tab-code" hidden>
+    <div class="summary" id="sum-code"></div><div class="err" id="err-sum-code" role="alert" hidden></div>
+    <div class="details" id="det-code" hidden><div class="view" id="v-codetables"></div></div>
+  </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
     <div class="details" id="det-cost" hidden><div class="view" id="v-tokens"></div><div class="err" id="err-tokens" role="alert" hidden></div><div class="view" id="v-ai"></div><div class="err" id="err-ai" role="alert" hidden></div><div class="view" id="v-costprod"></div></div>
@@ -972,7 +1013,8 @@ const panelArgs = () => ({
   wit_items: withProject({ kind: state.table, ...scopeArgs() }),
 });
 function liveEntries() {
-  const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
+  // The code map is read on demand: from the first time the Code view is opened, kept live after (a slow tool, ARCH-9).
+  const out = W.VIEWS.flatMap((v) => v.tools.filter((tool) => tool !== "wit_codebase" || state.codeSeen).map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
   for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
   return out;
 }
@@ -1025,7 +1067,8 @@ document.addEventListener("visibilitychange", () => live.visibility());
 const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
-  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now() }) },
+  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState() }) },
+  code: { codetables: () => W.renderCodeDetails(state.sdlc.wit_codebase, W.codeCtx(pageState())) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
@@ -1035,7 +1078,7 @@ const DETAIL_RENDER = {
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, lens: state.lens });
 // The paradigm (Classic, Samsara, Matrix, Hybrid): saved in wit-paradigm and kept in the URL;
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
@@ -1070,7 +1113,13 @@ function go(patch, replace = false) {
   if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
 }
 function applyHash() {
+  const was = { view: state.view, focus: state.focus, lens: state.lens };
   Object.assign(state, W.parseHash(location.hash));
+  if (state.view === "code") {
+    state.codeSeen = true;
+    // A new level (focus) or picture (lens) on the Code view: keyboard focus follows it once it is drawn.
+    if (was.view === "code" && (was.focus !== state.focus || was.lens !== state.lens)) state.cvMove = was.focus !== state.focus ? "level" : "lens";
+  }
   state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
@@ -1120,7 +1169,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.click();
 });
 /** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
-const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt });
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, lens: state.lens, scope: hashState(), now: Date.now() });
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
@@ -1191,6 +1240,7 @@ function renderSdlc() {
 function renderSdlcNow() {
   renderAskSlot();
   renderSummary();
+  cvFocusNow();
   if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
   for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
     const el = document.getElementById(`v-${key}`);
@@ -1202,6 +1252,15 @@ function renderSdlcNow() {
   jumpNow();
 }
 $("#g-filter").addEventListener("input", () => renderSdlc());
+/** After a drill-down, Back or a breadcrumb, the new level's heading takes keyboard focus once drawn; after a new picture, its switch keeps it. */
+function cvFocusNow() {
+  if (!state.cvMove || state.view !== "code") return;
+  const cv = document.querySelector("#sum-code .cv");
+  if (!cv || cv.dataset.cvLevel === "reading") return;
+  const lens = state.cvMove === "lens";
+  state.cvMove = null;
+  (lens ? cv.querySelector('.cv-lens a[aria-current="true"]') : cv.querySelector("#cv-h"))?.focus({ preventScroll: lens });
+}
 /** The input each SDLC tool gets from the page's state. */
 function sdlcArgs(tool) {
   if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path };
@@ -1210,6 +1269,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_status" || tool === "wit_definitions" || tool === "wit_what_changed") return {};
   if (tool === "wit_products" || tool === "wit_budget" || tool === "wit_discover") return { days: rangeDays() };
   if (tool === "wit_prompts") return { range: state.range };
+  if (tool === "wit_codebase") return { level: W.cvLevelOf(state.focus), focus: state.focus ?? "", range: state.range };
   if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
@@ -1664,7 +1724,9 @@ function openPal() {
 }
 function closePal() { $("#pal").hidden = true; $("#pal-scrim").hidden = true; pal.from?.focus?.(); }
 function palSearch() {
-  pal.results = W.withAsk(W.search(palIndex(), $("#pal-q").value), $("#pal-q").value, !!W.paradigmOf(state.paradigm).ask);
+  const q = $("#pal-q").value;
+  // Code questions with a path in them ("who imports src/x.ts") first: they name exactly where to go.
+  pal.results = W.withAsk([...W.codeIntents(q), ...W.search(palIndex(), q)], q, !!W.paradigmOf(state.paradigm).ask);
   pal.active = 0;
   palDraw();
 }
@@ -1687,7 +1749,7 @@ function palPick(i) {
     return;
   }
   if (r.target.section) jumpTo(r.target.section);
-  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details, ...(r.target.section ? { alt: null } : {}) });
+  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details, focus: r.target.focus ?? null, lens: null, ...(r.target.section ? { alt: null } : {}) });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;
@@ -2141,6 +2203,7 @@ async function openItem(kind, name) {
 if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceState(null, "", W.toHash({ ...W.parseHash(location.hash), range: state.range }));
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
+if (state.view === "code") state.codeSeen = true; // opened on the Code view: its answer is read from the start
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
 state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
 store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice from now on, so a bare tab click keeps it

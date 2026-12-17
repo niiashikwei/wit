@@ -162,6 +162,43 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .heatmap{margin-top:12px}.heatmap table{min-width:0}
 td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(in srgb,var(--s8) calc(var(--heat) * 35%),transparent)}
 .ltbl td.mono{overflow-wrap:anywhere}
+/* The Code view (web/src/code/*.js): the shared renderers in the page's own tokens; each design maps its own onto --cv-* in its .cv-frame. */
+:root{--cv-node:var(--surface);--cv-node-ink:var(--ink);--cv-edge:var(--muted);--cv-cycle:var(--miss);--cv-heat-0:var(--ok-bg);--cv-heat-1:color-mix(in srgb,var(--ok-bg),var(--part-bg));--cv-heat-2:var(--part-bg);--cv-heat-3:color-mix(in srgb,var(--part-bg),var(--miss-bg));--cv-heat-4:var(--miss-bg);--cv-heat-none:var(--code-bg)}
+.cv{display:flex;flex-direction:column;gap:18px}
+.cv h2:focus{outline:none}.cv h2:focus-visible{outline:2px solid var(--new);outline-offset:3px}
+.cv-crumbs ol{display:flex;flex-wrap:wrap;gap:4px 8px;list-style:none;margin:0;padding:0;font-size:13.5px}
+.cv-crumbs li+li::before{content:"›";margin-right:8px;color:var(--muted)}
+.cv-crumbs a,.cv-back,.cv a{color:var(--ink)}
+.cv-back{font-size:14px;width:max-content}
+.cv-honest{display:flex;flex-direction:column;gap:4px}
+.cv-approx{background:var(--part-bg);color:var(--part)}
+.cv-approx-t{font-size:14px;color:var(--ink-2,var(--ink))}
+.cv-facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,160px),1fr));gap:10px;margin:0}
+.cv-facts div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
+.cv-facts dt{font-size:12px;color:var(--muted)}.cv-facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
+.cv-ins ol{display:flex;flex-direction:column;gap:8px}
+.cv-pic-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.cv-lens{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.cv-lens a{padding:6px 12px;font-size:13.5px;text-decoration:none}
+.cv-lens a[aria-current="true"]{background:var(--ink);color:var(--bg)}
+.cv-fig{margin:0;display:flex;flex-direction:column;gap:10px}
+.cv-svg{width:100%;height:auto;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:10px}
+.cv-node rect{fill:var(--cv-node);stroke:var(--cv-edge);stroke-width:1}
+.cv-tree .cv-node rect{stroke:var(--surface)}
+.cv-node.cv-in-cyc rect{stroke:var(--cv-cycle);stroke-width:2}
+.cv-node text,.cv-l{fill:var(--cv-node-ink);font:600 12px var(--body);pointer-events:none}
+.cv-node:focus{outline:none}.cv-node:focus-visible rect,.cv-node:hover rect{stroke:var(--new);stroke-width:3}
+.cv-edge{fill:none;stroke:var(--cv-edge)}.cv-arrow{fill:var(--cv-edge)}
+.cv-cyc path{stroke:var(--cv-cycle);stroke-dasharray:5 4;stroke-width:1.6;fill:none}
+.cv-el{fill:var(--cv-cycle);font:600 11px var(--mono)}
+.cv-list,.cv-ins ol,.cv-cycles ul{font-size:14px}
+.cv-cyc-t{color:var(--miss)}
+.cv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
+.cv-2 h4{margin:0 0 6px;font-size:14px}
+.cv .ltbl table,.cv-more .ltbl table{min-width:0}
+.cv-matrix td.cv-mcyc{color:var(--miss);font-weight:650}
+.cv-reading{font-style:italic}
+.code-open{font-size:14px}
 /* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
 .code-link{margin:10px 0 0;font-size:14px}
 .code-an:focus{outline:none}
@@ -685,6 +722,10 @@ dialog.confirm code{overflow-wrap:anywhere}
     <div class="summary" id="sum-quality"></div><div class="err" id="err-sum-quality" role="alert" hidden></div>
     <div class="code-link" id="code-link-quality"></div>
     <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div><div class="view" id="v-code"></div></div>
+  </section>
+  <section class="viewpanel" data-view="code" role="tabpanel" aria-labelledby="tab-code" hidden>
+    <div class="summary" id="sum-code"></div><div class="err" id="err-sum-code" role="alert" hidden></div>
+    <div class="details" id="det-code" hidden><div class="view" id="v-codetables"></div></div>
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
@@ -1945,7 +1986,7 @@ function codeTables(c) {
  * Quality's Code analysis section from wit_quality's `code` (src/analyze/codeAnalysis.ts): four lead
  * tiles, each with its definition behind "Why?", the tables, the notes and how fresh the scan is.
  * Pure; reads and never writes `code`. undefined is still loading, null a server that does not send it.
- * ctx: { defs, now }.
+ * ctx: { defs, now, scope } (scope: the page's URL state, kept by the link to the Code view).
  */
 function renderCodeAnalysis(code, ctx = {}) {
   const open = '<section class="code-an" id="code-analysis" tabindex="-1" aria-labelledby="code-analysis-h">';
@@ -1959,6 +2000,7 @@ function renderCodeAnalysis(code, ctx = {}) {
   return `${open}<div class="eyebrow">Where is the code risky, and are the tests where they need to be?</div>
   <h2 id="code-analysis-h">Code analysis <span class="tag code-approx">approximate</span></h2>
   <p class="note">Approximate: estimated from a token-based scan, not a parser.${esc(when)}</p>
+  <p class="code-open"><a href="${esc(toHash({ ...ctx.scope, view: "code", metric: null, details: false, alt: null, focus: null, lens: null }))}">Open in the Code view</a> <span class="meta">the module map, cycles and each file’s imports</span></p>
   ${pending}
   ${fresh ? '<div class="notice" role="status"><p>Nothing scanned yet: open this view again in a moment.</p></div>' : codeTiles(code, ctx.defs ?? [])}
   ${notes.length ? `<ul class="plain code-notes">${notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : ""}
@@ -2434,11 +2476,14 @@ function renderPractices(d, state = {}) {
 
 
 
+
+
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_overview", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
+  { key: "code", label: "Code", question: "How is the code put together, and where is it tangled?", tools: ["wit_codebase"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_budget", "wit_products"] },
   { key: "practices", label: "Practices", question: "Which working practices are on, and are they paying off?", tools: ["wit_practices", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions", "wit_products", "wit_what_changed"] },
@@ -2454,7 +2499,7 @@ const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null };
+const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null, focus: null, lens: null };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 /** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
@@ -2483,6 +2528,9 @@ function parseHash(hash) {
     details: q.get("details") === "1",
     paradigm: paradigmIdOf(q.get("paradigm")),
     alt: altOf(q.get("alt")),
+    // The Code view's level and picture (ARCH-10): only on the Code view.
+    focus: view === "code" ? cvFocusOf(q.get("focus")) : null,
+    lens: view === "code" ? cvLensOf(q.get("lens")) : null,
   };
 }
 
@@ -2494,6 +2542,7 @@ function toHash(s) {
   if (s.details) q.set("details", "1");
   if (s.paradigm && s.paradigm !== DEFAULTS.paradigm) q.set("paradigm", s.paradigm);
   if (s.alt) q.set("alt", s.alt);
+  if (s.view === "code") for (const k of ["focus", "lens"]) if (s[k]) q.set(k, s[k]);
   const qs = q.toString();
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
 }
@@ -2555,6 +2604,9 @@ const pyr = (d) => d.wit_tests?.pyramid ?? d.wit_health?.pyramid ?? null;
 const kids = (d) => pyr(d)?.children ?? [];
 /** Failures among the tests that ran (passed or failed): never-run and skipped tests say nothing yet, as in the scorecard. */
 const failingShare = (p) => (p && p.passed + p.failed ? p.failed / (p.passed + p.failed) : null);
+/** The Code view has an answer with a scan behind it. */
+const cvScanned = (d) => !!d.wit_codebase && !cvNoScan(d.wit_codebase);
+const CV_NO_SCAN = "No code scan yet: Wit reads the tracked source in the background. Open this view again in a moment.";
 
 /**
  * Each view's 3–4 key numbers: registry id, value from the views' tool data, a series for the
@@ -2608,6 +2660,12 @@ const KEY_NUMBERS = {
     { id: "practices.adherence", get: (d) => (d.wit_practices?.adherence == null ? null : d.wit_practices.adherence / 100), driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.on && c.unit === "%" && c.with != null).map((c) => ({ label: c.label, value: c.with, sub: `${c.nWith} tasks with it` }))) },
     { id: "practices.gain", get: (d) => d.wit_practices?.gain.usd, driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.gain).map((c) => ({ label: c.label, value: Math.round(((c.gain.usd[0] + c.gain.usd[1]) / 2) * 100) / 100, sub: "saved so far" }))), empty: "No practice has a proven difference yet; each needs 8 sessions and 10 tasks with it and as many without (1 session in 5 runs without it on purpose)." },
     { id: "router.wouldSave", get: (d) => d.wit_router?.would.b.week, driver: (d) => (d.wit_router ? `<p class="meta">Router + Sonnet over the last 7 days. Switch it and see every prompt in the Router card below.</p>` : "") },
+  ],
+  code: [
+    { id: "arch.modules", get: (d) => cvKey(d.wit_codebase, "modules"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.map((m) => ({ label: cvName(m), value: m.nloc, sub: `${fmtNum(m.nloc)} code lines · ${fmtNum(m.files)} files` })), fmtNum) : "", empty: CV_NO_SCAN },
+    { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(`${fmtNum(c.edges)} imports`)}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
+    { id: "arch.ruleBreaks", get: (d) => cvKey(d.wit_codebase, "ruleBreaks"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.ruleBreaks.map((b) => `<code>${esc(`${b.from}:${b.line}`)}</code> imports <code>${esc(b.spec)}</code> <span class="meta">${esc(b.rule)}</span>`), "No rule breaks. Rules come from architecture.rules in .claude/wit.json; with none set, nothing is checked.") : "", empty: CV_NO_SCAN },
+    { id: "code.hotspots", get: (d) => cvKey(d.wit_codebase, "hotspots"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.filter((m) => m.hotspots).map((m) => ({ label: cvName(m), value: m.hotspots })), fmtNum) : "", empty: CV_NO_SCAN },
   ],
   discover: [
     { id: "discover.recommendations", get: (d) => d.wit_discover?.recommendations.length, driver: (d) => bars(Object.entries(countBy(d.wit_discover?.recommendations ?? [], (r) => REC_WORD[r.kind])).map(([label, value]) => ({ label, value })), fmtNum), empty: "No recommendations yet: they come from this project's sessions and, after a scan, the registries." },
@@ -2681,14 +2739,14 @@ function keyNumbers(view, data, defs) {
   });
 }
 
-const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog", discover: "Discover" };
+const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", code: "The code", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog", discover: "Discover" };
 const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attention" };
 const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 /** One plain sentence about a view, generated from its key numbers. */
 function headline(view, nums, data = {}) {
   if (view === "coach" && data.wit_prompts) return data.wit_prompts.sentence;
   const known = nums.filter((n) => n.value != null);
-  if (!known.length) return `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
+  if (!known.length) return view === "code" ? CV_NO_SCAN : `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
   const worst = known.find((n) => n.status === "bad") ?? known.find((n) => n.status === "warn");
   const moved = known.filter((n) => n.trend && n.trend.dir !== "flat").sort((a, b) => Math.abs(b.trend.pct) - Math.abs(a.trend.pct))[0];
   // A number with no bands can't be "healthy" while it moves the wrong way (spend rising, say).
@@ -2867,7 +2925,9 @@ function summaryParts(view, data, defs, s = {}) {
         ? progressLines(data.wit_actions) + budgetCard(data.wit_budget, { canChange: ui.canApply })
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
-          : "";
+          : view === "code"
+            ? renderCodeView(data.wit_codebase, codeCtx(s))
+            : "";
   return {
     loading,
     nums,
@@ -2877,6 +2937,15 @@ function summaryParts(view, data, defs, s = {}) {
     extra,
     detailsToggle: view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`,
   };
+}
+
+/**
+ * What the Code view's renderers get from the page state: its focus and lens, its clock, and links
+ * that keep the page's scope (s.scope, the URL state) while they change the focus or the lens.
+ */
+function codeCtx(s) {
+  const scope = s.scope ?? {};
+  return { focus: s.focus ?? "", lens: s.lens ?? null, now: s.now ?? s.discover?.now, href: (focus, lens = s.lens ?? null) => toHash({ ...scope, view: "code", focus: focus || null, lens, metric: null, details: false, alt: null }) };
 }
 
 /** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */
@@ -2952,6 +3021,8 @@ const INTENTS = [
   { label: "What waits on me?", terms: "what waits waiting on me blocked needs me approve question", target: { view: "overview", metric: "status.waiting" } },
   { label: "How fast do we ship?", terms: "how fast ship deploy release speed lead time dora", target: { view: "flow", metric: "dora.leadTime" } },
   { label: "Is coverage dropping?", terms: "coverage dropping lines tested untested", target: { view: "quality", metric: "coverage.lines" } },
+  { label: "Import cycles", terms: "cycles cycle circular imports import loop tangled dependency dependencies", target: { view: "code", metric: "arch.cycles" } },
+  { label: "Code map: modules and their imports", terms: "code map architecture modules dependencies imports structure layers treemap matrix who imports", target: { view: "code" } },
   { label: "Code hotspots", terms: "hotspots hotspot churn risky files change often complex code where to look", target: { view: "quality", details: true, section: "code-analysis" } },
   { label: "Complexity: most complex functions", terms: "complexity cyclomatic cognitive complex functions nesting mccabe", target: { view: "quality", details: true, section: "code-analysis" } },
   { label: "Test pyramid and its layers", terms: "test pyramid layers unit integration end-to-end e2e shape inverted", target: { view: "quality", details: true, section: "code-analysis" } },
@@ -2984,7 +3055,7 @@ const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cos
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
 function searchIndex(defs = [], items = [], extra = []) {
-  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
+  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.focus ? ` › ${t.focus}` : ""}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
   return [
     ...[...INTENTS, ...extra].map((i) => ({ kind: "intent", label: i.label, hint: hintOf(i.target), terms: i.terms, target: i.target })),
     ...VIEWS.map((v) => ({ kind: "view", label: v.label, hint: v.question, terms: `${v.key} ${v.question}`, target: { view: v.key } })),
@@ -3024,9 +3095,30 @@ function search(index, query, limit = 12) {
   return scored.sort((a, b) => b.score - a.score || KIND_RANK[a.e.kind] - KIND_RANK[b.e.kind]).slice(0, limit).map((x) => x.e);
 }
 
+/** ⌘K's code questions with a path in them (ARCH-10): the pattern, its label and the target it opens. */
+const CODE_ASKS = [
+  [/^(?:who|what)\s+(?:imports|uses|depends on)\s+(.+)$/i, (x) => `Who imports ${x}?`, (focus) => ({ view: "code", focus })],
+  [/^(?:(?:dependencies|deps|imports)\s+of|what does)\s+(.+?)(?:\s+(?:import|use|depend on))?$/i, (x) => `Dependencies of ${x}`, (focus) => ({ view: "code", focus })],
+  [/^hotspots?\s+in\s+(.+)$/i, (x) => `Hotspots in ${x}`, (focus) => ({ view: "code", focus, metric: "code.hotspots" })],
+  [/^(?:import\s+)?cycles?\s+in\s+(.+)$/i, (x) => `Import cycles in ${x}`, (focus) => ({ view: "code", focus, metric: "arch.cycles" })],
+];
+/**
+ * The code questions a typed text asks: "who imports X", "dependencies of X", "hotspots in X" and
+ * "cycles in X" open X's level in the Code view (X a path, quotes and a trailing ? dropped); none otherwise.
+ */
+function codeIntents(text) {
+  const q = String(text).trim().replace(/\?+$/, "").trim();
+  for (const [re, label, target] of CODE_ASKS) {
+    const m = q.match(re);
+    const focus = m ? cvFocusOf(m[1].replace(/^[`'"]+|[`'"]+$/g, "")) : null;
+    if (focus) return [{ kind: "intent", label: label(focus), hint: `Code › ${focus}`, terms: "", target: target(focus) }];
+  }
+  return [];
+}
+
 /** The results with "Ask: <text>" first, when the design answers questions (its `ask`) and something is typed. */
 function withAsk(results, text, canAsk) {
-  const q = String(text ?? "").trim();
+  const q = String(text).trim();
   return canAsk && q ? [{ kind: "ask", label: `Ask: ${q}`, hint: "Answered from your data", terms: "", target: { ask: q } }, ...results] : results;
 }
 
@@ -3471,6 +3563,547 @@ function liveFailure(p, tool, args, err) {
   if (p.viewTools().includes(tool)) p.syncStatus();
 }
 
+// code/treemap.js
+// The Code view's treemap (ARCH-11): modules as rectangles, area by code lines (nloc), colour by a
+// chosen measure (complexity, churn, coverage or size) in five steps. Pure: nodes in, an SVG string
+// and its equal table out; every string escaped, the input never written to. The layout is the
+// dashboard's own squarify (charts.js). Names carry a cv prefix: the page bundle shares one scope.
+
+
+/** The colour measures, with the words a cell and the legend use. */
+const CV_MEASURES = { complexity: "max complexity", churn: "churn", coverage: "coverage", size: "size" };
+const CV_COMPLEXITY_STEPS = [5, 10, 20, 40];
+
+/**
+ * Rectangles for [{ id, value }] filling box { w, h }: squarified, area proportional to value.
+ * Values that are not positive numbers get no cell; ties are laid out in id order, so the same
+ * nodes always give the same picture.
+ */
+function cvTreemapLayout(items, box) {
+  const list = items.filter((i) => Number.isFinite(i.value) && i.value > 0).map((i) => ({ id: i.id, value: i.value }));
+  list.sort((a, b) => b.value - a.value || (a.id < b.id ? -1 : 1));
+  return squarify(list, 0, 0, box.w, box.h).map((c) => ({ id: c.item.id, x: c.x, y: c.y, w: c.w, h: c.h }));
+}
+
+/** A module's colour step for a measure, 0 (calm) to 4 (needs a look), or null when it was not measured. */
+function cvHeat(measure, n, all) {
+  if (measure === "churn" || measure === "size") {
+    const key = measure === "churn" ? "churn" : "nloc";
+    const max = Math.max(0, ...all.map((x) => x[key]));
+    return max ? Math.min(4, Math.floor((n[key] / max) * 5)) : 0;
+  }
+  if (measure === "coverage") {
+    const c = n.coverage;
+    return c == null ? null : c >= 0.9 ? 0 : c >= 0.8 ? 1 : c >= 0.6 ? 2 : c >= 0.4 ? 3 : 4;
+  }
+  return n.maxCyclomatic == null ? null : CV_COMPLEXITY_STEPS.filter((t) => n.maxCyclomatic > t).length;
+}
+
+/** A module's figure for a measure, in words. */
+function cvMeasureText(measure, n) {
+  if (measure === "churn") return `churn ${fmtNum(n.churn)} lines`;
+  if (measure === "coverage") return n.coverage == null ? "coverage not measured" : `coverage ${fmtPct(n.coverage)}`;
+  if (measure === "size") return `${fmtNum(n.files)} files`;
+  return n.maxCyclomatic == null ? "max complexity not measured" : `max complexity ${fmtNum(n.maxCyclomatic)}`;
+}
+
+/** A node's name for people: its name, else its path, else "(root)". */
+const cvName = (n) => n.name || n.path || "(root)";
+
+/** A label cut to fit `chars`, keeping its end (a path's end says most). */
+const cvFit = (s, chars) => (s.length > chars ? `…${s.slice(-(chars - 1))}` : s);
+
+/** The modules as a table: the same figures as the picture, each module a link to its level. */
+function cvModuleTable(nodes, href, caption) {
+  const rows = nodes
+    .map((n) => `<tr><th scope="row"><a href="${esc(href(n.path))}" data-focus="${esc(n.path)}">${esc(cvName(n))}</a></th><td class="num">${esc(fmtNum(n.nloc))}</td><td class="num">${esc(fmtNum(n.files))}</td><td class="num">${esc(fmtNum(n.maxCyclomatic))}</td><td class="num">${esc(fmtNum(n.churn))}</td><td class="num">${esc(fmtPct(n.coverage))}</td><td class="num">${esc(fmtNum(n.hotspots))}</td></tr>`)
+    .join("");
+  return `<div class="ltbl cv-tbl"><table><caption>${esc(caption)}</caption><thead><tr><th scope="col">Module</th><th scope="col" class="num">Lines</th><th scope="col" class="num">Files</th><th scope="col" class="num">Max complexity</th><th scope="col" class="num">Churn</th><th scope="col" class="num">Coverage</th><th scope="col" class="num">Hotspots</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/**
+ * The treemap of modules (ModuleNode[]): opts { measure, href(path), label, box }. Each cell is a
+ * focusable link to the module's level, named in words (its lines and the measure), with its
+ * data-focus path; the table under it holds the same figures.
+ */
+function cvRenderTreemap(nodes, opts) {
+  const measure = CV_MEASURES[opts.measure] ? opts.measure : "complexity";
+  const label = opts.label ?? "Treemap of modules";
+  const box = opts.box ?? { w: 720, h: 360 };
+  if (!nodes.length) return `<figure class="cv-fig cv-tree"><p class="meta">Nothing to draw yet.</p></figure>`;
+  const byId = new Map(nodes.map((n) => [n.path, n]));
+  const cells = cvTreemapLayout(nodes.map((n) => ({ id: n.path, value: n.nloc })), box)
+    .map((c) => {
+      const n = byId.get(c.id);
+      const heat = cvHeat(measure, n, nodes);
+      const name = cvName(n);
+      const words = `${name}: ${fmtNum(n.nloc)} lines, ${cvMeasureText(measure, n)}`;
+      const text = c.w > 64 && c.h > 30 ? `<text class="cv-l" x="${(c.x + 7).toFixed(1)}" y="${(c.y + 18).toFixed(1)}" aria-hidden="true">${esc(cvFit(name, Math.floor(c.w / 7.5)))}</text>` : "";
+      return `<a class="cv-node" href="${esc(opts.href(n.path))}" data-focus="${esc(n.path)}" tabindex="0" aria-label="${esc(words)}"><rect x="${(c.x + 1).toFixed(1)}" y="${(c.y + 1).toFixed(1)}" width="${Math.max(0, c.w - 2).toFixed(1)}" height="${Math.max(0, c.h - 2).toFixed(1)}" rx="3" fill="var(--cv-heat-${heat ?? "none"})"/>${text}</a>`;
+    })
+    .join("");
+  const legend = `<figcaption class="meta">Area: code lines. Colour: ${esc(CV_MEASURES[measure])}, from calm to needs a look; grey is not measured.</figcaption>`;
+  return `<figure class="cv-fig cv-tree"><svg class="cv-svg" viewBox="0 0 ${box.w} ${box.h}" role="group" aria-label="${esc(label)}">${cells}</svg>${legend}${cvModuleTable(nodes, opts.href, `${label}, as a table`)}</figure>`;
+}
+
+// code/depmap.js
+// The Code view's layered dependency map (ARCH-11): import cycles collapsed with Tarjan's strongly
+// connected components, layers by the longest path through what is left (importers above what they
+// import), order in a layer by barycentre over a few sweeps, and the edges inside a cycle drawn
+// apart, curved and labelled. Pure: ids and edges in, positions and an SVG string out; every string
+// escaped, the input never written to. Names carry a cv prefix: the page bundle shares one scope.
+
+
+/** How many barycentre sweeps (down, up, down, up). */
+const CV_SWEEPS = 4;
+
+/**
+ * Tarjan's strongly connected components of the graph (ids, edges { from, to }); edges to ids not
+ * in the list are left out. Components come sinks first, each id in exactly one.
+ */
+function cvTarjan(ids, edges) {
+  const known = new Set(ids);
+  const next = new Map(ids.map((id) => [id, []]));
+  for (const e of edges) if (known.has(e.from) && known.has(e.to)) next.get(e.from).push(e.to);
+  const index = new Map();
+  const low = new Map();
+  const stack = [];
+  const on = new Set();
+  const out = [];
+  let i = 0;
+  const visit = (v) => {
+    index.set(v, i);
+    low.set(v, i++);
+    stack.push(v);
+    on.add(v);
+    for (const w of next.get(v)) {
+      if (!index.has(w)) { visit(w); low.set(v, Math.min(low.get(v), low.get(w))); }
+      else if (on.has(w)) low.set(v, Math.min(low.get(v), index.get(w)));
+    }
+    if (low.get(v) !== index.get(v)) return;
+    const comp = [];
+    let w;
+    do { w = stack.pop(); on.delete(w); comp.push(w); } while (w !== v);
+    out.push(comp);
+  };
+  for (const v of ids) if (!index.has(v)) visit(v);
+  return out;
+}
+
+/**
+ * The layered layout of ids and edges in box { w, h }: { nodes: [{ id, x, y, layer, cycle }], edges:
+ * [{ from, to, weight, cyclic, d, lx, ly }], layers }. A cycle's members share one layer, side by
+ * side (cycle lists them, null for a node in none); every other edge points down a layer or more.
+ */
+function cvLayered(ids, edges, box) {
+  if (!ids.length) return { nodes: [], edges: [], layers: 0 };
+  const known = new Set(ids);
+  const es = edges.filter((e) => known.has(e.from) && known.has(e.to));
+  const order = new Map(ids.map((id, k) => [id, k]));
+  // Components, members in the given order, the components in topological order (importers first).
+  const comps = cvTarjan(ids, es).reverse().map((c) => [...c].sort((a, b) => order.get(a) - order.get(b)));
+  const compOf = new Map();
+  comps.forEach((c, k) => { for (const id of c) compOf.set(id, k); });
+  const succ = comps.map(() => new Set());
+  const pred = comps.map(() => new Set());
+  for (const e of es) {
+    const a = compOf.get(e.from), b = compOf.get(e.to);
+    if (a !== b) { succ[a].add(b); pred[b].add(a); }
+  }
+  // Longest path from a source: each component one below the lowest of its importers.
+  const layer = comps.map(() => 0);
+  for (let k = 0; k < comps.length; k++) for (const b of succ[k]) layer[b] = Math.max(layer[b], layer[k] + 1);
+  const layers = Math.max(...layer) + 1;
+  const rows = Array.from({ length: layers }, () => []);
+  comps.map((c, k) => k).sort((a, b) => order.get(comps[a][0]) - order.get(comps[b][0])).forEach((k) => rows[layer[k]].push(k));
+  // Barycentre sweeps: a component moves to the mean position of its neighbours in the layers swept from.
+  const pos = new Map();
+  const place = () => rows.forEach((r) => r.forEach((k, j) => pos.set(k, (j + 0.5) / r.length)));
+  place();
+  for (let s = 0; s < CV_SWEEPS; s++) {
+    const down = s % 2 === 0;
+    const seq = down ? rows.keys() : [...rows.keys()].reverse();
+    for (const L of seq) {
+      const bary = new Map(rows[L].map((k) => {
+        const ns = [...(down ? pred[k] : succ[k])];
+        return [k, ns.length ? ns.reduce((t, n) => t + pos.get(n), 0) / ns.length : pos.get(k)];
+      }));
+      rows[L] = rows[L].map((k, j) => [k, j]).sort((a, b) => bary.get(a[0]) - bary.get(b[0]) || a[1] - b[1]).map((x) => x[0]);
+      rows[L].forEach((k, j) => pos.set(k, (j + 0.5) / rows[L].length));
+    }
+  }
+  const rowH = box.h / layers;
+  const nodes = [];
+  const at = new Map();
+  rows.forEach((r, L) => {
+    const members = r.flatMap((k) => comps[k]);
+    members.forEach((id, j) => {
+      const c = comps[compOf.get(id)];
+      const cyc = c.length > 1 || es.some((e) => e.from === id && e.to === id);
+      const n = { id, x: ((j + 0.5) * box.w) / members.length, y: (L + 0.5) * rowH, layer: L, cycle: cyc ? c : null };
+      nodes.push(n);
+      at.set(id, n);
+    });
+  });
+  const half = 14;
+  const out = es.map((e) => {
+    const a = at.get(e.from), b = at.get(e.to);
+    const cyclic = compOf.get(e.from) === compOf.get(e.to);
+    if (!cyclic) return { from: e.from, to: e.to, weight: e.weight, cyclic, d: `M${a.x.toFixed(1)} ${(a.y + half).toFixed(1)}L${b.x.toFixed(1)} ${(b.y - half).toFixed(1)}`, lx: (a.x + b.x) / 2, ly: (a.y + b.y) / 2 };
+    if (a === b) return { from: e.from, to: e.to, weight: e.weight, cyclic, d: `M${(a.x + 10).toFixed(1)} ${(a.y - half).toFixed(1)}C${(a.x + 34).toFixed(1)} ${(a.y - 48).toFixed(1)} ${(a.x - 34).toFixed(1)} ${(a.y - 48).toFixed(1)} ${(a.x - 10).toFixed(1)} ${(a.y - half).toFixed(1)}`, lx: a.x, ly: a.y - 44 };
+    // Inside a cycle: left to right above the row, right to left below it, so the two ways never overlap.
+    const up = a.x < b.x;
+    const y0 = up ? a.y - half : a.y + half;
+    const bend = (up ? -1 : 1) * Math.min(rowH / 2 - 2, 26 + Math.abs(b.x - a.x) / 8);
+    const mx = (a.x + b.x) / 2;
+    return { from: e.from, to: e.to, weight: e.weight, cyclic, d: `M${a.x.toFixed(1)} ${y0.toFixed(1)}Q${mx.toFixed(1)} ${(y0 + bend * 2).toFixed(1)} ${b.x.toFixed(1)} ${y0.toFixed(1)}`, lx: mx, ly: y0 + bend };
+  });
+  return { nodes, edges: out, layers };
+}
+
+/** How many pairs of edges between the same two layers cross (cycle edges aside): fewer reads better. */
+function cvCrossings(L) {
+  const at = new Map(L.nodes.map((n) => [n.id, n]));
+  const es = L.edges.filter((e) => !e.cyclic);
+  let n = 0;
+  for (let i = 0; i < es.length; i++) for (let j = i + 1; j < es.length; j++) {
+    const [p, q] = [es[i], es[j]];
+    const [p0, p1, q0, q1] = [at.get(p.from), at.get(p.to), at.get(q.from), at.get(q.to)];
+    if (p0.layer === q0.layer && p1.layer === q1.layer && (p0.x - q0.x) * (p1.x - q1.x) < 0) n++;
+  }
+  return n;
+}
+
+/** What a node imports, what imports it and its cycle, in words (its accessible name and its line in the list). */
+function cvNodeFacts(id, edges, nameOf, cycle) {
+  const outs = edges.filter((e) => e.from === id);
+  const ins = edges.filter((e) => e.to === id && e.from !== id);
+  const others = cycle ? cycle.filter((m) => m !== id) : [];
+  return { outs, ins, others, selfOnly: !!cycle && !others.length, name: nameOf(id) };
+}
+
+/**
+ * The dependency map of modules or files (ModuleNode-like { path, name }[]) and their edges: opts
+ * { href(path), label, box }. Nodes are focusable links named with what they import, what imports
+ * them and their cycle; arrows point at what is imported; edges inside a cycle curve apart, labelled
+ * with their import statements. The list under it says the same.
+ */
+function cvRenderDepMap(nodes, edges, opts) {
+  const label = opts.label ?? "Dependency map";
+  if (!nodes.length) return `<figure class="cv-fig cv-map"><p class="meta">Nothing to draw yet.</p></figure>`;
+  const ids = nodes.map((n) => n.path);
+  const byId = new Map(nodes.map((n) => [n.path, n]));
+  const nameOf = (id) => cvName(byId.get(id));
+  const w = opts.box?.w ?? 720;
+  const rough = cvLayered(ids, edges, { w, h: 96 });
+  const h = opts.box?.h ?? Math.max(120, rough.layers * 96);
+  const L = cvLayered(ids, edges, { w, h });
+  const widest = Math.max(...Array.from({ length: L.layers }, (_, k) => L.nodes.filter((n) => n.layer === k).length));
+  const nw = Math.max(36, Math.min(150, w / widest - 10));
+  const facts = new Map(L.nodes.map((n) => [n.id, cvNodeFacts(n.id, L.edges, nameOf, n.cycle)]));
+  const said = (f) => [
+    f.outs.length ? `imports ${f.outs.map((e) => `${nameOf(e.to)} (${fmtNum(e.weight)})`).join(", ")}` : "imports nothing",
+    f.ins.length ? `imported by ${f.ins.map((e) => nameOf(e.from)).join(", ")}` : "",
+    f.selfOnly ? "imports itself" : f.others.length ? `in an import cycle with ${f.others.map(nameOf).join(", ")}` : "",
+  ].filter(Boolean).join("; ");
+  const edgeSvg = L.edges.map((e) => (e.cyclic
+    ? `<g class="cv-edge cv-cyc"><path d="${e.d}" marker-end="url(#cv-arrow)"/><text class="cv-el" x="${e.lx.toFixed(1)}" y="${e.ly.toFixed(1)}" text-anchor="middle" aria-hidden="true">cycle ×${esc(fmtNum(e.weight))}</text></g>`
+    : `<path class="cv-edge" d="${e.d}" marker-end="url(#cv-arrow)" stroke-width="${Math.min(4, 1 + Math.log2(Math.max(1, e.weight))).toFixed(1)}"/>`)).join("");
+  const nodeSvg = L.nodes.map((n) => {
+    const f = facts.get(n.id);
+    return `<a class="cv-node${n.cycle ? " cv-in-cyc" : ""}" href="${esc(opts.href(n.id))}" data-focus="${esc(n.id)}" tabindex="0" aria-label="${esc(`${f.name}: ${said(f)}`)}"><rect x="${(n.x - nw / 2).toFixed(1)}" y="${(n.y - 14).toFixed(1)}" width="${nw.toFixed(1)}" height="28" rx="6"/><text class="cv-l" x="${n.x.toFixed(1)}" y="${(n.y + 4.5).toFixed(1)}" text-anchor="middle" aria-hidden="true">${esc(cvFit(f.name, Math.floor(nw / 7.2)))}</text></a>`;
+  }).join("");
+  const link = (id) => `<a href="${esc(opts.href(id))}" data-focus="${esc(id)}">${esc(nameOf(id))}</a>`;
+  const list = L.nodes.map((n) => {
+    const f = facts.get(n.id);
+    const imports = f.outs.length ? `imports ${f.outs.map((e) => `${link(e.to)} ×${esc(fmtNum(e.weight))}`).join(", ")}` : "imports nothing";
+    const cyc = f.selfOnly ? ` <span class="cv-cyc-t">Import cycle: imports itself</span>` : f.others.length ? ` <span class="cv-cyc-t">Import cycle with ${f.others.map(link).join(", ")}</span>` : "";
+    return `<li>${link(n.id)} ${imports}${cyc}</li>`;
+  }).join("");
+  const defs = `<defs><marker id="cv-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L8 4L0 8z" class="cv-arrow"/></marker></defs>`;
+  return `<figure class="cv-fig cv-map"><svg class="cv-svg" viewBox="0 0 ${w} ${h}" role="group" aria-label="${esc(label)}">${defs}${edgeSvg}${nodeSvg}</svg><figcaption class="meta">Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.</figcaption><ul class="plain cv-list" aria-label="${esc(`${label}, as a list`)}">${list}</ul></figure>`;
+}
+
+// code/depmatrix.js
+// The Code view's dependency matrix (ARCH-11): one row per module (or file) and one column per
+// module, each cell the import statements from the row to the column, a pair inside a cycle marked
+// both ways. It is its own equal table: an accessible <table> with a caption and scoped headers.
+// Pure; every string escaped, the input never written to. Names carry a cv prefix (one page scope).
+
+
+/** The matrix's rows: ids in the nodes' order, and per row its cells { weight, cyclic } and its imports out. */
+function cvMatrixRows(nodes, edges) {
+  const ids = nodes.map((n) => n.path);
+  const col = new Map(ids.map((id, k) => [id, k]));
+  const rows = ids.map((id) => ({ id, cells: ids.map(() => ({ weight: 0, cyclic: false })), out: 0 }));
+  for (const e of edges) {
+    if (!col.has(e.from) || !col.has(e.to)) continue;
+    const r = rows[col.get(e.from)];
+    r.cells[col.get(e.to)].weight += e.weight;
+    r.out += e.weight;
+  }
+  // A pair importing each other (or an edge the analysis marked cyclic) is a cycle, marked both ways.
+  for (const e of edges) {
+    if (!col.has(e.from) || !col.has(e.to)) continue;
+    const [a, b] = [col.get(e.from), col.get(e.to)];
+    if (e.cyclic || rows[b].cells[a].weight) { rows[a].cells[b].cyclic = true; if (rows[b].cells[a].weight) rows[b].cells[a].cyclic = true; }
+  }
+  return { ids, rows };
+}
+
+/** The matrix as a table: opts { href(path), label }. Row and column heads link to each node's level. */
+function cvRenderMatrix(nodes, edges, opts) {
+  if (!nodes.length) return `<div class="cv-matrix"><p class="meta">Nothing to draw yet.</p></div>`;
+  const nameOf = new Map(nodes.map((n) => [n.path, cvName(n)]));
+  const m = cvMatrixRows(nodes, edges);
+  const head = m.ids.map((id) => `<th scope="col"><a href="${esc(opts.href(id))}" data-focus="${esc(id)}">${esc(nameOf.get(id))}</a></th>`).join("");
+  const body = m.rows.map((r) => `<tr><th scope="row"><a href="${esc(opts.href(r.id))}" data-focus="${esc(r.id)}">${esc(nameOf.get(r.id))}</a></th>${r.cells.map((c, k) => {
+    if (!c.weight) return `<td class="num cv-m0"><span class="sr">none</span></td>`;
+    const words = `${nameOf.get(r.id)} imports ${nameOf.get(m.ids[k])}: ${fmtNum(c.weight)} statement${c.weight === 1 ? "" : "s"}${c.cyclic ? ", in a cycle" : ""}`;
+    return `<td class="num${c.cyclic ? " cv-mcyc" : ""}" aria-label="${esc(words)}">${esc(fmtNum(c.weight))}${c.cyclic ? '<span aria-hidden="true"> ↻</span>' : ""}</td>`;
+  }).join("")}<td class="num">${esc(fmtNum(r.out))}</td></tr>`).join("");
+  return `<div class="cv-matrix ltbl"><table><caption>${esc(opts.label ?? "Dependency matrix")}: each row's import statements into each column; ↻ marks a pair in a cycle</caption><thead><tr><th scope="col">Imports ↓ from → into</th>${head}<th scope="col" class="num">Total</th></tr></thead><tbody>${body}</tbody></table></div>`;
+}
+
+// code/view.js
+// The Code view's levels (ARCH-10, ARCH-13): the system (insights first, then the module map with a
+// treemap or matrix beside it, cycles and rule breaks), a module (its parts, dependencies in and
+// out, figures, cycles, breaks, insights), a file (imports and importers with lines, symbols,
+// functions, churn, coverage, Claude's reads and edits) and a function. Every node and insight is a
+// link to the next level, Back and a breadcrumb return, and the view says what it cannot know: the
+// "approximate" badge, the scan's age, files skipped, files still pending, and no scan at all.
+// Pure: wit_codebase's answer (src/analyze/codebaseTypes.ts CodebaseAnswer) and the page's focus,
+// lens and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
+
+
+
+
+/** The badge's words, exactly (ARCH-13). */
+const CV_APPROX = "imports read from tokens; dynamic loading, reflection and dependency injection aren't seen";
+/** The pictures a level can show (`lens=` in the URL); the first is the default. A treemap is coloured by complexity unless it names another measure. */
+const CODE_LENSES = ["map", "treemap", "treemap:churn", "treemap:coverage", "treemap:size", "matrix"];
+const CV_LENS_LABEL = { map: "Map", treemap: "Treemap", matrix: "Matrix" };
+
+/** A lens from a link: one of CODE_LENSES, else none (the map). */
+const cvLensOf = (v) => (CODE_LENSES.includes(v) ? v : null);
+/** A focus path from a link: plain text up to 400 characters, no control characters and no `..` part; else none (the system). */
+const cvFocusOf = (v) => (typeof v === "string" && v.length <= 400 && !/[\u0000-\u001f]/.test(v) && !v.split(/[/#]/).includes("..") ? cvNorm(v) || null : null);
+/** A path as the view compares it: no leading ./ or /, no trailing /. */
+const cvNorm = (p) => String(p ?? "").replace(/^(\.\/)+/, "").replace(/^\/+|\/+$/g, "");
+
+/**
+ * The level a focus opens: none is the system, `path#name` a function, a last part with an
+ * extension (`.ts`, `.py`) a file, anything else a module (a folder).
+ */
+function cvLevelOf(focus) {
+  const f = cvNorm(focus);
+  if (!f) return "system";
+  if (f.includes("#")) return "function";
+  return /[^/.]\.[A-Za-z0-9]+$/.test(f) ? "file" : "module";
+}
+
+/** The level above a focus: a function's file, a path's folder, the system for a top folder; null at the system. */
+function cvParent(focus) {
+  const f = cvNorm(focus);
+  if (!f) return null;
+  if (f.includes("#")) return f.slice(0, f.indexOf("#"));
+  return f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "";
+}
+
+/** The breadcrumb's steps from the system to a focus: [{ label, focus }]. */
+function cvTrail(focus) {
+  const f = cvNorm(focus);
+  const out = [{ label: "Codebase", focus: "" }];
+  if (!f) return out;
+  const [path, fn] = f.split("#");
+  const parts = path.split("/");
+  parts.forEach((p, i) => out.push({ label: p, focus: parts.slice(0, i + 1).join("/") }));
+  if (fn) out.push({ label: fn, focus: f });
+  return out;
+}
+
+/** Whether the answer has no scan behind it yet. */
+const cvNoScan = (a) => a.scanned.at == null && !a.scanned.files;
+
+/** A key number from the answer, or null with no answer or no scan (never a 0 that was not counted). */
+const cvKey = (a, k) => (a && !cvNoScan(a) ? a.key[k] : null);
+
+const CV_SEVERITY = { bad: ["bad", "Bad"], warn: ["warn", "Needs a look"], info: ["unknown", "Information"] };
+const cvPlural = (n, one, many) => `${fmtNum(n)} ${n === 1 ? one : many}`;
+const cvLink = (href, focus, text) => `<a href="${esc(href(focus))}" data-focus="${esc(focus)}">${esc(text)}</a>`;
+const cvInside = (focus, p) => !focus || p === focus || p.startsWith(`${focus}/`);
+
+/** What the view knows and doesn't: the approximate badge, the scan's age, files skipped, files pending, the answer's notes. */
+function cvHonesty(a, now) {
+  const s = a.scanned;
+  const when = s.at == null ? "Scan time not recorded" : `Scanned ${fmtAgo(s.at, now)}`;
+  const line = `${when} · ${cvPlural(s.files, "file", "files")}${s.skipped ? ` · ${fmtNum(s.skipped)} skipped (too large, generated or unreadable)` : ""}`;
+  const pending = s.pending ? `<p class="meta cv-pending" role="status">Still scanning: ${esc(cvPlural(s.pending, "file", "files"))} pending. The map fills in on the next refresh.</p>` : "";
+  const notes = a.notes.length ? `<ul class="plain cv-notes">${a.notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : "";
+  return `<div class="cv-honest"><p><span class="tag cv-approx">approximate</span> <span class="cv-approx-t">${esc(CV_APPROX)}</span></p><p class="meta cv-scan">${esc(line)}</p>${pending}${notes}</div>`;
+}
+
+/** The breadcrumb and the Back link (none at the system). */
+function cvNav(focus, href) {
+  const trail = cvTrail(focus);
+  const items = trail.map((t, i) => (i === trail.length - 1 ? `<li><span aria-current="location">${esc(t.label)}</span></li>` : `<li>${cvLink(href, t.focus, t.label)}</li>`)).join("");
+  const up = cvParent(focus);
+  const back = up == null ? "" : `<a class="cv-back" href="${esc(href(up))}" data-focus="${esc(up)}"><span aria-hidden="true">←</span> Back to ${esc(up ? trail.find((t) => t.focus === up).label : "the codebase")}</a>`;
+  return `<nav class="cv-crumbs" aria-label="Code path"><ol>${items}</ol></nav>${back}`;
+}
+
+/** The ranked insights, each a link to the level it points at. */
+function cvInsights(list, href, heading) {
+  const items = list.map((i) => {
+    const [status, word] = CV_SEVERITY[i.severity] ?? CV_SEVERITY.info;
+    return `<li class="cv-i cv-i-${esc(i.severity)}">${pill(status, word)} ${cvLink(href, i.focus, i.title)} <span class="meta">${esc(i.evidence)}</span></li>`;
+  }).join("");
+  return `<section class="cv-ins" aria-labelledby="cv-ins-h"><h3 id="cv-ins-h">${esc(heading)}</h3>${items ? `<ol class="plain">${items}</ol>` : '<p class="meta">Nothing stands out: no import cycles, rule breaks or untested hubs here.</p>'}</section>`;
+}
+
+/** The picture of a level's nodes in its lens (map, treemap by a measure, or matrix), with the links that switch it. */
+function cvPicture(nodes, edges, ctx, label) {
+  const lens = cvLensOf(ctx.lens) ?? "map";
+  const kind = lens.split(":")[0];
+  const measure = lens.split(":")[1] ?? "complexity";
+  const lensHref = (l) => ctx.href(ctx.focus, l === "map" ? null : l);
+  const sw = ["map", "treemap", "matrix"].map((l) => `<a href="${esc(lensHref(l))}"${l === kind ? ' aria-current="true"' : ""}>${CV_LENS_LABEL[l]}</a>`).join("");
+  const colours = kind === "treemap" ? `<nav class="cv-lens" aria-label="Treemap colour">${Object.entries(CV_MEASURES).map(([m, w]) => `<a href="${esc(lensHref(m === "complexity" ? "treemap" : `treemap:${m}`))}"${m === measure ? ' aria-current="true"' : ""}>${esc(w[0].toUpperCase() + w.slice(1))}</a>`).join("")}</nav>` : "";
+  const nodeHref = (f) => ctx.href(f);
+  const pic = kind === "treemap" ? cvRenderTreemap(nodes, { measure, href: nodeHref, label: `${label} by size` }) : kind === "matrix" ? cvRenderMatrix(nodes, edges, { href: nodeHref, label: `${label}: dependency matrix` }) + cvModuleTable(nodes, nodeHref, `${label}, as a table`) : cvRenderDepMap(nodes, edges, { href: nodeHref, label: `${label} and their imports` });
+  return `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">${esc(label)}</h3><nav class="cv-lens" aria-label="Picture">${sw}</nav>${colours}</div>${pic}</section>`;
+}
+
+/** The import cycles, each member a link. */
+function cvCycles(cycles, href) {
+  const items = cycles.map((c) => `<li>${[...c.members, c.members[0]].map((m) => cvLink(href, m, m)).join(' <span aria-hidden="true">→</span><span class="sr">imports</span> ')} <span class="meta">${esc(cvPlural(c.edges, "import", "imports"))}</span></li>`).join("");
+  return `<section class="cv-cycles" aria-labelledby="cv-cyc-h"><h3 id="cv-cyc-h">Import cycles</h3>${items ? `<ul class="plain">${items}</ul>` : '<p class="meta">No import cycles.</p>'}</section>`;
+}
+
+/** The layering rule breaks: the rule, both files with the line, and what was imported. */
+function cvBreaks(breaks, href) {
+  const rows = breaks.map((b) => `<tr><td><code>${esc(b.rule)}</code></td><td>${cvLink(href, b.from, `${b.from}:${b.line}`)}</td><td>${cvLink(href, b.to, b.to)}</td><td><code>${esc(b.spec)}</code></td></tr>`).join("");
+  return `<section class="cv-breaks" aria-labelledby="cv-brk-h"><h3 id="cv-brk-h">Rule breaks</h3>${rows ? `<div class="ltbl"><table><caption class="sr">Imports that break a layering rule</caption><thead><tr><th scope="col">Rule</th><th scope="col">From</th><th scope="col">To</th><th scope="col">Import</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="meta">No rule breaks. Rules come from <code>architecture.rules</code> in <code>.claude/wit.json</code>; with none set, nothing is checked.</p>'}</section>`;
+}
+
+/** Figures as a description list: [[term, value]], values plain text. */
+const cvFacts = (pairs) => `<dl class="cv-facts">${pairs.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>`;
+/** A table with a caption and column heads ([label, numeric?]); empty rows say `none`. */
+function cvTable(caption, cols, rows, none) {
+  if (!rows.length) return `<p class="meta">${esc(none)}</p>`;
+  return `<div class="ltbl"><table><caption class="sr">${esc(caption)}</caption><thead><tr>${cols.map(([c, n]) => `<th scope="col"${n ? ' class="num"' : ""}>${esc(c)}</th>`).join("")}</tr></thead><tbody>${rows.join("")}</tbody></table></div>`;
+}
+
+/** A module's dependencies across its edge: the modules it imports (out) and that import it (in), with their statements. */
+function cvAcross(a, focus) {
+  const sum = (pick) => {
+    const m = new Map();
+    for (const e of a.edges) { const k = pick(e); if (k != null) m.set(k, (m.get(k) ?? 0) + e.weight); }
+    return [...m.entries()].sort((x, y) => y[1] - x[1] || x[0].localeCompare(y[0]));
+  };
+  return {
+    out: sum((e) => (cvInside(focus, e.from) && !cvInside(focus, e.to) ? e.to : null)),
+    in: sum((e) => (!cvInside(focus, e.from) && cvInside(focus, e.to) ? e.from : null)),
+  };
+}
+
+function cvSystem(a, ctx) {
+  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}`;
+}
+
+function cvModule(a, ctx) {
+  const parts = a.modules;
+  const total = (k) => parts.reduce((t, n) => t + n[k], 0);
+  const measured = parts.filter((n) => n.coverage != null && n.nloc);
+  const cov = measured.length ? measured.reduce((t, n) => t + n.coverage * n.nloc, 0) / measured.reduce((t, n) => t + n.nloc, 0) : null;
+  const across = cvAcross(a, ctx.focus);
+  const fanOut = across.out.length, fanIn = across.in.length;
+  const maxC = parts.map((n) => n.maxCyclomatic).filter((v) => v != null);
+  const facts = cvFacts([
+    ["Files", fmtNum(total("files"))], ["Code lines", fmtNum(total("nloc"))], ["Functions", fmtNum(total("functions"))], ["Declared symbols", fmtNum(total("symbols"))],
+    ["Highest complexity", maxC.length ? fmtNum(Math.max(...maxC)) : "–"], ["Churn", `${fmtNum(total("churn"))} lines`], ["Coverage", fmtPct(cov)], ["Hotspots", fmtNum(total("hotspots"))],
+    ["Instability", fanIn + fanOut ? `${(fanOut / (fanIn + fanOut)).toFixed(2)} (${fanOut} out, ${fanIn} in)` : "– (no imports across its edge)"],
+  ]);
+  const depList = (list, none) => (list.length ? `<ul class="plain">${list.map(([p, w]) => `<li>${cvLink(ctx.href, p, p)} <span class="meta">${esc(cvPlural(w, "import", "imports"))}</span></li>`).join("")}</ul>` : `<p class="meta">${esc(none)}</p>`);
+  const deps = `<section class="cv-deps" aria-labelledby="cv-deps-h"><h3 id="cv-deps-h">Dependencies</h3><div class="cv-2"><div><h4>It imports</h4>${depList(across.out, "Nothing outside it.")}</div><div><h4>Imported by</h4>${depList(across.in, "Nothing outside it.")}</div></div></section>`;
+  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${cvPicture(parts, a.edges.filter((e) => parts.some((n) => n.path === e.from) && parts.some((n) => n.path === e.to)), ctx, "Parts")}${deps}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}`;
+}
+
+function cvFile(a, ctx) {
+  const f = a.file;
+  if (!f) return '<p class="meta">This file is not in the scan.</p>';
+  const facts = cvFacts([["Language", f.language ?? "not recognised"], ["Code lines", fmtNum(f.nloc)], ["Churn", `${fmtNum(f.churn)} lines`], ["Coverage", f.coverage == null ? "not measured" : fmtPct(f.coverage)], ["Hotspot", f.hotspot ? "yes: changes often and holds complex code" : "no"], ["Claude read it", cvPlural(f.claude.reads, "time", "times")], ["Claude edited it", cvPlural(f.claude.edits, "time", "times")]]);
+  const imports = cvTable("What this file imports", [["Import"], ["Resolves to"], ["Line", 1]], f.imports.map((i) => `<tr><td><code>${esc(i.spec)}</code></td><td>${i.external ? `package <code>${esc(i.target)}</code>` : cvLink(ctx.href, i.target, i.target)}</td><td class="num">${esc(i.line)}</td></tr>`), "It imports nothing.");
+  const importers = cvTable("Files that import this file", [["File"], ["Line", 1]], f.importers.map((i) => `<tr><td>${cvLink(ctx.href, i.path, i.path)}</td><td class="num">${esc(i.line)}</td></tr>`), "Nothing imports it.");
+  const symbols = cvTable("Symbols this file declares", [["Name"], ["Kind"], ["Line", 1], ["Exported"]], f.symbols.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td>${esc(s.kind)}</td><td class="num">${esc(s.line)}</td><td>${s.exported ? "yes" : "no"}</td></tr>`), "No type-like symbols declared.");
+  const fns = cvTable("Functions in this file", [["Function"], ["Line", 1], ["Cyclomatic", 1], ["Cognitive (approx.)", 1], ["Code lines", 1]], f.functions.map((x) => `<tr><td>${cvLink(ctx.href, `${f.path}#${x.name}`, x.name)}</td><td class="num">${esc(x.startLine)}</td><td class="num">${esc(x.cyclomatic)}</td><td class="num">${esc(x.cognitive)}</td><td class="num">${esc(x.nloc)}</td></tr>`), "No functions found.");
+  const sec = (id, h, body) => `<section class="cv-sec" aria-labelledby="cv-${id}-h"><h3 id="cv-${id}-h">${esc(h)}</h3>${body}</section>`;
+  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${sec("imp", "Imports", imports)}${sec("imb", "Imported by", importers)}${sec("sym", "Symbols", symbols)}${sec("fn", "Functions", fns)}`;
+}
+
+function cvFunction(a, ctx) {
+  const fn = a.fn;
+  if (!fn) return '<p class="meta">This function is not in the scan.</p>';
+  return `${cvFacts([["Lines", `${fmtNum(fn.startLine)}–${fmtNum(fn.endLine)}`], ["Code lines", fmtNum(fn.nloc)], ["Parameters", fmtNum(fn.params)], ["Cyclomatic complexity", fmtNum(fn.cyclomatic)], ["Cognitive complexity (approx.)", fmtNum(fn.cognitive)], ["Deepest nesting", fmtNum(fn.nesting)]])}<p>In ${cvLink(ctx.href, fn.path, fn.path)}</p>`;
+}
+
+const CV_HEAD = { system: ["System", () => "The codebase"], module: ["Module", (f) => f], file: ["File", (f) => f], function: ["Function", (f) => f.slice(f.indexOf("#") + 1)] };
+
+/** What the view shows for an answer at the page's focus: "reading" (an answer for another focus), "none" (no scan yet) or the answer's level. */
+function cvStateOf(a, focus) {
+  if (cvNorm(a.focus) !== cvNorm(focus)) return "reading";
+  return cvNoScan(a) ? "none" : a.level;
+}
+
+/**
+ * The Code view's level: ctx { focus, lens, href(focus, lens?), now }. An answer for another focus
+ * than the page's (the new one still being read) says so instead of showing the old one.
+ */
+function renderCodeView(a, ctx) {
+  const focus = cvNorm(ctx.focus);
+  const open = (level) => `<section class="cv" id="code-view" data-cv-level="${level}" aria-labelledby="cv-h">`;
+  const state = cvStateOf(a, focus);
+  if (state === "reading") return `${open("reading")}${cvNav(focus, ctx.href)}<h2 id="cv-h" tabindex="-1">${esc(focus || "The codebase")}</h2><p class="meta cv-reading" role="status" aria-busy="true">Reading ${esc(focus || "the codebase")}…</p></section>`;
+  if (state === "none") {
+    return `${open("none")}<h2 id="cv-h" tabindex="-1">No code scan yet</h2><p>Wit reads this project's tracked source files in the background the first time the dashboard asks for them; nothing leaves this machine. Open this view again in a moment. If it stays empty, check that the project is a git repository with source files committed or staged.</p>${cvHonesty(a, ctx.now)}</section>`;
+  }
+  const [eyebrow, title] = CV_HEAD[a.level] ?? CV_HEAD.system;
+  const body = a.level === "module" ? cvModule(a, { ...ctx, focus }) : a.level === "file" ? cvFile(a, ctx) : a.level === "function" ? cvFunction(a, ctx) : cvSystem(a, { ...ctx, focus });
+  return `${open(esc(a.level))}${cvNav(focus, ctx.href)}<div class="eyebrow">${esc(eyebrow)}</div><h2 id="cv-h" tabindex="-1">${esc(title(focus))}</h2>${cvHonesty(a, ctx.now)}${body}</section>`;
+}
+
+/** The Code view's details: the external packages and every node and edge as tables. ctx as renderCodeView's. */
+function renderCodeDetails(a, ctx) {
+  const open = '<section class="cv-more" id="code-tables" aria-labelledby="cv-more-h"><h2 id="cv-more-h">Packages and tables</h2>';
+  if (a === undefined) return `${open}<p class="meta" role="status" aria-busy="true">Reading the code map…</p></section>`;
+  if (a === null || cvNoScan(a)) return `${open}<p class="meta">No code scan yet.</p></section>`;
+  const pk = cvTable("External packages and how many files use each", [["Package"], ["Files", 1]], a.external.map((p) => `<tr><td><code>${esc(p.name)}</code></td><td class="num">${esc(fmtNum(p.files))}</td></tr>`), "No external packages imported.");
+  const nodes = a.modules.length ? cvModuleTable(a.modules, (f) => ctx.href(f), "Every module shown, with its figures") : '<p class="meta">No modules at this level.</p>';
+  const edges = cvTable("Every import between the modules shown", [["From"], ["To"], ["Import statements", 1], ["In a cycle"]], a.edges.map((e) => `<tr><td>${cvLink(ctx.href, e.from, e.from)}</td><td>${cvLink(ctx.href, e.to, e.to)}</td><td class="num">${esc(fmtNum(e.weight))}</td><td>${e.cyclic ? "yes" : "no"}</td></tr>`), "No imports between them.");
+  return `${open}<h3>External packages</h3>${pk}<h3>Modules</h3>${nodes}<h3>Imports</h3>${edges}<p class="meta">Module depth ${esc(fmtNum(a.depth))}: set <code>architecture.depth</code> in <code>.claude/wit.json</code> to change it.</p></section>`;
+}
+
+/** The Code view in plain values, for the designs' shared view model (paradigms/model.js): null with no answer. */
+function codeViewModel(a, ctx = {}) {
+  if (!a) return null;
+  const focus = cvNorm(ctx.focus);
+  return {
+    level: cvStateOf(a, focus),
+    focus,
+    lens: cvLensOf(ctx.lens) ?? "map",
+    trail: cvTrail(focus),
+    parent: cvParent(focus),
+    approximate: CV_APPROX,
+    scanned: { ...a.scanned },
+    notes: [...a.notes],
+    insights: a.insights.map((i) => ({ kind: i.kind, severity: i.severity, title: i.title, evidence: i.evidence, focus: i.focus, metric: i.metric })),
+    nodes: a.modules.map((n) => ({ path: n.path, name: cvName(n), nloc: n.nloc, files: n.files })),
+    edges: a.edges.map((e) => ({ ...e })),
+    cycles: a.cycles.map((c) => ({ members: [...c.members], edges: c.edges })),
+    ruleBreaks: a.ruleBreaks.map((b) => ({ ...b })),
+  };
+}
+
 // paradigms/geometry.js
 // Shared SVG geometry for the paradigms: polar coordinates (0 = 12 o'clock, clockwise), arcs,
 // ring segments, clamping and easing. Pure functions; every number that
@@ -3582,6 +4215,26 @@ function certaintyOf(n, def) {
   return CERTAINTY_ESTIMATE.test(`${n.display} ${def?.short} ${def?.definition}`) ? 2 : 3;
 }
 
+/**
+ * A view's extra content as a design shows it: the Code view's (the shared renderers, code/*.js) in
+ * the design's own frame, `<div class="cv-frame cv-frame-<design>">`, which its CSS dresses with its
+ * own tokens (cvFrameCss); every other view's as it is.
+ */
+const cvFramed = (design, m) => (m.view === "code" && m.extraHtml ? `<div class="cv-frame cv-frame-${design}" data-cv-design="${design}" data-cv-level="${m.code?.level ?? "none"}">${m.extraHtml}</div>` : m.extraHtml);
+
+/**
+ * A design's dress for the shared Code view: its tokens mapped onto the renderers' variables (nodes,
+ * edges, cycles, the five colour steps of a treemap) and any rules of its own for the frame, all
+ * scoped to the design. vars: { node, nodeInk, edge, cycle, heat: [5], none }; rules: [selector-in-frame, body][].
+ */
+function cvFrameCss(design, vars, rules = []) {
+  const sel = `:root[data-paradigm="${design}"] .cv-frame`;
+  const decl = [["--cv-node", vars.node], ["--cv-node-ink", vars.nodeInk], ["--cv-edge", vars.edge], ["--cv-cycle", vars.cycle], ...vars.heat.map((h, i) => [`--cv-heat-${i}`, h]), ["--cv-heat-none", vars.none]].map(([k, v]) => `${k}:${v}`).join(";");
+  // The picked picture in the lens switch takes the node pair, which each design keeps at AA.
+  const lens = `${sel} .cv-lens a[aria-current="true"]{background:var(--cv-node-ink);color:var(--cv-node)}`;
+  return [`${sel}{${decl}}`, lens, ...rules.map(([s, body]) => `${sel} ${s}{${body}}`)].join("\n");
+}
+
 // paradigms/items.js
 // The items feed: the rows behind a view's numbers (sessions and tasks, deploys and CI runs,
 // failing and slow tests, prompts, hook runs, recommendations, actions), for a paradigm to list
@@ -3592,8 +4245,14 @@ function certaintyOf(n, def) {
 
 
 
+
 /** Where a Code analysis row leads: Quality with its details open (the section is there). */
 const ITEM_CODE_HREF = "#quality?details=1";
+
+/** An insight's verdict, in the Code view's words. */
+const ITEM_SEVERITY = { bad: "Bad", warn: "Needs a look", info: "Information" };
+/** Where a Code view row leads: its level. */
+const itemCodeHref = (focus) => toHash({ view: "code", focus: focus || null });
 
 /** The most rows one list returns; `more` counts the rest. */
 const ITEM_LIMIT = 50;
@@ -3668,6 +4327,31 @@ const ITEM_SOURCES = Object.fromEntries(Object.entries({
     columns: ["Function", "Where", "Cyclomatic", "Cognitive (approx.)", "Nesting"],
     rows: (a) => itemList(a?.code?.complexity?.worst).map((f) => ({ id: `${f.path}:${f.line}:${f.name}`, cells: [f.name, `${f.path}:${f.line}`, fmtNum(f.cyclomatic), fmtNum(f.cognitive), fmtNum(f.nesting)], href: ITEM_CODE_HREF })),
   },
+  // The Code view (wit_codebase): its insights, modules, cycles and rule breaks, each leading to its level.
+  "code-insights": {
+    tool: "wit_codebase",
+    title: "What to look at in the code",
+    columns: ["Insight", "Evidence", "Verdict"],
+    rows: (a) => itemList(a?.insights).map((i, n) => ({ id: `${i.kind}:${n}:${i.focus}`, cells: [i.title, i.evidence, ITEM_SEVERITY[i.severity] ?? ITEM_SEVERITY.info], href: itemCodeHref(i.focus) })),
+  },
+  "code-modules": {
+    tool: "wit_codebase",
+    title: "Modules",
+    columns: ["Module", "Code lines", "Files", "Hotspots"],
+    rows: (a) => itemList(a?.modules).map((m) => ({ id: m.path, cells: [cvName(m), fmtNum(m.nloc), fmtNum(m.files), fmtNum(m.hotspots)], href: itemCodeHref(m.path) })),
+  },
+  "code-cycles": {
+    tool: "wit_codebase",
+    title: "Import cycles",
+    columns: ["Modules in the cycle", "Imports"],
+    rows: (a) => itemList(a?.cycles).map((c) => ({ id: c.members.join(","), cells: [c.members.join(" › "), `${fmtNum(c.edges)} imports`], href: itemCodeHref(c.members[0]) })),
+  },
+  "code-breaks": {
+    tool: "wit_codebase",
+    title: "Layering rule breaks",
+    columns: ["Rule", "Where", "Import"],
+    rows: (a) => itemList(a?.ruleBreaks).map((b) => ({ id: `${b.from}:${b.line}:${b.spec}`, cells: [b.rule, `${b.from}:${b.line}`, b.spec], href: itemCodeHref(b.from) })),
+  },
   guardrails: {
     tool: "wit_improvements",
     title: "Guardrails",
@@ -3735,6 +4419,7 @@ const ITEM_SOURCES = Object.fromEntries(Object.entries({
 const ITEM_VIEWS = {
   overview: ["status", { "health.score": "backlog", "targets.met": "backlog" }],
   flow: ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
+  code: ["code-insights", { "arch.modules": "code-modules", "arch.cycles": "code-cycles", "arch.ruleBreaks": "code-breaks" }],
   quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails", "code.hotspots": "code-hotspots", "code.complexity": "code-functions" }],
   cost: ["tasks", {}],
   practices: ["practices", {}],
@@ -3769,11 +4454,13 @@ function itemsOf(src, answer, now = Date.now()) {
 
 
 
+
 /** The detail sections each view's "Show details" reveals, in the page's order (shell.html DETAIL_RENDER). */
 const DETAIL_SECTIONS = {
   overview: [{ key: "status", label: "Status" }, { key: "health", label: "SDLC health" }],
   flow: [{ key: "delivery", label: "Delivery and CI" }],
   quality: [{ key: "tests", label: "Tests" }, { key: "quality", label: "Quality" }, { key: "code", label: "Code analysis" }],
+  code: [{ key: "codetables", label: "Packages and tables" }],
   cost: [{ key: "tokens", label: "Tokens and tasks" }, { key: "ai", label: "AI effectiveness" }, { key: "costprod", label: "Cost by product" }],
   practices: [{ key: "practices", label: "Practices" }],
   setup: [{ key: "products", label: "Products and what changed" }, { key: "modelfit", label: "Agent model fit" }, { key: "resources", label: "Resources" }],
@@ -3805,7 +4492,8 @@ function viewModel(view, data, ctx = {}) {
   const defs = ctx.defs ?? [];
   // Where the view's items come from (a descriptor, not data): a paradigm asks for them through ctx.items.
   const src = itemsSource(view);
-  const base = { view, label: v.label, question: v.question, items: src ? { kind: src.kind, tool: src.tool } : null, answers: ctx.answers ?? [] };
+  // The Code view's level in plain values (code/view.js codeViewModel): null while it loads; only on the Code view.
+  const base = { view, label: v.label, question: v.question, items: src ? { kind: src.kind, tool: src.tool } : null, answers: ctx.answers ?? [], ...(view === "code" ? { code: codeViewModel(data.wit_codebase, ctx) } : {}) };
   const details = { open: view === "glossary" || !!ctx.details, toggle: view !== "practices" && view !== "glossary", sections: DETAIL_SECTIONS[view] };
   if (view === "glossary") return { ...base, loading: false, headline: v.question, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
   const p = summaryParts(view, data, defs, ctx);
@@ -4031,7 +4719,7 @@ function samPresent(view, m, ctx) {
   return `<div class="sam-stage">${samWheel(view, m)}<div class="sam-answer"><p class="sam-eyebrow">${esc(samEyebrow(view))}</p>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${balance}${samMoved(m.keyNumbers)}${coach}${samTurn(view)}</div></div>
 <div class="sam-beads">${m.keyNumbers.map(samBead).join("")}</div>
 ${m.why.html}
-${m.extraHtml}
+${cvFramed("samsara", m)}
 ${details}
 ${samRealmList(view)}`;
 }
@@ -4371,7 +5059,8 @@ const samsaraParadigm = {
       "--sam-rim": "#e3a64b", "--sam-wash": "#2a2119", "--sam-glow": "#2b2013",
     },
   },
-  css: SAM_CSS,
+  // The Code view: the shared renderers in a realm's colours, the cycle in the dark path's.
+  css: `${SAM_CSS}\n${cvFrameCss("samsara", { node: "var(--sam-realm)", nodeInk: "var(--ink)", edge: "var(--sam-spoke)", cycle: "var(--sam-hurt)", heat: ["var(--sam-wash)", "var(--sam-glow)", "var(--part-bg)", "color-mix(in srgb,var(--part-bg),var(--miss-bg))", "var(--miss-bg)"], none: "var(--sam-faint)" }, [["", "border-top:1px solid var(--sam-line);padding-top:18px"], [".cv-node rect", "stroke:var(--sam-rim)"]])}`,
   frame: (view, html) => `<div class="sam" data-sam-view="${esc(view)}">${html}</div>`,
   nav: (views) => samNav(views),
   present: (view, model, ctx) => samPresent(view, model, ctx),
@@ -4837,7 +5526,10 @@ function matrixTermOf(view, current, m) {
   return memo ? { headline: memo.headline, worst: memo.worst, read: true } : { headline: null, worst: "unknown", read: false };
 }
 
-/** Level 1's picture: the ten views as a grid of terminals, a signal bar per step of how much each needs a look. */
+/** How many views there are, as a word (the Mainframe's line under its title); a thirteenth view adds its word here. */
+const MATRIX_COUNT = ["Ten", "Eleven", "Twelve"][VIEWS.length - 10];
+
+/** Level 1's picture: every view as a grid of terminals, a signal bar per step of how much each needs a look. */
 function matrixMainframeMap(view, m) {
   const terms = VIEWS.map((v, n) => {
     const x = 40 + (n % 5) * 148;
@@ -4848,7 +5540,9 @@ function matrixMainframeMap(view, m) {
     const bars = Array.from({ length: 1 + SEVERITY[r.worst] }, (_, j) => `<rect class="mx-bar" x="${x + 12 + j * 14}" y="${y + 156 - 10 - j * 8}" width="10" height="${10 + j * 8}"/>`).join("");
     return `<g class="mx-term mx-t-${r.worst}${v.key === view ? " mx-here" : ""}${r.read ? "" : " mx-unread"}" data-mx-focus="${v.key}"><rect class="mx-term-b" x="${x}" y="${y}" width="132" height="170" rx="4"/><path class="mx-term-bar" d="M${x} ${y + 22} H${x + 132}"/><text class="mx-term-l" x="${x + 12}" y="${y + 46}">${esc(v.label)}</text>${rows}${bars}</g>`;
   }).join("");
-  return `<svg class="mx-mainframe" viewBox="0 0 800 440" aria-hidden="true" focusable="false"><g class="mx-field">${matrixField(21, 800, 440, 34)}</g>${terms}</svg>`;
+  // Five terminals to a row; the picture is as tall as its rows.
+  const h = 60 + Math.ceil(VIEWS.length / 5) * 190;
+  return `<svg class="mx-mainframe" viewBox="0 0 800 ${h}" aria-hidden="true" focusable="false"><g class="mx-field">${matrixField(21, 800, h, 34)}</g>${terms}</svg>`;
 }
 
 /** Level 1's text: each view as a terminal to enter, with its verdict (glyph and word) and headline (or its question, not read yet). */
@@ -4919,7 +5613,7 @@ function matrixDetailsBtn(view, m) {
   const open = m.details.open;
   return `<button type="button" class="btn mx-descend" data-act="details" aria-expanded="${open}" aria-controls="det-${esc(view)}">${open ? `Back to ${m.why.metric ? "the Source" : "the Operator"} · Hide details` : "Read the code · Show details"}</button>`;
 }
-const matrixNotes = (m) => (m.extraHtml ? `<div class="mx-notes">${m.extraHtml}</div>` : "");
+const matrixNotes = (m) => (m.extraHtml ? `<div class="mx-notes">${cvFramed("matrix", m)}</div>` : "");
 
 /** The terminal card over the picture: prompt line, lens note, headline, a line of context and the coach line. */
 function matrixLoc(eyebrow, m, extra = "") {
@@ -5111,7 +5805,7 @@ function matrixLevelBody(view, level, m, ctx) {
   }
   if (level === 1) {
     const proj = matrixNodes().find((p) => p.current)?.name ?? "This project";
-    return { picture: matrixMainframeMap(view, m), loc: `<div class="mx-loc"><p class="mx-eyebrow"><span class="mx-cur" aria-hidden="true"></span>Mainframe · ${esc(proj)}</p><p class="mx-loc-t">Ten views, ten terminals</p><p class="meta">The more signal bars, the more a view needs a look.</p></div>`, panels: matrixMainframePanel(view, m) };
+    return { picture: matrixMainframeMap(view, m), loc: `<div class="mx-loc"><p class="mx-eyebrow"><span class="mx-cur" aria-hidden="true"></span>Mainframe · ${esc(proj)}</p><p class="mx-loc-t">${MATRIX_COUNT} views, ${MATRIX_COUNT.toLowerCase()} terminals</p><p class="meta">The more signal bars, the more a view needs a look.</p></div>`, panels: matrixMainframePanel(view, m) };
   }
   const label = `${L} · ${m.label}`;
   if (level === MATRIX_DEFAULT) {
@@ -5781,7 +6475,8 @@ const matrixParadigm = {
   label: "Matrix",
   blurb: "Follow the code down: green on black, six levels from the Construct to the wire, real items at the bottom.",
   tokens: matrixTokens,
-  css: matrixCss,
+  // The Code view: the shared renderers as a terminal map, phosphor nodes and red cycles.
+  css: `${matrixCss}\n${cvFrameCss("matrix", { node: "var(--mx-card)", nodeInk: "var(--mx-map-ink)", edge: "var(--mx-dim)", cycle: "var(--mx-red)", heat: ["var(--ok-bg)", "var(--new-bg)", "var(--part-bg)", "var(--mx-red-bg)", "var(--miss-bg)"], none: "var(--code-bg)" }, [["", "font-family:var(--mono)"], [".cv-node rect", "stroke:var(--new)"]])}`,
   frame: matrixFrame,
   nav: matrixNav,
   present: matrixPresent,
@@ -6171,7 +6866,7 @@ function blPresent(view, m, ctx) {
   const coach = m.coachLine ? `<p class="coach-line"><a href="#coach">${esc(m.coachLine)}</a></p>` : "";
   const open = m.details.open;
   const details = m.details.toggle ? `<button type="button" class="btn bl-details" data-act="details" aria-expanded="${open}" aria-controls="det-${esc(view)}">${open ? "Hide details" : "Show details"}</button>` : "";
-  return `<div class="bl bl-r-${release}" data-bl-view="${esc(view)}" data-bl-state="${release}" data-bl-metric="${esc(metric ?? "")}" data-bl-worst="${esc(blWorst(nums))}"><header class="bl-splash"><span class="bl-kanji" aria-hidden="true">霊</span>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${coach}<div class="bl-gauge" aria-hidden="true">${gauge}</div><p class="bl-pressure"><b>Pressure</b> ${blTally(nums)}</p></header><p class="bl-narration">${esc(blNarration(nums))}</p>${blReleaseControl(view, release)}<div class="bl-panels" role="group" aria-label="Key numbers">${panels}</div>${m.extraHtml ? `<div class="bl-notes">${m.extraHtml}</div>` : ""}${chapters}${details}</div>`;
+  return `<div class="bl bl-r-${release}" data-bl-view="${esc(view)}" data-bl-state="${release}" data-bl-metric="${esc(metric ?? "")}" data-bl-worst="${esc(blWorst(nums))}"><header class="bl-splash"><span class="bl-kanji" aria-hidden="true">霊</span>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${coach}<div class="bl-gauge" aria-hidden="true">${gauge}</div><p class="bl-pressure"><b>Pressure</b> ${blTally(nums)}</p></header><p class="bl-narration">${esc(blNarration(nums))}</p>${blReleaseControl(view, release)}<div class="bl-panels" role="group" aria-label="Key numbers">${panels}</div>${m.extraHtml ? `<div class="bl-notes">${cvFramed("bleach", m)}</div>` : ""}${chapters}${details}</div>`;
 }
 
 // ---------- the tabs ----------
@@ -6557,7 +7252,8 @@ const bleachParadigm = {
   label: "Bleach",
   blurb: "Ink on white: a manga page cut into panels, one red slash, reiatsu in every number.",
   tokens: blTokens,
-  css: blCss,
+  // The Code view: the shared renderers in ink on paper, red only for a cycle.
+  css: `${blCss}\n${cvFrameCss("bleach", { node: "var(--surface)", nodeInk: "var(--ink)", edge: "var(--ink-2)", cycle: "var(--bl-red-text)", heat: ["color-mix(in srgb,var(--ink) 4%,var(--surface))", "color-mix(in srgb,var(--ink) 12%,var(--surface))", "color-mix(in srgb,var(--ink) 22%,var(--surface))", "var(--bl-wash)", "color-mix(in srgb,var(--bl-red) 35%,var(--surface))"], none: "var(--code-bg)" }, [[".cv-node rect", "stroke:var(--ink);stroke-width:2"]])}`,
   nav: blNav,
   present: blPresent,
   mount: blMount,
@@ -7119,7 +7815,7 @@ function slPresent(view, m, ctx) {
   const open = m.details.open;
   const details = m.details.toggle ? `<button type="button" class="btn sl-details" data-act="details" aria-expanded="${open}" aria-controls="det-${v}">${open ? "Close the sphere: hide details" : "Open the sphere: show details"}</button>` : "";
   const sig = slHash(nums.map((k) => k.display).join("|"));
-  return `<div class="sl sl-m-${mode} sl-s-${step}" data-sl-view="${v}" data-sl-at="${step}" data-sl-metric="${esc(metric ?? "")}" data-sl-worst="${esc(nums[0].id)}" data-sl-sig="${sig}">${head}${guideHtml}${plain}${held ? slHand(view, held, m, ctx, bonds, step) : ""}${ring}${m.extraHtml ? `<div class="sl-notes">${m.extraHtml}</div>` : ""}${details}</div>`;
+  return `<div class="sl sl-m-${mode} sl-s-${step}" data-sl-view="${v}" data-sl-at="${step}" data-sl-metric="${esc(metric ?? "")}" data-sl-worst="${esc(nums[0].id)}" data-sl-sig="${sig}">${head}${guideHtml}${plain}${held ? slHand(view, held, m, ctx, bonds, step) : ""}${ring}${m.extraHtml ? `<div class="sl-notes">${cvFramed("stormlight", m)}</div>` : ""}${details}</div>`;
 }
 
 // ---------- the stones ----------
@@ -7461,7 +8157,8 @@ const stormlightParadigm = {
   label: "Stormlight",
   blurb: "A living scene: numbers are spren on a dusk plain, lit only near your lantern; hold one, follow its bonds.",
   tokens: slTokens,
-  css: slCss,
+  // The Code view: the shared renderers lit by stormlight, a cycle at the storm's edge.
+  css: `${slCss}\n${cvFrameCss("stormlight", { node: "var(--surface)", nodeInk: "var(--ink)", edge: "var(--sl-gem)", cycle: "var(--sl-bad-edge)", heat: ["color-mix(in srgb,var(--sl-light) 10%,var(--surface))", "color-mix(in srgb,var(--sl-light) 26%,var(--surface))", "color-mix(in srgb,var(--sl-storm) 60%,var(--surface))", "color-mix(in srgb,var(--sl-bad-edge) 22%,var(--surface))", "color-mix(in srgb,var(--sl-bad-edge) 40%,var(--surface))"], none: "var(--code-bg)" }, [[".cv-node rect", "stroke:var(--sl-gem)"]])}`,
   nav: slNav,
   present: slPresent,
   mount: slMount,
@@ -7715,7 +8412,7 @@ function hybPresent(view, m, ctx) {
   </section>
   ${m.why.html && !openRow ? `<div class="hyb-l3">${m.why.html}</div>` : ""}
   ${hybTodo(view, m)}
-  ${m.extraHtml ? `<div class="hyb-extra">${m.extraHtml}</div>` : ""}
+  ${m.extraHtml ? `<div class="hyb-extra">${cvFramed("hybrid", m)}</div>` : ""}
   ${m.details.open ? hybTwin(view, m, rows) : ""}
   ${m.details.toggle ? `<button type="button" class="hyb-more" id="hyb-more-${view}" data-act="details" aria-expanded="${m.details.open}" aria-controls="det-${view}">${m.details.open ? "Hide the details" : "Read the details: tables, charts and method"}</button>` : ""}
   <aside class="hyb-how" aria-label="How this briefing is written"><p>Written from Wit's figures for this view, most pressing first; a figure with no data says only that. Certainty: ●●● measured, ●●○ an estimate, ●○○ early, ○○○ no data yet.</p></aside>`;
@@ -8385,7 +9082,8 @@ const hybridParadigm = {
   // Pinned in the Classic snapshot (the design bar): re-pin it with "Briefing and conversation: a written briefing, most pressing first, and questions answered from your data."
   blurb: "Briefing and conversation: a written briefing, most pressing first, and questions answered from your data.",
   tokens: HYB_TOKENS,
-  css: HYB_CSS,
+  // The Code view: the shared renderers as a figure in the briefing, ruled like its tables, the accent for a cycle.
+  css: `${HYB_CSS}\n${cvFrameCss("hybrid", { node: "var(--surface)", nodeInk: "var(--ink)", edge: "var(--hyb-rule)", cycle: "var(--hyb-accent)", heat: ["var(--bg)", "var(--ok-bg)", "var(--part-bg)", "color-mix(in srgb,var(--part-bg),var(--miss-bg))", "var(--miss-bg)"], none: "var(--code-bg)" }, [["", "font-family:var(--body)"], [".cv-fig", "border-top:1px solid var(--hyb-rule);padding-top:12px"]])}`,
   frame: (view, html) => `<article class="hyb-brief" aria-labelledby="tab-title">${html}</article>`,
   nav: hybNav,
   present: hybPresent,
@@ -8550,7 +9248,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, codeCtx, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, codeIntents, withAsk, renderResults, scopeText, projectOptions, renderProjectOptions, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, CV_MEASURES, cvTreemapLayout, cvHeat, cvName, cvFit, cvModuleTable, cvRenderTreemap, cvTarjan, cvLayered, cvCrossings, cvRenderDepMap, cvMatrixRows, cvRenderMatrix, CV_APPROX, CODE_LENSES, cvLensOf, cvFocusOf, cvLevelOf, cvParent, cvTrail, cvNoScan, cvKey, cvStateOf, renderCodeView, renderCodeDetails, codeViewModel, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, cvFramed, cvFrameCss, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>
@@ -8673,7 +9371,8 @@ const panelArgs = () => ({
   wit_items: withProject({ kind: state.table, ...scopeArgs() }),
 });
 function liveEntries() {
-  const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
+  // The code map is read on demand: from the first time the Code view is opened, kept live after (a slow tool, ARCH-9).
+  const out = W.VIEWS.flatMap((v) => v.tools.filter((tool) => tool !== "wit_codebase" || state.codeSeen).map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
   for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
   return out;
 }
@@ -8726,7 +9425,8 @@ document.addEventListener("visibilitychange", () => live.visibility());
 const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
-  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now() }) },
+  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState() }) },
+  code: { codetables: () => W.renderCodeDetails(state.sdlc.wit_codebase, W.codeCtx(pageState())) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
   setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
@@ -8736,7 +9436,7 @@ const DETAIL_RENDER = {
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, lens: state.lens });
 // The paradigm (Classic, Samsara, Matrix, Hybrid): saved in wit-paradigm and kept in the URL;
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
@@ -8771,7 +9471,13 @@ function go(patch, replace = false) {
   if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
 }
 function applyHash() {
+  const was = { view: state.view, focus: state.focus, lens: state.lens };
   Object.assign(state, W.parseHash(location.hash));
+  if (state.view === "code") {
+    state.codeSeen = true;
+    // A new level (focus) or picture (lens) on the Code view: keyboard focus follows it once it is drawn.
+    if (was.view === "code" && (was.focus !== state.focus || was.lens !== state.lens)) state.cvMove = was.focus !== state.focus ? "level" : "lens";
+  }
   state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
@@ -8821,7 +9527,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.click();
 });
 /** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
-const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt });
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, lens: state.lens, scope: hashState(), now: Date.now() });
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
@@ -8892,6 +9598,7 @@ function renderSdlc() {
 function renderSdlcNow() {
   renderAskSlot();
   renderSummary();
+  cvFocusNow();
   if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
   for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
     const el = document.getElementById(`v-${key}`);
@@ -8903,6 +9610,15 @@ function renderSdlcNow() {
   jumpNow();
 }
 $("#g-filter").addEventListener("input", () => renderSdlc());
+/** After a drill-down, Back or a breadcrumb, the new level's heading takes keyboard focus once drawn; after a new picture, its switch keeps it. */
+function cvFocusNow() {
+  if (!state.cvMove || state.view !== "code") return;
+  const cv = document.querySelector("#sum-code .cv");
+  if (!cv || cv.dataset.cvLevel === "reading") return;
+  const lens = state.cvMove === "lens";
+  state.cvMove = null;
+  (lens ? cv.querySelector('.cv-lens a[aria-current="true"]') : cv.querySelector("#cv-h"))?.focus({ preventScroll: lens });
+}
 /** The input each SDLC tool gets from the page's state. */
 function sdlcArgs(tool) {
   if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path };
@@ -8911,6 +9627,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_status" || tool === "wit_definitions" || tool === "wit_what_changed") return {};
   if (tool === "wit_products" || tool === "wit_budget" || tool === "wit_discover") return { days: rangeDays() };
   if (tool === "wit_prompts") return { range: state.range };
+  if (tool === "wit_codebase") return { level: W.cvLevelOf(state.focus), focus: state.focus ?? "", range: state.range };
   if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
@@ -9365,7 +10082,9 @@ function openPal() {
 }
 function closePal() { $("#pal").hidden = true; $("#pal-scrim").hidden = true; pal.from?.focus?.(); }
 function palSearch() {
-  pal.results = W.withAsk(W.search(palIndex(), $("#pal-q").value), $("#pal-q").value, !!W.paradigmOf(state.paradigm).ask);
+  const q = $("#pal-q").value;
+  // Code questions with a path in them ("who imports src/x.ts") first: they name exactly where to go.
+  pal.results = W.withAsk([...W.codeIntents(q), ...W.search(palIndex(), q)], q, !!W.paradigmOf(state.paradigm).ask);
   pal.active = 0;
   palDraw();
 }
@@ -9388,7 +10107,7 @@ function palPick(i) {
     return;
   }
   if (r.target.section) jumpTo(r.target.section);
-  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details, ...(r.target.section ? { alt: null } : {}) });
+  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details, focus: r.target.focus ?? null, lens: null, ...(r.target.section ? { alt: null } : {}) });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;
@@ -9842,6 +10561,7 @@ async function openItem(kind, name) {
 if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceState(null, "", W.toHash({ ...W.parseHash(location.hash), range: state.range }));
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
+if (state.view === "code") state.codeSeen = true; // opened on the Code view: its answer is read from the start
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
 state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
 store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice from now on, so a bare tab click keeps it

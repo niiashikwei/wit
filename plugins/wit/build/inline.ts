@@ -4,6 +4,8 @@
  */
 export const MODULES = [
   "format.js", "charts.js", "lens.js", "views.js", "nav.js", "live.js", "liveroutes.js",
+  // The Code view's renderers (shared by every design), each after what it imports.
+  "code/treemap.js", "code/depmap.js", "code/depmatrix.js", "code/view.js",
   // The paradigms: shared helpers, then one file per paradigm, then the registry (which reads them all).
   "paradigms/geometry.js", "paradigms/shared.js", "paradigms/items.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/bleach-art.js", "paradigms/bleach.js", "paradigms/stormlight-art.js", "paradigms/stormlight.js", "paradigms/hybrid.js", "paradigms/index.js",
 ];

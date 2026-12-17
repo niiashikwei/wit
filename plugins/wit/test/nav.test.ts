@@ -47,8 +47,8 @@ function data(over: Record<string, any> = {}): any {
 }
 
 // @req UI-8
-test("five views plus the Coach, Discover, Improvements and the Glossary, each answering one question, absorb every old tab", () => {
-  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"]);
+test("five views plus the Code view, the Coach, Discover, Improvements and the Glossary, each answering one question, absorb every old tab", () => {
+  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "code", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"]);
   for (const v of VIEWS) assert.ok(v.question.endsWith("?") && v.tools.length, v.key);
   assert.deepEqual(Object.keys(LEGACY_TABS).sort(), ["ai", "delivery", "health", "live", "process", "resources", "status", "tests", "tokens"]);
   for (const target of Object.values(LEGACY_TABS)) assert.ok(VIEWS.some((v) => v.key === target));
@@ -70,7 +70,7 @@ test("the scope and disclosure state round-trip through the URL hash, defaults l
   assert.equal(parseHash("#tests/unit").view, "quality", "old tab links land on the view that absorbed them");
   assert.equal(parseHash("#live").view, "setup");
   const s = parseHash("#flow?range=30d&branch=main&session=abc&project=%2Fx&metric=dora.leadTime&details=1");
-  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic", alt: null });
+  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic", alt: null, focus: null, lens: null });
   assert.equal(toHash(s), "#flow?range=30d&project=%2Fx&branch=main&session=abc&metric=dora.leadTime&details=1");
   assert.deepEqual(parseHash(toHash(s)), s);
   assert.equal(parseHash("#cost?range=forever").range, "7d", "an unknown range falls back to 7 days");

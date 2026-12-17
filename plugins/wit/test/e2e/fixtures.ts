@@ -16,6 +16,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
+import { TOOLS } from "../../src/surfaces/api.ts";
 import { NOW, NOW_ISO } from "./now.ts";
 import { shellScript } from "../../build/shell-coverage.ts";
 
@@ -33,6 +34,11 @@ export const NO_CHROME = "no Chrome or Chromium found (set CHROME_PATH to run th
 
 /** Every view key, in tab order. */
 export const VIEWS: string[] = (VIEW_DEFS as { key: string }[]).map((v) => v.key);
+/** Whether this build's server answers wit_codebase (the Code view's tool, ARCH-1..9). */
+export const CODEBASE_SERVED = TOOLS.some((t) => t.name === "wit_codebase");
+export const NO_CODEBASE = "wit_codebase is not registered in this build (src/surfaces/api.ts TOOLS): the Code view has no answer to show";
+/** The views this build can fill: every view whose tools the server answers (the Code view only once wit_codebase is registered). */
+export const SERVED_VIEWS: string[] = (VIEW_DEFS as { key: string; tools: string[] }[]).filter((v) => v.tools.every((t) => TOOLS.some((x) => x.name === t))).map((v) => v.key);
 /** Where WIT_UI_SHOTS asks for screenshots, if anywhere. */
 export const shots = process.env.WIT_UI_SHOTS;
 
@@ -331,7 +337,8 @@ export function watch(page: Page): Omit<Opened, "page"> {
   const errors: string[] = [];
   const requests: string[] = [];
   const inflight = new Set<unknown>();
-  page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  // A tab walk passes the Code view; while wit_codebase is not registered its read is the server's 404, not the page's error.
+  page.on("console", (m) => { if (m.type() === "error" && (CODEBASE_SERVED || !m.location().url.includes("/api/wit_codebase"))) errors.push(m.text()); });
   page.on("pageerror", (e) => errors.push(String(e)));
   page.on("request", (r) => {
     requests.push(r.url());

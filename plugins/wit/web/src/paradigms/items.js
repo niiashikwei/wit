@@ -7,9 +7,15 @@
 import { fmtAgo, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
 import { DEFAULTS, toHash } from "../nav.js";
 import { ASK_LABEL, INTENT_LABEL, KIND_LABEL, TASK_PAGE } from "../views.js";
+import { cvName } from "../code/treemap.js";
 
 /** Where a Code analysis row leads: Quality with its details open (the section is there). */
 const ITEM_CODE_HREF = "#quality?details=1";
+
+/** An insight's verdict, in the Code view's words. */
+const ITEM_SEVERITY = { bad: "Bad", warn: "Needs a look", info: "Information" };
+/** Where a Code view row leads: its level. */
+const itemCodeHref = (focus) => toHash({ view: "code", focus: focus || null });
 
 /** The most rows one list returns; `more` counts the rest. */
 export const ITEM_LIMIT = 50;
@@ -84,6 +90,31 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     columns: ["Function", "Where", "Cyclomatic", "Cognitive (approx.)", "Nesting"],
     rows: (a) => itemList(a?.code?.complexity?.worst).map((f) => ({ id: `${f.path}:${f.line}:${f.name}`, cells: [f.name, `${f.path}:${f.line}`, fmtNum(f.cyclomatic), fmtNum(f.cognitive), fmtNum(f.nesting)], href: ITEM_CODE_HREF })),
   },
+  // The Code view (wit_codebase): its insights, modules, cycles and rule breaks, each leading to its level.
+  "code-insights": {
+    tool: "wit_codebase",
+    title: "What to look at in the code",
+    columns: ["Insight", "Evidence", "Verdict"],
+    rows: (a) => itemList(a?.insights).map((i, n) => ({ id: `${i.kind}:${n}:${i.focus}`, cells: [i.title, i.evidence, ITEM_SEVERITY[i.severity] ?? ITEM_SEVERITY.info], href: itemCodeHref(i.focus) })),
+  },
+  "code-modules": {
+    tool: "wit_codebase",
+    title: "Modules",
+    columns: ["Module", "Code lines", "Files", "Hotspots"],
+    rows: (a) => itemList(a?.modules).map((m) => ({ id: m.path, cells: [cvName(m), fmtNum(m.nloc), fmtNum(m.files), fmtNum(m.hotspots)], href: itemCodeHref(m.path) })),
+  },
+  "code-cycles": {
+    tool: "wit_codebase",
+    title: "Import cycles",
+    columns: ["Modules in the cycle", "Imports"],
+    rows: (a) => itemList(a?.cycles).map((c) => ({ id: c.members.join(","), cells: [c.members.join(" › "), `${fmtNum(c.edges)} imports`], href: itemCodeHref(c.members[0]) })),
+  },
+  "code-breaks": {
+    tool: "wit_codebase",
+    title: "Layering rule breaks",
+    columns: ["Rule", "Where", "Import"],
+    rows: (a) => itemList(a?.ruleBreaks).map((b) => ({ id: `${b.from}:${b.line}:${b.spec}`, cells: [b.rule, `${b.from}:${b.line}`, b.spec], href: itemCodeHref(b.from) })),
+  },
   guardrails: {
     tool: "wit_improvements",
     title: "Guardrails",
@@ -151,6 +182,7 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
 const ITEM_VIEWS = {
   overview: ["status", { "health.score": "backlog", "targets.met": "backlog" }],
   flow: ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
+  code: ["code-insights", { "arch.modules": "code-modules", "arch.cycles": "code-cycles", "arch.ruleBreaks": "code-breaks" }],
   quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails", "code.hotspots": "code-hotspots", "code.complexity": "code-functions" }],
   cost: ["tasks", {}],
   practices: ["practices", {}],

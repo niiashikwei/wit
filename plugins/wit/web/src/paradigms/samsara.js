@@ -10,7 +10,7 @@
 import { esc } from "../format.js";
 import { parseHash, RANGES, toHash, VIEWS } from "../nav.js";
 import { pathNum, polarToXY, ringSegment, segmentAngles, TAU } from "./geometry.js";
-import { BAND_WORD, pctText, tallyOf } from "./shared.js";
+import { BAND_WORD, cvFrameCss, cvFramed, pctText, tallyOf } from "./shared.js";
 
 const SAM_REALMS = ["flow", "quality", "cost", "practices", "setup", "coach"];
 const SAM_NEXT = ["discover", "improvements"];
@@ -189,7 +189,7 @@ function samPresent(view, m, ctx) {
   return `<div class="sam-stage">${samWheel(view, m)}<div class="sam-answer"><p class="sam-eyebrow">${esc(samEyebrow(view))}</p>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${balance}${samMoved(m.keyNumbers)}${coach}${samTurn(view)}</div></div>
 <div class="sam-beads">${m.keyNumbers.map(samBead).join("")}</div>
 ${m.why.html}
-${m.extraHtml}
+${cvFramed("samsara", m)}
 ${details}
 ${samRealmList(view)}`;
 }
@@ -529,7 +529,8 @@ export const samsaraParadigm = {
       "--sam-rim": "#e3a64b", "--sam-wash": "#2a2119", "--sam-glow": "#2b2013",
     },
   },
-  css: SAM_CSS,
+  // The Code view: the shared renderers in a realm's colours, the cycle in the dark path's.
+  css: `${SAM_CSS}\n${cvFrameCss("samsara", { node: "var(--sam-realm)", nodeInk: "var(--ink)", edge: "var(--sam-spoke)", cycle: "var(--sam-hurt)", heat: ["var(--sam-wash)", "var(--sam-glow)", "var(--part-bg)", "color-mix(in srgb,var(--part-bg),var(--miss-bg))", "var(--miss-bg)"], none: "var(--sam-faint)" }, [["", "border-top:1px solid var(--sam-line);padding-top:18px"], [".cv-node rect", "stroke:var(--sam-rim)"]])}`,
   frame: (view, html) => `<div class="sam" data-sam-view="${esc(view)}">${html}</div>`,
   nav: (views) => samNav(views),
   present: (view, model, ctx) => samPresent(view, model, ctx),

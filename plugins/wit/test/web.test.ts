@@ -370,7 +370,7 @@ test("the page is built from its modules into one file, with each module's expor
   // The committed page is what the build makes from web/src.
   const built = inlinePage(readFileSync(join(WEB, "src", "shell.html"), "utf8"), (f) => readFileSync(join(WEB, "src", f), "utf8"));
   assert.equal(readFileSync(join(WEB, "dashboard.html"), "utf8"), built, "run npm run build");
-  for (const v of ["overview", "flow", "quality", "cost", "setup", "improvements", "glossary"]) assert.ok(built.includes(`data-view="${v}"`), v);
+  for (const v of ["overview", "flow", "quality", "code", "cost", "setup", "improvements", "glossary"]) assert.ok(built.includes(`data-view="${v}"`), v);
   assert.ok(!/fonts\.googleapis|https:\/\/cdn/.test(built), "no CDN dependency");
 });
 

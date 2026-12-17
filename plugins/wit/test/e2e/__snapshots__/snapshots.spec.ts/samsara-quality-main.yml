@@ -33,8 +33,8 @@
     - navigation "Turn the wheel":
       - link "Flow":
         - /url: "#flow"
-      - link "Cost":
-        - /url: "#cost"
+      - link "Code":
+        - /url: "#code"
     - button "Failing tests – No data yet Why?"
     - button "What is Failing tests?": ⓘ
     - button "Test coverage (lines) – No data yet Why?"

@@ -92,8 +92,8 @@ test("samsara nav: one tab per view, grouped as hub, six realms, the next turn a
   assert.match(html, /class="sam-tab sam-hub"[^>]*data-view="overview"|data-view="overview"[^>]*class="sam-tab sam-hub"/);
   for (const [i, k] of REALMS.entries()) assert.match(html, new RegExp(`data-view="${k}" class="sam-tab sam-realm" style="--sam-i:${i}"`));
   for (const k of ["discover", "improvements"]) assert.match(html, new RegExp(`data-view="${k}" class="sam-tab sam-next"`));
-  assert.match(html, /data-view="glossary" class="sam-tab sam-rim"/);
-  assert.equal((html.match(/<span class="sam-glyph" aria-hidden="true"><\/span>/g) ?? []).length, 10);
+  for (const k of ["code", "glossary"]) assert.match(html, new RegExp(`data-view="${k}" class="sam-tab sam-rim"`), `${k} sits on the rim, outside the six realms`);
+  assert.equal((html.match(/<span class="sam-glyph" aria-hidden="true"><\/span>/g) ?? []).length, VIEWS.length);
   assert.match(html, />Overview<\/a>/, "the tab's name is its label");
 });
 

@@ -4,12 +4,15 @@
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
 import { esc, fmtAgo, fmtClock, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
 import { budgetCard, discoverExtra, lensNote, productLabel, targetsDriver, targetsLead, targetsShow, valueText } from "./lens.js";
+import { cvFocusOf, cvKey, cvLensOf, cvNoScan, renderCodeView } from "./code/view.js";
+import { cvName } from "./code/treemap.js";
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 export const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_overview", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
+  { key: "code", label: "Code", question: "How is the code put together, and where is it tangled?", tools: ["wit_codebase"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_budget", "wit_products"] },
   { key: "practices", label: "Practices", question: "Which working practices are on, and are they paying off?", tools: ["wit_practices", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions", "wit_products", "wit_what_changed"] },
@@ -25,7 +28,7 @@ export const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 export const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null };
+export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null, focus: null, lens: null };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 /** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
@@ -54,6 +57,9 @@ export function parseHash(hash) {
     details: q.get("details") === "1",
     paradigm: paradigmIdOf(q.get("paradigm")),
     alt: altOf(q.get("alt")),
+    // The Code view's level and picture (ARCH-10): only on the Code view.
+    focus: view === "code" ? cvFocusOf(q.get("focus")) : null,
+    lens: view === "code" ? cvLensOf(q.get("lens")) : null,
   };
 }
 
@@ -65,6 +71,7 @@ export function toHash(s) {
   if (s.details) q.set("details", "1");
   if (s.paradigm && s.paradigm !== DEFAULTS.paradigm) q.set("paradigm", s.paradigm);
   if (s.alt) q.set("alt", s.alt);
+  if (s.view === "code") for (const k of ["focus", "lens"]) if (s[k]) q.set(k, s[k]);
   const qs = q.toString();
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
 }
@@ -126,6 +133,9 @@ const pyr = (d) => d.wit_tests?.pyramid ?? d.wit_health?.pyramid ?? null;
 const kids = (d) => pyr(d)?.children ?? [];
 /** Failures among the tests that ran (passed or failed): never-run and skipped tests say nothing yet, as in the scorecard. */
 const failingShare = (p) => (p && p.passed + p.failed ? p.failed / (p.passed + p.failed) : null);
+/** The Code view has an answer with a scan behind it. */
+const cvScanned = (d) => !!d.wit_codebase && !cvNoScan(d.wit_codebase);
+const CV_NO_SCAN = "No code scan yet: Wit reads the tracked source in the background. Open this view again in a moment.";
 
 /**
  * Each view's 3–4 key numbers: registry id, value from the views' tool data, a series for the
@@ -179,6 +189,12 @@ export const KEY_NUMBERS = {
     { id: "practices.adherence", get: (d) => (d.wit_practices?.adherence == null ? null : d.wit_practices.adherence / 100), driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.on && c.unit === "%" && c.with != null).map((c) => ({ label: c.label, value: c.with, sub: `${c.nWith} tasks with it` }))) },
     { id: "practices.gain", get: (d) => d.wit_practices?.gain.usd, driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.gain).map((c) => ({ label: c.label, value: Math.round(((c.gain.usd[0] + c.gain.usd[1]) / 2) * 100) / 100, sub: "saved so far" }))), empty: "No practice has a proven difference yet; each needs 8 sessions and 10 tasks with it and as many without (1 session in 5 runs without it on purpose)." },
     { id: "router.wouldSave", get: (d) => d.wit_router?.would.b.week, driver: (d) => (d.wit_router ? `<p class="meta">Router + Sonnet over the last 7 days. Switch it and see every prompt in the Router card below.</p>` : "") },
+  ],
+  code: [
+    { id: "arch.modules", get: (d) => cvKey(d.wit_codebase, "modules"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.map((m) => ({ label: cvName(m), value: m.nloc, sub: `${fmtNum(m.nloc)} code lines · ${fmtNum(m.files)} files` })), fmtNum) : "", empty: CV_NO_SCAN },
+    { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(`${fmtNum(c.edges)} imports`)}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
+    { id: "arch.ruleBreaks", get: (d) => cvKey(d.wit_codebase, "ruleBreaks"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.ruleBreaks.map((b) => `<code>${esc(`${b.from}:${b.line}`)}</code> imports <code>${esc(b.spec)}</code> <span class="meta">${esc(b.rule)}</span>`), "No rule breaks. Rules come from architecture.rules in .claude/wit.json; with none set, nothing is checked.") : "", empty: CV_NO_SCAN },
+    { id: "code.hotspots", get: (d) => cvKey(d.wit_codebase, "hotspots"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.filter((m) => m.hotspots).map((m) => ({ label: cvName(m), value: m.hotspots })), fmtNum) : "", empty: CV_NO_SCAN },
   ],
   discover: [
     { id: "discover.recommendations", get: (d) => d.wit_discover?.recommendations.length, driver: (d) => bars(Object.entries(countBy(d.wit_discover?.recommendations ?? [], (r) => REC_WORD[r.kind])).map(([label, value]) => ({ label, value })), fmtNum), empty: "No recommendations yet: they come from this project's sessions and, after a scan, the registries." },
@@ -252,14 +268,14 @@ export function keyNumbers(view, data, defs) {
   });
 }
 
-const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog", discover: "Discover" };
+const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", code: "The code", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog", discover: "Discover" };
 const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attention" };
 const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
 /** One plain sentence about a view, generated from its key numbers. */
 export function headline(view, nums, data = {}) {
   if (view === "coach" && data.wit_prompts) return data.wit_prompts.sentence;
   const known = nums.filter((n) => n.value != null);
-  if (!known.length) return `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
+  if (!known.length) return view === "code" ? CV_NO_SCAN : `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
   const worst = known.find((n) => n.status === "bad") ?? known.find((n) => n.status === "warn");
   const moved = known.filter((n) => n.trend && n.trend.dir !== "flat").sort((a, b) => Math.abs(b.trend.pct) - Math.abs(a.trend.pct))[0];
   // A number with no bands can't be "healthy" while it moves the wrong way (spend rising, say).
@@ -438,7 +454,9 @@ export function summaryParts(view, data, defs, s = {}) {
         ? progressLines(data.wit_actions) + budgetCard(data.wit_budget, { canChange: ui.canApply })
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
-          : "";
+          : view === "code"
+            ? renderCodeView(data.wit_codebase, codeCtx(s))
+            : "";
   return {
     loading,
     nums,
@@ -448,6 +466,15 @@ export function summaryParts(view, data, defs, s = {}) {
     extra,
     detailsToggle: view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`,
   };
+}
+
+/**
+ * What the Code view's renderers get from the page state: its focus and lens, its clock, and links
+ * that keep the page's scope (s.scope, the URL state) while they change the focus or the lens.
+ */
+export function codeCtx(s) {
+  const scope = s.scope ?? {};
+  return { focus: s.focus ?? "", lens: s.lens ?? null, now: s.now ?? s.discover?.now, href: (focus, lens = s.lens ?? null) => toHash({ ...scope, view: "code", focus: focus || null, lens, metric: null, details: false, alt: null }) };
 }
 
 /** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */
@@ -523,6 +550,8 @@ export const INTENTS = [
   { label: "What waits on me?", terms: "what waits waiting on me blocked needs me approve question", target: { view: "overview", metric: "status.waiting" } },
   { label: "How fast do we ship?", terms: "how fast ship deploy release speed lead time dora", target: { view: "flow", metric: "dora.leadTime" } },
   { label: "Is coverage dropping?", terms: "coverage dropping lines tested untested", target: { view: "quality", metric: "coverage.lines" } },
+  { label: "Import cycles", terms: "cycles cycle circular imports import loop tangled dependency dependencies", target: { view: "code", metric: "arch.cycles" } },
+  { label: "Code map: modules and their imports", terms: "code map architecture modules dependencies imports structure layers treemap matrix who imports", target: { view: "code" } },
   { label: "Code hotspots", terms: "hotspots hotspot churn risky files change often complex code where to look", target: { view: "quality", details: true, section: "code-analysis" } },
   { label: "Complexity: most complex functions", terms: "complexity cyclomatic cognitive complex functions nesting mccabe", target: { view: "quality", details: true, section: "code-analysis" } },
   { label: "Test pyramid and its layers", terms: "test pyramid layers unit integration end-to-end e2e shape inverted", target: { view: "quality", details: true, section: "code-analysis" } },
@@ -555,7 +584,7 @@ const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cos
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
 export function searchIndex(defs = [], items = [], extra = []) {
-  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
+  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.focus ? ` › ${t.focus}` : ""}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
   return [
     ...[...INTENTS, ...extra].map((i) => ({ kind: "intent", label: i.label, hint: hintOf(i.target), terms: i.terms, target: i.target })),
     ...VIEWS.map((v) => ({ kind: "view", label: v.label, hint: v.question, terms: `${v.key} ${v.question}`, target: { view: v.key } })),
@@ -595,9 +624,30 @@ export function search(index, query, limit = 12) {
   return scored.sort((a, b) => b.score - a.score || KIND_RANK[a.e.kind] - KIND_RANK[b.e.kind]).slice(0, limit).map((x) => x.e);
 }
 
+/** ⌘K's code questions with a path in them (ARCH-10): the pattern, its label and the target it opens. */
+const CODE_ASKS = [
+  [/^(?:who|what)\s+(?:imports|uses|depends on)\s+(.+)$/i, (x) => `Who imports ${x}?`, (focus) => ({ view: "code", focus })],
+  [/^(?:(?:dependencies|deps|imports)\s+of|what does)\s+(.+?)(?:\s+(?:import|use|depend on))?$/i, (x) => `Dependencies of ${x}`, (focus) => ({ view: "code", focus })],
+  [/^hotspots?\s+in\s+(.+)$/i, (x) => `Hotspots in ${x}`, (focus) => ({ view: "code", focus, metric: "code.hotspots" })],
+  [/^(?:import\s+)?cycles?\s+in\s+(.+)$/i, (x) => `Import cycles in ${x}`, (focus) => ({ view: "code", focus, metric: "arch.cycles" })],
+];
+/**
+ * The code questions a typed text asks: "who imports X", "dependencies of X", "hotspots in X" and
+ * "cycles in X" open X's level in the Code view (X a path, quotes and a trailing ? dropped); none otherwise.
+ */
+export function codeIntents(text) {
+  const q = String(text).trim().replace(/\?+$/, "").trim();
+  for (const [re, label, target] of CODE_ASKS) {
+    const m = q.match(re);
+    const focus = m ? cvFocusOf(m[1].replace(/^[`'"]+|[`'"]+$/g, "")) : null;
+    if (focus) return [{ kind: "intent", label: label(focus), hint: `Code › ${focus}`, terms: "", target: target(focus) }];
+  }
+  return [];
+}
+
 /** The results with "Ask: <text>" first, when the design answers questions (its `ask`) and something is typed. */
 export function withAsk(results, text, canAsk) {
-  const q = String(text ?? "").trim();
+  const q = String(text).trim();
   return canAsk && q ? [{ kind: "ask", label: `Ask: ${q}`, hint: "Answered from your data", terms: "", target: { ask: q } }, ...results] : results;
 }
 

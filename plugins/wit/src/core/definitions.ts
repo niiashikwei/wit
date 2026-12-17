@@ -8,7 +8,7 @@
 /** Which way is better: more, less, or neither (a count to read in context). */
 export type Direction = "higher" | "lower" | "neutral";
 /** The dashboard view a metric lives in. */
-export type View = "overview" | "flow" | "quality" | "cost" | "practices" | "setup" | "coach" | "discover";
+export type View = "overview" | "flow" | "quality" | "code" | "cost" | "practices" | "setup" | "coach" | "discover";
 export type Unit = "percent" | "ms" | "count" | "tokens" | "usd" | "per week" | "bytes" | "ratio" | "minutes" | "hours" | "score" | "status";
 
 /**
@@ -322,6 +322,26 @@ export const DEFINITIONS: Definition[] = [
       definition: "Tests sorted into unit, integration and end-to-end layers, each with its share of tests, of run time and of covered lines, and how sure the sorting is. Described, never graded: no shape is proven better, and more end-to-end than unit tests is noted as differing from the classic pyramid.",
       formula: "unit tests ÷ tests; per layer: tests, run time and covered lines ÷ the whole", source: `the project's source and ${REPORTS}`,
       unit: "percent", direction: "neutral", related: ["tests.pyramidShape", "tests.count", "code.patchCoverage"],
+    },
+  }),
+  ...group("code", "Architecture", {
+    "arch.modules": {
+      name: "Modules", short: "Folders the code is grouped into at the module depth.",
+      definition: "Folders at the module depth below the common source root: the shallowest depth that gives 4 to 15 modules, or architecture.depth in .claude/wit.json. Each holds its files' code lines, functions, churn, coverage and hotspots.",
+      formula: "count of folders at the module depth", source: "Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.cycles", "arch.ruleBreaks", "code.hotspots"],
+    },
+    "arch.cycles": {
+      name: "Import cycles", short: "Groups of modules that import each other in a loop.",
+      definition: "Strongly connected components of more than one module in the import graph at the module depth, or a module that imports itself. None of a cycle's members can be changed, tested or reused alone.",
+      formula: "strongly connected components of more than one node, plus self-imports", source: "Wit's scan of the tracked source (approximate: imports read from tokens)",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 0 }, related: ["arch.ruleBreaks", "arch.modules"],
+    },
+    "arch.ruleBreaks": {
+      name: "Layering rule breaks", short: "Imports that break the layering rules you set.",
+      definition: "Resolved imports from a file matching a rule's from glob into a file matching its mustNot glob, under architecture.rules in .claude/wit.json. No rules means nothing is checked, never a guess.",
+      formula: "imports from a file matching from into a file matching mustNot", source: "Wit's scan of the tracked source and the rules in .claude/wit.json",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 0 }, related: ["arch.cycles", "arch.modules"],
     },
   }),
   ...group("quality", "AI effectiveness", {
@@ -973,7 +993,7 @@ const fmtBand = (d: Definition) => {
 
 /** docs/glossary.md, generated from the registry. */
 export function glossary(): string {
-  const views: View[] = ["overview", "flow", "quality", "cost", "practices", "setup", "coach", "discover"];
+  const views: View[] = ["overview", "flow", "quality", "code", "cost", "practices", "setup", "coach", "discover"];
   const out = [
     "# Wit glossary",
     "",

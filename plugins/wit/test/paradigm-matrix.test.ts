@@ -794,16 +794,18 @@ test("Construct with only this project: one node, a plain note, and the Construc
 });
 
 // @req UX-12 UX-7
-test("Mainframe: the ten views as a grid of terminals, a signal bar per step of how much each needs a look, each a button with glyph, word and headline (or its question)", () => {
+test("Mainframe: every view as a grid of terminals, a signal bar per step of how much each needs a look, each a button with glyph, word and headline (or its question)", () => {
   matrixRemember("flow", model("flow"));
   const html = render("cost", { alt: "l1" });
   assert.match(html, /mx-scene mx-l1/);
   assert.match(html, /<svg class="mx-mainframe"[^>]*aria-hidden="true"/);
-  assert.equal(count(html, /<g class="mx-term /g), 10);
+  assert.equal(count(html, /<g class="mx-term /g), VIEWS.length);
+  assert.match(html, /viewBox="0 0 800 630"/, "three rows of terminals for eleven views, the picture grown to hold them");
+  assert.match(html, /Eleven views, eleven terminals/);
   assert.match(html, /<g class="mx-term mx-t-bad mx-here" data-mx-focus="cost">/, "the open view, live");
   assert.match(html, /<g class="mx-term mx-t-bad" data-mx-focus="flow">/, "a view read before");
   assert.match(html, /<g class="mx-term mx-t-unknown mx-unread" data-mx-focus="quality">/, "not read yet");
-  assert.equal(count(html, /<rect class="mx-bar"/g), 4 + 4 + 8 * 1, "a bar per step of how much it needs a look");
+  assert.equal(count(html, /<rect class="mx-bar"/g), 4 + 4 + (VIEWS.length - 2) * 1, "a bar per step of how much it needs a look");
   const panel = matrixMainframePanel("cost", model("cost"));
   assert.match(panel, /<button type="button" class="mx-go" data-mx-to="2" data-mx-focus="cost" aria-current="true"><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">✕<\/span>Cost <span class="mx-go-v">Bad<\/span><\/span><span class="mx-go-s">Spend: cache hit rate/);
   assert.match(panel, /data-mx-focus="quality"><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">○<\/span>Quality <span class="mx-go-v">Not read yet<\/span><\/span><span class="mx-go-s">Is quality holding\?<\/span>/);
@@ -1382,7 +1384,7 @@ test("nav: terminal tabs, one per view with an aria-hidden index and its label, 
   const nav = P.nav(VIEWS, { view: "cost" });
   const t = tags(nav);
   assert.equal(t.filter((x) => x.name === "a").length, VIEWS.length);
-  for (const [i, v] of (VIEWS as any[]).entries()) assert.ok(nav.includes(`<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}" class="mx-tab"><span class="mx-tab-n" aria-hidden="true">0${i}</span><span class="mx-tab-l">${v.label}</span></a>`), v.key);
+  for (const [i, v] of (VIEWS as any[]).entries()) assert.ok(nav.includes(`<a href="#${v.key}" role="tab" id="tab-${v.key}" data-view="${v.key}" aria-controls="panel-${v.key}" class="mx-tab"><span class="mx-tab-n" aria-hidden="true">${String(i).padStart(2, "0")}</span><span class="mx-tab-l">${v.label}</span></a>`), v.key);
   assert.ok(!nav.replace(/<a [^]*?<\/a>/g, "").trim());
   for (const x of t.filter((x) => x.name === "span" && attr(x, "class") === "mx-tab-n")) assert.equal(attr(x, "aria-hidden"), "true");
 });
