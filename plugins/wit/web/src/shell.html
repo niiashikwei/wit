@@ -1013,7 +1013,7 @@ const panelArgs = () => ({
 });
 function liveEntries() {
   // The code map is read on demand: from the first time the Code view is opened, kept live after (a slow tool, ARCH-9).
-  const out = W.VIEWS.flatMap((v) => v.tools.filter((tool) => tool !== "wit_codebase" || state.codeSeen).map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
+  const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
   for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
   return out;
 }
@@ -1115,7 +1115,6 @@ function applyHash() {
   const was = { view: state.view, focus: state.focus, lens: state.lens };
   Object.assign(state, W.parseHash(location.hash));
   if (state.view === "code") {
-    state.codeSeen = true;
     // A new level (focus) or picture (lens) on the Code view: keyboard focus follows it once it is drawn.
     if (was.view === "code" && (was.focus !== state.focus || was.lens !== state.lens)) state.cvMove = was.focus !== state.focus ? "level" : "lens";
   }
@@ -2221,7 +2220,6 @@ async function openItem(kind, name) {
 if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceState(null, "", W.toHash({ ...W.parseHash(location.hash), range: state.range }));
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash));
-if (state.view === "code") state.codeSeen = true; // opened on the Code view: its answer is read from the start
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
 state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
 store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice from now on, so a bare tab click keeps it
