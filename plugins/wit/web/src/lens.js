@@ -146,7 +146,7 @@ export function discoverExtra(d, ui = {}) {
   const primary = top
     ? decisionCard(top, ui, true)
     : box("Nothing to recommend right now", "Recommendations come from this project's own sessions and what it uses. Scan the registries for listings that meet its needs, or come back after more sessions.");
-  const more = rest.length ? `<details class="more-recs"><summary>More recommendations (${rest.length})</summary><div class="recs">${rest.map((r) => decisionCard(r, ui)).join("")}</div></details>` : "";
+  const more = rest.length ? `<details class="more-recs"${ui.moreOpen ? " open" : ""}><summary>More recommendations (${rest.length})</summary><div class="recs">${rest.map((r) => decisionCard(r, ui)).join("")}</div></details>` : "";
   const hidden = dismissed.filter((id) => d.recommendations.some((r) => r.id === id)).length;
   const undo = hidden ? `<button type="button" class="link" data-act="rec-undismiss">Show ${hidden} dismissed</button>` : "";
   return `${primary}${more}${undo}${scanPanel(d.catalog, ui)}`;

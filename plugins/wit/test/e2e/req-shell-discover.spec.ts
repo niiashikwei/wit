@@ -7,6 +7,7 @@
  * Run: npm run build && npx playwright test req-shell-discover
  */
 import assert from "node:assert/strict";
+import { expect } from "@playwright/test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { NEEDED, NEEDED_SESSIONS } from "../../src/analyze/practices.ts";
@@ -27,9 +28,10 @@ const discover = (S: Suite) => answersFor(S, [["wit_discover", { days: 7 }]])[0]
 const text = (page: Page, sel: string) => page.$eval(sel, (e) => (e as HTMLElement).innerText.replace(/\s+/g, " ").trim());
 /** Every decision card on the page, in order, as the user reads it (the "More" fold opened). */
 async function cards(page: Page) {
-  await page.$$eval("#sum-discover details.more-recs", (d) => d.forEach((x) => ((x as HTMLDetailsElement).open = true)));
-  return page.$$eval("#sum-discover article.dcard", (list) =>
-    list.map((a) => ({
+  // Opened and read in one step: a refresh between the two would draw More again before its toggle is seen.
+  return page.$eval("#sum-discover", (root) => {
+    root.querySelectorAll("details.more-recs").forEach((x) => ((x as HTMLDetailsElement).open = true));
+    return [...root.querySelectorAll("article.dcard")].map((a) => ({
       kind: a.querySelector(".rkind")!.textContent!.trim(),
       grade: (a.querySelector(".grade b") as HTMLElement).innerText.trim(),
       gradeLabel: (a.querySelector(".grade") as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
@@ -43,8 +45,8 @@ async function cards(page: Page) {
       steps: [...a.querySelectorAll("details:not(.trust) ol")].map((o) => [...o.querySelectorAll("code")].map((c) => c.textContent)),
       trial: a.querySelector(".dc-acts .pill")?.textContent?.trim() ?? null,
       start: !!a.querySelector("[data-act=trial-start]"),
-    })),
-  );
+    }));
+  });
 }
 const money = (n: number) => `$${n.toFixed(2)}`;
 
@@ -177,7 +179,13 @@ test("a trial starts from a Try card on Wit's own page, the card then names it, 
     const { page, errors } = await openPage(S, "#discover?details=1");
     await cards(page);
     const card = page.locator("#sum-discover article.dcard", { hasText: "Try stripe" }).filter({ hasNotText: "stripe-tools" });
-    await card.locator("[data-act=trial-start]").click();
+    // As a user does it: open More if it's closed (a refresh may draw it again), then Start. Asking
+    // twice is safe: one open trial per tool.
+    await expect(async () => {
+      const more = page.locator("#sum-discover details.more-recs");
+      if (!(await more.evaluate((d) => (d as HTMLDetailsElement).open))) await more.locator("> summary").click({ timeout: 2000 });
+      await card.locator("[data-act=trial-start]").click({ timeout: 2000 });
+    }).toPass({ timeout: 30_000 });
     // The card now names its open trial instead of offering another.
     await card.locator(".dc-acts .pill", { hasText: "Trial running" }).waitFor({ state: "attached", timeout: 20_000 });
     assert.equal(await card.locator("[data-act=trial-start]").count(), 0);
@@ -204,6 +212,31 @@ test("a trial starts from a Try card on Wit's own page, the card then names it, 
   } finally {
     writeFileSync(file, before);
   }
+});
+
+// @req DISC-7
+test("More stays as the user left it when the page draws Discover again: open after opening, closed after closing", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#discover?details=1");
+  await page.waitForSelector("#sum-discover details.more-recs", { state: "attached" });
+  const more = "#sum-discover details.more-recs";
+  /** Marks the drawn More, picks a range so the page draws Discover again, and says whether the new More is open. */
+  const redrawn = async (r: string) => {
+    await page.$eval(more, (d) => ((d as HTMLElement & { old?: boolean }).old = true));
+    const asked = page.waitForRequest((q) => q.url().includes("/api/wit_discover") && new URL(q.url()).searchParams.get("days") === (r === "30d" ? "30" : "7"), { timeout: 20_000 });
+    await page.click(`#ranges button[data-r='${r}']`);
+    await asked;
+    await page.waitForFunction((sel) => { const d = document.querySelector(sel) as (HTMLElement & { old?: boolean }) | null; return !!d && !d.old; }, more, { timeout: 20_000 });
+    return page.$eval(more, (d) => (d as HTMLDetailsElement).open);
+  };
+  assert.equal(await page.$eval(more, (d) => (d as HTMLDetailsElement).open), false, "closed at first");
+  await page.click(`${more} > summary`);
+  await page.waitForFunction((sel) => (document.querySelector(sel) as HTMLDetailsElement).open, more);
+  assert.equal(await redrawn("30d"), true, "open after opening");
+  await page.click(`${more} > summary`);
+  await page.waitForFunction((sel) => !(document.querySelector(sel) as HTMLDetailsElement).open, more);
+  assert.equal(await redrawn("7d"), false, "closed after closing");
+  assert.deepEqual(errors, []);
+  await page.close();
 });
 
 // @req IMPR-8

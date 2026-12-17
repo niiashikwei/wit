@@ -1386,7 +1386,7 @@ function discoverExtra(d, ui = {}) {
   const primary = top
     ? decisionCard(top, ui, true)
     : box("Nothing to recommend right now", "Recommendations come from this project's own sessions and what it uses. Scan the registries for listings that meet its needs, or come back after more sessions.");
-  const more = rest.length ? `<details class="more-recs"><summary>More recommendations (${rest.length})</summary><div class="recs">${rest.map((r) => decisionCard(r, ui)).join("")}</div></details>` : "";
+  const more = rest.length ? `<details class="more-recs"${ui.moreOpen ? " open" : ""}><summary>More recommendations (${rest.length})</summary><div class="recs">${rest.map((r) => decisionCard(r, ui)).join("")}</div></details>` : "";
   const hidden = dismissed.filter((id) => d.recommendations.some((r) => r.id === id)).length;
   const undo = hidden ? `<button type="button" class="link" data-act="rec-undismiss">Show ${hidden} dismissed</button>` : "";
   return `${primary}${more}${undo}${scanPanel(d.catalog, ui)}`;
@@ -9275,7 +9275,7 @@ const state = {
   coach: { selected: null, judging: false, error: null },
   practices: { scoring: false, open: [] },
   product: null, compare: null,
-  discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false },
+  discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false, moreOpen: false },
   bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null },
   sdlc: {},
   answers: [], // the shown design's Ask answers, newest first (paradigms/index.js addAnswer)
@@ -9527,7 +9527,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.click();
 });
 /** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
-const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, lens: state.lens, scope: hashState(), now: Date.now() });
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, lens: state.lens, scope: hashState(), now: Date.now() });
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
@@ -9631,6 +9631,8 @@ function sdlcArgs(tool) {
   if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
+// "More recommendations" stays as the user left it when the page draws again (toggle doesn't bubble).
+document.getElementById("main").addEventListener("toggle", (e) => { if (e.target.matches("details.more-recs")) state.discover.moreOpen = e.target.open; }, true);
 document.getElementById("main").addEventListener("click", (e) => {
   const act2 = e.target.closest("[data-act]");
   if (act2) return onAct(act2, e);

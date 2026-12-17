@@ -64,24 +64,21 @@ test("Setup shows sessions, hints followed, blocks, agent runs and tokens, and p
     const asked = page.waitForRequest((q) => q.url().includes("/api/wit_overview") && new URL(q.url()).searchParams.get("range") === r, { timeout: 20_000 });
     await page.click(`#ranges button[data-r='${r}']`);
     await asked;
-    await page.waitForFunction((want) => [...document.querySelectorAll("#kpis .kpi")].find((k) => k.querySelector("span")!.textContent === "Sessions")?.querySelector("b")!.textContent === want, num(o.kpis.sessions), { timeout: 20_000 });
-    assert.deepEqual(pick(await kpis(page)), setupKpisFor(o), r);
+    await expect.poll(async () => pick(await kpis(page)), { timeout: 20_000, message: r }).toEqual(setupKpisFor(o));
   }
   assert.notEqual(o1h.kpis.sessions, oAll.kpis.sessions);
   await page.click("#ranges button[data-r='7d']");
   // A branch: only its session.
   await page.selectOption("#branch", "feature/nest");
-  await page.waitForFunction((want) => [...document.querySelectorAll("#kpis .kpi")].find((k) => k.querySelector("span")!.textContent === "Sessions")?.querySelector("b")!.textContent === want, num(oBranch.kpis.sessions), { timeout: 20_000 });
+  await expect.poll(async () => pick(await kpis(page)), { timeout: 20_000 }).toEqual(setupKpisFor(oBranch));
   assert.equal(oBranch.kpis.sessions, 1);
-  assert.deepEqual(pick(await kpis(page)), setupKpisFor(oBranch));
   await page.selectOption("#branch", "");
   // A session, from the tokens' "by session" list.
   await page.waitForSelector("#tok-sessions button", { state: "attached" });
   const narrowed = page.waitForRequest((q) => q.url().includes("/api/wit_overview") && new URL(q.url()).searchParams.get("session") === "nest", { timeout: 20_000 });
   await page.locator("#tok-sessions button", { hasText: "nest" }).first().click();
   await narrowed;
-  await page.waitForFunction((want) => [...document.querySelectorAll("#kpis .kpi")].some((k) => k.querySelector("span")!.textContent === "Sessions" && k.querySelector("b")!.textContent === want), num(oSession.kpis.sessions), { timeout: 20_000 });
-  assert.deepEqual(pick(await kpis(page)), setupKpisFor(oSession));
+  await expect.poll(async () => pick(await kpis(page)), { timeout: 20_000 }).toEqual(setupKpisFor(oSession));
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -295,8 +292,7 @@ test("the snapshot shows home as ~ even in escaped text, a prompt can't close it
   assert.notEqual(o7!.kpis.sessions, o30!.kpis.sessions);
   for (const [r, o] of [["7d", o7], ["30d", o30], ["90d", o90]] as const) {
     await page.click(`#ranges button[data-r='${r}']`);
-    await page.waitForFunction((want) => [...document.querySelectorAll("#kpis .kpi")].find((k) => k.querySelector("span")!.textContent === "Sessions")?.querySelector("b")!.textContent === want, num(o!.kpis.sessions), { timeout: 20_000 });
-    assert.deepEqual(pick(await kpis(page)), setupKpisFor(o!), r);
+    await expect.poll(async () => pick(await kpis(page)), { timeout: 20_000, message: r }).toEqual(setupKpisFor(o!));
   }
   // Another range: it says what the snapshot has, rather than another range's numbers.
   await page.click("#ranges button[data-r='1h']");
