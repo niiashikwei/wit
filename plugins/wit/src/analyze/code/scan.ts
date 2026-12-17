@@ -12,6 +12,9 @@
 // added to the enclosing function's; Python lambdas, Java/C#/C++ lambdas, Kotlin lambdas and Rust closures
 // are not functions here, so their decisions count in the enclosing function.
 //
+// Per file it also lists the imports as written (imports.ts, ARCH-1) and the declared symbols (symbols.ts,
+// ARCH-2), from the same tokens.
+//
 // Pure: no file, git or network access; deterministic; never throws; returns names, never source text.
 import type { Fn } from "./find.ts";
 import type { ImportScan, SymbolScan } from "../codebaseTypes.ts";
@@ -33,7 +36,8 @@ export function scanSource(path: string, text: string, opts: { work?: Work } = {
   const language = languageOf(path);
   const spec = language ? SPECS[language] : undefined;
   if (!language || !spec) return null;
-  const { toks, code, lines } = lex(typeof text === "string" ? text : "", spec.lex, work);
+  const src = typeof text === "string" ? text : "";
+  const { toks, code, lines } = lex(src, spec.lex, work);
   const prefix = new Int32Array(lines + 2);
   for (let l = 1; l <= lines + 1; l++) prefix[l] = prefix[l - 1]! + code[l]!;
   const match = brackets(toks, work);
@@ -46,7 +50,7 @@ export function scanSource(path: string, text: string, opts: { work?: Work } = {
     const endLine = Math.max(startLine, T(f.end).end);
     return { name: f.name, startLine, endLine, nloc: prefix[endLine]! - prefix[startLine - 1]!, params: params(toks, match, f, spec, work), ...m };
   });
-  const imports = importsOf(language, toks, T, typeof text === "string" ? text : "", work);
+  const imports = importsOf(language, toks, T, src, work);
   const symbols = symbolsOf(language, path, toks, T, match, work);
   return { language, nloc: prefix[lines]!, functions, imports, symbols, approximate: true };
 }

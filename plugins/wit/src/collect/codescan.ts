@@ -1,8 +1,16 @@
 /**
  * The code scan collector (CODE-5): lists the project's tracked files through git (so .gitignore is
  * honoured), reads each file whose git blob changed since the last run, runs the token scanner on it
- * and stores per-file and per-function figures in code_files and code_functions. Never source text:
- * names, lines and counts only.
+ * and stores per-file and per-function figures in code_files and code_functions, and each file's imports
+ * and declared symbols in code_imports and code_symbols (ARCH-4), all in one pass and one transaction.
+ * Never source text: names, import specifiers, lines and counts only.
+ *
+ * Imports resolve (ARCH-3) against every tracked file, not only the scanned ones, with the root
+ * tsconfig.json's baseUrl and paths, go.mod's module and the Python source roots ("" and "src" when it
+ * exists). A file's resolution can change without the file changing (its target appears or goes), so
+ * whenever the set of tracked files or that config changes, every stored import is resolved again: one
+ * pass over code_imports, no file read. A scan version in meta (`code_scan_version`) clears the cached
+ * figures once when the scanner learns something new, so every file is read again within the budget.
  *
  * Incremental: a file whose blob is the one stored is not read again (skipped files included). A
  * working copy that differs from the index is read and hashed the way git hashes a blob, so an
@@ -19,10 +27,13 @@ import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { isTestFile } from "../core/code.ts";
-import { setMeta } from "../core/store.ts";
+import { getMeta, setMeta } from "../core/store.ts";
+import type { ImportKind, ResolveContext } from "../analyze/codebaseTypes.ts";
+import { resolveContext, resolveImport } from "../analyze/code/resolve.ts";
 import { languageOf, scanSource, type FileScan } from "../analyze/code/scan.ts";
 import { GENERATED, generatedTest } from "../analyze/quality.ts";
 import { git, gitOut } from "./git.ts";
+import { goModulePath } from "./testreports.ts";
 
 /** A tracked file and its blob in the index; null when the working copy differs (it is hashed once read). */
 export interface Listed {
@@ -62,6 +73,10 @@ export interface ScanResult {
 export const MAX_FILES = 20_000;
 export const MAX_BYTES = 1024 * 1024;
 export const BUDGET_MS = 1500;
+/** Raise when the scanner reads something new from files whose blob has not changed: 2 added imports and symbols. */
+export const SCAN_VERSION = 2;
+/** The most of a config file (tsconfig.json, go.mod) that is read. */
+const CONFIG_BYTES = 256 * 1024;
 
 /** Dependencies, build output and bundles, on top of the generated files quality.ts knows. */
 const EXCLUDED = /(^|\/)(node_modules|vendor|vendors|third[_-]party|bower_components|Pods|\.venv|venv|site-packages|dist|build|out|target|coverage|\.next|\.nuxt|\.git)\/|[.-]min\.(js|css)$|\.bundle\.js$/;
@@ -130,39 +145,122 @@ type Run = {
 export function scanCode(db: DatabaseSync, root: string, opts: ScanOptions = {}): ScanResult {
   const res: ScanResult = { listed: 0, scanned: 0, skipped: 0, cached: 0, removed: 0, pending: 0, complete: true };
   const source = opts.source ?? gitSource(root);
-  const files = selectCandidates(source);
-  if (!files) return res;
+  const all = listAll(source);
+  if (!all) return res;
+  const files = all.filter((f) => languageOf(f.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
   res.listed = files.length;
+  const ctx = contextFor(source, all.map((f) => f.path));
   const now = opts.now ?? Date.now;
   const run: Run = {
     source, now, start: now(), budget: opts.budgetMs ?? BUDGET_MS, maxFiles: opts.maxFiles ?? MAX_FILES, maxBytes: opts.maxBytes ?? MAX_BYTES,
     generated: opts.generated ?? generatedTest(root), scan: opts.scan ?? scanSource, done: 0, res,
   };
-  const store = codeStore(db);
   writeScan(db, () => {
+    upgrade(db);
+    const store = codeStore(db, ctx);
     res.removed = store.removeGone(new Set(files.map((f) => f.path)));
     for (const [i, f] of files.entries()) scanFile(run, store, f, i);
     res.complete = res.pending === 0;
+    const sig = signature(ctx);
+    if (getMeta(db, "code.resolve") !== sig) {
+      store.resolveAll();
+      setMeta(db, "code.resolve", sig);
+    }
     setMeta(db, "code.scan", JSON.stringify({ at: run.start, pending: res.pending, listed: res.listed }));
   });
   return res;
 }
 
-/** The tracked files in an analysed language, in path order; null when there is no list. */
-function selectCandidates(source: CodeSource): Listed[] | null {
-  let listed: Listed[] | null;
+/** Every tracked file; null when there is no list. */
+function listAll(source: CodeSource): Listed[] | null {
   try {
-    listed = source.list();
+    return source.list();
   } catch {
-    listed = null;
+    return null;
   }
-  return listed && listed.filter((f) => languageOf(f.path)).sort((a, b) => (a.path < b.path ? -1 : 1));
+}
+
+/** An older scan's figures are cleared once, so every file is read again (see the header). */
+function upgrade(db: DatabaseSync) {
+  if (Number(getMeta(db, "code_scan_version") ?? 0) >= SCAN_VERSION) return;
+  db.exec("delete from code_files; delete from code_functions; delete from code_imports; delete from code_symbols");
+  setMeta(db, "code_scan_version", String(SCAN_VERSION));
+}
+
+/** What resolution depends on: the tracked files and the config read from them. */
+const signature = (ctx: ResolveContext) =>
+  createHash("sha1").update([...ctx.files].sort().join("\0")).update(JSON.stringify([ctx.tsPaths, ctx.goModule, ctx.pythonRoots])).digest("hex");
+
+/** The resolver's context: the tracked files, the root tsconfig.json and go.mod when tracked, the Python roots. */
+function contextFor(source: CodeSource, paths: string[]): ResolveContext {
+  const files = new Set(paths);
+  const text = (path: string) => {
+    const got = files.has(path) ? source.read(path, CONFIG_BYTES) : null;
+    return got?.bytes ? got.bytes.toString("utf8") : null;
+  };
+  const ts = text("tsconfig.json");
+  const mod = text("go.mod");
+  return resolveContext(files, {
+    tsPaths: ts === null ? null : tsPathsOf(ts),
+    goModule: mod === null ? null : goModulePath(mod),
+    pythonRoots: paths.some((p) => p.startsWith("src/")) ? ["", "src"] : [""],
+  });
+}
+
+/** A tsconfig's `baseUrl` (repository-relative, "" for the root) and `paths`; null when it sets neither or
+ *  cannot be read. tsconfig is JSON with comments and trailing commas. `extends` is not followed. */
+export function tsPathsOf(text: string): ResolveContext["tsPaths"] {
+  let cfg: unknown;
+  try {
+    cfg = JSON.parse(jsonc(text));
+  } catch {
+    return null;
+  }
+  const opts = (cfg as { compilerOptions?: unknown } | null)?.compilerOptions;
+  if (!opts || typeof opts !== "object") return null;
+  const { baseUrl, paths } = opts as { baseUrl?: unknown; paths?: unknown };
+  const base = typeof baseUrl === "string" ? normalize(baseUrl) : "";
+  const map: Record<string, string[]> = {};
+  if (paths && typeof paths === "object" && !Array.isArray(paths))
+    for (const [k, v] of Object.entries(paths)) if (Array.isArray(v)) map[k] = v.filter((x): x is string => typeof x === "string");
+  if (base === null || (typeof baseUrl !== "string" && !Object.keys(map).length)) return null;
+  return { baseUrl: base, paths: map };
+}
+
+/** A relative folder made repository-relative ("./src" -> "src", "." -> ""); null above the root. */
+function normalize(dir: string): string | null {
+  const out: string[] = [];
+  for (const part of dir.split("/")) {
+    if (part === "" || part === ".") continue;
+    if (part === "..") return null;
+    out.push(part);
+  }
+  return out.join("/");
+}
+
+/** JSON with comments and trailing commas made plain JSON: comments and a comma before } or ] go, strings stay. */
+function jsonc(text: string): string {
+  let out = "";
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (c === '"') {
+      const start = i;
+      for (i++; i < text.length && text[i] !== '"'; i++) if (text[i] === "\\") i++;
+      out += text.slice(start, i + 1);
+    } else if (c === "/" && text[i + 1] === "/") {
+      while (i < text.length && text[i] !== "\n") i++;
+    } else if (c === "/" && text[i + 1] === "*") {
+      const end = text.indexOf("*/", i + 2);
+      i = end < 0 ? text.length : end + 1;
+    } else out += c;
+  }
+  return out.replace(/,(\s*[}\]])/g, "$1");
 }
 
 /** The store's code tables: what they hold, and the run's writes. */
 type CodeStore = ReturnType<typeof codeStore>;
 
-function codeStore(db: DatabaseSync) {
+function codeStore(db: DatabaseSync, ctx: ResolveContext) {
   const stored = new Map((db.prepare("select path, blob, skipped from code_files").all() as (Stored & { path: string })[]).map((r) => [r.path, r]));
   const dropFile = db.prepare("delete from code_files where path = ?");
   const dropFns = db.prepare("delete from code_functions where path = ?");
@@ -173,6 +271,17 @@ function codeStore(db: DatabaseSync) {
   const putFn = db.prepare(
     "insert into code_functions (path, idx, name, start_line, end_line, nloc, params, cyclomatic, cognitive, nesting) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
+  const dropImports = db.prepare("delete from code_imports where path = ?");
+  const dropSymbols = db.prepare("delete from code_symbols where path = ?");
+  // the same import twice on one line, or two symbols of one name on a line, is one row
+  const putImport = db.prepare("insert or ignore into code_imports (path, line, spec, kind, target, external) values (?, ?, ?, ?, ?, ?)");
+  const putSymbol = db.prepare("insert or ignore into code_symbols (path, line, name, kind, exported) values (?, ?, ?, ?, ?)");
+  /** Everything stored for a file but its code_files row. */
+  const dropRows = (path: string) => {
+    dropFns.run(path);
+    dropImports.run(path);
+    dropSymbols.run(path);
+  };
   return {
     stored,
     /** Drops the files no longer listed; returns how many. */
@@ -181,21 +290,21 @@ function codeStore(db: DatabaseSync) {
       for (const path of stored.keys())
         if (!keep.has(path)) {
           dropFile.run(path);
-          dropFns.run(path);
+          dropRows(path);
           removed++;
         }
       return removed;
     },
     /** A file left out, with the reason. */
     skip(path: string, blob: string, reason: string, at: number) {
-      dropFns.run(path);
+      dropRows(path);
       putFile.run(path, blob, languageOf(path), isTestFile(path) ? 1 : 0, 0, 0, null, null, null, null, reason, at);
     },
     /** A scanned file's figures and its functions. */
     put(path: string, blob: string, r: FileScan, at: number) {
       const fns = r.functions;
       const cyc = fns.map((x) => x.cyclomatic);
-      dropFns.run(path);
+      dropRows(path);
       putFile.run(
         path, blob, r.language, isTestFile(path) ? 1 : 0, r.nloc, fns.length,
         fns.length ? Math.max(...cyc) : null,
@@ -205,6 +314,24 @@ function codeStore(db: DatabaseSync) {
         null, at,
       );
       for (const [idx, x] of fns.entries()) putFn.run(path, idx, x.name, x.startLine, x.endLine, x.nloc, x.params, x.cyclomatic, x.cognitive, x.nesting);
+      for (const imp of r.imports) {
+        const to = resolveImport(path, imp, ctx);
+        putImport.run(path, imp.line, imp.spec, imp.kind, to?.target ?? null, to?.external ? 1 : 0);
+      }
+      for (const s of r.symbols) putSymbol.run(path, s.line, s.name, s.kind, s.exported ? 1 : 0);
+    },
+    /** Every stored import resolved again (the files or the config changed); rows that did not change are left. */
+    resolveAll() {
+      const rows = db.prepare("select rowid as id, path, spec, kind, target, external from code_imports").all() as {
+        id: number; path: string; spec: string; kind: ImportKind; target: string | null; external: number;
+      }[];
+      const set = db.prepare("update code_imports set target = ?, external = ? where rowid = ?");
+      for (const row of rows) {
+        const to = resolveImport(row.path, row, ctx);
+        const target = to?.target ?? null;
+        const ext = to?.external ? 1 : 0;
+        if (target !== row.target || ext !== row.external) set.run(target, ext, row.id);
+      }
     },
   };
 }
