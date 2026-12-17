@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -317,6 +317,31 @@ test("projects come from each transcript folder's cwd; folders without one, and 
   assert.equal(list.length, 1);
   assert.equal(list[0]!.root, "/r");
   assert.equal(list[0]!.sessions, 3, "a worktree's sessions count as its repo's");
+});
+
+// @req UI-2 UI-6 UI-15
+test("a session that started in another folder (a scratch one) and moved to the project is named after the folder its slug came from", () => {
+  const base = dir("list-moved");
+  const proj = "/Users/x/projects/token-optimizer";
+  mkdirSync(join(base, slug(proj)));
+  // Long scratch work first (past what is read from the start), then the project's worktree at the end.
+  const scratch = { cwd: "/Users/x/Library/Application Support/Claude/scratch-workspaces/a/b/scratch-1", pad: "x".repeat(1000) };
+  const rows = [...Array.from({ length: 200 }, () => scratch), { cwd: `${proj}/.claude/worktrees/w1` }];
+  writeFileSync(join(base, slug(proj), "s.jsonl"), rows.map((r) => JSON.stringify(r)).join("\n") + "\n");
+  // A worktree's own folder (named after the worktree's path) counts as its repo, however it started.
+  const other = "/Users/x/other";
+  const tree = `${other}/.claude/worktrees/w2`;
+  mkdirSync(join(base, slug(tree)));
+  writeFileSync(join(base, slug(tree), "s.jsonl"), `${JSON.stringify(scratch)}\n${JSON.stringify({ cwd: tree })}\n`);
+  assert.deepEqual(listProjects(base).map((p) => [p.root, p.sessions]).sort(), [[other, 1], [proj, 1]]);
+  // Its last use is its newest transcript, also when its name came from an older one.
+  const late = dir("list-late");
+  mkdirSync(join(late, "f"));
+  writeFileSync(join(late, "f", "old.jsonl"), `${JSON.stringify({ cwd: "/q" })}\n`);
+  writeFileSync(join(late, "f", "new.jsonl"), '{"type":"user"}\n');
+  utimesSync(join(late, "f", "old.jsonl"), 1000, 1000);
+  utimesSync(join(late, "f", "new.jsonl"), 2000, 2000);
+  assert.deepEqual(listProjects(late).map((p) => [p.root, p.lastAt]), [["/q", 2_000_000]]);
 });
 
 // @req PRIV-4

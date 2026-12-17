@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.9.1 (2026-12-17)
+
+### Fixed
+- The project switcher lists a project whose sessions started in another folder and moved to it, as the desktop app's do when they begin in a scratch folder. Each project used to be named after the first folder its transcripts mention; now it's the folder they belong to, read from the start and the end of each transcript, so a long session that moved is still found (UI-15).
+
 ## 2.9.0 (2026-12-17)
 
 ### Added

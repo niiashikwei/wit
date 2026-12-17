@@ -3,9 +3,9 @@
  * optional hook logs, and Wit's own data home. Nothing here is specific to one project.
  */
 import { execFileSync } from "node:child_process";
-import { closeSync, cpSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
+import { closeSync, cpSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir, platform, userInfo } from "node:os";
-import { dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 
 /** The retired name, read only to carry old settings and data over for one release. */
 const OLD = "MORPHEUS"; // @legacy
@@ -149,24 +149,43 @@ export function migrateLogs(root        , to        , from = oldLogDirs(root)) {
   return true;
 }
 
-/** The first `cwd` written in a transcript folder's newest file: the real path its slug came from. */
+/** A worktree under `.claude/worktrees/` counts as its repo. */
+const repoOf = (cwd        ) => cwd.replace(/\/\.claude\/worktrees\/[^/]+.*$/, "");
+
+/** The first and last 64 KB of a file: where a transcript's first and latest `cwd` are written. */
+function ends(path        ) {
+  const fd = openSync(path, "r");
+  try {
+    const size = fstatSync(fd).size;
+    const read = (at        ) => {
+      const buf = Buffer.alloc(64 * 1024);
+      return buf.toString("utf8", 0, readSync(fd, buf, 0, buf.length, at));
+    };
+    return size > 64 * 1024 ? `${read(0)}\n${read(size - 64 * 1024)}` : read(0);
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/**
+ * The real path a transcript folder's slug came from, read from its newest files: the `cwd` whose
+ * slug (or its repo's) is the folder's name, since a session can start in another folder (a scratch
+ * one) and move; failing that, the first `cwd` written.
+ */
 function cwdOf(dir        )                                     {
   const files = readdirSync(dir)
     .filter((f) => f.endsWith(".jsonl"))
     .map((f) => ({ f, t: statSync(join(dir, f)).mtimeMs }))
     .sort((a, b) => b.t - a.t);
-  for (const { f, t } of files.slice(0, 3)) {
-    const fd = openSync(join(dir, f), "r");
-    try {
-      const buf = Buffer.alloc(64 * 1024);
-      const n = readSync(fd, buf, 0, buf.length, 0);
-      const m = buf.toString("utf8", 0, n).match(/"cwd":"((?:[^"\\]|\\.)*)"/);
-      if (m) return { cwd: JSON.parse(`"${m[1]}"`), at: t };
-    } finally {
-      closeSync(fd);
+  const name = basename(dir);
+  let first                                     = null;
+  for (const { f } of files.slice(0, 3))
+    for (const m of ends(join(dir, f)).matchAll(/"cwd":"((?:[^"\\]|\\.)*)"/g)) {
+      const cwd = JSON.parse(`"${m[1]}"`)          ;
+      if (slug(cwd) === name || slug(repoOf(cwd)) === name) return { cwd, at: files[0] .t };
+      first ??= { cwd, at: files[0] .t };
     }
-  }
-  return null;
+  return first;
 }
 
 /**
@@ -181,7 +200,7 @@ export function listProjects(base = projectsBase()) {
     if (!statSync(dir).isDirectory()) continue;
     const seen = cwdOf(dir);
     if (!seen) continue;
-    const root = seen.cwd.replace(/\/\.claude\/worktrees\/[^/]+.*$/, "");
+    const root = repoOf(seen.cwd);
     const sessions = readdirSync(dir).filter((f) => f.endsWith(".jsonl")).length;
     const p = by.get(root) ?? { root, sessions: 0, lastAt: 0 };
     p.sessions += sessions;
