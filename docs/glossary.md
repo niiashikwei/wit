@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 152 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 159 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -238,6 +238,39 @@ Number of finished CI runs (with their jobs read). Finished GitHub Actions run a
 - **Bands:** –
 - **Group:** CI
 - **Related:** `ci.passRate`
+
+### Build duration (`ci.buildDuration`)
+
+Typical time a green build on the main branch takes. The median wall-clock time of the main branch's successful CI runs in the range, each run counted once at its latest attempt. Ten minutes or less keeps the feedback loop short.
+
+- **Formula:** median(run end − run start) over green main-branch runs
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** ms · **Better:** lower
+- **Bands:** good ≤ 10 min, needs a look ≤ 10 min, else bad
+- **Group:** CI
+- **Related:** `ci.buildSuccess`, `ci.medianRun`
+
+### Build success (`ci.buildSuccess`)
+
+Share of main-branch builds that finished green. Finished CI runs on the main branch that succeeded, each run counted once at its latest attempt so a rerun doesn't hide the failure before it. A red main branch blocks everyone.
+
+- **Formula:** green main-branch runs ÷ finished main-branch runs
+- **Source:** GitHub Actions through the gh CLI (when turned on)
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 98%, needs a look ≥ 95%, else bad
+- **Group:** CI
+- **Related:** `ci.buildDuration`, `ci.passRate`
+
+### Commits to main (`git.commitsToMain`)
+
+Commits landing on the main branch a week. Commits on the main branch's first-parent line in the range, a week. Frequent small commits to main are a sign of continuous integration; read it as a trend.
+
+- **Formula:** commits landing on main ÷ weeks in range
+- **Source:** the project's git history
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** CI
+- **Related:** `ci.buildSuccess`, `dora.deployFrequency`
 
 ### Median critical path (`ci.criticalPath`)
 
@@ -656,10 +689,21 @@ How much a module leans on others rather than others on it. The share of a modul
 
 - **Formula:** fan-out ÷ (fan-in + fan-out)
 - **Source:** imports in Wit's scan of the tracked source (approximate)
-- **Unit:** ratio · **Better:** neither (read in context)
+- **Unit:** ratio · **Better:** lower
+- **Bands:** good ≤ 0.2, needs a look ≤ 0.4, else bad
+- **Group:** Code structure
+- **Related:** `arch.modules`, `arch.coupling`, `arch.hubs`, `arch.cycles`
+
+### Coupling (`arch.coupling`)
+
+Links the typical source file has to other files. For each source file, the files that import it plus the files it imports; shown as the median over source files, and as a share of the other files. Best read as a trend: rising coupling means changes spread further.
+
+- **Formula:** median over source files of (dependents + dependencies)
+- **Source:** imports in Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** neither (read in context)
 - **Bands:** –
 - **Group:** Code structure
-- **Related:** `arch.modules`, `arch.hubs`, `arch.cycles`
+- **Related:** `arch.instability`, `arch.hubs`
 
 ### External packages (`arch.externals`)
 
@@ -671,6 +715,39 @@ Outside packages the code imports, with how many files use each. Imports that re
 - **Bands:** –
 - **Group:** Code structure
 - **Related:** `arch.modules`, `arch.orphans`
+
+### Testedness (`tests.testedness`)
+
+Assertions in the tests for every hundred lines of source. Assertion calls counted in test files (assert, expect, should and each language's equivalents) per hundred lines of source code. Coverage says which lines ran; this says how much the tests check. Set a floor for the team rather than a target.
+
+- **Formula:** assertions in test files ÷ source lines of code × 100
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code metrics
+- **Related:** `coverage.lines`, `tests.count`
+
+### Change risk (CRAP) (`code.changeRisk`)
+
+Share of covered files with a function risky to change. The CRAP score (Change Risk Anti-Patterns) of a function is its cyclomatic complexity squared times the share of its file's lines no test covers, cubed, plus its complexity: complex code without tests scores high. A file scores its worst function; at 30 or more it is risky to change. Files the coverage report doesn't measure are left out.
+
+- **Formula:** files with max(cyclomatic² × (1 − line coverage)³ + cyclomatic) ≥ 30 ÷ files the report measures
+- **Source:** Wit's scan of the tracked source and the coverage report
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
+- **Group:** Code metrics
+- **Related:** `code.complexity`, `coverage.lines`, `code.hotspots`
+
+### Cohesion (`code.cohesion`)
+
+How much a class's methods work on the same data. Two methods of a class are connected when they use the same field or one calls the other. Cohesion is the connected pairs out of every pair of methods, summed over classes with two or more methods: low cohesion suggests a class doing several jobs. Read from tokens, so approximate.
+
+- **Formula:** connected method pairs ÷ method pairs
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 70%, needs a look ≥ 40%, else bad
+- **Group:** Code metrics
+- **Related:** `code.size`, `code.maintainability`
 
 ### Hard-to-follow functions (`code.cognitive`)
 

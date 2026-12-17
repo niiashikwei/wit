@@ -320,3 +320,39 @@ function pyStatement(T                    , lastOf            , s   , i        ,
     block(false);
   } else if (w === "try" || w === "with" || w === "finally" || w === "class") block(false);
 }
+
+// ---------------------------------------------------------------- assertions
+
+/** Words before a name that make it a definition or a construction, not an assertion. */
+const NOT_ASSERT = new Set("function def fun fn func new throw raise".split(" "));
+/** Tokens that carry a member chain on: `Assertions.assertTrue(…)` is one assertion. */
+const CHAIN = new Set(". ?. :: ->".split(" "));
+
+/** The assertion calls in a file (ARCH-19), by the language's table (languages.ts), in one pass over every
+ *  token, inside functions or not; a member chain counts once. */
+export function assertions(toks       , spec      , T                    , match            , work      )         {
+  let n = 0;
+  let chain = false;
+  for (let i = 0; i < toks.length; i++) {
+    work.n++;
+    const t = toks[i] ;
+    if (t.k !== ID) {
+      if (t.k !== OP || !CHAIN.has(t.t)) chain = false;
+      continue;
+    }
+    if (!isAssert(spec, T, match, i)) continue;
+    if (!chain) n++;
+    chain = true;
+  }
+  return n;
+}
+
+function isAssert(spec      , T                    , match            , i        )          {
+  const a = spec.asserts;
+  const w = T(i).t;
+  if (w === a.statement) return true;
+  if (!a.names.has(w) && !a.prefixes.some((p) => w.startsWith(p))) return false;
+  if (!a.follow.has(T(i + 1).t) || NOT_ASSERT.has(T(i - 1).t)) return false;
+  if (a.receivers && !(T(i - 1).t === "." && a.receivers.has(T(i - 2).t))) return false;
+  return !(T(i + 1).t === "(" && a.defFollow.has(T(match[i + 1]  + 1).t));
+}

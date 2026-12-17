@@ -142,6 +142,26 @@ test("the CI heat map in Flow's details has a row per stage, hottest first, and 
   await page.close();
 });
 
+// @req FLOW-10 ARCH-17
+test("the Code view's Pipeline group shows the main branch's build duration and success from the runs gh read, and wit_dora returns them", async ({ S, request }) => {
+  // Six green main-branch runs, each from its creation to its last job's end.
+  const ends = RUNS.map(({ run, jobs }) => Math.max(...jobs.map((j) => Date.parse(j.completed_at))) - Date.parse(run.createdAt));
+  const median = [...ends].sort((a, b) => a - b)[2]!;
+  const dora = await api(S, request, "api/wit_dora?range=30d");
+  assert.equal(dora.delivery.builds, 6);
+  assert.equal(dora.delivery.buildSuccess, 1);
+  assert.equal(dora.delivery.buildDurationP50, median);
+  const { page, errors } = await openPage(S, "#code?range=30d");
+  const row = (name: string) => page.locator("#code-view .cv-met-table tr", { has: page.getByRole("rowheader", { name, exact: true }) });
+  await row("Build success").waitFor({ timeout: 60_000 });
+  assert.equal(await row("Build success").locator("td").first().innerText(), "100% · 6 builds");
+  assert.match(await row("Build success").locator("td").nth(1).innerText(), /Good/);
+  assert.equal(await row("Build duration").locator("td").first().innerText(), fmtMs(median));
+  assert.match(await row("Build duration").locator("td").nth(1).innerText(), median <= 10 * MIN ? /Good/ : /Bad/);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 // @req CI-6
 test("wit_ci returns the critical paths, bottlenecks, heat map and recent runs, and wit_improvements the backlog, guardrails, experiments and savings, over the HTTP API", async ({ S, request }) => {
   const ci = await api(S, request, "api/wit_ci?range=7d");

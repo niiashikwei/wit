@@ -67,8 +67,8 @@
             - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see. Unused code costs reading time; delete it if nothing loads it."
       - region "Metrics":
         - heading "Metrics" [level=3]
-        - 'table "The DORA delivery metrics and the common code metrics: the value now, its rating, what it is and how Wit measures it"':
-          - caption: "The DORA delivery metrics and the common code metrics: the value now, its rating, what it is and how Wit measures it"
+        - 'table "The delivery pipeline''s metrics (DORA among them) and the common code metrics: the value now, its rating, what it is and how Wit measures it"':
+          - caption: "The delivery pipeline's metrics (DORA among them) and the common code metrics: the value now, its rating, what it is and how Wit measures it"
           - rowgroup:
             - row "Metric Now Rating What it is How Wit measures it":
               - columnheader "Metric"
@@ -77,6 +77,8 @@
               - columnheader "What it is"
               - columnheader "How Wit measures it"
           - rowgroup:
+            - row "Pipeline":
+              - rowheader "Pipeline"
             - row "Deploy frequency 4.0/wk High How often changes reach production. deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
               - rowheader "Deploy frequency":
                 - link "Deploy frequency":
@@ -121,6 +123,33 @@
                 - text: median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on).
                 - link "See it over time in Flow":
                   - /url: "#flow"
+            - 'row "Build duration – No CI runs on main read: turn on GitHub reading, or nothing has run. No data Typical time a green build on the main branch takes. median(run end − run start) over green main-branch runs. From GitHub Actions through the gh CLI (when turned on)."':
+              - rowheader "Build duration":
+                - link "Build duration":
+                  - /url: "#glossary?metric=ci.buildDuration"
+              - 'cell "– No CI runs on main read: turn on GitHub reading, or nothing has run."'
+              - cell "No data"
+              - cell "Typical time a green build on the main branch takes."
+              - cell "median(run end − run start) over green main-branch runs. From GitHub Actions through the gh CLI (when turned on)."
+            - 'row "Build success – No CI runs on main read: turn on GitHub reading, or nothing has run. No data Share of main-branch builds that finished green. green main-branch runs ÷ finished main-branch runs. From GitHub Actions through the gh CLI (when turned on)."':
+              - rowheader "Build success":
+                - link "Build success":
+                  - /url: "#glossary?metric=ci.buildSuccess"
+              - 'cell "– No CI runs on main read: turn on GitHub reading, or nothing has run."'
+              - cell "No data"
+              - cell "Share of main-branch builds that finished green."
+              - cell "green main-branch runs ÷ finished main-branch runs. From GitHub Actions through the gh CLI (when turned on)."
+            - row "Commits to main 4/wk Not rated Commits landing on the main branch a week. commits landing on main ÷ weeks in range. From the project's git history.":
+              - rowheader "Commits to main":
+                - link "Commits to main":
+                  - /url: "#glossary?metric=git.commitsToMain"
+              - cell "4/wk"
+              - cell "Not rated"
+              - cell "Commits landing on the main branch a week."
+              - cell "commits landing on main ÷ weeks in range. From the project's git history."
+          - rowgroup:
+            - row "Code":
+              - rowheader "Code"
             - row "Complex functions – No functions scanned. No data Share of functions with cyclomatic complexity over 10. functions with cyclomatic complexity > 10 ÷ functions scanned. From Wit's scan of the tracked source (approximate).":
               - rowheader "Complex functions":
                 - link "Complex functions":
@@ -185,6 +214,22 @@
               - cell "No data"
               - cell "Share of code branches (if/else paths) your tests take."
               - cell "branches hit ÷ branches measured. From test and coverage reports your test runs leave."
+            - row "Testedness 0.0 per 100 lines Not rated Assertions in the tests for every hundred lines of source. assertions in test files ÷ source lines of code × 100. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Testedness":
+                - link "Testedness":
+                  - /url: "#glossary?metric=tests.testedness"
+              - cell "0.0 per 100 lines"
+              - cell "Not rated"
+              - cell "Assertions in the tests for every hundred lines of source."
+              - cell "assertions in test files ÷ source lines of code × 100. From Wit's scan of the tracked source (approximate)."
+            - row "Change risk (CRAP) – No coverage report has measured these files. No data Share of covered files with a function risky to change. files with max(cyclomatic² × (1 − line coverage)³ + cyclomatic) ≥ 30 ÷ files the report measures. From Wit's scan of the tracked source and the coverage report.":
+              - rowheader "Change risk (CRAP)":
+                - link "Change risk (CRAP)":
+                  - /url: "#glossary?metric=code.changeRisk"
+              - cell "– No coverage report has measured these files."
+              - cell "No data"
+              - cell "Share of covered files with a function risky to change."
+              - cell "files with max(cyclomatic² × (1 − line coverage)³ + cyclomatic) ≥ 30 ÷ files the report measures. From Wit's scan of the tracked source and the coverage report."
             - row "Code churn 4 lines/wk Not rated Source lines added and deleted a week in the range. Σ (lines added + deleted) in source files ÷ weeks in the range. From the project's git history.":
               - rowheader "Code churn":
                 - link "Code churn":
@@ -201,6 +246,22 @@
               - cell "No data"
               - cell "How much a module leans on others rather than others on it."
               - cell "fan-out ÷ (fan-in + fan-out). From imports in Wit's scan of the tracked source (approximate)."
+            - row "Coupling 0 files · 0% of the others Not rated Links the typical source file has to other files. median over source files of (dependents + dependencies). From imports in Wit's scan of the tracked source (approximate).":
+              - rowheader "Coupling":
+                - link "Coupling":
+                  - /url: "#glossary?metric=arch.coupling"
+              - cell "0 files · 0% of the others"
+              - cell "Not rated"
+              - cell "Links the typical source file has to other files."
+              - cell "median over source files of (dependents + dependencies). From imports in Wit's scan of the tracked source (approximate)."
+            - row "Cohesion – No class with two or more methods. No data How much a class's methods work on the same data. connected method pairs ÷ method pairs. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Cohesion":
+                - link "Cohesion":
+                  - /url: "#glossary?metric=code.cohesion"
+              - cell "– No class with two or more methods."
+              - cell "No data"
+              - cell "How much a class's methods work on the same data."
+              - cell "connected method pairs ÷ method pairs. From Wit's scan of the tracked source (approximate)."
             - row "Code hotspots 0 Good Files that change a lot and hold complex code. count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic. From the project's git history and Wit's scan of the tracked source (approximate).":
               - rowheader "Code hotspots":
                 - link "Code hotspots":
@@ -250,4 +311,10 @@
       - region "Duplicated code":
         - heading "Duplicated code" [level=3]
         - paragraph: "No duplicated code: no run of 50 tokens appears twice."
+      - region "Riskiest files to change":
+        - heading "Riskiest files to change" [level=3]
+        - paragraph: No file scores 30 or more.
+      - region "Least cohesive classes":
+        - heading "Least cohesive classes" [level=3]
+        - paragraph: No class with two or more methods.
     - button "Show details"

@@ -162,7 +162,7 @@ test("never throws on a file: a scanner that throws marks the file, a scanner wi
     generated: none,
     scan: (p) => {
       if (p === "a.ts") throw new Error("boom");
-      return p === "b.ts" ? null : { language: "typescript", nloc: 0, functions: [], imports: [], symbols: [], fingerprints: [], approximate: true };
+      return p === "b.ts" ? null : { language: "typescript", nloc: 0, functions: [], imports: [], symbols: [], fingerprints: [], classes: [], asserts: 0, approximate: true };
     },
   });
   assert.deepEqual([r.scanned, r.skipped], [1, 2]);
@@ -279,4 +279,43 @@ test("each file's clone fingerprints are stored, test files' too; a rescan repla
   db.exec("insert into code_fingerprints (path, hash, start_line, end_line) values ('stale.ts', 1, 1, 1)");
   scan();
   assert.deepEqual(prints(db).map((r) => r.path), ["a.ts"]);
+});
+
+const CLASS = "export class Counter {\n  get() { return this.n; }\n  set(v) { this.n = v; }\n  log() { return this.out; }\n}\n";
+const TESTS = 'test("t", () => {\n  assert.equal(a, 1);\n  expect(b).toBe(2);\n});\n';
+const classRows = (db: ReturnType<typeof openStore>) => rowsOf(db, "select path, name, line, methods, pairs, connected from code_classes order by path, line");
+
+// @req ARCH-18 ARCH-19
+test("each file's classes and assertion count are stored; a rescan replaces them, a skip, a drop and an upgrade delete them", () => {
+  const db = openStore(":memory:");
+  const files: Record<string, Content> = { "a.ts": CLASS, "b.ts": CLASS, "a.test.ts": TESTS };
+  const f = fake(files);
+  const scan = () => scanCode(db, "/x", { source: f.source, now: () => 0, generated: none, maxBytes: 1000 });
+  scan();
+  // get-set share this.n; log shares nothing: 3 methods, 3 pairs, 1 connected
+  const counter = (path: string, line = 1) => ({ path, name: "Counter", line, methods: 3, pairs: 3, connected: 1 });
+  assert.deepEqual(classRows(db), [counter("a.ts"), counter("b.ts")]);
+  assert.deepEqual(rowsOf(db, "select path, asserts from code_files order by path"), [{ path: "a.test.ts", asserts: 2 }, { path: "a.ts", asserts: 0 }, { path: "b.ts", asserts: 0 }]);
+  // a changed file is rescanned: its old rows go
+  files["a.ts"] = `\n\n${CLASS}`;
+  files["a.test.ts"] = `${TESTS}assert(c);\n`;
+  scan();
+  assert.deepEqual(classRows(db), [counter("a.ts", 3), counter("b.ts")]);
+  assert.equal(rowsOf(db, "select asserts from code_files where path = 'a.test.ts'")[0]!.asserts, 3);
+  // a file grown over the size limit is skipped: its classes go, its count is 0
+  files["b.ts"] = `${CLASS}${"// x\n".repeat(200)}`;
+  scan();
+  assert.deepEqual(classRows(db), [counter("a.ts", 3)]);
+  assert.deepEqual(rowsOf(db, "select asserts, skipped from code_files where path = 'b.ts'"), [{ asserts: 0, skipped: "large" }]);
+  // a file no longer tracked is dropped with its classes
+  delete files["a.ts"];
+  scan();
+  assert.deepEqual(classRows(db), []);
+  // an older scan version clears every class row, then the scan stores them again
+  files["c.ts"] = CLASS;
+  scan();
+  db.exec("delete from meta where key = 'code_scan_version'");
+  db.exec("insert into code_classes (path, name, line, methods, pairs, connected) values ('stale.ts', 'S', 1, 0, 0, 0)");
+  scan();
+  assert.deepEqual(classRows(db), [counter("c.ts")]);
 });

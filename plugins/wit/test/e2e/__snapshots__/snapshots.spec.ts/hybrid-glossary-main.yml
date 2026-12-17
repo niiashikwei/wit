@@ -381,6 +381,54 @@
         - link "Show in Flow":
           - /url: "#flow?metric=ci.runs"
       - term:
+        - text: Build duration
+        - code: ci.buildDuration
+      - definition:
+        - paragraph: The median wall-clock time of the main branch's successful CI runs in the range, each run counted once at its latest attempt. Ten minutes or less keeps the feedback loop short.
+        - paragraph:
+          - text: "Formula:"
+          - code: median(run end − run start) over green main-branch runs
+          - text: "· Source: GitHub Actions through the gh CLI (when turned on) · Better: lower"
+        - paragraph:
+          - link "Build success":
+            - /url: "#glossary?metric=ci.buildSuccess"
+          - link "Median CI run":
+            - /url: "#glossary?metric=ci.medianRun"
+        - link "Show in Flow":
+          - /url: "#flow?metric=ci.buildDuration"
+      - term:
+        - text: Build success
+        - code: ci.buildSuccess
+      - definition:
+        - paragraph: Finished CI runs on the main branch that succeeded, each run counted once at its latest attempt so a rerun doesn't hide the failure before it. A red main branch blocks everyone.
+        - paragraph:
+          - text: "Formula:"
+          - code: green main-branch runs ÷ finished main-branch runs
+          - text: "· Source: GitHub Actions through the gh CLI (when turned on) · Better: higher"
+        - paragraph:
+          - link "Build duration":
+            - /url: "#glossary?metric=ci.buildDuration"
+          - link "CI runs passing":
+            - /url: "#glossary?metric=ci.passRate"
+        - link "Show in Flow":
+          - /url: "#flow?metric=ci.buildSuccess"
+      - term:
+        - text: Commits to main
+        - code: git.commitsToMain
+      - definition:
+        - paragraph: Commits on the main branch's first-parent line in the range, a week. Frequent small commits to main are a sign of continuous integration; read it as a trend.
+        - paragraph:
+          - text: "Formula:"
+          - code: commits landing on main ÷ weeks in range
+          - text: "· Source: the project's git history · Better: neutral"
+        - paragraph:
+          - link "Build success":
+            - /url: "#glossary?metric=ci.buildSuccess"
+          - link "Deploy frequency":
+            - /url: "#glossary?metric=dora.deployFrequency"
+        - link "Show in Flow":
+          - /url: "#flow?metric=git.commitsToMain"
+      - term:
         - text: Median critical path
         - code: ci.criticalPath
       - definition:
@@ -996,16 +1044,34 @@
         - paragraph:
           - text: "Formula:"
           - code: fan-out ÷ (fan-in + fan-out)
-          - text: "· Source: imports in Wit's scan of the tracked source (approximate) · Better: neutral"
+          - text: "· Source: imports in Wit's scan of the tracked source (approximate) · Better: lower"
         - paragraph:
           - link "Modules":
             - /url: "#glossary?metric=arch.modules"
+          - link "Coupling":
+            - /url: "#glossary?metric=arch.coupling"
           - link "Hub files":
             - /url: "#glossary?metric=arch.hubs"
           - link "Import cycles":
             - /url: "#glossary?metric=arch.cycles"
         - link "Show in Code":
           - /url: "#code?metric=arch.instability"
+      - term:
+        - text: Coupling
+        - code: arch.coupling
+      - definition:
+        - paragraph: "For each source file, the files that import it plus the files it imports; shown as the median over source files, and as a share of the other files. Best read as a trend: rising coupling means changes spread further."
+        - paragraph:
+          - text: "Formula:"
+          - code: median over source files of (dependents + dependencies)
+          - text: "· Source: imports in Wit's scan of the tracked source (approximate) · Better: neutral"
+        - paragraph:
+          - link "Instability":
+            - /url: "#glossary?metric=arch.instability"
+          - link "Hub files":
+            - /url: "#glossary?metric=arch.hubs"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.coupling"
       - term:
         - text: External packages
         - code: arch.externals
@@ -1022,6 +1088,56 @@
             - /url: "#glossary?metric=arch.orphans"
         - link "Show in Code":
           - /url: "#code?metric=arch.externals"
+      - term:
+        - text: Testedness
+        - code: tests.testedness
+      - definition:
+        - paragraph: Assertion calls counted in test files (assert, expect, should and each language's equivalents) per hundred lines of source code. Coverage says which lines ran; this says how much the tests check. Set a floor for the team rather than a target.
+        - paragraph:
+          - text: "Formula:"
+          - code: assertions in test files ÷ source lines of code × 100
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: neutral"
+        - paragraph:
+          - link "Test coverage (lines)":
+            - /url: "#glossary?metric=coverage.lines"
+          - link "Tests":
+            - /url: "#glossary?metric=tests.count"
+        - link "Show in Code":
+          - /url: "#code?metric=tests.testedness"
+      - term:
+        - text: Change risk (CRAP)
+        - code: code.changeRisk
+      - definition:
+        - paragraph: "The CRAP score (Change Risk Anti-Patterns) of a function is its cyclomatic complexity squared times the share of its file's lines no test covers, cubed, plus its complexity: complex code without tests scores high. A file scores its worst function; at 30 or more it is risky to change. Files the coverage report doesn't measure are left out."
+        - paragraph:
+          - text: "Formula:"
+          - code: files with max(cyclomatic² × (1 − line coverage)³ + cyclomatic) ≥ 30 ÷ files the report measures
+          - text: "· Source: Wit's scan of the tracked source and the coverage report · Better: lower"
+        - paragraph:
+          - link "Complex functions":
+            - /url: "#glossary?metric=code.complexity"
+          - link "Test coverage (lines)":
+            - /url: "#glossary?metric=coverage.lines"
+          - link "Code hotspots":
+            - /url: "#glossary?metric=code.hotspots"
+        - link "Show in Code":
+          - /url: "#code?metric=code.changeRisk"
+      - term:
+        - text: Cohesion
+        - code: code.cohesion
+      - definition:
+        - paragraph: "Two methods of a class are connected when they use the same field or one calls the other. Cohesion is the connected pairs out of every pair of methods, summed over classes with two or more methods: low cohesion suggests a class doing several jobs. Read from tokens, so approximate."
+        - paragraph:
+          - text: "Formula:"
+          - code: connected method pairs ÷ method pairs
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: higher"
+        - paragraph:
+          - link "Code size":
+            - /url: "#glossary?metric=code.size"
+          - link "Maintainability index":
+            - /url: "#glossary?metric=code.maintainability"
+        - link "Show in Code":
+          - /url: "#code?metric=code.cohesion"
       - term:
         - text: Hard-to-follow functions
         - code: code.cognitive

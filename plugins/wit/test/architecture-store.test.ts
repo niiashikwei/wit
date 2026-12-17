@@ -99,6 +99,12 @@ test("the whole codebase carries the metrics scorecard's values; a folder, a fil
   assert.equal(m.hotspots, s.run().key.hotspots);
   assert.equal(m.cycles, s.run().key.cycles);
   assert.equal(m.churnPerWeek, Math.round(((100 + 3) / (30 / 7)) * 10) / 10, "source lines changed in the range, a week");
+  // Links among source files (the test's import of hub.ts left out): hub 10, c2 4, a1 and c1 3, a2, b2 and u1 2,
+  // index, b1 and u2–u5 1, pkg and old 0. The middle of the 15 is 1, of the 14 others.
+  assert.deepEqual(m.coupling, { median: 1, share: 1 / 14 });
+  // hub.ts 30% covered with a complexity 14 route: 14² × 0.7³ + 14 = 81.2; u2 uncovered (1 + 1); u1 covered (1).
+  assert.deepEqual(m.changeRisk.worst.map((w) => [w.path, w.score]), [["src/core/hub.ts", 81.2], ["src/util/u2.ts", 2], ["src/util/u1.ts", 1]]);
+  assert.equal(m.changeRisk.risky, 1);
   assert.equal(s.run({ focus: "src/a" }).metrics, undefined);
   assert.equal(s.run({ focus: "src/a/a1.ts" }).metrics, undefined);
 });
@@ -112,6 +118,8 @@ test("an empty store answers an empty system with the scan's state and notes, ne
     metrics: {
       complexity: null, cognitive: null, nesting: null, maintainability: null, duplication: { share: null, lines: 0, copies: [] },
       size: { nloc: 0, files: 0, functions: 0 }, coverageLines: null, coverageBranches: null, churnPerWeek: 0, instability: null, hotspots: 0, cycles: 0,
+      coupling: { median: null, share: null }, changeRisk: { share: null, risky: 0, measured: 0, worst: [] },
+      cohesion: { share: null, classes: 0, worst: [] }, testedness: null,
     },
   });
   assert.match(a.notes[0]!, /dynamic loading, reflection and dependency injection aren't seen/);

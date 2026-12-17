@@ -6,7 +6,7 @@ import { DEFAULTS, globRe, loadConfig, matches, normalise } from "../src/core/co
 import { bandOf, ciSummary, dora, doraRange, failures, histogram } from "../src/analyze/dora.ts";
 import { ghRunner, ingestGh, normaliseStatus } from "../src/collect/gh.ts";
 import { git, gitDeploys, gitOut, ingestGit, isAI, isHotfix, leadFrom, mainBranch, parseLog, renamed, resolveDeploy, revertOf, type Commit } from "../src/collect/git.ts";
-import { getMeta, openStore, setMeta } from "../src/core/store.ts";
+import { getMeta, MAIN_BRANCH_KEY, openStore, setMeta } from "../src/core/store.ts";
 import { DAY, HOUR, lines, Repo, tmp } from "./sdlc-helpers.ts";
 
 const T0 = Date.UTC(2026, 9, 1, 12);
@@ -119,6 +119,19 @@ test("git outside a repository answers null, and the main branch is found or con
   assert.equal(mainBranch(tmp(), { mainBranch: null }), null);
   const db = openStore(":memory:");
   assert.equal(ingestGit(db, tmp(), cfg()), 0);
+  assert.equal(getMeta(db, MAIN_BRANCH_KEY), null, "no main branch, nothing recorded");
+});
+
+// @req FLOW-10
+test("the git collector records the main branch's name it read, for analysis that does not run git", () => {
+  const r = new Repo("master");
+  r.commit("init", { "a.txt": "a" }, T0);
+  const db = openStore(":memory:");
+  ingestGit(db, r.root, cfg());
+  assert.equal(getMeta(db, MAIN_BRANCH_KEY), "master");
+  r.git("update-ref", "refs/remotes/origin/trunk", "HEAD");
+  ingestGit(db, r.root, cfg({ mainBranch: "trunk" }));
+  assert.equal(getMeta(db, MAIN_BRANCH_KEY), "trunk", "a remote copy's name, without refs/remotes/origin/");
 });
 
 // @req DATA-3 FLOW-1

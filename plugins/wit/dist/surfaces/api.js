@@ -478,7 +478,7 @@ export const TOOLS         = [
   },
   {
     name: "wit_dora",
-    metrics: { "frequency": "dora.deployFrequency", "leadTime": "dora.leadTime", "failureRate": "dora.changeFailureRate", "restore": "dora.timeToRestore", "deploys": "dora.deploys", "ci.passRate": "ci.passRate", "ci.p50": "ci.medianRun", "ci.runs": "ci.runs", "pipeline.runs": "pipeline.runs", "pipeline.failRate": "pipeline.failRate", "pipeline.lostMs": "pipeline.lostTime", "cost.perDeploy": "cost.perDeploy" },
+    metrics: { "frequency": "dora.deployFrequency", "leadTime": "dora.leadTime", "failureRate": "dora.changeFailureRate", "restore": "dora.timeToRestore", "deploys": "dora.deploys", "ci.passRate": "ci.passRate", "ci.p50": "ci.medianRun", "ci.runs": "ci.runs", "delivery.buildDurationP50": "ci.buildDuration", "delivery.buildSuccess": "ci.buildSuccess", "delivery.commitsToMainPerWeek": "git.commitsToMain", "pipeline.runs": "pipeline.runs", "pipeline.failRate": "pipeline.failRate", "pipeline.lostMs": "pipeline.lostTime", "cost.perDeploy": "cost.perDeploy" },
     description:
       "The four DORA metrics (deploy frequency, lead time for changes, change failure rate, time to restore) with their performance bands, weekly trend, recent deploys and CI pass rate. From git, or GitHub when opted in.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -545,7 +545,7 @@ export const TOOLS         = [
   },
   {
     name: "wit_codebase",
-    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn" },
+    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn", "metrics.instability": "arch.instability", "metrics.coupling.median": "arch.coupling", "metrics.changeRisk.share": "code.changeRisk" },
     description:
       "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name). An unknown focus answers an empty level with a note.",
     inputSchema: {

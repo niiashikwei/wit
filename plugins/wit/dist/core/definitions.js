@@ -177,6 +177,24 @@ export const DEFINITIONS               = [
       formula: "count of finished run attempts", source: GH,
       unit: "count", direction: "neutral", related: ["ci.passRate"],
     },
+    "ci.buildDuration": {
+      name: "Build duration", short: "Typical time a green build on the main branch takes.",
+      definition: "The median wall-clock time of the main branch's successful CI runs in the range, each run counted once at its latest attempt. Ten minutes or less keeps the feedback loop short.",
+      formula: "median(run end − run start) over green main-branch runs", source: GH,
+      unit: "ms", direction: "lower", bands: { good: 600_000, ok: 600_000 }, related: ["ci.buildSuccess", "ci.medianRun"],
+    },
+    "ci.buildSuccess": {
+      name: "Build success", short: "Share of main-branch builds that finished green.",
+      definition: "Finished CI runs on the main branch that succeeded, each run counted once at its latest attempt so a rerun doesn't hide the failure before it. A red main branch blocks everyone.",
+      formula: "green main-branch runs ÷ finished main-branch runs", source: GH,
+      unit: "percent", direction: "higher", bands: { good: 0.98, ok: 0.95 }, related: ["ci.buildDuration", "ci.passRate"],
+    },
+    "git.commitsToMain": {
+      name: "Commits to main", short: "Commits landing on the main branch a week.",
+      definition: "Commits on the main branch's first-parent line in the range, a week. Frequent small commits to main are a sign of continuous integration; read it as a trend.",
+      formula: "commits landing on main ÷ weeks in range", source: GIT,
+      unit: "count", direction: "neutral", related: ["ci.buildSuccess", "dora.deployFrequency"],
+    },
     "ci.criticalPath": {
       name: "Median critical path", short: "Typical time someone actually waited on CI.",
       definition: "A run's critical path is the chain of jobs someone waited on: from the last job to finish, back through the job that finished just before each one started. Waits for a runner count as queue time.",
@@ -365,7 +383,13 @@ export const DEFINITIONS               = [
       name: "Instability", short: "How much a module leans on others rather than others on it.",
       definition: "The share of a module's dependencies that go out: 0 when only others import it (stable, costly to change), 1 when it only imports others (free to change). Empty when it has neither.",
       formula: "fan-out ÷ (fan-in + fan-out)", source: "imports in Wit's scan of the tracked source (approximate)",
-      unit: "ratio", direction: "neutral", related: ["arch.modules", "arch.hubs", "arch.cycles"],
+      unit: "ratio", direction: "lower", bands: { good: 0.2, ok: 0.4 }, related: ["arch.modules", "arch.coupling", "arch.hubs", "arch.cycles"],
+    },
+    "arch.coupling": {
+      name: "Coupling", short: "Links the typical source file has to other files.",
+      definition: "For each source file, the files that import it plus the files it imports; shown as the median over source files, and as a share of the other files. Best read as a trend: rising coupling means changes spread further.",
+      formula: "median over source files of (dependents + dependencies)", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.instability", "arch.hubs"],
     },
     "arch.externals": {
       name: "External packages", short: "Outside packages the code imports, with how many files use each.",
@@ -375,6 +399,24 @@ export const DEFINITIONS               = [
     },
   }),
   ...group("code", "Code metrics", {
+    "tests.testedness": {
+      name: "Testedness", short: "Assertions in the tests for every hundred lines of source.",
+      definition: "Assertion calls counted in test files (assert, expect, should and each language's equivalents) per hundred lines of source code. Coverage says which lines ran; this says how much the tests check. Set a floor for the team rather than a target.",
+      formula: "assertions in test files ÷ source lines of code × 100", source: "Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["coverage.lines", "tests.count"],
+    },
+    "code.changeRisk": {
+      name: "Change risk (CRAP)", short: "Share of covered files with a function risky to change.",
+      definition: "The CRAP score (Change Risk Anti-Patterns) of a function is its cyclomatic complexity squared times the share of its file's lines no test covers, cubed, plus its complexity: complex code without tests scores high. A file scores its worst function; at 30 or more it is risky to change. Files the coverage report doesn't measure are left out.",
+      formula: "files with max(cyclomatic² × (1 − line coverage)³ + cyclomatic) ≥ 30 ÷ files the report measures", source: "Wit's scan of the tracked source and the coverage report",
+      unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.1 }, related: ["code.complexity", "coverage.lines", "code.hotspots"],
+    },
+    "code.cohesion": {
+      name: "Cohesion", short: "How much a class's methods work on the same data.",
+      definition: "Two methods of a class are connected when they use the same field or one calls the other. Cohesion is the connected pairs out of every pair of methods, summed over classes with two or more methods: low cohesion suggests a class doing several jobs. Read from tokens, so approximate.",
+      formula: "connected method pairs ÷ method pairs", source: "Wit's scan of the tracked source (approximate)",
+      unit: "percent", direction: "higher", bands: { good: 0.7, ok: 0.4 }, related: ["code.size", "code.maintainability"],
+    },
     "code.cognitive": {
       name: "Hard-to-follow functions", short: "Share of functions with cognitive complexity over 15.",
       definition: "Cognitive complexity scores how hard a function is to read: each break in the flow (if, loop, catch, jump) adds one, plus one for each level it is nested in, so deep nesting costs more than a flat list. Shown as the share of source functions over 15, the threshold SonarSource uses; tests are left out.",

@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
 import type { DatabaseSync } from "node:sqlite";
 import { globRe, type WitConfig } from "../core/config.ts";
 import { stmt } from "./write.ts";
-import { getMeta, setMeta } from "../core/store.ts";
+import { getMeta, MAIN_BRANCH_KEY, setMeta } from "../core/store.ts";
 
 export interface FileChange {
   path: string;
@@ -185,6 +185,8 @@ export function ingestGit(db: DatabaseSync, root: string, config: WitConfig): nu
   const cfg = resolveDeploy(root, config);
   const main = mainBranch(root, cfg);
   if (!main) return 0;
+  // Its bare name, for analysis that matches CI runs to it without running git.
+  setMeta(db, MAIN_BRANCH_KEY, main.replace(/^refs\/(heads|remotes\/origin)\//, ""));
   // mainBranch checked the branch exists, so it has a head.
   const head = git(root, ["rev-parse", main])!.trim();
   const last = getMeta(db, "git:head");

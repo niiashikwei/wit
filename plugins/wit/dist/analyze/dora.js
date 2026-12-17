@@ -7,6 +7,7 @@
                                                    
 import { doraBands } from "../core/definitions.js";
 import { localPipeline, spend } from "./flow.js";
+import { FINISHED, pipelineSummary } from "./pipeline.js";
 import { isHotfix } from "../collect/git.js";
 import { percentile,             since } from "./metrics.js";
 
@@ -139,6 +140,7 @@ export function dora(db              , range       , now        , cfg           
       }),
     ci: ciSummary(db, from, now),
     pipeline: localPipeline(db, from, now),
+    delivery: pipelineSummary(db, from, now, days / 7),
     cost: { total: spent, perDeploy: inRange.length ? spent / inRange.length : null },
   };
 }
@@ -163,7 +165,7 @@ export function ciSummary(db              , from        , now        ) {
   const rows = db
     .prepare("select workflow, at, duration_ms, conclusion from ci_runs where at >= ? and at <= ? order by at")
     .all(from, now)                                                                                      ;
-  const done = rows.filter((r) => ["success", "failure", "cancelled", "timed_out"].includes(r.conclusion));
+  const done = rows.filter((r) => FINISHED.includes(r.conclusion));
   const by = new Map                                                                                 ();
   for (const r of done) {
     const w = by.get(r.workflow) ?? { workflow: r.workflow, runs: 0, failed: 0, durations: [] };

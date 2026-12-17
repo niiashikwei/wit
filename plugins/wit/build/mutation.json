@@ -8,7 +8,8 @@
     "src/core/pricing.ts",
     "src/analyze/health.ts",
     "src/improve/compare.ts",
-    "src/analyze/code/clones.ts"
+    "src/analyze/code/clones.ts",
+    "src/analyze/code/cohesion.ts"
   ],
   "equivalent": [
     {
@@ -78,6 +79,18 @@
     {
       "id": "src/analyze/code/clones.ts:149:83 1 → 2",
       "reason": "a sort comparator is read by its sign only; 2 sorts as 1"
+    },
+    {
+      "id": "src/analyze/code/cohesion.ts:117:56 < → <=",
+      "reason": "a function's last token is never the next function's first: they differ, so end equals head never"
+    },
+    {
+      "id": "src/analyze/code/cohesion.ts:119:45 < → <=",
+      "reason": "a class body's first token (its { or Python name) is never a function's first token"
+    },
+    {
+      "id": "src/analyze/code/cohesion.ts:123:71 < → <=",
+      "reason": "a function's first token is never a class body's first token (its { or Python name)"
     }
   ]
 }

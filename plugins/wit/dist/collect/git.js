@@ -10,7 +10,7 @@ import { execFileSync } from "node:child_process";
                                                 
 import { globRe,                } from "../core/config.js";
 import { stmt } from "./write.js";
-import { getMeta, setMeta } from "../core/store.js";
+import { getMeta, MAIN_BRANCH_KEY, setMeta } from "../core/store.js";
 
                              
                
@@ -185,6 +185,8 @@ export function ingestGit(db              , root        , config           )    
   const cfg = resolveDeploy(root, config);
   const main = mainBranch(root, cfg);
   if (!main) return 0;
+  // Its bare name, for analysis that matches CI runs to it without running git.
+  setMeta(db, MAIN_BRANCH_KEY, main.replace(/^refs\/(heads|remotes\/origin)\//, ""));
   // mainBranch checked the branch exists, so it has a head.
   const head = git(root, ["rev-parse", main]) .trim();
   const last = getMeta(db, "git:head");

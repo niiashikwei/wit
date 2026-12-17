@@ -280,16 +280,27 @@ test("the page and the tool name the same measures: the treemap's colours, the l
 
 // @req ARCH-17
 test("the system level shows the metrics scorecard right after its insights, from the codebase's metrics and wit_dora, with links to Flow in the page's scope; other levels don't", () => {
-  const metrics = { complexity: 0.04, cognitive: 0.02, nesting: 0, maintainability: 55.2, duplication: { share: 0.01, lines: 40, copies: [] }, size: { nloc: 4000, files: 30, functions: 200 }, coverageLines: 0.9, coverageBranches: 0.8, churnPerWeek: 100, instability: 0.5, hotspots: 1, cycles: 2 };
+  const metrics = { complexity: 0.04, cognitive: 0.02, nesting: 0, maintainability: 55.2, duplication: { share: 0.01, lines: 40, copies: [] }, size: { nloc: 4000, files: 30, functions: 200 }, coverageLines: 0.9, coverageBranches: 0.8, churnPerWeek: 100, instability: 0.5, hotspots: 1, cycles: 2,
+    coupling: { median: 2, share: 0.07 }, testedness: 9.5,
+    changeRisk: { share: 0.5, risky: 1, measured: 2, worst: [{ path: "src/hub.ts", score: 81.2, fn: "route", line: 14 }, { path: "src/u.ts", score: 2, fn: "u", line: 1 }] },
+    cohesion: { share: 0.4, classes: 2, worst: [{ path: "src/store.ts", name: "Store", line: 3, methods: 5, share: 0.1 }] } };
   const dora = { deploys: 3, frequency: { perWeek: 3, band: "high" }, leadTime: { p50: 3_600_000, band: "elite" }, failureRate: { rate: 0, band: "elite" }, restore: { p50: null, band: null } };
   const c = codeCtx({ scope: { project: "/p", range: "30d" }, discover: { now: NOW } });
   assert.equal(c.flowHref, toHash({ project: "/p", range: "30d", view: "flow" }));
   const html = renderCodeView(deepFreeze({ ...structuredClone(CODEBASE.system), metrics }), { ...c, dora, defs: DEFINITIONS });
   const order = ["cv-ins-h", "cv-met-h", "cv-pic-h"].map((id) => html.indexOf(`id="${id}"`));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1]!)), `insights, then metrics, then the picture: ${order}`);
-  assert.equal((html.match(/<th scope="row">/g) ?? []).length, 16);
+  assert.equal((html.match(/<th scope="row">/g) ?? []).length, 23);
   has(html, "55.2", "Maintainability index", `href="${esc(c.flowHref)}"`);
   assert.ok(html.indexOf('id="cv-dup-h"') > html.indexOf('id="cv-cyc-h"'), "the duplicated copies after the cycles");
+  // After the copies: the riskiest files to change (only those at 30 or more), then the least cohesive classes.
+  const risk = html.indexOf('id="cv-risk-h"'), coh = html.indexOf('id="cv-coh-h"');
+  assert.ok(risk > html.indexOf('id="cv-dup-h"') && coh > risk, `copies, then change risk, then cohesion: ${risk} ${coh}`);
+  has(html, "Riskiest files to change", ">src/hub.ts</a> line 14 <code>route</code>", "CRAP 81.2", "Least cohesive classes", ">src/store.ts</a> line 3 <code>Store</code>", "10% of 5 methods' pairs connected");
+  lacks(html, ">src/u.ts</a>");
+  // Nothing risky or no class to measure: each list says why.
+  const calm = renderCodeView(deepFreeze({ ...structuredClone(CODEBASE.system), metrics: { ...metrics, changeRisk: { ...metrics.changeRisk, worst: [] }, cohesion: { ...metrics.cohesion, worst: [] } } }), { ...c, dora, defs: DEFINITIONS });
+  has(calm, "No file scores 30 or more.", "No class with two or more methods.");
   // The data comes through the view's summary like every other view's.
   const sum = summaryParts("code", { ...DATA, wit_codebase: { ...structuredClone(CODEBASE.system), metrics }, wit_dora: dora }, DEFS, { scope: {}, discover: { now: NOW } });
   assert.ok(JSON.stringify(sum).includes("cv-met-h"));

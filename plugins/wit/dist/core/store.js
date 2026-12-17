@@ -138,7 +138,8 @@ create table if not exists disk_samples (
 create table if not exists code_files (
   path text primary key, blob text not null, language text, is_test integer not null default 0,
   nloc integer not null default 0, functions integer not null default 0, max_cyclomatic integer,
-  mean_cyclomatic real, max_cognitive integer, max_nesting integer, skipped text, scanned_at integer not null
+  mean_cyclomatic real, max_cognitive integer, max_nesting integer, skipped text, scanned_at integer not null,
+  asserts integer not null default 0
 );
 create table if not exists code_functions (
   path text not null, idx integer not null, name text not null, start_line integer not null,
@@ -158,6 +159,11 @@ create table if not exists code_fingerprints (
   path text not null, hash integer not null, start_line integer not null, end_line integer not null
 );
 create index if not exists code_fingerprints_hash on code_fingerprints (hash);
+create table if not exists code_classes (
+  path text not null, name text not null, line integer not null, methods integer not null,
+  pairs integer not null, connected integer not null
+);
+create index if not exists code_classes_path on code_classes (path);
 `;
 
 /**
@@ -170,13 +176,15 @@ create index if not exists code_fingerprints_hash on code_fingerprints (hash);
  * and so did code_imports and code_symbols (ARCH-4: import specifiers and declared names, never source text).
  * 14 added code_functions.halstead (ARCH-16), a column an older table would not get, with code_fingerprints
  * (ARCH-15: winnowed token hashes and line numbers, never source text).
+ * 15 added code_files.asserts (ARCH-19: the file's assertion calls), with code_classes (ARCH-18: each
+ * class's name, line, methods and connected method pairs, never source text).
  */
-export const VERSION = 14;
+export const VERSION = 15;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",
   "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions", "code_imports", "code_symbols",
-  "code_fingerprints",
+  "code_fingerprints", "code_classes",
 ];
 
 /** The tables a rebuild leaves alone, because what they hold cannot be read again (see above). */
@@ -186,6 +194,9 @@ export const KEPT = ["coach_state", "inventory_snapshots"];
 export const PROMPT_EXCERPT = "case when length(text) > 160 then substr(text, 1, 159) || '…' else text end";
 
 /** A small key-value note in the store: where a collector got to, when it last ran. */
+/** The meta key the git collector records the main branch it read under (a bare name), for analysis that may not run git. */
+export const MAIN_BRANCH_KEY = "git:main";
+
 export function getMeta(db              , key        )                {
   const r = db.prepare("select value from meta where key = ?").get(key)                                 ;
   return r ? r.value : null;

@@ -7,6 +7,7 @@ import type { DatabaseSync } from "node:sqlite";
 import type { WitConfig } from "../core/config.ts";
 import { doraBands } from "../core/definitions.ts";
 import { localPipeline, spend } from "./flow.ts";
+import { FINISHED, pipelineSummary } from "./pipeline.ts";
 import { isHotfix } from "../collect/git.ts";
 import { percentile, type Range, since } from "./metrics.ts";
 
@@ -139,6 +140,7 @@ export function dora(db: DatabaseSync, range: Range, now: number, cfg: WitConfig
       }),
     ci: ciSummary(db, from, now),
     pipeline: localPipeline(db, from, now),
+    delivery: pipelineSummary(db, from, now, days / 7),
     cost: { total: spent, perDeploy: inRange.length ? spent / inRange.length : null },
   };
 }
@@ -163,7 +165,7 @@ export function ciSummary(db: DatabaseSync, from: number, now: number) {
   const rows = db
     .prepare("select workflow, at, duration_ms, conclusion from ci_runs where at >= ? and at <= ? order by at")
     .all(from, now) as { workflow: string; at: number; duration_ms: number | null; conclusion: string }[];
-  const done = rows.filter((r) => ["success", "failure", "cancelled", "timed_out"].includes(r.conclusion));
+  const done = rows.filter((r) => FINISHED.includes(r.conclusion));
   const by = new Map<string, { workflow: string; runs: number; failed: number; durations: number[] }>();
   for (const r of done) {
     const w = by.get(r.workflow) ?? { workflow: r.workflow, runs: 0, failed: 0, durations: [] };

@@ -16,14 +16,17 @@
 // names, numbers and strings; V = N log2 n.
 //
 // Per file it also lists the imports as written (imports.ts, ARCH-1), the declared symbols (symbols.ts,
-// ARCH-2) and the clone fingerprints (clones.ts, ARCH-15), from the same tokens.
+// ARCH-2), the clone fingerprints (clones.ts, ARCH-15), each class's cohesion (cohesion.ts, ARCH-18) and
+// counts its assertion calls (measure.ts, ARCH-19), from the same tokens.
 //
 // Pure: no file, git or network access; deterministic; never throws; returns names, never source text.
                                     
                                                                   
 import {                   fingerprints } from "./clones.js";
+import {                     cohesionOf } from "./cohesion.js";
 import { importsOf } from "./imports.js";
 import { languageOf, SPECS,           } from "./languages.js";
+import { assertions } from "./measure.js";
 import { symbolsOf } from "./symbols.js";
 import { lex, OP,                     } from "./tokenize.js";
 
@@ -31,8 +34,12 @@ export { languageOf } from "./languages.js";
 
 /** `halstead`: the Halstead volume (ARCH-16). */
                                                                                                                                                                                   
-/** `fingerprints`: the file's winnowed token hashes, for duplicated code (clones.ts, ARCH-15). */
-                                                                                                                                                                             
+/** `fingerprints`: the file's winnowed token hashes, for duplicated code (clones.ts, ARCH-15); `classes`: each
+ *  class's cohesion (cohesion.ts, ARCH-18); `asserts`: the assertion calls in the file (ARCH-19). */
+                        
+                                                                                                                                 
+                                                               
+  
 
 const NONE      = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 
@@ -58,7 +65,13 @@ export function scanSource(path        , text        , opts                  = {
   });
   const imports = importsOf(language, toks, T, src, work);
   const symbols = symbolsOf(language, path, toks, T, match, work, src);
-  return { language, nloc: prefix[lines] , functions, imports, symbols, fingerprints: fingerprints(toks, { keywords: spec.keywords, work }), approximate: true };
+  return {
+    language, nloc: prefix[lines] , functions, imports, symbols,
+    fingerprints: fingerprints(toks, { keywords: spec.keywords, work }),
+    classes: cohesionOf(spec, { toks, T, match, fns, owner, symbols, work }),
+    asserts: assertions(toks, spec, T, match, work),
+    approximate: true,
+  };
 }
 
 /** Matching bracket for every ( [ {, both ways; -1 when unmatched. One pass with a stack (bounded look-down). */

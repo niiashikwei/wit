@@ -1,7 +1,7 @@
 // The Code view's metrics scorecard as the page draws it (ARCH-17).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { cvCopies, cvMetrics, CV_METRIC_IDS, cvMetricRows } from "../web/src/code/metrics.js";
+import { cvCopies, cvFiles, cvMetrics, CV_METRIC_GROUPS, CV_METRIC_IDS, cvMetricRows } from "../web/src/code/metrics.js";
 import { DEFINITIONS } from "../src/core/definitions.ts";
 
 const HOUR = 3_600_000;
@@ -10,16 +10,22 @@ const metrics = {
   complexity: 0.04, cognitive: 0.12, nesting: 0.02, maintainability: 42.5,
   duplication: { share: 0.06, lines: 300, copies: [] }, size: { nloc: 5000, files: 40, functions: 300 },
   coverageLines: 0.91, coverageBranches: null, churnPerWeek: 812.5, instability: 0.47, hotspots: 3, cycles: 0,
+  coupling: { median: 3, share: 0.075 }, changeRisk: { share: 0.025, risky: 1, measured: 40, worst: [] },
+  cohesion: { share: 0.55, classes: 6, worst: [] }, testedness: 12.34,
 };
-const dora = { deploys: 9, frequency: { perWeek: 14, band: "elite" }, leadTime: { p50: 3 * DAY, band: "high" }, failureRate: { rate: 0.12, band: "medium" }, restore: { p50: null, band: null } };
+const pipeline = { buildDurationP50: 12 * 60_000, buildSuccess: 0.99, builds: 120, commitsToMainPerWeek: 23.5, mainBranch: "main" };
+const dora = { deploys: 9, frequency: { perWeek: 14, band: "elite" }, leadTime: { p50: 3 * DAY, band: "high" }, failureRate: { rate: 0.12, band: "medium" }, restore: { p50: null, band: null }, delivery: pipeline };
 const rows = () => cvMetricRows(metrics, dora, DEFINITIONS);
 const byId = (id: string) => rows().find((r) => r.id === id)!;
 
 // @req ARCH-17
-test("sixteen rows in a fixed order: the DORA four, then static analysis, then quality and design; each defined in the registry", () => {
+test("twenty-three rows in two groups, Pipeline then Code, in a fixed order; each defined in the registry", () => {
   assert.deepEqual(rows().map((r) => r.id), CV_METRIC_IDS);
-  assert.equal(CV_METRIC_IDS.length, 16);
-  assert.deepEqual(CV_METRIC_IDS.slice(0, 4), ["dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate", "dora.timeToRestore"]);
+  assert.deepEqual(CV_METRIC_GROUPS.map((g) => [g.name, g.ids.length]), [["Pipeline", 7], ["Code", 16]]);
+  assert.deepEqual(CV_METRIC_IDS, CV_METRIC_GROUPS.flatMap((g) => g.ids));
+  assert.deepEqual(CV_METRIC_IDS.slice(0, 7), ["dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate", "dora.timeToRestore", "ci.buildDuration", "ci.buildSuccess", "git.commitsToMain"]);
+  for (const id of ["tests.testedness", "code.changeRisk", "arch.coupling", "code.cohesion"]) assert.ok(CV_METRIC_GROUPS[1]!.ids.includes(id), id);
+  assert.deepEqual([...new Set(rows().map((r) => r.group))], ["Pipeline", "Code"]);
   for (const r of rows()) {
     const d = DEFINITIONS.find((x) => x.id === r.id)!;
     assert.ok(d, r.id);
@@ -45,12 +51,53 @@ test("values in their units; DORA rated by its own band (elite to low), code by 
   assert.deepEqual([byId("coverage.branches").shown, byId("coverage.branches").status], ["–", "unknown"]);
   assert.match(byId("coverage.branches").why!, /no coverage report/i);
   assert.equal(byId("code.churn").shown, "813 lines/wk");
-  assert.equal(byId("arch.instability").shown, "0.47");
+  assert.deepEqual([byId("arch.instability").shown, byId("arch.instability").status, byId("arch.instability").word], ["0.47", "bad", "Bad"]);
+  // The pipeline rows, rated by the registry's bands (green builds over 10 minutes are too slow).
+  assert.deepEqual([byId("ci.buildDuration").shown, byId("ci.buildDuration").status], ["12 min", "bad"]);
+  assert.deepEqual([byId("ci.buildSuccess").shown, byId("ci.buildSuccess").status], ["99% · 120 builds", "good"]);
+  assert.deepEqual([byId("git.commitsToMain").shown, byId("git.commitsToMain").status, byId("git.commitsToMain").word], ["23.5/wk", "unknown", null]);
+  // The design and testing rows.
+  assert.deepEqual([byId("code.changeRisk").shown, byId("code.changeRisk").status], ["2.5% · 1 of 40 files", "good"]);
+  assert.deepEqual([byId("code.cohesion").shown, byId("code.cohesion").status], ["55% · 6 classes", "warn"]);
+  assert.deepEqual([byId("arch.coupling").shown, byId("arch.coupling").word], ["3 files · 7.5% of the others", null]);
+  assert.deepEqual([byId("tests.testedness").shown, byId("tests.testedness").word], ["12.3 per 100 lines", null]);
   assert.deepEqual([byId("code.hotspots").shown, byId("code.hotspots").status], ["3", "warn"]);
   assert.deepEqual([byId("arch.cycles").shown, byId("arch.cycles").status], ["0", "good"]);
   // A neutral metric is never rated: it has no word.
   assert.equal(byId("code.size").word, null);
-  assert.equal(byId("arch.instability").word, null);
+});
+
+// @req ARCH-17 ARCH-18 ARCH-19 ARCH-20 ARCH-21 FLOW-10
+test("the new rows' singular forms and their reasons when empty", () => {
+  const one = cvMetricRows({ ...metrics, coupling: { median: 0, share: null }, cohesion: { share: 1, classes: 1, worst: [] }, changeRisk: { share: 0, risky: 0, measured: 1, worst: [] } }, { ...dora, delivery: { ...pipeline, builds: 1 } }, DEFINITIONS);
+  const at = (id: string) => one.find((r) => r.id === id)!;
+  assert.equal(at("arch.coupling").shown, "0 files", "one file has no others to share");
+  assert.equal(at("code.cohesion").shown, "100% · 1 class");
+  assert.equal(at("code.changeRisk").shown, "0% · 0 of 1 file");
+  assert.equal(at("ci.buildSuccess").shown, "99% · 1 build");
+  const none = cvMetricRows(
+    { ...metrics, coupling: { median: null, share: null }, cohesion: { share: null, classes: 0, worst: [] }, changeRisk: { share: null, risky: 0, measured: 0, worst: [] }, testedness: null },
+    { ...dora, delivery: { buildDurationP50: null, buildSuccess: null, builds: 0, commitsToMainPerWeek: null, mainBranch: "trunk" } },
+    DEFINITIONS,
+  );
+  const why = (id: string) => none.find((r) => r.id === id)!.why;
+  assert.match(why("arch.coupling")!, /no source files/i);
+  assert.match(why("code.cohesion")!, /no class with two or more methods/i);
+  assert.match(why("code.changeRisk")!, /no coverage report/i);
+  assert.match(why("tests.testedness")!, /no source lines/i);
+  assert.match(why("ci.buildDuration")!, /no CI runs on trunk/i);
+  assert.match(why("ci.buildSuccess")!, /no CI runs on trunk/i);
+  assert.match(why("git.commitsToMain")!, /no git history/i);
+  // A green build count but no duration (runs without timings).
+  const timeless = cvMetricRows(metrics, { ...dora, delivery: { ...pipeline, buildDurationP50: null } }, DEFINITIONS);
+  assert.match(timeless.find((r) => r.id === "ci.buildDuration")!.why!, /no green build/i);
+  // A DORA answer from before the pipeline part existed, or none yet: reading, never an error.
+  // Git hasn't named the main branch: the reason says so in words.
+  const unnamed = cvMetricRows(metrics, { ...dora, delivery: { ...pipeline, builds: 0, buildSuccess: null, mainBranch: null } }, DEFINITIONS);
+  assert.match(unnamed.find((r) => r.id === "ci.buildSuccess")!.why!, /no CI runs on the main branch/i);
+  const old = cvMetricRows(metrics, { ...dora, delivery: undefined }, DEFINITIONS);
+  assert.match(old.find((r) => r.id === "ci.buildSuccess")!.why!, /reading/i);
+  assert.match(cvMetricRows(metrics, undefined, DEFINITIONS).find((r) => r.id === "git.commitsToMain")!.why!, /reading/i);
 });
 
 // @req ARCH-17
@@ -59,10 +106,10 @@ test("with no deploys or no DORA answer yet, the four DORA rows are empty with t
   assert.equal(none[0]!.shown, "–");
   assert.match(none[0]!.why!, /no deploys/i);
   const reading = cvMetricRows(metrics, undefined, DEFINITIONS);
-  assert.ok(reading.slice(0, 4).every((r) => r.shown === "–" && /reading/i.test(r.why!)));
+  assert.ok(reading.slice(0, 7).every((r) => r.shown === "–" && /reading/i.test(r.why!)));
   const blank = cvMetricRows(undefined, dora, DEFINITIONS);
-  assert.ok(blank.slice(4).every((r) => r.shown === "–" && r.status === "unknown"), "no scan: every code row empty");
-  assert.match(blank[4]!.why!, /no code scan/i);
+  assert.ok(blank.slice(7).every((r) => r.shown === "–" && r.status === "unknown"), "no scan: every code row empty");
+  assert.match(blank[7]!.why!, /no code scan/i);
   // A metric missing from the registry still draws, by its id.
   const bare = cvMetricRows(metrics, dora, []);
   assert.equal(bare[0]!.name, "dora.deployFrequency");
@@ -77,14 +124,17 @@ test("the table: a caption, column headers, one row per metric with its value, a
   assert.match(html, /<section class="cv-metrics" aria-labelledby="cv-met-h"><h3 id="cv-met-h">Metrics<\/h3>/);
   assert.match(html, /<caption>/);
   for (const h of ["Metric", "Now", "Rating", "What it is", "How Wit measures it"]) assert.match(html, new RegExp(`<th scope="col"[^>]*>${h}</th>`));
-  assert.equal((html.match(/<th scope="row">/g) ?? []).length, 16);
+  assert.equal((html.match(/<th scope="row">/g) ?? []).length, 23);
+  assert.match(html, /<tbody><tr class="cv-met-group"><th scope="rowgroup" colspan="5">Pipeline<\/th><\/tr>/);
+  assert.match(html, /<\/tbody><tbody><tr class="cv-met-group"><th scope="rowgroup" colspan="5">Code<\/th><\/tr>/);
+  assert.equal((html.match(/<tbody>/g) ?? []).length, 2);
   assert.match(html, /<a href="#glossary\?metric=code\.maintainability">Maintainability index<\/a>/);
   assert.match(html, /Elite/);
   assert.match(html, /No data/, "an empty row's pill says so in words");
   assert.match(html, /Code size<\/a><\/th><td class="num">5.0k lines · 40 files · 300 functions<\/td><td><span class="meta">Not rated<\/span>/, "a neutral metric is shown, not rated");
   assert.equal((html.match(/href="#flow\?project=%2Fx"/g) ?? []).length, 4, "each DORA row links to Flow's charts");
   assert.match(html, /<span class="meta">No failed deploy in the range/);
-  const evil = cvMetrics([{ ...rows()[4]!, name: "<b>x</b>", what: "a&b", how: '"q"' }], { flowHref: "#flow" });
+  const evil = cvMetrics([{ ...rows()[7]!, name: "<b>x</b>", what: "a&b", how: '"q"' }], { flowHref: "#flow" });
   assert.ok(!evil.includes("<b>x</b>") && evil.includes("&lt;b&gt;") && evil.includes("a&amp;b") && evil.includes("&quot;q&quot;"));
 });
 
@@ -99,4 +149,13 @@ test("the duplicated copies: largest first, each place a link to its file with i
   assert.match(html, /<span class="meta">60 lines in 2 places<\/span>/);
   assert.match(html, /<span class="meta">8 lines in 1 place<\/span>/, "a run repeated inside one range counts its one place");
   assert.match(cvCopies([], href), /No duplicated code: no run of 50 tokens appears twice\./);
+});
+
+// @req ARCH-18 ARCH-20
+test("the riskiest files and least cohesive classes: each a link to its file with its line and figure; none says so", () => {
+  const href = (f: string) => `#code?focus=${encodeURIComponent(f)}`;
+  const risky = cvFiles("cv-risk-h", "Riskiest files to change", [{ path: "src/<a>.ts", line: 12, label: "route", figure: "81.2" }], href, "No file the coverage report measures.");
+  assert.match(risky, /<section class="cv-files" aria-labelledby="cv-risk-h"><h3 id="cv-risk-h">Riskiest files to change<\/h3>/);
+  assert.match(risky, /<li><a href="#code\?focus=src%2F%3Ca%3E\.ts" data-focus="src\/&lt;a&gt;\.ts">src\/&lt;a&gt;\.ts<\/a> line 12 <code>route<\/code> <span class="meta">81\.2<\/span><\/li>/);
+  assert.match(cvFiles("x", "T", [], href, "Nothing <here>."), /<p class="meta">Nothing &lt;here&gt;\.<\/p>/);
 });

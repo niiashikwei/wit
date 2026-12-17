@@ -589,3 +589,43 @@ test("scanSource returns the file's clone fingerprints, from the language's keyw
   assert.equal(a.fingerprints[0]!.startLine, 1);
   assert.deepEqual(scanSource("a.py", "x = 1\n")!.fingerprints, [], "under 50 tokens");
 });
+
+// @req ARCH-19
+test("assertions per file: assert…, expect and should calls and chains, once per chain, in every language", () => {
+  const asserts = (path: string, src: string) => scanSource(path, src)!.asserts;
+  // JS/TS: assert(…), assert.equal(…), expect(…).toBe(…), x.should.equal(…); a chain counts once; outside functions too
+  assert.equal(asserts("a.test.ts", 'import assert from "node:assert";\nassert(ok);\ntest("t", () => {\n  assert.equal(a, 1);\n  assert.deepStrictEqual(b, []);\n  expect(c).toBe(2);\n  x.should.equal(3);\n});\n'), 5);
+  // Java: assertEquals(…), Assertions.assertTrue(…) once, assertThat(…).isEqualTo(…) once
+  assert.equal(asserts("T.java", "class T {\n  @Test void t() {\n    assertEquals(1, a);\n    Assertions.assertTrue(b);\n    assertThat(c).isEqualTo(2);\n  }\n}\n"), 3);
+  // C#: Assert.Equal(…), Assert.That(…), result.Should().Be(…)
+  assert.equal(asserts("T.cs", "class T {\n  [Fact] public void A() {\n    Assert.Equal(1, a);\n    Assert.That(b);\n    r.Should().Be(3);\n  }\n}\n"), 3);
+  // Kotlin: assertEquals(…), assertTrue(…)
+  assert.equal(asserts("T.kt", "class T {\n  @Test fun t() {\n    assertEquals(1, a)\n    assertTrue(b)\n  }\n}\n"), 2);
+  // Python: the assert statement, self.assertEqual(…), assert with parentheses once
+  assert.equal(asserts("test_a.py", "def test_a():\n    assert a == 1\n    assert (b)\nclass T(TestCase):\n    def test_b(self):\n        self.assertEqual(c, 2)\n        if d: assert e\n"), 4);
+  // Go: t.Error…, t.Fatal… on t, b or tb; not on another receiver, nor other methods of t
+  assert.equal(asserts("a_test.go", "func TestA(t *testing.T) {\n\tt.Errorf(\"x\")\n\tt.Fatal(\"y\")\n\ttb.Error(1)\n\terrs.Error()\n\tt.Log(\"z\")\n\tt.Errorf\n}\n"), 3);
+  // Rust: assert!, assert_eq!, assert_ne! macros; not a method named like one, nor Result::expect
+  assert.equal(asserts("a.rs", "#[test]\nfn t() {\n    assert!(a);\n    assert_eq!(b, 1);\n    assert_ne!(c, 2);\n    r.expect(\"x\");\n    assert_x(d);\n}\n"), 3);
+  // C/C++: assert(…), gtest's ASSERT_…/EXPECT_…
+  assert.equal(asserts("a.cpp", "TEST(A, B) {\n  assert(x);\n  ASSERT_EQ(1, a);\n  EXPECT_TRUE(b);\n}\n"), 3);
+  assert.equal(asserts("a.c", "int main(void) {\n  assert(x);\n  return 0;\n}\n"), 1);
+});
+
+// @req ARCH-19
+test("assertions per file: definitions, constructions and bare names are not assertions", () => {
+  const asserts = (path: string, src: string) => scanSource(path, src)!.asserts;
+  // a JS function or method named assert…, a TS method with a return type, an error constructed, a name not called
+  assert.equal(asserts("a.ts", "function assertOk(x) { if (!x) throw new AssertionError(); }\nclass V {\n  assertValid(v) { return v; }\n  assertNum(v: unknown): asserts v is number {}\n}\nconst { strict } = assert;\nlet expected = expect;\n"), 0);
+  // Java: a method declared with throws or a body; C#: expression-bodied
+  assert.equal(asserts("A.java", "class A {\n  void assertGood(int x) throws E { }\n  void assertBad() { }\n}\n"), 0);
+  assert.equal(asserts("A.cs", "class A {\n  bool AssertGood(int x) => x > 0;\n}\n"), 0);
+  // Python: def assert…, raise AssertionError(…), except AssertionError:
+  assert.equal(asserts("a.py", "def assert_ok(x):\n    raise AssertionError(x)\ntry:\n    pass\nexcept AssertionError:\n    pass\n"), 0);
+  // Kotlin and Go and Rust definitions
+  assert.equal(asserts("a.kt", "fun assertOk(x: Int) { }\n"), 0);
+  assert.equal(asserts("a.go", "func (t *T) Errorf(f string) {}\n"), 0);
+  assert.equal(asserts("a.rs", "fn assert_ok(x: i32) {}\n"), 0);
+  // C: a helper defined with a body
+  assert.equal(asserts("a.c", "static void assert_ok(int x) { }\n"), 0);
+});

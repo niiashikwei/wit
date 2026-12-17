@@ -132,7 +132,7 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 | **Overview** | How are things going, and what needs me? |
 | **Flow** | How fast does work get from idea to production, and where does it wait? |
 | **Quality** | Is quality holding? (its details end with **Code analysis**: hotspots, complexity, the test pyramid and patch coverage) |
-| **Code** | How is the code put together, and where is it tangled? (modules, who imports what, import cycles, layering rule breaks, hubs and orphans, down to a file and a function; a metrics scorecard with DORA, complexity, maintainability, duplication, coverage and churn) |
+| **Code** | How is the code put together, and where is it tangled? (modules, who imports what, import cycles, layering rule breaks, hubs and orphans, down to a file and a function; a metrics scorecard: Pipeline (DORA, build duration and success, commits to main) and Code (complexity, maintainability, duplication, coverage, testedness, change risk, churn, instability, coupling and cohesion); story-tracker metrics such as cycle time are left out, since a code base can't measure them) |
 | **Cost** | Where do tokens and money go, and what did Wit save? |
 | **Practices** | Which working practices are on, and are they paying off? |
 | **Setup** | Are my hooks, skills and agents helping? (plus the AI products found, the most used tools across them, and what changed when) |

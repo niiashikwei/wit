@@ -45,3 +45,23 @@ test("a store from before the code metrics is rebuilt with code_functions.halste
   assert.deepEqual((db.prepare("pragma index_list(code_fingerprints)").all() as { name: string }[]).map((c) => c.name), ["code_fingerprints_hash"]);
   db.close();
 });
+
+// @req ARCH-18 ARCH-19
+test("a store from before cohesion and assertion counts (version 14) is rebuilt with code_files.asserts and code_classes", () => {
+  assert.equal(VERSION, 15);
+  const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
+  const old = openStore(path);
+  // what version 14 had: code_files without asserts, and no classes table
+  old.exec("drop table code_files; drop table code_classes");
+  old.exec("create table code_files (path text primary key, blob text not null, language text, is_test integer not null default 0, nloc integer not null default 0, functions integer not null default 0, max_cyclomatic integer, mean_cyclomatic real, max_cognitive integer, max_nesting integer, skipped text, scanned_at integer not null)");
+  old.exec("pragma user_version = 14");
+  old.close();
+  const db = openStore(path);
+  const cols = (db.prepare("pragma table_info(code_files)").all() as { name: string; dflt_value: string | null; notnull: number }[]).map((c) => [c.name, c.dflt_value, c.notnull]);
+  assert.deepEqual(cols.at(-1), ["asserts", "0", 1]);
+  assert.deepEqual((db.prepare("pragma table_info(code_classes)").all() as { name: string; type: string }[]).map((c) => [c.name, c.type]), [
+    ["path", "TEXT"], ["name", "TEXT"], ["line", "INTEGER"], ["methods", "INTEGER"], ["pairs", "INTEGER"], ["connected", "INTEGER"],
+  ]);
+  assert.deepEqual((db.prepare("pragma index_list(code_classes)").all() as { name: string }[]).map((c) => c.name), ["code_classes_path"]);
+  db.close();
+});

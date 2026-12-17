@@ -241,6 +241,15 @@ export function fanOf(g: Graph): Map<string, { fanIn: number; fanOut: number }> 
   return out;
 }
 
+/** Each source file's dependents plus dependencies among the source files (0 for a file with neither). */
+function couplingOf(s: { sources: string[]; sourceGraph: Graph }): number[] {
+  const fan = fanOf(s.sourceGraph);
+  return s.sources.map((p) => {
+    const f = fan.get(p);
+    return f ? f.fanIn + f.fanOut : 0;
+  });
+}
+
 /** fan-out ÷ (fan-in + fan-out): 0 when only imported (stable), 1 when only importing; null when neither. */
 export const instability = (fanIn: number, fanOut: number): number | null => (fanIn + fanOut ? fanOut / (fanIn + fanOut) : null);
 
@@ -545,7 +554,7 @@ export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, o
   };
   if (level === "system") {
     const a = answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true);
-    const metrics = codeMetrics(db, { sources: s.sources, churn: s.facts.churn, coverage: s.facts.coverage, hotspots: a.key.hotspots, cycles: a.key.cycles, instability: a.modules.map((m) => m.instability), from: opts.from, now: opts.now });
+    const metrics = codeMetrics(db, { sources: s.sources, churn: s.facts.churn, coverage: s.facts.coverage, hotspots: a.key.hotspots, cycles: a.key.cycles, instability: a.modules.map((m) => m.instability), coupling: couplingOf(s), from: opts.from, now: opts.now });
     return { ...a, metrics };
   }
   if (level === "module") {

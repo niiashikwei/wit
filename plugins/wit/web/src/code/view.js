@@ -8,7 +8,7 @@
 // lens and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
 import { esc, fmtAgo, fmtNum, fmtPct, pill } from "../format.js";
 import { cvRenderDepMap } from "./depmap.js";
-import { cvCopies, cvMetricRows, cvMetrics } from "./metrics.js";
+import { cvCopies, cvFiles, cvMetricRows, cvMetrics } from "./metrics.js";
 import { cvRenderMatrix } from "./depmatrix.js";
 import { CV_MEASURES, cvModuleTable, cvName, cvRenderTreemap } from "./treemap.js";
 
@@ -180,8 +180,15 @@ function cvAcross(a, focus) {
 
 function cvSystem(a, ctx) {
   const metrics = a.metrics ? cvMetrics(cvMetricRows(a.metrics, ctx.dora, ctx.defs), ctx) : "";
-  const copies = a.metrics ? cvCopies(a.metrics.duplication.copies, ctx.href) : "";
-  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${copies}`;
+  const lists = a.metrics ? `${cvCopies(a.metrics.duplication.copies, ctx.href)}${cvRisky(a.metrics, ctx.href)}` : "";
+  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${lists}`;
+}
+
+/** The files risky to change (a CRAP score of 30 or more) and the least cohesive classes, each a link to its place. */
+function cvRisky(m, href) {
+  const risky = m.changeRisk.worst.filter((f) => f.score >= 30).map((f) => ({ path: f.path, line: f.line, label: f.fn, figure: `CRAP ${f.score}` }));
+  const loose = m.cohesion.worst.map((c) => ({ path: c.path, line: c.line, label: c.name, figure: `${fmtPct(c.share)} of ${c.methods} methods' pairs connected` }));
+  return `${cvFiles("cv-risk-h", "Riskiest files to change", risky, href, "No file scores 30 or more.")}${cvFiles("cv-coh-h", "Least cohesive classes", loose, href, "No class with two or more methods.")}`;
 }
 
 function cvModule(a, ctx) {

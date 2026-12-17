@@ -47,6 +47,10 @@ export function languageOf(path        )                {
                            
                                                                                                                         
                         
+                                               
+                   
+                                                                                                                                               
+                  
                                                         
                    
                                                                             
@@ -73,7 +77,17 @@ export function languageOf(path        )                {
                        
   
 
+/** An assertion (ARCH-19, counted by measure.ts's assertions): a name in `names` or starting with one of
+ *  `prefixes`, followed by one of `follow` (a call, a chain, Rust's macro `!`), and when `receivers` is set
+ *  called on one of them (Go's `t.Errorf`); `statement`: a keyword that is one by itself (Python's `assert`).
+ *  Never a definition: a name after a declaring keyword or `new`/`throw`/`raise`, or whose parameter list is
+ *  followed by one of `defFollow` (a body, `throws`, `=>`, a TypeScript return type). */
+                                                                                                                                                           
+
 const set = (s        ) => new Set(s.split(" "));
+const CALLS = set("( .");
+const ASSERT = ["assert", "Assert"];
+const NO_NAMES = new Set        ();
 const JS_KEYWORDS = "async await break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new of return static super switch this throw try typeof var void while with yield";
 const TS_KEYWORDS = "abstract as declare enum implements interface is keyof namespace private protected public readonly satisfies type";
 const C_KEYWORDS = "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while";
@@ -93,6 +107,8 @@ const js = (ts         )       => ({
   lex: JS_LEX,
   ...BRACE,
   keywords: set(ts ? `${JS_KEYWORDS} ${TS_KEYWORDS}` : JS_KEYWORDS),
+  asserts: { names: set("expect should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ :") },
+  member: "this",
   finders: ts
     ? [tsTypeRegion, jsFunction(true), jsArrow(true), bodyBrace({ initLists: false, stringTrailers: true })]
     : [jsFunction(false), jsArrow(false), BODIES],
@@ -114,6 +130,8 @@ export const SPECS                       = {
     find: findPython,
     finders: [],
     measure: measurePython,
+    asserts: { names: NO_NAMES, prefixes: ["assert"], follow: CALLS, defFollow: NO_NAMES, statement: "assert" },
+    member: "self",
     keywords: set("and as assert async await break class continue def del elif else except finally for from global if import in is lambda match case nonlocal not or pass raise return try while with yield"),
     cyc: set("if elif for while except case"),
     coalesce: new Set(),
@@ -129,6 +147,7 @@ export const SPECS                       = {
     lex: { steps: [...C_COMMENTS, word(nameStart), number(false), quote(false), goRaw] },
     ...BRACE,
     keywords: set("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var"),
+    asserts: { names: NO_NAMES, prefixes: ["Error", "Fatal"], follow: set("("), defFollow: NO_NAMES, receivers: set("t b tb") },
     finders: [keywordFunction({ kw: "func", header: goHeader, lineBreakEnds: () => true, exprBody: false })],
     headerSemicolons: true,
     squareGenerics: true,
@@ -148,6 +167,8 @@ export const SPECS                       = {
     keywords: set(
       "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public record return short static strictfp super switch synchronized this throw throws transient try var void volatile while yield",
     ),
+    asserts: { names: set("expect should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ throws") },
+    member: "this",
     cyc: set("if for while case catch"),
     coalesce: new Set(),
     ternary: true,
@@ -163,6 +184,8 @@ export const SPECS                       = {
     keywords: set(
       "abstract as break by catch class companion constructor continue data do else finally for fun if import in init inline interface internal is lateinit object open operator override package private protected public return sealed super suspend this throw try typealias val var when where while",
     ),
+    asserts: { names: set("expect should"), prefixes: ASSERT, follow: CALLS, defFollow: NO_NAMES },
+    member: "this",
     finders: [keywordFunction({ kw: "fun", header: angleHeader(false), lineBreakEnds: kotlinLineBreak, exprBody: true })],
     lineEndsHeader: true,
     cyc: set("if for while catch"),
@@ -184,6 +207,8 @@ export const SPECS                       = {
     keywords: set(
       "abstract as async await base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new object operator out override params private protected public readonly record ref return sbyte sealed short sizeof stackalloc static string struct switch this throw try typeof uint ulong unchecked unsafe ushort using var virtual void volatile when while yield",
     ),
+    asserts: { names: set("expect should Should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ =>") },
+    member: "this",
     cyc: set("if for foreach while case catch"),
     coalesce: set("??"),
     ternary: true,
@@ -197,6 +222,7 @@ export const SPECS                       = {
     lex: { steps: [...NESTED_COMMENTS, word(nameStart, [rustBytes, rustRaw]), number(false), lifetime, quote(true)] },
     ...BRACE,
     keywords: set("as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while"),
+    asserts: { names: NO_NAMES, prefixes: ["assert"], follow: set("!"), defFollow: NO_NAMES },
     finders: [keywordFunction({ kw: "fn", header: angleHeader(true), lineBreakEnds: () => false, exprBody: false })],
     cyc: set("if for while"),
     coalesce: new Set(),
@@ -221,6 +247,8 @@ function cish(cpp         )       {
     ...BRACE,
     finders: [cpp ? INIT_BODIES : BODIES],
     keywords: set(cpp ? `${C_KEYWORDS} ${CPP_KEYWORDS}` : C_KEYWORDS),
+    asserts: { names: NO_NAMES, prefixes: ["assert", "ASSERT", "EXPECT_"], follow: set("("), defFollow: set("{") },
+    ...(cpp ? { member: "this" } : {}),
     cyc: set("if for while case catch"),
     coalesce: new Set(),
     ternary: true,
