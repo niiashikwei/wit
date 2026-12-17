@@ -1,5 +1,5 @@
 {
-  "deploy": "main",
+  "deploy": "auto",
   "layers": {
     "integration": [
       "plugins/wit/test/hooks.test.ts",
