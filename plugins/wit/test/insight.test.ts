@@ -5,7 +5,7 @@ import { test } from "node:test";
 import { DEFAULTS } from "../src/core/config.ts";
 import { costOf, priceOf } from "../src/core/pricing.ts";
 import { ingestGit } from "../src/collect/git.ts";
-import { BATCH_GAP_MS, bandStatus, best, grade, health, landings, worst, type HealthInputs } from "../src/analyze/health.ts";
+import { BATCH_GAP_MS, bandStatus, grade, health, landings, worst, type HealthInputs } from "../src/analyze/health.ts";
 import { GENERATED, generatedTest, globRegex, quality, rework } from "../src/analyze/quality.ts";
 import { isTestFile as isTestPath } from "../src/core/code.ts";
 import {
@@ -405,6 +405,9 @@ test("grades, bands and the worst metric decide each stage", () => {
   assert.equal(worst([m("good"), m("bad"), m("warn")]), "bad");
   assert.equal(worst([m("unknown"), m("good")]), "good");
   assert.equal(worst([m("unknown")]), "unknown");
+  // A metric shown for context only does not grade its stage (FLOW-8).
+  assert.equal(worst([{ ...m("bad"), graded: false }, m("good")]), "good");
+  assert.equal(worst([{ ...m("bad"), graded: false }]), "unknown");
 });
 
 const inputs = (over: Partial<HealthInputs> = {}): HealthInputs => ({
@@ -423,7 +426,7 @@ test("the health scorecard grades every stage, scores the measured ones and expl
   const h = health(db, "30d", NOW, inputs());
   const by = Object.fromEntries(h.stages.map((s) => [s.key, s]));
   assert.equal(by.plan!.status, "good");
-  assert.equal(by.review!.status, "warn");
+  assert.equal(by.review!.status, "good", "the PR's batch took the direct commit landing with it: one landing, reviewed");
   assert.equal(by.test!.status, "bad", "a failing test makes the stage bad");
   assert.equal(by.operate!.status, "bad");
   assert.equal(by.build!.hint, null);
@@ -468,14 +471,14 @@ test("changes landed by squash-merged PRs or approved by a review agent count as
   a.run("r7", "dfh-review", NOW - DAY, "approve");
   assert.equal(landings(db, NOW - 30 * DAY).reviewedShare, 1, "capped at every landing");
   const review = health(db, "30d", NOW, inputs()).stages.find((s) => s.key === "review")!;
-  assert.deepEqual(review.metrics.map((m) => [m.label, m.status]), [["Changes landed by merge or PR", "bad"], ["Landings approved by a review agent", "good"]]);
-  assert.equal(review.status, "good", "either route is enough");
+  // The PR and the batch r1 approved are reviewed; the approvals after the last landing review nothing, though they fill the capped agent share.
+  assert.equal(landings(db, NOW - 30 * DAY).landedReviewedShare, 2 / 3);
+  assert.deepEqual(review.metrics.map((m) => [m.label, m.status]), [["Landings reviewed by either route", "warn"], ["Changes landed by merge or PR", "bad"], ["Landings approved by a review agent", "good"]]);
+  assert.equal(review.status, "warn", "graded on landings reviewed by either route only");
   const noReviews = openStore(":memory:");
   noReviews.prepare("insert into commits (sha, at, authored_at, landed, is_merge, subject) values ('z', ?, ?, 1, 0, 'chore')").run(NOW - DAY, NOW - DAY);
   assert.equal(landings(noReviews, NOW - 30 * DAY).reviewedShare, null, "no agent reviews: no second metric");
-  assert.equal(health(noReviews, "30d", NOW, inputs()).stages.find((s) => s.key === "review")!.metrics.length, 1);
-  const m = (status: string) => ({ id: "", label: "", value: 1, unit: "pct" as const, target: "", status: status as never });
-  assert.deepEqual([best([m("bad"), m("good")]), best([m("unknown"), m("warn")]), best([m("unknown")])], ["good", "warn", "unknown"]);
+  assert.equal(health(noReviews, "30d", NOW, inputs()).stages.find((s) => s.key === "review")!.metrics.length, 2);
 });
 
 // @req DATA-12

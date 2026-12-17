@@ -105,3 +105,56 @@ test("a target with no data leaves the default grade; a percentage target reads 
   const on = metric(health(db, "7d", NOW, { ...x, targets: [target("met", 0.5)] }), "tokens.cacheHitRate");
   assert.deepEqual([on.status, on.target], ["good", "your target: input served from cache ≥ 50%"]);
 });
+
+// ---------------------------------------------------------------- reviewed by either route (FLOW-8)
+
+const review = (db: Db, id: string, type: string, verdict: string | null, firstAt: number | null, lastAt: number | null = null) =>
+  db.prepare("insert into agents (agent_id, agent_type, first_at, last_at, verdict) values (?, ?, ?, ?, ?)").run(id, type, firstAt, lastAt, verdict);
+
+// @req FLOW-8
+test("a landing is reviewed when it came by merge or PR, or a review agent approved since the previous landing and up to it", () => {
+  const db = openStore(":memory:");
+  landed(db, "old", NOW - 20 * DAY); // before the range: it bounds the first landing's window
+  landed(db, "a", NOW - 6 * DAY); // reviewed: a practice reviewer approved after "old", finishing (last_at) before this
+  landed(db, "b", NOW - 5 * DAY); // not reviewed: the only approval since "a" asked for changes
+  landed(db, "c", NOW - 4 * DAY, 0, "Add it (#3)"); // a squash-merged PR
+  landed(db, "d1", NOW - 3 * DAY);
+  landed(db, "d2", NOW - 3 * DAY + 60_000); // one batch with d1: an approval at its last commit counts
+  landed(db, "e", NOW - 2 * DAY); // not reviewed: an approval exactly at the previous landing belongs to that one
+  landed(db, "f", NOW - DAY, 1); // a merge commit
+  review(db, "r0", "code-reviewer", "approve", NOW - 25 * DAY); // before "old": reviews nothing in range
+  review(db, "r1", "wit:practice-tests", "approve", NOW - 8 * DAY, NOW - 6 * DAY);
+  review(db, "r2", "code-reviewer", "changes-required", NOW - 5 * DAY - 1000);
+  review(db, "r3", "dfh-review", "approve", NOW - 4 * DAY - 1000, NOW - 3 * DAY + 60_000);
+  review(db, "r4", "security-review", "LGTM", NOW - 3 * DAY + 60_000);
+  review(db, "r5", "helper", "approve", NOW - 2 * DAY - 1000); // not a review agent
+  review(db, "r6", "code-reviewer", "approve", null); // no time
+  review(db, "r7", "code-reviewer", "approve", NOW - 12 * 3_600_000); // after the last landing
+  const l = landings(db, NOW - 7 * DAY);
+  assert.deepEqual([l.batches, l.reviewedLandings, l.landedReviewedShare], [6, 4, 4 / 6]);
+  const first = openStore(":memory:");
+  landed(first, "x", NOW - DAY);
+  review(first, "r", "code-reviewer", "approve", NOW - 30 * DAY);
+  assert.deepEqual([landings(first, NOW - 7 * DAY).reviewedLandings], [1], "no landing before it: any earlier approval counts");
+  assert.equal(landings(openStore(":memory:"), NOW - 7 * DAY).landedReviewedShare, null, "nothing landed");
+});
+
+// @req FLOW-8
+test("the Review stage is graded on landings reviewed by either route; the PR and agent shares are shown but not graded", () => {
+  const db = openStore(":memory:");
+  landed(db, "a", NOW - 3 * DAY);
+  landed(db, "b", NOW - 2 * DAY);
+  landed(db, "c", NOW - DAY, 0, "Ship (#9)");
+  review(db, "r1", "code-reviewer", "approve", NOW - 3 * DAY - 1000);
+  const h = health(db, "7d", NOW, blank());
+  const s = stage(h, "review");
+  assert.deepEqual(s.metrics.map((m) => [m.id, m.label, m.value, m.target, m.status, m.graded]), [
+    ["review.landedReviewed", "Landings reviewed by either route", 2 / 3, "≥ 80%", "warn", undefined],
+    ["review.prShare", "Changes landed by merge or PR", 1 / 3, "≥ 80%", "bad", false],
+    ["review.agentApproval", "Landings approved by a review agent", 1 / 3, "≥ 80%", "bad", false],
+  ]);
+  assert.equal(s.status, "warn", "the ungraded shares don't drag the stage down");
+  review(db, "r2", "code-reviewer", "approve", NOW - 2 * DAY - 1000);
+  assert.equal(stage(health(db, "7d", NOW, blank()), "review").status, "good");
+  assert.equal(stage(health(openStore(":memory:"), "7d", NOW, blank()), "review").status, "unknown");
+});
