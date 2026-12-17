@@ -1445,6 +1445,22 @@
         - link "Show in Practices":
           - /url: "#practices?metric=practices.adherence"
       - term:
+        - text: Verified tasks
+        - code: tasks.verified
+      - definition:
+        - paragraph: The share of fix and feature tasks that changed source code where a passing test or check run followed the last source edit. Once the project's check command stands in CLAUDE.md, this is what the success-check action is judged by, not what each prompt says.
+        - paragraph:
+          - text: "Formula:"
+          - code: fix and feature tasks with a passing run after their last source edit ÷ fix and feature tasks that changed source
+          - text: "· Source: each task's prompt, edits and test runs in Claude Code's transcripts · Better: higher"
+        - paragraph:
+          - link "Success-check rate":
+            - /url: "#glossary?metric=coach.successCheckRate"
+          - link "Practice adherence":
+            - /url: "#glossary?metric=practices.adherence"
+        - link "Show in Practices":
+          - /url: "#practices?metric=tasks.verified"
+      - term:
         - text: Gain so far
         - code: practices.gain
       - definition:

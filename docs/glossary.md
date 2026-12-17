@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 137 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 138 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -970,6 +970,17 @@ How often tasks followed the practices that are on. The share of tasks that did 
 - **Bands:** –
 - **Group:** Practices
 - **Related:** `practices.on`, `practices.gain`
+
+### Verified tasks (`tasks.verified`)
+
+Fixes and features Claude checked with a passing run. The share of fix and feature tasks that changed source code where a passing test or check run followed the last source edit. Once the project's check command stands in CLAUDE.md, this is what the success-check action is judged by, not what each prompt says.
+
+- **Formula:** fix and feature tasks with a passing run after their last source edit ÷ fix and feature tasks that changed source
+- **Source:** each task's prompt, edits and test runs in Claude Code's transcripts
+- **Unit:** percent · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `coach.successCheckRate`, `practices.adherence`
 
 ### Gain so far (`practices.gain`)
 
