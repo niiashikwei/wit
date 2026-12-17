@@ -395,6 +395,8 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `sampleSeconds` | `5` | Seconds between resource samples |
 | `ciStages` | built-in naming rules | CI job name → pipeline stage |
 | `experiments` | none | `{ name, at, workflow?, metric? }` changes to measure |
+| `architecture.depth` | the shallowest giving 4–15 modules | The folder depth the Code view groups modules at (1–20) |
+| `architecture.rules` | none | Layering rules, `[{ "from": "<glob>", "mustNot": "<glob>" }]`: each import from a `from` file into a `mustNot` file is a rule break in the Code view |
 | `disabled_hooks` | none | Wit hook names (e.g. `pre_read`) that skip in this project; the Practices switches write it |
 
 **`~/.claude/wit/tuning.json`** (written by the tuner; safe to edit): `read_guard.mode` (`off`/`warn`/`nudge`), `read_guard.max_lines`, `bash.noisy_bytes`, `claude_md_max_lines`, `pinned`, `update.check`, and the `history` of changes.
