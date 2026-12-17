@@ -873,16 +873,16 @@
         - text: Modules
         - code: arch.modules
       - definition:
-        - paragraph: "Folders at the module depth below the common source root: the shallowest depth that gives 4 to 15 modules, or architecture.depth in .claude/wit.json. Each holds its files' code lines, functions, churn, coverage and hotspots."
+        - paragraph: The folders at the depth below the common source root that gives 4 to 15 of them, or the depth set as architecture.depth in .claude/wit.json. Each sums its files' size, functions, symbols, churn, coverage and hotspots.
         - paragraph:
           - text: "Formula:"
-          - code: count of folders at the module depth
+          - code: distinct folders cut to the module depth, over scanned files
           - text: "· Source: Wit's scan of the tracked source (approximate) · Better: neutral"
         - paragraph:
+          - link "Instability":
+            - /url: "#glossary?metric=arch.instability"
           - link "Import cycles":
             - /url: "#glossary?metric=arch.cycles"
-          - link "Layering rule breaks":
-            - /url: "#glossary?metric=arch.ruleBreaks"
           - link "Code hotspots":
             - /url: "#glossary?metric=code.hotspots"
         - link "Show in Code":
@@ -891,27 +891,29 @@
         - text: Import cycles
         - code: arch.cycles
       - definition:
-        - paragraph: Strongly connected components of more than one module in the import graph at the module depth, or a module that imports itself. None of a cycle's members can be changed, tested or reused alone.
+        - paragraph: Strongly connected components of the import graph with more than one member, or a file importing itself. Code in a cycle can't be changed, tested or reused apart. Any cycle needs attention.
         - paragraph:
           - text: "Formula:"
-          - code: strongly connected components of more than one node, plus self-imports
-          - text: "· Source: Wit's scan of the tracked source (approximate: imports read from tokens) · Better: lower"
+          - code: strongly connected components (Tarjan) of more than one node, plus self-imports
+          - text: "· Source: imports in Wit's scan of the tracked source (approximate) · Better: lower"
         - paragraph:
-          - link "Layering rule breaks":
-            - /url: "#glossary?metric=arch.ruleBreaks"
           - link "Modules":
             - /url: "#glossary?metric=arch.modules"
+          - link "Layering rule breaks":
+            - /url: "#glossary?metric=arch.ruleBreaks"
+          - link "Instability":
+            - /url: "#glossary?metric=arch.instability"
         - link "Show in Code":
           - /url: "#code?metric=arch.cycles"
       - term:
         - text: Layering rule breaks
         - code: arch.ruleBreaks
       - definition:
-        - paragraph: Resolved imports from a file matching a rule's from glob into a file matching its mustNot glob, under architecture.rules in .claude/wit.json. No rules means nothing is checked, never a guess.
+        - paragraph: "Each import from a file matching a rule's from glob into a file matching its mustNot glob. With no rules there are none: Wit never guesses your layers."
         - paragraph:
           - text: "Formula:"
-          - code: imports from a file matching from into a file matching mustNot
-          - text: "· Source: Wit's scan of the tracked source and the rules in .claude/wit.json · Better: lower"
+          - code: resolved imports matching a rule's from and mustNot globs
+          - text: "· Source: imports in Wit's scan and the rules in .claude/wit.json · Better: lower"
         - paragraph:
           - link "Import cycles":
             - /url: "#glossary?metric=arch.cycles"
@@ -919,6 +921,74 @@
             - /url: "#glossary?metric=arch.modules"
         - link "Show in Code":
           - /url: "#code?metric=arch.ruleBreaks"
+      - term:
+        - text: Hub files
+        - code: arch.hubs
+      - definition:
+        - paragraph: Source files with at least 5 distinct files importing them and at least 5 they import. A change to a hub reaches far, so a hub under 50% line coverage or that is a hotspot needs a look.
+        - paragraph:
+          - text: "Formula:"
+          - code: source files with fan-in ≥ 5 and fan-out ≥ 5 (distinct files; tests left out)
+          - text: "· Source: imports in Wit's scan of the tracked source (approximate) · Better: neutral"
+        - paragraph:
+          - link "Instability":
+            - /url: "#glossary?metric=arch.instability"
+          - link "Code hotspots":
+            - /url: "#glossary?metric=code.hotspots"
+          - link "Test coverage (lines)":
+            - /url: "#glossary?metric=coverage.lines"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.hubs"
+      - term:
+        - text: Orphan files
+        - code: arch.orphans
+      - definition:
+        - paragraph: Source files no other file imports that are not entry points (main, index, cli, server, app or mod files, package.json main, bin or exports, Go main packages, files under bin/ or scripts/). Each is unused, or loaded in a way the scan can't see.
+        - paragraph:
+          - text: "Formula:"
+          - code: source files with fan-in 0, entry points and tests left out
+          - text: "· Source: imports in Wit's scan and the project's package.json · Better: lower"
+        - paragraph:
+          - link "Hub files":
+            - /url: "#glossary?metric=arch.hubs"
+          - link "Modules":
+            - /url: "#glossary?metric=arch.modules"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.orphans"
+      - term:
+        - text: Instability
+        - code: arch.instability
+      - definition:
+        - paragraph: "The share of a module's dependencies that go out: 0 when only others import it (stable, costly to change), 1 when it only imports others (free to change). Empty when it has neither."
+        - paragraph:
+          - text: "Formula:"
+          - code: fan-out ÷ (fan-in + fan-out)
+          - text: "· Source: imports in Wit's scan of the tracked source (approximate) · Better: neutral"
+        - paragraph:
+          - link "Modules":
+            - /url: "#glossary?metric=arch.modules"
+          - link "Hub files":
+            - /url: "#glossary?metric=arch.hubs"
+          - link "Import cycles":
+            - /url: "#glossary?metric=arch.cycles"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.instability"
+      - term:
+        - text: External packages
+        - code: arch.externals
+      - definition:
+        - paragraph: Imports that resolve to no file in the repository, by package name (a scoped name, the first path part, or the top Python module), with the number of distinct files importing each.
+        - paragraph:
+          - text: "Formula:"
+          - code: distinct importing files per external package
+          - text: "· Source: imports in Wit's scan of the tracked source (approximate) · Better: neutral"
+        - paragraph:
+          - link "Modules":
+            - /url: "#glossary?metric=arch.modules"
+          - link "Orphan files":
+            - /url: "#glossary?metric=arch.orphans"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.externals"
     - region "Cost":
       - heading "Cost" [level=2]
       - term:

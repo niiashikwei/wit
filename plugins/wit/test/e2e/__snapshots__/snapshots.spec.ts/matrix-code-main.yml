@@ -1,0 +1,146 @@
+- main:
+  - heading "Code" [level=1]
+  - paragraph: How is the code put together, and where is it tangled?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Code":
+    - 'region "Depth: Operator, Code"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "work/proj"
+          - listitem: / Code
+      - paragraph: "Depth: Operator, Code"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Code
+      - paragraph: The code is healthy.
+      - paragraph: 4 signals · 3 good
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The ten views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Modules 1"
+          - button "What is Modules?": ⓘ
+        - listitem:
+          - button "Import cycles 0 Good"
+          - button "What is Import cycles?": ⓘ
+        - listitem:
+          - button "Layering rule breaks 0 Good"
+          - button "What is Layering rule breaks?": ⓘ
+        - listitem:
+          - button "Code hotspots 0 Good"
+          - button "What is Code hotspots?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Modules 1 Not judged
+          - listitem: Import cycles 0 Good
+          - listitem: Layering rule breaks 0 Good
+          - listitem: Code hotspots 0 Good
+          - listitem: Read the code for the full detail.
+      - region "The codebase":
+        - navigation "Code path":
+          - list:
+            - listitem: Codebase
+        - text: System
+        - heading "The codebase" [level=2]
+        - paragraph: approximate imports read from tokens; dynamic loading, reflection and dependency injection aren't seen
+        - paragraph: Scanned 0 s ago · 4 files
+        - list:
+          - listitem: "Approximate: imports are read from tokens; dynamic loading, reflection and dependency injection aren't seen."
+        - region "What to look at first":
+          - heading "What to look at first" [level=3]
+          - list:
+            - listitem:
+              - text: Information
+              - link "Nothing imports f0.ts":
+                - /url: "#code?paradigm=matrix&focus=f0.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - listitem:
+              - text: Information
+              - link "Nothing imports f1.ts":
+                - /url: "#code?paradigm=matrix&focus=f1.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - listitem:
+              - text: Information
+              - link "Nothing imports f2.ts":
+                - /url: "#code?paradigm=matrix&focus=f2.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - listitem:
+              - text: Information
+              - link "Nothing imports f3.ts":
+                - /url: "#code?paradigm=matrix&focus=f3.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+        - region "Modules":
+          - heading "Modules" [level=3]
+          - navigation "Picture":
+            - link "Map":
+              - /url: "#code?paradigm=matrix"
+            - link "Treemap":
+              - /url: "#code?paradigm=matrix&lens=treemap"
+            - link "Matrix":
+              - /url: "#code?paradigm=matrix&lens=matrix"
+          - figure "Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.":
+            - group "Modules and their imports":
+              - 'link ".: imports nothing"':
+                - /url: "#code?paradigm=matrix"
+            - text: Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.
+            - list "Modules and their imports, as a list":
+              - listitem:
+                - link ".":
+                  - /url: "#code?paradigm=matrix"
+                - text: imports nothing
+        - region "Import cycles":
+          - heading "Import cycles" [level=3]
+          - paragraph: No import cycles.
+        - region "Rule breaks":
+          - heading "Rule breaks" [level=3]
+          - paragraph:
+            - text: No rule breaks. Rules come from
+            - code: architecture.rules
+            - text: in
+            - code: .claude/wit.json
+            - text: ; with none set, nothing is checked.
+      - button "Read the code · Show details"

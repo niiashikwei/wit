@@ -1,0 +1,114 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Code
+  - heading "Code" [level=1]
+  - paragraph: How is the code put together, and where is it tangled?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Code":
+    - paragraph: The code is healthy.
+    - paragraph: Pressure 3 good · 1 not judged
+    - paragraph: Nothing has moved much over this range.
+    - paragraph: Release
+    - radiogroup "Release":
+      - radio "Sealed Overview" [checked]
+      - radio "Shikai Worst number open"
+      - radio "Bankai Everything and the items"
+    - paragraph: The headline and the key numbers, nothing cut open.
+    - group "Key numbers":
+      - 'button "Modules 1 Not judged Cut open: Why?"'
+      - button "What is Modules?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Import cycles 0 Good Cut open: Why?"'
+      - button "What is Import cycles?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Layering rule breaks 0 Good Cut open: Why?"'
+      - button "What is Layering rule breaks?": ⓘ
+      - paragraph: Measured from this range's data.
+      - 'button "Code hotspots 0 Good Cut open: Why?"'
+      - button "What is Code hotspots?": ⓘ
+      - paragraph: Measured from this range's data.
+    - region "The codebase":
+      - navigation "Code path":
+        - list:
+          - listitem: Codebase
+      - text: System
+      - heading "The codebase" [level=2]
+      - paragraph: approximate imports read from tokens; dynamic loading, reflection and dependency injection aren't seen
+      - paragraph: Scanned 0 s ago · 4 files
+      - list:
+        - listitem: "Approximate: imports are read from tokens; dynamic loading, reflection and dependency injection aren't seen."
+      - region "What to look at first":
+        - heading "What to look at first" [level=3]
+        - list:
+          - listitem:
+            - text: Information
+            - link "Nothing imports f0.ts":
+              - /url: "#code?paradigm=bleach&focus=f0.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+          - listitem:
+            - text: Information
+            - link "Nothing imports f1.ts":
+              - /url: "#code?paradigm=bleach&focus=f1.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+          - listitem:
+            - text: Information
+            - link "Nothing imports f2.ts":
+              - /url: "#code?paradigm=bleach&focus=f2.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+          - listitem:
+            - text: Information
+            - link "Nothing imports f3.ts":
+              - /url: "#code?paradigm=bleach&focus=f3.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+      - region "Modules":
+        - heading "Modules" [level=3]
+        - navigation "Picture":
+          - link "Map":
+            - /url: "#code?paradigm=bleach"
+          - link "Treemap":
+            - /url: "#code?paradigm=bleach&lens=treemap"
+          - link "Matrix":
+            - /url: "#code?paradigm=bleach&lens=matrix"
+        - figure "Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.":
+          - group "Modules and their imports":
+            - 'link ".: imports nothing"':
+              - /url: "#code?paradigm=bleach"
+          - text: Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.
+          - list "Modules and their imports, as a list":
+            - listitem:
+              - link ".":
+                - /url: "#code?paradigm=bleach"
+              - text: imports nothing
+      - region "Import cycles":
+        - heading "Import cycles" [level=3]
+        - paragraph: No import cycles.
+      - region "Rule breaks":
+        - heading "Rule breaks" [level=3]
+        - paragraph:
+          - text: No rule breaks. Rules come from
+          - code: architecture.rules
+          - text: in
+          - code: .claude/wit.json
+          - text: ; with none set, nothing is checked.
+    - button "Show details"

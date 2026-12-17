@@ -1,0 +1,141 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Code
+  - heading "Code" [level=1]
+  - paragraph: How is the code put together, and where is it tangled?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Code":
+    - paragraph: Code · a reach of the plain
+    - paragraph: The code is healthy.
+    - paragraph: Next Hold a spren (click it or press Enter) to read it; ⌘K calls one by name.
+    - navigation "How close you have called it":
+      - list:
+        - listitem:
+          - button "Notice The scene"
+        - listitem:
+          - button "Hold One number in hand"
+        - listitem:
+          - button "Open the sphere Details"
+        - listitem:
+          - button "Look inside The items"
+    - button "List mode" [pressed]
+    - button "How to read this scene" [expanded]
+    - complementary "How to read this scene":
+      - heading "How to read this scene" [level=3]
+      - list:
+        - listitem: "Notice. Each number is a spren: the bigger, the more it needs a look. Its word and glyph say its verdict; its sphere's light says how sure the number is."
+        - listitem: "Hold. Click a spren, or Tab to it and press Enter, to bring it to your hand: its value, trend, bands, bonds and Why?."
+        - listitem: "Follow. Threads are bonds to related numbers: follow one to travel there. Open the sphere for the details, Look inside for the real items, and press Esc to let go."
+      - button "Got it"
+    - 'group "The plain: Code''s key numbers as spren, the neediest first"':
+      - list:
+        - listitem:
+          - 'button "Import cycles 0 Good fractal spren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Import cycles?": ⓘ
+        - listitem:
+          - 'button "Layering rule breaks 0 Good fractal spren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Layering rule breaks?": ⓘ
+        - listitem:
+          - 'button "Code hotspots 0 Good fractal spren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Code hotspots?": ⓘ
+        - listitem:
+          - 'button "Modules 1 Not judged fractal spren · Bright: measured from this range''s data Hold: Why?"'
+          - button "What is Modules?": ⓘ
+      - list "Bonded spren beyond these numbers":
+        - listitem:
+          - link "Instability related to Import cycles":
+            - /url: "#glossary?metric=arch.instability"
+        - listitem:
+          - link "Complex functions related to Code hotspots":
+            - /url: "#glossary?metric=code.complexity"
+        - listitem:
+          - link "Churn hotspots related to Code hotspots":
+            - /url: "#glossary?metric=quality.hotspots"
+        - listitem:
+          - link "Patch coverage related to Code hotspots":
+            - /url: "#glossary?metric=code.patchCoverage"
+    - region "The codebase":
+      - navigation "Code path":
+        - list:
+          - listitem: Codebase
+      - text: System
+      - heading "The codebase" [level=2]
+      - paragraph: approximate imports read from tokens; dynamic loading, reflection and dependency injection aren't seen
+      - paragraph: Scanned 0 s ago · 4 files
+      - list:
+        - listitem: "Approximate: imports are read from tokens; dynamic loading, reflection and dependency injection aren't seen."
+      - region "What to look at first":
+        - heading "What to look at first" [level=3]
+        - list:
+          - listitem:
+            - text: Information
+            - link "Nothing imports f0.ts":
+              - /url: "#code?paradigm=stormlight&focus=f0.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+          - listitem:
+            - text: Information
+            - link "Nothing imports f1.ts":
+              - /url: "#code?paradigm=stormlight&focus=f1.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+          - listitem:
+            - text: Information
+            - link "Nothing imports f2.ts":
+              - /url: "#code?paradigm=stormlight&focus=f2.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+          - listitem:
+            - text: Information
+            - link "Nothing imports f3.ts":
+              - /url: "#code?paradigm=stormlight&focus=f3.ts"
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+      - region "Modules":
+        - heading "Modules" [level=3]
+        - navigation "Picture":
+          - link "Map":
+            - /url: "#code?paradigm=stormlight"
+          - link "Treemap":
+            - /url: "#code?paradigm=stormlight&lens=treemap"
+          - link "Matrix":
+            - /url: "#code?paradigm=stormlight&lens=matrix"
+        - figure "Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.":
+          - group "Modules and their imports":
+            - 'link ".: imports nothing"':
+              - /url: "#code?paradigm=stormlight"
+          - text: Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.
+          - list "Modules and their imports, as a list":
+            - listitem:
+              - link ".":
+                - /url: "#code?paradigm=stormlight"
+              - text: imports nothing
+      - region "Import cycles":
+        - heading "Import cycles" [level=3]
+        - paragraph: No import cycles.
+      - region "Rule breaks":
+        - heading "Rule breaks" [level=3]
+        - paragraph:
+          - text: No rule breaks. Rules come from
+          - code: architecture.rules
+          - text: in
+          - code: .claude/wit.json
+          - text: ; with none set, nothing is checked.
+    - 'button "Open the sphere: show details"'

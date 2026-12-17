@@ -1,0 +1,143 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Code
+  - heading "Code" [level=1]
+  - paragraph: How is the code put together, and where is it tangled?
+  - group "Scope":
+    - text: Project
+    - combobox "Project":
+      - option "work/proj · 2 sessions" [selected]
+    - button "Switch…"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - region "Ask the briefing":
+    - heading "Ask the briefing" [level=2]
+    - search "Ask a question of your data":
+      - text: Your question
+      - textbox "Your question":
+        - /placeholder: "Ask in plain words: why is cost up?"
+      - button "Ask"
+    - paragraph: Answered from your data · nothing leaves this machine. ⌘K asks too.
+    - paragraph:
+      - text: Try
+      - button "what needs me?"
+      - button "why is cost up?"
+      - button "what should I fix first?"
+      - button "explain cache hit rate"
+  - status
+  - tabpanel "Code":
+    - article "Code":
+      - paragraph: The code is healthy.
+      - paragraph: "Assessment On track 4 figures: 3 good, 1 read in context · 3 judged against a band"
+      - region "The figures, most pressing first":
+        - heading "The figures, most pressing first" [level=2]
+        - list:
+          - listitem:
+            - paragraph:
+              - text: "Read in context Modules:"
+              - button "1 (why?)"
+              - button "What is Modules?": ⓘ
+              - text: .
+            - paragraph: Folders the code is grouped into for the Code view. Measured
+          - listitem:
+            - paragraph:
+              - text: "Good Import cycles:"
+              - button "0 (why?)"
+              - button "What is Import cycles?": ⓘ
+              - text: ", which is good; good is at or below 0."
+            - paragraph: Groups of modules or files that import one another in a loop. Measured
+          - listitem:
+            - paragraph:
+              - text: "Good Layering rule breaks:"
+              - button "0 (why?)"
+              - button "What is Layering rule breaks?": ⓘ
+              - text: ", which is good; good is at or below 0."
+            - paragraph: Imports the architecture rules in .claude/wit.json forbid. Measured
+          - listitem:
+            - paragraph:
+              - text: "Good Code hotspots:"
+              - button "0 (why?)"
+              - button "What is Code hotspots?": ⓘ
+              - text: ", which is good; good is at or below 0."
+            - paragraph: Files that change a lot and hold complex code. Measured
+      - region "The codebase":
+        - navigation "Code path":
+          - list:
+            - listitem: Codebase
+        - text: System
+        - heading "The codebase" [level=2]
+        - paragraph: approximate imports read from tokens; dynamic loading, reflection and dependency injection aren't seen
+        - paragraph: Scanned 0 s ago · 4 files
+        - list:
+          - listitem: "Approximate: imports are read from tokens; dynamic loading, reflection and dependency injection aren't seen."
+        - region "What to look at first":
+          - heading "What to look at first" [level=3]
+          - list:
+            - listitem:
+              - text: Information
+              - link "Nothing imports f0.ts":
+                - /url: "#code?paradigm=hybrid&focus=f0.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - listitem:
+              - text: Information
+              - link "Nothing imports f1.ts":
+                - /url: "#code?paradigm=hybrid&focus=f1.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - listitem:
+              - text: Information
+              - link "Nothing imports f2.ts":
+                - /url: "#code?paradigm=hybrid&focus=f2.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - listitem:
+              - text: Information
+              - link "Nothing imports f3.ts":
+                - /url: "#code?paradigm=hybrid&focus=f3.ts"
+              - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+        - region "Modules":
+          - heading "Modules" [level=3]
+          - navigation "Picture":
+            - link "Map":
+              - /url: "#code?paradigm=hybrid"
+            - link "Treemap":
+              - /url: "#code?paradigm=hybrid&lens=treemap"
+            - link "Matrix":
+              - /url: "#code?paradigm=hybrid&lens=matrix"
+          - figure "Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.":
+            - group "Modules and their imports":
+              - 'link ".: imports nothing"':
+                - /url: "#code?paradigm=hybrid"
+            - text: Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.
+            - list "Modules and their imports, as a list":
+              - listitem:
+                - link ".":
+                  - /url: "#code?paradigm=hybrid"
+                - text: imports nothing
+        - region "Import cycles":
+          - heading "Import cycles" [level=3]
+          - paragraph: No import cycles.
+        - region "Rule breaks":
+          - heading "Rule breaks" [level=3]
+          - paragraph:
+            - text: No rule breaks. Rules come from
+            - code: architecture.rules
+            - text: in
+            - code: .claude/wit.json
+            - text: ; with none set, nothing is checked.
+      - 'button "Read the details: tables, charts and method"'
+      - complementary "How this briefing is written":
+        - paragraph: "Written from Wit's figures for this view, most pressing first; a figure with no data says only that. Certainty: ●●● measured, ●●○ an estimate, ●○○ early, ○○○ no data yet."
