@@ -9,6 +9,7 @@ import { handle } from "../src/surfaces/mcp.ts";
 import { main } from "../src/surfaces/cli.ts";
 import { atOf, compareView, daysOf, toolInput } from "../src/surfaces/tools.ts";
 import { compareText } from "../src/surfaces/commands.ts";
+import { VIEWS as VIEW_DEFS } from "../web/src/nav.js";
 import { exportPage, HIDDEN, RANGED_TOOLS, snapshot, snapshotKey, SNAPSHOT_TOOLS, tildeHome, withoutPrompts } from "../src/surfaces/export.ts";
 import { comparePeriods } from "../src/improve/compare.ts";
 import { openStore } from "../src/core/store.ts";
@@ -127,6 +128,13 @@ test("a snapshot answers every dashboard tool, each kind of item, and keeps a fa
   assert.deepEqual(data.wit_ci, { error: "no CI" });
   assert.deepEqual(data["wit_items?kind=skill"], { name: "wit_items" });
   assert.equal(asked.length, SNAPSHOT_TOOLS.length + 5 + RANGED_TOOLS.length * 2 + 3, "each ranged tool for 30 and 90 days too, and per range Compare's tool mode");
+});
+
+// @req SNAP-1
+test("the offline page holds an answer for every tool a dashboard view reads, the Code view's included", () => {
+  const read = [...new Set((VIEW_DEFS as { tools: string[] }[]).flatMap((v) => v.tools))].filter((t) => t !== "wit_items");
+  assert.deepEqual(read.filter((t) => !SNAPSHOT_TOOLS.includes(t)), [], "views whose tool the export leaves out would open empty offline");
+  assert.ok(SNAPSHOT_TOOLS.includes("wit_codebase"));
 });
 
 // @req SNAP-4
