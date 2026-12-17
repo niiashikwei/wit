@@ -43,17 +43,30 @@ export function waitedOnYou(db: DatabaseSync, from: number, now: number) {
 const WAITING = /^(until|while|sleep|for|tail|cat|ls|pgrep|ps|wait)$/;
 const WRAPPERS = new Set(["bash", "sh", "zsh", "time", "nohup", "env", "exec", "command", "caffeinate"]);
 /** Set-up and look-around commands that come before or after the real step. */
-const CHORES = /^(cd|rm|mkdir|cp|mv|set|export|unset|echo|printf|date|true|false|source|\.|test|\[|touch|chmod|ln|trap|read|head|grep|wc|sort|jq|git (branch|status|log|fetch|checkout|switch|stash|rev-parse|diff|show|config|worktree))$/;
+const CHORES = /^(cd|rm|kill|pkill|killall|mkdir|cp|mv|set|export|unset|echo|printf|date|true|false|source|\.|test|\[|touch|chmod|ln|trap|read|head|grep|wc|sort|jq|git (branch|status|log|fetch|checkout|switch|stash|rev-parse|diff|show|config|worktree))$/;
 /** Tools that run tests, checks and builds: a segment with one of these is the step. */
 const BUILD = /\.(sh|py|ts|js|mjs|rb)$|^(npm|pnpm|yarn|npx|bun|deno|make|gradle|gradlew|mvn|cargo|go|pytest|jest|vitest|playwright|maestro|xcodebuild|fastlane|docker|bundle|rake|tsc|eslint|uv|poetry|tox|nox)$/;
 
-/** One command of a shell line as words, without wrappers (`bash`, `timeout 600`, `env`). */
+/** Interpreters named before the script they run: the script is the step (`node cli.js serve`). */
+const INTERPRETERS = /^(node|python3?|ruby|tsx)$/;
+const SCRIPT = /\.(js|mjs|cjs|ts|py|rb)$/;
+
+/** One command of a shell line as words, without wrappers (`bash`, `timeout 600`, `env`) or the subshell brackets around them. */
 function words(segment: string): string[] {
-  const w = segment.replace(/^[({\s]+/, "").split(/\s+/).filter(Boolean);
+  const w = segment.split(/\s+/).filter(Boolean);
+  const unbracket = () => {
+    while (/^[({]/.test(w[0] ?? "")) {
+      w[0] = w[0]!.replace(/^[({]+/, "");
+      if (!w[0]) w.shift();
+    }
+  };
+  unbracket();
   while (w.length && (WRAPPERS.has(w[0]!) || w[0] === "timeout")) {
     if (w.shift() === "timeout") w.shift();
     while (w[0]?.startsWith("-")) w.shift(); // the wrapper's own flags: caffeinate -i, bash -lc
+    unbracket(); // time (npx playwright test)
   }
+  if (INTERPRETERS.test(w[0] ?? "") && SCRIPT.test(w[1] ?? "")) w.shift();
   return w;
 }
 
@@ -82,19 +95,35 @@ export function stepOf(command: string | null): string | null {
   return pick ? name(pick) : null;
 }
 
+/** A word naming a server or watcher (`npm run dev`, `test:watch`), or the `--watch` flag. */
+const SERVICE_WORD = /^(?:[\w.-]+:)*(serve|dev|start|watch|preview)(?::[\w.-]+)*$|^--watch(=.*)?$/i;
+
+/**
+ * A server or watcher: its step or command has serve, dev, start, watch or preview as a whole word,
+ * or `--watch`. It runs until something ends it, so ending "failed" means it was stopped from outside.
+ */
+export function isService(step: string, command: string | null): boolean {
+  return `${step} ${command ?? ""}`.split(/[\s;&|(){}"'`]+/).some((w) => SERVICE_WORD.test(w));
+}
+
 /**
  * The pipeline Claude runs on this machine: background commands (tests, checks, builds, deploy
  * scripts) by the step they run, with how often each failed or was stopped, and the time failed runs
- * took (a run stopped by hand is often a server or a watcher, so its time is not counted as lost).
+ * took (a run stopped by hand is often a server or a watcher, so its time is not counted as lost; a
+ * server or watcher that ended "failed" was ended from outside, so it counts as stopped).
  */
 export function localPipeline(db: DatabaseSync, from: number, now: number) {
   const rows = db
     .prepare("select label, command, started_at, ended_at, status from bg where kind = 'command' and ended_at is not null and started_at >= ? and started_at <= ? order by started_at")
     .all(from, now) as { label: string | null; command: string | null; started_at: number; ended_at: number; status: string | null }[];
-  const steps0 = rows.map((r) => ({ ...r, step: r.command ? stepOf(r.command) : family(tidy(r.label)) || null })).filter((r) => r.step);
+  const steps0 = rows
+    .map((r) => ({ ...r, step: r.command ? stepOf(r.command) : family(tidy(r.label)) || null }))
+    .filter((r): r is typeof r & { step: string } => !!r.step)
+    // A server or watcher ended "failed" was killed from outside (a restart), not failing: stopped.
+    .map((r) => (r.status === "failed" && isService(r.step, r.command) ? { ...r, status: "stopped" } : r));
   const by = new Map<string, { step: string; label: string | null; runs: number; failed: number; stopped: number; ms: number; lostMs: number; durations: number[] }>();
   for (const r of steps0) {
-    const k = r.step!;
+    const k = r.step;
     const s = by.get(k) ?? { step: k, label: null as string | null, runs: 0, failed: 0, stopped: 0, ms: 0, lostMs: 0, durations: [] };
     const ms = r.ended_at - r.started_at;
     s.label = tidy(r.label);

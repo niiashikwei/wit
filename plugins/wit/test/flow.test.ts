@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { costOf } from "../src/core/pricing.ts";
 import { dora } from "../src/analyze/dora.ts";
-import { localPipeline, orchestration, reviewers, spend, stepOf, verdictKind, waitedOnYou } from "../src/analyze/flow.ts";
+import { isService, localPipeline, orchestration, reviewers, spend, stepOf, verdictKind, waitedOnYou } from "../src/analyze/flow.ts";
 import { type Inputs, rank, SLOW_ANSWER_MS } from "../src/improve/improvements.ts";
 import { parseTranscriptLine } from "../src/collect/parse.ts";
 import { quality } from "../src/analyze/quality.ts";
@@ -77,6 +77,17 @@ test("the steps a command runs are named by its script or tool and subcommand, a
 });
 
 // @req FLOW-6
+test("a step inside a subshell after a wrapper, or after killing an old run, is named by what it runs", () => {
+  assert.equal(stepOf("time (npx playwright test snapshots --update-snapshots --workers 6 > x.log 2>&1); grep -c passed x.log"), "npx playwright");
+  assert.equal(stepOf("time ( { npm test; } )"), "npm test", "a bracket standing alone is dropped too");
+  assert.equal(stepOf("(\nnpm run build\n)"), "npm run build", "a subshell opened on a line of its own");
+  assert.equal(stepOf('pkill -f "dist/surfaces/cli.js serve"; sleep 1; cd ~/projects/token-optimizer && node plugins/wit/dist/surfaces/cli.js serve 2>&1 | grep -v -i "experimental"'), "cli.js serve");
+  assert.equal(stepOf("kill 123; killall node; python3 tools/check.py fast"), "check.py fast");
+  assert.equal(stepOf("node --test a.test.ts"), "node", "an interpreter not given a script keeps its own name");
+  assert.equal(stepOf("python3"), "python3", "nor one given nothing");
+});
+
+// @req FLOW-6
 test("the local pipeline counts background runs by step, with failures, runs stopped by hand and the time failed runs took", () => {
   const db = openStore(":memory:");
   const put = db.prepare("insert into bg (tool_use_id, session, kind, label, command, started_at, ended_at, status) values (?, 's', ?, ?, ?, ?, ?, ?)");
@@ -114,6 +125,35 @@ test("the local pipeline counts background runs by step, with failures, runs sto
   has(b.title, '"b"');
   has(b.evidence, "3 of 6", "30 minutes");
   has(items.find((i) => i.id === "pipeline:a")!.title, "Run a");
+});
+
+// @req FLOW-6
+test("a server or watcher is a step or command with serve, dev, start, watch or preview as a word, or --watch", () => {
+  assert.equal(isService("cli.js serve", "node plugins/wit/dist/surfaces/cli.js serve"), true);
+  assert.equal(isService("npm run dev", "npm run dev"), true);
+  assert.equal(isService("npm run test:watch", "npm run test:watch"), true, "a script part after a colon is a word");
+  assert.equal(isService("npm start", "npm start"), true);
+  assert.equal(isService("vite preview", "vite preview --port 4000"), true);
+  assert.equal(isService("npm run test", "npm run test -- --watch"), true);
+  assert.equal(isService("serve the app", null), true, "a step from its description");
+  assert.equal(isService("npm test", "npm test > /dev/null 2>&1"), false, "/dev/null is not a dev server");
+  assert.equal(isService("npx playwright", "time (npx playwright test snapshots --update-snapshots --workers 6 > x.log 2>&1)"), false);
+  assert.equal(isService("restart.sh", "bash restart.sh --started"), false, "only whole words");
+});
+
+// @req FLOW-6
+test("a server or watcher that ended failed was stopped from outside: no failure and no lost time; one that completed stays completed", () => {
+  const db = openStore(":memory:");
+  const put = db.prepare("insert into bg (tool_use_id, session, kind, label, command, started_at, ended_at, status) values (?, 's', 'command', ?, ?, ?, ?, ?)");
+  const serve = 'pkill -f "dist/surfaces/cli.js serve"; sleep 1; cd ~/projects/token-optimizer && node plugins/wit/dist/surfaces/cli.js serve 2>&1 | grep -v -i "experimental"';
+  put.run("a", "Restart the dashboard", serve, NOW - 3 * HOUR, NOW - 3 * HOUR + 75 * MIN, "failed");
+  put.run("b", "Serve again", serve, NOW - HOUR, NOW - HOUR + 5 * MIN, "completed");
+  put.run("c", "Run the tests", "npm test", NOW - 2 * HOUR, NOW - 2 * HOUR + 2 * MIN, "failed");
+  const p = localPipeline(db, NOW - 86_400_000, NOW);
+  assert.deepEqual([p.runs, p.failed, p.stopped, p.lostMs], [3, 1, 1, 2 * MIN]);
+  assert.equal(p.failRate, 1 / 2);
+  const s = p.steps.find((x) => x.step === "cli.js serve")!;
+  assert.deepEqual([s.runs, s.failed, s.stopped, s.lostMs, s.p50], [2, 0, 1, 0, 5 * MIN]);
 });
 
 // @req COST-7

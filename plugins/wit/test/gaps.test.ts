@@ -6,7 +6,6 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { best, type Metric } from "../src/analyze/health.ts";
 import { session_end } from "../src/hooks/handlers.ts";
 import { snapshot } from "../src/hooks/snapshot.ts";
 import { summarizeTranscript } from "../src/hooks/tuner.ts";
@@ -48,13 +47,6 @@ function io() {
   const codes: number[] = [];
   return { out, err, codes, io: { log: (l: string) => void out.push(l), error: (l: string) => void err.push(l), exit: (c: number) => void codes.push(c) } satisfies Partial<Io> };
 }
-
-// @req QUAL-3
-test("a review stage takes its best known metric, whatever order the routes come in", () => {
-  const m = (status: Metric["status"]) => ({ status }) as Metric;
-  assert.equal(best([m("good"), m("bad")]), "good");
-  assert.equal(best([m("warn"), m("bad"), m("unknown")]), "warn");
-});
 
 // @req COST-9 COST-10
 test("the cost levers table marks a hook with no known event and one that isn't on every call", () => {

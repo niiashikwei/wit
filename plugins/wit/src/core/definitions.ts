@@ -151,6 +151,12 @@ export const DEFINITIONS: Definition[] = [
       formula: "min(1, review-agent approvals ÷ landings)", source: `${TRANSCRIPTS} and ${GIT}`,
       unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.4 }, related: ["review.prShare", "reviewers.catchRate"],
     },
+    "review.landedReviewed": {
+      name: "Landings reviewed by either route", short: "Share of landings reviewed through a PR or a review agent.",
+      definition: "A landing on main (commits landed within ten minutes of each other count as one) is reviewed when a merge commit or squash-merged pull request brought it, or when a review agent (an agent type with \"review\" or \"practice-\" in the name) approved after the previous landing and up to this one. The Review stage is graded on this alone.",
+      formula: "landings via merge or PR, or approved by a review agent since the previous landing ÷ landings", source: `${TRANSCRIPTS} and ${GIT}`,
+      unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.4 }, related: ["review.prShare", "review.agentApproval", "reviewers.catchRate"],
+    },
   }),
   ...group("flow", "CI", {
     "ci.passRate": {

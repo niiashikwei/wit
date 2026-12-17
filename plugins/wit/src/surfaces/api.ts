@@ -210,7 +210,7 @@ export function healthView(p: Project, input: Record<string, unknown>, now: numb
   const q = quality(p.db, p.root, s.range, now, t.totals);
   const tv = pyramidNode(allTests(p.db, p.root, p.cfg, tests(p, now)), latestCoverage(p.db), "layer", []).node;
   return {
-    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, ghOn: p.cfg.gh, targets: targetsReport(p.db, p.root, now).targets }),
+    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, pipeline: d.pipeline, ghOn: p.cfg.gh, targets: targetsReport(p.db, p.root, now).targets }),
     dora: { frequency: d.frequency, leadTime: d.leadTime, failureRate: d.failureRate, restore: d.restore, deploys: d.deploys, weeks: d.weeks, source: d.source },
     tokens: t.totals,
     pyramid: tv,

@@ -302,6 +302,24 @@
         - link "Show in Flow":
           - /url: "#flow?metric=review.agentApproval"
       - term:
+        - text: Landings reviewed by either route
+        - code: review.landedReviewed
+      - definition:
+        - paragraph: A landing on main (commits landed within ten minutes of each other count as one) is reviewed when a merge commit or squash-merged pull request brought it, or when a review agent (an agent type with "review" or "practice-" in the name) approved after the previous landing and up to this one. The Review stage is graded on this alone.
+        - paragraph:
+          - text: "Formula:"
+          - code: landings via merge or PR, or approved by a review agent since the previous landing ÷ landings
+          - text: "· Source: Claude Code's session transcripts and the project's git history · Better: higher"
+        - paragraph:
+          - link "Changes landed by merge or PR":
+            - /url: "#glossary?metric=review.prShare"
+          - link "Landings approved by a review agent":
+            - /url: "#glossary?metric=review.agentApproval"
+          - link "Reviewers' catch rate":
+            - /url: "#glossary?metric=reviewers.catchRate"
+        - link "Show in Flow":
+          - /url: "#flow?metric=review.landedReviewed"
+      - term:
         - text: CI runs passing
         - code: ci.passRate
       - definition:
