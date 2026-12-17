@@ -172,6 +172,9 @@ test("Discover shows one primary recommendation, the rest under More, dismissed 
   const html = discoverExtra(d, { canChange: true });
   assert.equal(html.match(/class="dcard primary"/g)!.length, 1);
   has(html, "More recommendations (2)", "Remove x", "Keep y", "40 listings from this machine only", 'data-act="scan-open"', "Scan the registries…");
+  // More stays as the user left it when the page draws again: closed at first, open once opened.
+  has(html, '<details class="more-recs"><summary>');
+  has(discoverExtra(d, { moreOpen: true }), '<details class="more-recs" open><summary>');
   const dismissed = discoverExtra(d, { dismissed: ["try:mcp:playwright", "gone"], canChange: true });
   has(dismissed, "Remove x", "More recommendations (1)", "Show 1 dismissed");
   assert.match(dismissed, /dcard primary[^]*Remove x/);

@@ -299,8 +299,26 @@ test("an applied action is Applied until a relevant prompt comes after it, Measu
     return page.$eval(card, (c) => c.textContent ?? "");
   };
   assert.match(await onCard(/Applied/), /Applied/);
+  // With the check standing in CLAUDE.md, a relevant prompt is a fix that changed source, judged by
+  // whether a passing run followed the change: before it, none did; after it, each does.
+  const fix = (id: string, at: number, tested: boolean) =>
+    claudeSession(S.tmp, S.root, {
+      id, at, prompts: ["fix the failing test"], usage: { input: 1000, output: 300, read: 20_000, write: 1000 },
+      calls: [{ name: "Edit", input: { file_path: join(S.root, "f0.ts"), old_string: "a", new_string: "b" } }],
+      rows: !tested ? [] : [
+        { type: "assistant", uuid: `${id}-run`, message: { id: `${id}-mrun`, model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 10, output_tokens: 10 }, content: [{ type: "tool_use", id: `${id}-trun`, name: "Bash", input: { command: "npm test" } }] } },
+        { type: "user", uuid: `${id}-res`, message: { role: "user", content: [{ type: "tool_result", tool_use_id: `${id}-trun`, content: "ok", is_error: false }] } },
+      ],
+    });
+  const taskCount = async () => ((await api(S, "wit_tasks")) as { count: number }).count;
+  const known = await taskCount();
+  for (let i = 0; i < 3; i++) fix(`before-${i}`, NOW_MS - (i + 2) * 3_600_000, false);
+  // Unchecked fixes from before it was applied are its baseline, not prompts since: once the server
+  // has read them, still Applied.
+  await expect.poll(taskCount, { timeout: 0, intervals: [250, 500, 1000] }).toBeGreaterThanOrEqual(known + 3);
+  assert.equal((await one()).status, "applied", "fixes before the change aren't measured as after it");
   // One relevant prompt after the change: Measuring, 1 of 10.
-  claudeSession(S.tmp, S.root, { id: "after-0", at: NOW_MS, prompts: ["fix the failing test"], usage: { input: 1000, output: 300, read: 20_000, write: 1000 } });
+  fix("after-0", NOW_MS, true);
   let a = await one();
   const statusUntil = (want: RegExp) => expect.poll(async () => (a = await one()).status, { timeout: 0, intervals: [250, 500, 1000] }).toMatch(want);
   await statusUntil(/^measuring$/);
@@ -308,7 +326,7 @@ test("an applied action is Applied until a relevant prompt comes after it, Measu
   await page.reload({ waitUntil: "domcontentloaded" });
   assert.match(await onCard(/Measuring/), new RegExp(a.result!.text.replace(/[.]/g, "\\.")));
   // Nine more: a verdict, before against after.
-  for (let i = 1; i < 10; i++) claudeSession(S.tmp, S.root, { id: `after-${i}`, at: NOW_MS, prompts: ["fix the failing test"], usage: { input: 1000, output: 300, read: 20_000, write: 1000 } });
+  for (let i = 1; i < 10; i++) fix(`after-${i}`, NOW_MS, true);
   await statusUntil(/^(worked|didnt)$/);
   assert.match(a.result!.text, /^Since you applied it: /);
   await page.reload({ waitUntil: "domcontentloaded" });

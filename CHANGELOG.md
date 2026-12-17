@@ -7,10 +7,11 @@
 - A test fixed between two runs before committing was called flaky, because both runs were tagged with the same commit. Results are now tagged with the commit plus a hash of the uncommitted changes, so only a test that passed and failed on the same code is flaky (QUAL-5).
 - The Review stage was graded on its worst number, so a project that lands straight on main after a review agent approves was always "bad" on its pull-request share. It is now graded on the share of landings reviewed by either route, a merge or PR, or a review agent's approval since the previous landing, as FLOW-8 always said; the two routes are shown as its parts (QUAL-3, FLOW-8).
 - "Have Claude verify with `npm run verify`" said "Didn't help" after it worked: once the check is in CLAUDE.md, prompts no longer need to say it, so the per-prompt score it was judged by fell. With a standing check, the action is judged by whether Claude ran a passing check after each fix or feature, and the Coach counts the check as met for those prompts instead of marking them down (COACH-2, ACT-7).
+- Discover's "More recommendations" closed again whenever the page refreshed its numbers, hiding the card you were reading. It now stays as you left it (DISC-7).
 
 ### Changed
 - With no CI data, Build & CI is graded on Claude's local background runs, with a note saying so, instead of showing no data (QUAL-3).
-- Two tests that could fail under load are now stable: the practice rules' 60 ms budget is measured in the performance suite (no coverage, one retry, overload-aware) instead of inside the coverage run, and the metrics-off privacy test waits for the tuner it starts instead of racing it.
+- Two tests that could fail under load are now stable: the practice rules' 60 ms budget is measured in the performance suite (no coverage, one retry, overload-aware) instead of inside the coverage run, and the metrics-off privacy test waits for the tuner it starts instead of racing it. Four browser tests waited on one number or one step of a refresh and could read the page before it settled; each now waits for everything it checks. The success-check test now makes its fixes change code and run the tests, as the measure counts them, and checks that fixes from before Apply aren't counted as after it.
 
 ## 2.8.4 (2026-12-16)
 
