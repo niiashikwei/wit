@@ -8,7 +8,7 @@
 export type ImportKind = "static" | "reexport" | "require" | "dynamic" | "include" | "use";
 /** One import as written: the specifier text, never resolved here (the scanner is per file and pure). */
 export type ImportScan = { spec: string; line: number; kind: ImportKind; names: string[] /* imported names, [] if all or unknown */ };
-export type SymbolKind = "class" | "interface" | "struct" | "enum" | "type" | "trait" | "object" | "module" | "function";
+export type SymbolKind = "class" | "interface" | "struct" | "enum" | "type" | "trait" | "object" | "module" | "function" | "main" /* the file runs itself */;
 /** A declared type-like symbol (functions stay in FnScan; exported top-level functions appear here as kind "function"). */
 export type SymbolScan = { name: string; kind: SymbolKind; line: number; exported: boolean };
 // FileScan gains: imports: ImportScan[]; symbols: SymbolScan[]

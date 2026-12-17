@@ -51,7 +51,7 @@ export function scanSource(path: string, text: string, opts: { work?: Work } = {
     return { name: f.name, startLine, endLine, nloc: prefix[endLine]! - prefix[startLine - 1]!, params: params(toks, match, f, spec, work), ...m };
   });
   const imports = importsOf(language, toks, T, src, work);
-  const symbols = symbolsOf(language, path, toks, T, match, work);
+  const symbols = symbolsOf(language, path, toks, T, match, work, src);
   return { language, nloc: prefix[lines]!, functions, imports, symbols, approximate: true };
 }
 

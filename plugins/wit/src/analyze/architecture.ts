@@ -241,7 +241,7 @@ export function hubsOf(g: Graph): { path: string; fanIn: number; fanOut: number 
     .sort((a, b) => b.fanIn + b.fanOut - (a.fanIn + a.fanOut) || a.path.localeCompare(b.path));
 }
 
-/** Whether a file is an entry point: a main/index/cli/server/app/mod file, a package entry, in a Go main package, or under bin/ or scripts/. */
+/** Whether a file is an entry point: a main/index/cli/server/app/mod file, a package entry or a file that runs itself, in a Go main package, or under bin/ or scripts/. */
 export function isEntry(path: string, entries: Set<string>, goMains: Set<string>): boolean {
   const name = baseOf(path).replace(/\.[^.]*$/, "");
   return ENTRY_NAMES.has(name) || entries.has(path) || /(^|\/)(bin|scripts)\//.test(path) || (path.endsWith(".go") && goMains.has(folderOf(path)));
@@ -372,7 +372,9 @@ const EDITS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
 function readStore(db: DatabaseSync, root: string, opts: CodebaseOptions) {
   const files = (db.prepare("select path, language, is_test as isTest, nloc, functions, max_cyclomatic as maxCyclomatic from code_files where skipped is null").all() as unknown as FileRow[]).map((f) => ({ ...f, isTest: !!f.isTest }));
   const imports = (db.prepare("select path, line, spec, kind, target, external from code_imports").all() as unknown as ImportRow[]).map((r) => ({ ...r, external: !!r.external }));
-  const symbols = new Map((db.prepare("select path, count(*) as n from code_symbols group by path").all() as { path: string; n: number }[]).map((r) => [r.path, r.n]));
+  const symbols = new Map((db.prepare("select path, count(*) as n from code_symbols where kind != 'main' group by path").all() as { path: string; n: number }[]).map((r) => [r.path, r.n]));
+  // A file that runs itself (import.meta.main, __name__ == "__main__") is started directly: an entry point.
+  const mains = (db.prepare("select distinct path from code_symbols where kind = 'main'").all() as { path: string }[]).map((r) => r.path);
   const changes = changesIn(db, opts.from, opts.now, opts.generated ?? (() => false));
   const churn = new Map<string, number>();
   for (const c of changes) churn.set(c.path, (churn.get(c.path) ?? 0) + c.added + c.deleted);
@@ -384,7 +386,7 @@ function readStore(db: DatabaseSync, root: string, opts: CodebaseOptions) {
   const sources = files.filter((f) => !f.isTest).map((f) => f.path);
   const sourceSet = new Set(sources);
   const sourceGraph = collapse(graph, (p) => (sourceSet.has(p) ? p : null));
-  return { files, imports, facts, hot, known, graph, sources, sourceGraph, entries: packageEntries(readJson(join(root, "package.json"))) };
+  return { files, imports, facts, hot, known, graph, sources, sourceGraph, entries: [...packageEntries(readJson(join(root, "package.json"))), ...mains] };
 }
 type Store = ReturnType<typeof readStore>;
 

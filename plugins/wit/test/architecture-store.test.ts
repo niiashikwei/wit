@@ -129,6 +129,17 @@ test("the system: modules at the chosen depth with their figures, edges weighted
   assert.deepEqual(a.external, [{ name: "react", files: 2 }, { name: "node:assert", files: 1 }]);
 });
 
+// @req ARCH-6
+test("a file that runs itself (a main symbol) is an entry point, never an orphan, and the marker is not counted as a symbol", () => {
+  const plain = repo().run({}, { architecture: RULES });
+  const s = repo();
+  s.symbol("src/old.ts", 9, "main", "main", false);
+  const a = s.run({}, { architecture: RULES });
+  assert.ok(plain.insights.some((i) => i.focus === "src/old.ts" && i.kind === "orphan"));
+  assert.ok(!a.insights.some((i) => i.focus === "src/old.ts"), "src/old.ts runs itself");
+  assert.deepEqual(a.modules.map((m) => [m.path, m.symbols]), plain.modules.map((m) => [m.path, m.symbols]));
+});
+
 // @req ARCH-6 ARCH-8 ARCH-9
 test("the system's insights: module and file cycles and rule breaks, the untested hotspot hub, orphans (not entry points or tests) and packages", () => {
   const a = repo().run({}, { architecture: RULES });

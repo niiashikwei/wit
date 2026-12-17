@@ -269,3 +269,16 @@ test("linear work on symbols: doubling the input at most doubles the steps", () 
     assert.ok(w2 <= 600 * make(40).length, `${path}: ${w2} steps`);
   }
 });
+
+// @req ARCH-2
+test("a file that runs itself is marked with a main symbol: import.meta.main or require.main in JS/TS, __name__ == \"__main__\" in Python", () => {
+  assert.deepEqual(symbols("src/tuner.ts", "export function f() {}\nif (import.meta.main) f();\n").at(-1), ["main", "main", 2, false]);
+  assert.deepEqual(symbols("bin/x.js", "if (require.main === module) run();\n"), [["main", "main", 1, false]]);
+  assert.deepEqual(symbols("tool.py", "def run():\n    pass\n\nif __name__ == '__main__':\n    run()\n").at(-1), ["main", "main", 4, false]);
+  assert.deepEqual(symbols("tool.py", 'if __name__ == "__main__": run()\n').at(-1), ["main", "main", 1, false]);
+  // Only the real check: a string or comment saying it, another property, or another comparison is not.
+  assert.deepEqual(symbols("a.ts", "// if (import.meta.main)\nconst s = 'import.meta.main';\nconst u = import.meta.url;\n"), []);
+  assert.deepEqual(symbols("a.py", "x = '__name__ == \"__main__\"'\nif __name__ == 'other': pass\n"), []);
+  assert.deepEqual(symbols("a.ts", "if (import.meta.main) a();\nif (import.meta.main) b();\n").filter(([, k]) => k === "main").length, 1, "marked once");
+  assert.equal(symbols("a.go", "package main\nfunc main() {}\n").some(([, k]) => k === "main"), false, "Go has its own rule (main packages)");
+});

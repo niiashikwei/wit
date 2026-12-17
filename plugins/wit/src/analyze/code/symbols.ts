@@ -5,7 +5,7 @@
 // is exported. Every look-ahead is bounded or moves the walk past what it read, so the work stays linear
 // (CODE-4). Pure; never throws.
 import type { SymbolKind, SymbolScan } from "../codebaseTypes.ts";
-import { ID, OP, type Tok, type Work } from "./tokenize.ts";
+import { ID, OP, STR, type Tok, type Work } from "./tokenize.ts";
 
 type T = (i: number) => Tok;
 
@@ -100,10 +100,30 @@ const JS: Lang = { rules: TS_RULES, fn: { kw: "function", name: nextName }, mods
 const isHeader = (path: string) => /\.(h|hh|hpp|hxx)$/i.test(path);
 
 /** The declared symbols of one file, in order. */
-export function symbolsOf(language: string, path: string, toks: Tok[], T: T, match: Int32Array, work: Work): SymbolScan[] {
-  if (language === "python") return python(toks, T, work);
-  if (language === "go") return go(toks, T, match, work);
-  return braces(LANGS[language]!(path), toks, T, work);
+export function symbolsOf(language: string, path: string, toks: Tok[], T: T, match: Int32Array, work: Work, src: string): SymbolScan[] {
+  if (language === "go") return go(toks, T, match, work); // Go's entry points are its main packages
+  const found = language === "python" ? python(toks, T, work) : braces(LANGS[language]!(path), toks, T, work);
+  const main = runsItself(toks, T, language === "python" ? pythonMain(src) : jsMain, work);
+  return main ? [...found, { name: "main", kind: "main", line: main, exported: false }] : found;
+}
+
+const word = (t: Tok, s: string) => t.k === ID && t.t === s;
+/** A string token's text without its quotes, read back from the source by its offsets. */
+const unquoted = (src: string, t: Tok) => (t.k === STR ? src.slice(t.at, t.to).replace(/^['"]|['"]$/g, "") : null);
+/** JS/TS: `import.meta.main`, or `require.main` (as in `require.main === module`). */
+const jsMain = (T: T, i: number) =>
+  (word(T(i), "import") && is(T(i + 1), ".") && word(T(i + 2), "meta") && is(T(i + 3), ".") && word(T(i + 4), "main")) ||
+  (word(T(i), "require") && is(T(i + 1), ".") && word(T(i + 2), "main"));
+/** Python: `__name__ == "__main__"`. */
+const pythonMain = (src: string) => (T: T, i: number) => word(T(i), "__name__") && is(T(i + 1), "==") && unquoted(src, T(i + 2)) === "__main__";
+
+/** The line of the first check that the file is being run itself (not imported), or 0; bounded look-ahead, one walk. */
+function runsItself(toks: Tok[], T: T, at: (T: T, i: number) => boolean, work: Work): number {
+  for (let i = 0; i < toks.length; i++) {
+    work.n++;
+    if (at(T, i)) return T(i).line;
+  }
+  return 0;
 }
 
 /** A symbol, and (JS) whether it is a function listed only if exported. */
