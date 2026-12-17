@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.10.0 (2026-12-17)
+
+### Added
+- **Metrics on the Code view.** The codebase level shows a scorecard after its insights with the DORA four and the common code metrics: complex functions, hard-to-follow functions (cognitive complexity), the maintainability index, duplicated code, deep nesting, size, line and branch coverage, churn, instability, hotspots and import cycles. Each row gives the value now, a rating, what it is and how Wit measures it, and the DORA rows link to Flow's charts (ARCH-17).
+- **Duplicated code.** The scan finds repeated runs of 50 tokens (renamed copies included) across the codebase; the Code view lists the copies, largest first, with a link to each place (ARCH-15).
+- **Maintainability index.** Each function's 0–100 maintainability index, from its Halstead volume, cyclomatic complexity and size (the Visual Studio formula); the scorecard shows the line-weighted mean (ARCH-16).
+
+### Changed
+- **Clearer insights on the Code view.** An import cycle names its files once, under their common folder ("find.ts, languages.ts and measure.ts in plugins/wit/src/analyze/code"), links every one of them, says why it matters and where to break it: its lightest import, with the line. More than three cycles collapse into "and N more import cycles", and a file in a cycle lists its cycles (ARCH-8).
+- The store is rebuilt once after the update, and the scan reads every file again, to add the new measurements.
+
 ## 2.9.1 (2026-12-17)
 
 ### Fixed

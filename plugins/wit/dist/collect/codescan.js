@@ -1,9 +1,10 @@
 /**
  * The code scan collector (CODE-5): lists the project's tracked files through git (so .gitignore is
  * honoured), reads each file whose git blob changed since the last run, runs the token scanner on it
- * and stores per-file and per-function figures in code_files and code_functions, and each file's imports
- * and declared symbols in code_imports and code_symbols (ARCH-4), all in one pass and one transaction.
- * Never source text: names, import specifiers, lines and counts only.
+ * and stores per-file and per-function figures in code_files and code_functions, each file's imports
+ * and declared symbols in code_imports and code_symbols (ARCH-4), and its clone fingerprints in
+ * code_fingerprints (ARCH-15; test files' too, the reader leaves them out), all in one pass and one
+ * transaction. Never source text: names, import specifiers, hashes, lines and counts only.
  *
  * Imports resolve (ARCH-3) against every tracked file, not only the scanned ones, with the root
  * tsconfig.json's baseUrl and paths, go.mod's module and the Python source roots ("" and "src" when it
@@ -183,7 +184,7 @@ function listAll(source            )                  {
 /** An older scan's figures are cleared once, so every file is read again (see the header). */
 function upgrade(db              ) {
   if (Number(getMeta(db, "code_scan_version") ?? 0) >= SCAN_VERSION) return;
-  db.exec("delete from code_files; delete from code_functions; delete from code_imports; delete from code_symbols");
+  db.exec("delete from code_files; delete from code_functions; delete from code_imports; delete from code_symbols; delete from code_fingerprints");
   setMeta(db, "code_scan_version", String(SCAN_VERSION));
 }
 
@@ -269,8 +270,10 @@ function codeStore(db              , ctx                ) {
      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
   );
   const putFn = db.prepare(
-    "insert into code_functions (path, idx, name, start_line, end_line, nloc, params, cyclomatic, cognitive, nesting) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+    "insert into code_functions (path, idx, name, start_line, end_line, nloc, params, cyclomatic, cognitive, nesting, halstead) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
   );
+  const dropPrints = db.prepare("delete from code_fingerprints where path = ?");
+  const putPrint = db.prepare("insert into code_fingerprints (path, hash, start_line, end_line) values (?, ?, ?, ?)");
   const dropImports = db.prepare("delete from code_imports where path = ?");
   const dropSymbols = db.prepare("delete from code_symbols where path = ?");
   // the same import twice on one line, or two symbols of one name on a line, is one row
@@ -281,6 +284,7 @@ function codeStore(db              , ctx                ) {
     dropFns.run(path);
     dropImports.run(path);
     dropSymbols.run(path);
+    dropPrints.run(path);
   };
   return {
     stored,
@@ -313,12 +317,13 @@ function codeStore(db              , ctx                ) {
         fns.length ? Math.max(...fns.map((x) => x.nesting)) : null,
         null, at,
       );
-      for (const [idx, x] of fns.entries()) putFn.run(path, idx, x.name, x.startLine, x.endLine, x.nloc, x.params, x.cyclomatic, x.cognitive, x.nesting);
+      for (const [idx, x] of fns.entries()) putFn.run(path, idx, x.name, x.startLine, x.endLine, x.nloc, x.params, x.cyclomatic, x.cognitive, x.nesting, x.halstead);
       for (const imp of r.imports) {
         const to = resolveImport(path, imp, ctx);
         putImport.run(path, imp.line, imp.spec, imp.kind, to?.target ?? null, to?.external ? 1 : 0);
       }
       for (const s of r.symbols) putSymbol.run(path, s.line, s.name, s.kind, s.exported ? 1 : 0);
+      for (const p of r.fingerprints) putPrint.run(path, p.hash, p.startLine, p.endLine);
     },
     /** Every stored import resolved again (the files or the config changed); rows that did not change are left. */
     resolveAll() {

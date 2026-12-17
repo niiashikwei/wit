@@ -89,22 +89,174 @@
             - text: Information
             - link "Nothing imports f0.ts":
               - /url: "#code?paradigm=stormlight&focus=f0.ts"
-            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see. Unused code costs reading time; delete it if nothing loads it."
           - listitem:
             - text: Information
             - link "Nothing imports f1.ts":
               - /url: "#code?paradigm=stormlight&focus=f1.ts"
-            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see. Unused code costs reading time; delete it if nothing loads it."
           - listitem:
             - text: Information
             - link "Nothing imports f2.ts":
               - /url: "#code?paradigm=stormlight&focus=f2.ts"
-            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see. Unused code costs reading time; delete it if nothing loads it."
           - listitem:
             - text: Information
             - link "Nothing imports f3.ts":
               - /url: "#code?paradigm=stormlight&focus=f3.ts"
-            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see."
+            - text: "1 line, not an entry point: unused, or loaded in a way the scan can't see. Unused code costs reading time; delete it if nothing loads it."
+      - region "Metrics":
+        - heading "Metrics" [level=3]
+        - 'table "The DORA delivery metrics and the common code metrics: the value now, its rating, what it is and how Wit measures it"':
+          - caption: "The DORA delivery metrics and the common code metrics: the value now, its rating, what it is and how Wit measures it"
+          - rowgroup:
+            - row "Metric Now Rating What it is How Wit measures it":
+              - columnheader "Metric"
+              - columnheader "Now"
+              - columnheader "Rating"
+              - columnheader "What it is"
+              - columnheader "How Wit measures it"
+          - rowgroup:
+            - row "Deploy frequency 4.0/wk High How often changes reach production. deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+              - rowheader "Deploy frequency":
+                - link "Deploy frequency":
+                  - /url: "#glossary?metric=dora.deployFrequency"
+              - cell "4.0/wk"
+              - cell "High"
+              - cell "How often changes reach production."
+              - cell "deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+                - text: deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on).
+                - link "See it over time in Flow":
+                  - /url: "#flow?paradigm=stormlight"
+            - row "Lead time for changes 0 ms Elite How long a commit takes to reach a deploy. median(deploy time − commit author time). From the project's git history. See it over time in Flow":
+              - rowheader "Lead time for changes":
+                - link "Lead time for changes":
+                  - /url: "#glossary?metric=dora.leadTime"
+              - cell "0 ms"
+              - cell "Elite"
+              - cell "How long a commit takes to reach a deploy."
+              - cell "median(deploy time − commit author time). From the project's git history. See it over time in Flow":
+                - text: median(deploy time − commit author time). From the project's git history.
+                - link "See it over time in Flow":
+                  - /url: "#flow?paradigm=stormlight"
+            - row "Change failure rate 0% Elite Share of deploys that needed a fix afterwards. failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+              - rowheader "Change failure rate":
+                - link "Change failure rate":
+                  - /url: "#glossary?metric=dora.changeFailureRate"
+              - cell "0%"
+              - cell "Elite"
+              - cell "Share of deploys that needed a fix afterwards."
+              - cell "failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+                - text: failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on).
+                - link "See it over time in Flow":
+                  - /url: "#flow?paradigm=stormlight"
+            - row "Time to restore – No failed deploy in the range, so nothing to restore. No data How long a broken deploy takes to fix. median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+              - rowheader "Time to restore":
+                - link "Time to restore":
+                  - /url: "#glossary?metric=dora.timeToRestore"
+              - cell "– No failed deploy in the range, so nothing to restore."
+              - cell "No data"
+              - cell "How long a broken deploy takes to fix."
+              - cell "median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+                - text: median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on).
+                - link "See it over time in Flow":
+                  - /url: "#flow?paradigm=stormlight"
+            - row "Complex functions – No functions scanned. No data Share of functions with cyclomatic complexity over 10. functions with cyclomatic complexity > 10 ÷ functions scanned. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Complex functions":
+                - link "Complex functions":
+                  - /url: "#glossary?metric=code.complexity"
+              - cell "– No functions scanned."
+              - cell "No data"
+              - cell "Share of functions with cyclomatic complexity over 10."
+              - cell "functions with cyclomatic complexity > 10 ÷ functions scanned. From Wit's scan of the tracked source (approximate)."
+            - row "Hard-to-follow functions – No functions scanned. No data Share of functions with cognitive complexity over 15. functions with cognitive complexity > 15 ÷ functions scanned. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Hard-to-follow functions":
+                - link "Hard-to-follow functions":
+                  - /url: "#glossary?metric=code.cognitive"
+              - cell "– No functions scanned."
+              - cell "No data"
+              - cell "Share of functions with cognitive complexity over 15."
+              - cell "functions with cognitive complexity > 15 ÷ functions scanned. From Wit's scan of the tracked source (approximate)."
+            - row "Maintainability index – No functions scanned. No data How easy the code is to maintain, 0 to 100. per function max(0, (171 − 5.2·ln(Halstead volume) − 0.23·cyclomatic − 16.2·ln(lines)) × 100 ÷ 171), mean weighted by lines. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Maintainability index":
+                - link "Maintainability index":
+                  - /url: "#glossary?metric=code.maintainability"
+              - cell "– No functions scanned."
+              - cell "No data"
+              - cell "How easy the code is to maintain, 0 to 100."
+              - cell "per function max(0, (171 − 5.2·ln(Halstead volume) − 0.23·cyclomatic − 16.2·ln(lines)) × 100 ÷ 171), mean weighted by lines. From Wit's scan of the tracked source (approximate)."
+            - row "Duplicated code 0% · 0 lines Good Share of code lines repeated elsewhere in the code. lines inside repeated 50-token runs (fingerprinted by winnowing) ÷ code lines. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Duplicated code":
+                - link "Duplicated code":
+                  - /url: "#glossary?metric=code.duplication"
+              - cell "0% · 0 lines"
+              - cell "Good"
+              - cell "Share of code lines repeated elsewhere in the code."
+              - cell "lines inside repeated 50-token runs (fingerprinted by winnowing) ÷ code lines. From Wit's scan of the tracked source (approximate)."
+            - row "Deeply nested functions – No functions scanned. No data Share of functions nested more than four levels deep. functions with nesting depth > 4 ÷ functions scanned. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Deeply nested functions":
+                - link "Deeply nested functions":
+                  - /url: "#glossary?metric=code.nesting"
+              - cell "– No functions scanned."
+              - cell "No data"
+              - cell "Share of functions nested more than four levels deep."
+              - cell "functions with nesting depth > 4 ÷ functions scanned. From Wit's scan of the tracked source (approximate)."
+            - row "Code size 4 lines · 4 files · 0 functions Not rated Lines of code, files and functions in the source. Σ code lines, count of files and of functions, over scanned source files. From Wit's scan of the tracked source (approximate).":
+              - rowheader "Code size":
+                - link "Code size":
+                  - /url: "#glossary?metric=code.size"
+              - cell "4 lines · 4 files · 0 functions"
+              - cell "Not rated"
+              - cell "Lines of code, files and functions in the source."
+              - cell "Σ code lines, count of files and of functions, over scanned source files. From Wit's scan of the tracked source (approximate)."
+            - row "Test coverage (lines) – No coverage report has measured these files. No data Share of code lines your tests run. lines hit ÷ lines measured. From test and coverage reports your test runs leave.":
+              - rowheader "Test coverage (lines)":
+                - link "Test coverage (lines)":
+                  - /url: "#glossary?metric=coverage.lines"
+              - cell "– No coverage report has measured these files."
+              - cell "No data"
+              - cell "Share of code lines your tests run."
+              - cell "lines hit ÷ lines measured. From test and coverage reports your test runs leave."
+            - row "Test coverage (branches) – No coverage report has measured branches in these files. No data Share of code branches (if/else paths) your tests take. branches hit ÷ branches measured. From test and coverage reports your test runs leave.":
+              - rowheader "Test coverage (branches)":
+                - link "Test coverage (branches)":
+                  - /url: "#glossary?metric=coverage.branches"
+              - cell "– No coverage report has measured branches in these files."
+              - cell "No data"
+              - cell "Share of code branches (if/else paths) your tests take."
+              - cell "branches hit ÷ branches measured. From test and coverage reports your test runs leave."
+            - row "Code churn 4 lines/wk Not rated Source lines added and deleted a week in the range. Σ (lines added + deleted) in source files ÷ weeks in the range. From the project's git history.":
+              - rowheader "Code churn":
+                - link "Code churn":
+                  - /url: "#glossary?metric=code.churn"
+              - cell "4 lines/wk"
+              - cell "Not rated"
+              - cell "Source lines added and deleted a week in the range."
+              - cell "Σ (lines added + deleted) in source files ÷ weeks in the range. From the project's git history."
+            - row "Instability – No imports between modules. No data How much a module leans on others rather than others on it. fan-out ÷ (fan-in + fan-out). From imports in Wit's scan of the tracked source (approximate).":
+              - rowheader "Instability":
+                - link "Instability":
+                  - /url: "#glossary?metric=arch.instability"
+              - cell "– No imports between modules."
+              - cell "No data"
+              - cell "How much a module leans on others rather than others on it."
+              - cell "fan-out ÷ (fan-in + fan-out). From imports in Wit's scan of the tracked source (approximate)."
+            - row "Code hotspots 0 Good Files that change a lot and hold complex code. count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic. From the project's git history and Wit's scan of the tracked source (approximate).":
+              - rowheader "Code hotspots":
+                - link "Code hotspots":
+                  - /url: "#glossary?metric=code.hotspots"
+              - cell "0"
+              - cell "Good"
+              - cell "Files that change a lot and hold complex code."
+              - cell "count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic. From the project's git history and Wit's scan of the tracked source (approximate)."
+            - row "Import cycles 0 Good Groups of modules or files that import one another in a loop. strongly connected components (Tarjan) of more than one node, plus self-imports. From imports in Wit's scan of the tracked source (approximate).":
+              - rowheader "Import cycles":
+                - link "Import cycles":
+                  - /url: "#glossary?metric=arch.cycles"
+              - cell "0"
+              - cell "Good"
+              - cell "Groups of modules or files that import one another in a loop."
+              - cell "strongly connected components (Tarjan) of more than one node, plus self-imports. From imports in Wit's scan of the tracked source (approximate)."
       - region "Modules":
         - heading "Modules" [level=3]
         - navigation "Picture":
@@ -135,4 +287,7 @@
           - text: in
           - code: .claude/wit.json
           - text: ; with none set, nothing is checked.
+      - region "Duplicated code":
+        - heading "Duplicated code" [level=3]
+        - paragraph: "No duplicated code: no run of 50 tokens appears twice."
     - 'button "Open the sphere: show details"'

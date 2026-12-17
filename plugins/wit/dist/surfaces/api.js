@@ -545,7 +545,7 @@ export const TOOLS         = [
   },
   {
     name: "wit_codebase",
-    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability" },
+    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn" },
     description:
       "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name). An unknown focus answers an empty level with a note.",
     inputSchema: {

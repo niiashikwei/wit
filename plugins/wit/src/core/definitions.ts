@@ -374,6 +374,44 @@ export const DEFINITIONS: Definition[] = [
       unit: "count", direction: "neutral", related: ["arch.modules", "arch.orphans"],
     },
   }),
+  ...group("code", "Code metrics", {
+    "code.cognitive": {
+      name: "Hard-to-follow functions", short: "Share of functions with cognitive complexity over 15.",
+      definition: "Cognitive complexity scores how hard a function is to read: each break in the flow (if, loop, catch, jump) adds one, plus one for each level it is nested in, so deep nesting costs more than a flat list. Shown as the share of source functions over 15, the threshold SonarSource uses; tests are left out.",
+      formula: "functions with cognitive complexity > 15 ÷ functions scanned", source: "Wit's scan of the tracked source (approximate)",
+      unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.1 }, related: ["code.complexity", "code.nesting", "code.maintainability"],
+    },
+    "code.nesting": {
+      name: "Deeply nested functions", short: "Share of functions nested more than four levels deep.",
+      definition: "The deepest level of blocks inside a function (loops, conditions, callbacks). Past four levels, a reader has to hold too much in mind at once. Tests are left out; the bands are provisional defaults.",
+      formula: "functions with nesting depth > 4 ÷ functions scanned", source: "Wit's scan of the tracked source (approximate)",
+      unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.1 }, related: ["code.cognitive", "code.complexity"],
+    },
+    "code.maintainability": {
+      name: "Maintainability index", short: "How easy the code is to maintain, 0 to 100.",
+      definition: "The maintainability index combines a function's Halstead volume (how many operators and operands it uses), its cyclomatic complexity and its lines of code into one score, here in the 0 to 100 form Visual Studio uses. Wit averages it over source functions weighted by their lines; 20 or more is good, 10 to 19 moderate and under 10 hard to maintain.",
+      formula: "per function max(0, (171 − 5.2·ln(Halstead volume) − 0.23·cyclomatic − 16.2·ln(lines)) × 100 ÷ 171), mean weighted by lines", source: "Wit's scan of the tracked source (approximate)",
+      unit: "score", direction: "higher", bands: { good: 20, ok: 10 }, related: ["code.complexity", "code.cognitive", "code.duplication"],
+    },
+    "code.duplication": {
+      name: "Duplicated code", short: "Share of code lines repeated elsewhere in the code.",
+      definition: "Runs of 50 or more tokens that appear more than once, in one file or across files, with names and literals ignored so renamed copies count. Shown as the share of source code lines inside such runs, with the copies listed; tests are left out. Copies have to be fixed twice and drift apart.",
+      formula: "lines inside repeated 50-token runs (fingerprinted by winnowing) ÷ code lines", source: "Wit's scan of the tracked source (approximate)",
+      unit: "percent", direction: "lower", bands: { good: 0.03, ok: 0.1 }, related: ["code.maintainability", "code.size"],
+    },
+    "code.size": {
+      name: "Code size", short: "Lines of code, files and functions in the source.",
+      definition: "Lines that hold code (not blank, not only a comment) in the scanned source files, with the number of files and functions. Tests and skipped files are left out. Size alone isn't good or bad, but it sets the scale for every other number.",
+      formula: "Σ code lines, count of files and of functions, over scanned source files", source: "Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["code.duplication", "arch.modules"],
+    },
+    "code.churn": {
+      name: "Code churn", short: "Source lines added and deleted a week in the range.",
+      definition: "Lines added plus lines deleted in source files by the commits in the range, divided by its weeks; tests and generated files are left out. High churn in complex code predicts defects, so read it with the hotspots.",
+      formula: "Σ (lines added + deleted) in source files ÷ weeks in the range", source: GIT,
+      unit: "count", direction: "neutral", related: ["code.hotspots", "code.complexity"],
+    },
+  }),
   ...group("quality", "AI effectiveness", {
     "ai.commitShare": {
       name: "AI co-authored commits", short: "Share of commits Claude helped write.",

@@ -177,6 +177,7 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv-facts div{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface)}
 .cv-facts dt{font-size:12px;color:var(--muted)}.cv-facts dd{margin:0;font-weight:650;overflow-wrap:anywhere}
 .cv-ins ol{display:flex;flex-direction:column;gap:8px}
+.cv-ins .meta,.cv-why{display:block}.cv-why{color:var(--muted);font-size:13px}
 .cv-pic-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .cv-lens{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .cv-lens a{padding:6px 12px;font-size:13.5px;text-decoration:none}
@@ -1007,6 +1008,16 @@ const covStatus = (v) => (v == null ? "unknown" : v >= 0.8 ? "good" : v >= 0.6 ?
 
 /** A status pill: icon plus words, so state is never colour alone. */
 const pill = (status, text) => `<span class="pill p-${esc(status)}"><span aria-hidden="true">${STATUS_ICON[status] ?? "–"}</span> ${esc(text ?? STATUS_LABEL[status] ?? status)}</span>`;
+
+/** good / warn / bad from the registry's bands for a value, in the metric's direction. */
+function bandOf(def, v) {
+  if (typeof v === "boolean") return v ? "good" : "bad";
+  if (v == null || !Number.isFinite(v) || !def?.bands) return "unknown";
+  const b = def.bands;
+  const ok = (t) => (def.direction === "lower" ? v <= t : v >= t);
+  if ("elite" in b) return ok(b.elite) || ok(b.high) ? "good" : ok(b.medium) ? "warn" : "bad";
+  return ok(b.good) ? "good" : ok(b.ok) ? "warn" : "bad";
+}
 
 // charts.js
 // SVG charts as strings: stacked bars, lines, sparklines, a histogram, the testing pyramid, a
@@ -2487,7 +2498,7 @@ const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_overview", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "code", label: "Code", question: "How is the code put together, and where is it tangled?", tools: ["wit_codebase"] },
+  { key: "code", label: "Code", question: "How is the code put together, and where is it tangled?", tools: ["wit_codebase", "wit_dora"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_budget", "wit_products"] },
   { key: "practices", label: "Practices", question: "Which working practices are on, and are they paying off?", tools: ["wit_practices", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions", "wit_products", "wit_what_changed"] },
@@ -2570,16 +2581,6 @@ const renderTabs = (views) => views.map((v) => `<a href="#${v.key}" role="tab" i
 
 // ---------- registry helpers ----------
 const byId = (defs, id) => (defs ?? []).find((d) => d.id === id) ?? null;
-
-/** good / warn / bad from the registry's bands for a value, in the metric's direction. */
-function bandOf(def, v) {
-  if (typeof v === "boolean") return v ? "good" : "bad";
-  if (v == null || !Number.isFinite(v) || !def?.bands) return "unknown";
-  const b = def.bands;
-  const ok = (t) => (def.direction === "lower" ? v <= t : v >= t);
-  if ("elite" in b) return ok(b.elite) || ok(b.high) ? "good" : ok(b.medium) ? "warn" : "bad";
-  return ok(b.good) ? "good" : ok(b.ok) ? "warn" : "bad";
-}
 
 /** The trend of a series: the mean of its later half against its earlier half, ±5% counts as flat. */
 function trendOf(values, direction = "neutral") {
@@ -2930,7 +2931,7 @@ function summaryParts(view, data, defs, s = {}) {
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
           : view === "code"
-            ? renderCodeView(data.wit_codebase, codeCtx(s))
+            ? renderCodeView(data.wit_codebase, { ...codeCtx(s), dora: data.wit_dora, defs })
             : "";
   return {
     loading,
@@ -2949,7 +2950,7 @@ function summaryParts(view, data, defs, s = {}) {
  */
 function codeCtx(s) {
   const scope = s.scope ?? {};
-  return { focus: s.focus ?? "", lens: s.lens ?? null, now: s.now ?? s.discover?.now, href: (focus, lens = s.lens ?? null) => toHash({ ...scope, view: "code", focus: focus || null, lens, metric: null, details: false, alt: null }) };
+  return { focus: s.focus ?? "", lens: s.lens ?? null, now: s.now ?? s.discover?.now, href: (focus, lens = s.lens ?? null) => toHash({ ...scope, view: "code", focus: focus || null, lens, metric: null, details: false, alt: null }), flowHref: toHash({ ...scope, view: "flow", focus: null, lens: null, metric: null, details: false, alt: null }) };
 }
 
 /** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */
@@ -3867,6 +3868,91 @@ function cvRenderMatrix(nodes, edges, opts) {
   return `<div class="cv-matrix ltbl"><table><caption>${esc(opts.label ?? "Dependency matrix")}: each row's import statements into each column; ↻ marks a pair in a cycle</caption><thead><tr><th scope="col">Imports ↓ from → into</th>${head}<th scope="col" class="num">Total</th></tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
+// code/metrics.js
+// The Code view's metrics scorecard (ARCH-17): the DORA four and the common static-analysis, quality and
+// design metrics, each with its value now, a rating, what it is and how Wit measures it. The words come
+// from the metric registry; DORA is rated by its own bands (elite to low), the rest by the registry's.
+
+const CV_METRIC_IDS = [
+  "dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate", "dora.timeToRestore",
+  "code.complexity", "code.cognitive", "code.maintainability", "code.duplication", "code.nesting", "code.size",
+  "coverage.lines", "coverage.branches", "code.churn", "arch.instability", "code.hotspots", "arch.cycles",
+];
+
+const pct = (v) => fmtPct(v, v < 0.1 && v > 0 ? 1 : 0);
+const NO_SCAN = "No code scan yet.";
+const NO_FNS = "No functions scanned.";
+
+/** Each code metric: its value, how it is shown, and why it is empty. */
+const CODE = {
+  "code.complexity": { get: (m) => m.complexity, show: pct, empty: NO_FNS },
+  "code.cognitive": { get: (m) => m.cognitive, show: pct, empty: NO_FNS },
+  "code.maintainability": { get: (m) => m.maintainability, show: (v) => v.toFixed(1), empty: NO_FNS },
+  "code.duplication": { get: (m) => m.duplication.share, show: (v, m) => `${pct(v)} · ${fmtNum(m.duplication.lines)} lines`, empty: "No code lines scanned." },
+  "code.nesting": { get: (m) => m.nesting, show: pct, empty: NO_FNS },
+  "code.size": { get: (m) => m.size.nloc, show: (v, m) => `${fmtNum(v)} lines · ${fmtNum(m.size.files)} files · ${fmtNum(m.size.functions)} functions`, empty: NO_SCAN },
+  "coverage.lines": { get: (m) => m.coverageLines, show: pct, empty: "No coverage report has measured these files." },
+  "coverage.branches": { get: (m) => m.coverageBranches, show: pct, empty: "No coverage report has measured branches in these files." },
+  "code.churn": { get: (m) => m.churnPerWeek, show: (v) => `${fmtNum(Math.round(v))} lines/wk`, empty: "The range has no length." },
+  "arch.instability": { get: (m) => m.instability, show: (v) => v.toFixed(2), empty: "No imports between modules." },
+  "code.hotspots": { get: (m) => m.hotspots, show: fmtNum, empty: NO_SCAN },
+  "arch.cycles": { get: (m) => m.cycles, show: fmtNum, empty: NO_SCAN },
+};
+
+const NO_DEPLOYS = "No deploys in the range.";
+
+/** Each DORA metric: its part of wit_dora, how it is shown, and why it is empty when deploys exist. */
+const DORA = {
+  "dora.deployFrequency": { part: (d) => d.frequency, value: (p) => p.perWeek, show: (v) => fmtUnit(v, "perWeek"), empty: NO_DEPLOYS },
+  "dora.leadTime": { part: (d) => d.leadTime, value: (p) => p.p50, show: fmtMs, empty: "No lead time measured: no deploy linked to its commits." },
+  "dora.changeFailureRate": { part: (d) => d.failureRate, value: (p) => p.rate, show: pct, empty: NO_DEPLOYS },
+  "dora.timeToRestore": { part: (d) => d.restore, value: (p) => p.p50, show: fmtMs, empty: "No failed deploy in the range, so nothing to restore." },
+};
+
+function doraRow(id, dora) {
+  const r = DORA[id];
+  if (!dora) return { shown: "–", status: "unknown", word: null, why: "Reading the delivery data…" };
+  if (!dora.deploys) return { shown: "–", status: "unknown", word: null, why: NO_DEPLOYS };
+  const p = r.part(dora);
+  const v = r.value(p);
+  if (v == null) return { shown: "–", status: "unknown", word: null, why: r.empty };
+  return { shown: r.show(v), status: bandStatus(p.band), word: BAND_LABEL[p.band], why: null };
+}
+
+function codeRow(id, m, def) {
+  const r = CODE[id];
+  const v = m ? r.get(m) : null;
+  if (v == null) return { shown: "–", status: "unknown", word: null, why: m ? r.empty : NO_SCAN };
+  const status = bandOf(def, v);
+  return { shown: r.show(v, m), status, word: status === "unknown" ? null : STATUS_LABEL[status], why: null };
+}
+
+/** The scorecard's rows, in CV_METRIC_IDS order: m is wit_codebase's metrics, dora wit_dora's answer (either may not be here yet). */
+function cvMetricRows(m, dora, defs) {
+  return CV_METRIC_IDS.map((id) => {
+    const def = (defs ?? []).find((d) => d.id === id) ?? null;
+    const row = id in DORA ? doraRow(id, dora) : codeRow(id, m, def);
+    return { id, dora: id in DORA, name: def?.name ?? id, what: def?.short ?? "", how: def ? `${def.formula}. From ${def.source}.` : "", ...row };
+  });
+}
+
+/** The scorecard as a table; ctx.flowHref links each DORA row to Flow's charts. */
+function cvMetrics(rows, ctx) {
+  const rating = (r) => (r.word ? pill(r.status, r.word) : r.why ? pill("unknown") : '<span class="meta">Not rated</span>');
+  const now = (r) => `${esc(r.shown)}${r.why ? ` <span class="meta">${esc(r.why)}</span>` : ""}`;
+  const how = (r) => `${esc(r.how)}${r.dora ? ` <a href="${esc(ctx.flowHref)}">See it over time in Flow</a>` : ""}`;
+  const body = rows.map((r) => `<tr><th scope="row"><a href="#glossary?metric=${esc(r.id)}">${esc(r.name)}</a></th><td class="num">${now(r)}</td><td>${rating(r)}</td><td>${esc(r.what)}</td><td class="meta">${how(r)}</td></tr>`).join("");
+  return `<section class="cv-metrics" aria-labelledby="cv-met-h"><h3 id="cv-met-h">Metrics</h3><div class="tablewrap"><table class="cv-met-table"><caption>The DORA delivery metrics and the common code metrics: the value now, its rating, what it is and how Wit measures it</caption><thead><tr><th scope="col">Metric</th><th scope="col" class="num">Now</th><th scope="col">Rating</th><th scope="col">What it is</th><th scope="col">How Wit measures it</th></tr></thead><tbody>${body}</tbody></table></div></section>`;
+}
+
+/** The duplicated copies (ARCH-15), largest first: each place a link to its file, with its lines. */
+function cvCopies(copies, href) {
+  const place = (p) => `<a href="${esc(href(p.path))}" data-focus="${esc(p.path)}">${esc(p.path)}</a> lines ${esc(p.startLine)}–${esc(p.endLine)}`;
+  const size = (g) => g.reduce((t, p) => t + p.endLine - p.startLine + 1, 0);
+  const items = copies.map((g) => `<li>${g.map(place).join(", ")} <span class="meta">${esc(`${fmtNum(size(g))} lines in ${g.length} ${g.length === 1 ? "place" : "places"}`)}</span></li>`).join("");
+  return `<section class="cv-dups" aria-labelledby="cv-dup-h"><h3 id="cv-dup-h">Duplicated code</h3>${items ? `<ol class="plain">${items}</ol>` : '<p class="meta">No duplicated code: no run of 50 tokens appears twice.</p>'}</section>`;
+}
+
 // code/view.js
 // The Code view's levels (ARCH-10, ARCH-13): the system (insights first, then the module map with a
 // treemap or matrix beside it, cycles and rule breaks), a module (its parts, dependencies in and
@@ -3876,6 +3962,7 @@ function cvRenderMatrix(nodes, edges, opts) {
 // "approximate" badge, the scan's age, files skipped, files still pending, and no scan at all.
 // Pure: wit_codebase's answer (src/analyze/codebaseTypes.ts CodebaseAnswer) and the page's focus,
 // lens and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
+
 
 
 
@@ -3954,11 +4041,48 @@ function cvNav(focus, href) {
   return `<nav class="cv-crumbs" aria-label="Code path"><ol>${items}</ol></nav>${back}`;
 }
 
-/** The ranked insights, each a link to the level it points at. */
+/**
+ * An insight's evidence, escaped, with its members' names (insight.members, in order, from the start)
+ * and a cycle's cut (its last sentence: from imports to) as links to their levels.
+ */
+function cvEvidence(i, href) {
+  const ev = i.evidence;
+  const members = i.members ?? [];
+  const labelOf = (path) => members.find((m) => m.path === path)?.label ?? path;
+  const spans = [];
+  let end = ev.length;
+  if (i.cut && i.cut.from !== i.cut.to) {
+    const to = ev.lastIndexOf(labelOf(i.cut.to));
+    const from = ev.lastIndexOf(labelOf(i.cut.from), to - 1);
+    if (to >= 0 && from >= 0) {
+      spans.push({ at: from, path: i.cut.from, label: labelOf(i.cut.from) }, { at: to, path: i.cut.to, label: labelOf(i.cut.to) });
+      end = from;
+    }
+  }
+  let pos = 0;
+  for (const m of members) {
+    const at = ev.indexOf(m.label, pos);
+    if (at < 0 || at + m.label.length > end) continue;
+    spans.push({ at, path: m.path, label: m.label });
+    pos = at + m.label.length;
+  }
+  spans.sort((a, b) => a.at - b.at);
+  let out = "";
+  pos = 0;
+  for (const sp of spans) {
+    out += esc(ev.slice(pos, sp.at)) + cvLink(href, sp.path, sp.label);
+    pos = sp.at + sp.label.length;
+  }
+  return out + esc(ev.slice(pos));
+}
+
+/** The ranked insights: the severity and a title linking to the level it points at (or, for "and N more", to the section it names), the evidence with its names as links, and why it matters. */
 function cvInsights(list, href, heading) {
   const items = list.map((i) => {
     const [status, word] = CV_SEVERITY[i.severity] ?? CV_SEVERITY.info;
-    return `<li class="cv-i cv-i-${esc(i.severity)}">${pill(status, word)} ${cvLink(href, i.focus, i.title)} <span class="meta">${esc(i.evidence)}</span></li>`;
+    const title = i.anchor ? `<a href="#${esc(i.anchor)}">${esc(i.title)}</a>` : cvLink(href, i.focus, i.title);
+    const why = i.why ? ` <span class="cv-why">${esc(i.why)}</span>` : "";
+    return `<li class="cv-i cv-i-${esc(i.severity)}">${pill(status, word)} ${title} <span class="meta">${cvEvidence(i, href)}</span>${why}</li>`;
   }).join("");
   return `<section class="cv-ins" aria-labelledby="cv-ins-h"><h3 id="cv-ins-h">${esc(heading)}</h3>${items ? `<ol class="plain">${items}</ol>` : '<p class="meta">Nothing stands out: no import cycles, rule breaks or untested hubs here.</p>'}</section>`;
 }
@@ -4010,7 +4134,9 @@ function cvAcross(a, focus) {
 }
 
 function cvSystem(a, ctx) {
-  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}`;
+  const metrics = a.metrics ? cvMetrics(cvMetricRows(a.metrics, ctx.dora, ctx.defs), ctx) : "";
+  const copies = a.metrics ? cvCopies(a.metrics.duplication.copies, ctx.href) : "";
+  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${copies}`;
 }
 
 function cvModule(a, ctx) {
@@ -4040,7 +4166,8 @@ function cvFile(a, ctx) {
   const symbols = cvTable("Symbols this file declares", [["Name"], ["Kind"], ["Line", 1], ["Exported"]], f.symbols.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td>${esc(s.kind)}</td><td class="num">${esc(s.line)}</td><td>${s.exported ? "yes" : "no"}</td></tr>`), "No type-like symbols declared.");
   const fns = cvTable("Functions in this file", [["Function"], ["Line", 1], ["Cyclomatic", 1], ["Cognitive (approx.)", 1], ["Code lines", 1]], f.functions.map((x) => `<tr><td>${cvLink(ctx.href, `${f.path}#${x.name}`, x.name)}</td><td class="num">${esc(x.startLine)}</td><td class="num">${esc(x.cyclomatic)}</td><td class="num">${esc(x.cognitive)}</td><td class="num">${esc(x.nloc)}</td></tr>`), "No functions found.");
   const sec = (id, h, body) => `<section class="cv-sec" aria-labelledby="cv-${id}-h"><h3 id="cv-${id}-h">${esc(h)}</h3>${body}</section>`;
-  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${sec("imp", "Imports", imports)}${sec("imb", "Imported by", importers)}${sec("sym", "Symbols", symbols)}${sec("fn", "Functions", fns)}`;
+  const cycles = a.cycles.length ? cvCycles(a.cycles, ctx.href) : "";
+  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${cycles}${sec("imp", "Imports", imports)}${sec("imb", "Imported by", importers)}${sec("sym", "Symbols", symbols)}${sec("fn", "Functions", fns)}`;
 }
 
 function cvFunction(a, ctx) {
@@ -4053,7 +4180,7 @@ const CV_HEAD = { system: ["System", () => "The codebase"], module: ["Module", (
 
 /** What the view shows for an answer at the page's focus: "reading" (an answer for another focus), "none" (no scan yet) or the answer's level. */
 function cvStateOf(a, focus) {
-  if (cvNorm(a.focus) !== cvNorm(focus)) return "reading";
+  if (!a || cvNorm(a.focus) !== cvNorm(focus)) return "reading";
   return cvNoScan(a) ? "none" : a.level;
 }
 
@@ -9245,7 +9372,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, SWITCH_FILTER_AT, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, bandOf, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, codeCtx, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, codeIntents, withAsk, renderResults, scopeText, projectName, projectButton, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, CV_MEASURES, cvTreemapLayout, cvHeat, cvName, cvFit, cvModuleTable, cvRenderTreemap, cvTarjan, cvLayered, cvCrossings, cvRenderDepMap, cvMatrixRows, cvRenderMatrix, CV_APPROX, CODE_LENSES, cvLensOf, cvFocusOf, cvLevelOf, cvParent, cvTrail, cvNoScan, cvKey, cvStateOf, renderCodeView, renderCodeDetails, codeViewModel, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, cvFramed, cvFrameCss, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, bandOf, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, SWITCH_FILTER_AT, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, levelOf, crumbs, renderTabs, byId, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, codeCtx, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, codeIntents, withAsk, renderResults, scopeText, projectName, projectButton, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, CV_MEASURES, cvTreemapLayout, cvHeat, cvName, cvFit, cvModuleTable, cvRenderTreemap, cvTarjan, cvLayered, cvCrossings, cvRenderDepMap, cvMatrixRows, cvRenderMatrix, CV_METRIC_IDS, cvMetricRows, cvMetrics, cvCopies, CV_APPROX, CODE_LENSES, cvLensOf, cvFocusOf, cvLevelOf, cvParent, cvTrail, cvNoScan, cvKey, cvStateOf, renderCodeView, renderCodeDetails, codeViewModel, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, cvFramed, cvFrameCss, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>

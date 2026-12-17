@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { maintainability } from "../src/analyze/code/measure.ts";
 import { languageOf, scanSource, type FileScan } from "../src/analyze/code/scan.ts";
 
 const FIX = join(import.meta.dirname, "fixtures", "code-scan");
@@ -540,4 +541,51 @@ test("function finding edge cases: names, generics, overloads, initializers, dec
     ["A.java", "class A { void f() {} }\nx) { }\nObject o = new Object() { };\n@Ann(1) class B {}", [["f", 1, 1, 0, 1]]], // anonymous classes and annotations are not functions
   ];
   for (const [path, src, want] of cases) assert.deepEqual(brief(path, src), want, `${path}: ${JSON.stringify(src)}`);
+});
+
+// @req ARCH-16
+test("Halstead volume per function: operators are operator tokens and keywords, operands names, numbers and strings", () => {
+  const vol = (path: string, src: string) => scanSource(path, src)!.functions.map((f) => [f.name, f.halstead]);
+  // function add ( a , b ) { return a + b ; }
+  // operators: function ( , ) { return + ; } = 9 total, 9 distinct; operands: add a b a b = 5 total, 3 distinct
+  // N = 14, n = 12: V = 14 * log2(12) = 14 * 3.58496 = 50.19 -> 50.2
+  assert.deepEqual(vol("a.ts", "function add(a, b) {\n  return a + b;\n}\n"), [["add", 50.2]]);
+  // def add ( a , b ) : return a + b
+  // operators: def ( , ) : return + = 7 total, 7 distinct; operands: add a b a b = 5 total, 3 distinct
+  // N = 12, n = 10: V = 12 * log2(10) = 12 * 3.32193 = 39.86 -> 39.9
+  assert.deepEqual(vol("a.py", "def add(a, b):\n    return a + b\n"), [["add", 39.9]]);
+  // func add ( a int , b int ) int { return a + b }; `int` is a predeclared name in Go, not a keyword
+  // operators: func ( , ) { return + } = 8 total, 8 distinct; operands: add a int b int int a b = 8 total, 4 distinct
+  // N = 16, n = 12: V = 16 * log2(12) = 16 * 3.58496 = 57.36 -> 57.4
+  assert.deepEqual(vol("a.go", "func add(a int, b int) int {\n\treturn a + b\n}\n"), [["add", 57.4]]);
+  // a string and a number are operands; a nested function's tokens are its own
+  // outer: function outer ( ) { return 1 ; } -> operators function ( ) { return ; } 7/7, operands outer 1 2/2:
+  // N = 9, n = 9: 9 * log2(9) = 9 * 3.16993 = 28.53 -> 28.5
+  // inner: function inner ( ) { return "s" ; } -> operators function ( ) { return ; } 7/7, operands inner "s" 2/2: 28.5
+  // C: a function starts at its name (the return type is outside it), and a preprocessor line inside it is
+  // neither: f ( int a ) { return a ; }; operators ( int ) { return ; } = 7 total, 7 distinct; operands f a a =
+  // 3 total, 2 distinct; N = 10, n = 9: V = 10 * log2(9) = 10 * 3.16993 = 31.70 -> 31.7
+  assert.deepEqual(vol("a.c", "int f(int a) {\n#ifdef X\n  return a;\n#endif\n}\n"), [["f", 31.7]]);
+  assert.deepEqual(vol("a.js", 'function outer() {\n  function inner() { return "s"; }\n  return 1;\n}\n'), [["outer", 28.5], ["inner", 28.5]]);
+});
+
+// @req ARCH-16
+test("maintainability: the Visual Studio index from volume, cyclomatic and lines, floored at 0, ln(0) guarded", () => {
+  // (171 - 5.2 ln 50.2 - 0.23 * 1 - 16.2 ln 3) * 100 / 171 = (171 - 20.363 - 0.23 - 17.797) * 100 / 171 = 77.549 -> 77.5
+  assert.equal(maintainability(50.2, 1, 3), 77.5);
+  assert.equal(maintainability(1e9, 200, 100_000), 0, "a huge function floors at 0");
+  // V and LOC below 1 count as 1 (ln 1 = 0): (171 - 0.23 * 2) * 100 / 171 = 99.73 -> 99.7
+  assert.equal(maintainability(0, 2, 0), 99.7);
+  assert.equal(maintainability(0.5, 0, 0.5), 100);
+});
+
+// @req ARCH-15
+test("scanSource returns the file's clone fingerprints, from the language's keywords", () => {
+  const body = "  let total = 0;\n  for (const item of xs) {\n    if (item.size > limit) total += item.size * 2;\n    else total -= 1;\n  }\n  return [total, xs.length];\n";
+  const a = scanSource("a.ts", `function sum(xs, limit) {\n${body}}\n`)!;
+  const b = scanSource("b.ts", `function sum(xs, limit) {\n${body.replaceAll("total", "t")}}\n`)!;
+  assert.ok(a.fingerprints.length > 0);
+  assert.deepEqual(a.fingerprints, b.fingerprints, "renamed names match");
+  assert.equal(a.fingerprints[0]!.startLine, 1);
+  assert.deepEqual(scanSource("a.py", "x = 1\n")!.fingerprints, [], "under 50 tokens");
 });

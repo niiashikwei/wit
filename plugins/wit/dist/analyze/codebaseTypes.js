@@ -1,3 +1,4 @@
+                                                    
 /**
  * The Code view's shared shapes (ARCH-1..ARCH-14): what the scanner adds per file, how imports resolve,
  * and the wit_codebase answer the view draws. Types only: the scanner (analyze/code), the analysis
@@ -48,7 +49,9 @@
                                                                                                            
                                                            
                                                                                                  
-                                                                                                               
+                                                                                                                               
+/** Where to break a cycle: its lightest edge, with the first import line (null between folders). */
+                                                                                       
                           
                     
                                     
@@ -56,6 +59,10 @@
                    
                                                 
                                                            
+                                                                   
+                                                                                                                        
+                                                     
+                                                                                                                        
  
 
                                  
@@ -72,6 +79,7 @@
                           
                                     
                                               
+                                                                                           
                                           
                                                         
                                                                                  

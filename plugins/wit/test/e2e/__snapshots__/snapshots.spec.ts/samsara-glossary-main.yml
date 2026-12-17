@@ -1007,6 +1007,106 @@
             - /url: "#glossary?metric=arch.orphans"
         - link "Show in Code":
           - /url: "#code?metric=arch.externals"
+      - term:
+        - text: Hard-to-follow functions
+        - code: code.cognitive
+      - definition:
+        - paragraph: "Cognitive complexity scores how hard a function is to read: each break in the flow (if, loop, catch, jump) adds one, plus one for each level it is nested in, so deep nesting costs more than a flat list. Shown as the share of source functions over 15, the threshold SonarSource uses; tests are left out."
+        - paragraph:
+          - text: "Formula:"
+          - code: functions with cognitive complexity > 15 ÷ functions scanned
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: lower"
+        - paragraph:
+          - link "Complex functions":
+            - /url: "#glossary?metric=code.complexity"
+          - link "Deeply nested functions":
+            - /url: "#glossary?metric=code.nesting"
+          - link "Maintainability index":
+            - /url: "#glossary?metric=code.maintainability"
+        - link "Show in Code":
+          - /url: "#code?metric=code.cognitive"
+      - term:
+        - text: Deeply nested functions
+        - code: code.nesting
+      - definition:
+        - paragraph: The deepest level of blocks inside a function (loops, conditions, callbacks). Past four levels, a reader has to hold too much in mind at once. Tests are left out; the bands are provisional defaults.
+        - paragraph:
+          - text: "Formula:"
+          - code: functions with nesting depth > 4 ÷ functions scanned
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: lower"
+        - paragraph:
+          - link "Hard-to-follow functions":
+            - /url: "#glossary?metric=code.cognitive"
+          - link "Complex functions":
+            - /url: "#glossary?metric=code.complexity"
+        - link "Show in Code":
+          - /url: "#code?metric=code.nesting"
+      - term:
+        - text: Maintainability index
+        - code: code.maintainability
+      - definition:
+        - paragraph: The maintainability index combines a function's Halstead volume (how many operators and operands it uses), its cyclomatic complexity and its lines of code into one score, here in the 0 to 100 form Visual Studio uses. Wit averages it over source functions weighted by their lines; 20 or more is good, 10 to 19 moderate and under 10 hard to maintain.
+        - paragraph:
+          - text: "Formula:"
+          - code: per function max(0, (171 − 5.2·ln(Halstead volume) − 0.23·cyclomatic − 16.2·ln(lines)) × 100 ÷ 171), mean weighted by lines
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: higher"
+        - paragraph:
+          - link "Complex functions":
+            - /url: "#glossary?metric=code.complexity"
+          - link "Hard-to-follow functions":
+            - /url: "#glossary?metric=code.cognitive"
+          - link "Duplicated code":
+            - /url: "#glossary?metric=code.duplication"
+        - link "Show in Code":
+          - /url: "#code?metric=code.maintainability"
+      - term:
+        - text: Duplicated code
+        - code: code.duplication
+      - definition:
+        - paragraph: Runs of 50 or more tokens that appear more than once, in one file or across files, with names and literals ignored so renamed copies count. Shown as the share of source code lines inside such runs, with the copies listed; tests are left out. Copies have to be fixed twice and drift apart.
+        - paragraph:
+          - text: "Formula:"
+          - code: lines inside repeated 50-token runs (fingerprinted by winnowing) ÷ code lines
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: lower"
+        - paragraph:
+          - link "Maintainability index":
+            - /url: "#glossary?metric=code.maintainability"
+          - link "Code size":
+            - /url: "#glossary?metric=code.size"
+        - link "Show in Code":
+          - /url: "#code?metric=code.duplication"
+      - term:
+        - text: Code size
+        - code: code.size
+      - definition:
+        - paragraph: Lines that hold code (not blank, not only a comment) in the scanned source files, with the number of files and functions. Tests and skipped files are left out. Size alone isn't good or bad, but it sets the scale for every other number.
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ code lines, count of files and of functions, over scanned source files
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: neutral"
+        - paragraph:
+          - link "Duplicated code":
+            - /url: "#glossary?metric=code.duplication"
+          - link "Modules":
+            - /url: "#glossary?metric=arch.modules"
+        - link "Show in Code":
+          - /url: "#code?metric=code.size"
+      - term:
+        - text: Code churn
+        - code: code.churn
+      - definition:
+        - paragraph: Lines added plus lines deleted in source files by the commits in the range, divided by its weeks; tests and generated files are left out. High churn in complex code predicts defects, so read it with the hotspots.
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ (lines added + deleted) in source files ÷ weeks in the range
+          - text: "· Source: the project's git history · Better: neutral"
+        - paragraph:
+          - link "Code hotspots":
+            - /url: "#glossary?metric=code.hotspots"
+          - link "Complex functions":
+            - /url: "#glossary?metric=code.complexity"
+        - link "Show in Code":
+          - /url: "#code?metric=code.churn"
     - region "Cost":
       - heading "Cost" [level=2]
       - term:

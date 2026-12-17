@@ -1,8 +1,9 @@
 import assert from "node:assert/strict";
+import { bandOf } from "../web/src/format.js";
 import { test } from "node:test";
 import { DEFINITIONS } from "../src/core/definitions.ts";
 import {
-  bandOf, byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, LEGACY_TABS, levelOf,
+  byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, LEGACY_TABS, levelOf,
   numberTile, parseHash, RANGE_LABEL, renderGlossary, renderImprovements, renderResults, renderSummary, scopeText, search, searchIndex, skeleton,
   toHash, trendOf, VIEWS, whyPanel, projectButton, projectName, THEMES, themeOf, nextTheme, themeAttr, themeLabel,
 } from "../web/src/nav.js";

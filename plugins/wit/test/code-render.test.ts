@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { cvHeat, cvName, cvRenderTreemap, cvTreemapLayout } from "../web/src/code/treemap.js";
 import { cvCrossings, cvLayered, cvRenderDepMap, cvTarjan } from "../web/src/code/depmap.js";
 import { cvMatrixRows, cvRenderMatrix } from "../web/src/code/depmatrix.js";
+import { renderCodeView } from "../web/src/code/view.js";
 import { attr, tags } from "./helpers/htmlReach.ts";
 
 const deepFreeze = <T>(o: T): T => { if (o && typeof o === "object") { for (const v of Object.values(o)) deepFreeze(v); Object.freeze(o); } return o; };
@@ -217,4 +218,57 @@ test("the renderers are in the page bundle after the modules they use and before
   const W = new Function(`${bundle((f: string) => readFileSync(join(import.meta.dirname, "..", "web", "src", f), "utf8"))}; return W;`)();
   assert.equal(typeof W.cvRenderDepMap, "function");
   assert.ok(W.renderCodeView({ level: "system", focus: "", depth: 1, scanned: { files: 1, skipped: 0, at: 1, pending: 0 }, approximate: true, notes: [], key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [] }, { focus: "", lens: null, href: () => "#code", now: 2 }).includes('data-cv-level="system"'));
+});
+
+// ---------- insights ----------
+
+/** A system answer holding only these insights. */
+const withInsights = (insights: unknown[]) => ({ level: "system", focus: "", depth: 1, scanned: { files: 1, skipped: 0, at: 1, pending: 0 }, approximate: true, notes: [], key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights, external: [] });
+/** The insight list items of a rendered view. */
+const insightItems = (html: string) => [...html.matchAll(/<li class="cv-i [^"]*">([\s\S]*?)<\/li>/g)].map((m) => m[1]!);
+
+// @req ARCH-8
+test("insights: the pill and title, then the evidence with every member and the cut's ends as links, then why it matters", () => {
+  const cycle = {
+    kind: "cycle", severity: "bad", title: "find.ts, languages.ts and measure.ts import one another", focus: "s/find.ts", metric: "arch.cycles",
+    evidence: "find.ts, languages.ts and measure.ts in s import one another (5 links between them). Break it at its lightest link: languages.ts imports find.ts once (line 12).",
+    members: [{ path: "s/find.ts", label: "find.ts" }, { path: "s/languages.ts", label: "languages.ts" }, { path: "s/measure.ts", label: "measure.ts" }],
+    cut: { from: "s/languages.ts", to: "s/find.ts", imports: 1, line: 12 },
+    why: "A change to any of them can break the others, and none can be tested or reused alone.",
+  };
+  const answer = deepFreeze(withInsights([cycle]));
+  const [li] = insightItems(renderCodeView(answer, { focus: "", lens: null, href, now: 2 }));
+  assert.ok(li, "one item");
+  const a = tags(li!).filter((t) => t.name === "a").map((t) => attr(t, "data-focus"));
+  assert.deepEqual(a, ["s/find.ts", "s/find.ts", "s/languages.ts", "s/measure.ts", "s/languages.ts", "s/find.ts"], "the title, each member once, then the cut's from and to");
+  assert.ok(li!.indexOf(">find.ts, languages.ts and measure.ts import one another</a>") < li!.indexOf('<span class="meta">'), "title first");
+  assert.ok(li!.includes(`<span class="meta"><a href="${href("s/find.ts")}" data-focus="s/find.ts">find.ts</a>, <a href="${href("s/languages.ts")}" data-focus="s/languages.ts">languages.ts</a> and <a href="${href("s/measure.ts")}" data-focus="s/measure.ts">measure.ts</a> in s import one another (5 links between them). Break it at its lightest link: <a href="${href("s/languages.ts")}" data-focus="s/languages.ts">languages.ts</a> imports <a href="${href("s/find.ts")}" data-focus="s/find.ts">find.ts</a> once (line 12).</span>`), li);
+  assert.ok(li!.endsWith('<span class="cv-why">A change to any of them can break the others, and none can be tested or reused alone.</span>'), "why last");
+});
+
+// @req ARCH-8
+test("insights: a plain one keeps its evidence as text, every string is escaped, and 'and N more' links to the Import cycles heading", () => {
+  const evil = { kind: "cycle", severity: "bad", title: EVIL, focus: EVIL, metric: "arch.cycles", evidence: `${EVIL} and b.ts import one another.`, members: [{ path: EVIL, label: EVIL }, { path: "b.ts", label: "b.ts" }], why: EVIL };
+  const plain = { kind: "hub", severity: "info", title: "Hub: h.ts", focus: "h.ts", metric: "arch.hubs", evidence: "7 files import it & it imports 5." };
+  const more = { kind: "more-cycles", severity: "info", title: "and 2 more import cycles", focus: "s/find.ts", metric: "arch.cycles", evidence: "Every cycle is listed under Import cycles.", anchor: "cv-cyc-h" };
+  const html = renderCodeView(deepFreeze(withInsights([evil, plain, more])), { focus: "", lens: null, href, now: 2 });
+  assert.ok(!html.includes("<img") && !html.includes('onerror="'), "escaped");
+  const [e, p, m] = insightItems(html);
+  assert.equal(tags(e!).filter((t) => t.name === "a").length, 3, "the title and both members");
+  assert.ok(e!.includes('<span class="cv-why">&lt;img'));
+  assert.ok(p!.endsWith('<span class="meta">7 files import it &amp; it imports 5.</span>'), "no members, no why: text as before");
+  assert.ok(m!.includes('<a href="#cv-cyc-h">and 2 more import cycles</a>'), m);
+  assert.ok(!m!.includes("data-focus"), "a jump within the page, not a level");
+});
+
+// @req ARCH-8
+test("insights: a self-import links its one member; a member named only in the cut, or a cut whose names are missing, is never linked twice or wrongly", () => {
+  const render = (i: Record<string, unknown>) => insightItems(renderCodeView(deepFreeze(withInsights([{ kind: "cycle", severity: "bad", title: "t", focus: "f", metric: "arch.cycles", ...i }])), { focus: "", lens: null, href, now: 2 }))[0]!;
+  const focuses = (li: string) => tags(li).filter((t) => t.name === "a").map((t) => attr(t, "data-focus")).slice(1);
+  assert.deepEqual(focuses(render({ evidence: "s/x.ts imports itself (line 3).", members: [{ path: "s/x.ts", label: "s/x.ts" }], cut: { from: "s/x.ts", to: "s/x.ts", imports: 1, line: 3 } })), ["s/x.ts"], "a self-import: its name once");
+  const six = ["a", "b", "c", "d", "e", "f"].map((n) => ({ path: `s/${n}.ts`, label: `${n}.ts` }));
+  const long = render({ evidence: "a.ts, b.ts, c.ts, d.ts, e.ts and 1 more in s import one another (6 links between them). Break it at its lightest link: f.ts imports a.ts once (line 2).", members: six, cut: { from: "s/f.ts", to: "s/a.ts", imports: 1, line: 2 } });
+  assert.deepEqual(focuses(long), ["s/a.ts", "s/b.ts", "s/c.ts", "s/d.ts", "s/e.ts", "s/f.ts", "s/a.ts"], "the unnamed sixth only as the cut's from");
+  assert.deepEqual(focuses(render({ evidence: "x.ts and y.ts import one another.", members: [{ path: "x.ts", label: "x.ts" }, { path: "y.ts", label: "y.ts" }], cut: { from: "p/q.ts", to: "p/r.ts", imports: 1, line: null } })), ["x.ts", "y.ts"], "a cut not in the words links nothing");
+  assert.deepEqual(focuses(render({ evidence: "Break it at its lightest link: p/q.ts imports p/r.ts once.", cut: { from: "p/q.ts", to: "p/r.ts", imports: 1, line: null } })), ["p/q.ts", "p/r.ts"], "no members: the cut's paths as written");
 });

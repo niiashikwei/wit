@@ -110,3 +110,13 @@ export const covStatus = (v) => (v == null ? "unknown" : v >= 0.8 ? "good" : v >
 
 /** A status pill: icon plus words, so state is never colour alone. */
 export const pill = (status, text) => `<span class="pill p-${esc(status)}"><span aria-hidden="true">${STATUS_ICON[status] ?? "–"}</span> ${esc(text ?? STATUS_LABEL[status] ?? status)}</span>`;
+
+/** good / warn / bad from the registry's bands for a value, in the metric's direction. */
+export function bandOf(def, v) {
+  if (typeof v === "boolean") return v ? "good" : "bad";
+  if (v == null || !Number.isFinite(v) || !def?.bands) return "unknown";
+  const b = def.bands;
+  const ok = (t) => (def.direction === "lower" ? v <= t : v >= t);
+  if ("elite" in b) return ok(b.elite) || ok(b.high) ? "good" : ok(b.medium) ? "warn" : "bad";
+  return ok(b.good) ? "good" : ok(b.ok) ? "warn" : "bad";
+}

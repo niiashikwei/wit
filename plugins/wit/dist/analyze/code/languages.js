@@ -45,6 +45,8 @@ export function languageOf(path        )                {
                              
                                                                                        
                            
+                                                                                                                        
+                        
                                                         
                    
                                                                             
@@ -72,6 +74,10 @@ export function languageOf(path        )                {
   
 
 const set = (s        ) => new Set(s.split(" "));
+const JS_KEYWORDS = "async await break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new of return static super switch this throw try typeof var void while with yield";
+const TS_KEYWORDS = "abstract as declare enum implements interface is keyof namespace private protected public readonly satisfies type";
+const C_KEYWORDS = "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while";
+const CPP_KEYWORDS = "alignas alignof bool catch class constexpr const_cast decltype delete dynamic_cast explicit export friend mutable namespace new noexcept operator private protected public reinterpret_cast static_assert static_cast template this throw try typeid typename using virtual";
 const JS_CONTROL = set("if for while switch catch with function return typeof await yield void delete new super import");
 
 const C_COMMENTS = [lineComment, blockComment(false)];
@@ -86,6 +92,7 @@ const js = (ts         )       => ({
   family: "js",
   lex: JS_LEX,
   ...BRACE,
+  keywords: set(ts ? `${JS_KEYWORDS} ${TS_KEYWORDS}` : JS_KEYWORDS),
   finders: ts
     ? [tsTypeRegion, jsFunction(true), jsArrow(true), bodyBrace({ initLists: false, stringTrailers: true })]
     : [jsFunction(false), jsArrow(false), BODIES],
@@ -107,6 +114,7 @@ export const SPECS                       = {
     find: findPython,
     finders: [],
     measure: measurePython,
+    keywords: set("and as assert async await break class continue def del elif else except finally for from global if import in is lambda match case nonlocal not or pass raise return try while with yield"),
     cyc: set("if elif for while except case"),
     coalesce: new Set(),
     ternary: false,
@@ -120,6 +128,7 @@ export const SPECS                       = {
     family: "brace",
     lex: { steps: [...C_COMMENTS, word(nameStart), number(false), quote(false), goRaw] },
     ...BRACE,
+    keywords: set("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var"),
     finders: [keywordFunction({ kw: "func", header: goHeader, lineBreakEnds: () => true, exprBody: false })],
     headerSemicolons: true,
     squareGenerics: true,
@@ -136,6 +145,9 @@ export const SPECS                       = {
     lex: { steps: [...C_COMMENTS, word(nameStart), number(false), tripleQuote(true, false), quote(false)] },
     ...BRACE,
     finders: [BODIES],
+    keywords: set(
+      "abstract assert boolean break byte case catch char class const continue default do double else enum extends final finally float for goto if implements import instanceof int interface long native new package private protected public record return short static strictfp super switch synchronized this throw throws transient try var void volatile while yield",
+    ),
     cyc: set("if for while case catch"),
     coalesce: new Set(),
     ternary: true,
@@ -148,6 +160,9 @@ export const SPECS                       = {
     family: "brace",
     lex: { steps: [...NESTED_COMMENTS, word(nameStart), number(false), tripleQuote(false, false), kotlinQuote, quote(false), backtickName] },
     ...BRACE,
+    keywords: set(
+      "abstract as break by catch class companion constructor continue data do else finally for fun if import in init inline interface internal is lateinit object open operator override package private protected public return sealed super suspend this throw try typealias val var when where while",
+    ),
     finders: [keywordFunction({ kw: "fun", header: angleHeader(false), lineBreakEnds: kotlinLineBreak, exprBody: true })],
     lineEndsHeader: true,
     cyc: set("if for while catch"),
@@ -166,6 +181,9 @@ export const SPECS                       = {
     lex: { steps: [preprocessor, ...C_COMMENTS, word(csNameStart), number(false), tripleQuote(false, true), quote(false), csString] },
     ...BRACE,
     finders: [exprBodied, INIT_BODIES],
+    keywords: set(
+      "abstract as async await base bool break byte case catch char checked class const continue decimal default delegate do double else enum event explicit extern finally fixed float for foreach goto if implicit in int interface internal is lock long namespace new object operator out override params private protected public readonly record ref return sbyte sealed short sizeof stackalloc static string struct switch this throw try typeof uint ulong unchecked unsafe ushort using var virtual void volatile when while yield",
+    ),
     cyc: set("if for foreach while case catch"),
     coalesce: set("??"),
     ternary: true,
@@ -178,6 +196,7 @@ export const SPECS                       = {
     family: "brace",
     lex: { steps: [...NESTED_COMMENTS, word(nameStart, [rustBytes, rustRaw]), number(false), lifetime, quote(true)] },
     ...BRACE,
+    keywords: set("as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while"),
     finders: [keywordFunction({ kw: "fn", header: angleHeader(true), lineBreakEnds: () => false, exprBody: false })],
     cyc: set("if for while"),
     coalesce: new Set(),
@@ -201,6 +220,7 @@ function cish(cpp         )       {
     lex: C_LEX,
     ...BRACE,
     finders: [cpp ? INIT_BODIES : BODIES],
+    keywords: set(cpp ? `${C_KEYWORDS} ${CPP_KEYWORDS}` : C_KEYWORDS),
     cyc: set("if for while case catch"),
     coalesce: new Set(),
     ternary: true,

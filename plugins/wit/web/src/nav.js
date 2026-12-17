@@ -2,7 +2,7 @@
 // and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
 // only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
-import { esc, fmtAgo, fmtClock, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
+import { bandOf, esc, fmtAgo, fmtClock, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
 import { budgetCard, discoverExtra, lensNote, productLabel, targetsDriver, targetsLead, targetsShow, valueText } from "./lens.js";
 import { cvFocusOf, cvKey, cvLensOf, cvNoScan, renderCodeView } from "./code/view.js";
 import { cvName } from "./code/treemap.js";
@@ -12,7 +12,7 @@ export const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_overview", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
   { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "code", label: "Code", question: "How is the code put together, and where is it tangled?", tools: ["wit_codebase"] },
+  { key: "code", label: "Code", question: "How is the code put together, and where is it tangled?", tools: ["wit_codebase", "wit_dora"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_budget", "wit_products"] },
   { key: "practices", label: "Practices", question: "Which working practices are on, and are they paying off?", tools: ["wit_practices", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions", "wit_products", "wit_what_changed"] },
@@ -95,16 +95,6 @@ export const renderTabs = (views) => views.map((v) => `<a href="#${v.key}" role=
 
 // ---------- registry helpers ----------
 export const byId = (defs, id) => (defs ?? []).find((d) => d.id === id) ?? null;
-
-/** good / warn / bad from the registry's bands for a value, in the metric's direction. */
-export function bandOf(def, v) {
-  if (typeof v === "boolean") return v ? "good" : "bad";
-  if (v == null || !Number.isFinite(v) || !def?.bands) return "unknown";
-  const b = def.bands;
-  const ok = (t) => (def.direction === "lower" ? v <= t : v >= t);
-  if ("elite" in b) return ok(b.elite) || ok(b.high) ? "good" : ok(b.medium) ? "warn" : "bad";
-  return ok(b.good) ? "good" : ok(b.ok) ? "warn" : "bad";
-}
 
 /** The trend of a series: the mean of its later half against its earlier half, ±5% counts as flat. */
 export function trendOf(values, direction = "neutral") {
@@ -455,7 +445,7 @@ export function summaryParts(view, data, defs, s = {}) {
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
           : view === "code"
-            ? renderCodeView(data.wit_codebase, codeCtx(s))
+            ? renderCodeView(data.wit_codebase, { ...codeCtx(s), dora: data.wit_dora, defs })
             : "";
   return {
     loading,
@@ -474,7 +464,7 @@ export function summaryParts(view, data, defs, s = {}) {
  */
 export function codeCtx(s) {
   const scope = s.scope ?? {};
-  return { focus: s.focus ?? "", lens: s.lens ?? null, now: s.now ?? s.discover?.now, href: (focus, lens = s.lens ?? null) => toHash({ ...scope, view: "code", focus: focus || null, lens, metric: null, details: false, alt: null }) };
+  return { focus: s.focus ?? "", lens: s.lens ?? null, now: s.now ?? s.discover?.now, href: (focus, lens = s.lens ?? null) => toHash({ ...scope, view: "code", focus: focus || null, lens, metric: null, details: false, alt: null }), flowHref: toHash({ ...scope, view: "flow", focus: null, lens: null, metric: null, details: false, alt: null }) };
 }
 
 /** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */

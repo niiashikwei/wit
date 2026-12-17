@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { mkdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
+import { scanSource } from "../src/analyze/code/scan.ts";
 import { blobHash, type CodeSource, excludedPath, gitSource, scanCode } from "../src/collect/codescan.ts";
 import { getMeta, openStore } from "../src/core/store.ts";
 import { Repo, tmp } from "./sdlc-helpers.ts";
@@ -161,7 +162,7 @@ test("never throws on a file: a scanner that throws marks the file, a scanner wi
     generated: none,
     scan: (p) => {
       if (p === "a.ts") throw new Error("boom");
-      return p === "b.ts" ? null : { language: "typescript", nloc: 0, functions: [], imports: [], symbols: [], approximate: true };
+      return p === "b.ts" ? null : { language: "typescript", nloc: 0, functions: [], imports: [], symbols: [], fingerprints: [], approximate: true };
     },
   });
   assert.deepEqual([r.scanned, r.skipped], [1, 2]);
@@ -219,4 +220,63 @@ test("in a real repository: tracked files only, symlinks and submodules left out
   mkdirSync(join(plain, "x"));
   writeFileSync(join(plain, "x", "a.ts"), SRC);
   assert.equal(gitSource(plain).list(), null);
+});
+
+// 13 lines and well over 50 tokens: enough for clone fingerprints.
+const LONG = `export function sum(xs, limit) {
+  let total = 0;
+  for (const item of xs) {
+    if (item.size > limit) {
+      total += item.size * 2;
+    } else {
+      total -= 1;
+    }
+  }
+  while (total > 100) total = total / 2;
+  const label = "big";
+  return [total, label, xs.length];
+}
+`;
+const prints = (db: ReturnType<typeof openStore>) => rowsOf(db, "select path, count(*) as n, min(start_line) as first, max(end_line) as last from code_fingerprints group by path order by path");
+
+// @req ARCH-16
+test("each function's Halstead volume is stored with its other figures", () => {
+  const db = openStore(":memory:");
+  scanCode(db, "/x", { source: fake({ "a.ts": "function add(a, b) {\n  return a + b;\n}\n" }).source, now: () => 0, generated: none });
+  // function ( , ) { return + ; } 9/9 operators, add a b a b 5/3 operands: 14 * log2(12) = 50.2 (as in code-scan.test.ts)
+  assert.deepEqual(rowsOf(db, "select name, halstead from code_functions"), [{ name: "add", halstead: 50.2 }]);
+});
+
+// @req ARCH-15
+test("each file's clone fingerprints are stored, test files' too; a rescan replaces them, a skip, a drop and an upgrade delete them", () => {
+  const db = openStore(":memory:");
+  const files: Record<string, Content> = { "a.ts": LONG, "b.ts": LONG, "a.test.ts": LONG, "short.ts": "const x = 1;\n" };
+  const f = fake(files);
+  const scan = () => scanCode(db, "/x", { source: f.source, now: () => 0, generated: none, maxBytes: 1000 });
+  scan();
+  const one = rowsOf(db, "select hash, start_line, end_line from code_fingerprints where path = 'a.ts' order by start_line, hash");
+  assert.ok(one.length > 0);
+  assert.equal(one[0]!.start_line, 1);
+  assert.ok(one.every((r) => Number.isSafeInteger(r.hash) && (r.end_line as number) <= 13));
+  assert.deepEqual(rowsOf(db, "select hash, start_line, end_line from code_fingerprints where path = 'b.ts' order by start_line, hash"), one, "the same code, the same fingerprints");
+  assert.deepEqual(prints(db).map((r) => r.path), ["a.test.ts", "a.ts", "b.ts"], "a test file is stored too; under 50 tokens gives none");
+  // a changed file is rescanned: its old fingerprints go, the new ones end where the moved code ends
+  files["a.ts"] = `const pad = 0;\n\n${LONG}`;
+  scan();
+  const moved = rowsOf(db, "select hash, start_line, end_line from code_fingerprints where path = 'a.ts' order by rowid");
+  assert.deepEqual(moved, scanSource("a.ts", files["a.ts"]!)!.fingerprints.map((p) => ({ hash: p.hash, start_line: p.startLine, end_line: p.endLine })), "only the new ones");
+  assert.equal(moved.at(-1)!.end_line, 15);
+  // a file grown over the size limit is skipped: its fingerprints go
+  files["b.ts"] = `${LONG}${"// x\n".repeat(200)}`;
+  scan();
+  assert.deepEqual(prints(db).map((r) => r.path), ["a.test.ts", "a.ts"]);
+  // a file no longer tracked is dropped with its fingerprints
+  delete files["a.test.ts"];
+  scan();
+  assert.deepEqual(prints(db).map((r) => r.path), ["a.ts"]);
+  // an older scan version clears every fingerprint, then the scan stores them again
+  db.exec("delete from meta where key = 'code_scan_version'");
+  db.exec("insert into code_fingerprints (path, hash, start_line, end_line) values ('stale.ts', 1, 1, 1)");
+  scan();
+  assert.deepEqual(prints(db).map((r) => r.path), ["a.ts"]);
 });

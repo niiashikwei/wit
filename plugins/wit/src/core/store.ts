@@ -143,7 +143,7 @@ create table if not exists code_files (
 create table if not exists code_functions (
   path text not null, idx integer not null, name text not null, start_line integer not null,
   end_line integer not null, nloc integer not null, params integer not null, cyclomatic integer not null,
-  cognitive integer not null, nesting integer not null, primary key (path, idx)
+  cognitive integer not null, nesting integer not null, halstead real not null default 0, primary key (path, idx)
 );
 create table if not exists code_imports (
   path text not null, line integer not null, spec text not null, kind text not null,
@@ -154,6 +154,10 @@ create table if not exists code_symbols (
   path text not null, line integer not null, name text not null, kind text not null,
   exported integer not null default 0, primary key (path, line, name)
 );
+create table if not exists code_fingerprints (
+  path text not null, hash integer not null, start_line integer not null, end_line integer not null
+);
+create index if not exists code_fingerprints_hash on code_fingerprints (hash);
 `;
 
 /**
@@ -164,12 +168,15 @@ create table if not exists code_symbols (
  * and a raise would drop history Claude Code may since have deleted: code_files and code_functions
  * (the code scan, keyed by path and git blob; figures and names, never source text) came in that way,
  * and so did code_imports and code_symbols (ARCH-4: import specifiers and declared names, never source text).
+ * 14 added code_functions.halstead (ARCH-16), a column an older table would not get, with code_fingerprints
+ * (ARCH-15: winnowed token hashes and line numbers, never source text).
  */
-export const VERSION = 13;
+export const VERSION = 14;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",
   "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions", "code_imports", "code_symbols",
+  "code_fingerprints",
 ];
 
 /** The tables a rebuild leaves alone, because what they hold cannot be read again (see above). */

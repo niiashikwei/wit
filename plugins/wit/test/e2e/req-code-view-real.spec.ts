@@ -14,6 +14,9 @@ const FILES: Record<string, string> = {
   "src/ui/view.ts": 'import { Store } from "../core/store.ts";\nexport function render() { return String(Store); }\n',
   "src/api/handler.ts": 'import { render } from "../ui/view.ts";\nimport express from "express";\nexport const handle = () => [render(), express];\n',
   "src/tools/cli.ts": 'import { handle } from "../api/handler.ts";\nif (import.meta.main) handle();\n',
+  // The same 60-odd-token function in two files, its names changed: duplicated code (ARCH-15).
+  "src/api/sum.ts": `export function total(items: number[]) {\n  let sum = 0;\n  for (const item of items) {\n    if (item > 0 && item < 100) sum += item * 2;\n    else if (item >= 100) sum += item;\n  }\n  return sum > 10 ? sum - 1 : sum + 1;\n}\n`,
+  "src/tools/add.ts": `export function count(values: number[]) {\n  let acc = 0;\n  for (const v of values) {\n    if (v > 0 && v < 100) acc += v * 2;\n    else if (v >= 100) acc += v;\n  }\n  return acc > 10 ? acc - 1 : acc + 1;\n}\n`,
   ".claude/wit.json": JSON.stringify({ architecture: { rules: [{ from: "src/core/**", mustNot: "src/ui/**" }] } }),
 };
 
@@ -40,7 +43,9 @@ test("the real wit_codebase: the project's modules, its import cycle and rule br
   // ARCH-6, ARCH-7, ARCH-8: the cycle and the rule break lead the insights; the CLI runs itself, so it is no orphan.
   const insights = await page.locator(".cv-ins li").allInnerTexts();
   assert.ok(insights.length >= 2, insights.join(" | "));
-  assert.match(insights[0]!, /cycle/i, insights.join(" | "));
+  assert.match(insights[0]!, /core and ui import one another/, insights.join(" | "));
+  assert.match(insights[0]!, /Break it at its lightest link/, "where to break it");
+  assert.match(insights[0]!, /can break the others/, "why it matters");
   assert.ok(insights.some((i) => /rule/i.test(i) && /src\/core/.test(i)), insights.join(" | "));
   assert.ok(!insights.some((i) => /Nothing imports src\/tools\/cli\.ts/.test(i)), "a file that runs itself is an entry point");
   assert.ok(insights.some((i) => /express/.test(i)), "the external package");
@@ -53,6 +58,35 @@ test("the real wit_codebase: the project's modules, its import cycle and rule br
   const file = (await page.locator("#code-view").innerText()).replace(/\s+/g, " ");
   assert.match(file, /src\/core\/store\.ts/);
   assert.match(file, /src\/api\/handler\.ts/);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(offsite(S, requests), []);
+  await page.close();
+});
+
+// @req ARCH-15 ARCH-16 ARCH-17
+test("the real wit_codebase's metrics: sixteen rows with the scan's values, the duplicated function found with both places, DORA linked to Flow", async ({ S }) => {
+  const { page, errors, requests } = await openPage(S, "#code");
+  await page.waitForSelector("#code-view .cv-metrics tbody tr", { state: "attached", timeout: 60_000 });
+  const rows = await page.$$eval("#code-view .cv-met-table tbody tr", (trs) => trs.map((tr) => [...tr.children].map((c) => (c.textContent ?? "").replace(/\s+/g, " ").trim())));
+  assert.equal(rows.length, 16, JSON.stringify(rows));
+  const row = (name: string) => rows.find((r) => r[0] === name)!;
+  assert.match(row("Maintainability index")[1]!, /^\d+(\.\d)?$/, "a 0–100 index from the scan");
+  assert.match(row("Duplicated code")[1]!, /^\d+(\.\d)?% · \d+ lines$/, "a share and its lines");
+  assert.match(row("Code size")[1]!, /lines · \d+ files · \d+ functions/);
+  assert.match(row("Code size")[2]!, /Not rated/);
+  assert.match(row("Import cycles")[1]!, /^1$/);
+  assert.match(row("Deploy frequency")[3]!, /How often/, "what it is");
+  for (const r of rows) assert.ok(r[4]!.length > 10, `how ${r[0]} is measured`);
+  // ARCH-15: the copies, each place a link that opens its file.
+  const copies = await page.locator("#code-view .cv-dups li").allInnerTexts();
+  assert.ok(copies.some((c) => /src\/api\/sum\.ts lines \d+–\d+/.test(c) && /src\/tools\/add\.ts lines \d+–\d+/.test(c)), copies.join(" | "));
+  // DORA rows link to Flow; a glossary link per row.
+  assert.equal(await page.locator('#code-view .cv-metrics a:text("See it over time in Flow")').count(), 4);
+  assert.equal(await page.locator('#code-view .cv-metrics a[href^="#glossary?metric="]').count(), 16);
+  await page.locator("#code-view .cv-dups li a", { hasText: "src/api/sum.ts" }).first().click();
+  await page.waitForFunction(() => document.querySelector<HTMLElement>("#code-view")?.dataset.cvLevel === "file", undefined, { timeout: 60_000 });
+  assert.match(await page.locator("#cv-h").innerText(), /sum\.ts/);
+  assert.ok(requests.some((u) => u.includes("/api/wit_dora")), "the view asked for the DORA numbers");
   assert.deepEqual(errors, []);
   assert.deepEqual(offsite(S, requests), []);
   await page.close();

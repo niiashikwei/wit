@@ -28,3 +28,20 @@ test("a rebuild drops what can be re-read and keeps what can't", () => {
   assert.equal((again.prepare("select count(*) as n from meta").get() as { n: number }).n, 0);
   again.close();
 });
+
+// @req ARCH-15 ARCH-16
+test("a store from before the code metrics is rebuilt with code_functions.halstead and code_fingerprints", () => {
+  const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
+  const old = openStore(path);
+  // what version 13 had: code_functions without halstead, and no fingerprints table
+  old.exec("drop table code_functions; drop table code_fingerprints");
+  old.exec("create table code_functions (path text not null, idx integer not null, name text not null, start_line integer not null, end_line integer not null, nloc integer not null, params integer not null, cyclomatic integer not null, cognitive integer not null, nesting integer not null, primary key (path, idx))");
+  old.exec("pragma user_version = 13");
+  old.close();
+  const db = openStore(path);
+  const cols = (db.prepare("pragma table_info(code_functions)").all() as { name: string; dflt_value: string | null; notnull: number }[]).map((c) => [c.name, c.dflt_value, c.notnull]);
+  assert.deepEqual(cols.at(-1), ["halstead", "0", 1]);
+  assert.deepEqual((db.prepare("pragma table_info(code_fingerprints)").all() as { name: string }[]).map((c) => c.name), ["path", "hash", "start_line", "end_line"]);
+  assert.deepEqual((db.prepare("pragma index_list(code_fingerprints)").all() as { name: string }[]).map((c) => c.name), ["code_fingerprints_hash"]);
+  db.close();
+});

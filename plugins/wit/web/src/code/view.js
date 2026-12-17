@@ -8,6 +8,7 @@
 // lens and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
 import { esc, fmtAgo, fmtNum, fmtPct, pill } from "../format.js";
 import { cvRenderDepMap } from "./depmap.js";
+import { cvCopies, cvMetricRows, cvMetrics } from "./metrics.js";
 import { cvRenderMatrix } from "./depmatrix.js";
 import { CV_MEASURES, cvModuleTable, cvName, cvRenderTreemap } from "./treemap.js";
 
@@ -85,11 +86,48 @@ function cvNav(focus, href) {
   return `<nav class="cv-crumbs" aria-label="Code path"><ol>${items}</ol></nav>${back}`;
 }
 
-/** The ranked insights, each a link to the level it points at. */
+/**
+ * An insight's evidence, escaped, with its members' names (insight.members, in order, from the start)
+ * and a cycle's cut (its last sentence: from imports to) as links to their levels.
+ */
+function cvEvidence(i, href) {
+  const ev = i.evidence;
+  const members = i.members ?? [];
+  const labelOf = (path) => members.find((m) => m.path === path)?.label ?? path;
+  const spans = [];
+  let end = ev.length;
+  if (i.cut && i.cut.from !== i.cut.to) {
+    const to = ev.lastIndexOf(labelOf(i.cut.to));
+    const from = ev.lastIndexOf(labelOf(i.cut.from), to - 1);
+    if (to >= 0 && from >= 0) {
+      spans.push({ at: from, path: i.cut.from, label: labelOf(i.cut.from) }, { at: to, path: i.cut.to, label: labelOf(i.cut.to) });
+      end = from;
+    }
+  }
+  let pos = 0;
+  for (const m of members) {
+    const at = ev.indexOf(m.label, pos);
+    if (at < 0 || at + m.label.length > end) continue;
+    spans.push({ at, path: m.path, label: m.label });
+    pos = at + m.label.length;
+  }
+  spans.sort((a, b) => a.at - b.at);
+  let out = "";
+  pos = 0;
+  for (const sp of spans) {
+    out += esc(ev.slice(pos, sp.at)) + cvLink(href, sp.path, sp.label);
+    pos = sp.at + sp.label.length;
+  }
+  return out + esc(ev.slice(pos));
+}
+
+/** The ranked insights: the severity and a title linking to the level it points at (or, for "and N more", to the section it names), the evidence with its names as links, and why it matters. */
 function cvInsights(list, href, heading) {
   const items = list.map((i) => {
     const [status, word] = CV_SEVERITY[i.severity] ?? CV_SEVERITY.info;
-    return `<li class="cv-i cv-i-${esc(i.severity)}">${pill(status, word)} ${cvLink(href, i.focus, i.title)} <span class="meta">${esc(i.evidence)}</span></li>`;
+    const title = i.anchor ? `<a href="#${esc(i.anchor)}">${esc(i.title)}</a>` : cvLink(href, i.focus, i.title);
+    const why = i.why ? ` <span class="cv-why">${esc(i.why)}</span>` : "";
+    return `<li class="cv-i cv-i-${esc(i.severity)}">${pill(status, word)} ${title} <span class="meta">${cvEvidence(i, href)}</span>${why}</li>`;
   }).join("");
   return `<section class="cv-ins" aria-labelledby="cv-ins-h"><h3 id="cv-ins-h">${esc(heading)}</h3>${items ? `<ol class="plain">${items}</ol>` : '<p class="meta">Nothing stands out: no import cycles, rule breaks or untested hubs here.</p>'}</section>`;
 }
@@ -141,7 +179,9 @@ function cvAcross(a, focus) {
 }
 
 function cvSystem(a, ctx) {
-  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}`;
+  const metrics = a.metrics ? cvMetrics(cvMetricRows(a.metrics, ctx.dora, ctx.defs), ctx) : "";
+  const copies = a.metrics ? cvCopies(a.metrics.duplication.copies, ctx.href) : "";
+  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${copies}`;
 }
 
 function cvModule(a, ctx) {
@@ -171,7 +211,8 @@ function cvFile(a, ctx) {
   const symbols = cvTable("Symbols this file declares", [["Name"], ["Kind"], ["Line", 1], ["Exported"]], f.symbols.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td>${esc(s.kind)}</td><td class="num">${esc(s.line)}</td><td>${s.exported ? "yes" : "no"}</td></tr>`), "No type-like symbols declared.");
   const fns = cvTable("Functions in this file", [["Function"], ["Line", 1], ["Cyclomatic", 1], ["Cognitive (approx.)", 1], ["Code lines", 1]], f.functions.map((x) => `<tr><td>${cvLink(ctx.href, `${f.path}#${x.name}`, x.name)}</td><td class="num">${esc(x.startLine)}</td><td class="num">${esc(x.cyclomatic)}</td><td class="num">${esc(x.cognitive)}</td><td class="num">${esc(x.nloc)}</td></tr>`), "No functions found.");
   const sec = (id, h, body) => `<section class="cv-sec" aria-labelledby="cv-${id}-h"><h3 id="cv-${id}-h">${esc(h)}</h3>${body}</section>`;
-  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${sec("imp", "Imports", imports)}${sec("imb", "Imported by", importers)}${sec("sym", "Symbols", symbols)}${sec("fn", "Functions", fns)}`;
+  const cycles = a.cycles.length ? cvCycles(a.cycles, ctx.href) : "";
+  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${cycles}${sec("imp", "Imports", imports)}${sec("imb", "Imported by", importers)}${sec("sym", "Symbols", symbols)}${sec("fn", "Functions", fns)}`;
 }
 
 function cvFunction(a, ctx) {
@@ -184,7 +225,7 @@ const CV_HEAD = { system: ["System", () => "The codebase"], module: ["Module", (
 
 /** What the view shows for an answer at the page's focus: "reading" (an answer for another focus), "none" (no scan yet) or the answer's level. */
 export function cvStateOf(a, focus) {
-  if (cvNorm(a.focus) !== cvNorm(focus)) return "reading";
+  if (!a || cvNorm(a.focus) !== cvNorm(focus)) return "reading";
   return cvNoScan(a) ? "none" : a.level;
 }
 

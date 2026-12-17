@@ -7,7 +7,8 @@
     "src/core/budget.ts",
     "src/core/pricing.ts",
     "src/analyze/health.ts",
-    "src/improve/compare.ts"
+    "src/improve/compare.ts",
+    "src/analyze/code/clones.ts"
   ],
   "equivalent": [
     {
@@ -53,6 +54,30 @@
     {
       "id": "src/core/budget.ts:63:39 > → >=",
       "reason": "Only usd 0 differs, and 0 dollars divided by the price is 0 tokens either way; NaN fails both."
+    },
+    {
+      "id": "src/analyze/code/clones.ts:55:34 0 → 1",
+      "reason": "the default step counter when the caller passes none: nothing reads it"
+    },
+    {
+      "id": "src/analyze/code/clones.ts:82:15 1 → 2",
+      "reason": "last starts below every position; -1 and -2 are both below position 0"
+    },
+    {
+      "id": "src/analyze/code/clones.ts:140:70 0 → 1",
+      "reason": "joining every region of a link to its second rather than its first gives the same groups"
+    },
+    {
+      "id": "src/analyze/code/clones.ts:148:84 0 → 1",
+      "reason": "size only orders the groups, and starting every group's size at 1 adds the same to each"
+    },
+    {
+      "id": "src/analyze/code/clones.ts:149:61 1 → 2",
+      "reason": "a sort comparator is read by its sign only; -2 sorts as -1"
+    },
+    {
+      "id": "src/analyze/code/clones.ts:149:83 1 → 2",
+      "reason": "a sort comparator is read by its sign only; 2 sorts as 1"
     }
   ]
 }

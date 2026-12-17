@@ -12,7 +12,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { globRe, type LayerRule } from "../core/config.ts";
-import type { CodebaseAnswer, Cycle, Edge, Insight, Level, Measure, ModuleNode, RuleBreak, SymbolScan } from "./codebaseTypes.ts";
+import type { CodebaseAnswer, Cut, Cycle, Edge, Insight, InsightKind, Level, Measure, ModuleNode, RuleBreak, SymbolScan } from "./codebaseTypes.ts";
+import { codeMetrics } from "./codeMetrics.ts";
 import { changesIn, fileCounts, hotspotsOf, scanMeta, scanNotes, scannedFunctions, scannedSources } from "./codeAnalysis.ts";
 import { latestCoverage } from "./pyramid.ts";
 
@@ -36,6 +37,7 @@ const HUB_FAN = 5;
 const UNTESTED = 0.5;
 const TOP_EXTERNALS = 5;
 const MAX_INSIGHTS = 50;
+const MAX_CYCLES = 3;
 const ENTRY_NAMES = new Set(["main", "index", "cli", "server", "app", "mod"]);
 
 const folderOf = (path: string) => path.slice(0, Math.max(0, path.lastIndexOf("/")));
@@ -209,6 +211,15 @@ export function cyclesOf(g: Graph): Cycle[] {
     .sort((a, b) => b.members.length - a.members.length || b.edges - a.edges || a.members[0]!.localeCompare(b.members[0]!));
 }
 
+/** Where to break a cycle: its lightest edge (fewest import statements, ties by from then to), with the first line `from` imports `to` on (null between folders). */
+export function cutOf(c: Cycle, g: Graph, imports: ImportRow[]): Cut {
+  const inside = new Set(c.members);
+  const edges = c.members.flatMap((from) => [...g.get(from)!].filter(([to]) => inside.has(to)).map(([to, weight]) => ({ from, to, weight })));
+  const e = edges.sort((a, b) => a.weight - b.weight || a.from.localeCompare(b.from) || a.to.localeCompare(b.to))[0]!;
+  const lines = imports.filter((r) => !r.external && r.path === e.from && r.target === e.to).map((r) => r.line);
+  return { from: e.from, to: e.to, imports: e.weight, line: lines.length ? Math.min(...lines) : null };
+}
+
 /** The edges, heaviest first, each marked when it lies inside a cycle. */
 export function edgesOf(g: Graph, cycles: Cycle[]): Edge[] {
   const comp = new Map<string, number>();
@@ -303,30 +314,67 @@ export function rankInsights(list: Sized[], cap = MAX_INSIGHTS): Insight[] {
     .map((x) => x.insight);
 }
 
-/** "a, b and c", naming at most five. */
-function names(xs: string[]): string {
-  const shown = xs.slice(0, 5);
-  const rest = xs.length - shown.length;
-  return rest ? `${shown.join(", ")} and ${rest} more` : `${shown.slice(0, -1).join(", ")} and ${shown.at(-1)}`;
+/** "a, b and c" when there are at most `max`; else the first `keep` and "and N more". Two or more names. */
+function names(xs: string[], max: number, keep = max): string {
+  return xs.length > max ? `${xs.slice(0, keep).join(", ")} and ${xs.length - keep} more` : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`;
+}
+const times = (n: number) => (n === 1 ? "once" : n === 2 ? "twice" : `${n} times`);
+
+/** Why each kind of insight matters: one row per kind. */
+type WhyKind = Exclude<InsightKind, "more-cycles">;
+const WHY: Record<WhyKind, string> = {
+  cycle: "A change to any of them can break the others, and none can be tested or reused alone.",
+  rule: "It crosses a boundary you set, so the layers stop being independent.",
+  "untested-hub": "Many files depend on it, so an untested change here spreads.",
+  "hotspot-in-hub": "It changes often, is complex and many files depend on it: the likeliest place for bugs.",
+  hub: "Many files depend on it; changes here reach far.",
+  orphan: "Unused code costs reading time; delete it if nothing loads it.",
+  external: "The outside package most woven into the code; swapping it would touch these files.",
+};
+
+/** A cycle in short names: each member below the folder they share, named once, and where to break it. */
+function cycleInsight(c: Cycle, cut: Cut | undefined): Insight & { kind: WhyKind } {
+  const first = c.members[0]!;
+  const at = cut?.line != null ? ` (line ${cut.line})` : "";
+  const base = { kind: "cycle" as const, severity: "bad" as const, focus: first, metric: "arch.cycles", ...(cut ? { cut } : {}) };
+  if (c.members.length === 1) return { ...base, title: `${first} imports itself`, evidence: `${first} imports itself${at}.`, members: [{ path: first, label: first }] };
+  const root = sourceRoot(c.members);
+  const label = (p: string) => below(p, root);
+  const labels = c.members.map(label);
+  const breakAt = cut ? ` Break it at its lightest link: ${label(cut.from)} imports ${label(cut.to)} ${times(cut.imports)}${at}.` : "";
+  return {
+    ...base,
+    title: `${names(labels, 3, 2)} import one another`,
+    evidence: `${names(labels, 5)}${root ? ` in ${root}` : ""} import one another (${plural(c.edges, "link")} between them).${breakAt}`,
+    members: c.members.map((path, i) => ({ path, label: labels[i]! })),
+  };
+}
+
+/** The first three cycles as ranked; any more become one "and N more" right after them, pointing at the Import cycles section. */
+function fewerCycles(ranked: Insight[]): Insight[] {
+  const cycles = ranked.filter((i) => i.kind === "cycle");
+  if (cycles.length <= MAX_CYCLES) return ranked;
+  const hidden = new Set(cycles.slice(MAX_CYCLES));
+  const out = ranked.filter((i) => !hidden.has(i));
+  const more: Insight = { kind: "more-cycles", severity: "info", title: `and ${plural(hidden.size, "more import cycle")}`, evidence: "Every cycle is listed under Import cycles.", focus: cycles[0]!.focus, metric: "arch.cycles", anchor: "cv-cyc-h" };
+  out.splice(out.indexOf(cycles[MAX_CYCLES - 1]!) + 1, 0, more);
+  return out;
 }
 
 export interface InsightInput {
-  cycles: { cycle: Cycle; noun: string }[];
+  /** Each cycle with where to break it (cutOf). */
+  cycles: { cycle: Cycle; cut?: Cut }[];
   breaks: RuleBreak[];
   hubs: { path: string; fanIn: number; fanOut: number; coverage: number | null; hotspot: number | null }[];
   orphans: { path: string; nloc: number }[];
   externals: { name: string; files: number }[];
 }
 
-/** The insights, ranked: see ARCH-8. */
+/** The insights, ranked, each with why it matters: see ARCH-8. */
 export function insightsOf(x: InsightInput): Insight[] {
   const out: Sized[] = [];
-  const add = (size: number, i: Insight) => out.push({ insight: i, size });
-  for (const { cycle: c, noun } of x.cycles) {
-    const [first] = c.members;
-    if (c.members.length === 1) add(c.edges, { kind: "cycle", severity: "bad", title: `${first} imports itself`, evidence: `${first} imports itself.`, focus: first!, metric: "arch.cycles" });
-    else add(c.edges, { kind: "cycle", severity: "bad", title: `Import cycle between ${plural(c.members.length, noun)}`, evidence: `${names(c.members)} import one another (${plural(c.edges, "link")} between them).`, focus: first!, metric: "arch.cycles" });
-  }
+  const add = (size: number, i: Insight & { kind: WhyKind }) => out.push({ insight: { ...i, why: WHY[i.kind] }, size });
+  for (const { cycle, cut } of x.cycles) add(cycle.edges, cycleInsight(cycle, cut));
   const byRule = new Map<string, RuleBreak[]>();
   for (const b of x.breaks) (byRule.get(b.rule) ?? byRule.set(b.rule, []).get(b.rule)!).push(b);
   for (const [rule, bs] of byRule) {
@@ -343,7 +391,7 @@ export function insightsOf(x: InsightInput): Insight[] {
   }
   for (const o of x.orphans) add(o.nloc, { kind: "orphan", severity: "info", title: `Nothing imports ${o.path}`, evidence: `${plural(o.nloc, "line")}, not an entry point: unused, or loaded in a way the scan can't see.`, focus: o.path, metric: "arch.orphans" });
   for (const e of x.externals.slice(0, TOP_EXTERNALS)) add(e.files, { kind: "external", severity: "info", title: `Most used package: ${e.name}`, evidence: `${plural(e.files, "file")} import it.`, focus: e.name, metric: "arch.externals" });
-  return rankInsights(out);
+  return fewerCycles(rankInsights(out, Infinity)).slice(0, MAX_INSIGHTS);
 }
 
 // ---------------------------------------------------------------- ARCH-9: the wit_codebase answer
@@ -416,14 +464,14 @@ const rateOf = (s: Store, path: string) => {
 };
 
 /** The ranked insights, rule breaks, external packages and hotspot count for the files `inScope` keeps. */
-function findings(s: Store, inScope: (path: string) => boolean, shown: Cycle[], noun: string, rules: LayerRule[]) {
-  const seen = new Set(shown.map((c) => c.members.join("\n")));
+function findings(s: Store, inScope: (path: string) => boolean, shown: { cycles: Cycle[]; graph: Graph }, rules: LayerRule[]) {
+  const seen = new Set(shown.cycles.map((c) => c.members.join("\n")));
   const fileCycles = cyclesOf(s.graph).filter((c) => c.members.some(inScope) && !seen.has(c.members.join("\n")));
   const breaks = ruleBreaks(s.imports, rules).filter((b) => inScope(b.from) || inScope(b.to));
   const external = externalsOf(s.imports.filter((r) => inScope(r.path)));
   const nloc = new Map(s.files.map((f) => [f.path, f.nloc]));
   const insights = insightsOf({
-    cycles: [...shown.map((cycle) => ({ cycle, noun })), ...fileCycles.map((cycle) => ({ cycle, noun: "file" }))],
+    cycles: [...shown.cycles.map((cycle) => ({ cycle, cut: cutOf(cycle, shown.graph, s.imports) })), ...fileCycles.map((cycle) => ({ cycle, cut: cutOf(cycle, s.graph, s.imports) }))],
     breaks,
     hubs: hubsOf(s.sourceGraph).filter((h) => inScope(h.path)).map((h) => ({ ...h, coverage: rateOf(s, h.path), hotspot: s.hot.get(h.path) ?? null })),
     orphans: orphansOf(s.sources, s.sourceGraph, s.entries).filter(inScope).map((path) => ({ path, nloc: nloc.get(path)! })),
@@ -442,7 +490,7 @@ function view(s: Store, keyOf: (path: string) => string | null, lens: Measure | 
     const f = fan.get(n.path) ?? { fanIn: 0, fanOut: 0 };
     Object.assign(n, f, { instability: instability(f.fanIn, f.fanOut) });
   }
-  return { modules: orderNodes([...nodes.values()], lens), edges: edgesOf(g, cycles), cycles };
+  return { modules: orderNodes([...nodes.values()], lens), edges: edgesOf(g, cycles), cycles, graph: g };
 }
 
 /** How often Claude read and edited a file in the range: its path in this checkout or any other (a worktree). */
@@ -491,20 +539,24 @@ export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, o
     key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
   };
   const missing = () => (notes.push(`Nothing called ${focus} in the scan: no such file, folder or function.`), empty);
-  const answer = (v: { modules: ModuleNode[]; edges: Edge[]; cycles: Cycle[] }, inScope: (p: string) => boolean, noun: string): CodebaseAnswer => {
-    const f = findings(s, inScope, v.cycles, noun, rules);
+  const answer = ({ graph, ...v }: { modules: ModuleNode[]; edges: Edge[]; cycles: Cycle[]; graph: Graph }, inScope: (p: string) => boolean): CodebaseAnswer => {
+    const f = findings(s, inScope, { cycles: v.cycles, graph }, rules);
     return { ...empty, ...v, ruleBreaks: f.breaks, insights: f.insights, external: f.external, key: { modules: v.modules.length, cycles: v.cycles.length, ruleBreaks: f.breaks.length, hotspots: f.hotspots } };
   };
-  if (level === "system") return answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true, "module");
+  if (level === "system") {
+    const a = answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true);
+    const metrics = codeMetrics(db, { sources: s.sources, churn: s.facts.churn, coverage: s.facts.coverage, hotspots: a.key.hotspots, cycles: a.key.cycles, instability: a.modules.map((m) => m.instability), from: opts.from, now: opts.now });
+    return { ...a, metrics };
+  }
   if (level === "module") {
     const keyOf = partOf(focus);
     if (![...s.known].some((p) => keyOf(p) !== null)) return missing();
-    return answer(view(s, keyOf, scope.lens), (p) => under(p, focus), "part");
+    return answer(view(s, keyOf, scope.lens), (p) => under(p, focus));
   }
   if (level === "file") {
     if (!s.known.has(focus)) return missing();
     const cycles = cyclesOf(s.graph).filter((c) => c.members.includes(focus));
-    return { ...answer({ modules: [], edges: [], cycles }, (p) => p === focus, "file"), file: fileDetail(db, s, focus, opts) };
+    return { ...answer({ modules: [], edges: [], cycles, graph: s.graph }, (p) => p === focus), file: fileDetail(db, s, focus, opts) };
   }
   const hash = focus.lastIndexOf("#");
   const fn = db

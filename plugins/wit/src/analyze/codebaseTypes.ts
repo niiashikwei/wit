@@ -1,3 +1,4 @@
+import type { CodeMetrics } from "./codeMetrics.ts";
 /**
  * The Code view's shared shapes (ARCH-1..ARCH-14): what the scanner adds per file, how imports resolve,
  * and the wit_codebase answer the view draws. Types only: the scanner (analyze/code), the analysis
@@ -48,7 +49,9 @@ export interface ModuleNode {
 export interface Edge { from: string; to: string; weight: number /* import statements */; cyclic: boolean }
 export interface Cycle { members: string[]; edges: number }
 export interface RuleBreak { rule: string; from: string; to: string; line: number; spec: string }
-export type InsightKind = "cycle" | "rule" | "hub" | "untested-hub" | "hotspot-in-hub" | "orphan" | "external";
+export type InsightKind = "cycle" | "rule" | "hub" | "untested-hub" | "hotspot-in-hub" | "orphan" | "external" | "more-cycles";
+/** Where to break a cycle: its lightest edge, with the first import line (null between folders). */
+export interface Cut { from: string; to: string; imports: number; line: number | null }
 export interface Insight {
   kind: InsightKind;
   severity: "bad" | "warn" | "info";
@@ -56,6 +59,10 @@ export interface Insight {
   evidence: string;
   focus: string;           // path to drill into
   metric: string;          // registry id, e.g. arch.cycles
+  why?: string;            // why it matters, one sentence per kind
+  members?: { path: string; label: string }[]; // a cycle's members in order, each with the short name its evidence uses
+  cut?: Cut;               // a cycle's lightest edge
+  anchor?: string;         // an id on the page to jump to instead of a level ("more-cycles": the Import cycles heading)
 }
 
 export interface CodebaseAnswer {
@@ -72,6 +79,7 @@ export interface CodebaseAnswer {
   ruleBreaks: RuleBreak[];
   insights: Insight[];     // ranked
   external: { name: string; files: number }[];
+  metrics?: CodeMetrics;   // system level: the metrics scorecard's static values (ARCH-17)
   file?: {                 // level "file"
     path: string; language: string | null; nloc: number;
     imports: { target: string; spec: string; line: number; external: boolean }[];

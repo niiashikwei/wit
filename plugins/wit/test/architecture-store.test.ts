@@ -88,12 +88,31 @@ function repo() {
 
 const RULES = { depth: null, rules: [{ from: "src/c/**", mustNot: "src/util/**" }] };
 
+// @req ARCH-17
+test("the whole codebase carries the metrics scorecard's values; a folder, a file and a function don't", () => {
+  const s = repo();
+  const m = s.run().metrics!;
+  assert.deepEqual(m.size, { nloc: 195, files: 15, functions: 16 }, "source files only: the test and the skipped file left out");
+  assert.equal(m.complexity, 1 / 16, "hub.ts's route (14) is the one over 10");
+  assert.equal(m.coverageBranches, null, "the report measured no branches");
+  assert.equal(m.coverageLines, 40 / 120);
+  assert.equal(m.hotspots, s.run().key.hotspots);
+  assert.equal(m.cycles, s.run().key.cycles);
+  assert.equal(m.churnPerWeek, Math.round(((100 + 3) / (30 / 7)) * 10) / 10, "source lines changed in the range, a week");
+  assert.equal(s.run({ focus: "src/a" }).metrics, undefined);
+  assert.equal(s.run({ focus: "src/a/a1.ts" }).metrics, undefined);
+});
+
 // @req ARCH-9 ARCH-13
 test("an empty store answers an empty system with the scan's state and notes, never an error", () => {
   const a = new Seed().run();
   assert.deepEqual({ ...a, notes: [] }, {
     level: "system", focus: "", depth: 1, scanned: { files: 0, skipped: 0, at: null, pending: 0 }, approximate: true, notes: [],
     key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
+    metrics: {
+      complexity: null, cognitive: null, nesting: null, maintainability: null, duplication: { share: null, lines: 0, copies: [] },
+      size: { nloc: 0, files: 0, functions: 0 }, coverageLines: null, coverageBranches: null, churnPerWeek: 0, instability: null, hotspots: 0, cycles: 0,
+    },
   });
   assert.match(a.notes[0]!, /dynamic loading, reflection and dependency injection aren't seen/);
   assert.ok(a.notes.some((n) => /not been scanned/.test(n)));
@@ -148,8 +167,10 @@ test("the system's insights: module and file cycles and rule breaks, the unteste
     "hotspot-in-hub:src/core/hub.ts", "untested-hub:src/core/hub.ts",
     "orphan:src/old.ts", "orphan:src/a/a1.ts", "orphan:src/b/b1.ts", "external:react", "external:node:assert",
   ], "index.ts is an entry, pkg.ts is package.json's main, the test file is never an orphan");
-  assert.equal(a.insights[0]!.title, "Import cycle between 2 modules");
-  assert.equal(a.insights[1]!.title, "Import cycle between 2 files");
+  assert.equal(a.insights[0]!.title, "a and b import one another");
+  assert.deepEqual(a.insights[0]!.cut, { from: "src/a", to: "src/b", imports: 1, line: null }, "between modules: no line");
+  assert.equal(a.insights[1]!.title, "c1.ts and c2.ts import one another");
+  assert.equal(a.insights[1]!.evidence, "c1.ts and c2.ts in src/c import one another (2 links between them). Break it at its lightest link: c1.ts imports c2.ts once (line 2).");
   for (const i of a.insights) assert.ok(i.metric.startsWith("arch.") || i.metric === "code.hotspots", i.metric);
 });
 
@@ -178,7 +199,7 @@ test("a hub that is no hotspot in the range, and well enough covered, is informa
   assert.deepEqual(s.run({ focus: "src/core/hub.ts" }, { from: NOW - DAY }).insights.map((i) => `${i.kind}:${i.severity}`), ["hub:info"]);
 });
 
-// @req ARCH-9
+// @req ARCH-8 ARCH-9
 test("a module: its folders and files as parts, the edges and cycles between them, and what is inside it", () => {
   const s = repo();
   const c = s.run({ focus: "src/c" }, { architecture: RULES });
@@ -187,7 +208,8 @@ test("a module: its folders and files as parts, the edges and cycles between the
   assert.deepEqual(c.edges.map((e) => `${e.from}>${e.to}:${e.cyclic}`), ["src/c/c1.ts>src/c/c2.ts:true", "src/c/c2.ts>src/c/c1.ts:true"]);
   assert.deepEqual(c.cycles, [{ members: ["src/c/c1.ts", "src/c/c2.ts"], edges: 2 }]);
   assert.deepEqual(c.insights.map((i) => `${i.kind}:${i.focus}`), ["cycle:src/c/c1.ts", "rule:src/c/c2.ts"], "the file cycle once, not again as a cycle between parts");
-  assert.equal(c.insights[0]!.title, "Import cycle between 2 parts");
+  assert.equal(c.insights[0]!.title, "c1.ts and c2.ts import one another");
+  assert.deepEqual(c.insights[0]!.cut, { from: "src/c/c1.ts", to: "src/c/c2.ts", imports: 1, line: 2 });
   assert.deepEqual([c.key.ruleBreaks, c.key.hotspots, c.external.length], [1, 0, 0]);
   const top = s.run({ focus: "src" });
   assert.deepEqual(top.modules.map((m) => m.path).sort(), ["src/a", "src/b", "src/c", "src/core", "src/index.ts", "src/old.ts", "src/pkg.ts", "src/util"]);
@@ -198,7 +220,7 @@ test("a module: its folders and files as parts, the edges and cycles between the
   assert.deepEqual(all.modules.map((m) => m.path).sort(), ["src", "test"], "the root's own parts");
 });
 
-// @req ARCH-9
+// @req ARCH-8 ARCH-9
 test("a file: imports and importers with lines, symbols, functions, churn, coverage, the hotspot flag and Claude's reads and edits", () => {
   const s = repo();
   s.tool("Read", join(s.root, "src/core/hub.ts")).tool("Read", join(s.root, "src/core/hub.ts")).tool("Edit", join(s.root, "src/core/hub.ts"));
@@ -223,6 +245,7 @@ test("a file: imports and importers with lines, symbols, functions, churn, cover
   assert.deepEqual([a1.coverage, a1.hotspot, a1.importers, a1.claude], [null, false, [], { reads: 0, edits: 0 }]);
   const c1 = s.run({ level: "file", focus: "src/c/c1.ts" });
   assert.deepEqual(c1.cycles, [{ members: ["src/c/c1.ts", "src/c/c2.ts"], edges: 2 }], "the file's own cycles");
+  assert.deepEqual(c1.insights.find((i) => i.kind === "cycle")!.cut, { from: "src/c/c1.ts", to: "src/c/c2.ts", imports: 1, line: 2 }, "a file's cycle has its cut too");
   assert.equal(c1.file!.churn, 0);
 });
 

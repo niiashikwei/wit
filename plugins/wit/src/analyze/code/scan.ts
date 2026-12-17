@@ -12,12 +12,16 @@
 // added to the enclosing function's; Python lambdas, Java/C#/C++ lambdas, Kotlin lambdas and Rust closures
 // are not functions here, so their decisions count in the enclosing function.
 //
-// Per file it also lists the imports as written (imports.ts, ARCH-1) and the declared symbols (symbols.ts,
-// ARCH-2), from the same tokens.
+// Halstead volume (ARCH-16) per function: operators are operator tokens and keywords, operands the other
+// names, numbers and strings; V = N log2 n.
+//
+// Per file it also lists the imports as written (imports.ts, ARCH-1), the declared symbols (symbols.ts,
+// ARCH-2) and the clone fingerprints (clones.ts, ARCH-15), from the same tokens.
 //
 // Pure: no file, git or network access; deterministic; never throws; returns names, never source text.
 import type { Fn } from "./find.ts";
 import type { ImportScan, SymbolScan } from "../codebaseTypes.ts";
+import { type Fingerprint, fingerprints } from "./clones.ts";
 import { importsOf } from "./imports.ts";
 import { languageOf, SPECS, type Spec } from "./languages.ts";
 import { symbolsOf } from "./symbols.ts";
@@ -25,8 +29,10 @@ import { lex, OP, type Tok, type Work } from "./tokenize.ts";
 
 export { languageOf } from "./languages.ts";
 
-export type FnScan = { name: string; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number };
-export type FileScan = { language: string; nloc: number; functions: FnScan[]; imports: ImportScan[]; symbols: SymbolScan[]; approximate: true };
+/** `halstead`: the Halstead volume (ARCH-16). */
+export type FnScan = { name: string; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number; halstead: number };
+/** `fingerprints`: the file's winnowed token hashes, for duplicated code (clones.ts, ARCH-15). */
+export type FileScan = { language: string; nloc: number; functions: FnScan[]; imports: ImportScan[]; symbols: SymbolScan[]; fingerprints: Fingerprint[]; approximate: true };
 
 const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 
@@ -52,7 +58,7 @@ export function scanSource(path: string, text: string, opts: { work?: Work } = {
   });
   const imports = importsOf(language, toks, T, src, work);
   const symbols = symbolsOf(language, path, toks, T, match, work, src);
-  return { language, nloc: prefix[lines]!, functions, imports, symbols, approximate: true };
+  return { language, nloc: prefix[lines]!, functions, imports, symbols, fingerprints: fingerprints(toks, { keywords: spec.keywords, work }), approximate: true };
 }
 
 /** Matching bracket for every ( [ {, both ways; -1 when unmatched. One pass with a stack (bounded look-down). */

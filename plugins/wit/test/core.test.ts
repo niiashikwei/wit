@@ -24,7 +24,7 @@ import {
 } from "../src/analyze/metrics.ts";
 import { describeInput, parseEventLine, parseHookRunLine, parseTranscriptLine, type Run } from "../src/collect/parse.ts";
 import { dataDir, dbPath, env, listProjects, logDir, logDirs, migrateData, migrateLogs, oldDataDir, oldLogDirs, projectDirs, projectRoot, slug, witHome } from "../src/core/paths.ts";
-import { openStore } from "../src/core/store.ts";
+import { openStore, VERSION } from "../src/core/store.ts";
 
 const OLD = "MORPHEUS"; // @legacy: the retired variables, still read for one release
 const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "WIT_LOG_DIR", "CLAUDE_CONFIG_DIR", "XDG_DATA_HOME", `${OLD}_HOME`, `${OLD}_DB`, `${OLD}_PROJECT`] as const;
@@ -364,7 +364,7 @@ test("a store file is private, kept across opens, and rebuilt when its tables ar
   process.chdir(dir("uri"));
   try {
     const mem = openStore("file:wit?mode=memory");
-    assert.equal(mem.prepare("pragma user_version").get()!.user_version, 13);
+    assert.equal(mem.prepare("pragma user_version").get()!.user_version, VERSION);
     assert.equal(existsSync("file:wit?mode=memory"), false);
   } finally {
     process.chdir(cwd);

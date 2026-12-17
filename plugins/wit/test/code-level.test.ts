@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { definition } from "../src/core/definitions.ts";
+import { definition, DEFINITIONS } from "../src/core/definitions.ts";
 import { codeCtx, codeIntents, INTENTS, KEY_NUMBERS, keyNumbers, parseHash, renderSummary, search, searchIndex, summaryParts, toHash, VIEWS, whyPanel } from "../web/src/nav.js";
 import { CODE_LENSES, CV_APPROX, codeViewModel, cvFocusOf, cvKey, cvLensOf, cvLevelOf, cvParent, cvStateOf, cvTrail, renderCodeDetails, renderCodeView } from "../web/src/code/view.js";
 import { cssFor, PARADIGMS, presentView } from "../web/src/paradigms/index.js";
@@ -36,7 +36,7 @@ test("the Code view is a tab between Quality and Cost that reads wit_codebase, w
   const v = VIEWS.find((x: any) => x.key === "code") as any;
   assert.equal(v.label, "Code");
   assert.ok(v.question.endsWith("?"));
-  assert.deepEqual(v.tools, ["wit_codebase"]);
+  assert.deepEqual(v.tools, ["wit_codebase", "wit_dora"], "its metrics scorecard shows the DORA four too");
   assert.deepEqual(KEY_NUMBERS.code.map((k: any) => k.id), ["arch.modules", "arch.cycles", "arch.ruleBreaks", "code.hotspots"]);
   for (const id of ["arch.modules", "arch.cycles", "arch.ruleBreaks"]) assert.equal(definition(id)?.view, "code", id);
   const nums = keyNumbers("code", DATA, DEFS);
@@ -276,4 +276,38 @@ test("the page and the tool name the same measures: the treemap's colours, the l
   // The treemap lenses: the bare one (complexity, the default colour) and one per other measure.
   assert.deepEqual(CODE_LENSES.filter((l) => l.startsWith("treemap:")).map((l) => l.slice("treemap:".length)).sort(), CODE_MEASURES.filter((m) => m !== "complexity").sort());
   assert.deepEqual(CODE_LENSES.filter((l) => !l.includes(":")), ["map", "treemap", "matrix"]);
+});
+
+// @req ARCH-17
+test("the system level shows the metrics scorecard right after its insights, from the codebase's metrics and wit_dora, with links to Flow in the page's scope; other levels don't", () => {
+  const metrics = { complexity: 0.04, cognitive: 0.02, nesting: 0, maintainability: 55.2, duplication: { share: 0.01, lines: 40, copies: [] }, size: { nloc: 4000, files: 30, functions: 200 }, coverageLines: 0.9, coverageBranches: 0.8, churnPerWeek: 100, instability: 0.5, hotspots: 1, cycles: 2 };
+  const dora = { deploys: 3, frequency: { perWeek: 3, band: "high" }, leadTime: { p50: 3_600_000, band: "elite" }, failureRate: { rate: 0, band: "elite" }, restore: { p50: null, band: null } };
+  const c = codeCtx({ scope: { project: "/p", range: "30d" }, discover: { now: NOW } });
+  assert.equal(c.flowHref, toHash({ project: "/p", range: "30d", view: "flow" }));
+  const html = renderCodeView(deepFreeze({ ...structuredClone(CODEBASE.system), metrics }), { ...c, dora, defs: DEFINITIONS });
+  const order = ["cv-ins-h", "cv-met-h", "cv-pic-h"].map((id) => html.indexOf(`id="${id}"`));
+  assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1]!)), `insights, then metrics, then the picture: ${order}`);
+  assert.equal((html.match(/<th scope="row">/g) ?? []).length, 16);
+  has(html, "55.2", "Maintainability index", `href="${esc(c.flowHref)}"`);
+  assert.ok(html.indexOf('id="cv-dup-h"') > html.indexOf('id="cv-cyc-h"'), "the duplicated copies after the cycles");
+  // The data comes through the view's summary like every other view's.
+  const sum = summaryParts("code", { ...DATA, wit_codebase: { ...structuredClone(CODEBASE.system), metrics }, wit_dora: dora }, DEFS, { scope: {}, discover: { now: NOW } });
+  assert.ok(JSON.stringify(sum).includes("cv-met-h"));
+  lacks(renderCodeView(deepFreeze(structuredClone(CODEBASE.module)), ctx("src/analyze")), "cv-met-h");
+});
+
+// @req ARCH-8
+test("a file in import cycles lists them, so an insight's link to every cycle has somewhere to go", () => {
+  const a = { ...structuredClone(CODEBASE.file), cycles: [{ members: [CODEBASE.file.focus, "src/x.ts"], edges: 2 }] };
+  const html = renderCodeView(deepFreeze(a), ctx(CODEBASE.file.focus));
+  has(html, 'id="cv-cyc-h"', ">src/x.ts</a>");
+});
+
+// @req ARCH-17 ARCH-10
+test("the DORA answer can come before the code scan's: until it does, the view says it is reading, never an error", () => {
+  assert.equal(cvStateOf(undefined, ""), "reading");
+  const html = renderCodeView(undefined, { ...ctx(), dora: { deploys: 0 }, defs: DEFINITIONS });
+  has(html, 'data-cv-level="reading"', "Reading the codebase…");
+  const sum = summaryParts("code", { wit_dora: { deploys: 0 } }, DEFS, { scope: {}, discover: { now: NOW } });
+  assert.ok(JSON.stringify(sum).includes("Reading the codebase"));
 });

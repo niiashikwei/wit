@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 146 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 152 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -671,6 +671,72 @@ Outside packages the code imports, with how many files use each. Imports that re
 - **Bands:** –
 - **Group:** Code structure
 - **Related:** `arch.modules`, `arch.orphans`
+
+### Hard-to-follow functions (`code.cognitive`)
+
+Share of functions with cognitive complexity over 15. Cognitive complexity scores how hard a function is to read: each break in the flow (if, loop, catch, jump) adds one, plus one for each level it is nested in, so deep nesting costs more than a flat list. Shown as the share of source functions over 15, the threshold SonarSource uses; tests are left out.
+
+- **Formula:** functions with cognitive complexity > 15 ÷ functions scanned
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
+- **Group:** Code metrics
+- **Related:** `code.complexity`, `code.nesting`, `code.maintainability`
+
+### Deeply nested functions (`code.nesting`)
+
+Share of functions nested more than four levels deep. The deepest level of blocks inside a function (loops, conditions, callbacks). Past four levels, a reader has to hold too much in mind at once. Tests are left out; the bands are provisional defaults.
+
+- **Formula:** functions with nesting depth > 4 ÷ functions scanned
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
+- **Group:** Code metrics
+- **Related:** `code.cognitive`, `code.complexity`
+
+### Maintainability index (`code.maintainability`)
+
+How easy the code is to maintain, 0 to 100. The maintainability index combines a function's Halstead volume (how many operators and operands it uses), its cyclomatic complexity and its lines of code into one score, here in the 0 to 100 form Visual Studio uses. Wit averages it over source functions weighted by their lines; 20 or more is good, 10 to 19 moderate and under 10 hard to maintain.
+
+- **Formula:** per function max(0, (171 − 5.2·ln(Halstead volume) − 0.23·cyclomatic − 16.2·ln(lines)) × 100 ÷ 171), mean weighted by lines
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 20, needs a look ≥ 10, else bad
+- **Group:** Code metrics
+- **Related:** `code.complexity`, `code.cognitive`, `code.duplication`
+
+### Duplicated code (`code.duplication`)
+
+Share of code lines repeated elsewhere in the code. Runs of 50 or more tokens that appear more than once, in one file or across files, with names and literals ignored so renamed copies count. Shown as the share of source code lines inside such runs, with the copies listed; tests are left out. Copies have to be fixed twice and drift apart.
+
+- **Formula:** lines inside repeated 50-token runs (fingerprinted by winnowing) ÷ code lines
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 3%, needs a look ≤ 10%, else bad
+- **Group:** Code metrics
+- **Related:** `code.maintainability`, `code.size`
+
+### Code size (`code.size`)
+
+Lines of code, files and functions in the source. Lines that hold code (not blank, not only a comment) in the scanned source files, with the number of files and functions. Tests and skipped files are left out. Size alone isn't good or bad, but it sets the scale for every other number.
+
+- **Formula:** Σ code lines, count of files and of functions, over scanned source files
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code metrics
+- **Related:** `code.duplication`, `arch.modules`
+
+### Code churn (`code.churn`)
+
+Source lines added and deleted a week in the range. Lines added plus lines deleted in source files by the commits in the range, divided by its weeks; tests and generated files are left out. High churn in complex code predicts defects, so read it with the hotspots.
+
+- **Formula:** Σ (lines added + deleted) in source files ÷ weeks in the range
+- **Source:** the project's git history
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code metrics
+- **Related:** `code.hotspots`, `code.complexity`
 
 ## Cost
 

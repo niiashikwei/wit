@@ -14,6 +14,7 @@ import {
   fanOf,
   fileGraph,
   hubsOf,
+  cutOf,
   insightsOf,
   instability,
   isEntry,
@@ -262,7 +263,7 @@ test("insights are ranked bad, then needs-a-look, then information; within a kin
 // @req ARCH-8
 test("insights: cycles and rule breaks are bad, untested hubs and hotspots in hubs need a look, hubs, orphans and top packages inform", () => {
   const out = insightsOf({
-    cycles: [{ cycle: { members: ["src/a", "src/b"], edges: 3 }, noun: "module" }, { cycle: { members: ["src/x.ts"], edges: 1 }, noun: "file" }],
+    cycles: [{ cycle: { members: ["src/a", "src/b"], edges: 3 } }, { cycle: { members: ["src/x.ts"], edges: 1 } }],
     breaks: [
       { rule: "ui must not import db", from: "src/ui/a.ts", to: "src/db/q.ts", line: 4, spec: "../db/q" },
       { rule: "ui must not import db", from: "src/ui/b.ts", to: "src/db/q.ts", line: 9, spec: "../db/q" },
@@ -294,8 +295,8 @@ test("insights: cycles and rule breaks are bad, untested hubs and hotspots in hu
     ["orphan", "info", "src/tiny.ts", "arch.orphans"],
   ], "the five most-used packages; a hub flagged as needing a look isn't repeated as information");
   const [cycle, rule, other, self, untested, hot, orphan, hub, ext] = out;
-  assert.equal(cycle!.title, "Import cycle between 2 modules");
-  assert.equal(cycle!.evidence, "src/a and src/b import one another (3 links between them).");
+  assert.equal(cycle!.title, "a and b import one another");
+  assert.equal(cycle!.evidence, "a and b in src import one another (3 links between them).");
   assert.equal(self!.title, "src/x.ts imports itself");
   assert.equal(rule!.title, "Rule broken 2 times: ui must not import db");
   assert.equal(rule!.evidence, "src/ui/a.ts imports ../db/q (line 4), reaching src/db/q.ts; and 1 more.");
@@ -310,8 +311,108 @@ test("insights: cycles and rule breaks are bad, untested hubs and hotspots in hu
   assert.equal(orphan!.evidence, "40 lines, not an entry point: unused, or loaded in a way the scan can't see.");
   assert.equal(ext!.title, "Most used package: pkg0");
   assert.equal(ext!.evidence, "10 files import it.");
-  const long = insightsOf({ cycles: [{ cycle: { members: ["a", "b", "c", "d", "e", "f", "g"], edges: 7 }, noun: "file" }], breaks: [], hubs: [], orphans: [], externals: [] });
+  const long = insightsOf({ cycles: [{ cycle: { members: ["a", "b", "c", "d", "e", "f", "g"], edges: 7 } }], breaks: [], hubs: [], orphans: [], externals: [] });
   assert.equal(long[0]!.evidence, "a, b, c, d, e and 2 more import one another (7 links between them).", "a long cycle names its first five");
-  assert.equal(insightsOf({ cycles: [{ cycle: { members: ["a", "b", "c"], edges: 3 }, noun: "file" }], breaks: [], hubs: [], orphans: [], externals: [] })[0]!.evidence, "a, b and c import one another (3 links between them).");
+  assert.equal(insightsOf({ cycles: [{ cycle: { members: ["a", "b", "c"], edges: 3 } }], breaks: [], hubs: [], orphans: [], externals: [] })[0]!.evidence, "a, b and c import one another (3 links between them).");
   for (const x of out) assert.doesNotMatch(x.title + x.evidence, /[<>]/, "plain words, no markup");
+});
+
+// ---------------------------------------------------------------- ARCH-8: where to break a cycle, and why it matters
+
+const only = (cycles: { cycle: { members: string[]; edges: number }; cut?: { from: string; to: string; imports: number; line: number | null } }[]) => insightsOf({ cycles, breaks: [], hubs: [], orphans: [], externals: [] });
+
+// @req ARCH-8
+test("a cycle's cut is its lightest edge: the fewest import statements, ties by from then to", () => {
+  const rows = [imp("a", "b"), imp("a", "b"), imp("b", "c"), imp("b", "c"), imp("c", "a"), imp("c", "a"), imp("c", "a")];
+  const g = fileGraph(rows);
+  assert.deepEqual(cutOf(cyclesOf(g)[0]!, g, rows), { from: "a", to: "b", imports: 2, line: 1 }, "a>b and b>c both weigh 2: a first");
+  const tie = fileGraph([imp("y", "x"), imp("x", "z"), imp("z", "y"), imp("x", "y")]);
+  assert.deepEqual(cutOf(cyclesOf(tie)[0]!, tie, []), { from: "x", to: "y", imports: 1, line: null }, "same from: by to");
+  const light = fileGraph([imp("p", "q"), imp("p", "q"), imp("q", "p")]);
+  assert.deepEqual(cutOf(cyclesOf(light)[0]!, light, []).from, "q", "fewest imports first");
+});
+
+// @req ARCH-8
+test("a cut's line is the first import of `to` in `from` from code_imports; folders (module level) have none", () => {
+  const rows = [imp("src/a.ts", "src/b.ts", { line: 30 }), imp("src/a.ts", "src/b.ts", { line: 12 }), imp("src/a.ts", "src/b.ts", { line: 9, external: true }), imp("src/a.ts", "src/c.ts", { line: 2 }), imp("src/b.ts", "src/a.ts", { line: 4 }), imp("src/b.ts", "src/a.ts", { line: 5 }), imp("src/b.ts", "src/a.ts", { line: 6 })];
+  const g = fileGraph(rows.filter((r) => !r.external));
+  assert.deepEqual(cutOf(cyclesOf(g)[0]!, g, rows), { from: "src/a.ts", to: "src/b.ts", imports: 2, line: 12 }, "the lowest line importing that target, never an external one");
+  const modules = collapse(g, (p) => (p === "src/a.ts" ? "src/x" : "src/y"));
+  assert.deepEqual(cutOf(cyclesOf(modules)[0]!, modules, rows), { from: "src/x", to: "src/y", imports: 3, line: null });
+});
+
+// @req ARCH-8
+test("a cycle's evidence says where to break it: once, twice or N times, with the line when there is one", () => {
+  const cycle = { members: ["src/a.ts", "src/b.ts"], edges: 2 };
+  const ev = (imports: number, line: number | null) => only([{ cycle, cut: { from: "src/b.ts", to: "src/a.ts", imports, line } }])[0]!.evidence;
+  assert.equal(ev(1, 12), "a.ts and b.ts in src import one another (2 links between them). Break it at its lightest link: b.ts imports a.ts once (line 12).");
+  assert.match(ev(2, 3), /b\.ts imports a\.ts twice \(line 3\)\.$/);
+  assert.match(ev(5, null), /b\.ts imports a\.ts 5 times\.$/);
+  assert.deepEqual(only([{ cycle, cut: { from: "src/b.ts", to: "src/a.ts", imports: 1, line: 12 } }])[0]!.cut, { from: "src/b.ts", to: "src/a.ts", imports: 1, line: 12 });
+  assert.equal(only([{ cycle }])[0]!.cut, undefined, "no cut, no sentence");
+});
+
+// @req ARCH-8
+test("a cycle names its members once, short: below the folder they share, which is named once", () => {
+  const one = only([{ cycle: { members: ["plugins/wit/src/analyze/code/find.ts", "plugins/wit/src/analyze/code/languages.ts", "plugins/wit/src/analyze/code/measure.ts"], edges: 5 } }])[0]!;
+  assert.equal(one.title, "find.ts, languages.ts and measure.ts import one another");
+  assert.equal(one.evidence, "find.ts, languages.ts and measure.ts in plugins/wit/src/analyze/code import one another (5 links between them).");
+  assert.deepEqual(one.members, [
+    { path: "plugins/wit/src/analyze/code/find.ts", label: "find.ts" },
+    { path: "plugins/wit/src/analyze/code/languages.ts", label: "languages.ts" },
+    { path: "plugins/wit/src/analyze/code/measure.ts", label: "measure.ts" },
+  ]);
+  assert.equal(one.focus, "plugins/wit/src/analyze/code/find.ts");
+  const mixed = only([{ cycle: { members: ["plugins/wit/src/analyze/code/find.ts", "plugins/wit/src/core/store.ts"], edges: 2 }, cut: { from: "plugins/wit/src/core/store.ts", to: "plugins/wit/src/analyze/code/find.ts", imports: 1, line: 7 } }])[0]!;
+  assert.equal(mixed.title, "analyze/code/find.ts and core/store.ts import one another");
+  assert.equal(mixed.evidence, "analyze/code/find.ts and core/store.ts in plugins/wit/src import one another (2 links between them). Break it at its lightest link: core/store.ts imports analyze/code/find.ts once (line 7).");
+  const modules = only([{ cycle: { members: ["src/analyze", "src/core"], edges: 10 } }])[0]!;
+  assert.equal(modules.title, "analyze and core import one another", "folders the same way");
+  assert.deepEqual(modules.members!.map((m) => m.label), ["analyze", "core"]);
+  const top = only([{ cycle: { members: ["src", "src/core"], edges: 2 } }])[0]!;
+  assert.equal(top.evidence, "src and src/core import one another (2 links between them).", "nothing shared: full names, no folder");
+  const four = only([{ cycle: { members: ["s/a.ts", "s/b.ts", "s/c.ts", "s/d.ts"], edges: 4 } }])[0]!;
+  assert.equal(four.title, "a.ts, b.ts and 2 more import one another");
+  assert.equal(four.evidence, "a.ts, b.ts, c.ts and d.ts in s import one another (4 links between them).");
+  assert.equal(four.members!.length, 4);
+});
+
+// @req ARCH-8
+test("a self-import keeps its own words, with the line when known", () => {
+  const [self] = only([{ cycle: { members: ["src/x.ts"], edges: 1 }, cut: { from: "src/x.ts", to: "src/x.ts", imports: 1, line: 3 } }]);
+  assert.deepEqual([self!.title, self!.evidence, self!.members], ["src/x.ts imports itself", "src/x.ts imports itself (line 3).", [{ path: "src/x.ts", label: "src/x.ts" }]]);
+  assert.equal(only([{ cycle: { members: ["src/x"], edges: 1 }, cut: { from: "src/x", to: "src/x", imports: 1, line: null } }])[0]!.evidence, "src/x imports itself.");
+});
+
+// @req ARCH-8
+test("more than three cycles: the first three as ranked, then one 'and N more' that points at the Import cycles section", () => {
+  const cyc = (n: number, edges: number) => ({ cycle: { members: [`m${n}/a.ts`, `m${n}/b.ts`], edges } });
+  const four = insightsOf({ cycles: [cyc(1, 2), cyc(2, 9), cyc(3, 5), cyc(4, 7)], breaks: [{ rule: "r", from: "z.ts", to: "y.ts", line: 1, spec: "./y" }], hubs: [], orphans: [{ path: "o.ts", nloc: 1 }], externals: [] });
+  assert.deepEqual(four.map((i) => `${i.kind}:${i.severity}:${i.focus}`), ["cycle:bad:m2/a.ts", "cycle:bad:m4/a.ts", "cycle:bad:m3/a.ts", "more-cycles:info:m2/a.ts", "rule:bad:z.ts", "orphan:info:o.ts"]);
+  const more = four[3]!;
+  assert.deepEqual([more.title, more.anchor, more.metric, more.why], ["and 1 more import cycle", "cv-cyc-h", "arch.cycles", undefined]);
+  assert.equal(insightsOf({ cycles: [1, 2, 3, 4, 5].map((n) => cyc(n, n)), breaks: [], hubs: [], orphans: [], externals: [] }).find((i) => i.kind === "more-cycles")!.title, "and 2 more import cycles");
+  const three = only([cyc(1, 2), cyc(2, 9), cyc(3, 5)]);
+  assert.deepEqual(three.map((i) => i.kind), ["cycle", "cycle", "cycle"], "three are all shown");
+  assert.equal(insightsOf({ cycles: Array.from({ length: 60 }, (_, n) => cyc(n, 1)), breaks: [], hubs: [], orphans: Array.from({ length: 60 }, (_, n) => ({ path: `o${n}`, nloc: 1 })), externals: [] }).length, 50, "still at most the cap");
+});
+
+// @req ARCH-8
+test("every insight says why it matters, one sentence per kind", () => {
+  const out = insightsOf({
+    cycles: [{ cycle: { members: ["a", "b"], edges: 2 } }],
+    breaks: [{ rule: "r", from: "x", to: "y", line: 1, spec: "./y" }],
+    hubs: [{ path: "h1", fanIn: 5, fanOut: 5, coverage: 0.1, hotspot: 3 }, { path: "h2", fanIn: 5, fanOut: 5, coverage: null, hotspot: null }],
+    orphans: [{ path: "o", nloc: 1 }],
+    externals: [{ name: "pkg", files: 3 }],
+  });
+  assert.deepEqual(Object.fromEntries(out.map((i) => [i.kind, i.why])), {
+    cycle: "A change to any of them can break the others, and none can be tested or reused alone.",
+    rule: "It crosses a boundary you set, so the layers stop being independent.",
+    "untested-hub": "Many files depend on it, so an untested change here spreads.",
+    "hotspot-in-hub": "It changes often, is complex and many files depend on it: the likeliest place for bugs.",
+    hub: "Many files depend on it; changes here reach far.",
+    orphan: "Unused code costs reading time; delete it if nothing loads it.",
+    external: "The outside package most woven into the code; swapping it would touch these files.",
+  });
 });

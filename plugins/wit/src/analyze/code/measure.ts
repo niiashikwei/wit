@@ -1,12 +1,34 @@
-// Measuring the functions found: cyclomatic, cognitive and nesting per function, in one pass over the
-// tokens (each token counts for the innermost function around it). Brace languages read blocks from braces;
-// Python from indentation. What a token does is looked up in small handler tables, and what differs by
+// Measuring the functions found: cyclomatic, cognitive, nesting and the Halstead volume per function, in one
+// pass over the tokens (each token counts for the innermost function around it). Brace languages read blocks
+// from braces; Python from indentation. What a token does is looked up in small handler tables, and what differs by
 // language (its loop, switch and arm keywords) is data in languages.ts. Pure; the work stays linear.
 import type { Fn } from "./find.ts";
 import type { Spec } from "./languages.ts";
 import { ID, NUM, OP, STR, type Tok, type Work } from "./tokenize.ts";
 
-export type Measure = { cyclomatic: number; cognitive: number; nesting: number };
+export type Measure = { cyclomatic: number; cognitive: number; nesting: number; halstead: number };
+
+/** Halstead counts (ARCH-16): operators are operator tokens and keywords; operands are other names, numbers
+ *  and strings (a string is one placeholder, so all strings are one operand). Distinct and total of each. */
+type H = { ops: Set<string>; opnds: Set<string>; total: number };
+const halsteadOf = (): H => ({ ops: new Set(), opnds: new Set(), total: 0 });
+
+function count(h: H, t: Tok, keywords: Set<string>) {
+  if (t.k === OP || (t.k === ID && keywords.has(t.t))) h.ops.add(t.t);
+  else if (t.k === ID || t.k === NUM || t.k === STR) h.opnds.add(t.t);
+  else return;
+  h.total++;
+}
+
+/** The volume V = N log2 n, rounded to one decimal (0 when n < 2: log2 of 1 is 0). */
+const volume = (h: H) => Math.round(h.total * Math.log2(Math.max(1, h.ops.size + h.opnds.size)) * 10) / 10;
+
+/** The maintainability index, Visual Studio's 0..100 form: (171 - 5.2 ln V - 0.23 CC - 16.2 ln LOC) * 100 / 171,
+ *  floored at 0 and rounded to one decimal; V and LOC below 1 count as 1, so ln never sees 0. */
+export function maintainability(volume: number, cyclomatic: number, nloc: number): number {
+  const mi = (171 - 5.2 * Math.log(Math.max(1, volume)) - 0.23 * cyclomatic - 16.2 * Math.log(Math.max(1, nloc))) * 100 / 171;
+  return Math.round(Math.max(0, mi) * 10) / 10;
+}
 
 const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 const NOT_TERNARY = new Set(": ) , ] > ; = .".split(" ").concat(""));
@@ -21,18 +43,23 @@ type M = { toks: Tok[]; T: (i: number) => Tok; n: number; spec: Spec; work: Work
  *  operator in the current run; `doClose`: the `}` that closed a do-block; `prev`: the function's last token. */
 type S = { cyc: number; cog: number; depth: number; max: number; paren: number; blocks: number[]; pend: number; pendFlags: number; bool: string; rec: boolean; doClose: number; prev: number };
 
-const result = (s: { cyc: number; cog: number; max: number; rec: boolean }): Measure => ({ cyclomatic: s.cyc, cognitive: s.cog + (s.rec ? 1 : 0), nesting: s.max });
+const result = (s: { cyc: number; cog: number; max: number; rec: boolean }, h: H): Measure => ({
+  cyclomatic: s.cyc, cognitive: s.cog + (s.rec ? 1 : 0), nesting: s.max, halstead: volume(h),
+});
 
 /** Brace languages: every function's counts. */
 export function measure(toks: Tok[], fns: Fn[], owner: Int32Array, spec: Spec, T: (i: number) => Tok, work: Work): Measure[] {
   const m: M = { toks, T, n: toks.length, spec, work };
   const st: S[] = fns.map(() => ({ cyc: 1, cog: 0, depth: 0, max: 0, paren: 0, blocks: [], pend: -1, pendFlags: 0, bool: "", rec: false, doClose: -1, prev: -1 }));
+  const hs = fns.map(halsteadOf);
   for (let i = 0; i < m.n; i++) {
     work.n++;
     const fi = owner[i]!;
-    if (fi >= 0) token(m, fns[fi]!, st[fi]!, i);
+    if (fi < 0) continue;
+    count(hs[fi]!, toks[i]!, spec.keywords);
+    token(m, fns[fi]!, st[fi]!, i);
   }
-  return st.map(result);
+  return st.map((s, fi) => result(s, hs[fi]!));
 }
 
 function token(m: M, f: Fn, s: S, i: number) {
@@ -225,7 +252,7 @@ function jumpWord(m: M, s: S, i: number) {
 type P = { cyc: number; cog: number; depth: number; max: number; blocks: { indent: number; s: boolean }[]; bool: string; rec: boolean };
 
 /** Python: nesting from indentation (a stack of open blocks), statements by the keyword starting a logical line. */
-export function measurePython(toks: Tok[], fns: Fn[], owner: Int32Array, _spec: Spec, T: (i: number) => Tok, work: Work): Measure[] {
+export function measurePython(toks: Tok[], fns: Fn[], owner: Int32Array, spec: Spec, T: (i: number) => Tok, work: Work): Measure[] {
   const n = toks.length;
   // last token of each logical line, to tell `match x:` from a call to a function named match
   const lastOf = new Int32Array(n);
@@ -235,12 +262,15 @@ export function measurePython(toks: Tok[], fns: Fn[], owner: Int32Array, _spec: 
     if (toks[i]!.bol) last = i - 1;
   }
   const st: P[] = fns.map(() => ({ cyc: 1, cog: 0, depth: 0, max: 0, blocks: [], bool: "", rec: false }));
+  const hs = fns.map(halsteadOf);
   for (let i = 0; i < n; i++) {
     work.n++;
     const fi = owner[i]!;
-    if (fi >= 0) pyToken(toks, T, lastOf, fns[fi]!, st[fi]!, i);
+    if (fi < 0) continue;
+    count(hs[fi]!, toks[i]!, spec.keywords);
+    pyToken(toks, T, lastOf, fns[fi]!, st[fi]!, i);
   }
-  return st.map(result);
+  return st.map((s, fi) => result(s, hs[fi]!));
 }
 
 function pyToken(toks: Tok[], T: (i: number) => Tok, lastOf: Int32Array, f: Fn, s: P, i: number) {
