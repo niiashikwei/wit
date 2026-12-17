@@ -8,7 +8,7 @@ import { ID, NUM, OP, STR, type Tok, type Work } from "./tokenize.ts";
 
 export type Measure = { cyclomatic: number; cognitive: number; nesting: number };
 
-const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false };
+const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 const NOT_TERNARY = new Set(": ) , ] > ; = .".split(" ").concat(""));
 const NOT_OPERAND = new Set("return auto mut move const in of yield await case else do typeof not".split(" "));
 

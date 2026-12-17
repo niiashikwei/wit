@@ -14,15 +14,18 @@
 //
 // Pure: no file, git or network access; deterministic; never throws; returns names, never source text.
 import type { Fn } from "./find.ts";
+import type { ImportScan, SymbolScan } from "../codebaseTypes.ts";
+import { importsOf } from "./imports.ts";
 import { languageOf, SPECS, type Spec } from "./languages.ts";
+import { symbolsOf } from "./symbols.ts";
 import { lex, OP, type Tok, type Work } from "./tokenize.ts";
 
 export { languageOf } from "./languages.ts";
 
 export type FnScan = { name: string; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number };
-export type FileScan = { language: string; nloc: number; functions: FnScan[]; approximate: true };
+export type FileScan = { language: string; nloc: number; functions: FnScan[]; imports: ImportScan[]; symbols: SymbolScan[]; approximate: true };
 
-const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false };
+const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 
 /** Scans one file. `work` counts the steps taken (the tests' linear-work guard); leave it out otherwise. */
 export function scanSource(path: string, text: string, opts: { work?: Work } = {}): FileScan | null {
@@ -43,7 +46,9 @@ export function scanSource(path: string, text: string, opts: { work?: Work } = {
     const endLine = Math.max(startLine, T(f.end).end);
     return { name: f.name, startLine, endLine, nloc: prefix[endLine]! - prefix[startLine - 1]!, params: params(toks, match, f, spec, work), ...m };
   });
-  return { language, nloc: prefix[lines]!, functions, approximate: true };
+  const imports = importsOf(language, toks, T, typeof text === "string" ? text : "", work);
+  const symbols = symbolsOf(language, path, toks, T, match, work);
+  return { language, nloc: prefix[lines]!, functions, imports, symbols, approximate: true };
 }
 
 /** Matching bracket for every ( [ {, both ways; -1 when unmatched. One pass with a stack (bounded look-down). */

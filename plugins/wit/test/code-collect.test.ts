@@ -161,7 +161,7 @@ test("never throws on a file: a scanner that throws marks the file, a scanner wi
     generated: none,
     scan: (p) => {
       if (p === "a.ts") throw new Error("boom");
-      return p === "b.ts" ? null : { language: "typescript", nloc: 0, functions: [], approximate: true };
+      return p === "b.ts" ? null : { language: "typescript", nloc: 0, functions: [], imports: [], symbols: [], approximate: true };
     },
   });
   assert.deepEqual([r.scanned, r.skipped], [1, 2]);
