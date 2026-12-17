@@ -196,6 +196,9 @@ test("with no CI data, Build & CI is graded on the local pipeline's failing shar
   const s = stage(h, "build");
   assert.deepEqual(s.metrics.map((m) => [m.id, m.label, m.value, m.target, m.status]), [["pipeline.failRate", "Background runs failing", 1 / 8, "≤ 5%", "warn"]]);
   assert.deepEqual([s.status, s.hint], ["warn", LOCAL_HINT]);
+  // One finished run is enough to grade on.
+  const one = stage(health(openStore(":memory:"), "7d", NOW, blank({ ghOn: false, pipeline: { runs: 2, stopped: 1, failRate: 0 } })), "build");
+  assert.deepEqual([one.metrics.map((m) => m.id), one.status, one.hint], [["pipeline.failRate"], "good", LOCAL_HINT]);
 });
 
 // @req QUAL-3
