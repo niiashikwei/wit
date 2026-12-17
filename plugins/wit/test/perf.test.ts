@@ -8,12 +8,14 @@
 // so a hook that is really slow fails both times.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 import { after, test, type TestContext } from "node:test";
 import { DIST_HOOK, DIST_TUNER, type Json, Wit } from "./hooks-helpers.ts";
 import { slLayout } from "../web/src/paradigms/stormlight-art.js";
+import { PRACTICES, practiceRules, practicesDir } from "../src/hooks/practices.ts";
 
 const RUNS = 30;
 const WARMUPS = 5;
@@ -128,6 +130,33 @@ function payloads(w: Wit): Record<string, Json> {
     "snapshot (spawns the CLI)": { session_id: "s", cwd: w.work },
   };
 }
+
+// @req PRAC-6
+test("the practice rules are worked out well inside the 60 ms hook budget with every practice on", { skip }, (t) => {
+  // In-process, without coverage (timings under coverage mean nothing): 40 sessions after a warm-up,
+  // judged on p95 with one retry, like the hook budgets, so a stalled batch can't fail it alone.
+  const before = process.env.WIT_HOME;
+  process.env.WIT_HOME = mkdtempSync(join(tmpdir(), "wit-perf-rules-"));
+  mkdirSync(practicesDir(), { recursive: true });
+  writeFileSync(join(practicesDir(), "state.json"), JSON.stringify(Object.fromEntries(PRACTICES.filter((p) => p.rule).map((p) => [p.id, { on: true, since: 1 }]))));
+  try {
+    let n = 0;
+    const batch = (): [number, number] => {
+      practiceRules(`warm-${n++}`);
+      const times = Array.from({ length: 40 }, () => {
+        const at = performance.now();
+        practiceRules(`perf-${n++}`);
+        return performance.now() - at;
+      });
+      return [p50(times), p95(times)];
+    };
+    const best = retryOnce(batch, BUDGET);
+    results.set("practice rules (in process)", best);
+    judge(t, "practice rules", best[1], BUDGET);
+  } finally {
+    process.env.WIT_HOME = before;
+  }
+});
 
 // @req PERF-2
 test("hook latency p95 stays within budget", { skip }, (t) => {

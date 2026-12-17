@@ -125,18 +125,6 @@ test("when the arm can't be written, the rules still reach the prompt", () => {
   assert.ok(!hook.rawMetrics().includes("importer"));
 });
 
-// @req PRAC-6
-test("the rules are worked out well inside the 60 ms hook budget with every practice on", () => {
-  fresh();
-  stateOf(ruled.map((p) => p.id));
-  const times = Array.from({ length: 40 }, (_, i) => {
-    const t = performance.now();
-    practiceRules(`perf-${i}`);
-    return performance.now() - t;
-  }).sort((a, b) => a - b);
-  assert.ok(times[Math.floor(times.length * 0.95)]! < 60, `p95 ${times[Math.floor(times.length * 0.95)]} ms`);
-});
-
 // @req PRAC-5
 test("the prompt hook runs before the prompt is sent (not async), so its rules reach the prompt they are for", () => {
   const hooks = JSON.parse(readFileSync(join(PLUGIN, "hooks", "hooks.json"), "utf8")).hooks;

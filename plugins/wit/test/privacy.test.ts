@@ -1,6 +1,6 @@
 // Privacy contract (PRIV-1, PRIV-2, PRIV-3, PRIV-4).
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -88,6 +88,12 @@ test("the salt file is private", () => {
   assert.equal(statSync(join(w.home, ".salt")).mode & 0o777, 0o600);
 });
 
+/** Waits, without a fixed sleep, until a file exists; fails with the path after `ms`. */
+function untilExists(path: string, ms: number) {
+  const tick = new Int32Array(new SharedArrayBuffer(4));
+  for (const end = Date.now() + ms; !existsSync(path); Atomics.wait(tick, 0, 0, 50)) assert.ok(Date.now() < end, `${path} never appeared`);
+}
+
 // @req PRIV-2
 test("WIT_METRICS=off records nothing", () => {
   const w = new Wit();
@@ -108,6 +114,9 @@ test("WIT_METRICS=off with every practice on, through every hook event: only the
   for (const s of ["s1", "s2", "s3"]) w.hook("user_prompt", { session_id: s, cwd: w.work, prompt: "fix the failing test" });
   w.hook("session_end", { session_id: "s1", cwd: w.work });
   w.hook("snapshot", { session_id: "s1", cwd: w.work });
+  // session_end hands off to the tuner in a detached process; its last act is writing tuning.json, so
+  // wait for that file (not a fixed time) before judging what was written.
+  untilExists(join(w.home, "tuning.json"), 60_000);
   const kept = files(w.home).map((p) => p.slice(w.home.length + 1)).sort();
   // The salt (to hash), the tuned settings, each session's guard state and the practice switches.
   for (const f of kept) assert.match(f, /^(\.salt|tuning\.json|state\/[0-9a-f]{12}\.json|practices\/state\.json)$/, `${f} was written with metrics off`);
