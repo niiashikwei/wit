@@ -452,7 +452,7 @@ function codeTables(c) {
  * Quality's Code analysis section from wit_quality's `code` (src/analyze/codeAnalysis.ts): four lead
  * tiles, each with its definition behind "Why?", the tables, the notes and how fresh the scan is.
  * Pure; reads and never writes `code`. undefined is still loading, null a server that does not send it.
- * ctx: { defs, now }.
+ * ctx: { defs, now, scope } (scope: the page's URL state, kept by the link to the Code view).
  */
 export function renderCodeAnalysis(code, ctx = {}) {
   const open = '<section class="code-an" id="code-analysis" tabindex="-1" aria-labelledby="code-analysis-h">';
@@ -466,6 +466,7 @@ export function renderCodeAnalysis(code, ctx = {}) {
   return `${open}<div class="eyebrow">Where is the code risky, and are the tests where they need to be?</div>
   <h2 id="code-analysis-h">Code analysis <span class="tag code-approx">approximate</span></h2>
   <p class="note">Approximate: estimated from a token-based scan, not a parser.${esc(when)}</p>
+  <p class="code-open"><a href="${esc(toHash({ ...ctx.scope, view: "code", metric: null, details: false, alt: null, focus: null, lens: null }))}">Open in the Code view</a> <span class="meta">the module map, cycles and each file’s imports</span></p>
   ${pending}
   ${fresh ? '<div class="notice" role="status"><p>Nothing scanned yet: open this view again in a moment.</p></div>' : codeTiles(code, ctx.defs ?? [])}
   ${notes.length ? `<ul class="plain code-notes">${notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : ""}

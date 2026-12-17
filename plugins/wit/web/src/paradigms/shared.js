@@ -34,3 +34,23 @@ export function certaintyOf(n, def) {
   if (n.value == null) return 0;
   return CERTAINTY_ESTIMATE.test(`${n.display} ${def?.short} ${def?.definition}`) ? 2 : 3;
 }
+
+/**
+ * A view's extra content as a design shows it: the Code view's (the shared renderers, code/*.js) in
+ * the design's own frame, `<div class="cv-frame cv-frame-<design>">`, which its CSS dresses with its
+ * own tokens (cvFrameCss); every other view's as it is.
+ */
+export const cvFramed = (design, m) => (m.view === "code" && m.extraHtml ? `<div class="cv-frame cv-frame-${design}" data-cv-design="${design}" data-cv-level="${m.code?.level ?? "none"}">${m.extraHtml}</div>` : m.extraHtml);
+
+/**
+ * A design's dress for the shared Code view: its tokens mapped onto the renderers' variables (nodes,
+ * edges, cycles, the five colour steps of a treemap) and any rules of its own for the frame, all
+ * scoped to the design. vars: { node, nodeInk, edge, cycle, heat: [5], none }; rules: [selector-in-frame, body][].
+ */
+export function cvFrameCss(design, vars, rules = []) {
+  const sel = `:root[data-paradigm="${design}"] .cv-frame`;
+  const decl = [["--cv-node", vars.node], ["--cv-node-ink", vars.nodeInk], ["--cv-edge", vars.edge], ["--cv-cycle", vars.cycle], ...vars.heat.map((h, i) => [`--cv-heat-${i}`, h]), ["--cv-heat-none", vars.none]].map(([k, v]) => `${k}:${v}`).join(";");
+  // The picked picture in the lens switch takes the node pair, which each design keeps at AA.
+  const lens = `${sel} .cv-lens a[aria-current="true"]{background:var(--cv-node-ink);color:var(--cv-node)}`;
+  return [`${sel}{${decl}}`, lens, ...rules.map(([s, body]) => `${sel} ${s}{${body}}`)].join("\n");
+}

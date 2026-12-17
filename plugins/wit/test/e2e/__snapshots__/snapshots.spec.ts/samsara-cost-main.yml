@@ -31,8 +31,8 @@
     - paragraph: 2 helping 2 not judged
     - paragraph: What changed Estimated cost rose 100%.
     - navigation "Turn the wheel":
-      - link "Quality":
-        - /url: "#quality"
+      - link "Code":
+        - /url: "#code"
       - link "Practices":
         - /url: "#practices"
     - button "Estimated cost $0.31 trend up 100% Why?"

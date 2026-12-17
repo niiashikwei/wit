@@ -4,12 +4,14 @@
 import { actionFor, summaryParts, VIEWS } from "../nav.js";
 import { itemsSource } from "./items.js";
 import { CERTAINTY, certaintyOf } from "./shared.js";
+import { codeViewModel } from "../code/view.js";
 
 /** The detail sections each view's "Show details" reveals, in the page's order (shell.html DETAIL_RENDER). */
 export const DETAIL_SECTIONS = {
   overview: [{ key: "status", label: "Status" }, { key: "health", label: "SDLC health" }],
   flow: [{ key: "delivery", label: "Delivery and CI" }],
   quality: [{ key: "tests", label: "Tests" }, { key: "quality", label: "Quality" }, { key: "code", label: "Code analysis" }],
+  code: [{ key: "codetables", label: "Packages and tables" }],
   cost: [{ key: "tokens", label: "Tokens and tasks" }, { key: "ai", label: "AI effectiveness" }, { key: "costprod", label: "Cost by product" }],
   practices: [{ key: "practices", label: "Practices" }],
   setup: [{ key: "products", label: "Products and what changed" }, { key: "modelfit", label: "Agent model fit" }, { key: "resources", label: "Resources" }],
@@ -41,7 +43,8 @@ export function viewModel(view, data, ctx = {}) {
   const defs = ctx.defs ?? [];
   // Where the view's items come from (a descriptor, not data): a paradigm asks for them through ctx.items.
   const src = itemsSource(view);
-  const base = { view, label: v.label, question: v.question, items: src ? { kind: src.kind, tool: src.tool } : null, answers: ctx.answers ?? [] };
+  // The Code view's level in plain values (code/view.js codeViewModel): null while it loads; only on the Code view.
+  const base = { view, label: v.label, question: v.question, items: src ? { kind: src.kind, tool: src.tool } : null, answers: ctx.answers ?? [], ...(view === "code" ? { code: codeViewModel(data.wit_codebase, ctx) } : {}) };
   const details = { open: view === "glossary" || !!ctx.details, toggle: view !== "practices" && view !== "glossary", sections: DETAIL_SECTIONS[view] };
   if (view === "glossary") return { ...base, loading: false, headline: v.question, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
   const p = summaryParts(view, data, defs, ctx);

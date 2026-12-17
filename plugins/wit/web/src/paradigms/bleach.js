@@ -16,7 +16,7 @@ import { byId } from "../nav.js";
 import { blBurstPath, blHash, blRaysPath, BL_PALETTE, BL_RELEASE, blNarration, blPanelLayout, blReleaseOf, blReleasePatch, blSlash } from "./bleach-art.js";
 import { pathNum } from "./geometry.js";
 import { matrixBands } from "./matrix.js";
-import { BAND_WORD, pctText, SEVERITY, tallyOf } from "./shared.js";
+import { BAND_WORD, cvFrameCss, cvFramed, pctText, SEVERITY, tallyOf } from "./shared.js";
 
 /** A verdict's glyph, always beside its word: never a colour alone. */
 export const BL_MARK = { good: "✓", warn: "!", bad: "✕", unknown: "○" };
@@ -160,7 +160,7 @@ function blPresent(view, m, ctx) {
   const coach = m.coachLine ? `<p class="coach-line"><a href="#coach">${esc(m.coachLine)}</a></p>` : "";
   const open = m.details.open;
   const details = m.details.toggle ? `<button type="button" class="btn bl-details" data-act="details" aria-expanded="${open}" aria-controls="det-${esc(view)}">${open ? "Hide details" : "Show details"}</button>` : "";
-  return `<div class="bl bl-r-${release}" data-bl-view="${esc(view)}" data-bl-state="${release}" data-bl-metric="${esc(metric ?? "")}" data-bl-worst="${esc(blWorst(nums))}"><header class="bl-splash"><span class="bl-kanji" aria-hidden="true">霊</span>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${coach}<div class="bl-gauge" aria-hidden="true">${gauge}</div><p class="bl-pressure"><b>Pressure</b> ${blTally(nums)}</p></header><p class="bl-narration">${esc(blNarration(nums))}</p>${blReleaseControl(view, release)}<div class="bl-panels" role="group" aria-label="Key numbers">${panels}</div>${m.extraHtml ? `<div class="bl-notes">${m.extraHtml}</div>` : ""}${chapters}${details}</div>`;
+  return `<div class="bl bl-r-${release}" data-bl-view="${esc(view)}" data-bl-state="${release}" data-bl-metric="${esc(metric ?? "")}" data-bl-worst="${esc(blWorst(nums))}"><header class="bl-splash"><span class="bl-kanji" aria-hidden="true">霊</span>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${coach}<div class="bl-gauge" aria-hidden="true">${gauge}</div><p class="bl-pressure"><b>Pressure</b> ${blTally(nums)}</p></header><p class="bl-narration">${esc(blNarration(nums))}</p>${blReleaseControl(view, release)}<div class="bl-panels" role="group" aria-label="Key numbers">${panels}</div>${m.extraHtml ? `<div class="bl-notes">${cvFramed("bleach", m)}</div>` : ""}${chapters}${details}</div>`;
 }
 
 // ---------- the tabs ----------
@@ -546,7 +546,8 @@ export const bleachParadigm = {
   label: "Bleach",
   blurb: "Ink on white: a manga page cut into panels, one red slash, reiatsu in every number.",
   tokens: blTokens,
-  css: blCss,
+  // The Code view: the shared renderers in ink on paper, red only for a cycle.
+  css: `${blCss}\n${cvFrameCss("bleach", { node: "var(--surface)", nodeInk: "var(--ink)", edge: "var(--ink-2)", cycle: "var(--bl-red-text)", heat: ["color-mix(in srgb,var(--ink) 4%,var(--surface))", "color-mix(in srgb,var(--ink) 12%,var(--surface))", "color-mix(in srgb,var(--ink) 22%,var(--surface))", "var(--bl-wash)", "color-mix(in srgb,var(--bl-red) 35%,var(--surface))"], none: "var(--code-bg)" }, [[".cv-node rect", "stroke:var(--ink);stroke-width:2"]])}`,
   nav: blNav,
   present: blPresent,
   mount: blMount,

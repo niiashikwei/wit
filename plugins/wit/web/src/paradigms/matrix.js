@@ -20,7 +20,7 @@
 import { esc } from "../format.js";
 import { byId, fmtMetric, numberTile, VIEWS } from "../nav.js";
 import { clamp, pathNum } from "./geometry.js";
-import { BAND_WORD, pctText, SEVERITY, tallyOf } from "./shared.js";
+import { BAND_WORD, cvFrameCss, cvFramed, pctText, SEVERITY, tallyOf } from "./shared.js";
 
 // ---------- the six levels ----------
 /** Each level: its name, its depth on the gauge and what it shows. */
@@ -457,7 +457,10 @@ function matrixTermOf(view, current, m) {
   return memo ? { headline: memo.headline, worst: memo.worst, read: true } : { headline: null, worst: "unknown", read: false };
 }
 
-/** Level 1's picture: the ten views as a grid of terminals, a signal bar per step of how much each needs a look. */
+/** How many views there are, as a word (the Mainframe's line under its title); a thirteenth view adds its word here. */
+const MATRIX_COUNT = ["Ten", "Eleven", "Twelve"][VIEWS.length - 10];
+
+/** Level 1's picture: every view as a grid of terminals, a signal bar per step of how much each needs a look. */
 export function matrixMainframeMap(view, m) {
   const terms = VIEWS.map((v, n) => {
     const x = 40 + (n % 5) * 148;
@@ -468,7 +471,9 @@ export function matrixMainframeMap(view, m) {
     const bars = Array.from({ length: 1 + SEVERITY[r.worst] }, (_, j) => `<rect class="mx-bar" x="${x + 12 + j * 14}" y="${y + 156 - 10 - j * 8}" width="10" height="${10 + j * 8}"/>`).join("");
     return `<g class="mx-term mx-t-${r.worst}${v.key === view ? " mx-here" : ""}${r.read ? "" : " mx-unread"}" data-mx-focus="${v.key}"><rect class="mx-term-b" x="${x}" y="${y}" width="132" height="170" rx="4"/><path class="mx-term-bar" d="M${x} ${y + 22} H${x + 132}"/><text class="mx-term-l" x="${x + 12}" y="${y + 46}">${esc(v.label)}</text>${rows}${bars}</g>`;
   }).join("");
-  return `<svg class="mx-mainframe" viewBox="0 0 800 440" aria-hidden="true" focusable="false"><g class="mx-field">${matrixField(21, 800, 440, 34)}</g>${terms}</svg>`;
+  // Five terminals to a row; the picture is as tall as its rows.
+  const h = 60 + Math.ceil(VIEWS.length / 5) * 190;
+  return `<svg class="mx-mainframe" viewBox="0 0 800 ${h}" aria-hidden="true" focusable="false"><g class="mx-field">${matrixField(21, 800, h, 34)}</g>${terms}</svg>`;
 }
 
 /** Level 1's text: each view as a terminal to enter, with its verdict (glyph and word) and headline (or its question, not read yet). */
@@ -539,7 +544,7 @@ function matrixDetailsBtn(view, m) {
   const open = m.details.open;
   return `<button type="button" class="btn mx-descend" data-act="details" aria-expanded="${open}" aria-controls="det-${esc(view)}">${open ? `Back to ${m.why.metric ? "the Source" : "the Operator"} · Hide details` : "Read the code · Show details"}</button>`;
 }
-const matrixNotes = (m) => (m.extraHtml ? `<div class="mx-notes">${m.extraHtml}</div>` : "");
+const matrixNotes = (m) => (m.extraHtml ? `<div class="mx-notes">${cvFramed("matrix", m)}</div>` : "");
 
 /** The terminal card over the picture: prompt line, lens note, headline, a line of context and the coach line. */
 function matrixLoc(eyebrow, m, extra = "") {
@@ -731,7 +736,7 @@ function matrixLevelBody(view, level, m, ctx) {
   }
   if (level === 1) {
     const proj = matrixNodes().find((p) => p.current)?.name ?? "This project";
-    return { picture: matrixMainframeMap(view, m), loc: `<div class="mx-loc"><p class="mx-eyebrow"><span class="mx-cur" aria-hidden="true"></span>Mainframe · ${esc(proj)}</p><p class="mx-loc-t">Ten views, ten terminals</p><p class="meta">The more signal bars, the more a view needs a look.</p></div>`, panels: matrixMainframePanel(view, m) };
+    return { picture: matrixMainframeMap(view, m), loc: `<div class="mx-loc"><p class="mx-eyebrow"><span class="mx-cur" aria-hidden="true"></span>Mainframe · ${esc(proj)}</p><p class="mx-loc-t">${MATRIX_COUNT} views, ${MATRIX_COUNT.toLowerCase()} terminals</p><p class="meta">The more signal bars, the more a view needs a look.</p></div>`, panels: matrixMainframePanel(view, m) };
   }
   const label = `${L} · ${m.label}`;
   if (level === MATRIX_DEFAULT) {
@@ -1401,7 +1406,8 @@ export const matrixParadigm = {
   label: "Matrix",
   blurb: "Follow the code down: green on black, six levels from the Construct to the wire, real items at the bottom.",
   tokens: matrixTokens,
-  css: matrixCss,
+  // The Code view: the shared renderers as a terminal map, phosphor nodes and red cycles.
+  css: `${matrixCss}\n${cvFrameCss("matrix", { node: "var(--mx-card)", nodeInk: "var(--mx-map-ink)", edge: "var(--mx-dim)", cycle: "var(--mx-red)", heat: ["var(--ok-bg)", "var(--new-bg)", "var(--part-bg)", "var(--mx-red-bg)", "var(--miss-bg)"], none: "var(--code-bg)" }, [["", "font-family:var(--mono)"], [".cv-node rect", "stroke:var(--new)"]])}`,
   frame: matrixFrame,
   nav: matrixNav,
   present: matrixPresent,

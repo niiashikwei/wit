@@ -16,7 +16,7 @@ import { byId } from "../nav.js";
 import { clamp, pathNum } from "./geometry.js";
 import { itemsSource } from "./items.js";
 import { matrixBands } from "./matrix.js";
-import { BAND_WORD, pctText, SEVERITY } from "./shared.js";
+import { BAND_WORD, cvFrameCss, cvFramed, pctText, SEVERITY } from "./shared.js";
 import {
   SL_BOX, SL_KIND_NAME, SL_PALETTE, SL_STEPS, slAltFor, slBack, slBonds, slDrift, slHash, slHint, slKind, slLayout, slLight, slLit,
   slModeFor, slNearest, slParseAlt, slShape, slSize, slSphere, slStepOf, slStepPatch, slWall, slWhere,
@@ -216,7 +216,7 @@ function slPresent(view, m, ctx) {
   const open = m.details.open;
   const details = m.details.toggle ? `<button type="button" class="btn sl-details" data-act="details" aria-expanded="${open}" aria-controls="det-${v}">${open ? "Close the sphere: hide details" : "Open the sphere: show details"}</button>` : "";
   const sig = slHash(nums.map((k) => k.display).join("|"));
-  return `<div class="sl sl-m-${mode} sl-s-${step}" data-sl-view="${v}" data-sl-at="${step}" data-sl-metric="${esc(metric ?? "")}" data-sl-worst="${esc(nums[0].id)}" data-sl-sig="${sig}">${head}${guideHtml}${plain}${held ? slHand(view, held, m, ctx, bonds, step) : ""}${ring}${m.extraHtml ? `<div class="sl-notes">${m.extraHtml}</div>` : ""}${details}</div>`;
+  return `<div class="sl sl-m-${mode} sl-s-${step}" data-sl-view="${v}" data-sl-at="${step}" data-sl-metric="${esc(metric ?? "")}" data-sl-worst="${esc(nums[0].id)}" data-sl-sig="${sig}">${head}${guideHtml}${plain}${held ? slHand(view, held, m, ctx, bonds, step) : ""}${ring}${m.extraHtml ? `<div class="sl-notes">${cvFramed("stormlight", m)}</div>` : ""}${details}</div>`;
 }
 
 // ---------- the stones ----------
@@ -558,7 +558,8 @@ export const stormlightParadigm = {
   label: "Stormlight",
   blurb: "A living scene: numbers are spren on a dusk plain, lit only near your lantern; hold one, follow its bonds.",
   tokens: slTokens,
-  css: slCss,
+  // The Code view: the shared renderers lit by stormlight, a cycle at the storm's edge.
+  css: `${slCss}\n${cvFrameCss("stormlight", { node: "var(--surface)", nodeInk: "var(--ink)", edge: "var(--sl-gem)", cycle: "var(--sl-bad-edge)", heat: ["color-mix(in srgb,var(--sl-light) 10%,var(--surface))", "color-mix(in srgb,var(--sl-light) 26%,var(--surface))", "color-mix(in srgb,var(--sl-storm) 60%,var(--surface))", "color-mix(in srgb,var(--sl-bad-edge) 22%,var(--surface))", "color-mix(in srgb,var(--sl-bad-edge) 40%,var(--surface))"], none: "var(--code-bg)" }, [[".cv-node rect", "stroke:var(--sl-gem)"]])}`,
   nav: slNav,
   present: slPresent,
   mount: slMount,

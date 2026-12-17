@@ -13,7 +13,7 @@ import { actionFor, byId, fmtMetric, KEY_NUMBERS, toHash, VIEWS } from "../nav.j
 import { ASK_LABEL } from "../views.js";
 import { arcPath, clamp, pathNum, polarToXY, segmentAngles, TAU } from "./geometry.js";
 import { viewModel } from "./model.js";
-import { BAND_WORD, certaintyOf, pctText, tallyOf } from "./shared.js";
+import { BAND_WORD, certaintyOf, cvFrameCss, cvFramed, pctText, tallyOf } from "./shared.js";
 
 // ---------- one key number, worked out once ----------
 
@@ -246,7 +246,7 @@ function hybPresent(view, m, ctx) {
   </section>
   ${m.why.html && !openRow ? `<div class="hyb-l3">${m.why.html}</div>` : ""}
   ${hybTodo(view, m)}
-  ${m.extraHtml ? `<div class="hyb-extra">${m.extraHtml}</div>` : ""}
+  ${m.extraHtml ? `<div class="hyb-extra">${cvFramed("hybrid", m)}</div>` : ""}
   ${m.details.open ? hybTwin(view, m, rows) : ""}
   ${m.details.toggle ? `<button type="button" class="hyb-more" id="hyb-more-${view}" data-act="details" aria-expanded="${m.details.open}" aria-controls="det-${view}">${m.details.open ? "Hide the details" : "Read the details: tables, charts and method"}</button>` : ""}
   <aside class="hyb-how" aria-label="How this briefing is written"><p>Written from Wit's figures for this view, most pressing first; a figure with no data says only that. Certainty: ●●● measured, ●●○ an estimate, ●○○ early, ○○○ no data yet.</p></aside>`;
@@ -916,7 +916,8 @@ export const hybridParadigm = {
   // Pinned in the Classic snapshot (the design bar): re-pin it with "Briefing and conversation: a written briefing, most pressing first, and questions answered from your data."
   blurb: "Briefing and conversation: a written briefing, most pressing first, and questions answered from your data.",
   tokens: HYB_TOKENS,
-  css: HYB_CSS,
+  // The Code view: the shared renderers as a figure in the briefing, ruled like its tables, the accent for a cycle.
+  css: `${HYB_CSS}\n${cvFrameCss("hybrid", { node: "var(--surface)", nodeInk: "var(--ink)", edge: "var(--hyb-rule)", cycle: "var(--hyb-accent)", heat: ["var(--bg)", "var(--ok-bg)", "var(--part-bg)", "color-mix(in srgb,var(--part-bg),var(--miss-bg))", "var(--miss-bg)"], none: "var(--code-bg)" }, [["", "font-family:var(--body)"], [".cv-fig", "border-top:1px solid var(--hyb-rule);padding-top:12px"]])}`,
   frame: (view, html) => `<article class="hyb-brief" aria-labelledby="tab-title">${html}</article>`,
   nav: hybNav,
   present: hybPresent,

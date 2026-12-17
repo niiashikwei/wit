@@ -12,12 +12,15 @@ import { KEY_NUMBERS, renderActions, renderImprovements, VIEWS } from "../web/sr
 import { ITEM_LIMIT, ITEM_SOURCES, itemsOf, itemsSource } from "../web/src/paradigms/items.js";
 import { viewModel } from "../web/src/paradigms/model.js";
 import { renderCi, renderCodeAnalysis, renderCoach, renderDelivery, renderPractices, renderQuality, renderStatus, renderTests, renderTokens, TASK_PAGE } from "../web/src/views.js";
-import { FIXTURES } from "./helpers/paradigmFixture.ts";
+import { CODEBASE, FIXTURES } from "./helpers/paradigmFixture.ts";
+import { renderCodeDetails, renderCodeView } from "../web/src/code/view.js";
+import { codeCtx } from "../web/src/nav.js";
 
 const seeded = JSON.parse(readFileSync(join(FIXTURES, "items-data.json"), "utf8"));
 const NOW: number = seeded.now;
 const deepFreeze = <T>(o: T): T => { if (o && typeof o === "object") { for (const v of Object.values(o)) deepFreeze(v); Object.freeze(o); } return o; };
-const DATA: Record<string, any> = deepFreeze(seeded.data);
+// The Code view's answer (wit_codebase) comes from the shared paradigm fixture.
+const DATA: Record<string, any> = deepFreeze({ ...seeded.data, wit_codebase: structuredClone(CODEBASE.system) });
 /** The answer a source's tool gives in the fixture. */
 const answerFor = (src: { tool: string; input: Record<string, unknown> }) => DATA[src.input.kind ? `${src.tool}?${src.input.kind}` : src.tool];
 const VIEW_KEYS: string[] = (VIEWS as any[]).map((v) => v.key);
@@ -25,7 +28,7 @@ const VIEW_KEYS: string[] = (VIEWS as any[]).map((v) => v.key);
 // @req UX-14
 test("every view but the Glossary lists items from one of its own local tools; a metric may pick a closer list, an unknown one keeps the view's", () => {
   const defaults = Object.fromEntries(VIEW_KEYS.map((v) => [v, itemsSource(v)?.kind ?? null]));
-  assert.deepEqual(defaults, { overview: "status", flow: "deploys", quality: "tests-unstable", cost: "tasks", practices: "practices", setup: "hooks", coach: "prompts", discover: "recommendations", improvements: "actions", glossary: null });
+  assert.deepEqual(defaults, { overview: "status", flow: "deploys", quality: "tests-unstable", code: "code-insights", cost: "tasks", practices: "practices", setup: "hooks", coach: "prompts", discover: "recommendations", improvements: "actions", glossary: null });
   const by = (v: string, m: string) => itemsSource(v, m)?.kind;
   assert.equal(by("flow", "ci.criticalPath"), "ci-runs");
   assert.equal(by("flow", "dora.leadTime"), "deploys");
@@ -34,6 +37,10 @@ test("every view but the Glossary lists items from one of its own local tools; a
   assert.equal(by("quality", "tests.duration"), "tests-slowest");
   assert.equal(by("quality", "code.hotspots"), "code-hotspots");
   assert.equal(by("quality", "code.complexity"), "code-functions");
+  assert.equal(by("code", "arch.modules"), "code-modules");
+  assert.equal(by("code", "arch.cycles"), "code-cycles");
+  assert.equal(by("code", "arch.ruleBreaks"), "code-breaks");
+  assert.equal(by("code", "code.hotspots"), "code-insights");
   assert.equal(by("setup", "agents.runs"), "agents");
   assert.equal(by("setup", "hints.followed"), "skills");
   assert.equal(by("overview", "health.score"), "backlog");
@@ -69,7 +76,7 @@ test("each list has a title, its columns, and rows of plain-text cells with a un
     }
     sizes[kind] = out.rows.length;
   }
-  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, "code-hotspots": 2, "code-functions": 2, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length + DATA.wit_practices.items.total, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1 });
+  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, "code-hotspots": 2, "code-functions": 2, "code-insights": 4, "code-modules": 4, "code-cycles": 1, "code-breaks": 1, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length + DATA.wit_practices.items.total, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1 });
   const tasks = itemsOf((ITEM_SOURCES as any).tasks, DATA.wit_tasks, NOW);
   assert.equal(tasks.more, DATA.wit_tasks.list.length - TASK_PAGE, "the tasks past the first page, as Classic's Show more");
   assert.equal(itemsOf((ITEM_SOURCES as any).deploys, DATA.wit_dora, NOW).more, 0);
@@ -95,6 +102,8 @@ test("rows link to where Classic shows them, and carry the reason Classic gives"
   assert.deepEqual(itemsOf((ITEM_SOURCES as any).deploys, DATA.wit_dora, NOW).rows[0].cells.slice(1, 3), [DATA.wit_dora.recent[0].sha, DATA.wit_dora.recent[0].subject]);
 });
 
+/** The Code view as Classic shows it with its details open: the level and the tables. */
+const CODE_PAGE = (a: any) => renderCodeView(a, codeCtx({ discover: { now: NOW } })) + renderCodeDetails(a, codeCtx({}));
 /** Classic's own details for the tool behind each list: a row's text must already be on that page. */
 const CLASSIC: Record<string, (d: Record<string, any>) => string> = {
   status: (d) => renderStatus(d.wit_status, NOW),
@@ -105,6 +114,10 @@ const CLASSIC: Record<string, (d: Record<string, any>) => string> = {
   "changed-coverage": (d) => renderQuality(d.wit_quality),
   "code-hotspots": (d) => renderCodeAnalysis(d.wit_quality.code, { now: NOW }),
   "code-functions": (d) => renderCodeAnalysis(d.wit_quality.code, { now: NOW }),
+  "code-insights": (d) => CODE_PAGE(d.wit_codebase),
+  "code-modules": (d) => CODE_PAGE(d.wit_codebase),
+  "code-cycles": (d) => CODE_PAGE(d.wit_codebase),
+  "code-breaks": (d) => CODE_PAGE(d.wit_codebase),
   guardrails: (d) => renderImprovements(d.wit_improvements),
   tasks: (d) => renderTokens(d.wit_tasks),
   practices: (d) => renderPractices(d.wit_practices),

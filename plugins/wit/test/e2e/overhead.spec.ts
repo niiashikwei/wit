@@ -12,7 +12,7 @@ import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
-import { axe, NOW, openPage, ready, shots, uiTest, VIEWS, type Page, type Suite } from "./fixtures.ts";
+import { axe, NOW, openPage, ready, SERVED_VIEWS, shots, uiTest, type Page, type Suite } from "./fixtures.ts";
 
 const HOUR = 3_600_000;
 /** Wit's spend log, seeded before the server starts: an injection now, a judge 2 h ago, a benchmark 3 days ago (before the frozen NOW). */
@@ -69,7 +69,7 @@ for (const id of IDS) {
     for (const dark of [false, true]) {
       const { page, errors } = await openPage(S, "#overview", { paradigm: id, dark });
       const problems: string[] = [];
-      for (const v of VIEWS) {
+      for (const v of SERVED_VIEWS) {
         if (v !== "overview") await goView(page, v, id);
         const c = await chip(page);
         if (!c.inHeader || !c.onScreen) problems.push(`${v}: not on screen in the header`);

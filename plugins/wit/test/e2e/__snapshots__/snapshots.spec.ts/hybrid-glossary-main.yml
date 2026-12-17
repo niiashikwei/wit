@@ -885,6 +885,58 @@
             - /url: "#glossary?metric=context.size"
         - link "Show in Quality":
           - /url: "#quality?metric=process.toolErrorRate"
+    - region "Code":
+      - heading "Code" [level=2]
+      - term:
+        - text: Modules
+        - code: arch.modules
+      - definition:
+        - paragraph: "Folders at the module depth below the common source root: the shallowest depth that gives 4 to 15 modules, or architecture.depth in .claude/wit.json. Each holds its files' code lines, functions, churn, coverage and hotspots."
+        - paragraph:
+          - text: "Formula:"
+          - code: count of folders at the module depth
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: neutral"
+        - paragraph:
+          - link "Import cycles":
+            - /url: "#glossary?metric=arch.cycles"
+          - link "Layering rule breaks":
+            - /url: "#glossary?metric=arch.ruleBreaks"
+          - link "Code hotspots":
+            - /url: "#glossary?metric=code.hotspots"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.modules"
+      - term:
+        - text: Import cycles
+        - code: arch.cycles
+      - definition:
+        - paragraph: Strongly connected components of more than one module in the import graph at the module depth, or a module that imports itself. None of a cycle's members can be changed, tested or reused alone.
+        - paragraph:
+          - text: "Formula:"
+          - code: strongly connected components of more than one node, plus self-imports
+          - text: "· Source: Wit's scan of the tracked source (approximate: imports read from tokens) · Better: lower"
+        - paragraph:
+          - link "Layering rule breaks":
+            - /url: "#glossary?metric=arch.ruleBreaks"
+          - link "Modules":
+            - /url: "#glossary?metric=arch.modules"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.cycles"
+      - term:
+        - text: Layering rule breaks
+        - code: arch.ruleBreaks
+      - definition:
+        - paragraph: Resolved imports from a file matching a rule's from glob into a file matching its mustNot glob, under architecture.rules in .claude/wit.json. No rules means nothing is checked, never a guess.
+        - paragraph:
+          - text: "Formula:"
+          - code: imports from a file matching from into a file matching mustNot
+          - text: "· Source: Wit's scan of the tracked source and the rules in .claude/wit.json · Better: lower"
+        - paragraph:
+          - link "Import cycles":
+            - /url: "#glossary?metric=arch.cycles"
+          - link "Modules":
+            - /url: "#glossary?metric=arch.modules"
+        - link "Show in Code":
+          - /url: "#code?metric=arch.ruleBreaks"
     - region "Cost":
       - heading "Cost" [level=2]
       - term:

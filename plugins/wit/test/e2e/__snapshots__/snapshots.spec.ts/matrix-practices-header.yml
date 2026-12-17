@@ -6,6 +6,7 @@
       - tab "Overview"
       - tab "Flow"
       - tab "Quality"
+      - tab "Code"
       - tab "Cost"
       - tab "Practices" [selected]
       - tab "Setup"
