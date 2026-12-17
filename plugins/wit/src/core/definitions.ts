@@ -243,7 +243,7 @@ export const DEFINITIONS: Definition[] = [
     },
     "tests.flaky": {
       name: "Flaky tests", short: "Tests that both passed and failed on the same code.",
-      definition: "A test is flaky when it passed and failed on the same commit; without commit information, when it had more than one outcome. Skips don't count.",
+      definition: "A test is flaky when it passed and failed on the same commit and working tree; without commit information, when it had more than one outcome. Skips don't count.",
       formula: "count of tests with mixed outcomes on one commit", source: REPORTS,
       unit: "count", direction: "lower", bands: { good: 0, ok: 3 }, related: ["tests.failingShare", "ci.passRate", "pipeline.failRate"],
     },

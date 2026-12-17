@@ -71,7 +71,7 @@ test("the tests tool gives the pyramid, a drilled node, history, slowest, failin
   p.db.prepare("insert into test_reports (path, hash, at, kind) values ('older.xml', 'ffffffffffffffff', ?, 'tests')").run(NOW - DAY);
   p.db.prepare("insert into test_cases (report, id, name, status, at, sha) values ('older.xml@ffffffffffff', 'x', 'test_add', 'failed', ?, 'other')").run(NOW - DAY);
   assert.deepEqual((testsView(p, {}, NOW) as any).flaky, []);
-  // One that passed and failed on the same commit is listed as flaky.
+  // One that passed and failed on the same commit and working tree is listed as flaky.
   p.db.prepare("update test_cases set sha = ? where report = 'older.xml@ffffffffffff'").run(sha);
   const flaky = testsView(p, {}, NOW) as any;
   assert.deepEqual(flaky.flaky.map((t: any) => t.name), ["test_add"]);

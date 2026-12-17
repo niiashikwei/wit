@@ -139,7 +139,7 @@ test("the heat map has a row per stage, hottest first, and a column per day or w
 });
 
 // @req QUAL-5
-test("a test that passed and failed on the same commit is flaky; without a commit, any two outcomes", () => {
+test("a test that passed and failed on the same commit and working tree is flaky; without a commit, any two outcomes", () => {
   const r = (key: string, sha: string | null, status: string) => ({ key, sha, status });
   const flaky = flakyTests([
     r("flaky", "a", "passed"), r("flaky", "a", "failed"),

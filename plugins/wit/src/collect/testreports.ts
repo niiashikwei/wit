@@ -375,6 +375,17 @@ export const rel = (root: string, p: string) =>
 const KEEP = 60;
 
 /**
+ * The code a test run saw: HEAD when tracked files are unchanged, else HEAD plus the first 12 hex of
+ * the sha1 of `git diff HEAD` (untracked files are ignored). Null when git can't say.
+ */
+function codeTag(root: string): string | null {
+  const head = git(root, ["rev-parse", "HEAD"])?.trim();
+  if (!head) return null;
+  const diff = git(root, ["diff", "HEAD"]);
+  return diff ? `${head}+${createHash("sha1").update(diff).digest("hex").slice(0, 12)}` : head;
+}
+
+/**
  * Reads new versions of the project's test and coverage reports into the store. Returns how many
  * new report versions it read.
  */
@@ -382,7 +393,7 @@ export function ingestReports(db: DatabaseSync, root: string, cfg: WitConfig): n
   const layerOf = new Map(cfg.coverageReports.filter((c) => c.layer).map((c) => [rel(root, c.path), c.layer!]));
   const found = findReports(root, [...cfg.testReports, ...cfg.coverageReports.map((c) => rel(root, c.path))]);
   const module = goModule(root);
-  // The commit the reports were most likely written from, so flakiness can be told per commit.
+  // The code the reports were most likely written from, so flakiness can be told per commit and working tree.
   let sha: string | null | undefined;
   let n = 0;
   for (const [p, full] of found) {
@@ -408,7 +419,7 @@ export function ingestReports(db: DatabaseSync, root: string, cfg: WitConfig): n
       const where = (f: string) => projectPath(root, full, p, f);
       stmt(db, "insert into test_reports (path, hash, at, kind, framework, layer) values (?, ?, ?, ?, ?, ?)").run(p, hash, at, tests ? "tests" : "coverage", kind, layer);
       if (tests) {
-        sha ??= git(root, ["rev-parse", "HEAD"])?.trim() || null;
+        sha ??= codeTag(root);
         const put = stmt(db, "insert or replace into test_cases (report, id, name, suite, file, duration_ms, status, at, sha) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
         for (const t of kind === "junit" ? parseJUnit(text) : parseJestJson(text)) put.run(id, t.id, t.name, t.suite, t.file ? where(t.file) : null, t.durationMs, t.status, at, sha);
       } else {
