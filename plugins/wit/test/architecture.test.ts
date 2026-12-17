@@ -1,0 +1,317 @@
+// The Code view's analysis as pure functions over plain rows (ARCH-5..ARCH-8): the module tree and its
+// depth, the dependency graph (edges, cycles, fan-in and fan-out, hubs, orphans, external packages),
+// layering rules and the ranked insights. No store here: architecture-store.test.ts covers `codebase`.
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { DEFAULTS, normalise } from "../src/core/config.ts";
+import {
+  aggregate,
+  chooseDepth,
+  collapse,
+  cyclesOf,
+  edgesOf,
+  externalsOf,
+  fanOf,
+  fileGraph,
+  hubsOf,
+  insightsOf,
+  instability,
+  isEntry,
+  moduleOf,
+  orderNodes,
+  orphansOf,
+  packageEntries,
+  plural,
+  rankInsights,
+  ruleBreaks,
+  sccs,
+  sourceRoot,
+  type Facts,
+  type FileRow,
+  type ImportRow,
+} from "../src/analyze/architecture.ts";
+
+const file = (path: string, over: Partial<FileRow> = {}): FileRow => ({ path, language: "typescript", isTest: false, nloc: 10, functions: 1, maxCyclomatic: 2, ...over });
+const imp = (path: string, target: string | null, over: Partial<ImportRow> = {}): ImportRow => ({ path, line: 1, spec: `./${target}`, kind: "static", target, external: false, ...over });
+const noFacts = (): Facts => ({ churn: new Map(), coverage: new Map(), hotspots: new Set(), symbols: new Map() });
+
+// ---------------------------------------------------------------- config
+
+// @req ARCH-5 ARCH-7
+test("wit.json's architecture: a positive whole depth and rules with both globs are kept; anything else falls back", () => {
+  assert.deepEqual(DEFAULTS.architecture, { depth: null, rules: [] });
+  assert.deepEqual(normalise({}).architecture, { depth: null, rules: [] });
+  const c = normalise({ architecture: { depth: 2, rules: [{ from: "src/ui/**", mustNot: "src/db/**" }, { from: "a" }, { from: "", mustNot: "b" }, { from: "x", mustNot: 3 }, null, "r"] } });
+  assert.deepEqual(c.architecture, { depth: 2, rules: [{ from: "src/ui/**", mustNot: "src/db/**" }] });
+  for (const depth of [0, -1, 1.5, "2", 21]) assert.equal(normalise({ architecture: { depth } }).architecture.depth, null, String(depth));
+  assert.deepEqual(normalise({ architecture: { rules: {} } }).architecture, { depth: null, rules: [] });
+  assert.deepEqual(normalise({ architecture: [1] }).architecture, { depth: null, rules: [] });
+  assert.deepEqual(normalise({ architecture: "deep" }).architecture, { depth: null, rules: [] });
+  assert.notEqual(normalise({}).architecture, DEFAULTS.architecture, "a fresh object: changing one project's settings never changes the defaults");
+});
+
+// ---------------------------------------------------------------- ARCH-5: the module tree and its depth
+
+// @req ARCH-5
+test("the common source root is the deepest folder every file sits under", () => {
+  assert.equal(sourceRoot(["src/a/x.ts", "src/b/y.ts"]), "src");
+  assert.equal(sourceRoot(["plugins/wit/src/a.ts", "plugins/wit/test/a.test.ts"]), "plugins/wit");
+  assert.equal(sourceRoot(["src/a/x.ts"]), "src/a");
+  assert.equal(sourceRoot(["a.ts", "src/b.ts"]), "");
+  assert.equal(sourceRoot(["srcx/a.ts", "src/b.ts"]), "", "whole folder names, never a shared prefix of letters");
+  assert.equal(sourceRoot([]), "");
+});
+
+// @req ARCH-5
+test("a file's module is its folder cut to the depth below the root; shallower files belong to their own folder", () => {
+  assert.equal(moduleOf("src/a/b/x.ts", "src", 1), "src/a");
+  assert.equal(moduleOf("src/a/b/x.ts", "src", 2), "src/a/b");
+  assert.equal(moduleOf("src/a/b/x.ts", "src", 5), "src/a/b");
+  assert.equal(moduleOf("src/x.ts", "src", 1), "src");
+  assert.equal(moduleOf("a/b/x.ts", "", 1), "a");
+  assert.equal(moduleOf("x.ts", "", 2), "");
+});
+
+// @req ARCH-5
+test("the depth is the shallowest giving 4 to 15 modules, else the closest to that (shallower on a tie), unless set", () => {
+  const five = ["a", "b", "c", "d", "e"].map((m) => `src/${m}/x.ts`);
+  assert.equal(chooseDepth(five, "src", null), 1);
+  const nested = ["a", "b"].flatMap((m) => ["x", "y", "z"].map((s) => `${m}/${s}/f.ts`));
+  assert.equal(chooseDepth(nested, "", null), 2, "2 modules at depth 1, 6 at depth 2");
+  const wide = Array.from({ length: 20 }, (_, i) => `m${i}/s/f.ts`);
+  assert.equal(chooseDepth(wide, "", null), 1, "20 at either depth: the shallower");
+  const two = ["a/x.ts", "b/x.ts", "b/c/x.ts"];
+  assert.equal(chooseDepth(two, "", null), 2, "2 then 3 modules: 3 is closer to 4");
+  assert.equal(chooseDepth(["x.ts", "y.ts"], "", null), 1, "a flat project: one module, depth 1");
+  assert.equal(chooseDepth(five, "src", 3), 3, "architecture.depth wins");
+});
+
+// @req ARCH-5
+test("modules sum their files' figures: files, nloc, functions, symbols, the highest cyclomatic, churn, coverage and hotspots", () => {
+  const files = [
+    file("src/a/x.ts", { nloc: 100, functions: 4, maxCyclomatic: 12 }),
+    file("src/a/y.ts", { nloc: 50, functions: 2, maxCyclomatic: null }),
+    file("src/a/x.test.ts", { isTest: true, nloc: 30, functions: 3, maxCyclomatic: 1 }),
+    file("src/b/z.ts", { nloc: 5, functions: 0, maxCyclomatic: null }),
+    file("README.md", { nloc: 0 }),
+  ];
+  const facts: Facts = {
+    churn: new Map([["src/a/x.ts", 40], ["src/a/x.test.ts", 5]]),
+    coverage: new Map([["src/a/x.ts", { lt: 100, lh: 80 }], ["src/a/y.ts", { lt: 100, lh: 40 }], ["src/a/x.test.ts", { lt: 0, lh: 0 }]]),
+    hotspots: new Set(["src/a/x.ts"]),
+    symbols: new Map([["src/a/x.ts", 3], ["src/a/y.ts", 1]]),
+  };
+  const nodes = aggregate(files, (p) => (p.startsWith("src/") ? p.split("/").slice(0, 2).join("/") : null), facts);
+  assert.deepEqual([...nodes.keys()], ["src/a", "src/b"], "files outside the view are left out");
+  assert.deepEqual(nodes.get("src/a"), {
+    path: "src/a", name: "a", files: 3, nloc: 180, functions: 9, symbols: 4, maxCyclomatic: 12, churn: 45, coverage: 0.6, hotspots: 1,
+    fanIn: 0, fanOut: 0, instability: null, children: [],
+  });
+  const b = nodes.get("src/b")!;
+  assert.deepEqual([b.maxCyclomatic, b.coverage, b.churn, b.symbols, b.hotspots], [null, null, 0, 0, 0], "nothing measured: null, never 0");
+  const root = aggregate([file("x.ts")], () => "", facts).get("")!;
+  assert.equal(root.name, ".", "the root folder has a name to show");
+});
+
+// @req ARCH-5
+test("nodes are ordered by the lens: size, complexity, churn, or the least covered first; unmeasured last", () => {
+  const n = (path: string, nloc: number, maxCyclomatic: number | null, churn: number, coverage: number | null) =>
+    ({ path, name: path, files: 1, nloc, functions: 0, symbols: 0, maxCyclomatic, churn, coverage, hotspots: 0, fanIn: 0, fanOut: 0, instability: null, children: [] });
+  const nodes = [n("a", 10, null, 5, 0.9), n("b", 30, 4, 1, null), n("c", 20, 9, 9, 0.2), n("d", 20, 9, 9, 0.2)];
+  const order = (lens?: "size" | "complexity" | "churn" | "coverage") => orderNodes(nodes, lens).map((x) => x.path);
+  assert.deepEqual(order(), ["b", "c", "d", "a"], "size by default; ties by path");
+  assert.deepEqual(order("size"), ["b", "c", "d", "a"]);
+  assert.deepEqual(order("complexity"), ["c", "d", "b", "a"]);
+  assert.deepEqual(order("churn"), ["c", "d", "a", "b"]);
+  assert.deepEqual(order("coverage"), ["c", "d", "a", "b"]);
+  assert.deepEqual(nodes.map((x) => x.path), ["a", "b", "c", "d"], "the input is left as it was");
+});
+
+// ---------------------------------------------------------------- ARCH-6: the graph
+
+// @req ARCH-6
+test("the file graph counts import statements per pair; external and unresolved imports are not edges", () => {
+  const g = fileGraph([imp("a", "b"), imp("a", "b", { line: 2 }), imp("a", "c"), imp("a", "react", { external: true }), imp("a", null), imp("b", "a")]);
+  assert.deepEqual([...g].map(([k, v]) => [k, [...v]]), [["a", [["b", 2], ["c", 1]]], ["b", [["a", 1]]]]);
+  const known = fileGraph([imp("a", "b"), imp("a", "gone")], new Set(["a", "b"]));
+  assert.deepEqual([...known.get("a")!.keys()], ["b"], "only files the scan knows");
+});
+
+// @req ARCH-6
+test("collapsing to nodes sums weights, drops imports inside a node and outside the view, and keeps a self-import", () => {
+  const g = fileGraph([imp("m/a", "n/b"), imp("m/c", "n/b"), imp("m/a", "m/c"), imp("m/a", "out/x"), imp("n/b", "n/b")]);
+  const key = (p: string) => (p.startsWith("out/") ? null : p.split("/")[0]!);
+  const c = collapse(g, key);
+  assert.deepEqual([...c].map(([k, v]) => [k, [...v]]), [["m", [["n", 2]]], ["n", [["n", 1]]]]);
+});
+
+// @req ARCH-6
+test("strongly connected components: Tarjan, every node once, iterative so a long chain can't overflow the stack", () => {
+  const g = fileGraph([imp("a", "b"), imp("b", "c"), imp("c", "a"), imp("c", "d"), imp("d", "e"), imp("e", "d"), imp("f", "f")]);
+  const comps = sccs(g).map((c) => [...c].sort());
+  assert.deepEqual(comps.map((c) => c.join("")).sort(), ["abc", "de", "f"]);
+  const chain = fileGraph(Array.from({ length: 50_000 }, (_, i) => imp(`n${i}`, `n${i + 1}`)));
+  assert.equal(sccs(chain).length, 50_001);
+});
+
+// @req ARCH-6
+test("cycles are components of more than one node, or a self-import, with their edges; biggest first", () => {
+  const g = fileGraph([imp("a", "b"), imp("b", "c"), imp("c", "a"), imp("a", "c"), imp("c", "d"), imp("d", "e"), imp("e", "d"), imp("f", "f"), imp("g", "h")]);
+  const cycles = cyclesOf(g);
+  assert.deepEqual(cycles, [{ members: ["a", "b", "c"], edges: 4 }, { members: ["d", "e"], edges: 2 }, { members: ["f"], edges: 1 }]);
+  assert.deepEqual(cyclesOf(fileGraph([imp("x", "y"), imp("y", "x"), imp("p", "q"), imp("q", "p")])).map((c) => c.members), [["p", "q"], ["x", "y"]], "same size: by name");
+  const edges = edgesOf(g, cycles);
+  assert.deepEqual(edges.find((e) => e.from === "c" && e.to === "d"), { from: "c", to: "d", weight: 1, cyclic: false });
+  assert.deepEqual(edges.find((e) => e.from === "f"), { from: "f", to: "f", weight: 1, cyclic: true });
+  assert.equal(edges.filter((e) => e.cyclic).length, 7);
+  const heavy = edgesOf(fileGraph([imp("a", "b"), imp("x", "y"), imp("x", "y", { line: 2 })]), []);
+  assert.deepEqual(heavy.map((e) => `${e.from}${e.to}${e.weight}`), ["xy2", "ab1"], "heaviest first, then by name");
+});
+
+// @req ARCH-6
+test("fan-in and fan-out count distinct nodes, never a self-import; instability is fan-out ÷ (fan-in + fan-out)", () => {
+  const g = fileGraph([imp("a", "b"), imp("a", "b", { line: 2 }), imp("a", "c"), imp("c", "b"), imp("b", "b")]);
+  const f = fanOf(g);
+  assert.deepEqual(f.get("a"), { fanIn: 0, fanOut: 2 });
+  assert.deepEqual(f.get("b"), { fanIn: 2, fanOut: 0 });
+  assert.deepEqual(f.get("c"), { fanIn: 1, fanOut: 1 });
+  assert.deepEqual([instability(0, 2), instability(2, 0), instability(1, 3), instability(0, 0)], [1, 0, 0.75, null]);
+});
+
+// @req ARCH-6
+test("hubs: files with fan-in and fan-out both at least 5, busiest first", () => {
+  const rows: ImportRow[] = [];
+  for (let i = 0; i < 5; i++) rows.push(imp(`in${i}`, "hub"), imp("hub", `out${i}`));
+  for (let i = 0; i < 5; i++) rows.push(imp(`in${i}`, "alt"), imp("alt", `out${i}`));
+  for (let i = 0; i < 6; i++) rows.push(imp(`in${i}`, "big"), imp("big", `out${i}`));
+  for (let i = 0; i < 4; i++) rows.push(imp("near", `out${i}`), imp(`in${i}`, "near"));
+  rows.push(imp("in4", "near"));
+  assert.deepEqual(hubsOf(fileGraph(rows)), [{ path: "big", fanIn: 6, fanOut: 6 }, { path: "alt", fanIn: 5, fanOut: 5 }, { path: "hub", fanIn: 5, fanOut: 5 }], "ties by path");
+});
+
+// @req ARCH-6
+test("entry points: main, index, cli, server, app or mod files, package entries, Go main packages, bin/ and scripts/", () => {
+  const go = new Set(["cmd/tool"]);
+  for (const p of ["src/main.ts", "src/index.js", "cli.py", "srv/server.go", "web/app.tsx", "src/mod.rs", "bin/run.ts", "tools/scripts/gen.ts", "cmd/tool/flags.go", "lib/entry.ts"])
+    assert.ok(isEntry(p, new Set(["lib/entry.ts"]), go), p);
+  for (const p of ["src/mainly.ts", "src/util.ts", "binary/x.ts", "cmd/other/flags.go", "cmd/tool/x.ts"]) assert.ok(!isEntry(p, new Set(), go), p);
+});
+
+// @req ARCH-6
+test("package.json entries: main, bin (one or many) and exports at any depth, as repo paths", () => {
+  assert.deepEqual(packageEntries({ main: "./dist/index.js", bin: { wit: "bin/wit.js", w: "./w.js" }, exports: { ".": { import: "./esm/a.js", require: ["./cjs/a.js", 3] }, "./x": "./x.js" } }),
+    ["dist/index.js", "bin/wit.js", "w.js", "esm/a.js", "cjs/a.js", "x.js"]);
+  assert.deepEqual(packageEntries({ bin: "./cli.js", exports: "./e.js" }), ["cli.js", "e.js"]);
+  assert.deepEqual(packageEntries(null), []);
+  assert.deepEqual(packageEntries([1]), []);
+  assert.deepEqual(packageEntries({ main: 3, bin: null }), []);
+});
+
+// @req ARCH-6
+test("orphans: source files nothing imports that are not entry points; a self-import doesn't count as being used", () => {
+  const g = fileGraph([imp("src/index.ts", "src/a.ts"), imp("src/b.ts", "src/b.ts"), imp("src/c.ts", "src/a.ts")]);
+  const files = ["src/index.ts", "src/a.ts", "src/b.ts", "src/c.ts", "src/d.ts", "scripts/x.ts", "cmd/main.go", "cmd/flags.go", "src/pkg.ts"];
+  assert.deepEqual(orphansOf(files, g, ["src/pkg.ts"]), ["src/b.ts", "src/c.ts", "src/d.ts"]);
+});
+
+// @req ARCH-6
+test("external packages with how many distinct files use each, most used first", () => {
+  const rows = [imp("a", "react", { external: true }), imp("a", "react", { external: true, line: 2 }), imp("b", "react", { external: true }), imp("b", "zod", { external: true }), imp("a", "lodash", { external: true }), imp("a", "b")];
+  assert.deepEqual(externalsOf(rows), [{ name: "react", files: 2 }, { name: "lodash", files: 1 }, { name: "zod", files: 1 }]);
+});
+
+// ---------------------------------------------------------------- ARCH-7: layering rules
+
+// @req ARCH-7
+test("rule breaks: every resolved import from a file matching `from` into one matching `mustNot`, naming the rule, files, line and specifier", () => {
+  const rows = [
+    imp("src/ui/page.ts", "src/db/q.ts", { line: 7, spec: "../db/q" }),
+    imp("src/ui/a.ts", "src/db/q.ts", { line: 2, spec: "../db/q.js" }),
+    imp("src/ui/page.ts", "src/api/x.ts", { line: 3 }),
+    imp("src/ui/page.ts", "pg", { external: true, spec: "pg" }),
+    imp("src/api/x.ts", "src/db/q.ts"),
+  ];
+  const rules = [{ from: "src/ui/**", mustNot: "src/db/**" }, { from: "src/ui/**", mustNot: "pg" }];
+  assert.deepEqual(ruleBreaks(rows, rules), [
+    { rule: "src/ui/** must not import src/db/**", from: "src/ui/a.ts", to: "src/db/q.ts", line: 2, spec: "../db/q.js" },
+    { rule: "src/ui/** must not import src/db/**", from: "src/ui/page.ts", to: "src/db/q.ts", line: 7, spec: "../db/q" },
+  ], "external packages aren't files: a rule names file globs");
+  assert.deepEqual(ruleBreaks(rows, []), [], "no rules, no breaks: never a guess");
+  const twice = ruleBreaks([imp("src/ui/a.ts", "src/db/q.ts", { line: 9 }), imp("src/ui/a.ts", "src/db/q.ts", { line: 3 })], [{ from: "src/ui/**", mustNot: "src/**" }, { from: "**/a.ts", mustNot: "src/db/**" }]);
+  assert.deepEqual(twice.map((b) => `${b.line} ${b.rule}`), ["3 **/a.ts must not import src/db/**", "3 src/ui/** must not import src/**", "9 **/a.ts must not import src/db/**", "9 src/ui/** must not import src/**"], "by file, line, then rule");
+});
+
+// ---------------------------------------------------------------- ARCH-8: insights
+
+// @req ARCH-8
+test("plural words for counts", () => {
+  assert.deepEqual([plural(1, "file"), plural(2, "file"), plural(0, "module")], ["1 file", "2 files", "0 modules"]);
+});
+
+// @req ARCH-8
+test("insights are ranked bad, then needs-a-look, then information; within a kind by size; at most the cap", () => {
+  const i = (severity: "bad" | "warn" | "info", size: number, focus: string) => ({ insight: { kind: "hub" as const, severity, title: focus, evidence: "", focus, metric: "arch.hubs" }, size });
+  const ranked = rankInsights([i("info", 9, "a"), i("bad", 1, "b"), i("warn", 3, "c"), i("bad", 5, "d"), i("warn", 3, "b")]);
+  assert.deepEqual(ranked.map((x) => `${x.severity}:${x.focus}`), ["bad:d", "bad:b", "warn:b", "warn:c", "info:a"]);
+  assert.equal(rankInsights(Array.from({ length: 80 }, (_, k) => i("info", k, `f${k}`))).length, 50);
+  assert.equal(rankInsights([i("info", 1, "a"), i("info", 2, "b")], 1)[0]!.focus, "b");
+  const same = (title: string) => ({ insight: { ...i("warn", 1, "x").insight, title }, size: 1 });
+  assert.deepEqual(rankInsights([same("b"), same("a")]).map((x) => x.title), ["a", "b"], "then by title");
+});
+
+// @req ARCH-8
+test("insights: cycles and rule breaks are bad, untested hubs and hotspots in hubs need a look, hubs, orphans and top packages inform", () => {
+  const out = insightsOf({
+    cycles: [{ cycle: { members: ["src/a", "src/b"], edges: 3 }, noun: "module" }, { cycle: { members: ["src/x.ts"], edges: 1 }, noun: "file" }],
+    breaks: [
+      { rule: "ui must not import db", from: "src/ui/a.ts", to: "src/db/q.ts", line: 4, spec: "../db/q" },
+      { rule: "ui must not import db", from: "src/ui/b.ts", to: "src/db/q.ts", line: 9, spec: "../db/q" },
+      { rule: "api must not import ui", from: "src/api/c.ts", to: "src/ui/a.ts", line: 1, spec: "../ui/a" },
+    ],
+    hubs: [
+      { path: "src/core.ts", fanIn: 9, fanOut: 6, coverage: 0.3, hotspot: 12.5 },
+      { path: "src/store.ts", fanIn: 7, fanOut: 5, coverage: 0.9, hotspot: null },
+      { path: "src/glue.ts", fanIn: 5, fanOut: 5, coverage: null, hotspot: null },
+    ],
+    orphans: [{ path: "src/old.ts", nloc: 40 }, { path: "src/tiny.ts", nloc: 2 }],
+    externals: Array.from({ length: 7 }, (_, k) => ({ name: `pkg${k}`, files: 10 - k })),
+  });
+  assert.deepEqual(out.map((x) => [x.kind, x.severity, x.focus, x.metric]), [
+    ["cycle", "bad", "src/a", "arch.cycles"],
+    ["rule", "bad", "src/ui/a.ts", "arch.ruleBreaks"],
+    ["rule", "bad", "src/api/c.ts", "arch.ruleBreaks"],
+    ["cycle", "bad", "src/x.ts", "arch.cycles"],
+    ["untested-hub", "warn", "src/core.ts", "arch.hubs"],
+    ["hotspot-in-hub", "warn", "src/core.ts", "code.hotspots"],
+    ["orphan", "info", "src/old.ts", "arch.orphans"],
+    ["hub", "info", "src/store.ts", "arch.hubs"],
+    ["external", "info", "pkg0", "arch.externals"],
+    ["hub", "info", "src/glue.ts", "arch.hubs"],
+    ["external", "info", "pkg1", "arch.externals"],
+    ["external", "info", "pkg2", "arch.externals"],
+    ["external", "info", "pkg3", "arch.externals"],
+    ["external", "info", "pkg4", "arch.externals"],
+    ["orphan", "info", "src/tiny.ts", "arch.orphans"],
+  ], "the five most-used packages; a hub flagged as needing a look isn't repeated as information");
+  const [cycle, rule, other, self, untested, hot, orphan, hub, ext] = out;
+  assert.equal(cycle!.title, "Import cycle between 2 modules");
+  assert.equal(cycle!.evidence, "src/a and src/b import one another (3 links between them).");
+  assert.equal(self!.title, "src/x.ts imports itself");
+  assert.equal(rule!.title, "Rule broken 2 times: ui must not import db");
+  assert.equal(rule!.evidence, "src/ui/a.ts imports ../db/q (line 4), reaching src/db/q.ts; and 1 more.");
+  assert.equal(other!.evidence, "src/api/c.ts imports ../ui/a (line 1), reaching src/ui/a.ts.");
+  assert.equal(untested!.title, "Hub with little test coverage: src/core.ts");
+  assert.equal(untested!.evidence, "9 files import it and it imports 6; 30% of its lines are covered.");
+  assert.equal(hot!.title, "Hotspot inside a hub: src/core.ts");
+  assert.equal(hot!.evidence, "It changes often and has complex code (hotspot score 12.5), and 9 files import it.");
+  assert.equal(hub!.title, "Hub: src/store.ts");
+  assert.equal(hub!.evidence, "7 files import it and it imports 5.");
+  assert.equal(orphan!.title, "Nothing imports src/old.ts");
+  assert.equal(orphan!.evidence, "40 lines, not an entry point: unused, or loaded in a way the scan can't see.");
+  assert.equal(ext!.title, "Most used package: pkg0");
+  assert.equal(ext!.evidence, "10 files import it.");
+  const long = insightsOf({ cycles: [{ cycle: { members: ["a", "b", "c", "d", "e", "f", "g"], edges: 7 }, noun: "file" }], breaks: [], hubs: [], orphans: [], externals: [] });
+  assert.equal(long[0]!.evidence, "a, b, c, d, e and 2 more import one another (7 links between them).", "a long cycle names its first five");
+  assert.equal(insightsOf({ cycles: [{ cycle: { members: ["a", "b", "c"], edges: 3 }, noun: "file" }], breaks: [], hubs: [], orphans: [], externals: [] })[0]!.evidence, "a, b and c import one another (3 links between them).");
+  for (const x of out) assert.doesNotMatch(x.title + x.evidence, /[<>]/, "plain words, no markup");
+});

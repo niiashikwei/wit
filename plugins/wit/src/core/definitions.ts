@@ -324,6 +324,50 @@ export const DEFINITIONS: Definition[] = [
       unit: "percent", direction: "neutral", related: ["tests.pyramidShape", "tests.count", "code.patchCoverage"],
     },
   }),
+  ...group("quality", "Code structure", {
+    "arch.modules": {
+      name: "Modules", short: "Folders the code is grouped into for the Code view.",
+      definition: "The folders at the depth below the common source root that gives 4 to 15 of them, or the depth set as architecture.depth in .claude/wit.json. Each sums its files' size, functions, symbols, churn, coverage and hotspots.",
+      formula: "distinct folders cut to the module depth, over scanned files", source: "Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.instability", "arch.cycles", "code.hotspots"],
+    },
+    "arch.cycles": {
+      name: "Import cycles", short: "Groups of modules or files that import one another in a loop.",
+      definition: "Strongly connected components of the import graph with more than one member, or a file importing itself. Code in a cycle can't be changed, tested or reused apart. The bands are provisional defaults.",
+      formula: "strongly connected components (Tarjan) of more than one node, plus self-imports", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 2 }, related: ["arch.modules", "arch.ruleBreaks", "arch.instability"],
+    },
+    "arch.ruleBreaks": {
+      name: "Layering rule breaks", short: "Imports the architecture rules in .claude/wit.json forbid.",
+      definition: "Each import from a file matching a rule's from glob into a file matching its mustNot glob. With no rules there are none: Wit never guesses your layers.",
+      formula: "resolved imports matching a rule's from and mustNot globs", source: "imports in Wit's scan and the rules in .claude/wit.json",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 0 }, related: ["arch.cycles", "arch.modules"],
+    },
+    "arch.hubs": {
+      name: "Hub files", short: "Files many others import that also import many.",
+      definition: "Source files with at least 5 distinct files importing them and at least 5 they import. A change to a hub reaches far, so a hub under 50% line coverage or that is a hotspot needs a look.",
+      formula: "source files with fan-in ≥ 5 and fan-out ≥ 5 (distinct files; tests left out)", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.instability", "code.hotspots", "coverage.lines"],
+    },
+    "arch.orphans": {
+      name: "Orphan files", short: "Source files nothing imports that aren't entry points.",
+      definition: "Source files no other file imports that are not entry points (main, index, cli, server, app or mod files, package.json main, bin or exports, Go main packages, files under bin/ or scripts/). Each is unused, or loaded in a way the scan can't see.",
+      formula: "source files with fan-in 0, entry points and tests left out", source: "imports in Wit's scan and the project's package.json",
+      unit: "count", direction: "lower", related: ["arch.hubs", "arch.modules"],
+    },
+    "arch.instability": {
+      name: "Instability", short: "How much a module leans on others rather than others on it.",
+      definition: "The share of a module's dependencies that go out: 0 when only others import it (stable, costly to change), 1 when it only imports others (free to change). Empty when it has neither.",
+      formula: "fan-out ÷ (fan-in + fan-out)", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "ratio", direction: "neutral", related: ["arch.modules", "arch.hubs", "arch.cycles"],
+    },
+    "arch.externals": {
+      name: "External packages", short: "Outside packages the code imports, with how many files use each.",
+      definition: "Imports that resolve to no file in the repository, by package name (a scoped name, the first path part, or the top Python module), with the number of distinct files importing each.",
+      formula: "distinct importing files per external package", source: "imports in Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "neutral", related: ["arch.modules", "arch.orphans"],
+    },
+  }),
   ...group("quality", "AI effectiveness", {
     "ai.commitShare": {
       name: "AI co-authored commits", short: "Share of commits Claude helped write.",

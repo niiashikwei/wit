@@ -33,6 +33,8 @@ import { type TaskSort, tasksReport } from "../analyze/tasks.ts";
 import { diskSample, resources, sample } from "../analyze/resources.ts";
 import { generatedTest, quality } from "../analyze/quality.ts";
 import { codeAnalysis } from "../analyze/codeAnalysis.ts";
+import { codebase, type CodebaseScope } from "../analyze/architecture.ts";
+import type { Level, Measure } from "../analyze/codebaseTypes.ts";
 import { BUDGET_MS, scanCode } from "../collect/codescan.ts";
 import { status } from "../analyze/status.ts";
 import { health } from "../analyze/health.ts";
@@ -190,16 +192,40 @@ export const CODE_DEPS: CodeDeps = { scan: scanCode, clock: Date.now, minMs: 15_
  */
 export function codeView(p: Project, range: Range, now: number, deps: Partial<CodeDeps> = {}) {
   const d = { ...CODE_DEPS, ...deps };
-  if (now - (p.codeScanAt ?? -Infinity) >= d.minMs) {
-    p.codeScanAt = now;
-    try {
-      d.scan(p.db, p.root, { now: d.clock, budgetMs: d.budgetMs });
-    } catch {
-      // the store rolled the run back; the figures are the last scan's
-    }
-  }
+  rescan(p, now, d);
   const pyramid = pyramidNode(allTests(p.db, p.root, p.cfg, tests(p, now)), latestCoverage(p.db), "layer", []);
   return d.analyse(p.db, { from: since(range, now), now, pyramid, generated: generatedTest(p.root) });
+}
+
+/** Scans what changed in the tracked files, at most once per `minMs` for the project (Quality's code section and the Code view share it). */
+function rescan(p: Project, now: number, d: CodeDeps) {
+  if (now - (p.codeScanAt ?? -Infinity) < d.minMs) return;
+  p.codeScanAt = now;
+  try {
+    d.scan(p.db, p.root, { now: d.clock, budgetMs: d.budgetMs });
+  } catch {
+    // the store rolled the run back; the figures are the last scan's
+  }
+}
+
+const LEVELS: Level[] = ["system", "module", "file", "function"];
+const MEASURES: Measure[] = ["complexity", "churn", "coverage", "size"];
+
+/** wit_codebase's question from its input: a known level and lens, a tidy focus path, a depth from 1 to 20 (else null). */
+export function codebaseScope(input: Record<string, unknown>): Required<Pick<CodebaseScope, "focus">> & CodebaseScope {
+  const depth = Number(input.depth);
+  return {
+    level: LEVELS.find((l) => l === input.level),
+    focus: typeof input.focus === "string" ? input.focus.trim().replace(/^\.\//, "").replace(/\/+$/, "").slice(0, 500) : "",
+    lens: MEASURES.find((m) => m === input.lens),
+    depth: Number.isInteger(depth) && depth >= 1 && depth <= 20 ? depth : null,
+  };
+}
+
+/** The Code view's answer (ARCH-9; architecture.ts has it): scans what changed first, like codeView, then reads the store. */
+export function codebaseView(p: Project, input: Record<string, unknown>, now: number, deps: Partial<CodeDeps> = {}) {
+  rescan(p, now, { ...CODE_DEPS, ...deps });
+  return codebase(p.db, p.root, codebaseScope(input), { from: since(scopeOf(input).range, now), now, architecture: p.cfg.architecture, generated: generatedTest(p.root) });
 }
 
 /** Everything the health scorecard needs, computed once. */
@@ -506,6 +532,24 @@ export const TOOLS: Tool[] = [
       const q = quality(p.db, p.root, s.range, now, tasksReport(p.db, { range: s.range }, now, { limit: 0 }).totals);
       return { ...q, code: codeView(p, q.range as Range, now) };
     },
+  },
+  {
+    name: "wit_codebase",
+    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability" },
+    description:
+      "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name). An unknown focus answers an empty level with a note.",
+    inputSchema: {
+      type: "object",
+      properties: {
+        level: { type: "string", enum: LEVELS, description: "system, module, file or function; default from the focus." },
+        focus: { type: "string", description: "A folder, a file, or a function as path#name; empty for the whole system." },
+        lens: { type: "string", enum: MEASURES, description: "How modules are ordered: size (default), complexity, churn or coverage (least covered first)." },
+        depth: { type: "number", description: "The module folder depth (1–20); default .claude/wit.json's architecture.depth, else chosen from the tree." },
+        range: scopeProps.range,
+        project: scopeProps.project,
+      },
+    },
+    run: (p, input, now) => codebaseView(p, input, now),
   },
   {
     name: "wit_status",

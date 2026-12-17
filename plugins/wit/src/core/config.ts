@@ -44,6 +44,14 @@ export interface WitConfig {
   ciStages: Record<string, string>;
   /** Changes to measure: CI run time (or tokens per session) before and after a commit or date. */
   experiments: ExperimentSpec[];
+  /** The Code view (ARCH-5, ARCH-7): the module folder depth (null: chosen from the tree) and layering rules. */
+  architecture: { depth: number | null; rules: LayerRule[] };
+}
+
+/** A layering rule: no file matching `from` may import a file matching `mustNot` (globs, as globRe reads them). */
+export interface LayerRule {
+  from: string;
+  mustNot: string;
 }
 
 export interface ExperimentSpec {
@@ -67,6 +75,7 @@ export const DEFAULTS: WitConfig = {
   sampleSeconds: 5,
   ciStages: {},
   experiments: [],
+  architecture: { depth: null, rules: [] },
 };
 
 const isGlobMap = (v: unknown): v is Record<string, string[]> =>
@@ -106,7 +115,18 @@ export function normalise(raw: unknown): WitConfig {
         ? [{ name: e.name, at: e.at, ...(typeof e.workflow === "string" ? { workflow: e.workflow } : {}), ...(e.metric === "tokens" ? { metric: "tokens" as const } : {}) }]
         : [],
     );
+  out.architecture = architectureOf(c.architecture);
   return out;
+}
+
+/** `architecture`: a whole depth from 1 to 20, and rules with both globs; a fresh object every time. */
+function architectureOf(v: unknown): WitConfig["architecture"] {
+  const a: Record<string, unknown> = v && typeof v === "object" && !Array.isArray(v) ? (v as never) : {};
+  const depth = Number.isInteger(a.depth) && (a.depth as number) >= 1 && (a.depth as number) <= 20 ? (a.depth as number) : null;
+  const rules = (Array.isArray(a.rules) ? a.rules : []).flatMap((r): LayerRule[] =>
+    r && typeof r === "object" && typeof r.from === "string" && typeof r.mustNot === "string" && r.from && r.mustNot ? [{ from: r.from, mustNot: r.mustNot }] : [],
+  );
+  return { depth, rules };
 }
 
 /** The project's settings: `.claude/wit.json` over the defaults. */

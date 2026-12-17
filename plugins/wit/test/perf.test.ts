@@ -14,6 +14,10 @@ import { join } from "node:path";
 import { after, test, type TestContext } from "node:test";
 import { DIST_HOOK, DIST_TUNER, type Json, Wit } from "./hooks-helpers.ts";
 import { slLayout } from "../web/src/paradigms/stormlight-art.js";
+import { mkdtempSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { codebase } from "../src/analyze/architecture.ts";
+import { openStore, setMeta } from "../src/core/store.ts";
 
 const RUNS = 30;
 const WARMUPS = 5;
@@ -190,4 +194,63 @@ test("Stormlight lays out 60 spren in under 20 ms (best of five, after a warm-up
     best = Math.min(best, performance.now() - t);
   }
   assert.ok(best < 20, `layout took ${best.toFixed(2)} ms`);
+});
+
+/**
+ * A scanned store of `files` files in 20 × 5 folders, each importing five others (one an external
+ * package), with symbols, functions, a month of commits and a coverage report: what `codebase` reads.
+ */
+export function codebaseStore(files = 2000, now = Date.now()) {
+  const db = openStore(":memory:");
+  const path = (i: number) => `src/m${i % 20}/s${Math.floor(i / 20) % 5}/f${i}.ts`;
+  db.exec("begin");
+  const file = db.prepare("insert into code_files (path, blob, language, is_test, nloc, functions, max_cyclomatic, scanned_at) values (?, 'b', 'typescript', ?, ?, 3, ?, 1)");
+  const fn = db.prepare("insert into code_functions (path, idx, name, start_line, end_line, nloc, params, cyclomatic, cognitive, nesting) values (?, ?, ?, ?, ?, 10, 1, ?, ?, 1)");
+  const imp = db.prepare("insert into code_imports (path, line, spec, kind, target, external) values (?, ?, ?, 'static', ?, ?)");
+  const sym = db.prepare("insert into code_symbols (path, line, name, kind, exported) values (?, 1, ?, 'class', 1)");
+  const commitFile = db.prepare("insert into commit_files (sha, path, added, deleted) values (?, ?, ?, 1)");
+  db.prepare("insert into test_reports (path, hash, at, kind) values ('lcov.info', 'abcdef0123456789', ?, 'lcov')").run(now);
+  const cov = db.prepare("insert into coverage_files (report, file, lines_total, lines_hit, at) values ('lcov.info@abcdef012345', ?, 100, ?, ?)");
+  for (let i = 0; i < files; i++) {
+    const p = path(i);
+    file.run(p, i % 10 === 0 ? 1 : 0, 50 + (i % 200), 2 + (i % 15));
+    for (let k = 0; k < 3; k++) fn.run(p, k, `fn${k}`, 10 * k + 1, 10 * k + 9, 1 + ((i + k) % 15), k);
+    for (let k = 1; k <= 4; k++) {
+      const t = path((i * 7919 + k * 104729) % files);
+      imp.run(p, k, `./${t}`, t, 0);
+    }
+    imp.run(p, 5, `pkg${i % 40}`, `pkg${i % 40}`, 1);
+    sym.run(p, `C${i}`);
+    cov.run(p, i % 101, now);
+  }
+  for (let c = 0; c < 300; c++) {
+    db.prepare("insert into commits (sha, at, authored_at) values (?, ?, ?)").run(`c${c}`, now - c * 3_600_000, now - c * 3_600_000);
+    for (let k = 0; k < 5; k++) commitFile.run(`c${c}`, path((c * 31 + k * 977) % files), 1 + ((c + k) % 40));
+  }
+  db.exec("commit");
+  setMeta(db, "code.scan", JSON.stringify({ at: now, pending: 0, listed: files }));
+  return db;
+}
+
+// @req ARCH-14
+test("analysing a scanned store of 2,000 files and 10,000 imports stays within the budget (best of three, after a warm-up)", { skip }, (t) => {
+  const budget = Number(process.env.WIT_PERF_CODEBASE_MS ?? 1500);
+  const now = Date.now();
+  const db = codebaseStore(2000, now);
+  const root = mkdtempSync(join(tmpdir(), "wit-perf-code-"));
+  const opts = { from: now - 30 * 86_400_000, now, architecture: { depth: null, rules: [{ from: "src/m1/**", mustNot: "src/m2/**" }] } };
+  const answer = codebase(db, root, {}, opts);
+  assert.equal(answer.scanned.files, 2000);
+  assert.equal(db.prepare("select count(*) as n from code_imports").get()!.n, 10_000);
+  assert.ok(answer.modules.length >= 4 && answer.edges.length > 0 && answer.insights.length > 0);
+  let best = Infinity;
+  for (let i = 0; i < 3; i++) {
+    const t0 = performance.now();
+    codebase(db, root, {}, opts);
+    codebase(db, root, { focus: "src/m3" }, opts);
+    codebase(db, root, { focus: "src/m3/s1/f63.ts" }, opts);
+    best = Math.min(best, performance.now() - t0);
+  }
+  results.set("codebase (2,000 files: system, module, file)", [best, best]);
+  judge(t, "codebase analysis", best, budget);
 });
