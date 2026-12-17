@@ -18,6 +18,7 @@ const blank = (over: Partial<HealthInputs> = {}): HealthInputs => ({
   tasks: { totals: { tasks: 0, corrected: 0, cacheHit: null } },
   quality: { rework: { ai: { rate: null } }, process: { toolErrorRate: null }, efficiency: { contextPerReply: null }, changedCoverage: { lines: null } },
   tests: { node: { tests: 0, passed: 0, failed: 0, flaky: 0, coverage: null } },
+  pipeline: { runs: 0, stopped: 0, failRate: null },
   ghOn: true,
   ...over,
 });

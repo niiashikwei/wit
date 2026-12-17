@@ -415,6 +415,7 @@ const inputs = (over: Partial<HealthInputs> = {}): HealthInputs => ({
   tasks: { totals: { tasks: 10, corrected: 1, cacheHit: 0.8 } },
   quality: { rework: { ai: { rate: 0.05 } }, process: { toolErrorRate: 0.02 }, efficiency: { contextPerReply: 120_000 }, changedCoverage: { lines: 0.7 } },
   tests: { node: { tests: 10, passed: 9, failed: 1, flaky: 0, coverage: { lines: 0.85 } } },
+  pipeline: { runs: 0, stopped: 0, failRate: null },
   ghOn: true,
   ...over,
 });

@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { BATCH_GAP_MS, grade, health, landings, type HealthInputs } from "../src/analyze/health.ts";
 import { openStore } from "../src/core/store.ts";
+import { project, TOOLS } from "../src/surfaces/api.ts";
+import { tmp } from "./sdlc-helpers.ts";
 
 // @req QUAL-3
 test("higher is better: a value exactly at good is good, exactly at ok needs a look", () => {
@@ -30,6 +32,7 @@ const blank = (over: Partial<HealthInputs> = {}): HealthInputs => ({
   tasks: { totals: { tasks: 0, corrected: 0, cacheHit: null } },
   quality: { rework: { ai: { rate: null } }, process: { toolErrorRate: null }, efficiency: { contextPerReply: null }, changedCoverage: { lines: null } },
   tests: { node: { tests: 0, passed: 0, failed: 0, flaky: 0, coverage: null } },
+  pipeline: { runs: 0, stopped: 0, failRate: null },
   ghOn: true,
   ...over,
 });
@@ -157,4 +160,36 @@ test("the Review stage is graded on landings reviewed by either route; the PR an
   review(db, "r2", "code-reviewer", "approve", NOW - 2 * DAY - 1000);
   assert.equal(stage(health(db, "7d", NOW, blank()), "review").status, "good");
   assert.equal(stage(health(openStore(":memory:"), "7d", NOW, blank()), "review").status, "unknown");
+});
+
+// ---------------------------------------------------------------- Build & CI from the local pipeline (QUAL-3)
+
+const LOCAL_HINT = 'From Claude\'s local background runs (no CI data). Turn on GitHub data with "gh": true in .claude/wit.json.';
+
+// @req QUAL-3
+test("with no CI data, Build & CI is graded on the local pipeline's failing share, and says where it came from", () => {
+  const h = health(openStore(":memory:"), "7d", NOW, blank({ ghOn: false, pipeline: { runs: 10, stopped: 2, failRate: 1 / 8 } }));
+  const s = stage(h, "build");
+  assert.deepEqual(s.metrics.map((m) => [m.id, m.label, m.value, m.target, m.status]), [["pipeline.failRate", "Background runs failing", 1 / 8, "≤ 5%", "warn"]]);
+  assert.deepEqual([s.status, s.hint], ["warn", LOCAL_HINT]);
+});
+
+// @req QUAL-3
+test("CI data, when there is some, grades Build & CI as before; local runs that were all stopped leave it with no data", () => {
+  const ci = stage(health(openStore(":memory:"), "7d", NOW, blank({ dora: { ...blank().dora, ci: { passRate: 0.95, runs: 20 } }, pipeline: { runs: 10, stopped: 0, failRate: 0.5 } })), "build");
+  assert.deepEqual([ci.metrics.map((m) => m.id), ci.status, ci.hint], [["ci.passRate"], "good", null]);
+  const stopped = stage(health(openStore(":memory:"), "7d", NOW, blank({ ghOn: false, pipeline: { runs: 3, stopped: 3, failRate: null } })), "build");
+  assert.deepEqual([stopped.metrics.map((m) => m.id), stopped.status], [["ci.passRate"], "unknown"]);
+  assert.match(stopped.hint!, /^Turn on GitHub data/);
+});
+
+// @req QUAL-3
+test("the health tool grades Build & CI on the project's own background runs when it has no CI data", () => {
+  const p = project(tmp(), { db: ":memory:", projectsDir: tmp() });
+  const put = p.db.prepare("insert into bg (tool_use_id, session, kind, label, command, started_at, ended_at, status) values (?, 's', 'command', 'Run the tests', 'npm test', ?, ?, ?)");
+  const at = Date.now() - 3_600_000;
+  put.run("t1", at, at + 60_000, "completed");
+  put.run("t2", at + 120_000, at + 180_000, "failed");
+  const h = TOOLS.find((t) => t.name === "wit_health")!.run(p, {}, Date.now()) as ReturnType<typeof health>;
+  assert.deepEqual(stage(h, "build").metrics.map((m) => [m.id, m.value, m.status]), [["pipeline.failRate", 0.5, "bad"]]);
 });

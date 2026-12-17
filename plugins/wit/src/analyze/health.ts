@@ -101,6 +101,8 @@ export interface HealthInputs {
   tasks: { totals: { tasks: number; corrected: number; cacheHit: number | null } };
   quality: { rework: { ai: { rate: number | null } }; process: { toolErrorRate: number | null }; efficiency: { contextPerReply: number | null }; changedCoverage: { lines: number | null } };
   tests: { node: { tests: number; passed: number; failed: number; flaky: number; coverage: { lines: number } | null } };
+  /** Claude's local background runs over the same range (flow.ts localPipeline): Build & CI's fallback with no CI data. */
+  pipeline: { runs: number; stopped: number; failRate: number | null };
   ghOn: boolean;
   /** Your targets' results (TARGET-3): those that cover a metric grade it. */
   targets?: Pick<TargetResult, "metric" | "status" | "label" | "direction" | "unit" | "target">[];
@@ -122,6 +124,8 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
   // Only tests with a result count: tests found in the source but never run say nothing yet.
   const ran = t.passed + t.failed;
   const failShare = ran ? t.failed / ran : null;
+  // No CI data, but local background runs that finished: Build & CI is graded on those.
+  const local = x.dora.ci.passRate == null && x.pipeline.runs - x.pipeline.stopped > 0;
   const stages: Stage[] = [
     {
       key: "plan", label: "Plan", question: "Does Claude understand what you ask the first time?",
@@ -155,8 +159,12 @@ export function health(db: DatabaseSync, range: Range, now: number, x: HealthInp
     },
     {
       key: "build", label: "Build & CI", question: "Does CI stay green?",
-      metrics: [m("ci.passRate", "CI runs passing", x.dora.ci.passRate, "pct", "≥ 90%", g("ci.passRate", x.dora.ci.passRate))],
-      hint: x.ghOn ? (x.dora.ci.runs ? null : "No CI runs found on GitHub for this range.") : 'Turn on GitHub data with "gh": true in .claude/wit.json (uses the gh CLI).', status: "unknown",
+      metrics: local
+        ? [m("pipeline.failRate", "Background runs failing", x.pipeline.failRate, "pct", "≤ 5%", g("pipeline.failRate", x.pipeline.failRate))]
+        : [m("ci.passRate", "CI runs passing", x.dora.ci.passRate, "pct", "≥ 90%", g("ci.passRate", x.dora.ci.passRate))],
+      hint: local
+        ? 'From Claude\'s local background runs (no CI data). Turn on GitHub data with "gh": true in .claude/wit.json.'
+        : x.ghOn ? (x.dora.ci.runs ? null : "No CI runs found on GitHub for this range.") : 'Turn on GitHub data with "gh": true in .claude/wit.json (uses the gh CLI).', status: "unknown",
     },
     {
       key: "deploy", label: "Deploy", question: "How often and how fast do changes ship?",
