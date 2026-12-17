@@ -2,7 +2,7 @@
 // batches split just past ten minutes, short ranges look back a week, and the score's arithmetic.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { BATCH_GAP_MS, grade, health, landings, type HealthInputs } from "../src/analyze/health.ts";
+import { BATCH_GAP_MS, batchLandings, grade, health, landings, reviewedBatches, type HealthInputs } from "../src/analyze/health.ts";
 import { openStore } from "../src/core/store.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
 import { tmp } from "./sdlc-helpers.ts";
@@ -113,6 +113,30 @@ test("a target with no data leaves the default grade; a percentage target reads 
 
 const review = (db: Db, id: string, type: string, verdict: string | null, firstAt: number | null, lastAt: number | null = null) =>
   db.prepare("insert into agents (agent_id, agent_type, first_at, last_at, verdict) values (?, ?, ?, ?, ?)").run(id, type, firstAt, lastAt, verdict);
+
+// @req FLOW-8
+test("landings: a merge or PR starts its own, commits within ten minutes join the one before, a longer gap starts a new one", () => {
+  const m = 60_000;
+  const c = (at: number, subject = "x", is_merge = 0) => ({ at, is_merge, subject });
+  assert.deepEqual(batchLandings([]), { batches: [], viaPr: 0 });
+  assert.deepEqual(batchLandings([c(0), c(5 * m), c(10 * m), c(21 * m)]), { batches: [{ end: 10 * m, pr: false }, { end: 21 * m, pr: false }], viaPr: 0 });
+  assert.deepEqual(batchLandings([c(0), c(m, "Fix (#12)"), c(2 * m, null as unknown as string), c(3 * m, "m", 1)]), {
+    batches: [{ end: 0, pr: false }, { end: 2 * m, pr: true }, { end: 3 * m, pr: true }], viaPr: 2,
+  }, "a PR and a merge each start one; a commit with no subject joins");
+});
+
+// @req FLOW-8
+test("reviewed landings: a PR one always; otherwise an approval after the previous landing and up to its end", () => {
+  const b = (end: number, pr = false) => ({ end, pr });
+  assert.equal(reviewedBatches([], [5], 0), 0);
+  assert.equal(reviewedBatches([b(10, true)], [], 0), 1, "a PR landing needs no approval");
+  assert.equal(reviewedBatches([b(10)], [10], 0), 1, "an approval at the landing's last commit counts");
+  assert.equal(reviewedBatches([b(10)], [0], 0), 0, "one at the previous landing does not");
+  assert.equal(reviewedBatches([b(10)], [11], 0), 0, "nor one after it");
+  assert.equal(reviewedBatches([b(10), b(20)], [5], 0), 1, "an approval reviews one landing only");
+  assert.equal(reviewedBatches([b(10), b(20)], [5, 15], -Infinity), 2);
+  assert.equal(reviewedBatches([b(10)], [-5], -Infinity), 1, "with nothing landed before, any earlier approval counts");
+});
 
 // @req FLOW-8
 test("a landing is reviewed when it came by merge or PR, or a review agent approved since the previous landing and up to it", () => {

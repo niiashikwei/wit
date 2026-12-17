@@ -45,14 +45,14 @@ import { definitionsView } from "../core/definitions.js";
 import { coached, coachReport, feedback, getState, judge, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.js";
 import { buildTasks } from "../analyze/tasks.js";
 import { agentDefs } from "../collect/agentDefs.js";
-import {                                briefLine, buildActions, dismiss, doNext, emptyState } from "../improve/actions.js";
+import {                                briefLine, buildActions, dismiss, doNext, emptyState, standingCheck } from "../improve/actions.js";
 import { applyAction, hash, undoAction } from "./apply.js";
 import { claudeHome } from "../core/paths.js";
 import { h, home as hooksHome } from "../hooks/store.js";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { learn, routerReport } from "../analyze/router.js";
-import { practicesReport } from "../analyze/practices.js";
+import { practicesReport, verifiedTasks } from "../analyze/practices.js";
 import { judgeSolid } from "../improve/solidJudge.js";
 import { setAllPractices, setPractice } from "./practices.js";
 import { itemsView, toggleItem } from "./items.js";
@@ -210,7 +210,7 @@ export function healthView(p         , input                         , now      
   const q = quality(p.db, p.root, s.range, now, t.totals);
   const tv = pyramidNode(allTests(p.db, p.root, p.cfg, tests(p, now)), latestCoverage(p.db), "layer", []).node;
   return {
-    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, ghOn: p.cfg.gh, targets: targetsReport(p.db, p.root, now).targets }),
+    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, pipeline: d.pipeline, ghOn: p.cfg.gh, targets: targetsReport(p.db, p.root, now).targets }),
     dora: { frequency: d.frequency, leadTime: d.leadTime, failureRate: d.failureRate, restore: d.restore, deploys: d.deploys, weeks: d.weeks, source: d.source },
     tokens: t.totals,
     pyramid: tv,
@@ -231,19 +231,27 @@ const readText = (f        ) => {
 export const actionState = (p         )              => ({ ...emptyState(), ...JSON.parse(getState(p.db, "actions") ?? "{}") });
 const saveActions = (p         , s             ) => setState(p.db, "actions", JSON.stringify(s));
 
-/** Every action for the project, worked out now. */
-export function actions(p         , now        , home = claudeHome())           {
+/** What fills the Coach's rewrites, and whether the project has a standing check (its check command in CLAUDE.md). */
+function coachContext(p         , now        ) {
+  const fill = rewriteContext(p.db, p.root, now);
+  return { fill, standing: standingCheck(p.root, readText, fill.testCommand) };
+}
+
+/** Every action for the project, worked out now. Verified tasks are read only when a check stands: nothing else measures by them. */
+export function actions(p         , now        , home = claudeHome(), ctx = coachContext(p, now))           {
   const judged = judgedTasks(p, now);
+  const { fill, standing } = ctx;
   return buildActions({
-    now, root: p.root, home, fit: modelFit(p, now), judged, prompts: coached(p.db), defs: agentDefs(p.root, home),
-    fill: rewriteContext(p.db, p.root, now), read: readText, state: actionState(p),
+    now, root: p.root, home, fit: modelFit(p, now), judged, prompts: coached(p.db, { standing }), defs: agentDefs(p.root, home),
+    fill, read: readText, state: actionState(p), verified: standing ? verifiedTasks(p.db, now, p.root) : [],
   });
 }
 
 /** The actions with the "Do this next" few; writes the SessionStart brief line to Wit's data home. */
 export function actionsView(p         , now        ) {
-  const list = actions(p, now);
-  const focus = coachReport(p.db, now, { limit: 1 }).focus?.skill ?? null;
+  const ctx = coachContext(p, now); // worked out once: it reads CLAUDE.md and the project's check command
+  const list = actions(p, now, claudeHome(), ctx);
+  const focus = coachReport(p.db, now, { limit: 1 }, {}, { standing: ctx.standing }).focus?.skill ?? null;
   const line = briefLine(list, focus);
   const dir = join(hooksHome(), "briefs");
   mkdirSync(dir, { recursive: true });
@@ -556,7 +564,10 @@ export const TOOLS         = [
         project: scopeProps.project,
       },
     },
-    run: (p, input, now) => coachReport(p.db, now, input, rewriteContext(p.db, p.root, now)),
+    run: (p, input, now) => {
+      const { fill, standing } = coachContext(p, now);
+      return coachReport(p.db, now, input, fill, { standing });
+    },
   },
   {
     name: "wit_model_fit",

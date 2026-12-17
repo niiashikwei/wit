@@ -19,6 +19,7 @@ import { loadConfig } from "../core/config.js";
 import { bashEdits, buildTasks, EDIT_TOOLS, READ_TOOLS,           } from "./tasks.js";
 import { designProxies } from "./design.js";
 import { runStep,            tddOf,               } from "./tdd.js";
+import {              intentOf } from "./prompts.js";
 
 /** Tasks each arm needs before a verdict. */
 export const NEEDED = 10;
@@ -171,7 +172,7 @@ function wallShare(agents               )         {
  * the session's previous coding task), so a plan, a mockup or a test from an earlier prompt of the
  * same work item still counts, and nothing from an earlier work item does.
  */
-export function taskValues(task                                           , evs               , from        , opts              = {})                                                     {
+export function taskValues(task                                           , evs               , from        , opts              = {})                                                                        {
   const work = evs.filter((e) => e.at >= from && e.at <= task.endAt);
   const editsOf = (xs               ) =>
     xs.flatMap((e) => (EDIT_TOOLS.has(e.name) && e.trigger ? [{ at: e.at, file: e.trigger }] : e.name === "Bash" && e.trigger ? bashEdits(e.trigger).map((file) => ({ at: e.at, file })) : []));
@@ -220,7 +221,8 @@ export function taskValues(task                                           , evs 
     const m = mock.length ? Math.min(...mock.map((e) => e.at)) : null;
     values.mockup = m !== null && before.some((e) => APPROVAL.has(e.name) && e.at > m) ? 100 : 0;
   }
-  return { values, coded: true, tdd };
+  // Verified: a passing test or check run followed the last source edit (only for tasks that changed source).
+  return { values, coded: true, tdd, verified: greenAfter(runs) ? 100 : 0 };
 }
 
 /** Each value's session, arm by arm, at the same index: a session's tasks are one cluster (CMP-10). */
@@ -311,17 +313,39 @@ export function measure(db              , now        , root                = nul
   // Per task: what it did about each practice, and whether the next task in its session edited the same files again.
   const seen = new Map                ();
   for (const t of tasks) (seen.get(t.session) ?? seen.set(t.session, []).get(t.session) ).push(t);
-  const per = new Map                                                                               ();
+  const per = new Map                                                                                                  ();
   for (const [session, ts] of seen) {
     let from = 0;
     ts.forEach((t, i) => {
-      const { values, coded, tdd } = taskValues(t, bySession.get(session) ?? [], from, opts);
+      const { values, coded, tdd, verified } = taskValues(t, bySession.get(session) ?? [], from, opts);
       if (coded) from = t.endAt;
       const next = ts[i + 1];
-      per.set(t.id, { values, coded, tdd, reworked: !!next && t.files.some((f) => next.files.includes(f)) });
+      per.set(t.id, { values, coded, tdd, verified, reworked: !!next && t.files.some((f) => next.files.includes(f)) });
     });
   }
   return { tasks, per };
+}
+
+/** One fix or feature task that changed source: when, what for, and whether it was verified (100) or not (0). */
+                                 
+             
+                 
+            
+ 
+
+/** The fix and feature tasks that changed source, each with whether a passing run followed its last source edit. */
+export function verifiedSamples(tasks                                               , per                                            )                   {
+  return tasks.flatMap((t) => {
+    const v = per.get(t.id) .verified;
+    const intent = intentOf(t.prompt);
+    return v !== undefined && (intent === "fix" || intent === "feature") ? [{ at: t.at, intent, v }] : [];
+  });
+}
+
+/** Every task's verified sample, from the store (see verifiedSamples). */
+export function verifiedTasks(db              , now        , root                = null)                   {
+  const { tasks, per } = measure(db, now, root);
+  return verifiedSamples(tasks, per);
 }
 
 /** Code tasks in sessions that have a SOLID arm, newest first, not yet judged. */

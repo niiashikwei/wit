@@ -11,7 +11,7 @@ import { type AgentDef, defFor, frontmatter } from "../collect/agentDefs.ts";
 import type { CoachedPrompt } from "../analyze/coach.ts";
 import { type Judged, type ModelFitReport, money, range } from "../analyze/modelFit.ts";
 import type { VerifiedSample } from "../analyze/practices.ts";
-import { fillRewrite, type RewriteContext } from "../analyze/prompts.ts";
+import { fillRewrite, isCheckedIntent, type RewriteContext } from "../analyze/prompts.ts";
 import { tierOf } from "../core/pricing.ts";
 import { RISK, score } from "./backlog.ts";
 import { compareValues, PERIOD_CONFOUNDER } from "./compare.ts";
@@ -302,66 +302,94 @@ const VERIFIED = { metric: "tasks.verified", label: "fix and feature tasks verif
 const verifiedOf = (x: Pick<ActionInputs, "verified">) => x.verified ?? [];
 const SUCCESS_PRINCIPLE = "A success check lets Claude prove its own work instead of you finding what broke.";
 
-function successAction(x: ActionInputs, standing: boolean) {
+/** How far a success share is from 70%, as points of Coach score, with the line saying so. */
+const successImpact = (share: number, what: string) => ({
+  unit: "points" as const, low: Math.round((0.7 - share) * 10), high: Math.round((0.7 - share) * 25), text: `${what} ${Math.round(share * 100)}% → 70%+`,
+});
+
+/** The parts every success-check action shares, whichever way it is judged. */
+const successBase = (x: ActionInputs) => ({
+  id: "success-check", kind: "success", principle: SUCCESS_PRINCIPLE, confidence: 0.7, effortHours: 0.1, tip: null,
+  snippet: fillRewrite(" Then run `<test command>` and confirm <expected result>.", x.fill).trim(),
+});
+
+/** The check stands in CLAUDE.md, so prompts no longer need to say it: what counts is whether Claude ran it. */
+function standingSuccessAction(x: ActionInputs) {
   const cmd = x.fill.testCommand;
-  const snippet = fillRewrite(" Then run `<test command>` and confirm <expected result>.", x.fill).trim();
-  if (standing) {
-    // The check stands in CLAUDE.md, so prompts no longer need to say it: what counts is whether Claude ran it.
-    const tasks = verifiedOf(x).filter((t) => t.at > x.now - WINDOW);
-    if (tasks.length < 3) return null;
-    const ok = tasks.filter((t) => t.v === 100).length;
-    const share = ok / tasks.length;
-    if (share >= 0.7) return null;
-    return {
-      id: "success-check", kind: "success", what: `Have Claude verify with \`${cmd}\``,
-      why: `Claude ran a passing check after ${Math.round(share * 100)}% of your fixes and features, though CLAUDE.md asks for \`${cmd}\`.`,
-      evidence: [{ text: `${tasks.length} fix and feature tasks changed code in the last 14 days; ${ok} ended with a passing run.` }],
-      principle: SUCCESS_PRINCIPLE,
-      glossary: "tasks.verified",
-      impact: { unit: "points" as const, low: Math.round((0.7 - share) * 10), high: Math.round((0.7 - share) * 25), text: `verified tasks ${Math.round(share * 100)}% → 70%+` },
-      confidence: 0.7, effortHours: 0.1, do: "copy" as Do, change: null, snippet, tip: null,
-      measure: VERIFIED,
-      metrics: ["tasks.verified"],
-    };
-  }
-  const rate = x.prompts.filter((p) => p.at > x.now - WINDOW && (p.intent === "fix" || p.intent === "feature"));
+  const tasks = verifiedOf(x).filter((t) => t.at > x.now - WINDOW);
+  if (tasks.length < 3) return null;
+  const ok = tasks.filter((t) => t.v === 100).length;
+  const share = ok / tasks.length;
+  if (share >= 0.7) return null;
+  return {
+    ...successBase(x), what: `Have Claude verify with \`${cmd}\``,
+    why: `Claude ran a passing check after ${Math.round(share * 100)}% of your fixes and features, though CLAUDE.md asks for \`${cmd}\`.`,
+    evidence: [{ text: `${tasks.length} fix and feature tasks changed code in the last 14 days; ${ok} ended with a passing run.` }],
+    glossary: "tasks.verified",
+    impact: successImpact(share, "verified tasks"),
+    do: "copy" as Do, change: null,
+    measure: VERIFIED,
+    metrics: ["tasks.verified"],
+  };
+}
+
+/** No standing check: judged by how many fix and feature prompts said how to check them; Apply adds the check to CLAUDE.md. */
+function promptSuccessAction(x: ActionInputs) {
+  const cmd = x.fill.testCommand;
+  const rate = x.prompts.filter((p) => p.at > x.now - WINDOW && isCheckedIntent(p.intent));
   if (rate.length < 3) return null;
   const share = rate.filter((p) => p.skills.success?.hits.some((h) => h !== "repeated")).length / rate.length;
   if (share >= 0.7) return null;
   const file = `${x.root}/CLAUDE.md`;
   const text = x.read(file);
-  // No standing check, so CLAUDE.md doesn't name the command yet: Apply adds it.
   const after = cmd ? `${text ? `${text.replace(/\n*$/, "")}\n\n` : ""}## Checking work\n\nVerify every change with \`${cmd}\` before calling it done.\n` : null;
   return {
-    id: "success-check", kind: "success", what: cmd ? `Have Claude verify with \`${cmd}\`` : "Say how to check the work",
+    ...successBase(x), what: cmd ? `Have Claude verify with \`${cmd}\`` : "Say how to check the work",
     why: `Only ${Math.round(share * 100)}% of your fixes and features said how to check them.`,
     evidence: [{ text: `${rate.length} fix and feature prompts in the last 14 days.` }],
-    principle: SUCCESS_PRINCIPLE,
     glossary: "coach.successCheckRate",
-    impact: { unit: "points" as const, low: Math.round((0.7 - share) * 10), high: Math.round((0.7 - share) * 25), text: `success checks ${Math.round(share * 100)}% → 70%+` },
-    confidence: 0.7, effortHours: 0.1,
+    impact: successImpact(share, "success checks"),
     do: (after ? "apply" : "copy") as Do,
     change: after ? change(file, "project", text, after) : null,
-    snippet,
-    tip: null,
     measure: { metric: "coach.skill.success", label: "success-check score per prompt", better: "higher" as const },
     metrics: ["coach.successCheckRate"],
   };
 }
 
+const successAction = (x: ActionInputs, standing: boolean) => (standing ? standingSuccessAction(x) : promptSuccessAction(x));
+
+/**
+ * What an action is judged by now. An applied success check is judged by what the project has:
+ * once its check stands in CLAUDE.md (Apply writes it there), by verified tasks, whatever its
+ * snapshot measured then. Every other action keeps its own measure.
+ */
+export const judgedBy = <A extends Pick<Action, "kind" | "measure">>(a: A, standing: boolean): A => (a.kind === "success" && standing ? { ...a, measure: VERIFIED } : a);
+
 // ---------------------------------------------------------------- measuring
 
-/** The before/after samples for an action's metric, each with its time. */
-export function samplesFor(metric: string, x: Pick<ActionInputs, "judged" | "prompts" | "verified">): { at: number; v: number }[] {
-  if (metric === VERIFIED.metric) return verifiedOf(x).map((t) => ({ at: t.at, v: t.v }));
-  if (metric.startsWith("agent.cost:")) {
-    const type = metric.slice("agent.cost:".length);
+type SampleInputs = Pick<ActionInputs, "judged" | "prompts" | "verified">;
+type Sample = { at: number; v: number };
+
+/** Where each measured metric's samples come from, by its exact name or `prefix:`; a new metric is a new entry. */
+const SAMPLERS: [match: (metric: string) => boolean, samples: (x: SampleInputs, metric: string) => Sample[]][] = [
+  [(m) => m === VERIFIED.metric, (x) => verifiedOf(x).map((t) => ({ at: t.at, v: t.v }))],
+  [(m) => m.startsWith("agent.cost:"), (x, m) => {
+    const type = m.slice("agent.cost:".length);
     return x.judged.flatMap((j) => j.agents.filter((a) => a.type === type).map((a) => ({ at: j.task.at, v: a.cost })));
-  }
-  if (metric === "prompt.cost.light") return x.judged.filter((j) => j.fit.demand === "light" && j.fit.verdict !== "unknown").map((j) => ({ at: j.task.at, v: j.fit.cost }));
-  if (metric === "model.under") return x.judged.filter((j) => j.fit.demand === "heavy" || j.fit.demand === "deep").map((j) => ({ at: j.task.at, v: j.fit.verdict === "under" ? 1 : 0 }));
+  }],
+  [(m) => m === "prompt.cost.light", (x) => x.judged.filter((j) => j.fit.demand === "light" && j.fit.verdict !== "unknown").map((j) => ({ at: j.task.at, v: j.fit.cost }))],
+  [(m) => m === "model.under", (x) => x.judged.filter((j) => j.fit.demand === "heavy" || j.fit.demand === "deep").map((j) => ({ at: j.task.at, v: j.fit.verdict === "under" ? 1 : 0 }))],
+];
+
+/** A Coach skill's score per prompt (`coach.skill.<skill>`), the measure when no other sampler matches. */
+function skillSamples(x: SampleInputs, metric: string): Sample[] {
   const skill = metric.slice("coach.skill.".length) as "context" | "success";
   return x.prompts.filter((p) => p.skills[skill]).map((p) => ({ at: p.at, v: p.skills[skill]!.score }));
+}
+
+/** The before/after samples for an action's metric, each with its time. */
+export function samplesFor(metric: string, x: SampleInputs): Sample[] {
+  return (SAMPLERS.find(([match]) => match(metric))?.[1] ?? skillSamples)(x, metric);
 }
 
 const mean = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / xs.length;
@@ -398,9 +426,7 @@ export function buildActions(x: ActionInputs): Action[] {
   for (const [id, r] of Object.entries(x.state.items)) if (r.snapshot && r.status !== "suggested") byId.set(id, r.snapshot);
   const out: Action[] = [];
   for (const stored of byId.values()) {
-    // An applied success check is judged by what the project has now: once its check stands in
-    // CLAUDE.md (Apply writes it there), by verified tasks, whatever its snapshot measured then.
-    const a = stored.kind === "success" && standing ? { ...stored, measure: VERIFIED } : stored;
+    const a = judgedBy(stored, standing);
     const minutes = (a.impact.unit === "usd" ? a.impact.high * MIN_PER_USD : a.impact.high * MIN_PER_POINT) * (x.state.weights[a.kind] ?? 1);
     const s = Math.round(score({ minutesPerWeek: Math.max(0, minutes), confidence: a.confidence, effortHours: a.effortHours, risk: EFFORT_RISK[a.do] }) * 100) / 100;
     const r = x.state.items[a.id];

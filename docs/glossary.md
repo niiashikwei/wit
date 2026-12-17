@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 138 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 139 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -195,6 +195,17 @@ Share of landings a review agent approved. Approvals from review agents (agent t
 - **Group:** Delivery (DORA)
 - **Related:** `review.prShare`, `reviewers.catchRate`
 
+### Landings reviewed by either route (`review.landedReviewed`)
+
+Share of landings reviewed through a PR or a review agent. A landing on main (commits landed within ten minutes of each other count as one) is reviewed when a merge commit or squash-merged pull request brought it, or when a review agent (an agent type with "review" or "practice-" in the name) approved after the previous landing and up to this one. The Review stage is graded on this alone.
+
+- **Formula:** landings via merge or PR, or approved by a review agent since the previous landing ÷ landings
+- **Source:** Claude Code's session transcripts and the project's git history
+- **Unit:** percent · **Better:** higher
+- **Bands:** good ≥ 80%, needs a look ≥ 40%, else bad
+- **Group:** Delivery (DORA)
+- **Related:** `review.prShare`, `review.agentApproval`, `reviewers.catchRate`
+
 ### CI runs passing (`ci.passRate`)
 
 Share of CI runs that succeeded. Finished GitHub Actions runs that passed, out of all finished runs in the range.
@@ -353,7 +364,7 @@ Share of run tests whose latest result is a failure. Tests that failed out of te
 
 ### Flaky tests (`tests.flaky`)
 
-Tests that both passed and failed on the same code. A test is flaky when it passed and failed on the same commit; without commit information, when it had more than one outcome. Skips don't count.
+Tests that both passed and failed on the same code. A test is flaky when it passed and failed on the same commit and working tree; without commit information, when it had more than one outcome. Skips don't count.
 
 - **Formula:** count of tests with mixed outcomes on one commit
 - **Source:** test and coverage reports your test runs leave

@@ -96,14 +96,16 @@ export function stepOf(command: string | null): string | null {
 }
 
 /** A word naming a server or watcher (`npm run dev`, `test:watch`), or the `--watch` flag. */
-const SERVICE_WORD = /^(?:[\w.-]+:)*(serve|dev|start|watch|preview)(?::[\w.-]+)*$|^--watch(=.*)?$/i;
+const SERVICE_WORD = /^(?:[\w.-]+:)*(serve|dev|start|watch|preview)(?::[\w.-]+)*$/i;
 
 /**
- * A server or watcher: its step or command has serve, dev, start, watch or preview as a whole word,
- * or `--watch`. It runs until something ends it, so ending "failed" means it was stopped from outside.
+ * A server or watcher: its step (what the command runs, not the set-up around it, so `git checkout dev
+ * && npm test` is no server) has serve, dev, start, watch or preview as a whole word, or the command
+ * passes `--watch`. It runs until something ends it, so ending "failed" means it was stopped from outside.
  */
 export function isService(step: string, command: string | null): boolean {
-  return `${step} ${command ?? ""}`.split(/[\s;&|(){}"'`]+/).some((w) => SERVICE_WORD.test(w));
+  const words = (s: string) => s.split(/[\s;&|(){}"'`]+/);
+  return words(step).some((w) => SERVICE_WORD.test(w)) || words(command ?? "").some((w) => /^--watch(=.*)?$/i.test(w));
 }
 
 /**

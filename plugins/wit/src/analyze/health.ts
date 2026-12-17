@@ -53,16 +53,16 @@ export const BATCH_GAP_MS = 10 * 60_000;
 
 const REVIEW_AGENT = "(agent_type like '%review%' or agent_type like '%practice-%')";
 
+type Landed = { at: number; is_merge: number; subject: string | null };
+export type Batch = { end: number; pr: boolean };
+
 /**
- * How changes reached the main branch: by a merge or a squash-merged pull request, or in batches
- * (commits landing within ten minutes of each other) set against the review agents' approvals. A
- * landing (a batch) is reviewed when a merge or PR started it, or when a review agent approved (by
- * the time it finished) after the previous landing and up to this landing's last commit.
+ * Commits on main grouped into landings: a merge or a squash-merged PR starts its own, and commits
+ * within ten minutes of the one before join it. Pure; `rows` are in time order.
  */
-export function landings(db: DatabaseSync, from: number) {
-  const rows = db.prepare("select at, is_merge, subject from commits where landed = 1 and at >= ? order by at").all(from) as { at: number; is_merge: number; subject: string | null }[];
+export function batchLandings(rows: Landed[]): { batches: Batch[]; viaPr: number } {
   let viaPr = 0;
-  const batches: { end: number; pr: boolean }[] = [];
+  const batches: Batch[] = [];
   let prev: number | null = null;
   for (const r of rows) {
     const pr = r.is_merge === 1 || PR_SUBJECT.test(r.subject ?? "");
@@ -71,19 +71,42 @@ export function landings(db: DatabaseSync, from: number) {
     else batches.at(-1)!.end = r.at;
     prev = r.at;
   }
+  return { batches, viaPr };
+}
+
+/**
+ * How many landings were reviewed: started by a merge or PR, or with a review agent's approval after
+ * the previous landing (`since` for the first) and up to this one's last commit. Pure.
+ */
+export function reviewedBatches(batches: Batch[], approvedAt: number[], since: number): number {
+  let lo = since;
+  let n = 0;
+  for (const b of batches) {
+    const after = lo;
+    if (b.pr || approvedAt.some((t) => t > after && t <= b.end)) n++;
+    lo = b.end;
+  }
+  return n;
+}
+
+/**
+ * How changes reached the main branch: by a merge or a squash-merged pull request, or in batches
+ * (commits landing within ten minutes of each other) set against the review agents' approvals. A
+ * landing (a batch) is reviewed when a merge or PR started it, or when a review agent approved (by
+ * the time it finished) after the previous landing and up to this landing's last commit. Reads the
+ * store; the grouping and the matching are the pure batchLandings and reviewedBatches.
+ */
+export function landings(db: DatabaseSync, from: number) {
+  const rows = db.prepare("select at, is_merge, subject from commits where landed = 1 and at >= ? order by at").all(from) as Landed[];
+  const { batches, viaPr } = batchLandings(rows);
   const verdicts = db.prepare(`select verdict from agents where ${REVIEW_AGENT} and coalesce(first_at, last_at) >= ?`).all(from) as { verdict: string | null }[];
   const approvals = verdicts.filter((v) => verdictKind(v.verdict) === "approve").length;
   const approvedAt = (db.prepare(`select verdict, coalesce(last_at, first_at) as at from agents where ${REVIEW_AGENT} and coalesce(last_at, first_at) is not null`).all() as { verdict: string | null; at: number }[])
     .filter((a) => verdictKind(a.verdict) === "approve")
     .map((a) => a.at);
   // The first landing in range looks back to the last one before it.
-  let since = (db.prepare("select max(at) as at from commits where landed = 1 and at < ?").get(from) as { at: number | null }).at ?? -Infinity;
-  let reviewedLandings = 0;
-  for (const b of batches) {
-    const lo = since;
-    if (b.pr || approvedAt.some((t) => t > lo && t <= b.end)) reviewedLandings++;
-    since = b.end;
-  }
+  const since = (db.prepare("select max(at) as at from commits where landed = 1 and at < ?").get(from) as { at: number | null }).at ?? -Infinity;
+  const reviewedLandings = reviewedBatches(batches, approvedAt, since);
   return {
     commits: rows.length,
     viaPr,

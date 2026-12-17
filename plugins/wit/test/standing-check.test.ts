@@ -49,8 +49,9 @@ test("with a standing check, fix and feature prompts meet the success check (100
     assert.deepEqual(s.skills.success, scorePrompt(text).skills.success, text);
   }
   assert.equal(scorePrompt("why does npm test fail?", { standing: true }).skills.success, undefined);
-  // detect takes the same option.
-  assert.deepEqual(detect(fix, "fix", false, true).success, { score: 100, hits: ["standing"] });
+  // detect reads the text alone; the standing check is laid over it.
+  assert.notDeepEqual(detect(fix, "fix").success, { score: 100, hits: ["standing"] });
+  assert.deepEqual(withStanding(detect(fix, "fix"), "fix", true).success, { score: 100, hits: ["standing"] });
   assert.deepEqual(withStanding({ success: { score: 15, hits: [] } }, "feature", false), { success: { score: 15, hits: [] } });
 });
 

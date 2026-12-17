@@ -136,9 +136,14 @@ test("a server or watcher is a step or command with serve, dev, start, watch or 
   assert.equal(isService("vite preview", "vite preview --port 4000"), true);
   assert.equal(isService("npm run test", "npm run test -- --watch"), true);
   assert.equal(isService("serve the app", null), true, "a step from its description");
+  assert.equal(isService("run the tests", null), false, "a step from its description that is no server");
   assert.equal(isService("npm test", "npm test > /dev/null 2>&1"), false, "/dev/null is not a dev server");
   assert.equal(isService("npx playwright", "time (npx playwright test snapshots --update-snapshots --workers 6 > x.log 2>&1)"), false);
   assert.equal(isService("restart.sh", "bash restart.sh --started"), false, "only whole words");
+  // Only the step itself (what the command runs) says server, not set-up around it.
+  assert.equal(isService("npm test", "git checkout dev && npm test"), false, "a branch named dev is not a dev server");
+  assert.equal(isService("npm test", "cd start && npm test"), false, "nor a folder named start");
+  assert.equal(isService("npm start", "git switch dev && npm start"), true);
 });
 
 // @req FLOW-6

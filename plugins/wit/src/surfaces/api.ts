@@ -238,9 +238,9 @@ function coachContext(p: Project, now: number) {
 }
 
 /** Every action for the project, worked out now. Verified tasks are read only when a check stands: nothing else measures by them. */
-export function actions(p: Project, now: number, home = claudeHome()): Action[] {
+export function actions(p: Project, now: number, home = claudeHome(), ctx = coachContext(p, now)): Action[] {
   const judged = judgedTasks(p, now);
-  const { fill, standing } = coachContext(p, now);
+  const { fill, standing } = ctx;
   return buildActions({
     now, root: p.root, home, fit: modelFit(p, now), judged, prompts: coached(p.db, { standing }), defs: agentDefs(p.root, home),
     fill, read: readText, state: actionState(p), verified: standing ? verifiedTasks(p.db, now, p.root) : [],
@@ -249,8 +249,9 @@ export function actions(p: Project, now: number, home = claudeHome()): Action[] 
 
 /** The actions with the "Do this next" few; writes the SessionStart brief line to Wit's data home. */
 export function actionsView(p: Project, now: number) {
-  const list = actions(p, now);
-  const focus = coachReport(p.db, now, { limit: 1 }, {}, { standing: coachContext(p, now).standing }).focus?.skill ?? null;
+  const ctx = coachContext(p, now); // worked out once: it reads CLAUDE.md and the project's check command
+  const list = actions(p, now, claudeHome(), ctx);
+  const focus = coachReport(p.db, now, { limit: 1 }, {}, { standing: ctx.standing }).focus?.skill ?? null;
   const line = briefLine(list, focus);
   const dir = join(hooksHome(), "briefs");
   mkdirSync(dir, { recursive: true });
