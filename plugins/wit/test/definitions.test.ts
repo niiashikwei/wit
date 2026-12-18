@@ -9,6 +9,7 @@ import { bandsOf, DEFINITIONS, definition, definitionsView, doraBands, glossary 
 import { answer, project, TOOLS } from "../src/surfaces/api.ts";
 import { handle } from "../src/surfaces/mcp.ts";
 import { bandOf } from "../src/analyze/dora.ts";
+import { setBudget } from "../src/core/budget.ts";
 
 const VIEWS = ["overview", "flow", "quality", "code", "cost", "practices", "setup", "coach", "discover"];
 
@@ -51,35 +52,49 @@ test("every metric a tool declares is in its answer and defined", () => {
   const r = mkdtempSync(join(tmpdir(), "wit-def-"));
   execFileSync("git", ["init", "-q", r]);
   const p = project(r, { db: ":memory:", projectsDir: mkdtempSync(join(tmpdir(), "wit-defp-")) });
+  // A path is keys joined by dots; `key[]` is each row of a list and `key[field=value]` the rows whose field is value.
+  // It is in the answer when some row has the rest of it, or the list is empty (its shape is checked when it isn't).
+  // A filtered list that isn't empty must have a row with that value, so a misspelled selector fails.
   const at = (v: unknown, path: string): boolean => {
-    let cur: unknown = v;
-    for (const seg of path.split(".")) {
-      const arr = seg.endsWith("[]");
-      const key = arr ? seg.slice(0, -2) : seg;
-      if (!cur || typeof cur !== "object" || !(key in cur)) return false;
-      cur = (cur as Record<string, unknown>)[key];
-      if (arr) {
-        if (!Array.isArray(cur)) return false;
-        if (!cur.length) return true; // an empty list can't show the row's field: its shape is checked when it has rows
-        cur = cur[0];
-      }
-    }
-    return true;
+    const walk = (cur: unknown, [seg, ...rest]: string[]): boolean => {
+      if (seg === undefined) return true;
+      const [, key, list, field, value] = /^(\w+)(\[(?:(\w+)=([^\]]+))?\])?$/.exec(seg)!;
+      if (!cur || typeof cur !== "object" || !(key! in cur)) return false;
+      const next = (cur as Record<string, unknown>)[key!];
+      if (!list) return walk(next, rest);
+      if (!Array.isArray(next)) return false;
+      const rows = field ? next.filter((r) => String((r as Record<string, unknown>)[field]) === value) : next;
+      return !next.length || rows.some((r) => walk(r, rest));
+    };
+    return walk(v, path.split(/\.(?![^[]*\])/));
   };
   const declared = TOOLS.filter((t) => t.metrics);
   assert.ok(declared.length >= 12);
+  // What an empty project can't show yet: a budget, and two sides to compare (before and after a day it has).
+  const inputs: Record<string, Record<string, unknown>> = { wit_compare: { at: new Date(Date.now() - 3 * 86_400_000).toISOString().slice(0, 10) } };
+  setBudget({ amount: 5, period: "month" });
+  // A landing on main a review agent approved, so the review stage shows the agent's share.
+  const day = Date.now() - 86_400_000;
+  p.db.prepare("insert into commits (sha, at, authored_at, landed, is_merge, subject) values ('l1', ?, ?, 1, 0, 'fix')").run(day, day);
+  p.db.prepare("insert into agents (agent_id, agent_type, first_at, verdict) values ('r1', 'code-review', ?, 'approve')").run(day - 60_000);
   const missing: string[] = [];
   for (const t of declared) {
-    const out = t.run(p, {}, Date.now());
+    const out = t.run(p, inputs[t.name] ?? {}, Date.now());
     for (const [path, id] of Object.entries(t.metrics!)) {
       if (!definition(id)) missing.push(`${t.name}: ${id} has no definition`);
       if (!at(out, path)) missing.push(`${t.name}: ${path} is not in the answer`);
     }
   }
+  setBudget(null);
   assert.deepEqual(missing, []);
   assert.equal(at({ a: 1 }, "a.b"), false);
   assert.equal(at({ a: 1 }, "a[]"), false);
   assert.equal(at({ a: [{ b: 1 }] }, "a[].b"), true);
+  assert.equal(at({ a: [{ id: "x.y", b: 1 }, { id: "z" }] }, "a[id=x.y].b"), true);
+  assert.equal(at({ a: [{ id: "x.y" }, { id: "z", b: 1 }] }, "a[id=x.y].b"), false, "the row picked is the one with that id");
+  assert.equal(at({ a: [{ b: null }, { b: { c: 1 } }] }, "a[].b.c"), true, "any row may hold it");
+  assert.equal(at({ a: [{ id: "z", b: 1 }] }, "a[id=x].b"), false, "a filter no row matches is not in the answer");
+  assert.equal(at({ a: [] }, "a[id=x].b"), true, "an empty list has no rows to check");
   // The scorecard's metrics carry registry ids and use its bands.
   const h = TOOLS.find((t) => t.name === "wit_health")!.run(p, {}, Date.now()) as { stages: { metrics: { id: string }[] }[] };
   for (const m of h.stages.flatMap((s) => s.metrics)) assert.ok(definition(m.id), m.id);
@@ -105,6 +120,19 @@ test("wit_definitions returns the registry, one metric, or one view; MCP descrip
   assert.ok(tools.has("wit_definitions"));
   assert.match(tools.get("wit_tasks")!, /Metric ids \(see wit_definitions\): .*tokens\.cacheHitRate/);
   assert.doesNotMatch(tools.get("wit_projects")!, /Metric ids/);
+});
+
+// @req DEF-4
+test("every defined metric is named by some tool, so an agent can learn which tool reports it", () => {
+  // Definitions with no value of their own in any answer: each is explained, not reported.
+  const unreported: Record<string, string> = {
+    "cost.session": "the statusline's own number, from what Claude Code sends it; no tool answer carries it",
+    "context.windowUsed": "the statusline's own number, from the session it is drawn for; no tool answer carries it",
+  };
+  const named = new Set(TOOLS.flatMap((t) => Object.values(t.metrics ?? {})));
+  const orphans = DEFINITIONS.map((d) => d.id).filter((id) => !named.has(id) && !(id in unreported));
+  assert.deepEqual(orphans, []);
+  for (const id of Object.keys(unreported)) assert.ok(definition(id) && !named.has(id), `${id} is defined and still unreported`);
 });
 
 // @req DEF-5

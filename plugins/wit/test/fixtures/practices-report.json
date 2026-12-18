@@ -9,6 +9,10 @@
   "rule": "each task once"
  },
  "tooEarly": 0,
+ "verified": {
+  "share": 0.9523809523809523,
+  "tasks": 63
+ },
  "cards": [
   {
    "id": "router",

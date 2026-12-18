@@ -2356,7 +2356,7 @@ function practiceSoFar(c, state) {
   }
   if (c.needsScore) {
     return `<div class="pr-sofar"><div class="pr-wait">Not scored yet. SOLID needs a blind judge to read a sample of your tasks. Scoring sends diffs to Claude and spends tokens.</div>
-      <div class="pr-wait"><button type="button" class="btn" data-act="practice-score"${state.scoring ? " disabled" : ""}>${state.scoring ? "Scoring…" : "Score SOLID now"}</button></div></div>`;
+      <div class="pr-wait">${state.canToggle ? `<button type="button" class="btn" data-act="practice-score"${state.scoring ? " disabled" : ""}>${state.scoring ? "Scoring…" : "Score SOLID now"}</button>` : "Open the dashboard with wit serve to score it."}</div></div>`;
   }
   return `<div class="pr-sofar"><div class="pr-wait">Not enough data to claim a gain yet: no savings are claimed until the holdout has a verdict.</div></div>`;
 }
@@ -3579,6 +3579,50 @@ function liveFailure(p, tool, args, err) {
   const route = LIVE_ROUTES[tool];
   if (route?.err && p.state.view === "setup" && forPanel(p, tool, args)) p.handleError(err, route.err);
   if (p.viewTools().includes(tool)) p.syncStatus();
+}
+
+// host.js
+/**
+ * The page's own small rules, apart from its DOM: where a chart tip goes (UI-31), how long a toast
+ * stays (UI-33), and what a desktop-app page says when it can't reach Wit or ask Claude (UI-32).
+ */
+
+/** Where a tip of size w×h goes for a point (x, y): 12 px right and above it, kept 8 px inside the screen. */
+function tipPlace(x, y, w, h, viewW) {
+  return { left: Math.max(8, Math.min(viewW - w - 8, x + 12)), top: Math.max(8, y - h - 10) };
+}
+
+/** A toast goes by itself after this long. */
+const TOAST_MS = 6000;
+
+const UNREACHABLE = "This view can't reach servers on your Mac here. Open the page in the Claude desktop app.";
+const HOST_PROBLEMS = {
+  server_not_connected: { kind: "nohost", why: "The wit server isn't reachable from here. Start it in your project (npx github:niiashikwei/wit) and open the address it prints, or add it to the Claude desktop app." },
+  not_granted: { kind: "nohost", why: UNREACHABLE },
+  capability_disabled: { kind: "nohost", why: UNREACHABLE },
+  capability_removed: { kind: "nohost", why: UNREACHABLE },
+  approval_required: { kind: "approval" },
+  not_in_manifest: { kind: "nohost", why: "The wit server is turned off for this page. Turn it back on in the page's permissions." },
+  blocked_by_policy: { kind: "nohost", why: "Your organization's policy blocks this server for you." },
+};
+
+/** A desktop-app error that is about reaching Wit at all: how the page shows it. Null for any other error. */
+function hostProblem(code) {
+  return Object.hasOwn(HOST_PROBLEMS, code ?? "") ? HOST_PROBLEMS[code] : null;
+}
+
+/** What Explain asks Claude: the improvement, its evidence and fix, and the project's numbers (k: the last 7 days, p95 already formatted). */
+function explainPrompt(i, k) {
+  return `You advise a developer on their Claude Code setup (hooks, skills and agents in a project). In plain words and at most 4 short sentences, say why this improvement matters for them and the first concrete step. No headings, no lists.
+Improvement: ${i.title}
+Evidence: ${i.evidence}
+Suggested fix: ${i.how}
+Context, last 7 days: ${k.hookRuns} hook runs, p95 ${k.hookP95}, ${k.blocks} blocks, ${k.hintsConverted}/${k.hints} skill hints followed, ${k.agentRuns} agent runs over ${k.sessions} sessions.`;
+}
+
+/** What Explain says when Claude can't answer. */
+function explainFailure(code) {
+  return code === "not_granted" ? "Explanations need your OK for this page to ask Claude." : code === "rate_limited" ? "Too many requests just now; try again in a minute." : "Couldn't get an explanation this time.";
 }
 
 // code/treemap.js
@@ -9436,7 +9480,7 @@ function addAnswer(list, q, a, at) {
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }
 
-return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, bandOf, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, SWITCH_FILTER_AT, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, SCOPE, withScope, levelOf, crumbs, renderTabs, byId, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, codeCtx, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, codeIntents, withAsk, renderResults, scopeText, projectName, projectButton, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, CV_MEASURES, cvTreemapLayout, cvHeat, cvName, cvFit, cvModuleTable, cvRenderTreemap, cvTarjan, cvLayered, cvCrossings, cvRenderDepMap, cvMatrixRows, cvRenderMatrix, CV_METRIC_GROUPS, CV_METRIC_IDS, cvMetricRows, cvMetrics, cvCopies, cvFiles, CV_APPROX, CODE_LENSES, cvLensOf, cvFocusOf, cvLevelOf, cvParent, cvTrail, cvNoScan, cvKey, cvStateOf, renderCodeView, renderCodeDetails, codeViewModel, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, cvFramed, cvFrameCss, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
+return { esc, fmtMs, fmtNum, fmtTok, fmtPct, fmtBytes, fmtSpan, fmtMoneyApprox, fmtMoney, fmtAgo, fmtClock, fmtUntil, fmtDate, fmtDay, fmtUnit, SCOPE_WORDS, scopeLabel, STATUS_LABEL, STATUS_ICON, BAND_LABEL, bandStatus, covStatus, pill, bandOf, seriesVar, niceMax, legend, stackedBars, lineChart, sparkline, histogram, pyramid, squarify, treemap, ring, hbars, PRODUCT_ORDER, PRODUCT_NAMES, productLabel, productColor, swatch, lensProducts, lensChips, LENS_VIEWS, lensNote, honestCost, renderProducts, renderRanking, renderChanges, targetsShow, targetsLead, targetsDriver, budgetCard, gradeBadge, valueText, decisionCard, discoverExtra, SCAN_HOSTS, scanPanel, scanDisclosure, PERIOD_CONFOUNDER, renderTrials, renderNeeds, renderBench, benchConfirm, parseCompare, compareSpec, snapshotKey, snapshotAnswer, compareInput, compareSentence, renderCompare, SWITCH_FILTER_AT, renderSwitcher, CATEGORY_ORDER, categoryColor, SCOPE_ORDER, SCOPE_LABEL, renderHealth, renderCi, renderDelivery, renderTests, TASK_PAGE, renderTokens, renderLevers, renderAI, ASK_LABEL, KIND_LABEL, renderStatus, renderQuality, renderCodeAnalysis, codeAnalysisLink, renderResources, renderAgentFit, INTENT_LABEL, scoreDot, modelDot, modelRow, whyCostRow, suggestionList, promptCostLine, costSizeLine, coachCard, renderCoach, ROUTER_PAGE, weekStart, routerBuckets, renderRouter, PRACTICE_GROUPS, fmtPractice, rangeUsd, rangeTime, renderItems, renderPractices, VIEWS, LEGACY_TABS, RANGES, RANGE_LABEL, RANGE_DAYS, DEFAULTS, parseHash, toHash, SCOPE, withScope, levelOf, crumbs, renderTabs, byId, trendOf, fmtMetric, KEY_NUMBERS, LEVEL_STEP, skillBars, focusCard, coachLine, playbook, overList, newMoment, keyNumbers, headline, numberTile, infoPopover, STALE_MS, overheadLive, woMoney, overheadChip, overheadTitle, overheadBody, overheadPopover, whyPanel, summaryParts, codeCtx, renderSummary, skeleton, emptyState, renderImprovements, filterDefs, renderGlossary, INTENTS, searchIndex, search, codeIntents, withAsk, renderResults, scopeText, projectName, projectButton, THEMES, themeOf, nextTheme, themeAttr, themeLabel, statusChip, actionButton, actionCard, doNextCard, actionFor, progressLines, renderActions, applyDialog, LIVE, liveKey, prefetchOrder, liveStore, liveScheduler, createLive, CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, tipPlace, TOAST_MS, hostProblem, explainPrompt, explainFailure, CV_MEASURES, cvTreemapLayout, cvHeat, cvName, cvFit, cvModuleTable, cvRenderTreemap, cvTarjan, cvLayered, cvCrossings, cvRenderDepMap, cvMatrixRows, cvRenderMatrix, CV_METRIC_GROUPS, CV_METRIC_IDS, cvMetricRows, cvMetrics, cvCopies, cvFiles, CV_APPROX, CODE_LENSES, cvLensOf, cvFocusOf, cvLevelOf, cvParent, cvTrail, cvNoScan, cvKey, cvStateOf, renderCodeView, renderCodeDetails, codeViewModel, TAU, pathNum, polarToXY, arcPath, ringSegment, segmentAngles, clamp, lerp, easeInOutCubic, pctText, BAND_WORD, SEVERITY, tallyOf, CERTAINTY, certaintyOf, cvFramed, cvFrameCss, ITEM_LIMIT, ITEM_SOURCES, itemsSource, itemsOf, DETAIL_SECTIONS, viewModel, classicParadigm, samForget, samGoHash, samTurnDir, samDragSteps, samRangeStep, samRingAt, samTurnFrom, SAM_TURN_MS, samMount, samsaraParadigm, MATRIX_LEVELS, MATRIX_DEFAULT, matrixRange, matrixParseAlt, matrixAltFor, matrixLevelOf, matrixLevelAt, matrixPatchTo, matrixStepPatch, MATRIX_K, MATRIX_SLACK, MATRIX_LOCK_MS, matrixCamRest, matrixScale, matrixZoomAt, matrixPanLimit, matrixClampCam, matrixPan, matrixWheel, matrixTransform, MATRIX_KANA, MATRIX_GLYPHS, MATRIX_MONO, matrixRandom, matrixGlyph, matrixHash, MATRIX_RAIN, matrixRainInit, matrixRainStep, matrixRainDraw, matrixRainStart, MATRIX_DECODE, matrixDecodeAt, matrixDecodeRun, matrixWorld, matrixReset, matrixCamKey, matrixCamOf, matrixWorst, matrixRemember, matrixProjectsFrom, matrixHealth, MATRIX_MARK, matrixNodePlace, matrixConstructMap, matrixConstructPanel, matrixMainframeMap, matrixMainframePanel, matrixSignal, matrixTrace, matrixAnomalies, matrixSourceMap, matrixBands, matrixSourceFacts, matrixCodeMap, matrixWireEntry, matrixWireForget, matrixWireMap, matrixWireTable, matrixBreadcrumb, matrixGauge, matrixPills, matrixStatusText, matrixMount, matrixDissolve, matrixParadigm, blRandom, blHash, blRows, blPanelLayout, blBurstPath, blRaysPath, BL_SLASH_MIN, blSlash, BL_RELEASE, blReleaseOf, blReleasePatch, blNarration, BL_PALETTE, BL_PAIRS, BL_MARK, blWorld, blReset, blWireEntry, blWireForget, blPanel, blFacts, blChapterList, blNav, blMount, bleachParadigm, slRandom, slHash, SL_KIND_NAME, slKind, slSize, slDrift, slShape, slWall, SL_BOX, slLayout, slLight, SL_LIT_MAX, slLit, slWhere, slBonds, slSphere, SL_STEPS, slParseAlt, slAltFor, slStepOf, slStepPatch, slBack, slHint, slNearest, slModeFor, SL_PALETTE, SL_PAIRS, SL_MARK, slWorld, slReset, slWireEntry, slRing, slNav, slMount, stormlightParadigm, hybRow, hybRank, hybVerdict, hybEvidence, hybFigText, hybParts, hybSentence, hybSlope, hybPulse, hybDots, hybNorm, HYB_TERMS, hybDistance, hybIntent, HYB_DRIVERS, hybAsk, HYB_SHOWN, hybAnswers, hybridParadigm, PARADIGMS, DEFAULT_PARADIGM, paradigmOf, cssFor, presentView, navFor, paradigmStage, paradigmFrom, paradigmSwitcher, nextParadigm, ANSWER_LIMIT, addAnswer };
 })();
 </script>
 <script>
@@ -9455,7 +9499,7 @@ const state = {
   overview: null, live: null, rows: [], updatedAt: null, mcp: null, unsub: [], sample: undefined,
   tl: null, tlSession: null, tlRange: store.get("wit-tl-range", "1h"),
   cov: null, covFilter: store.get("wit-cov", "all"),
-  project: store.get("wit-project", "") || null, standalone: false,
+  project: store.get("wit-project", "") || null,
   view: "overview", metric: null, details: false, defs: null,
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
@@ -9523,15 +9567,8 @@ function connection(kind, why) {
 }
 function handleError(err, section) {
   const code = err?.code;
-  if (code === "server_not_connected" || code === "not_granted" || code === "capability_disabled" || code === "capability_removed") {
-    connection("nohost", code === "server_not_connected"
-      ? "The wit server isn't reachable from here. Start it in your project (npx github:niiashikwei/wit) and open the address it prints, or add it to the Claude desktop app."
-      : "This view can't reach servers on your Mac here. Open the page in the Claude desktop app.");
-    return;
-  }
-  if (code === "approval_required") { connection("approval"); return; }
-  if (code === "not_in_manifest") { connection("nohost", "The wit server is turned off for this page. Turn it back on in the page's permissions."); return; }
-  if (code === "blocked_by_policy") { connection("nohost", "Your organization's policy blocks this server for you."); return; }
+  const problem = W.hostProblem(code);
+  if (problem) { connection(problem.kind, problem.why); return; }
   const box = section && document.getElementById(section);
   if (box) { box.hidden = false; box.textContent = code === "tool_error" ? `The server answered with an error: ${err.message}` : "The server didn't answer this time. The numbers above are from the last good read; it tries again in 30 seconds."; }
   $("#stamp").classList.add("stale");
@@ -9610,17 +9647,19 @@ document.addEventListener("visibilitychange", () => live.visibility());
 // ---------- views ----------
 // The view, its "Why?" metric and whether details are open all live in the URL hash with the
 // scope, so links work and back/forward walk the disclosure levels.
+/** Changes go only as POSTs to Wit's own server: never from an exported snapshot, which is read-only, nor over MCP. */
+const canChange = () => !!state.http && !window.WIT_SNAPSHOT;
 const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
   quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState() }) },
   code: { codetables: () => W.renderCodeDetails(state.sdlc.wit_codebase, W.codeCtx(pageState())) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
-  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: !!state.http, scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: !!state.http }) }) },
+  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: canChange(), scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: canChange() }) }) },
   setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
-  coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: state.standalone, now: Date.now() }) },
-  discover: { discover: () => { const d = state.sdlc.wit_discover; return d ? W.renderNeeds(d.needs) + W.renderTrials(d.trials, { canChange: !!state.http }) + W.renderBench(state.bench, { canChange: !!state.http && !window.WIT_SNAPSHOT, running: state.benchRunning }) : W.skeleton(); } },
-  improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: !!state.http }) + W.renderImprovements(state.sdlc.wit_improvements) },
+  coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: canChange(), now: Date.now() }) },
+  discover: { discover: () => { const d = state.sdlc.wit_discover; return d ? W.renderNeeds(d.needs) + W.renderTrials(d.trials, { canChange: canChange() }) + W.renderBench(state.bench, { canChange: canChange(), running: state.benchRunning }) : W.skeleton(); } },
+  improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: canChange() }) + W.renderImprovements(state.sdlc.wit_improvements) },
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
@@ -9721,7 +9760,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.click();
 });
 /** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
-const pageState = () => ({ metric: state.metric, details: state.details, canApply: !!state.http && !window.WIT_SNAPSHOT, product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, lens: state.lens, scope: hashState(), now: Date.now() });
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: canChange(), product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, lens: state.lens, scope: hashState(), now: Date.now() });
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
@@ -9985,7 +10024,7 @@ async function openSwitcher() {
   drawSwitcher();
 }
 function drawSwitcher() {
-  $("#proj-body").innerHTML = state.proj.choices || state.proj.error ? W.renderSwitcher(state.proj.choices ?? { current: { shown: state.project ?? "" }, siblings: [], recent: [] }, { canChange: !!state.http && !window.WIT_SNAPSHOT, error: state.proj.error }) : W.renderSwitcher(null);
+  $("#proj-body").innerHTML = state.proj.choices || state.proj.error ? W.renderSwitcher(state.proj.choices ?? { current: { shown: state.project ?? "" }, siblings: [], recent: [] }, { canChange: canChange(), error: state.proj.error }) : W.renderSwitcher(null);
 }
 /**
  * The one way the project changes (the switcher, a pasted path, the folder dialog, Matrix's
@@ -10070,7 +10109,9 @@ async function coachAct(act, el) {
       dlg.showModal();
       dlg.addEventListener("close", async () => {
         if (dlg.returnValue !== "reset") return el.focus();
-        await act2("wit_prompts_reset", { forget: $("#reset-forget").checked });
+        // Its own catch: this runs after coachAct's try has returned.
+        try { await act2("wit_prompts_reset", { forget: $("#reset-forget").checked }); }
+        catch (e) { toast(e?.message ?? "That didn't work; try again."); return; }
         state.coach = { selected: null, judging: false, error: null };
         toast("Started fresh. Your next prompt starts the Coach again.");
         subscribe();
@@ -10180,9 +10221,9 @@ async function actionAct(act, el) {
     toast(e?.message ?? "That didn't work; try again.");
   }
 }
-/** A change (judge, feedback, reset): POSTed to Wit's own server, else called over MCP. */
+/** A change (judge, feedback, reset): POSTed to Wit's own server, else asked over MCP (a snapshot answers that it holds no such thing). */
 async function act2(tool, input) {
-  if (state.http) return state.http.post(tool, withProject(input));
+  if (canChange()) return state.http.post(tool, withProject(input));
   return call(tool, input);
 }
 let toastTimer = null;
@@ -10190,7 +10231,7 @@ function toast(text) {
   const t = $("#toast");
   t.textContent = text; t.hidden = false;
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => { t.hidden = true; }, 6000);
+  toastTimer = setTimeout(() => { t.hidden = true; }, W.TOAST_MS);
 }
 /** A milestone the person hasn't seen yet gets one quiet toast; a first visit only marks them seen. */
 function coachMoments(d) {
@@ -10270,7 +10311,7 @@ document.getElementById("main").addEventListener("keydown", (e) => {
 });
 // The hover layer: any mark with data-tip shows it beside the pointer, or beside the focused mark.
 const tip = $("#tip");
-const showTip = (el, x, y) => { tip.textContent = el.dataset.tip; tip.hidden = false; const r = tip.getBoundingClientRect(); tip.style.left = `${Math.max(8, Math.min(window.innerWidth - r.width - 8, x + 12))}px`; tip.style.top = `${Math.max(8, y - r.height - 10)}px`; };
+const showTip = (el, x, y) => { tip.textContent = el.dataset.tip; tip.hidden = false; const r = tip.getBoundingClientRect(); const at = W.tipPlace(x, y, r.width, r.height, window.innerWidth); tip.style.left = `${at.left}px`; tip.style.top = `${at.top}px`; };
 document.addEventListener("pointermove", (e) => { const el = e.target.closest?.("[data-tip]"); if (el) showTip(el, e.clientX, e.clientY); else tip.hidden = true; });
 document.addEventListener("focusin", (e) => { const el = e.target.closest?.("[data-tip]"); if (el) { const r = el.getBoundingClientRect(); showTip(el, r.left + r.width / 2, r.top); } else tip.hidden = true; });
 
@@ -10561,16 +10602,12 @@ async function explain(i, li, btn) {
   btn.disabled = true;
   box.textContent = "Thinking…";
   const k = state.overview?.kpis ?? {};
-  const prompt = `You advise a developer on their Claude Code setup (hooks, skills and agents in a project). In plain words and at most 4 short sentences, say why this improvement matters for them and the first concrete step. No headings, no lists.
-Improvement: ${i.title}
-Evidence: ${i.evidence}
-Suggested fix: ${i.how}
-Context, last 7 days: ${k.hookRuns} hook runs, p95 ${ms(k.hookP95)}, ${k.blocks} blocks, ${k.hintsConverted}/${k.hints} skill hints followed, ${k.agentRuns} agent runs over ${k.sessions} sessions.`;
+  const prompt = W.explainPrompt(i, { ...k, hookP95: ms(k.hookP95) });
   try {
     const r = await state.sample(prompt, { modelTier: "quick", onText: ({ text }) => { box.textContent = text; } });
     box.textContent = r.text;
   } catch (e) {
-    box.textContent = e?.code === "not_granted" ? "Explanations need your OK for this page to ask Claude." : e?.code === "rate_limited" ? "Too many requests just now; try again in a minute." : "Couldn't get an explanation this time.";
+    box.textContent = W.explainFailure(e?.code);
   }
   btn.disabled = false;
 }
@@ -10825,8 +10862,8 @@ function snapshotTransport(snap) {
       throw { code: "tool_error", message: e.message };
     }
   };
-  const post = async () => { throw { code: "tool_error", message: "This is a read-only snapshot." }; };
-  return { callTool, stream: () => {}, post };
+  // Read-only: nothing offers a change here (canChange), so it has no post; a project switch restarts no stream.
+  return { callTool, stream: () => {} };
 }
 function pulse() {
   const d = $("#live-dot");
@@ -10879,7 +10916,6 @@ $("#theme-btn").addEventListener("click", () => {
 (async () => {
   const claude = window.claude;
   if (window.WIT_SNAPSHOT) {
-    state.standalone = true;
     state.http = snapshotTransport(window.WIT_SNAPSHOT);
     state.mcp = state.http;
     live.start();
@@ -10891,7 +10927,6 @@ $("#theme-btn").addEventListener("click", () => {
     return;
   }
   if (!claude?.use && location.protocol.startsWith("http") && !location.hostname.endsWith("claude.ai")) {
-    state.standalone = true;
     state.http = httpTransport();
     state.mcp = state.http;
     state.http.stream();

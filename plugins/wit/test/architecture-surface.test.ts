@@ -51,7 +51,7 @@ test("wit_codebase answers from the store after a scan (at most one per 15 s, sh
   const f = fakeScan();
   const a = codebaseView(p, { range: "30d" }, NOW, { scan: f.scan, clock: () => 42 });
   assert.deepEqual(f.calls, [42]);
-  assert.deepEqual([a.level, a.depth, a.key], ["system", 1, { modules: 4, cycles: 1, ruleBreaks: 1, hotspots: 0 }]);
+  assert.deepEqual([a.level, a.depth, a.key], ["system", 1, { modules: 4, cycles: 1, ruleBreaks: 1, hotspots: 0, hubs: 0, orphans: 2 }]);
   assert.deepEqual(a.cycles, [{ members: ["src/a", "src/b"], edges: 2 }]);
   codebaseView(p, { focus: "src/a" }, NOW + 5_000, { scan: f.scan });
   assert.equal(f.calls.length, 1, "not rescanned within 15 s");

@@ -58,7 +58,7 @@ test("the project's file is .claude/wit/goals.yml, else the legacy folder's goal
   assert.equal(parseProfile(defaultTargetsFile()).warnings.length, 0, "the written file reads back cleanly");
 });
 
-// @req TARGET-2
+// @req TARGET-2 DEF-6
 test("each target is scored by how much of it is reached: met, close, missed or no data", () => {
   assert.equal(attainment(0.4, 0.8, "higher"), 0.5);
   assert.equal(attainment(1, 0, "higher"), 1);
@@ -68,7 +68,8 @@ test("each target is scored by how much of it is reached: met, close, missed or 
   assert.deepEqual(r.targets.map((t) => t.status), ["met", "missed", "no-data", "close", "met"]);
   assert.deepEqual([r.met, r.measured, r.total], [2, 4, 5]);
   assert.equal(r.targets.find((t) => t.id === "cache_hit")!.previous, 0.5);
-  assert.ok(r.score! > 0.7 && r.score! < 0.9);
+  // On the 0-to-100 scale its definition (targets.score) gives, as health.score is.
+  assert.ok(r.score! > 70 && r.score! < 90, String(r.score));
   assert.equal(scoreTargets(parseProfile("tests_verified: 0.9"), M(), null).score, null);
   for (const t of TARGETS) t.value(M({ spend: null, days: 0 }));
   assert.equal(TARGETS.find((t) => t.id === "monthly_spend")!.value(M({ spend: 10, days: 15 })), 20);

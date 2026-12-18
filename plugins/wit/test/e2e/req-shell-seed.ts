@@ -52,7 +52,11 @@ export function claudeSession(tmp: string, root: string, s: ClaudeSpec) {
   writeFileSync(join(dir, `${s.id}.jsonl`), lines.join("\n") + "\n");
 }
 
-export type CodexSpec = { id: string; at: number; prompts: string[]; usage: { input: number; output: number; cached: number }; model?: string };
+export type CodexSpec = {
+  id: string; at: number; prompts: string[]; usage: { input: number; output: number; cached: number }; model?: string;
+  /** Shell calls after the first prompt, each with its output ("Exit code: 1" marks a failed one). */
+  calls?: { cmd: string; output: string }[];
+};
 
 /** A Codex rollout in the fixture's CODEX_HOME (<tmp>/home/.codex): each prompt and its reply's token count. */
 export function codexSession(tmp: string, root: string, s: CodexSpec) {
@@ -63,8 +67,13 @@ export function codexSession(tmp: string, root: string, s: CodexSpec) {
   const cx = (type: string, payload: object) => JSON.stringify({ timestamp: new Date((t += 1000)).toISOString(), type, payload });
   const lines = [cx("session_meta", { id: s.id, cwd: root }), cx("turn_context", { model: s.model ?? "gpt-5", cwd: root })];
   let total = 0;
-  for (const p of s.prompts) {
+  for (const [n, p] of s.prompts.entries()) {
     lines.push(cx("response_item", { type: "message", role: "user", content: [{ type: "input_text", text: p }] }));
+    if (n === 0)
+      for (const [k, c] of (s.calls ?? []).entries()) {
+        lines.push(cx("response_item", { type: "function_call", name: "shell", call_id: `${s.id}-c${k}`, arguments: JSON.stringify({ cmd: ["bash", "-lc", c.cmd] }) }));
+        lines.push(cx("response_item", { type: "function_call_output", call_id: `${s.id}-c${k}`, output: c.output }));
+      }
     total += s.usage.input + s.usage.output;
     lines.push(cx("event_msg", { type: "token_count", info: { last_token_usage: { input_tokens: s.usage.input, cached_input_tokens: s.usage.cached, output_tokens: s.usage.output }, total_token_usage: { total_tokens: total } } }));
   }

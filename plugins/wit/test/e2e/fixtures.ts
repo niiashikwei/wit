@@ -49,7 +49,7 @@ export type SeedOptions = {
 };
 
 /** The environment the server and the answers child run in (and the worker, for the tests' own reads): everything in the throwaway folder. */
-function envFor(tmp: string, root: string): Record<string, string> {
+export function envFor(tmp: string, root: string): Record<string, string> {
   const home = join(tmp, "home");
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== "WIT_PROJECT" && k !== "NODE_OPTIONS") env[k] = v;

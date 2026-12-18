@@ -13,3 +13,4 @@ coverage/
 plugins/wit/router/.venv/
 test-results/
 playwright-report/
+plugins/wit/build/bench-sim.json

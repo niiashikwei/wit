@@ -111,7 +111,12 @@ export function coached(db              , opts               = {})              
   const rows = db
     .prepare("select s.session, s.at, s.intent, s.skills_json, s.dup, s.judged, s.judged_at, p.text from prompt_scores s join prompts p using (session, at) where s.at > ? order by s.session, s.at")
     .all(reset)                    ;
-  const errors = db.prepare("select session, started_at as at from runs where kind = 'tool' and outcome = 'error' and started_at > ?").all(reset)                                     ;
+  // Each session's failed tool calls (its subagents' with it), in time order, for counting by range.
+  const errors = new Map                  ();
+  for (const e of db.prepare("select session, started_at as at from runs where kind = 'tool' and outcome = 'error' and started_at > ? order by started_at").all(reset)                                     ) {
+    const top = e.session.split("/agent-")[0] ;
+    (errors.get(top) ?? errors.set(top, []).get(top) ).push(e.at);
+  }
   const out                  = [];
   rows.forEach((r, i) => {
     const next = rows[i + 1]?.session === r.session ? rows[i + 1]  : null;
@@ -121,13 +126,27 @@ export function coached(db              , opts               = {})              
     if (corrected) skills.fit = { score: Math.max(0, skills.fit .score - 40), hits: ["corrected"] };
     let score = scoreOf(skills, tune);
     // Tool churn: three or more failed tool calls before the next prompt.
-    const churn = errors.filter((e) => e.session.split("/agent-")[0] === r.session && e.at > r.at && (!next || e.at < next.at)).length;
+    const mine = errors.get(r.session) ?? [];
+    const churn = (next ? firstAt(mine, next.at) : mine.length) - firstAfter(mine, r.at);
     if (score != null && churn >= 3) score = Math.max(0, score - 4);
     const judged = r.judged ? { ...(JSON.parse(r.judged)          ), at: r.judged_at  } : null;
     out.push({ session: r.session, at: r.at, intent: r.intent, score, band: bandOf(score), skills, text: r.text , corrected, repeated: !!r.dup, judged });
   });
   return out.sort((a, b) => a.at - b.at);
 }
+
+/** The index of the first time at or after t in a sorted list (its length when none is). */
+function firstAt(times          , t        )         {
+  let lo = 0, hi = times.length;
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1;
+    if (times[mid]  < t) lo = mid + 1;
+    else hi = mid;
+  }
+  return lo;
+}
+/** The index of the first time after t in a sorted list. */
+const firstAfter = (times          , t        ) => firstAt(times, t + 1);
 
 const mean = (xs          ) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null);
 const label = (s       ) => SKILL_LABEL[s];

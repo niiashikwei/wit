@@ -183,6 +183,18 @@ test("trials start from a catalog listing and end with a decision; Discover show
   assert.match(discoverText({ ...view, trials: [{ ...view.trials[0]!, status: "ready", verdict: { advice: "keep", label: "Helping", headline: "Helping." } }], recommendations: [], needs: [] }), /No Recommendations yet\.\nTrial #\d+ .*: ready · keep: Helping\./);
 });
 
+// @req TRIAL-1 DEF-3
+test("Discover counts the trials still open, an ended one left out, as trials.open", () => {
+  const p = seeded("counted");
+  const open = tool("wit_trial_start").run(p, { listing: "product:aider" }, NOW) as { id: number };
+  const ended = tool("wit_trial_start").run(p, { listing: "product:codex" }, NOW) as { id: number };
+  tool("wit_trial_end").run(p, { id: ended.id, decision: "keep" }, NOW);
+  const view = discoverView(p, {}, NOW);
+  assert.deepEqual(view.trials.map((x) => [x.id, x.status]), [[open.id, "waiting"], [ended.id, "ended"]]);
+  assert.equal(view.openTrials, 1);
+  assert.equal(tool("wit_discover").metrics!.openTrials, "trials.open");
+});
+
 /** A fake machine for the CLI's and the page's benchmark runs. */
 const fakeProc: ProcessRunner = {
   run: async (cmd, args) => ({ code: 0, stdout: cmd === "git" ? (args.includes("rev-parse") ? "abc" : "") : cmd === "claude" ? JSON.stringify({ total_cost_usd: 0.01 }) : "", stderr: "", ms: 5, timedOut: false }),

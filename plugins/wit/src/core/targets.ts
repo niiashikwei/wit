@@ -183,7 +183,7 @@ export interface TargetResult {
 }
 
 export interface TargetScore {
-  /** Weighted mean attainment over targets with data; null when none have data. */
+  /** Weighted mean attainment over targets with data, 0 to 100; null when none have data. */
   score: number | null;
   met: number;
   measured: number;
@@ -214,7 +214,8 @@ export function scoreTargets(profile: Profile, now: Measures, before: Measures |
     };
   });
   return {
-    score: weights ? weighted / weights : null,
+    // 0 to 100, as targets.score is defined.
+    score: weights ? (weighted / weights) * 100 : null,
     met: targets.filter((t) => t.status === "met").length,
     measured: targets.filter((t) => t.status !== "no-data").length,
     total: targets.length,

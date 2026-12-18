@@ -107,6 +107,7 @@ export function discoverView(p         , input                         , now    
     needs: needs.map(({ terms: _t, topics: _p, ...n }) => ({ ...n, candidates: candidates({ ...n, terms: _t, topics: _p }, listings, ids, now).length })),
     recommendations,
     trials: trials.map((t) => trialView(t, p.db, events, now)),
+    openTrials: trials.filter((t) => t.endedAt === null).length,
   };
 }
 
@@ -174,8 +175,9 @@ export function discoverTools()         {
   return [
   {
     name: "wit_discover",
-    description: "Discover: what this project could use more of (each need with its evidence) and ranked Recommendations to remove, keep, reconsider, switch to or try a tool, each with its evidence grade (A measured here … D claims only), trust checks, what switching takes and how to undo it, and its value a month; plus open trials and their verdicts. Reads this machine and the last scan only.",
+    description: "Discover: what this project could use more of (each need with its evidence) and ranked Recommendations to remove, keep, reconsider, switch to or try a tool, each with its evidence grade (A measured here … D claims only), trust checks, what switching takes and how to undo it, and its value a month; plus trials and their verdicts, and openTrials, the count not ended. Reads this machine and the last scan only.",
     inputSchema: { type: "object", properties: { days, project } },
+    metrics: { "recommendations": "discover.recommendations", "recommendations[].value.monthly": "discover.value", "recommendations[].evidence.grade": "discover.grade", "recommendations[].trust.score": "discover.trust", "openTrials": "trials.open" },
     run: (p, input, now) => discoverView(p, input, now),
   },
   {

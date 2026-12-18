@@ -189,6 +189,10 @@ test("SOLID with no score offers to score it, and shows a scoring state", () => 
   assert.ok(!/pr-bars|pr-shared/.test(html));
   const busy = renderPractices(data([solid]), { canToggle: true, scoring: true });
   assert.match(busy, /data-act="practice-score" disabled>Scoring…</);
+  // Where nothing can be changed (a snapshot), no button: it says where scoring can run.
+  const readOnly = renderPractices(data([solid]), { canToggle: false });
+  assert.doesNotMatch(readOnly, /practice-score/);
+  assert.match(readOnly, /Open the dashboard with wit serve to score it\./);
 });
 
 // @req PRAC-8

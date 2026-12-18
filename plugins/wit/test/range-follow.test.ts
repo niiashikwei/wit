@@ -54,6 +54,7 @@ export const RANGE_FREE: Record<string, string> = {
   "wit_prompts.moments": "Milestones are all-time.",
   // Discover
   "wit_discover.trials": "A trial runs on its own dates, before and since it started (TRIAL-1).",
+  "wit_discover.openTrials": "The trials not ended now, whatever their dates (trials.open).",
   "wit_discover.needs": "A need is about the project (its stack, files and settings), not a period.",
   "wit_discover.catalog": "What the last scan found in the registries, not a period (DISC-2).",
 };

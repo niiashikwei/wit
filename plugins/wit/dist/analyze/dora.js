@@ -76,8 +76,12 @@ export function failures(db              , deploys             , windowMs       
       target = before(c.at);
       cause = c.revert_of === "?" ? "revert" : "hotfix";
     }
-    if (target && cause && c.at - target.at <= windowMs && !out.has(target.id))
-      out.set(target.id, { cause, by: c.sha, restoreMs: c.at - target.at });
+    if (target && cause && c.at - target.at <= windowMs && !out.has(target.id)) {
+      // Service is restored when a successful deploy ships the fix, not when the fix lands: with release deploys
+      // the two differ, and until a deploy does, the failure isn't restored yet.
+      const shipped = sorted.find((n) => n.at >= c.at && n.status === "success");
+      out.set(target.id, { cause, by: c.sha, restoreMs: shipped ? shipped.at - target.at : null });
+    }
   }
   const incidents = db.prepare("select id, opened_at, resolved_at from incidents order by opened_at").all()                                                                   ;
   for (const inc of incidents) {

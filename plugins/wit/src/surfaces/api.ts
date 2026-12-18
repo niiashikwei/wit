@@ -470,7 +470,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_health",
-    metrics: { "score": "health.score", "dora.frequency": "dora.deployFrequency", "dora.leadTime": "dora.leadTime", "dora.failureRate": "dora.changeFailureRate", "dora.restore": "dora.timeToRestore", "tokens.tasks": "tasks.count", "tokens.cost": "cost.estimated", "tokens.costPerTask": "cost.perTask", "tokens.cacheHit": "tokens.cacheHitRate", "ai.share": "ai.commitShare", "pyramid.tests": "tests.count", "improvements[].score": "improvements.score" },
+    metrics: { "score": "health.score", "dora.frequency": "dora.deployFrequency", "dora.leadTime": "dora.leadTime", "dora.failureRate": "dora.changeFailureRate", "dora.restore": "dora.timeToRestore", "tokens.tasks": "tasks.count", "tokens.cost": "cost.estimated", "tokens.costPerTask": "cost.perTask", "tokens.cacheHit": "tokens.cacheHitRate", "ai.share": "ai.commitShare", "pyramid.tests": "tests.count", "improvements[].score": "improvements.score", "stages[].metrics[id=review.prShare].value": "review.prShare", "stages[].metrics[id=review.agentApproval].value": "review.agentApproval", "stages[].metrics[id=review.landedReviewed].value": "review.landedReviewed" },
     description:
       "One SDLC scorecard: plan, code, review, test, build, deploy, operate and AI efficiency, each good, warn, bad or unknown with the numbers and thresholds behind it, plus headline DORA, token and test numbers.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
@@ -545,7 +545,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_codebase",
-    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn", "metrics.instability": "arch.instability", "metrics.coupling.median": "arch.coupling", "metrics.changeRisk.share": "code.changeRisk" },
+    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn", "metrics.instability": "arch.instability", "metrics.coupling.median": "arch.coupling", "metrics.changeRisk.share": "code.changeRisk", "key.hubs": "arch.hubs", "key.orphans": "arch.orphans", "external[].files": "arch.externals", "metrics.testedness": "tests.testedness", "metrics.cohesion.share": "code.cohesion" },
     description:
       "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name). An unknown focus answers an empty level with a note.",
     inputSchema: {
@@ -597,7 +597,7 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_prompts",
-    metrics: { "score": "coach.promptScore", "weakest": "coach.weakestSkill", "successCheckRate": "coach.successCheckRate", "scored": "coach.calibration", "best": "coach.personalBest" },
+    metrics: { "score": "coach.promptScore", "weakest": "coach.weakestSkill", "successCheckRate": "coach.successCheckRate", "scored": "coach.calibration", "best": "coach.personalBest", "skills[skill=context].score": "coach.skillContext", "skills[skill=success].score": "coach.skillSuccess", "skills[skill=specificity].score": "coach.skillSpecificity", "skills[skill=scope].score": "coach.skillScope", "skills[skill=examples].score": "coach.skillExamples", "skills[skill=fit].score": "coach.skillFit" },
     description:
       "The Prompt Coach: how well your prompts set Claude up, scored by rules for what each prompt was for (a 14-day score, calibrating until 10 prompts), six skills with mastery levels, up to three suggested habits with a before/after from your own history (the first is the week's focus), what prompts cost (median and top tenth), the prompt timeline with a strength, a gap and a minimal rewrite each, a weekly recap and milestones. Give session and at for one prompt in full, with why it cost what it did.",
     inputSchema: {
@@ -679,9 +679,9 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_practices",
-    metrics: { on: "practices.on", adherence: "practices.adherence", "gain.usd": "practices.gain", "items.on": "practices.itemsOn" },
+    metrics: { on: "practices.on", adherence: "practices.adherence", "gain.usd": "practices.gain", "items.on": "practices.itemsOn", "verified.share": "tasks.verified" },
     description:
-      "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved so far once the difference is proven.",
+      "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved so far once the difference is proven; and `verified`, the share (0–1) of fix and feature tasks that changed source with a passing run after their last source edit.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
     run: (p, _input, now) => ({ ...practicesReport(p.db, now, isEnabled(), p.root), items: itemsView(p.root) }),
   },

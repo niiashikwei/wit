@@ -114,7 +114,7 @@ test("an empty store answers an empty system with the scan's state and notes, ne
   const a = new Seed().run();
   assert.deepEqual({ ...a, notes: [] }, {
     level: "system", focus: "", depth: 1, scanned: { files: 0, skipped: 0, at: null, pending: 0 }, approximate: true, notes: [],
-    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
+    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
     metrics: {
       complexity: null, cognitive: null, nesting: null, maintainability: null, duplication: { share: null, lines: 0, copies: [] },
       size: { nloc: 0, files: 0, functions: 0 }, coverageLines: null, coverageBranches: null, churnPerWeek: 0, instability: null, hotspots: 0, cycles: 0,
@@ -151,7 +151,7 @@ test("the system: modules at the chosen depth with their figures, edges weighted
   assert.deepEqual(a.edges.filter((e) => e.cyclic).map((e) => `${e.from}>${e.to}`), ["src/a>src/b", "src/b>src/a"]);
   assert.equal(a.edges.length, 9, "imports inside a module, to unknown files and unresolved ones are not edges");
   assert.deepEqual(a.cycles, [{ members: ["src/a", "src/b"], edges: 2 }]);
-  assert.deepEqual(a.key, { modules: 7, cycles: 1, ruleBreaks: 1, hotspots: 1 });
+  assert.deepEqual(a.key, { modules: 7, cycles: 1, ruleBreaks: 1, hotspots: 1, hubs: 1, orphans: 3 });
   assert.deepEqual(a.ruleBreaks, [{ rule: "src/c/** must not import src/util/**", from: "src/c/c2.ts", to: "src/util/u1.ts", line: 3, spec: "../util/u1" }]);
   assert.deepEqual(a.external, [{ name: "react", files: 2 }, { name: "node:assert", files: 1 }]);
 });
@@ -180,6 +180,18 @@ test("the system's insights: module and file cycles and rule breaks, the unteste
   assert.equal(a.insights[1]!.title, "c1.ts and c2.ts import one another");
   assert.equal(a.insights[1]!.evidence, "c1.ts and c2.ts in src/c import one another (2 links between them). Break it at its lightest link: c1.ts imports c2.ts once (line 2).");
   for (const i of a.insights) assert.ok(i.metric.startsWith("arch.") || i.metric === "code.hotspots", i.metric);
+});
+
+// @req ARCH-6 DEF-3
+test("the key counts every hub and orphan in scope, a hub that is a hotspot too, however the insights rank or tag them", () => {
+  const a = repo().run({}, { architecture: RULES });
+  // hub.ts is the one hub (fan-in 5, fan-out 5), and a hotspot, so its insight is tagged code.hotspots; three orphans.
+  assert.ok(a.insights.some((i) => i.focus === "src/core/hub.ts" && i.metric === "code.hotspots"));
+  assert.deepEqual([a.key.hubs, a.key.orphans], [1, 3]);
+  const c = repo().run({ focus: "src/c" });
+  assert.deepEqual([c.key.hubs, c.key.orphans], [0, 0], "only what is inside the focus");
+  const old = repo().run({ focus: "src/old.ts" });
+  assert.deepEqual([old.key.hubs, old.key.orphans], [0, 1]);
 });
 
 // @req ARCH-5
@@ -236,7 +248,7 @@ test("a file: imports and importers with lines, symbols, functions, churn, cover
   s.tool("Read", join(s.root, "src/core/hub.tsx")).tool("Bash", `cat ${join(s.root, "src/core/hub.ts")}`).tool("Read", join(s.root, "x/src/core/hub.ts.bak"));
   const f = s.run({ focus: "src/core/hub.ts" }, { architecture: RULES });
   assert.equal(f.level, "file");
-  assert.deepEqual([f.modules, f.edges, f.cycles, f.key], [[], [], [], { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 1 }]);
+  assert.deepEqual([f.modules, f.edges, f.cycles, f.key], [[], [], [], { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 1, hubs: 1, orphans: 0 }]);
   assert.deepEqual(f.insights.map((i) => i.kind), ["hotspot-in-hub", "untested-hub"]);
   const d = f.file!;
   assert.deepEqual([d.path, d.language, d.nloc, d.churn, d.coverage, d.hotspot], ["src/core/hub.ts", "typescript", 50, 100, 0.3, true]);

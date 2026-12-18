@@ -3,7 +3,7 @@
  * defines `W`, the modules' exports. Imports between the modules are dropped: they share a scope.
  */
 export const MODULES = [
-  "format.js", "charts.js", "lens.js", "views.js", "nav.js", "live.js", "liveroutes.js",
+  "format.js", "charts.js", "lens.js", "views.js", "nav.js", "live.js", "liveroutes.js", "host.js",
   // The Code view's renderers (shared by every design), each after what it imports.
   "code/treemap.js", "code/depmap.js", "code/depmatrix.js", "code/metrics.js", "code/view.js",
   // The paradigms: shared helpers, then one file per paradigm, then the registry (which reads them all).

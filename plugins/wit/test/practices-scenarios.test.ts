@@ -152,6 +152,10 @@ test("requirements scenarios: tests written for the change pass after its last s
     ["without the project's folder, a temp script still counts (a project may live in a temp folder)", () => sc().edit().test().run().write("/var/folders/7t/x/T/fix.py"), 0],
     ["a file outside the project is not a source edit", () => sc().edit().test().run().write("/elsewhere/tool.ts"), 100, { root: "/p" }],
     ["a file inside the project still is", () => sc().edit().test().run().write("/p/src/b.ts"), 0, { root: "/p" }],
+    // A project that itself lives under a folder named scratchpad: only a scratchpad inside it is scratch.
+    ["a project under a scratchpad folder: its own test-first change counts", () => sc().edit("/w/scratchpad/p/src/a.ts").test("/w/scratchpad/p/test/a.test.ts").run(), 100, { root: "/w/scratchpad/p" }],
+    ["a project under a scratchpad folder: its own file edited after the run still counts", () => sc().edit("/w/scratchpad/p/src/a.ts").test("/w/scratchpad/p/test/a.test.ts").run().write("/w/scratchpad/p/src/b.ts"), 0, { root: "/w/scratchpad/p" }],
+    ["a scratchpad inside the project is still scratch", () => sc().edit("/w/p/src/a.ts").test("/w/p/test/a.test.ts").run().write("/w/p/scratchpad/try.py"), 100, { root: "/w/p" }],
   ]);
 });
 

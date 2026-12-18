@@ -220,3 +220,27 @@ test("the router has no holdout: its card says its numbers are a replay, not a w
   assert.deepEqual([router.state, router.verdict, router.nWith, router.nWithout, router.on], ["counterfactual", "early", 0, 0, true]);
   assert.equal(r.tooEarly, 0, "and it is never counted as too early");
 });
+
+// @req PRAC-7 DEF-3
+test("the report's verified share: fix and feature tasks that changed source with a passing run after their last source edit, as a 0–1 share", () => {
+  const db = openStore(":memory:");
+  const prompt = db.prepare("insert into prompts (session, at, text) values (?, ?, ?)");
+  const run = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger) values (?, 'tool', ?, ?, ?, 5, ?, ?)");
+  // One session a task: two fixes checked after their last edit, one feature whose run came before its last edit,
+  // a feature whose run failed, a refactor (not a fix or feature) and a fix that changed only docs.
+  const tasks: [string, [string, string, string][]][] = [
+    ["Fix the crash in src/api/server.ts when the body is empty", [["Edit", "ok", "/p/src/server.ts"], ["Bash", "ok", "npm test"]]],
+    ["Fix the date bug in src/a.ts please", [["Edit", "ok", "/p/src/a.ts"], ["Bash", "ok", "npm run verify"]]],
+    ["Add an export button to the toolbar in src/ui/toolbar.ts", [["Bash", "ok", "npm test"], ["Edit", "ok", "/p/src/ui/toolbar.ts"]]],
+    ["Add a search box to the header in src/ui/header.ts", [["Edit", "ok", "/p/src/ui/header.ts"], ["Bash", "error", "npm test"]]],
+    ["Refactor the store module to use one cache", [["Edit", "ok", "/p/src/store.ts"], ["Bash", "ok", "npm test"]]],
+    ["Fix the typo in docs/guide.md", [["Edit", "ok", "/p/docs/guide.md"], ["Bash", "ok", "npm test"]]],
+  ];
+  tasks.forEach(([text, steps], i) => {
+    const s = `v${i}`, when = T0 + i * DAY;
+    prompt.run(s, when, text);
+    steps.forEach(([name, outcome, trigger], j) => run.run(`${s}-${j}`, name, s, when + (j + 1) * 2000, outcome, trigger));
+  });
+  assert.deepEqual(practicesReport(db, T0 + 10 * DAY).verified, { share: 2 / 4, tasks: 4 });
+  assert.deepEqual(practicesReport(openStore(":memory:"), T0).verified, { share: null, tasks: 0 }, "no such task: no share");
+});

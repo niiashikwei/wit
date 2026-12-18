@@ -10,6 +10,7 @@
  * Run: npm run test:ui (WIT_UI_SHOTS=<dir> also saves screenshots).
  */
 import assert from "node:assert/strict";
+import { expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { axe, media, NOW, openPage, shots, uiTest, type OpenOptions, type Page, type Suite } from "./fixtures.ts";
@@ -446,5 +447,29 @@ test("paradigm tokens follow the theme toggle: system dark, forced dark over a l
   assert.equal(await bg(page), "#e8efe9", "forced light");
   assert.deepEqual(errors, []);
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
+  await page.close();
+});
+
+// @req DISC-6 BENCH-7
+test("Scan now and Yes, run it each send one POST once confirmed, say so in a toast and read the view again (the network and the round stand in)", async ({ S }) => {
+  const { page, errors, requests } = await open(S, "#discover?details=1");
+  const posted: string[] = [];
+  for (const [tool, body] of [["wit_scan", { asked: 0 }], ["wit_bench_run", { round: 1 }]] as const)
+    await page.route(`**/api/${tool}`, (r) => { posted.push(`${r.request().method()} ${tool} ${r.request().headers()["x-wit"]}`); return r.fulfill({ status: 200, body: JSON.stringify(body), contentType: "application/json" }); });
+  await page.waitForSelector("#sum-discover [data-act=scan-open]", { state: "attached" });
+  const reads = () => requests.filter((u) => u.includes("/api/wit_discover?")).length;
+  const before = reads();
+  await page.click("#sum-discover [data-act=scan-open]");
+  await page.click("#scan-dlg button[value=scan]");
+  await page.waitForFunction(() => document.getElementById("toast")?.textContent === "Scanned. Discover now includes what the registries list.", undefined, { timeout: 20_000 });
+  await expect.poll(reads, { timeout: 20_000 }).toBeGreaterThan(before);
+  await page.waitForSelector("#sum-discover [data-act=scan-open]:not([disabled])", { state: "attached" });
+  await page.waitForSelector("#v-discover [data-act=bench-open]", { state: "attached", timeout: 15_000 });
+  await page.click("#v-discover [data-act=bench-open]");
+  await page.click("#bench-dlg button[value=run]");
+  await page.waitForFunction(() => document.getElementById("toast")?.textContent === "Benchmark round finished. Its results are below.", undefined, { timeout: 20_000 });
+  await page.waitForSelector("#v-discover [data-act=bench-open]:not([disabled])", { state: "attached", timeout: 15_000 });
+  assert.deepEqual(posted, ["POST wit_scan 1", "POST wit_bench_run 1"]);
+  assert.deepEqual(errors, []);
   await page.close();
 });

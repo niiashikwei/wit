@@ -1,5 +1,22 @@
 # Changelog
 
+## 2.11.0 (2026-12-18)
+
+### Added
+- **A simulated project.** `npm run sim -- small|large` builds a deterministic fake project in a temp folder and opens Wit on it, with every source of data Wit reads: a git history with branches, merges, a revert and its hotfix, and weekly release tags; TypeScript, Python and Java code with an import cycle, a hub and an orphan; test and coverage reports; CI runs through a stand-in `gh`; Claude Code, Codex CLI and Gemini CLI sessions; hook runs, the router's log and a budget. `large` is a year: about 3,000 sessions and 5,000 commits.
+- **Wit's numbers are checked against the truth.** The generator records what it wrote, and the tests check that Wit's DORA, CI, build and product numbers equal the right values over 7, 30 and 90 days, that every metric a tool names has a value on it, and that every view in every design shows its content with no error and no empty notice (DEF-6).
+- **Speed and responsiveness at scale.** `npm run bench:sim -- large` times the first open and a restart, each answer cold and kept and its size, each view's first content and click to content, opening a "Why?" or details, changing the range, ⌘K search, loading each design, and the page's memory, against PERF-7's budgets.
+- **Every dashboard handler is tested in the browser.** The page's script went from 94% to 99.7% of lines and 100% of its functions under test, including its behaviour as a desktop-app page (MCP, Allow, Explain), chart tips (UI-31, UI-32, UI-33).
+- Every metric in the glossary is now named by the tool that reports it, so an agent can find it (30 more; only the statusline's own two are not) (DEF-4). For that, `wit_codebase` counts its hubs and orphans (`key.hubs`, `key.orphans`), `wit_discover` its open trials (`openTrials`), and `wit_practices` the share of verified tasks (`verified`).
+
+### Fixed
+- **Time to restore** ran from the failed release to when the fix was committed, not to the release that shipped it, so it read too short with release-tag deploys (30 minutes for a 45-minute outage), and showed a time before any release had shipped the fix. It now runs to the successful deploy that ships the fix (a queued, skipped or failed one doesn't count), and waits until one has.
+- **The target score** is 0 to 100, as its definition says; `wit_targets` and the Overview answered 0 to 1.
+- **Practices in a project under a folder named "scratchpad"** counted none of its edits, so adherence read "too early" for ever.
+- **An exported snapshot no longer offers changes it can't make.** Apply, Dismiss and Undo on Improvements, the practice, router and item switches, "Start fresh…" on Coach and the trial buttons on Discover showed in a snapshot and failed when clicked; a snapshot is read-only, so they're gone there.
+- **A refused "Start fresh" says why.** The server's error was lost; it now shows in a message.
+- **Large histories open much faster.** The coach's tool-churn check and the task list's commit matching compared every pair; both are now linear. On a year of history the first open went from 32 s to under 4 s, Overview's first content from 18 s to 0.3 s, and `wit_actions` from 4 s to 0.2 s.
+
 ## 2.10.1 (2026-12-17)
 
 ### Fixed

@@ -482,6 +482,18 @@ npm run trace           # requirement ↔ test matrix
 
 `npm run verify` typechecks; runs the tests with a 100% line, branch and function coverage gate; re-runs the performance budgets (every hook p95 under 60 ms; `WIT_PERF_BUDGET_MS` relaxes it); checks every requirement in [REQUIREMENTS.md](REQUIREMENTS.md) has a tagged unit test, and every one you can see in the dashboard or the HTTP API a tagged Playwright test (the others are listed with their reason in `plugins/wit/test/e2e/not-e2e.json`); rebuilds and checks that the committed `plugins/wit/dist/`, `web/dashboard.html` and `docs/glossary.md` match their sources; and runs the Playwright browser tests in the Chrome you have installed (no browser download; skipped when no Chrome is found; set `CHROME_PATH`, and `WIT_UI_WORKERS` for parallel workers): every view in every design against a frozen clock, an accessibility-tree snapshot of each (`npx playwright test --update-snapshots` re-pins them; review the diff), axe in light and dark, and each requirement's flow. After changing `src/` or `web/src/`, run `npm run build`.
 
+### A simulated project
+
+To see every view filled in, or to check Wit against data whose right answers are known, build a fake project:
+
+```bash
+npm run sim -- small          # 30 days: builds in a few seconds and prints a dashboard link
+npm run sim -- large          # a year: ~3,000 sessions and ~5,000 commits, about 5 minutes to build
+npm run bench:sim -- large    # speed and responsiveness on it, against PERF-7's budgets
+```
+
+It is deterministic (the same seed gives the same project) and lives in a temp folder, with its own git history (merges, a revert and its hotfix, weekly release tags), TypeScript, Python and Java code, test and coverage reports, a stand-in `gh` for CI runs, Claude Code, Codex CLI and Gemini CLI sessions, hook runs, the router's log and a budget. The generator records what it wrote, so `npm test` checks that Wit's delivery, CI and product numbers equal the right values over 7, 30 and 90 days, and that every metric a tool names has a value. `bench:sim` times each answer cold and warm, the first open and a restart, each view's first content and click to content, the common interactions and the page's memory, and writes `build/bench-sim.json`.
+
 Every test carries a `// @req ID` line naming the requirements it verifies. Metric definitions live in `plugins/wit/src/core/definitions.ts`; `docs/glossary.md` is generated from it.
 
 More: [docs/wit-data.md](docs/wit-data.md) (data sources and formats), [docs/wit-analysis.md](docs/wit-analysis.md) (how Wit works and what was fixed), [docs/wit-competitors.md](docs/wit-competitors.md) (where Wit fits).

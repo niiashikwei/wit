@@ -82,8 +82,15 @@ export interface TaskOptions {
 
 /** An agent's scratchpad: scripts written there are tools for the task, not its code. */
 const SCRATCH = /(^|\/)scratchpad\//;
-/** Whether an edited file is the project's own: not in a scratch folder, and inside the project when its folder is known. */
-const inProject = (f: string, root?: string) => !SCRATCH.test(f) && (!root || !f.startsWith("/") || f.startsWith(`${root}/`));
+/**
+ * Whether an edited file is the project's own: inside the project when its folder is known, and not in
+ * a scratch folder. Only the path below the project counts for that, so a project that itself lives
+ * under a folder named scratchpad still has its files measured.
+ */
+const inProject = (f: string, root?: string) => {
+  if (!root || !f.startsWith("/")) return !SCRATCH.test(f);
+  return f.startsWith(`${root}/`) && !SCRATCH.test(f.slice(root.length));
+};
 
 /**
  * The project's npm scripts that measure coverage: those that run a coverage tool or flag, and those
@@ -340,6 +347,11 @@ export function verifiedSamples(tasks: readonly Pick<Task, "id" | "at" | "prompt
     const intent = intentOf(t.prompt);
     return v !== undefined && (intent === "fix" || intent === "feature") ? [{ at: t.at, intent, v }] : [];
   });
+}
+
+/** tasks.verified: the share (0–1) of the samples verified, over how many there are; null with none. */
+export function verifiedShare(samples: readonly VerifiedSample[]): { share: number | null; tasks: number } {
+  return { share: samples.length ? samples.filter((x) => x.v === 100).length / samples.length : null, tasks: samples.length };
 }
 
 /** Every task's verified sample, from the store (see verifiedSamples). */
@@ -666,6 +678,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     adherence: pct.length ? Math.round(mean(pct.map((c) => c.with!))) : null,
     gain: onceEach(built.filter((b) => b.card.on && b.holdout).map((b) => ({ ...b.card, withTasks: b.withTasks }))),
     tooEarly: live.filter((c) => c.verdict === "early").length,
+    verified: verifiedShare(verifiedSamples(tasks, per)),
     cards,
   };
 }

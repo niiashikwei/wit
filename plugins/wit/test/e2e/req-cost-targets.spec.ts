@@ -59,7 +59,8 @@ test("Twelve targets, each measured over the range beside the window before, sco
   const measured = r.targets.filter((t) => t.value != null);
   assert.equal(r.measured, measured.length);
   assert.equal(r.met, measured.filter((t) => t.status === "met").length);
-  const score = measured.reduce((s, t) => s + t.weight * t.attainment!, 0) / measured.reduce((s, t) => s + t.weight, 0);
+  // On the 0-to-100 scale its definition (targets.score) gives.
+  const score = (100 * measured.reduce((s, t) => s + t.weight * t.attainment!, 0)) / measured.reduce((s, t) => s + t.weight, 0);
   assert.ok(Math.abs(r.score! - score) < 1e-9, `${r.score} vs ${score}`);
   // What the frozen store gives: cache hits close to 95% (weight 3), cost per prompt missed, monthly spend met (weight 2).
   const by = Object.fromEntries(r.targets.map((t) => [t.id, t]));

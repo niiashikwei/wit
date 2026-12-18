@@ -479,14 +479,16 @@ function findings(s: Store, inScope: (path: string) => boolean, shown: { cycles:
   const breaks = ruleBreaks(s.imports, rules).filter((b) => inScope(b.from) || inScope(b.to));
   const external = externalsOf(s.imports.filter((r) => inScope(r.path)));
   const nloc = new Map(s.files.map((f) => [f.path, f.nloc]));
+  const hubs = hubsOf(s.sourceGraph).filter((h) => inScope(h.path)).map((h) => ({ ...h, coverage: rateOf(s, h.path), hotspot: s.hot.get(h.path) ?? null }));
+  const orphans = orphansOf(s.sources, s.sourceGraph, s.entries).filter(inScope).map((path) => ({ path, nloc: nloc.get(path)! }));
   const insights = insightsOf({
     cycles: [...shown.cycles.map((cycle) => ({ cycle, cut: cutOf(cycle, shown.graph, s.imports) })), ...fileCycles.map((cycle) => ({ cycle, cut: cutOf(cycle, s.graph, s.imports) }))],
     breaks,
-    hubs: hubsOf(s.sourceGraph).filter((h) => inScope(h.path)).map((h) => ({ ...h, coverage: rateOf(s, h.path), hotspot: s.hot.get(h.path) ?? null })),
-    orphans: orphansOf(s.sources, s.sourceGraph, s.entries).filter(inScope).map((path) => ({ path, nloc: nloc.get(path)! })),
+    hubs,
+    orphans,
     externals: external,
   });
-  return { breaks, external, insights, hotspots: [...s.hot.keys()].filter(inScope).length };
+  return { breaks, external, insights, hotspots: [...s.hot.keys()].filter(inScope).length, hubs: hubs.length, orphans: orphans.length };
 }
 
 /** Nodes and the graph between them for a view (`keyOf`), with fan-in, fan-out and instability. */
@@ -545,12 +547,12 @@ export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, o
   const focus = level === "system" ? "" : (scope.focus ?? "");
   const empty: CodebaseAnswer = {
     level, focus, depth, scanned: { files: counts.scanned, skipped: counts.skipped, at: scan?.at ?? null, pending: scan?.pending ?? 0 }, approximate: true, notes,
-    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
+    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
   };
   const missing = () => (notes.push(`Nothing called ${focus} in the scan: no such file, folder or function.`), empty);
   const answer = ({ graph, ...v }: { modules: ModuleNode[]; edges: Edge[]; cycles: Cycle[]; graph: Graph }, inScope: (p: string) => boolean): CodebaseAnswer => {
     const f = findings(s, inScope, { cycles: v.cycles, graph }, rules);
-    return { ...empty, ...v, ruleBreaks: f.breaks, insights: f.insights, external: f.external, key: { modules: v.modules.length, cycles: v.cycles.length, ruleBreaks: f.breaks.length, hotspots: f.hotspots } };
+    return { ...empty, ...v, ruleBreaks: f.breaks, insights: f.insights, external: f.external, key: { modules: v.modules.length, cycles: v.cycles.length, ruleBreaks: f.breaks.length, hotspots: f.hotspots, hubs: f.hubs, orphans: f.orphans } };
   };
   if (level === "system") {
     const a = answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true);

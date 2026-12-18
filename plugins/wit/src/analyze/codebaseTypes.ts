@@ -72,7 +72,7 @@ export interface CodebaseAnswer {
   scanned: { files: number; skipped: number; at: number | null; pending: number };
   approximate: true;
   notes: string[];
-  key: { modules: number; cycles: number; ruleBreaks: number; hotspots: number }; // the 3-4 key numbers
+  key: { modules: number; cycles: number; ruleBreaks: number; hotspots: number; hubs: number; orphans: number }; // the key numbers; hubs and orphans are every one in scope (arch.hubs, arch.orphans), not only those the insights show
   modules: ModuleNode[];   // system: top modules; module: its children
   edges: Edge[];           // between the shown nodes
   cycles: Cycle[];

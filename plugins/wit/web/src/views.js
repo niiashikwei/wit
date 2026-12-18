@@ -807,7 +807,7 @@ function practiceSoFar(c, state) {
   }
   if (c.needsScore) {
     return `<div class="pr-sofar"><div class="pr-wait">Not scored yet. SOLID needs a blind judge to read a sample of your tasks. Scoring sends diffs to Claude and spends tokens.</div>
-      <div class="pr-wait"><button type="button" class="btn" data-act="practice-score"${state.scoring ? " disabled" : ""}>${state.scoring ? "Scoring…" : "Score SOLID now"}</button></div></div>`;
+      <div class="pr-wait">${state.canToggle ? `<button type="button" class="btn" data-act="practice-score"${state.scoring ? " disabled" : ""}>${state.scoring ? "Scoring…" : "Score SOLID now"}</button>` : "Open the dashboard with wit serve to score it."}</div></div>`;
   }
   return `<div class="pr-sofar"><div class="pr-wait">Not enough data to claim a gain yet: no savings are claimed until the holdout has a verdict.</div></div>`;
 }

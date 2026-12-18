@@ -59,6 +59,7 @@ export const MORE_TOOLS: Tool[] = [
     name: "wit_products",
     description: "Each AI coding product used or set up in this project (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor…): sessions, prompts, replies, tokens and honest cost (≈ when approximate, unpriced tokens apart, never $0) over the range, and where each is set up; plus one ranking of everything used across products (built-in tools, MCP servers, skills, agents, hooks) by uses.",
     inputSchema: { type: "object", properties: { days, project } },
+    metrics: { "products": "products.used", "products[].cost": "products.cost", "ranking[].uses": "products.uses" },
     run: (p, input, now) => ({ days: daysOf(input), products: byProduct(p.db, now - daysOf(input) * DAY, now), found: detectProducts(p.root), ranking: mostUsed(p.db, now - daysOf(input) * DAY, now) }),
   },
   {
@@ -75,12 +76,14 @@ export const MORE_TOOLS: Tool[] = [
     name: "wit_compare",
     description: "Compares two AI products' sessions and commits (a, b; default the two busiest), sessions with a tool against sessions without it (tool: skill:x, agent:x or mcp:server; default the one with most evidence), or the sessions and commits before and after a moment (at: a date), metric by metric (cost and tokens per prompt, cache use and tool errors per call, and per commit code files, tests and reverts; never per session) with a 90% interval, a verdict (Helping, No difference, Hurting, Too early) and the confounders that may explain it.",
     inputSchema: { type: "object", properties: { a: { type: "string" }, b: { type: "string" }, tool: { type: "string", description: "With and without this tool: skill:x, agent:x or mcp:server." }, mode: { type: "string", enum: ["products", "tool", "at"] }, at: { type: "string", description: "Before/after this date or epoch ms." }, product: { type: "string", description: "With at: only this product's sessions." }, days, project } },
+    metrics: { "metrics[id=costPerPrompt].delta": "compare.costPerPrompt", "metrics[id=tokensPerPrompt].delta": "compare.tokensPerPrompt", "metrics[id=cacheHit].delta": "compare.cacheHit", "metrics[id=toolErrors].delta": "compare.toolErrors" },
     run: compareView,
   },
   {
     name: "wit_targets",
     description: "Your targets (from .claude/wit/goals.yml, else the defaults): each with its value over the range, the window before, how much is reached and whether it is met, close, missed or not measured, plus how many are met.",
     inputSchema: { type: "object", properties: { days, project } },
+    metrics: { "met": "targets.met", "score": "targets.score" },
     run: (p, input, now) => targetsReport(p.db, p.root, now, daysOf(input)),
   },
   {
@@ -95,6 +98,7 @@ export const MORE_TOOLS: Tool[] = [
     name: "wit_budget",
     description: "What Wit itself has spent (the Coach's judge, the SOLID judge, benchmark runs, Scan's requests) over the range, by part, and your budget for it when one is set: spent, left, share used, a warning from 80% and over (which blocks benchmark runs).",
     inputSchema: { type: "object", properties: { days, project } },
+    metrics: { "budget.share": "budget.share" },
     run: (p, input, now) => ({ budget: budgetStatus(now), set: readBudget(), periods: Object.keys(PERIODS), days: daysOf(input), ...selfCost(now - daysOf(input) * DAY, now, readSpend(), witReads(p.db, now - daysOf(input) * DAY, now)) }),
   },
   {

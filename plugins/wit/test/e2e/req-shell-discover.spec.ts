@@ -352,3 +352,25 @@ test("the AI product picked stays as you move between views, and picking All cle
   assert.deepEqual(errors, []);
   await page.close();
 });
+
+// @req DISC-7
+test("Dismiss hides a recommendation in this browser until asked: the next takes its place, it stays hidden after a reload, and Show dismissed brings it back", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#discover?details=1");
+  const first = "#sum-discover .dcard h3";
+  await page.waitForSelector(first, { state: "attached" });
+  const was = await text(page, first);
+  await page.locator("#sum-discover .dcard").first().locator("[data-act=rec-dismiss]").click();
+  await page.waitForFunction(([sel, t]) => document.querySelector(sel)?.textContent?.replace(/\s+/g, " ").trim() !== t, [first, was] as const, { timeout: 20_000 });
+  assert.equal(await page.$eval("#toast", (t) => t.textContent), "Dismissed. The next recommendation is shown; “Show dismissed” brings it back.");
+  assert.equal(await page.evaluate(() => document.activeElement?.matches("#sum-discover .dcard h3, #sum-discover .empty")), true, "focus moves to what is shown now");
+  await page.reload();
+  await ready(page, "discover");
+  await page.waitForSelector(first, { state: "attached" });
+  assert.notEqual(await text(page, first), was, "still hidden after a reload");
+  await page.click("[data-act=rec-undismiss]");
+  await page.waitForFunction(([sel, t]) => document.querySelector(sel)?.textContent?.replace(/\s+/g, " ").trim() === t, [first, was] as const, { timeout: 20_000 });
+  assert.equal(await page.evaluate(() => localStorage.getItem("wit-dismissed")), "[]");
+  assert.equal(await page.locator("[data-act=rec-undismiss]").count(), 0);
+  assert.deepEqual(errors, []);
+  await page.close();
+});

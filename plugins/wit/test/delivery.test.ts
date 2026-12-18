@@ -262,6 +262,42 @@ test("deploy failures: reverts, hotfixes, failed statuses and incidents, each wi
 });
 
 // @req FLOW-1
+test("with release deploys, service is restored when a deploy ships the fix: time to restore runs to that deploy, and waits while none has", () => {
+  const db = openStore(":memory:");
+  const c = db.prepare("insert into commits (sha, at, authored_at, subject, ai, landed, revert_of) values (?, ?, ?, ?, 0, 1, ?)");
+  const d = db.prepare("insert into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'git', ?, 'success', null)");
+  // v1 ships b1 five minutes after it; b1 is reverted at 30 minutes; v2 ships the revert at 50.
+  c.run("b1", T0, T0, "feat: bad", null);
+  d.run("tag:v1", T0 + 5 * 60_000, "b1");
+  c.run("rb", T0 + 30 * 60_000, T0 + 30 * 60_000, 'Revert "feat: bad"', "b1");
+  const before = db.prepare("select * from deploys").all() as any[];
+  // No release has shipped the revert yet: failed, not yet restored.
+  assert.deepEqual(failures(db, before, 72 * HOUR).get("tag:v1"), { cause: "revert", by: "rb", restoreMs: null });
+  d.run("tag:v2", T0 + 50 * 60_000, "rb");
+  const after = db.prepare("select * from deploys").all() as any[];
+  assert.deepEqual(failures(db, after, 72 * HOUR).get("tag:v1"), { cause: "revert", by: "rb", restoreMs: 45 * 60_000 });
+  // Only a successful deploy restores service: a queued or skipped one (pending) or a failed one after the fix does not.
+  const db2 = openStore(":memory:");
+  const c2 = db2.prepare("insert into commits (sha, at, authored_at, subject, ai, landed, revert_of) values (?, ?, ?, ?, 0, 1, ?)");
+  const d2 = db2.prepare("insert into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'gh', ?, ?, null)");
+  c2.run("b1", T0, T0, "feat: bad", null);
+  d2.run("gh:1", T0 + 5 * 60_000, "b1", "success");
+  c2.run("h1", T0 + 30 * 60_000, T0 + 30 * 60_000, "hotfix: bad", null);
+  d2.run("gh:2", T0 + 35 * 60_000, "h1", "pending");
+  d2.run("gh:3", T0 + 40 * 60_000, "h1", "failure");
+  const waiting = db2.prepare("select * from deploys").all() as any[];
+  assert.deepEqual(failures(db2, waiting, 72 * HOUR).get("gh:1"), { cause: "hotfix", by: "h1", restoreMs: null }, "not restored while no deploy of the fix has succeeded");
+  d2.run("gh:4", T0 + 5 * HOUR, "h1", "success");
+  const done = db2.prepare("select * from deploys").all() as any[];
+  assert.equal(failures(db2, done, 72 * HOUR).get("gh:1")!.restoreMs, 5 * HOUR - 5 * 60_000);
+  // A hotfix commit counts the same way: from the failed release to the release that ships it.
+  c.run("h2", T0 + DAY, T0 + DAY, "hotfix: crash", null);
+  d.run("tag:v3", T0 + DAY + 2 * HOUR, "h2");
+  const later = db.prepare("select * from deploys").all() as any[];
+  assert.deepEqual(failures(db, later, 72 * HOUR).get("tag:v2"), { cause: "hotfix", by: "h2", restoreMs: DAY + 2 * HOUR - 50 * 60_000 });
+});
+
+// @req FLOW-1
 test("DORA metrics over a range: frequency, lead time, failure rate, restore time, weeks and recent deploys", () => {
   const db = openStore(":memory:");
   seed(db);

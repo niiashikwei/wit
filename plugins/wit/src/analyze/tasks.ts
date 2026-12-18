@@ -253,10 +253,11 @@ export function buildTasks(db: DatabaseSync, scope: Scope, now: number): Task[] 
   // git's view: files committed during a task that edited nothing Wit could see (a script or a
   // generator did the work). Tasks that only ran git commit the work of earlier ones, so not those.
   const commits = db.prepare("select c.at, f.path from commits c join commit_files f on f.sha = c.sha where c.at >= ? order by c.at").all(from) as { at: number; path: string }[];
+  const commitTimes = commits.map((c) => c.at);
   for (const task of out) {
     const t = touched.get(task.id) ?? { edits: new Set<string>(), reads: 0, bash: [] };
     if (!t.edits.size && t.bash.some((c) => !GIT_ONLY.test(c)))
-      for (const c of commits) if (c.at >= task.at && c.at <= task.endAt) t.edits.add(c.path);
+      for (let i = at(commitTimes, task.at - 1) + 1; i < commits.length && commits[i]!.at <= task.endAt; i++) t.edits.add(commits[i]!.path);
     task.files = [...t.edits].slice(0, 50);
     task.category = categorise(task.prompt, { edits: [...t.edits], reads: t.reads, bash: t.bash });
     task.durationMs = Math.max(0, task.endAt - task.at);
