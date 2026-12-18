@@ -308,6 +308,29 @@ test("all tests: source tests joined with latest results, flaky across runs, plu
   assert.deepEqual(by("test_find").features, ["search"]);
 });
 
+// @req PYR-2 ARCH-20
+test("a file covered only by layer-tagged reports still has its coverage: the layer that hits most of its lines; an untagged report wins", () => {
+  const db = openStore(":memory:");
+  const report = (path: string, layer: string | null) => {
+    db.prepare("insert into test_reports (path, hash, at, kind, framework, layer) values (?, ?, 1, 'coverage', 'x', ?)").run(path, `${path}-hash-000000`, layer);
+    return `${path}@${`${path}-hash-000000`.slice(0, 12)}`;
+  };
+  const unit = report("cov/unit.info", "unit");
+  const e2e = report("cov/e2e.info", "e2e");
+  const plain = report("cov/all.info", null);
+  const cf = db.prepare("insert into coverage_files (report, file, lines_total, lines_hit, branches_total, branches_hit, at, layer) values (?, ?, ?, ?, ?, ?, 1, ?)");
+  cf.run(unit, "src/a.ts", 10, 4, 4, 1, "unit");
+  cf.run(e2e, "src/a.ts", 10, 7, 4, 3, "e2e");
+  cf.run(unit, "src/b.ts", 6, 6, 2, 2, "unit");
+  cf.run(unit, "src/c.ts", 8, 8, 0, 0, "unit");
+  cf.run(plain, "src/c.ts", 8, 2, 0, 0, null);
+  const cov = latestCoverage(db);
+  assert.deepEqual(cov.files.get("src/a.ts"), { lt: 10, lh: 7, bt: 4, bh: 3 }, "the layer that hits most of its lines");
+  assert.deepEqual(cov.files.get("src/b.ts"), { lt: 6, lh: 6, bt: 2, bh: 2 }, "a file only one layer covers");
+  assert.deepEqual(cov.files.get("src/c.ts"), { lt: 8, lh: 2, bt: 0, bh: 0 }, "an untagged report for the file wins");
+  assert.deepEqual(cov.byLayer.get("unit"), { lt: 24, lh: 18, bt: 6, bh: 3 }, "the layers' own totals are unchanged");
+});
+
 // @req QUAL-1
 test("the pyramid zooms from layers to modules, files, classes and tests, each with coverage and its source", () => {
   const { root, db, found } = pyramidFixture();

@@ -4,7 +4,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { attainment, defaultTargetsFile, initTargets, loadProfile, type Measures, parseProfile, parseYaml, scoreTargets, TARGETS } from "../src/core/targets.ts";
-import { measures, targetsReport } from "../src/analyze/targets.ts";
+import { measures, targetsWorkedOut, targetsReport } from "../src/analyze/targets.ts";
 import { health } from "../src/analyze/health.ts";
 import { openStore } from "../src/core/store.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
@@ -130,4 +130,24 @@ test("the Overview's headline and the targets tool score against your targets", 
   assert.equal(TOOLS.find((x) => x.name === "wit_targets_init")!.run(p, {}, NOW) && existsSync(join(root, ".claude", "wit", "goals.yml")), true);
   const h = TOOLS.find((x) => x.name === "wit_health")!.run(p, {}, NOW) as any;
   assert.ok(Array.isArray(h.stages));
+});
+
+// @req PERF-5 TARGET-4
+test("a range change asks Overview and health at once, and they work the targets out once; a changed target works them out again", () => {
+  const root = tmp();
+  const p = project(root, { db: ":memory:", projectsDir: tmp() });
+  p.db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values ('s', 'm', ?, 'claude-sonnet-4-5', 100, 10, 50)").run(NOW - DAY);
+  const run = (name: string, input: Record<string, unknown>, now = NOW) => TOOLS.find((t) => t.name === name)!.run(p, input, now) as any;
+  const before = targetsWorkedOut();
+  const o = run("wit_overview", { range: "90d" });
+  run("wit_health", { range: "90d" }, NOW + 1000);
+  run("wit_targets", {}, NOW + 2000);
+  assert.equal(targetsWorkedOut() - before, 1, "once for all three");
+  assert.equal(o.targets.sentence, targetsReport(p.db, root, NOW).sentence, "the same report as worked out afresh");
+  mkdirSync(join(root, ".claude", "wit"), { recursive: true });
+  writeFileSync(join(root, ".claude", "wit", "goals.yml"), "cache_hit: 0.1\n");
+  assert.equal(run("wit_overview", { range: "90d" }, NOW + 3000).targets.sentence, "1 of 1 targets met.", "an edited target counts at once");
+  assert.equal(targetsWorkedOut() - before, 2);
+  run("wit_targets", { days: 7 }, NOW + 4000);
+  assert.equal(targetsWorkedOut() - before, 3, "another number of days is its own report");
 });

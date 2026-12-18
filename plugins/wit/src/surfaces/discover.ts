@@ -15,7 +15,7 @@ import { catalogOf, freshness, readScan, scan } from "../collect/scan/catalog.ts
 import { type Fetch, httpGet } from "../collect/scan/net.ts";
 import { githubFacts, marketplaceListings, productListings, SCAN_SOURCES } from "../collect/scan/sources.ts";
 import { byProduct, type ProductActivity } from "../analyze/products.ts";
-import { targetsReport } from "../analyze/targets.ts";
+import { keptTargets } from "../analyze/targets.ts";
 import { firstUse, whatChanged } from "../analyze/timeline.ts";
 import { comparePeriods, compareProducts } from "../improve/compare.ts";
 import { type Listing } from "../improve/discover/listing.ts";
@@ -76,7 +76,7 @@ export function discoverView(p: Project, input: Record<string, unknown>, now: nu
   const reads = (p.db.prepare(`select count(*) as n from runs where kind = 'tool' and name in (${READS.map((r) => `'${r}'`).join(", ")}) and started_at >= :from and started_at <= :to`).get(q) as { n: number }).n;
   const aiCommits = (p.db.prepare("select count(*) as n from commits where ai = 1 and at >= :from and at <= :to").get(q) as { n: number }).n;
   const u = p.db.prepare("select coalesce(sum(tokens_in), 0) as fresh, coalesce(sum(tokens_cached), 0) as cached, coalesce(sum(tokens_in + tokens_out + tokens_cached), 0) as tokens, count(*) as replies from usage where at >= :from and at <= :to").get(q) as { fresh: number; cached: number; tokens: number; replies: number };
-  const tf = targetsReport(p.db, p.root, now, days).targets.find((t) => t.id === "tdd_test_first")!;
+  const tf = keptTargets(p.db, p.root, now, days).targets.find((t) => t.id === "tdd_test_first")!;
   const needs = detectNeeds({
     facts: projectFacts(p.root), installed: tools, listings, reads, aiCommits, days,
     testFirst: tf,

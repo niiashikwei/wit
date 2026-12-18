@@ -60,7 +60,7 @@ import { setAllPractices, setPractice } from "./practices.js";
 import { itemsView, toggleItem } from "./items.js";
 import { MORE_TOOLS } from "./tools.js";
 import { discoverTools } from "./discover.js";
-import { targetsReport } from "../analyze/targets.js";
+import { keptTargets } from "../analyze/targets.js";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.js";
 import { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.js";
 import { productInput,                         } from "./project.js";
@@ -238,7 +238,7 @@ export function healthView(p         , input                         , now      
   const q = quality(p.db, p.root, s.range, now, t.totals);
   const tv = pyramidNode(allTests(p.db, p.root, p.cfg, tests(p, now)), latestCoverage(p.db), "layer", []).node;
   return {
-    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, pipeline: d.pipeline, ghOn: p.cfg.gh, targets: targetsReport(p.db, p.root, now).targets }),
+    ...health(p.db, s.range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, pipeline: d.pipeline, ghOn: p.cfg.gh, targets: keptTargets(p.db, p.root, now).targets }),
     dora: { frequency: d.frequency, leadTime: d.leadTime, failureRate: d.failureRate, restore: d.restore, deploys: d.deploys, weeks: d.weeks, source: d.source },
     tokens: t.totals,
     pyramid: tv,
@@ -321,7 +321,7 @@ export function toggleOne(p         , id        , on         , now        , expe
 
 /** The Overview's headline against your targets (TARGET-4): how many are met, of those measured. */
 export function targetsHeadline(p         , now        ) {
-  const r = targetsReport(p.db, p.root, now);
+  const r = keptTargets(p.db, p.root, now);
   return { met: r.met, measured: r.measured, total: r.total, score: r.score, sentence: r.sentence, missed: r.targets.filter((t) => t.status === "missed").map((t) => t.label) };
 }
 

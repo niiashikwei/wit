@@ -556,7 +556,7 @@ test("Start fresh that the server refuses says why, and the Coach keeps its prom
 });
 
 // @req UI-1
-test("a time past a minute reads in minutes, past an hour in hours and minutes", async ({ S }) => {
+test("a time past a minute reads in minutes, past an hour in hours to one decimal, as in every other view", async ({ S }) => {
   const [hooks] = answersFor(S, [["wit_items", { kind: "hook" }]]) as [{ name: string; runs: number; p50: number; p95: number; max: number; totalMs: number }[]];
   const slow = hooks.find((h) => h.name === "slow")!;
   assert.deepEqual([slow.runs, slow.max, slow.totalMs], [2, 4_000_000, 4_090_000]);
@@ -565,7 +565,7 @@ test("a time past a minute reads in minutes, past an hour in hours and minutes",
   await row.waitFor({ state: "attached", timeout: 20_000 });
   const cells = await row.locator("td").allTextContents();
   assert.deepEqual([slow.p50, slow.p95], [90_000, 4_000_000]);
-  assert.deepEqual(cells.slice(0, 6), ["slow", "2", "2 min", "1 h 7 min", "1 h 7 min", "1 h 8 min"]);
+  assert.deepEqual(cells.slice(0, 6), ["slow", "2", "2 min", "1.1 h", "1.1 h", "1.1 h"]);
   assert.deepEqual(pageErrors(errors), []);
   await page.close();
 });

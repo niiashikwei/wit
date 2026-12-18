@@ -5,6 +5,7 @@
  */
                                                 
 import { priceTotal } from "../core/pricing.js";
+import { storeMemo } from "../core/memo.js";
 import { loadProfile,                scoreTargets,                  } from "../core/targets.js";
 import { designProxies } from "./design.js";
 import { measure } from "./practices.js";
@@ -34,11 +35,29 @@ export function measures(db              , root        , from        , to       
 }
 
 /** Your targets over the last `days`, each with its value the window before. */
-export function targetsReport(db              , root        , now        , days = 30)                                                   {
+export function targetsReport(db              , root        , now        , days = 30, profile = loadProfile(root))                                                   {
   const { tasks, per } = measure(db, now);
   const tdd = tasks.map((t) => ({ at: t.at, tdd: per.get(t.id) .tdd }));
   const w = days * DAY;
-  const r = scoreTargets(loadProfile(root), measures(db, root, now - w, now, tdd), measures(db, root, now - 2 * w, now - w, tdd));
+  const r = scoreTargets(profile, measures(db, root, now - w, now, tdd), measures(db, root, now - 2 * w, now - w, tdd));
   const sentence = r.measured ? `${r.met} of ${r.measured} targets met${r.measured < r.total ? ` (${r.total - r.measured} not measured yet)` : ""}.` : "No target has data yet.";
   return { ...r, days, sentence };
 }
+
+/** Kept for the same window as the server's answers (PERF-5). */
+const TARGETS_KEPT_MS = 10_000;
+const kept = storeMemo                                  (TARGETS_KEPT_MS);
+
+/**
+ * The targets report, worked out once for answers asked together (PERF-5): a range change asks
+ * Overview and health at once, and both score the same targets. Your targets are part of the key,
+ * so an edited goals.yml counts at once; new data in the store works it out again.
+ */
+export function keptTargets(db              , root        , now        , days = 30)                                   {
+  const profile = loadProfile(root);
+  // Scored with the profile the key names: goals.yml read once.
+  return kept(db, JSON.stringify([root, days, profile]), now, () => targetsReport(db, root, now, days, profile));
+}
+
+/** How often the kept targets report was worked out. */
+export const targetsWorkedOut = () => kept.computed;

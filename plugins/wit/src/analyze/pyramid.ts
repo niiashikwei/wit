@@ -301,7 +301,7 @@ const covOf = (c: Cov | null) =>
   c && c.lt ? { lines: c.lh / c.lt, branches: c.bt ? c.bh / c.bt : null, linesTotal: c.lt, linesHit: c.lh, branchesTotal: c.bt, branchesHit: c.bh } : null;
 const add = (a: Cov, b: Cov) => ((a.lt += b.lt), (a.lh += b.lh), (a.bt += b.bt), (a.bh += b.bh), a);
 
-/** The latest coverage per file: from each report path's newest version; layer-tagged apart. */
+/** The latest coverage per file, from each report path's newest version (an untagged report, else the layer that hits most lines), and each layer's own totals. */
 export function latestCoverage(db: DatabaseSync) {
   const rows = db
     .prepare(
@@ -311,16 +311,23 @@ export function latestCoverage(db: DatabaseSync) {
     )
     .all() as unknown as (Cov & { file: string; layer: string | null })[];
   const all = new Map<string, Cov>();
+  const layered = new Map<string, Cov>();
   const byLayer = new Map<string, Cov>();
   for (const r of rows) {
+    const cov = { lt: r.lt, lh: r.lh, bt: r.bt, bh: r.bh };
     if (r.layer) {
       add(byLayer.get(r.layer) ?? byLayer.set(r.layer, { lt: 0, lh: 0, bt: 0, bh: 0 }).get(r.layer)!, r);
+      // Per file, the layer that hits most of its lines: the layers together hit at least that many.
+      const f = layered.get(r.file);
+      if (!f || r.lh > f.lh) layered.set(r.file, cov);
       continue;
     }
     const f = all.get(r.file);
     // Two reports for one file (say lcov and json from the same run): keep the fuller one.
-    if (!f || r.lt > f.lt) all.set(r.file, { lt: r.lt, lh: r.lh, bt: r.bt, bh: r.bh });
+    if (!f || r.lt > f.lt) all.set(r.file, cov);
   }
+  // A file only layer-tagged reports cover still has its coverage; an untagged report for it wins.
+  for (const [file, cov] of layered) if (!all.has(file)) all.set(file, cov);
   return { files: all, byLayer };
 }
 

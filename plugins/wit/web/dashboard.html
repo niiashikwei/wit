@@ -9514,14 +9514,8 @@ const state = {
 };
 
 // ---------- formatting ----------
-const ms = (v) => {
-  if (v == null) return "–";
-  if (v < 1000) return `${Math.round(v)} ms`;
-  if (v < 60_000) return `${(v / 1000).toFixed(v < 10_000 ? 1 : 0)} s`;
-  if (v < 3_600_000) return `${Math.round(v / 60_000)} min`;
-  const h = Math.floor(v / 3_600_000);
-  return `${h} h ${Math.round((v % 3_600_000) / 60_000)} min`;
-};
+// One way to write a time, the same as every view's (format.js).
+const ms = W.fmtMs;
 const num = (v) => (v == null ? "–" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1000)}k` : v.toLocaleString());
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const ago = (t) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };

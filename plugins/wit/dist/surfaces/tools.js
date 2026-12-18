@@ -12,7 +12,7 @@ import { PRODUCT_LABEL,             } from "../collect/products/port.js";
 import { pastedPath, pickFolder, projectChoices } from "../collect/workspace.js";
 import { byProduct, mostUsed } from "../analyze/products.js";
 import { whatChanged } from "../analyze/timeline.js";
-import { targetsReport } from "../analyze/targets.js";
+import { keptTargets } from "../analyze/targets.js";
 import { comparableTools, comparePeriods, compareProducts, compareTool } from "../improve/compare.js";
 import { productInput,                         } from "./project.js";
 
@@ -84,7 +84,7 @@ export const MORE_TOOLS         = [
     description: "Your targets (from .claude/wit/goals.yml, else the defaults): each with its value over the range, the window before, how much is reached and whether it is met, close, missed or not measured, plus how many are met.",
     inputSchema: { type: "object", properties: { days, project } },
     metrics: { "met": "targets.met", "score": "targets.score" },
-    run: (p, input, now) => targetsReport(p.db, p.root, now, daysOf(input)),
+    run: (p, input, now) => keptTargets(p.db, p.root, now, daysOf(input)),
   },
   {
     name: "wit_targets_init",

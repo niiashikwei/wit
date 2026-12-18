@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.11.1 (2026-12-18)
+
+### Fixed
+- **Changing the range is faster.** Overview and health both score your targets, and a range change asks for both at once, so the same targets report was worked out twice. It is now worked out once and kept for 10 s while nothing new reaches the store; an edited goals.yml counts at once (PERF-5). On the large simulated project, changing the range to 90 days went from 1,025 ms (over its 1 s budget) to 872 ms.
+- **Per-file coverage when every report is tagged with a layer.** A project whose coverage reports all name a layer (unit, e2e…) got no change risk, untested hubs or branch coverage per file, because only untagged reports counted per file. Such a file now takes the coverage of the layer that hits most of its lines; an untagged report still wins (PYR-2).
+- **One way to write a time.** The dashboard's own tables wrote an hour and more as "1 h 7 min" while every view wrote "1.1 h"; they now all write it the same way.
+
 ## 2.11.0 (2026-12-18)
 
 ### Added
