@@ -18,7 +18,7 @@ const t0 = performance.now();
 let made: ReturnType<typeof simulate> | undefined;
 const root = await seedProject(tmp, { codex: true, otherProject: true, bench: true, extra: (r, t) => { made = simulate(r, t, size); } });
 process.stdout.write(`Built the ${size} project in ${((performance.now() - t0) / 1000).toFixed(1)} s: ${root} (${made!.files} modules, ${made!.branches} branches)\n`);
-const env = { ...envFor(tmp, root), WIT_DB: join(tmp, "data", "wit.db"), PATH: process.env.PATH! };
+const env = { ...envFor(tmp, root), WIT_DB: join(tmp, "data", "wit.db"), PATH: process.env.PATH!, WIT_PORT: process.env.WIT_PORT ?? "" };
 const e2e = join(import.meta.dirname, "..", "e2e");
 const child = spawn(process.execPath, ["--no-warnings", "--import", join(e2e, "clock.ts"), join(e2e, "serve.ts")], { env, stdio: ["ignore", "pipe", "inherit"] });
 child.stdout!.on("data", (c) => {
