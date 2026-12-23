@@ -16,7 +16,7 @@ import { after, test, type TestContext } from "node:test";
 import { DIST_HOOK, DIST_TUNER, type Json, Wit } from "./hooks-helpers.ts";
 import { slLayout } from "../web/src/paradigms/stormlight-art.js";
 // The built modules, as Wit runs them (and so mutation testing never picks this timing file for the source).
-import { PRACTICES, practiceRules, practicesDir } from "../dist/hooks/practices.js";
+import { PRACTICES, practiceRules, practicesDir, subagentRules } from "../dist/hooks/practices.js";
 import { codebase } from "../dist/analyze/architecture.js";
 import { openStore, setMeta } from "../dist/core/store.js";
 
@@ -129,6 +129,7 @@ function payloads(w: Wit): Record<string, Json> {
     "post_tool (100KB output)": { session_id: "s", tool_name: "Bash", tool_input: { command: "ls" }, tool_response: { stdout: "x".repeat(100000) } },
     pre_compact: { session_id: "s" },
     "user_prompt (4 KB prompt)": { session_id: "s", prompt: "Fix the parser. ".repeat(256) },
+    subagent_start: { session_id: "s", agent_id: "a1", agent_type: "general-purpose", hook_event_name: "SubagentStart" },
     "session_end (spawns tuner)": { session_id: "s", transcript_path: tr, cwd: w.work },
     "snapshot (spawns the CLI)": { session_id: "s", cwd: w.work },
   };
@@ -159,6 +160,43 @@ test("the practice rules are worked out well inside the 60 ms hook budget with e
   } finally {
     process.env.WIT_HOME = before;
   }
+});
+
+// @req PRAC-6 PRAC-32
+test("a subagent's rules are worked out well inside the 60 ms hook budget with every practice on, its run's arms recorded", { skip }, (t) => {
+  // In-process, as for the prompt's rules: 40 runs after a warm-up, each a new agent of one session
+  // (so each appends its arms), judged on p95 with one retry.
+  const before = process.env.WIT_HOME;
+  process.env.WIT_HOME = mkdtempSync(join(tmpdir(), "wit-perf-sub-"));
+  mkdirSync(practicesDir(), { recursive: true });
+  writeFileSync(join(practicesDir(), "state.json"), JSON.stringify(Object.fromEntries(PRACTICES.filter((p) => p.rule).map((p) => [p.id, { on: true, since: 1 }]))));
+  try {
+    let n = 0;
+    practiceRules("perf-session");
+    const batch = (): [number, number] => {
+      subagentRules("perf-session", `warm-${n++}`);
+      const times = Array.from({ length: 40 }, () => {
+        const at = performance.now();
+        subagentRules("perf-session", `agent-${n++}`);
+        return performance.now() - at;
+      });
+      return [p50(times), p95(times)];
+    };
+    const best = retryOnce(batch, BUDGET);
+    results.set("subagent rules (in process)", best);
+    judge(t, "subagent rules", best[1], BUDGET);
+  } finally {
+    process.env.WIT_HOME = before;
+  }
+});
+
+// @req PERF-2 PRAC-6 PRAC-32
+test("the SubagentStart hook stays within budget with every practice on", { skip }, (t) => {
+  const w = new Wit();
+  mkdirSync(join(w.home, "practices"), { recursive: true });
+  writeFileSync(join(w.home, "practices", "state.json"), JSON.stringify(Object.fromEntries(PRACTICES.filter((p) => p.rule).map((p) => [p.id, { on: true, since: 1 }]))));
+  const name = "subagent_start (every practice on)";
+  judge(t, name, measure(w, name, DIST_HOOK, ["subagent_start"], JSON.stringify({ session_id: "s", agent_id: "a1", agent_type: "general-purpose", hook_event_name: "SubagentStart" })), BUDGET);
 });
 
 // @req PERF-2

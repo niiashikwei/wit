@@ -69,7 +69,10 @@ export function practicesSummary(r                                    )         
   const lines = r.cards.map((c) => {
     const verdict = c.verdict === "early" ? `too early (${c.sWithout} of ${c.neededSessions} sessions without)` : VERDICT[c.verdict];
     const arms = c.state === "counterfactual" ? "no holdout: see `wit router` for what each prompt would have cost" : `with ${c.nWith} tasks in ${c.sWith} sessions · without ${c.nWithout} in ${c.sWithout} · ${verdict}`;
-    return `${c.on ? "[on] " : "[off]"} ${c.id.padEnd(12)} ${arms}`;
+    // A practice measured on subagent runs too: their own counts and verdict (PRAC-37).
+    const r = c.runs;
+    const runs = r ? ` · subagent runs: with ${r.nWith} · without ${r.nWithout}${r.prompted ? ` (${r.prompted} prompted, left out)` : ""} · ${r.verdict === "early" ? "too early" : VERDICT[r.verdict]}` : "";
+    return `${c.on ? "[on] " : "[off]"} ${c.id.padEnd(12)} ${arms}${runs}`;
   });
   return [head, ...lines].join("\n");
 }

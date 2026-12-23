@@ -4,6 +4,7 @@
  * files, no clock, so the tests can feed it lines.
  */
 import { formatPlaceholder } from "./hookPlaceholder.ts";
+import { askedFor } from "../hooks/practices.ts";
 
 export type Kind = "hook" | "tool" | "skill" | "agent" | "hint";
 export type Outcome = "ok" | "block" | "warn" | "error" | "cancelled" | "running";
@@ -34,6 +35,8 @@ export interface Run {
   source?: "transcript" | "timing";
   /** Hook runs and hints: the characters they added to the conversation. */
   chars?: number | null;
+  /** Agent runs: the practices the delegation prompt asked for, comma-separated (PRAC-35); the prompt itself is only matched. */
+  prompted?: string | null;
 }
 
 /**
@@ -500,6 +503,7 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
         toolUseId: c.id,
         trigger: redact(kind === "agent" ? input.prompt : describeInput(c.name, input)),
         output: null,
+        ...(kind === "agent" ? { prompted: typeof input.prompt === "string" ? askedFor(input.prompt).join(",") || null : null } : {}),
       });
     }
     const u = row.message?.usage;

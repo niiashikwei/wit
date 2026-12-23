@@ -22,7 +22,7 @@ import {
 } from "./store.js";
 import { notice } from "./update.js";
 import { latestModel, lightAsk, modelHint } from "./modelHint.js";
-import { practiceRules } from "./practices.js";
+import { practiceRules, subagentRules } from "./practices.js";
 import { snapshot } from "./snapshot.js";
 
 /** The live model hint is opt-in. */
@@ -217,6 +217,15 @@ export function user_prompt(inp       , _t        ) {
   if (hint || rules) emit("UserPromptSubmit", hint, rules ? { additionalContext: rules } : {});
 }
 
+/**
+ * A subagent starts: the rules of the practices on for its run's arm go into its context before its
+ * first prompt (PRAC-32). Only hashes and a count reach the metrics; the hook can't block.
+ */
+export function subagent_start(inp       , _t        ) {
+  const rules = subagentRules(pyStr(get(inp, "session_id", "")), pyStr(get(inp, "agent_id", "")));
+  if (rules) emit("SubagentStart", null, { additionalContext: rules });
+}
+
 export function pre_compact(inp       , _t        ) {
   log({ e: "compact", s: h(get(inp, "session_id", "")), trigger: get(inp, "trigger", "") });
 }
@@ -238,6 +247,7 @@ export const HANDLERS                                                  = {
   post_tool,
   pre_compact,
   user_prompt,
+  subagent_start,
   session_end,
   snapshot,
 };

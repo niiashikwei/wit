@@ -116,6 +116,7 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 - each session starts with a short token-etiquette brief and tips learned from your past sessions;
 - full reads of very large files and noisy shell commands get a hint (never a hard block);
 - each prompt you send gets the rules of the practices you have switched on (not in the one session in five kept as a comparison), and a one-line model hint if `WIT_MODEL_HINT=on`;
+- each subagent gets them too when it starts; for TDD, coverage, pyramid, requirements and research one subagent run in five is kept as its own comparison, so the holdout fills from your delegated work, not only from new sessions (a held-out session holds out its subagents too, so no comparison mixes work done with and without the rule);
 - the project's toolset is recorded in the background at session start, and compactions are recorded too;
 - privacy-safe metrics are recorded, and at the end of each session Wit re-tunes itself and tells you next time how many tokens it saved.
 

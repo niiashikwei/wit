@@ -36,7 +36,7 @@ const open = async (page: Page, id: string) => {
 const gistOf = (page: Page, id: string) => page.$$eval(`${sel(id)} .pr-gist > *`, (x) => x.map((y) => (y.textContent ?? "").replace(/\s+/g, " ").trim()));
 const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 
-// @req PRAC-8
+// @req PRAC-8 PRAC-37
 test("a helping practice's card contrasts with and without on its measure and on corrected, rework, cost and duration, with each arm's sessions and tasks, the engine's verdict and a saving only once it helps", async ({ S }) => {
   const d = practices(S);
   const { page, errors } = await openPage(S, "#practices");
@@ -44,7 +44,8 @@ test("a helping practice's card contrasts with and without on its measure and on
     const c = d.cards.find((x) => x.id === id)!;
     assert.deepEqual([c.state, c.verdict, c.sWith, c.sWithout, c.nWith, c.nWithout], ["helping", "helping", 10, 9, 20, 18], `${id}: past the minimums (8 sessions, 10 tasks an arm)`);
     // Collapsed: verdict, with and without, saved so far.
-    assert.deepEqual(await gistOf(page, id), ["✓ Helping", `With ${fmtPractice(c.with, c.unit)} vs without ${fmtPractice(c.without, c.unit)}`, `Saved so far ${rangeUsd(c.gain!.usd)}`, "Show details ▾"]);
+    // Research is measured on subagent runs too, so its pill names the unit its verdict came from (PRAC-37).
+    assert.deepEqual(await gistOf(page, id), [id === "research" ? "✓ Helping · your sessions" : "✓ Helping", `With ${fmtPractice(c.with, c.unit)} vs without ${fmtPractice(c.without, c.unit)}`, `Saved so far ${rangeUsd(c.gain!.usd)}`, "Show details ▾"]);
     const body = await open(page, id);
     assert.deepEqual(await page.$$eval(`${sel(id)} .pr-bar`, (b) => b.map((x) => [x.querySelector("span")!.textContent, x.querySelector("b")!.textContent])), [["With", fmtPractice(c.with, c.unit)], ["Without", fmtPractice(c.without, c.unit)]]);
     assert.ok(body.includes(`${plural(c.nWith, "task")} in ${plural(c.sWith, "session")} with · ${plural(c.nWithout, "task")} in ${plural(c.sWithout, "session")} without`), `${id}: the arms`);

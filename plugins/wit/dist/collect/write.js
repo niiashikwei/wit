@@ -75,9 +75,10 @@ export function readNew(
  */
 export function apply(db              , p        , agentId         , file         , product = "claude-code")       {
   const upsert = stmt(db, `
-    insert into runs (id, kind, name, detail, session, branch, cwd, started_at, duration_ms, outcome, tool_use_id, trigger, output, rule, source, chars, product)
-    values (:id, :kind, :name, :detail, :session, :branch, :cwd, :startedAt, :durationMs, :outcome, :toolUseId, :trigger, :output, :rule, :source, :chars, :product)
+    insert into runs (id, kind, name, detail, session, branch, cwd, started_at, duration_ms, outcome, tool_use_id, trigger, output, rule, source, chars, product, prompted)
+    values (:id, :kind, :name, :detail, :session, :branch, :cwd, :startedAt, :durationMs, :outcome, :toolUseId, :trigger, :output, :rule, :source, :chars, :product, :prompted)
     on conflict (id) do update set
+      prompted = coalesce(runs.prompted, excluded.prompted),
       duration_ms = coalesce(excluded.duration_ms, runs.duration_ms),
       chars = coalesce(excluded.chars, runs.chars),
       output = coalesce(excluded.output, runs.output),
@@ -94,7 +95,7 @@ export function apply(db              , p        , agentId         , file       
         when excluded.outcome = 'error' or runs.outcome = 'error' then 'error'
         else excluded.outcome end`);
   for (const r of p.runs)
-    upsert.run({ rule: null, source: "transcript", chars: null, ...r, product }         );
+    upsert.run({ rule: null, source: "transcript", chars: null, prompted: null, ...r, product }         );
   // A reply's first line records its tokens; its later lines (one per content block, each repeating
   // the whole usage) only add their block counts.
   let tin = 0;

@@ -43,7 +43,7 @@ test("each practice has one entry in the measure table, in the list's order, say
 test("the analysis reads the practice files only through its source: an in-memory one gives the same report", () => {
   const { db, files } = richSeed();
   rmSync(practicesDir(), { recursive: true, force: true });
-  const source: PracticeSource = { history: () => files.history, arms: () => files.arms, state: () => files.state, judged: () => files.judged };
+  const source: PracticeSource = { history: () => files.history, arms: () => files.arms, state: () => files.state, judged: () => files.judged, instructions: () => "" };
   assert.deepEqual(asJson(practicesReport(db, RICH_NOW, true, "/p", source)), PINNED);
   assert.notDeepEqual(asJson(practicesReport(db, RICH_NOW, true, "/p")), PINNED, "the files are gone, so the default source reads nothing");
   assert.deepEqual(readJudged(source).length, 24, "a skip is not a score");

@@ -4,6 +4,7 @@
  * files, no clock, so the tests can feed it lines.
  */
 import { formatPlaceholder } from "./hookPlaceholder.js";
+import { askedFor } from "../hooks/practices.js";
 
                                                                 
                                                                                   
@@ -34,6 +35,8 @@ import { formatPlaceholder } from "./hookPlaceholder.js";
                                    
                                                                             
                         
+                                                                                                                                 
+                           
  
 
 /**
@@ -500,6 +503,7 @@ export function parseTranscriptLine(line        , opts                     = {})
         toolUseId: c.id,
         trigger: redact(kind === "agent" ? input.prompt : describeInput(c.name, input)),
         output: null,
+        ...(kind === "agent" ? { prompted: typeof input.prompt === "string" ? askedFor(input.prompt).join(",") || null : null } : {}),
       });
     }
     const u = row.message?.usage;

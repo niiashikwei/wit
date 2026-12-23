@@ -14,7 +14,7 @@ create table if not exists runs (
   session text not null, branch text, cwd text, started_at integer not null,
   duration_ms integer, outcome text not null, tool_use_id text, trigger text, output text,
   agent_id text, rule text, source text not null default 'transcript', chars integer,
-  product text not null default 'claude-code'
+  product text not null default 'claude-code', prompted text
 );
 create index if not exists runs_kind_name on runs (kind, name, started_at);
 create index if not exists runs_kind_name_source on runs (kind, name, source, started_at);
@@ -178,8 +178,10 @@ create index if not exists code_classes_path on code_classes (path);
  * (ARCH-15: winnowed token hashes and line numbers, never source text).
  * 15 added code_files.asserts (ARCH-19: the file's assertion calls), with code_classes (ARCH-18: each
  * class's name, line, methods and connected method pairs, never source text).
+ * 16 added runs.prompted (PRAC-35: the practices an agent's delegation prompt asked for, as ids; the
+ * prompt is only matched at parse time).
  */
-export const VERSION = 15;
+export const VERSION = 16;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",

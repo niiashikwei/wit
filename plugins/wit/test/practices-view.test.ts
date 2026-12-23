@@ -292,3 +292,52 @@ test("the SOLID card shows its free git layer: files per commit, new-file share,
   const two = renderPractices(data([solid({ commits: 3, filesPerCommit: 2.5, newFileShare: 0, largeFileGrowth: 0, survivalAi: 0.5, survivalOther: null })]), { open: ["solid"] });
   assert.ok(two.includes("2.5 source files per commit (median)") && two.includes("AI 50%, others –"));
 });
+
+const runs = (over: Record<string, unknown> = {}) => ({ nWith: 14, nWithout: 11, prompted: 3, with: 92, without: 40, verdict: "helping", ...over });
+const early = { verdict: "early", state: "early", gain: null, sWithout: 0, nWithout: 0, verdictBy: null };
+
+// @req PRAC-37 PRAC-34
+test("a card measured on sessions and subagent runs shows both units, each with its own verdict, and counts the prompted runs and the tasks left out as mixed", () => {
+  const both = renderPractices(data([card({ runs: runs(), verdictBy: "sessions" })]), {});
+  assert.match(both, /Your sessions: 46 tasks in 30 sessions with · 12 tasks in 9 sessions without · Helping/);
+  assert.match(both, /Subagent runs: 14 with · 11 without · Helping\. 3 left out of without: their delegation prompt already asked for it\./);
+  assert.match(both, /p-good"><span aria-hidden="true">[^<]*<\/span> Helping · your sessions</, "the pill names the unit of its verdict");
+  const one = renderPractices(data([card({ runs: runs({ nWith: 1, nWithout: 1, prompted: 0, verdict: "early" }), verdictBy: "sessions" })]), {});
+  assert.match(one, /Subagent runs: 1 with · 1 without · Too early\.</, "nothing prompted: no exclusion line");
+  assert.ok(!/left out of your sessions/.test(both), "no mixed task: no line for it");
+  const mixed = renderPractices(data([card({ runs: runs(), mixed: 2, verdictBy: "sessions" })]), {});
+  assert.match(mixed, /Your sessions: 46 tasks in 30 sessions with · 12 tasks in 9 sessions without · Helping\. 2 tasks left out of your sessions: each delegated a subagent run on the other arm, so its work was done both with the rule and without it\.</);
+  assert.match(renderPractices(data([card({ runs: runs(), mixed: 1, verdictBy: "sessions" })]), {}), /Helping\. 1 task left out of your sessions: each delegated/);
+  const plain = renderPractices(data([card()]), {});
+  assert.ok(!/Your sessions:|Subagent runs:/.test(plain), "a card without runs keeps its one line");
+  assert.match(plain, /p-good"><span aria-hidden="true">[^<]*<\/span> Helping</);
+});
+
+// @req PRAC-37
+test("the pill shows the first verdict reached: the subagent runs' while the sessions are still too early", () => {
+  const html = renderPractices(data([card({ ...early, state: "helping", verdictBy: "runs", runs: runs() })]), {});
+  assert.match(html, /p-good"><span aria-hidden="true">[^<]*<\/span> Helping · subagent runs</);
+  assert.match(html, /Judged run by run: 14 subagent runs with it, 11 without\. Your sessions are still too early: needs 8 sessions without it; you have 0\./);
+  assert.ok(!/Saved so far/.test(html), "no gain is claimed from runs");
+  const enough = renderPractices(data([card({ verdict: "early", state: "helping", gain: null, verdictBy: "runs", runs: runs() })]), {});
+  assert.match(enough, /Your sessions are still too early\.</, "enough sessions by count, no verdict yet: nothing to name as short");
+  const hurt = renderPractices(data([card({ ...early, state: "hurting", verdictBy: "runs", runs: runs({ verdict: "hurting" }) })]), {});
+  assert.match(hurt, /p-bad"><span aria-hidden="true">[^<]*<\/span> Hurting · subagent runs</);
+  const none = renderPractices(data([card({ ...early, runs: runs({ verdict: "early" }) })]), {});
+  assert.match(none, /Too early \(0 of 8 sessions without\)/, "neither has a verdict: the sessions' shortfall");
+});
+
+// @req PRAC-34 PRAC-37
+test("plan, mockup and parallel say they are measured on sessions only", () => {
+  const html = renderPractices(data([card({ id: "plan", group: "Process", agent: null, sessionOnly: true })]), {});
+  assert.match(html, /Measured on your sessions only: this practice is about how the main thread works with its subagents, so a subagent run is not a unit\./);
+  assert.ok(!/sessions only/.test(renderPractices(data([card()]), {})));
+});
+
+// @req PRAC-36
+test("a card says when the project's CLAUDE.md already asks for its practice", () => {
+  const html = renderPractices(data([card({ claudeMd: true })]), {});
+  assert.match(html, /Your CLAUDE\.md asks for this too, and it reaches every session and most subagents whichever arm they are in: the holdout measures Wit's rule on top of CLAUDE\.md\./);
+  assert.ok(!/CLAUDE\.md/.test(renderPractices(data([card()]), {})));
+  assert.match(renderPractices(data([card({ ...early, claudeMd: true })]), {}), /on top of CLAUDE\.md/, "too early says it too");
+});

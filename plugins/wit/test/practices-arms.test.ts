@@ -36,7 +36,7 @@ function armsFrom(when: number, judged = true): PracticeSource {
   const { files } = richSeed();
   const sessions = [...new Set(files.arms.map((a) => a.s))];
   const arms = [...files.arms, ...sessions.map((s) => ({ ts: 0, s, id: "solid", arm: "with" as const }))].map((a) => ({ ...a, ts: sec(when) }));
-  return { history: () => files.history, arms: () => arms, state: () => files.state, judged: () => (judged ? files.judged : []) };
+  return { history: () => files.history, arms: () => arms, state: () => files.state, judged: () => (judged ? files.judged : []), instructions: () => "" };
 }
 
 // @req PRAC-29 PRAC-18

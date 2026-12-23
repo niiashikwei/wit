@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.11.2 (2026-12-23)
+
+### Added
+- **Practices reach subagents.** The rules of the practices you switched on rode only on the main session's prompt, so delegated work never saw them. A `SubagentStart` hook now gives each subagent the rules of the practices on for its run, worded for a subagent: plan's says the main thread has approved the plan, so record any decision and its reason in the report instead of stopping to ask; mockup and parallel send nothing (they describe how the main thread works with you). Same budget, failure rules and logging as the prompt hook (PRAC-32).
+- **A holdout that fills.** Each practice compared whole sessions, one in five without it, and needed 8 sessions without, so a project worked in one long session read "Too early (0 of 8 sessions without)" for weeks. For TDD, coverage, pyramid, requirements and research, each subagent run now draws its own arm (about one run in five without), recorded per run, and is measured on its own work by the same per-task measure (PRAC-33, PRAC-34). Plan, mockup and parallel stay measured on sessions, and their cards say so. A session held out of a practice holds out its subagent runs too, and a task that delegated a run on the other arm is left out of its session's comparison and counted on the card, so no arm mixes work done with and without the rule. A run started again records its arm once, and a run whose start waited for a permission keeps its arm.
+- **Contamination is excluded, not hidden.** A run whose delegation prompt already asked for the practice (its rule or its key phrase, matched when the transcript is read and never stored) is left out of "without" and counted on the card (PRAC-35). When your CLAUDE.md asks for the same thing, the card says the holdout measures Wit's rule on top of CLAUDE.md (PRAC-36).
+- **Two units on a card.** A card measured both ways shows "Your sessions: …" and "Subagent runs: n with · m without", each with its own verdict; the pill shows the first verdict reached and names its unit ("Helping · subagent runs"). `wit practices` prints the runs too (PRAC-37). A saving is still claimed from sessions only.
+
+### Changed
+- The store is rebuilt once on upgrade (version 16, for the agent calls' `prompted` column), so the first open reads the project's history again.
+
 ## 2.11.1 (2026-12-18)
 
 ### Fixed

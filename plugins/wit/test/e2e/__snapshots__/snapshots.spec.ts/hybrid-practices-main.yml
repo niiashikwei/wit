@@ -154,7 +154,7 @@
       - button "Show details ▾"
     - region "Hooks, skills and agents":
       - heading "Hooks, skills and agents" [level=3]
-      - paragraph: 26 of 26 on
+      - paragraph: 27 of 27 on
       - paragraph: "Every switch is backed up and can be undone (switch it back, or `wit undo item:<id>`). Changes take effect in your next session."
       - region "This project 1 of 1 on":
         - heading "This project 1 of 1 on" [level=4]
@@ -170,10 +170,10 @@
             - paragraph: "Off: Wit adds the deny rule `Agent(reviewer)` to .claude/settings.json."
             - text: "on"
             - switch "This project agent reviewer" [checked]
-      - region "Wit 25 of 25 on":
-        - heading "Wit 25 of 25 on" [level=4]
+      - region "Wit 26 of 26 on":
+        - heading "Wit 26 of 26 on" [level=4]
         - paragraph: "The hooks, skills and agents Wit's plugin brings. Off for this project only: Wit's hooks skip, its skills and agents get a deny rule."
-        - heading "Hooks (8)" [level=5]
+        - heading "Hooks (9)" [level=5]
         - list:
           - listitem:
             - text: "session_start SessionStart wit: hooks/hooks.json"
@@ -205,6 +205,11 @@
             - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
             - text: "on"
             - switch "Wit hook user_prompt" [checked]
+          - listitem:
+            - text: "subagent_start SubagentStart wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+            - switch "Wit hook subagent_start" [checked]
           - listitem:
             - text: "pre_compact PreCompact wit: hooks/hooks.json"
             - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."

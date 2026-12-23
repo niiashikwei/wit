@@ -731,10 +731,20 @@ function practiceShort(c) {
   return short.length ? short : null;
 }
 
-/** The card's verdict pill: the holdout's, the before/after's when only it has one, or Off (PRAC-19). */
+/** The unit a verdict was reached on, named on the pill of a card measured on both (PRAC-37). */
+const UNIT_NAME = { sessions: "your sessions", runs: "subagent runs" };
+
+/**
+ * The card's verdict pill: the holdout's (the first verdict reached, naming its unit when the card
+ * has subagent runs too), the before/after's when only it has one, or Off (PRAC-19, PRAC-37).
+ */
 function practiceVerdict(c) {
   if (c.state === "off") return pill("unknown", "Off");
   if (c.state === "before-after") return pill(...[VERDICT[c.history.verdict][0], `${VERDICT[c.history.verdict][1]} since you switched it on`]);
+  if (c.runs && c.verdictBy) {
+    const [cls, word] = VERDICT[c.verdictBy === "runs" ? c.runs.verdict : c.verdict];
+    return pill(cls, `${word} · ${UNIT_NAME[c.verdictBy]}`);
+  }
   if (c.verdict === "early") {
     const short = practiceShort(c);
     return pill("unknown", short ? `Too early (${short[0][0]} of ${short[0][1]} ${short[0][2]})` : "Too early");
@@ -742,12 +752,41 @@ function practiceVerdict(c) {
   return pill(...VERDICT[c.verdict]);
 }
 
+/** A verdict in words, for a unit's line: "Helping", "Too early". */
+const verdictWord = (v) => (v === "early" ? "Too early" : VERDICT[v][1]);
+
+/**
+ * The arms behind the card: one line for a card measured on sessions, two for a card measured on
+ * sessions and subagent runs ("Your sessions: …", "Subagent runs: …", each with its verdict, the tasks
+ * left out because they delegated a run on the other arm, and the runs left out because their prompt
+ * already asked for it), or a note that it is sessions only (PRAC-34, PRAC-37).
+ */
+function practiceArms(c) {
+  const sessions = `${count(c.nWith, "task")} in ${count(c.sWith, "session")} with · ${count(c.nWithout, "task")} in ${count(c.sWithout, "session")} without${c.on ? "" : " · paused: last measured numbers"}`;
+  if (c.runs) {
+    const r = c.runs;
+    const left = r.prompted ? ` ${r.prompted} left out of without: their delegation prompt already asked for it.` : "";
+    const mixed = c.mixed ? `. ${count(c.mixed, "task")} left out of your sessions: each delegated a subagent run on the other arm, so its work was done both with the rule and without it.` : "";
+    return `<p class="note pr-arms">Your sessions: ${sessions} · ${verdictWord(c.verdict)}${mixed}</p><p class="note pr-runs">Subagent runs: ${r.nWith} with · ${r.nWithout} without · ${verdictWord(r.verdict)}.${left}</p>`;
+  }
+  const only = c.sessionOnly ? `<p class="note pr-runs">Measured on your sessions only: this practice is about how the main thread works with its subagents, so a subagent run is not a unit.</p>` : "";
+  return `<p class="note pr-arms">${sessions}</p>${only}`;
+}
+
+/** When the project's CLAUDE.md already asks for the practice: what the holdout then measures (PRAC-36). */
+const practiceOverlap = (c) =>
+  c.claudeMd ? `<p class="note pr-claudemd">Your CLAUDE.md asks for this too, and it reaches every session and most subagents whichever arm they are in: the holdout measures Wit's rule on top of CLAUDE.md.</p>` : "";
+
 /** Why the card says what it says: what a too-early holdout needs, or what the verdict was judged on (PRAC-19). */
 function practiceWhy(c) {
   if (c.state === "off") return `<p class="note pr-why">Off. Switch it on to start measuring: 1 session in ${c.holdoutEvery} will run without it on purpose, to compare against.</p>`;
-  const arms = `<p class="note pr-arms">${count(c.nWith, "task")} in ${count(c.sWith, "session")} with · ${count(c.nWithout, "task")} in ${count(c.sWithout, "session")} without${c.on ? "" : " · paused: last measured numbers"}</p>`;
+  const arms = `${practiceArms(c)}${practiceOverlap(c)}`;
   if (c.verdict !== "early") return `${arms}<p class="note pr-why">Judged session by session: ${count(c.sWith, "session")} with it, ${c.sWithout} without.</p>`;
   const needs = (practiceShort(c) ?? []).map(([have, need, what]) => `Needs ${need} ${what.replace(/ (with|without)$/, " $1 it")}; you have ${have}.`);
+  if (c.verdictBy === "runs") {
+    const still = needs.length ? `: ${needs[0][0].toLowerCase()}${needs[0].slice(1)}` : ".";
+    return `${arms}<p class="note pr-why">${esc(`Judged run by run: ${count(c.runs.nWith, "subagent run")} with it, ${c.runs.nWithout} without. Your sessions are still too early${still}`)}</p>`;
+  }
   const why = [...needs, `1 session in ${c.holdoutEvery} runs without it on purpose.`, `A typical effect (20 points) needs about ${c.typicalSessions} sessions without it.`];
   return `${arms}<p class="note pr-why">${esc(why.join(" "))}</p>`;
 }

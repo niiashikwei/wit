@@ -12,7 +12,7 @@ import { join } from "node:path";
 import { readFileSync } from "node:fs";
 import type { DatabaseSync } from "node:sqlite";
 import { compareValues, type Interval, PERIOD_CONFOUNDER, type Verdict } from "../improve/compare.ts";
-import { type Arm, type ArmRecord, fileSource, HOLDOUT_EVERY, type JudgedLine, PRACTICES, practiceById, type PracticeSource, type PracticeState } from "../hooks/practices.ts";
+import { type Arm, type ArmRecord, askedFor, fileSource, HOLDOUT_EVERY, type JudgedLine, PRACTICES, practiceById, type PracticeSource, type PracticeState } from "../hooks/practices.ts";
 import { layerOf, subjectOf } from "./pyramid.ts";
 import { isTestCode, isTestCommand } from "../core/code.ts";
 import { loadConfig } from "../core/config.ts";
@@ -299,10 +299,27 @@ function coverageRows(db: DatabaseSync): CoverageRow[] {
 }
 
 /**
+ * A subagent run as a unit of the holdout (PRAC-34): its agent, the session that started it, when it
+ * started (its own first event: the call that asked for it can wait, for a permission, past its arm's
+ * grace), what its own work did about each practice (the same per-task measure, over its own
+ * sidechain as one task), the practices its delegation prompt asked for (PRAC-35), and the session's
+ * task that delegated it (null when none had started).
+ */
+export interface RunUnit {
+  agent: string;
+  session: string;
+  task: string | null;
+  at: number;
+  values: Values;
+  prompted: readonly string[];
+}
+
+/**
  * Every task, and for each what it did about each practice and whether the next task reworked its
  * files. A subagent's tool calls count for the session that started it (delegated work is still the
  * task's work), and an agent run with no length of its own lasts until its transcript's last line.
- * With the project's folder, its layer globs and coverage reports are used too.
+ * Each subagent run with work of its own is also measured on that work alone (`runs`). With the
+ * project's folder, its layer globs and coverage reports are used too.
  */
 export function measure(db: DatabaseSync, now: number, root: string | null = null) {
   const tasks = buildTasks(db, { range: "all" }, now);
@@ -312,9 +329,12 @@ export function measure(db: DatabaseSync, now: number, root: string | null = nul
     )
     .all() as { session: string; started_at: number; kind: string; name: string; trigger: string | null; outcome: string; duration_ms: number | null }[];
   const bySession = new Map<string, Ev[]>();
+  const byRun = new Map<string, Ev[]>();
   for (const r of rows) {
     const s = r.session.split("/agent-")[0]!;
-    (bySession.get(s) ?? bySession.set(s, []).get(s)!).push({ at: r.started_at, kind: r.kind, name: r.name, trigger: r.trigger, outcome: r.outcome, dur: r.duration_ms ?? 0 });
+    const e: Ev = { at: r.started_at, kind: r.kind, name: r.name, trigger: r.trigger, outcome: r.outcome, dur: r.duration_ms ?? 0 };
+    (bySession.get(s) ?? bySession.set(s, []).get(s)!).push(e);
+    if (s !== r.session) (byRun.get(r.session) ?? byRun.set(r.session, []).get(r.session)!).push(e);
   }
   const opts: TaskOptions = { coverage: coverageRows(db), ...(root === null ? {} : { root, layers: loadConfig(root).layers, coverageScripts: coverageScripts(root) }) };
   // Per task: what it did about each practice, and whether the next task in its session edited the same files again.
@@ -330,7 +350,20 @@ export function measure(db: DatabaseSync, now: number, root: string | null = nul
       per.set(t.id, { values, coded, tdd, verified, reworked: !!next && t.files.some((f) => next.files.includes(f)) });
     });
   }
-  return { tasks, per };
+  return { tasks, per, runs: runUnits(db, byRun, opts, (session, at) => seen.get(session)?.findLast((t) => t.at <= at)?.id ?? null) };
+}
+
+/** Each subagent run with events of its own (its sidechain, keyed `<session>/agent-<id>`), measured as one task from its start. */
+function runUnits(db: DatabaseSync, byRun: ReadonlyMap<string, Ev[]>, opts: TaskOptions, taskAt: (session: string, at: number) => string | null): RunUnit[] {
+  const agents = db.prepare("select session, agent_id, started_at, prompted from runs where kind = 'agent' and agent_id is not null order by started_at").all() as { session: string; agent_id: string; started_at: number; prompted: string | null }[];
+  return agents.flatMap((r) => {
+    const session = r.session.split("/agent-")[0]!;
+    const evs = byRun.get(`${session}/agent-${r.agent_id}`);
+    if (!evs) return [];
+    const at = Math.min(r.started_at, evs[0]!.at);
+    const { values } = taskValues({ at, endAt: evs.at(-1)!.at, durationMs: evs.at(-1)!.at - at }, evs, at, opts);
+    return [{ agent: r.agent_id, session, task: taskAt(session, r.started_at), at: evs[0]!.at, values, prompted: r.prompted ? r.prompted.split(",") : [] }];
+  });
 }
 
 /** One fix or feature task that changed source: when, what for, and whether it was verified (100) or not (0). */
@@ -466,14 +499,28 @@ export interface ArmAt {
   from: number;
 }
 
-/** Each session's first recorded arm for each practice, keyed `session|practice`, with when it was recorded. */
-export function armIndex(records: readonly ArmRecord[]): Map<string, ArmAt> {
+/** The first record per key, with when it holds from. */
+function firstArms(records: readonly ArmRecord[], key: (a: ArmRecord) => string): Map<string, ArmAt> {
   const out = new Map<string, ArmAt>();
   for (const a of records) {
-    const key = `${a.s}|${a.id}`;
-    if (!out.has(key)) out.set(key, { arm: a.arm, from: Number.isFinite(a.ts) ? a.ts * 1000 - ARM_GRACE_MS : -Infinity });
+    const k = key(a);
+    if (!out.has(k)) out.set(k, { arm: a.arm, from: Number.isFinite(a.ts) ? a.ts * 1000 - ARM_GRACE_MS : -Infinity });
   }
   return out;
+}
+
+/** Each session's first recorded arm for each practice, keyed `session|practice`, with when it was recorded (its runs' records aside). */
+export const armIndex = (records: readonly ArmRecord[]) => firstArms(records.filter((a) => a.a === undefined), (a) => `${a.s}|${a.id}`);
+
+/** Each subagent run's first recorded arm for each practice, keyed `agent|practice` (PRAC-33). */
+export const runArmIndex = (records: readonly ArmRecord[]) => firstArms(records.filter((a) => a.a !== undefined), (a) => `${a.a}|${a.id}`);
+
+/** The arm under `key` for a unit that started at `at`: only once it was recorded and while the practice was on (when its switches are known). */
+function armAt(arms: ReadonlyMap<string, ArmAt>, periods: ReadonlyMap<string, [number, number][]>, id: string, key: string, at: number): Arm | undefined {
+  const a = arms.get(`${key}|${id}`);
+  if (!a || at < a.from) return undefined;
+  const on = periods.get(id);
+  return !on?.length || on.some(([from, to]) => at >= from && at < to) ? a.arm : undefined;
 }
 
 /**
@@ -481,12 +528,10 @@ export function armIndex(records: readonly ArmRecord[]): Map<string, ArmAt> {
  * was recorded and while the practice was on (when its switches are known). A long session switched
  * on today keeps its earlier tasks out of the holdout: they ran with no rule and no arm.
  */
-export function taskArm(arms: ReadonlyMap<string, ArmAt>, periods: ReadonlyMap<string, [number, number][]>, id: string, t: Pick<Task, "session" | "at">): Arm | undefined {
-  const a = arms.get(`${t.session}|${id}`);
-  if (!a || t.at < a.from) return undefined;
-  const on = periods.get(id);
-  return !on?.length || on.some(([from, to]) => t.at >= from && t.at < to) ? a.arm : undefined;
-}
+export const taskArm = (arms: ReadonlyMap<string, ArmAt>, periods: ReadonlyMap<string, [number, number][]>, id: string, t: Pick<Task, "session" | "at">) => armAt(arms, periods, id, t.session, t.at);
+
+/** A subagent run's own arm for a practice, by the same rule (PRAC-29, PRAC-33). */
+export const runArm = (arms: ReadonlyMap<string, ArmAt>, periods: ReadonlyMap<string, [number, number][]>, id: string, u: Pick<RunUnit, "agent" | "at">) => armAt(arms, periods, id, u.agent, u.at);
 
 /** What a practice's measure reads: the tasks and what each did, the arms, the switches and the judge's scores. */
 export interface MeasureContext {
@@ -496,6 +541,9 @@ export interface MeasureContext {
   arms: ReadonlyMap<string, ArmAt>;
   /** When each practice was on, from its switches (onPeriods). */
   periods: ReadonlyMap<string, [number, number][]>;
+  /** The subagent runs measured on their own work, and each run's arm for each practice, keyed `agent|practice`. */
+  runs: readonly RunUnit[];
+  runArms: ReadonlyMap<string, ArmAt>;
   state: PracticeState;
   judged: readonly (JudgedLine & { score: number })[];
   routerOn: boolean;
@@ -517,12 +565,18 @@ export interface PracticeMeasure {
   /** Without one (the router) it is never too early and adds nothing to adherence or the gain. */
   holdout: boolean;
   proxies: boolean;
+  /**
+   * Its subagent runs (PRAC-34): "own" when each run is a unit measured on its own work, "session"
+   * when the practice is measured on sessions only (it describes how the main thread works), null
+   * for the router and SOLID's judged sample.
+   */
+  runs: "own" | "session" | null;
 }
 
 const better = (id: string) => practiceById(id)!.better;
 const switchedOn = (id: string) => (c: MeasureContext) => id in c.state;
 
-/** A practice measured on every task from what it did, against its session's arm. */
+/** A practice measured on every task from what it did, against its session's arm (and on its subagent runs, when it is measured per run). */
 function taskMeasure(id: string, unit: string): PracticeMeasure {
   const perTask = {
     value: (t: Task, c: MeasureContext) => c.per.get(t.id)?.values[id],
@@ -530,12 +584,32 @@ function taskMeasure(id: string, unit: string): PracticeMeasure {
   };
   return {
     id, unit, better: better(id), perTask, holdout: true, proxies: false, on: switchedOn(id), fixed: () => null,
-    observe: (c) =>
-      c.tasks.flatMap((t) => {
+    runs: practiceById(id)!.perRun ? "own" : "session",
+    observe: (c) => {
+      const mixed = practiceById(id)!.perRun ? mixedTasks(id, c) : new Set<string>();
+      return c.tasks.flatMap((t) => {
         const arm = perTask.arm(t, c), value = perTask.value(t, c);
-        return arm && value !== undefined ? [{ task: t, arm, value, reworked: c.per.get(t.id)!.reworked }] : [];
-      }),
+        return arm && value !== undefined && !mixed.has(t.id) ? [{ task: t, arm, value, reworked: c.per.get(t.id)!.reworked }] : [];
+      });
+    },
   };
+}
+
+/**
+ * The tasks with an arm and a value for a practice measured per run that delegated a subagent run on
+ * the other arm (PRAC-34): their work was done both with the rule and without it, so they are left
+ * out of their session's contrast for that practice, and counted on its card.
+ */
+function mixedTasks(id: string, c: MeasureContext): Set<string> {
+  const byId = new Map(c.tasks.map((t) => [t.id, t]));
+  const out = new Set<string>();
+  for (const u of c.runs) {
+    const t = u.task === null ? undefined : byId.get(u.task);
+    const arm = t && taskArm(c.arms, c.periods, id, t);
+    const run = arm && runArm(c.runArms, c.periods, id, u);
+    if (run && run !== arm && c.per.get(t!.id)!.values[id] !== undefined) out.add(t!.id);
+  }
+  return out;
 }
 
 /**
@@ -543,7 +617,7 @@ function taskMeasure(id: string, unit: string): PracticeMeasure {
  * A score for a task its session ran before its SOLID arm was recorded is left out (PRAC-29).
  */
 const judgeMeasure = (id: string): PracticeMeasure => ({
-  id, unit: "score", better: better(id), perTask: null, holdout: true, proxies: true, on: switchedOn(id),
+  id, unit: "score", better: better(id), perTask: null, holdout: true, proxies: true, on: switchedOn(id), runs: null,
   fixed: (c) => (c.judged.length ? null : "not-scored"),
   observe: (c) =>
     c.judged.flatMap((j) => {
@@ -555,7 +629,7 @@ const judgeMeasure = (id: string): PracticeMeasure => ({
 
 /** The router: no holdout (it routes every prompt while on), its own flag, and a replay instead of a contrast (PRAC-17). */
 const routerMeasure = (id: string): PracticeMeasure => ({
-  id, unit: "$", better: better(id), perTask: null, holdout: false, proxies: false,
+  id, unit: "$", better: better(id), perTask: null, holdout: false, proxies: false, runs: null,
   on: (c) => c.routerOn, fixed: () => "counterfactual", observe: () => [],
 });
 
@@ -599,17 +673,42 @@ function onceEach(cards: { verdict: Verdict; gain: { usd: [number, number]; minu
 }
 
 /**
+ * The subagent runs' contrast for a practice measured per run (PRAC-34, PRAC-35): each run is its own
+ * unit (its arm is its own), on the same engine and minimums as sessions. A run in the without-arm
+ * whose delegation prompt asked for the practice is left out and counted as `prompted`.
+ */
+function runContrast(id: string, dir: "higher" | "lower", pct: boolean, c: MeasureContext) {
+  const w: { agent: string; value: number }[] = [];
+  const o: typeof w = [];
+  let prompted = 0;
+  for (const u of c.runs) {
+    const arm = runArm(c.runArms, c.periods, id, u);
+    const value = u.values[id];
+    if (!arm || value === undefined) continue;
+    if (arm === "without" && u.prompted.includes(id)) prompted++;
+    else (arm === "with" ? w : o).push({ agent: u.agent, value });
+  }
+  const vals = (xs: typeof w) => xs.map((x) => x.value);
+  const agents = (xs: typeof w) => xs.map((x) => x.agent);
+  const verdict = verdictOf(vals(w), vals(o), dir, { with: agents(w), without: agents(o) }, pct);
+  return { nWith: w.length, nWithout: o.length, prompted, with: avg(vals(w)), without: avg(vals(o)), verdict };
+}
+
+/**
  * `routerOn` is the router's own flag: it lives apart from the other practices' state file. The
  * practice files are read through `source` (the files in Wit's data home by default).
  */
 export function practicesReport(db: DatabaseSync, now: number, routerOn = false, root: string | null = null, source: PracticeSource = fileSource) {
-  const { tasks, per } = measure(db, now, root);
+  const { tasks, per, runs } = measure(db, now, root);
   // SOLID's free layer: git proxies over the last 30 days, whenever the project's folder is known (PRAC-15).
   const proxies = root === null ? null : designProxies(db, root, now - 30 * DAY, now);
   const state = source.state();
   const history = source.history();
   const periods = new Map(MEASURES.map((m) => [m.id, onPeriods(m.id, state[m.id]?.since ?? null, history)] as const));
-  const ctx: MeasureContext = { tasks, per, arms: armIndex(source.arms()), periods, state, judged: readJudged(source), routerOn };
+  const records = source.arms();
+  const ctx: MeasureContext = { tasks, per, arms: armIndex(records), periods, state, judged: readJudged(source), routerOn, runs, runArms: runArmIndex(records) };
+  // What the project's CLAUDE.md already asks for: the holdout then measures Wit's rule on top of it (PRAC-36).
+  const claudeMd = root === null ? [] : askedFor(source.instructions(root));
   const findings = reviewerFindings(db);
   const products = new Map((db.prepare("select session, min(product) as product from prompts group by session").all() as { session: string; product: string }[]).map((r) => [r.session, r.product]));
   const productOf = (t: Task) => products.get(t.session)!;
@@ -650,10 +749,15 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
       better: m.better, pct: share, periods: periods.get(m.id)!, tasks,
       valueOf: (t) => perTask.value(t, ctx), armOf: (t) => perTask.arm(t, ctx), productOf, holdout: verdict,
     });
-    const cardState: CardState = fixed ?? (verdict === "early" && ba && ba.verdict !== "early" ? "before-after" : !on && !obs.length ? "off" : verdict);
+    const runCard = m.runs === "own" ? runContrast(m.id, m.better, share, ctx) : null;
+    // The first verdict reached names its unit: the sessions', else the subagent runs' (PRAC-37).
+    const verdictBy = verdict !== "early" ? ("sessions" as const) : runCard && runCard.verdict !== "early" ? ("runs" as const) : null;
+    const reached = verdictBy === "runs" ? runCard!.verdict : verdict;
+    const cardState: CardState = fixed ?? (verdictBy ? reached : ba && ba.verdict !== "early" ? "before-after" : !on && !obs.length && !runCard?.nWith && !runCard?.nWithout ? "off" : verdict);
     const card = {
       id: p.id, label: p.label, group: p.group, responsibility: p.responsibility, rule: p.rule, agent: p.agent, measure: p.measure, better: p.better,
-      unit, on, since: state[p.id]?.since ?? null, state: cardState,
+      unit, on, since: state[p.id]?.since ?? null, state: cardState, verdictBy,
+      runs: runCard, mixed: m.runs === "own" ? mixedTasks(m.id, ctx).size : 0, sessionOnly: m.runs === "session", claudeMd: claudeMd.includes(p.id),
       with: avg(vals(w)), without: avg(vals(o)), nWith: w.length, nWithout: o.length, sWith: new Set(clusters.with).size, sWithout: new Set(clusters.without).size,
       needed: NEEDED, neededSessions: NEEDED_SESSIONS, typicalSessions: TYPICAL_SESSIONS, holdoutEvery: HOLDOUT_EVERY, verdict,
       shared: { corrected: pair(col(w, corr), col(o, corr)), rework: pair(col(w, rew), col(o, rew)), cost: pair(col(w, cost), col(o, cost)), minutes: pair(col(w, min), col(o, min)) },
@@ -677,7 +781,7 @@ export function practicesReport(db: DatabaseSync, now: number, routerOn = false,
     total: cards.length,
     adherence: pct.length ? Math.round(mean(pct.map((c) => c.with!))) : null,
     gain: onceEach(built.filter((b) => b.card.on && b.holdout).map((b) => ({ ...b.card, withTasks: b.withTasks }))),
-    tooEarly: live.filter((c) => c.verdict === "early").length,
+    tooEarly: live.filter((c) => c.verdictBy === null).length,
     verified: verifiedShare(verifiedSamples(tasks, per)),
     cards,
   };

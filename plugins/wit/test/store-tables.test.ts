@@ -48,7 +48,7 @@ test("a store from before the code metrics is rebuilt with code_functions.halste
 
 // @req ARCH-18 ARCH-19
 test("a store from before cohesion and assertion counts (version 14) is rebuilt with code_files.asserts and code_classes", () => {
-  assert.equal(VERSION, 15);
+  assert.ok(VERSION >= 15);
   const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
   const old = openStore(path);
   // what version 14 had: code_files without asserts, and no classes table

@@ -14,6 +14,9 @@
     "UserPromptSubmit": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" user_prompt", "timeout": 5 } ] }
     ],
+    "SubagentStart": [
+      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" subagent_start", "timeout": 5 } ] }
+    ],
     "PreCompact": [
       { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_compact", "timeout": 5, "async": true } ] }
     ],

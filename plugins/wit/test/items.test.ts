@@ -468,7 +468,7 @@ test("Wit's own plugin folder is found from the running code", () => {
   const base = tmp();
   const r = itemsReport(join(base, "p"), join(base, "h"));
   const hooks = r.groups[1]!.kinds[0]!.items;
-  assert.deepEqual(hooks.map((h) => h.name), ["session_start", "snapshot", "pre_read", "pre_bash", "post_tool", "user_prompt", "pre_compact", "session_end"]);
+  assert.deepEqual(hooks.map((h) => h.name), ["session_start", "snapshot", "pre_read", "pre_bash", "post_tool", "user_prompt", "subagent_start", "pre_compact", "session_end"]);
   assert.ok(r.groups[1]!.kinds[1]!.items.some((s) => s.name === "wit:token-audit"));
   assert.ok(r.groups[1]!.kinds[2]!.items.some((s) => s.name === "wit:scout"));
 });

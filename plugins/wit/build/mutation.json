@@ -21,6 +21,10 @@
       "reason": "with one word, words[1] is undefined and SUBCOMMANDS.has(undefined) is false, so the result is the same"
     },
     {
+      "id": "src/hooks/practices.ts:252:20 && → ||",
+      "reason": "the guard only spares the SubagentStart hook a read of arms.jsonl: appendArms itself writes nothing when there are no practices or metrics are off, so with || the hook reads the file and records the same"
+    },
+    {
       "id": "src/surfaces/items.ts:402:76 false → true",
       "reason": "denyChanges keeps only each denial's .rule; the home flag it builds for denials() is never read on this path"
     },

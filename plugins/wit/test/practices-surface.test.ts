@@ -159,6 +159,17 @@ test("the summary shows adherence, sessions and tasks per arm, a verdict word fo
   assert.match(text, /\[on\]  mockup +with 12 tasks in 9 sessions · without 11 in 3 · too early \(3 of 8 sessions without\)/);
 });
 
+// @req PRAC-12 PRAC-37
+test("the summary gives a practice measured on subagent runs a second line part: its runs, the prompted ones left out, and their verdict", () => {
+  const card = (id: string, over: object) => ({ id, on: true, nWith: 2, nWithout: 0, sWith: 2, sWithout: 0, needed: 10, neededSessions: 8, verdict: "early", state: "early", ...over });
+  const text = practicesSummary({ on: 2, total: 10, adherence: null, gain: { usd: 0, minutes: 0 }, tooEarly: 1, now: NOW, cards: [
+    card("tdd", { state: "helping", verdictBy: "runs", runs: { nWith: 14, nWithout: 11, prompted: 3, verdict: "helping" } }),
+    card("coverage", { runs: { nWith: 1, nWithout: 0, prompted: 0, verdict: "early" } }),
+  ] } as any);
+  assert.match(text, /\[on\]  tdd +with 2 tasks in 2 sessions · without 0 in 0 · too early \(0 of 8 sessions without\) · subagent runs: with 14 · without 11 \(3 prompted, left out\) · Helping/);
+  assert.match(text, /\[on\]  coverage .* · subagent runs: with 1 · without 0 · too early$/m);
+});
+
 const judged = () => {
   const db = openStore(":memory:");
   const code = join(tmp, "judge-src");
