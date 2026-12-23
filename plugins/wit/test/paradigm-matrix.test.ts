@@ -510,7 +510,7 @@ test("Operator: the headline over the signal, the key numbers as numbered cards 
   assert.ok(!render("flow").includes("mx-notes"), "no empty notes");
   assert.ok(!render("practices").includes("mx-descend"), "Practices has no details toggle");
   assert.match(render("flow", { product: "codex" }), /<div class="mx-loc">[^]*lens-note[^]*class="headline"/, "the lens note sits with the headline");
-  assert.match(render("quality"), /<p class="mx-tally">4 signals · 1 bad · 3 need a look<\/p>/);
+  assert.match(render("code", { pic: "tests" }), /<p class="mx-tally">4 signals · 1 bad · 3 need a look<\/p>/);
   assert.match(render("overview"), /<p class="mx-tally">4 signals · 1 needs a look<\/p>/);
   assert.match(render("setup"), /<p class="mx-tally">4 signals<\/p>/);
   assert.match(html, /class="mx-viewport mx-vp-operator"/);
@@ -529,7 +529,7 @@ test("the signal is decoration with a text equivalent: aria-hidden, one numbered
     assert.equal(g, matrixSignal(v, m), `${v}: the same picture every time (seeded)`);
   }
   assert.match(matrixSignal("flow", model("flow", { metric: "dora.leadTime" })), /<g class="mx-sig mx-p-good mx-open"/, "an open signal is lit");
-  const g = matrixSignal("quality", model("quality"));
+  const g = matrixSignal("code", model("code", { pic: "tests" }));
   const len = (verdict: string) => (g.match(new RegExp(`<g class="mx-sig mx-p-${verdict}"[^>]*><text class="mx-col mx-sig-col"[^>]*>([^<]*)<`)) ?? [])[1]!.length;
   assert.ok(len("bad") > len("warn"), "a bad number's column is longer");
   assert.equal(matrixSignal("x", { keyNumbers: [{ id: "a", verdict: "good" }] }).match(/<g class="mx-sig /g)!.length, 1, "one alone sits in the middle");
@@ -537,9 +537,9 @@ test("the signal is decoration with a text equivalent: aria-hidden, one numbered
 
 // @req UX-2 UI-13 UX-7
 test("Operator extras: the trace (each key number as a terminal line, glyph and word, then what next) and the anomalies (the view's actions, status in words)", () => {
-  const t = matrixTrace("quality", model("quality"));
-  assert.match(t, /^<section class="mx-trace" aria-labelledby="mx-trace-quality"><h2 id="mx-trace-quality">Trace<\/h2><ol class="mx-lines">/);
-  const m = model("quality");
+  const t = matrixTrace("code", model("code", { pic: "tests" }));
+  assert.match(t, /^<section class="mx-trace" aria-labelledby="mx-trace-code"><h2 id="mx-trace-code">Trace<\/h2><ol class="mx-lines">/);
+  const m = model("code", { pic: "tests" });
   assert.equal(count(t, /<li class="mx-line mx-p-/g), m.keyNumbers.length);
   for (const k of m.keyNumbers) assert.ok(t.includes(`<span class="mx-lw"><span aria-hidden="true">${MATRIX_MARK[k.verdict as keyof typeof MATRIX_MARK]}</span> ${k.verdict === "bad" ? "Bad" : k.verdict === "warn" ? "Needs a look" : k.verdict === "good" ? "Good" : "Not judged"}</span>`), k.id);
   assert.match(t, /<li class="mx-line mx-next"><span class="mx-ln" aria-hidden="true">&gt;<\/span><span class="mx-lk">Next<\/span>/);
@@ -653,7 +653,7 @@ test("Wire items: read once per view, metric and scope through ctx.items; loadin
   const bad = matrixWireEntry("flow", "ci.criticalPath", () => Promise.reject(new Error("Wit isn't connected yet.")));
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(bad, { status: "error", error: "Wit isn't connected yet." });
-  const odd = matrixWireEntry("quality", null, () => Promise.reject("offline"));
+  const odd = matrixWireEntry("code", null, () => Promise.reject("offline"));
   await new Promise((r) => setTimeout(r, 0));
   assert.equal((odd as any).error, "offline");
   const thrown = matrixWireEntry("setup", null, () => { throw new Error("boom"); });
@@ -800,15 +800,25 @@ test("Mainframe: every view as a grid of terminals, a signal bar per step of how
   assert.match(html, /mx-scene mx-l1/);
   assert.match(html, /<svg class="mx-mainframe"[^>]*aria-hidden="true"/);
   assert.equal(count(html, /<g class="mx-term /g), VIEWS.length);
-  assert.match(html, /viewBox="0 0 800 630"/, "three rows of terminals for eleven views, the picture grown to hold them");
-  assert.match(html, /Eleven views, eleven terminals/);
+  assert.match(html, /viewBox="0 0 800 440"/, "two rows of terminals for ten views, the picture as tall as they need");
+  assert.match(html, /Ten views, ten terminals/);
   assert.match(html, /<g class="mx-term mx-t-bad mx-here" data-mx-focus="cost">/, "the open view, live");
   assert.match(html, /<g class="mx-term mx-t-bad" data-mx-focus="flow">/, "a view read before");
-  assert.match(html, /<g class="mx-term mx-t-unknown mx-unread" data-mx-focus="quality">/, "not read yet");
+  assert.match(html, /<g class="mx-term mx-t-unknown mx-unread" data-mx-focus="code">/, "not read yet");
   assert.equal(count(html, /<rect class="mx-bar"/g), 4 + 4 + (VIEWS.length - 2) * 1, "a bar per step of how much it needs a look");
   const panel = matrixMainframePanel("cost", model("cost"));
   assert.match(panel, /<button type="button" class="mx-go" data-mx-to="2" data-mx-focus="cost" aria-current="true"><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">✕<\/span>Cost <span class="mx-go-v">Bad<\/span><\/span><span class="mx-go-s">Spend: cache hit rate/);
-  assert.match(panel, /data-mx-focus="quality"><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">○<\/span>Quality <span class="mx-go-v">Not read yet<\/span><\/span><span class="mx-go-s">Is quality holding\?<\/span>/);
+  assert.match(panel, /data-mx-focus="code"><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">○<\/span>Code <span class="mx-go-v">Not read yet<\/span><\/span><span class="mx-go-s">How is the code put together, is it tested, and where is it tangled\?<\/span>/);
+  // The Code terminal stands for the tab: each View is remembered under its own key, the worst one shown.
+  const tests = model("code", { pic: "tests" });
+  const calm = { ...model("code"), keyNumbers: model("code").keyNumbers.map((k: any) => ({ ...k, verdict: "good" })) };
+  matrixRemember("code", calm);
+  assert.ok(matrixWorld.memo.has("|code:map") && !matrixWorld.memo.has("|code"), "kept under code:map");
+  assert.match(matrixMainframePanel("cost", model("cost")), /Code <span class="mx-go-v">Good<\/span>/, "the Map alone");
+  matrixRemember("code", tests);
+  assert.ok(matrixWorld.memo.has("|code:tests"));
+  const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  assert.match(matrixMainframePanel("cost", model("cost")), new RegExp(`Code <span class="mx-go-v">Bad</span></span><span class="mx-go-s">${esc(tests.headline)}</span>`), "Tests' bad signal outranks the Map's good ones");
   matrixRemember("setup", model("setup"));
   assert.match(matrixMainframePanel("cost", model("cost")), /Setup <span class="mx-go-v">Read in context<\/span>/);
   matrixWorld.memo.clear();
@@ -1045,8 +1055,8 @@ test("mount: every button goes by the URL (the pills, gauge, breadcrumb, a termi
   draw(doc, win, "cost", { alt: "l1" });
   click('.mx-go[data-mx-focus="flow"]');
   assert.deepEqual(page.gos.pop(), { view: "flow", alt: null, metric: null, details: false });
-  click('g[data-mx-focus="quality"]');
-  assert.deepEqual(page.gos.pop(), { view: "quality", alt: null, metric: null, details: false }, "a terminal in the picture");
+  click('g[data-mx-focus="code"]');
+  assert.deepEqual(page.gos.pop(), { view: "code", alt: null, metric: null, details: false }, "a terminal in the picture");
   click('.mx-crumb[data-mx-to="0"]');
   assert.deepEqual(page.gos.pop(), { alt: "l0", metric: null, details: false });
   // Construct: another project switches the shell's project first, then goes in.

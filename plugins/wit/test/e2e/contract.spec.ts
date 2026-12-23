@@ -71,7 +71,7 @@ test("a design's mount gets the page API: items for any view from Wit's own serv
 });
 
 // @req UX-15 UI-10 UI-13
-test("⌘K asks a design with `ask`: \"Ask: <text>\" first, Enter hands back the answer in ctx.answers and #ask; other designs' ⌘K is unchanged", async ({ S }) => {
+test("⌘K asks a design with `ask`: \"Ask: <text>\" first, Enter hands back the answer in ctx.answers and #ask, as the mount's page.ask does; other designs' ⌘K is unchanged", async ({ S }) => {
   const { page, errors } = await openPage(S, "#overview");
   // Classic: no Ask row, the intent first as before.
   await palette(page, "why is ci slow");
@@ -98,12 +98,17 @@ test("⌘K asks a design with `ask`: \"Ask: <text>\" first, Enter hands back the
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => (window as any).fakeLog.length === 4);
   assert.equal(await page.$$eval("#ask .fake-answers li", (l) => l.length), 2);
+  // The mount's page.ask asks as ⌘K does: the answer goes on top.
+  await page.evaluate(() => (window as any).fakePage.ask("from the page"));
+  await page.waitForFunction(() => document.querySelectorAll("#ask .fake-answers li").length === 3);
+  assert.equal(await page.$eval("#ask .fake-a", (p) => p.textContent), "from the page");
+  assert.equal((await page.evaluate(() => (window as any).fakeLog))[4], "ask:from the page:overview:object:function");
   // An ordinary result still navigates as before in the fake design.
   await palette(page, "flaky tests");
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("tests.flaky"));
-  assert.equal(await page.$$eval("#ask .fake-answers li", (l) => l.length), 2, "answers stay across views");
+  await page.waitForFunction(() => location.hash.startsWith("#code") && location.hash.includes("pic=tests") && location.hash.includes("tests.flaky"));
+  assert.equal(await page.$$eval("#ask .fake-answers li", (l) => l.length), 3, "answers stay across views");
   assert.deepEqual(await axe(page), []);
   // Switching design disposes the fake, clears the answers and the slot.
   await page.$eval('#paradigms [data-paradigm="classic"]', (b) => (b as HTMLElement).click());

@@ -28,12 +28,14 @@ import { importsOf } from "./imports.ts";
 import { languageOf, SPECS, type Spec } from "./languages.ts";
 import { assertions } from "./measure.ts";
 import { symbolsOf } from "./symbols.ts";
+import { ownersOf } from "./owners.ts";
 import { lex, OP, type Tok, type Work } from "./tokenize.ts";
 
 export { languageOf } from "./languages.ts";
 
-/** `halstead`: the Halstead volume (ARCH-16). */
-export type FnScan = { name: string; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number; halstead: number };
+/** `owner`: the class, struct, interface, impl or object it is a method of, nested ones joined with "." (owners.ts,
+ *  ARCH-9), null for a free function; `halstead`: the Halstead volume (ARCH-16). */
+export type FnScan = { name: string; owner: string | null; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number; halstead: number };
 /** `fingerprints`: the file's winnowed token hashes, for duplicated code (clones.ts, ARCH-15); `classes`: each
  *  class's cohesion (cohesion.ts, ARCH-18); `asserts`: the assertion calls in the file (ARCH-19). */
 export type FileScan = {
@@ -57,11 +59,12 @@ export function scanSource(path: string, text: string, opts: { work?: Work } = {
   const T = (i: number) => toks[i] ?? NONE;
   const fns = spec.find(toks, match, spec, T, work);
   const owner = owners(fns, toks.length, work);
+  const ownerNames = ownersOf(spec.owners, { toks, T, match, fns, work });
   const functions = spec.measure(toks, fns, owner, spec, T, work).map((m, idx) => {
     const f = fns[idx]!;
     const startLine = T(f.head).line;
     const endLine = Math.max(startLine, T(f.end).end);
-    return { name: f.name, startLine, endLine, nloc: prefix[endLine]! - prefix[startLine - 1]!, params: params(toks, match, f, spec, work), ...m };
+    return { name: f.name, owner: ownerNames[idx]!, startLine, endLine, nloc: prefix[endLine]! - prefix[startLine - 1]!, params: params(toks, match, f, spec, work), ...m };
   });
   const imports = importsOf(language, toks, T, src, work);
   const symbols = symbolsOf(language, path, toks, T, match, work, src);

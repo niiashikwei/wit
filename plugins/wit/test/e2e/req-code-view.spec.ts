@@ -2,9 +2,10 @@
  * The Code view (ARCH-10..ARCH-13) in headless Chrome, in every design: with wit_codebase's
  * answer stubbed per focus (the page's own fetch, so the real server answers everything else and
  * no request for it leaves the page), the view shows each level (codebase, module, file, function),
- * the approximate badge in its own words and the scan's age; every picture (map, treemap, matrix)
- * is reached from the lens switch; a node drills down by keyboard and Back and the breadcrumb return,
- * with the heading taking focus; focus and lens survive a reload from the URL; axe is clean in light
+ * the approximate badge in its own words and the scan's age; every picture (the Map's treemap,
+ * Dependencies' import map, the Matrix) is reached from the View control (UI-34); a node drills down
+ * by keyboard and Back and the breadcrumb return, with the heading taking focus; focus and View
+ * survive a reload from the URL; axe is clean in light
  * and dark and at 360 px nothing scrolls sideways; no other host is asked. One test reads the real
  * tool, and skips with a message while wit_codebase is not registered in this build.
  *
@@ -63,21 +64,25 @@ async function honesty(page: Page, approx: string): Promise<string[]> {
 
 for (const id of DESIGNS) {
   // @req ARCH-10 ARCH-11 ARCH-12 ARCH-13 UX-9
-  test(`${id}: the codebase level shows the map, the treemap and the matrix from the lens switch, the approximate badge and the scan's age, axe clean in light and dark, asking no other host`, async ({ S }) => {
+  test(`${id}: the codebase level shows the treemap, the dependency map and the matrix from the View control, the approximate badge and the scan's age, axe clean in light and dark, asking no other host`, async ({ S }) => {
     const problems: string[] = [];
     for (const dark of [false, true]) {
       const at = `${id} ${dark ? "dark" : "light"}`;
       const { page, errors, requests } = await open(S, "#code", id, { dark });
       await level(page, "system");
       for (const p of await honesty(page, CV_APPROX)) problems.push(`${at}: ${p}`);
-      for (const [lens, sel] of [["map", ".cv-map svg"], ["treemap", ".cv-tree svg"], ["matrix", ".cv-matrix table"]] as const) {
+      // The Code tab's Views (UI-34): Map is the treemap, Dependencies the import map, Matrix the matrix.
+      for (const [lens, sel] of [["map", ".cv-tree svg"], ["deps", ".cv-map svg"], ["matrix", ".cv-matrix table"]] as const) {
         if (lens !== "map") {
-          await page.click(`#sum-code .cv-lens a[href*="lens=${lens}"]`);
-          await page.waitForFunction((l: string) => location.hash.includes(`lens=${l}`), lens);
+          // Followed where it is, without scrolling it into view: a design's sticky bar then covers
+          // other controls only by where Playwright scrolled, not by anything the page does.
+          await page.$eval(`#sum-code .cv-views a[data-pic="${lens}"]`, (a) => (a as HTMLElement).click());
+          await page.waitForFunction((l: string) => location.hash.includes(`pic=${l}`), lens);
           await level(page, "system");
         }
         if (!(await page.$eval(`#sum-code ${sel}`, (e) => (e as HTMLElement).checkVisibility()).catch(() => false))) problems.push(`${at}: no ${lens}`);
-        const named = await page.$$eval("#sum-code .cv-node", (ns) => ns.every((n) => n.getAttribute("tabindex") === "0" && !!n.getAttribute("aria-label") && !!n.getAttribute("data-focus")));
+        // The Map's nodes are its tree's items, out of the tab order (UX-23); the other pictures' nodes are tab stops.
+        const named = await page.$$eval("#sum-code .cv-node", (ns) => ns.every((n) => n.getAttribute("tabindex") === (n.getAttribute("role") === "treeitem" ? "-1" : "0") && !!n.getAttribute("aria-label") && !!n.getAttribute("data-focus")));
         if (!named) problems.push(`${at} ${lens}: a node without focus, name or path`);
         for (const b of await axe(page)) problems.push(`${at} ${lens}: ${b}`);
         if (shots) await page.screenshot({ path: join(shots, `codeview-${id}-${lens}${dark ? "-dark" : ""}.png`), fullPage: true });
@@ -92,7 +97,7 @@ for (const id of DESIGNS) {
   // @req ARCH-10 UX-4
   test(`${id} by keyboard: a node drills down to the module, the file and the function; Back and the breadcrumb return; the heading takes focus at each level`, async ({ S }) => {
     test.setTimeout(90_000);
-    const { page, errors } = await open(S, "#code", id);
+    const { page, errors } = await open(S, "#code?pic=deps", id);
     await level(page, "system");
     // The focus the URL holds now ("" at the codebase); other designs put their own name in the hash too.
     const enter = async (sel: string, want: string, focus: string) => {
@@ -115,10 +120,10 @@ for (const id of DESIGNS) {
   });
 
   // @req ARCH-10
-  test(`${id}: focus and lens live in the URL, so a reload or a shared link opens the same level and picture`, async ({ S }) => {
-    const { page, errors } = await open(S, "#code?focus=src%2Fanalyze&lens=matrix", id);
+  test(`${id}: focus and View live in the URL, so a reload or a shared link opens the same level and picture`, async ({ S }) => {
+    const { page, errors } = await open(S, "#code?focus=src%2Fanalyze&pic=matrix", id);
     await level(page, "module");
-    const read = () => page.evaluate(() => ({ h: document.querySelector("#cv-h")?.textContent, lens: document.querySelector('#sum-code .cv-lens a[aria-current="true"]')?.textContent, matrix: !!document.querySelector("#sum-code .cv-matrix table") }));
+    const read = () => page.evaluate(() => ({ h: document.querySelector("#cv-h")?.textContent, lens: document.querySelector('#sum-code .cv-views a[aria-current="true"]')?.textContent, matrix: !!document.querySelector("#sum-code .cv-matrix table") }));
     const before = await read();
     assert.equal(before.lens, "Matrix");
     assert.ok(before.matrix);
@@ -130,10 +135,10 @@ for (const id of DESIGNS) {
     await page.close();
   });
 
-  // @req ARCH-11 UX-8
+  // @req ARCH-11 UX-4
   test(`${id} at 360 px: each level fits (no sideways scroll) and is axe clean`, async ({ S }) => {
     const problems: string[] = [];
-    for (const [hash, want] of [["#code", "system"], ["#code?lens=matrix", "system"], ["#code?focus=src%2Fanalyze", "module"], ["#code?focus=src%2Fanalyze%2Fpyramid.ts", "file"]] as const) {
+    for (const [hash, want] of [["#code", "system"], ["#code?pic=matrix", "system"], ["#code?focus=src%2Fanalyze", "module"], ["#code?focus=src%2Fanalyze%2Fpyramid.ts", "file"]] as const) {
       const { page, errors } = await open(S, hash, id, { width: 360 });
       await level(page, want);
       const [sw, w] = (await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])) as [number, number];
@@ -148,7 +153,7 @@ for (const id of DESIGNS) {
 }
 
 // @req ARCH-10
-test("⌘K: \"who imports src/analyze\" opens the Code view at that module", async ({ S }) => {
+test("⌘K: \"who imports src/analyze\" opens Code › Dependencies at that module", async ({ S }) => {
   const { page, errors } = await open(S, "#code", "classic");
   await level(page, "system");
   await page.keyboard.down("Control");
@@ -156,10 +161,11 @@ test("⌘K: \"who imports src/analyze\" opens the Code view at that module", asy
   await page.keyboard.up("Control");
   await page.waitForSelector("#pal:not([hidden])", { state: "attached" });
   await page.keyboard.type("who imports src/analyze");
-  await page.waitForFunction(() => document.querySelector("#pal li[aria-selected=true]")?.textContent?.includes("Code › src/analyze"));
+  await page.waitForFunction(() => document.querySelector("#pal li[aria-selected=true]")?.textContent?.includes("Code › Dependencies › src/analyze"));
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => location.hash.startsWith("#code?focus=src%2Fanalyze"));
+  await page.waitForFunction(() => location.hash.startsWith("#code?focus=src%2Fanalyze") && location.hash.includes("pic=deps"));
   await level(page, "module");
+  assert.equal(await page.$eval('#sum-code .cv-views a[aria-current="true"]', (a) => a.textContent), "Dependencies");
   assert.deepEqual(errors, []);
   await page.close();
 });

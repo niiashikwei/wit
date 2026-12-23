@@ -246,8 +246,8 @@ test("the Review stage is graded on landings (batches within ten minutes) review
   assert.deepEqual(errors, []);
 });
 
-// @req QUAL-2
-test("Cost's AI effectiveness: AI co-authored share of commits and lines, redone lines against everyone else's, tokens and cost per AI commit and line, cache, corrections, interrupts, denials, compactions, tool errors; Quality's test-to-code ratio, hotspots and changed-code coverage", async ({ S }) => {
+// @req QUAL-2 UI-34
+test("Cost's AI effectiveness: AI co-authored share of commits and lines, redone lines against everyone else's, tokens and cost per AI commit and line, cache, corrections, interrupts, denials, compactions, tool errors; Code › Tests' test-to-code ratio and changed-code coverage, and the Map's churn hotspots", async ({ S }) => {
   const q = ask(S, "wit_quality", { range: "7d" });
   // The seed: one AI co-authored commit of six, an interrupt, a call turned down, a compaction.
   assert.deepEqual([q.commits, q.ai.commits, q.process.interrupts, q.process.denials, q.process.compactions], [6, 1, 1, 1, 1]);
@@ -267,14 +267,17 @@ test("Cost's AI effectiveness: AI co-authored share of commits and lines, redone
     ["Tool calls failing", fmtPct(q.process.toolErrorRate, 1), `${fmtNum(q.process.toolCalls)} calls`],
   ];
   for (const [label, value, sub] of pairs) assert.deepEqual([label, k[label]?.value, k[label]?.sub], [label, value, sub]);
-  // Quality's details: test lines per code line, the churn hotspots and coverage of changed code.
-  await page.evaluate(() => { location.hash = "#quality?details=1"; });
-  await ready(page, "quality");
-  await page.waitForSelector("#v-quality .kpi");
-  const kq = await kpis(page, "#v-quality");
+  // Code › Tests' details (Quality's until UI-34): test lines per code line and coverage of changed code.
+  await page.evaluate(() => { location.hash = "#code?pic=tests&details=1"; });
+  await ready(page, "code");
+  await page.waitForSelector("#v-changes .kpi");
+  const kq = await kpis(page, "#v-changes");
   assert.deepEqual([kq["Test lines per code line"]!.value, kq["Test lines per code line"]!.sub], [q.tests.all.ratio.toFixed(2), `${q.tests.all.test} test · ${q.tests.all.src} code lines added`]);
   assert.deepEqual([kq["Changed code covered"]!.value, kq["Changed code covered"]!.sub], [fmtPct(q.changedCoverage.lines), `${q.changedCoverage.measured} of ${q.changedCoverage.files} changed files measured`]);
-  const hot = await tableRows(page, "#v-quality", "Hotspots");
+  // The churn hotspots are under the Map's details, beside the structure they change.
+  await page.evaluate(() => { location.hash = "#code?details=1"; });
+  await page.waitForSelector("#v-churn table");
+  const hot = await tableRows(page, "#v-churn", "Hotspots");
   assert.deepEqual(hot!.map((r) => r[0]), q.hotspots.map((h: { path: string }) => h.path));
   // f1.ts changed twice, once by Claude: the most churn, first.
   assert.deepEqual(hot![0], ["f1.ts", "2", String(q.hotspots[0].churn), String(q.hotspots[0].lines), "1"]);

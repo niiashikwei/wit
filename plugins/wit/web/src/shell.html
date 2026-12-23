@@ -180,8 +180,10 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv-ins .meta,.cv-why{display:block}.cv-why{color:var(--muted);font-size:13px}
 .cv-pic-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .cv-lens{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.cv-lens a{padding:6px 12px;font-size:13.5px;text-decoration:none}
+.cv-lens a{padding:6px 12px;font-size:13.5px;text-decoration:none;color:var(--ink)}
 .cv-lens a[aria-current="true"]{background:var(--ink);color:var(--bg)}
+/* The View control heads the Code tab (UI-34), a clear step above the level's breadcrumb. */
+.cv-views{margin:0 0 16px}
 .cv-fig{margin:0;display:flex;flex-direction:column;gap:10px}
 .cv-svg{width:100%;height:auto;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .cv-node rect{fill:var(--cv-node);stroke:var(--cv-edge);stroke-width:1}
@@ -199,9 +201,55 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv .ltbl table,.cv-more .ltbl table{min-width:0}
 .cv-matrix td.cv-mcyc{color:var(--miss);font-weight:650}
 .cv-reading{font-style:italic}
+/* The Map (ARCH-11, ARCH-22; web/src/code/map.js): files in their modules' boxes, filled by the Colour by, flags as one glyph set; the legend's swatches share the cells' classes. */
+.hx-map .hx-mod .hx-mbox{fill:color-mix(in srgb,var(--cv-node),var(--cv-edge) 10%);stroke:var(--cv-edge);stroke-width:1}
+.hx-ml{fill:var(--cv-node-ink);font:600 11px var(--mono);pointer-events:none}
+.hx-strip{fill:var(--cv-node-ink);font:600 11px var(--mono);pointer-events:none}
+.hx-map .hx-cell>rect,.hx-sw rect{stroke:var(--surface);stroke-width:1}
+.hx-map .hx-cell.hx-s0>rect,.hx-sw rect.hx-s0{fill:var(--cv-heat-0)}.hx-map .hx-cell.hx-s1>rect,.hx-sw rect.hx-s1{fill:var(--cv-heat-1)}.hx-map .hx-cell.hx-s2>rect,.hx-sw rect.hx-s2{fill:var(--cv-heat-2)}.hx-map .hx-cell.hx-s3>rect,.hx-sw rect.hx-s3{fill:var(--cv-heat-3)}.hx-map .hx-cell.hx-s4>rect,.hx-sw rect.hx-s4{fill:var(--cv-heat-4)}
+.hx-map .hx-cell.hx-none>rect,.hx-sw rect.hx-none{fill:url(#hx-pn)}
+.hx-map .hx-cell.hx-w0>rect,.hx-sw rect.hx-w0{fill:var(--cv-heat-none)}.hx-map .hx-cell.hx-wx>rect,.hx-sw rect.hx-wx{fill:var(--muted)}
+.hx-map .hx-cell.hx-w1>rect,.hx-sw rect.hx-w1{fill:var(--s1)}.hx-map .hx-cell.hx-w2>rect,.hx-sw rect.hx-w2{fill:var(--s2)}.hx-map .hx-cell.hx-w3>rect,.hx-sw rect.hx-w3{fill:var(--s3)}.hx-map .hx-cell.hx-w4>rect,.hx-sw rect.hx-w4{fill:var(--s4)}.hx-map .hx-cell.hx-w5>rect,.hx-sw rect.hx-w5{fill:var(--s5)}.hx-map .hx-cell.hx-w6>rect,.hx-sw rect.hx-w6{fill:var(--s6)}.hx-map .hx-cell.hx-w7>rect,.hx-sw rect.hx-w7{fill:var(--s7)}
+.hx-pbg{fill:var(--cv-heat-none)}.hx-pln{stroke:var(--cv-edge);stroke-width:1.2}
+.hx-dim{opacity:.15}.hx-sw .hx-dim{opacity:.35}
+.hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel{fill:none;stroke:var(--new);stroke-width:2.5}
+/* The Map's stage (ARCH-23, UX-23, UX-25): the level's badge, the zoom control, one tree as the tab stop, the mini-map above 1×. */
+.hx-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
+.hx-level{padding:2px 10px;border:1px solid var(--line);border-radius:99px;font:600 12px var(--body)}
+.hx-zoom{display:inline-flex;gap:4px;align-items:center}
+.hx-zoom button{min-width:36px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:600 13px var(--body);cursor:pointer}
+.hx-scale{min-width:5ch;text-align:center;font:12px var(--mono);color:var(--ink)}
+.hx-stage{position:relative}
+.hx-tree{border-radius:10px}
+.hx-canvas{display:block;width:100%;height:auto}.hx-fb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.hx-tilt{display:flex;gap:4px}.hx-tilt button{min-width:32px}
+.hx-tree:focus{outline:none}.hx-tree:focus-visible{outline:3px solid var(--new);outline-offset:2px}
+.hx-tree:focus-visible .hx-act>rect{stroke:var(--new);stroke-width:3}
+.hx-map .hx-mod.hx-sel .hx-mbox{stroke:var(--new);stroke-width:2.5}
+.hx-mini{position:absolute;right:8px;bottom:8px;width:160px;height:96px;background:var(--surface);border:1px solid var(--line);border-radius:4px;cursor:move;touch-action:none}
+.hx-mm{fill:color-mix(in srgb,var(--cv-node),var(--cv-edge) 20%);stroke:var(--cv-edge);stroke-width:4}.hx-view{fill:none;stroke:var(--new);stroke-width:10}
+.hx-hint{margin:0}
+.hx-l{fill:var(--cv-node-ink);font:600 12px var(--body);pointer-events:none}
+.hx-map .sc-g .sc-box,.hx-legend .sc-g .sc-box{stroke:var(--cv-node-ink);stroke-width:1.3}
+.sc-obs .sc-box{fill:var(--cv-node-ink)}.sc-lik .sc-box{fill:var(--cv-node)}
+.sc-g path{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.sc-obs path{stroke:var(--cv-node)}.sc-lik path{stroke:var(--cv-node-ink)}
+.hx-legend{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface);color:var(--ink)}
+.hx-legend h4{margin:0;font-size:13.5px}.hx-legend p{margin:0}
+.hx-ramp,.hx-fams,.hx-grp>ul{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.hx-fams{gap:8px 24px}.hx-grp{display:flex;flex-direction:column;gap:4px}.hx-gh{margin:0;font-size:12px;font-weight:650;letter-spacing:.02em}
+.hx-ramp li,.hx-fam,.hx-fam a,.hx-marks span,.hx-defs dt{display:inline-flex;align-items:center;gap:6px}
+.hx-fam a{min-height:28px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none}
+.hx-fam a[aria-current="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:650}
+.hx-n{font-variant-numeric:tabular-nums;font-weight:650}
+.hx-sw,.hx-gl{flex:none}
+.hx-how summary{cursor:pointer;font-size:13.5px;width:max-content}.hx-how p{font-size:13.5px;margin:6px 0 0}
+.hx-defs{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13px;margin:8px 0 0}.hx-defs dt{font-weight:650}.hx-defs dd{margin:0}
+/* Under forced colours the Map keeps its own palette: each severity a hatch density, one pattern for a severity's cells and its swatch (ARCH-22). */
+@media (forced-colors: active){.hx-map svg,.hx-legend svg,.hx-canvas{forced-color-adjust:none}.hx-map .hx-cell.hx-s0>rect,.hx-sw rect.hx-s0{fill:url(#hx-p0)}.hx-map .hx-cell.hx-s1>rect,.hx-sw rect.hx-s1{fill:url(#hx-p1)}.hx-map .hx-cell.hx-s2>rect,.hx-sw rect.hx-s2{fill:url(#hx-p2)}.hx-map .hx-cell.hx-s3>rect,.hx-sw rect.hx-s3{fill:url(#hx-p3)}.hx-map .hx-cell.hx-s4>rect,.hx-sw rect.hx-s4{fill:url(#hx-p4)}.hx-map .hx-cell>rect,.hx-sw rect,.hx-map .hx-mod .hx-mbox{stroke:CanvasText}.hx-pbg,.hx-map .hx-mod .hx-mbox{fill:Canvas}.hx-pln{stroke:CanvasText}.hx-l,.hx-ml,.hx-strip{fill:CanvasText}.hx-map .sc-g .sc-box,.hx-legend .sc-g .sc-box{stroke:CanvasText}.sc-obs .sc-box{fill:CanvasText}.sc-lik .sc-box{fill:Canvas}.hx-map .hx-cell.hx-w0>rect,.hx-sw rect.hx-w0{fill:url(#hx-pw0)}.hx-map .hx-cell.hx-w1>rect,.hx-sw rect.hx-w1{fill:url(#hx-pw1)}.hx-map .hx-cell.hx-w2>rect,.hx-sw rect.hx-w2{fill:url(#hx-pw2)}.hx-map .hx-cell.hx-w3>rect,.hx-sw rect.hx-w3{fill:url(#hx-pw3)}.hx-map .hx-cell.hx-w4>rect,.hx-sw rect.hx-w4{fill:url(#hx-pw4)}.hx-map .hx-cell.hx-w5>rect,.hx-sw rect.hx-w5{fill:url(#hx-pw5)}.hx-map .hx-cell.hx-w6>rect,.hx-sw rect.hx-w6{fill:url(#hx-pw6)}.hx-map .hx-cell.hx-w7>rect,.hx-sw rect.hx-w7{fill:url(#hx-pw7)}.hx-map .hx-cell.hx-wx>rect,.hx-sw rect.hx-wx{fill:url(#hx-pwx)}.sc-obs path{stroke:Canvas}.sc-lik path{stroke:CanvasText}.hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel,.hx-tree:focus-visible .hx-act>rect,.hx-map .hx-mod.hx-sel .hx-mbox,.hx-view{stroke:Highlight}.hx-mm{fill:Canvas;stroke:CanvasText}}
 .code-open{font-size:14px}
 /* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
 .code-link{margin:10px 0 0;font-size:14px}
+/* The merge notice (UX-24) and a removed design's notice (UX-29): a panel line above the headline with its Dismiss button, never a toast. */
+.merge-notice,.design-notice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--new);background:var(--new-bg);color:var(--ink);font-size:14px}
 .code-an:focus{outline:none}
 .code-an h2 .tag{vertical-align:middle;margin-left:6px}
 .code-path{overflow-wrap:anywhere;word-break:break-word}
@@ -718,14 +766,10 @@ dialog.confirm code{overflow-wrap:anywhere}
     <div class="summary" id="sum-flow"></div><div class="err" id="err-sum-flow" role="alert" hidden></div>
     <div class="details" id="det-flow" hidden><div class="view" id="v-delivery"></div><div class="err" id="err-delivery" role="alert" hidden></div></div>
   </section>
-  <section class="viewpanel" data-view="quality" role="tabpanel" aria-labelledby="tab-quality" hidden>
-    <div class="summary" id="sum-quality"></div><div class="err" id="err-sum-quality" role="alert" hidden></div>
-    <div class="code-link" id="code-link-quality"></div>
-    <div class="details" id="det-quality" hidden><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-quality"></div><div class="err" id="err-quality" role="alert" hidden></div><div class="view" id="v-code"></div></div>
-  </section>
   <section class="viewpanel" data-view="code" role="tabpanel" aria-labelledby="tab-code" hidden>
     <div class="summary" id="sum-code"></div><div class="err" id="err-sum-code" role="alert" hidden></div>
-    <div class="details" id="det-code" hidden><div class="view" id="v-codetables"></div></div>
+    <div class="code-link" id="code-link-code"></div>
+    <div class="details" id="det-code" hidden><div class="view" id="v-codetables"></div><div class="view" id="v-churn"></div><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-changes"></div><div class="err" id="err-changes" role="alert" hidden></div><div class="view" id="v-code"></div></div>
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
@@ -911,6 +955,10 @@ const state = {
   cov: null, covFilter: store.get("wit-cov", "all"),
   project: store.get("wit-project", "") || null,
   view: "overview", metric: null, details: false, defs: null,
+  // The Code tab's View and Map colour (UI-34), the old tab a link came from, and where this browser stands with the merge notice (UX-24).
+  pic: null, colour: null, only: null, legacyFrom: null, merge: W.mergeStanding((k) => store.get(k, null)),
+  // The removed design (Bleach, Stormlight or Hybrid) the link or the saved choice asked for, when its notice is owed (UX-29): read before Classic is saved.
+  removed: W.removedOwed(W.removedFrom(location.hash, store.get("wit-paradigm", null), location.search), (k) => store.get(k, null)),
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
@@ -922,6 +970,9 @@ const state = {
   sdlc: {},
   answers: [], // the shown design's Ask answers, newest first (paradigms/index.js addAnswer)
 };
+
+// The merge notice's standing is saved as found, before anything else is, so someone new stays new (UX-24).
+if (store.get(W.MERGE_KEY, null) == null) store.set(W.MERGE_KEY, state.merge);
 
 // ---------- formatting ----------
 // One way to write a time, the same as every view's (format.js).
@@ -1053,11 +1104,15 @@ document.addEventListener("visibilitychange", () => live.visibility());
 // scope, so links work and back/forward walk the disclosure levels.
 /** Changes go only as POSTs to Wit's own server: never from an exported snapshot, which is read-only, nor over MCP. */
 const canChange = () => !!state.http && !window.WIT_SNAPSHOT;
+// The Code tab's details by View (UI-34): the structure Views (Map, Dependencies, Matrix) share the tables and the churn hotspots; Tests holds what Quality's details held.
+const structureDetails = { codetables: () => W.renderCodeDetails(state.sdlc.wit_codebase, W.codeCtx(pageState())), churn: () => W.renderChurnHotspots(state.sdlc.wit_quality) };
 const DETAIL_RENDER = {
   overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
   flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
-  quality: { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), quality: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState() }) },
-  code: { codetables: () => W.renderCodeDetails(state.sdlc.wit_codebase, W.codeCtx(pageState())) },
+  "code:map": structureDetails,
+  "code:deps": structureDetails,
+  "code:matrix": structureDetails,
+  "code:tests": { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), changes: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState() }) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: canChange(), scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: canChange() }) }) },
   setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
@@ -1067,8 +1122,8 @@ const DETAIL_RENDER = {
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, lens: state.lens });
-// The paradigm (Classic, Samsara, Matrix, Hybrid): saved in wit-paradigm and kept in the URL;
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3 });
+// The paradigm (Classic, Samsara, Matrix): saved in wit-paradigm and kept in the URL;
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
 // A paradigm's mount gets the page's hooks: the items feed, the URL state (go, state), a redraw and Ask.
@@ -1100,26 +1155,38 @@ function go(patch, replace = false) {
   // A scope the patch sets, or clears (null: the server's project, every product), is the one to keep from
   // here: the link may leave a cleared one out, and a link that leaves it out keeps the state's (UI-30).
   for (const k of W.SCOPE) if (k in patch) state[k] = patch[k];
+  // Another view, unless the patch names a View: the Code tab opens where its metric lives, else the Map (UI-34).
+  if ("view" in patch && !("pic" in patch)) patch = { ...patch, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null };
+  // Another level opens the Map at Fit with nothing selected, unless the patch names them (ARCH-23).
+  if ("focus" in patch && (patch.focus ?? null) !== (state.focus ?? null)) patch = { sel: null, zoom: null, ...patch };
   const h = W.toHash({ ...hashState(), ...patch });
   if (h === location.hash) return applyHash();
   if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
 }
 function applyHash() {
-  const was = { view: state.view, focus: state.focus, lens: state.lens };
+  const was = hashState();
+  // A removed design's notice shows on the page the link landed on, until the next navigation (UX-29):
+  // a link opened in this tab that names one owes it again, read before Classic is saved.
+  state.removed = W.removedOwed(W.removedFrom(location.hash, store.get("wit-paradigm", null), location.search), (k) => store.get(k, null));
   // A link that doesn't name the project, range or AI product keeps the ones chosen (UI-30).
   const named = W.parseHash(location.hash);
   Object.assign(state, W.withScope(location.hash, state));
   const kept = W.SCOPE.some((k) => state[k] !== named[k]);
-  if (state.view === "code") {
-    // A new level (focus) or picture (lens) on the Code view: keyboard focus follows it once it is drawn.
-    if (was.view === "code" && (was.focus !== state.focus || was.lens !== state.lens)) state.cvMove = was.focus !== state.focus ? "level" : "lens";
+  if (state.view === "code" && was.view === "code") {
+    // A new level (focus), View or colour on the Code tab: keyboard focus follows it once it is drawn.
+    state.cvMove = was.focus !== state.focus ? "level" : was.pic !== state.pic ? "pic" : was.colour !== state.colour ? "colour" : was.only !== state.only ? `only:${state.only ?? was.only}` : state.cvMove;
   }
   state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
   store.set("wit-range", state.range);
   store.set("wit-project", state.project ?? "");
   store.set("wit-paradigm", state.paradigm);
-  // The link then names what the page shows (the design, and the scope kept), so a reload keeps it.
-  if (kept || state.paradigm !== named.paradigm) history.replaceState(null, "", W.toHash(hashState()));
+  // The link then names what the page shows (the design, the scope kept, an old tab or lens= as the View it opened), so a reload keeps it.
+  if (kept || state.paradigm !== named.paradigm || state.legacyFrom) history.replaceState(null, "", W.toHash(hashState()));
+  // A change of the Map's own keys alone (sel, zoom, colour, d3) is the stage's (UX-22): the summary is drawn in place.
+  if (W.scStageOnly(was, hashState())) {
+    renderSummary();
+    return cvFocusNow();
+  }
   applyParadigm();
   showView();
   syncCompare();
@@ -1164,21 +1231,25 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.click();
 });
 /** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
-const pageState = () => ({ metric: state.metric, details: state.details, canApply: canChange(), product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, lens: state.lens, scope: hashState(), now: Date.now() });
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: canChange(), product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, notice: W.mergeShown({ legacyFrom: state.legacyFrom, view: state.view, standing: state.merge }), removed: state.removed, scope: hashState(), now: Date.now() });
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
-  el.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], pageState());
-  // Quality's one line to its Code analysis section, with the page's scope in the link.
-  const link = state.view === "quality" ? W.codeAnalysisLink(hashState()) : "";
-  if (state.view === "quality" && $("#code-link-quality").innerHTML !== link) $("#code-link-quality").innerHTML = link;
+  // The Map's stage stays in the page through the redraw, patched in place, so its tree keeps keyboard focus (UX-22).
+  const tpl = document.createElement("template");
+  tpl.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], pageState());
+  W.keepMorph(el, tpl, "[data-keep]");
+  mapDraw();
+  // Code › Tests' one line to its Code analysis section, with the page's scope in the link.
+  const link = state.view === "code" && state.pic === "tests" ? W.codeAnalysisLink(hashState()) : "";
+  if (state.view === "code" && $("#code-link-code").innerHTML !== link) $("#code-link-code").innerHTML = link;
 }
 // ---------- jumping to an in-page section (⌘K, the Code analysis link) ----------
 // The section is scrolled to and focused once the view's data has come, so what loads above it cannot move it away.
 function jumpTo(id) { state.jump = id; }
 function jumpNow() {
   if (!state.jump || !state.details) return;
-  if ((W.VIEWS.find((v) => v.key === state.view)?.tools ?? []).some((t) => state.sdlc[t] === undefined)) return;
+  if (W.pageTools(state.view, state.pic).some((t) => state.sdlc[t] === undefined)) return;
   const el = document.getElementById(state.jump);
   if (!el || el.closest("[hidden]")) return;
   state.jump = null;
@@ -1194,7 +1265,7 @@ function renderAskSlot() {
 // ---------- items: the rows behind a view's numbers, read on demand (ctx.items) ----------
 /** A view's items (for its open metric, when it has a closer list), from the same tool and scope Classic reads. */
 function items(view, metric = null) {
-  const src = W.itemsSource(view, metric);
+  const src = W.itemsSource(view, metric, view === state.view ? state.pic : null);
   if (!src) return Promise.resolve(W.itemsOf(null));
   if (!state.mcp) return Promise.reject(new Error("Wit isn't connected yet."));
   // The same answer the view's numbers came from, when it is already in memory.
@@ -1237,7 +1308,10 @@ function renderSdlcNow() {
   renderSummary();
   cvFocusNow();
   if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
-  for (const [key, fn] of Object.entries(DETAIL_RENDER[state.view] ?? {})) {
+  const page = DETAIL_RENDER[W.pageKey(state.view, state.pic)] ?? {};
+  // On the Code tab only the View's own sections show (UI-34).
+  if (state.view === "code") for (const el of document.querySelectorAll("#det-code > .view")) if ((el.hidden = !(el.id.slice(2) in page))) el.innerHTML = "";
+  for (const [key, fn] of Object.entries(page)) {
     const el = document.getElementById(`v-${key}`);
     const open = [...el.querySelectorAll("details[open]")].map((x) => x.querySelector("summary")?.textContent);
     el.innerHTML = fn();
@@ -1247,24 +1321,152 @@ function renderSdlcNow() {
   jumpNow();
 }
 $("#g-filter").addEventListener("input", () => renderSdlc());
-/** After a drill-down, Back or a breadcrumb, the new level's heading takes keyboard focus once drawn; after a new picture, its switch keeps it. */
+/** After a drill-down, Back or a breadcrumb, the new level's heading takes keyboard focus once drawn; after a new View or colour, its control keeps it. */
 function cvFocusNow() {
   if (!state.cvMove || state.view !== "code") return;
-  const cv = document.querySelector("#sum-code .cv");
+  const sum = document.querySelector("#sum-code");
+  const cv = sum.querySelector(".cv");
+  if (state.cvMove === "pic" || state.cvMove === "colour" || state.cvMove.startsWith("only:")) {
+    // A legend row filters the Map (ARCH-22): keyboard focus stays on that row, set or cleared.
+    const pick = state.cvMove.startsWith("only:") ? sum.querySelector(`.hx-legend [data-family="${state.cvMove.slice(5)}"] a`) : sum.querySelector(`.cv-${state.cvMove === "pic" ? "views" : "colour"} a[aria-current="true"]`);
+    if (!pick) return;
+    state.cvMove = null;
+    return pick.focus({ preventScroll: true });
+  }
   if (!cv || cv.dataset.cvLevel === "reading") return;
-  const lens = state.cvMove === "lens";
   state.cvMove = null;
-  (lens ? cv.querySelector('.cv-lens a[aria-current="true"]') : cv.querySelector("#cv-h"))?.focus({ preventScroll: lens });
+  // A drill or a return made in the Map's tree keeps keyboard focus there (UX-23).
+  const tree = state.cvStage && mapTree();
+  state.cvStage = false;
+  if (tree) return tree.focus({ preventScroll: true });
+  cv.querySelector("#cv-h")?.focus({ preventScroll: false });
 }
+/*
+ * The Map's tree and camera (UX-23, UX-25, ARCH-23): every event goes through the pure W.hxGesture with the
+ * level's items as the page draws them; the shell only reads them and writes the link (sel= and zoom= replaced,
+ * a new level pushed).
+ */
+const mapTree = () => document.querySelector("#sum-code #hx-tree");
+/** The canvas's scene (ARCH-24), parsed once per drawing: its boxes in the tree's order. */
+let mapSceneOf = { text: null, scene: null };
+function mapScene(tree) {
+  const text = tree?.querySelector("canvas.hx-canvas")?.dataset.scene;
+  if (!text) return null;
+  if (mapSceneOf.text !== text) mapSceneOf = { text, scene: JSON.parse(text) };
+  return mapSceneOf.scene;
+}
+const mapForced = matchMedia("(forced-colors: active)");
+/** A system colour (Canvas, CanvasText, Highlight) as the page resolves it now: read off the canvas, which keeps the colours it is given. */
+function mapSystemColour(canvas, name) {
+  canvas.style.color = name;
+  const v = getComputedStyle(canvas).color;
+  canvas.style.color = "";
+  return v;
+}
+/** Draws the Map's canvas, when it has one, in the design's colours as they are now (under forced colours, the system's). */
+function mapDraw() {
+  const tree = mapTree();
+  const scene = mapScene(tree);
+  if (!scene) return;
+  const canvas = tree.querySelector("canvas.hx-canvas");
+  const css = getComputedStyle(canvas);
+  const pal = mapForced.matches ? W.scForcedPalette({ canvas: mapSystemColour(canvas, "Canvas"), text: mapSystemColour(canvas, "CanvasText"), highlight: mapSystemColour(canvas, "Highlight") }) : W.scPalette((t) => css.getPropertyValue(t));
+  W.scDraw(canvas.getContext("2d"), scene, pal, { w: canvas.width, h: canvas.height });
+  // The browser may drop a canvas's context (GPU pressure) and give it back blank: draw it again then.
+  canvas.oncontextrestored = mapDraw;
+}
+// A theme, design or forced colours change redraws the canvas in its colours.
+new MutationObserver(mapDraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-paradigm", "class", "style"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", mapDraw);
+mapForced.addEventListener("change", mapDraw);
+function mapEvent(e, ev) {
+  const tree = mapTree();
+  if (!tree) return;
+  // The level's items: a canvas's scene, or the tree's own items as drawn (W.hxItems orders them).
+  const scene = mapScene(tree);
+  const nodes = scene ? null : [...tree.querySelectorAll('[role="treeitem"]')].map((x) => ({ focus: x.dataset.focus, link: x.dataset.link, skip: x.classList.contains("hx-dim"), pos: Number(x.getAttribute("aria-posinset")) }));
+  const active = document.getElementById(tree.getAttribute("aria-activedescendant"))?.dataset.focus ?? null;
+  const st = { active, sel: document.getElementById("code-stage")?.dataset.sel ?? null, focus: state.focus ?? null, parent: W.cvParent(state.focus), camera: W.hxCameraOf(state.zoom), d3: state.d3 ?? null };
+  const act = W.hxGesture(st, ev, { items: W.hxItems(scene, nodes) }).act;
+  if (!act || act.native) return;
+  e.preventDefault();
+  if (act.select) return go({ sel: act.select }, true);
+  if (act.camera) return go({ zoom: W.hxZoomParam(act.camera) }, true);
+  if ("d3" in act) return go({ d3: act.d3 }, true);
+  state.cvStage = true;
+  go(act.drill ?? act.up);
+}
+/** A pointer's place in the Map's box (the layout's units): on the canvas, the SVG or the mini-map under it. */
+function mapPoint(el, x, y) {
+  const canvas = el.querySelector?.("canvas.hx-canvas");
+  if (canvas) {
+    const r = canvas.getBoundingClientRect();
+    return W.scPoint(W.hxCameraOf(state.zoom), (x - r.left) / r.width, (y - r.top) / r.height);
+  }
+  const svg = el.tagName === "svg" ? el : el.querySelector("svg");
+  const p = new DOMPoint(x, y).matrixTransform(svg.getScreenCTM().inverse());
+  return { x: p.x, y: p.y };
+}
+const mainEl = document.getElementById("main");
+mainEl.addEventListener("keydown", (e) => { if (e.target.id === "hx-tree") mapEvent(e, { type: "key", key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey }); });
+// A press on a node keeps keyboard focus on the tree, not the node (the tree is the one tab stop).
+mainEl.addEventListener("mousedown", (e) => { const tree = e.button === 0 && e.target.closest?.("#hx-tree"); if (tree) { e.preventDefault(); tree.focus({ preventScroll: true }); } });
+mainEl.addEventListener("click", (e) => {
+  const zoom = e.target.closest?.("#sum-code .hx-zoom [data-zoom]");
+  if (zoom) return mapEvent(e, { type: "zoom", to: zoom.dataset.zoom });
+  // 2.5D's button and turns (ARCH-24).
+  if (e.target.closest?.('#sum-code [data-d3="toggle"]')) return mapEvent(e, { type: "d3" });
+  const yaw = e.target.closest?.("#sum-code [data-yaw]");
+  if (yaw) return mapEvent(e, { type: "yaw", dir: yaw.dataset.yaw });
+  // On a canvas the box under the pointer is the item clicked.
+  const canvas = e.target.closest?.("#hx-tree canvas.hx-canvas");
+  if (canvas) {
+    const r = canvas.getBoundingClientRect();
+    const hit = W.scHit(mapScene(mapTree()), ((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, { w: canvas.width, h: canvas.height });
+    if (hit) mapEvent(e, { type: "click", item: hit, button: e.button, meta: e.metaKey, ctrl: e.ctrlKey, shift: e.shiftKey });
+    return;
+  }
+  const item = e.target.closest?.('#hx-tree [role="treeitem"]');
+  if (item) mapEvent(e, { type: "click", item: item.dataset.focus, button: e.button, meta: e.metaKey, ctrl: e.ctrlKey, shift: e.shiftKey });
+});
+mainEl.addEventListener("wheel", (e) => { const tree = e.target.closest?.("#hx-tree"); if (tree) mapEvent(e, { type: "wheel", deltaY: e.deltaY, meta: e.metaKey, ctrl: e.ctrlKey, at: mapPoint(tree, e.clientX, e.clientY) }); }, { passive: false });
+// Touch and pen: one finger pans when zoomed, two pinch (a mouse selects and drills by click). The mini-map, pressed or
+// dragged by any pointer, centres the view there.
+const mapTouches = new Map();
+let mapMini = null;
+const mapCentre = (e) => mapEvent(e, { type: "centre", at: mapPoint(e.target.closest("svg.hx-mini"), e.clientX, e.clientY) });
+mainEl.addEventListener("pointerdown", (e) => {
+  if (e.target.closest?.("#sum-code svg.hx-mini")) {
+    mapMini = e.pointerId;
+    return mapCentre(e);
+  }
+  if (e.pointerType !== "mouse" && e.target.closest?.("#hx-tree")) mapTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+});
+mainEl.addEventListener("pointermove", (e) => {
+  if (mapMini === e.pointerId && e.target.closest?.("#sum-code svg.hx-mini")) return mapCentre(e);
+  const was = mapTouches.get(e.pointerId);
+  const tree = was && mapTree();
+  if (!tree) return;
+  mapTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  const others = [...mapTouches].filter(([id]) => id !== e.pointerId).map(([, p]) => p);
+  const at = (p) => mapPoint(tree, p.x, p.y);
+  mapEvent(e, { type: "touch", from: at(was), to: at({ x: e.clientX, y: e.clientY }), other: others.length === 1 ? at(others[0]) : null });
+});
+for (const end of ["pointerup", "pointercancel"]) mainEl.addEventListener(end, (e) => {
+  mapTouches.delete(e.pointerId);
+  if (mapMini === e.pointerId) mapMini = null;
+});
 /** The input each SDLC tool gets from the page's state. */
 function sdlcArgs(tool) {
-  if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path };
+  // Tests follows the Code tab's focus (UI-34): its folder, file or function's file.
+  if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path, ...(state.view === "code" && state.focus ? { scope: state.focus } : {}) };
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
   if (tool === "wit_tokens" || tool === "wit_overview") return scopeArgs();
   if (tool === "wit_status" || tool === "wit_definitions" || tool === "wit_what_changed") return {};
   if (tool === "wit_products" || tool === "wit_budget" || tool === "wit_discover") return { days: rangeDays() };
   if (tool === "wit_prompts") return { range: state.range };
-  if (tool === "wit_codebase") return { level: W.cvLevelOf(state.focus), focus: state.focus ?? "", range: state.range };
+  // The answer says whether a path is a file or a folder (ARCH-9); the page names only a function's level.
+  if (tool === "wit_codebase") return { ...(W.cvLevelOf(state.focus) === "function" ? { level: "function" } : {}), focus: state.focus ?? "", range: state.range };
   if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
   return { range: state.range };
 }
@@ -1291,13 +1493,30 @@ document.getElementById("main").addEventListener("click", (e) => {
   resync();
 });
 // Levels 2→3→4: a key number opens "Why?", ⓘ opens its definition, "Show details" the rest.
+/** The merge notice dismissed (UX-24): saved, gone from this page and the next, and keyboard focus to the page's title. */
+function mergeDismiss() {
+  store.set(W.MERGE_KEY, "1");
+  state.merge = "seen";
+  state.legacyFrom = null;
+  renderSdlc();
+  $("#tab-title").focus();
+}
+/** A removed design's notice dismissed (UX-29): stored under its own key, gone for good, and keyboard focus to the page's title. */
+function designDismiss() {
+  store.set(W.DESIGN_NOTICE_KEY, "1");
+  state.removed = null;
+  renderSdlc();
+  $("#tab-title").focus();
+}
 function onAct(el, e) {
   const act = el.dataset.act;
   const id = el.dataset.metric;
   if (act === "why") go({ metric: state.metric === id ? null : id });
   else if (act === "close-why") go({ metric: null });
   else if (act === "details") go({ details: !state.details });
-  else if (act === "code-jump") { e.preventDefault(); jumpTo("code-analysis"); go({ view: "quality", metric: null, details: true, alt: null }); }
+  else if (act === "code-jump") { e.preventDefault(); jumpTo("code-analysis"); go({ view: "code", pic: "tests", metric: null, details: true, alt: null }); }
+  else if (act === "merge-dismiss") mergeDismiss();
+  else if (act === "design-dismiss") designDismiss();
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
@@ -1765,7 +1984,7 @@ function palPick(i) {
     return;
   }
   if (r.target.section) jumpTo(r.target.section);
-  go({ view: r.target.view, metric: r.target.metric ?? null, details: !!r.target.details, focus: r.target.focus ?? null, lens: null, ...(r.target.section ? { alt: null } : {}) });
+  go({ view: r.target.view, pic: r.target.pic ?? null, colour: null, only: null, metric: r.target.metric ?? null, details: !!r.target.details, focus: r.target.focus ?? null, ...(r.target.section ? { alt: null } : {}) });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;
@@ -2212,14 +2431,17 @@ async function openItem(kind, name) {
 
 // ---------- start ----------
 // Defaults for a bare URL come from the last visit (range, project); the hash wins when present.
-if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceState(null, "", W.toHash({ ...W.parseHash(location.hash), range: state.range }));
+// An old tab or lens= link is read first, so the page knows it arrived by one once the link is rewritten (UX-24).
+const arrived = W.parseHash(location.hash);
+if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceState(null, "", W.toHash({ ...arrived, range: state.range }));
 const stored = state.project;
-Object.assign(state, W.parseHash(location.hash));
+Object.assign(state, W.parseHash(location.hash), { legacyFrom: arrived.legacyFrom });
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
 state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
 store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice from now on, so a bare tab click keeps it
 // A design named before the # moves into the hash (and the query goes), so it can't outlive a later pick.
-if (state.paradigm !== W.parseHash(location.hash).paradigm || new URLSearchParams(location.search).has("paradigm")) history.replaceState(null, "", location.pathname + W.toHash(hashState()));
+// An old tab or lens= link is rewritten as the View it opened (UI-34).
+if (state.paradigm !== W.parseHash(location.hash).paradigm || new URLSearchParams(location.search).has("paradigm") || state.legacyFrom) history.replaceState(null, "", location.pathname + W.toHash(hashState()));
 $("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
 applyParadigm();
 showView();

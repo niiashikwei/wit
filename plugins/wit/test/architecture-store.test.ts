@@ -258,7 +258,8 @@ test("a file: imports and importers with lines, symbols, functions, churn, cover
     { path: "src/index.ts", line: 1 }, { path: "test/hub.test.ts", line: 1 }, { path: "test/hub.test.ts", line: 3 },
   ]);
   assert.deepEqual(d.symbols, [{ name: "Opt", kind: "type", line: 1, exported: false }, { name: "Store", kind: "class", line: 3, exported: true }]);
-  assert.deepEqual(d.functions, [{ name: "route", startLine: 5, cyclomatic: 14, cognitive: 15, nloc: 5 }, { name: "small", startLine: 15, cyclomatic: 2, cognitive: 3, nloc: 5 }]);
+  // Each function carries its flags by the server's limit (over cyclomatic CYCLOMATIC_LIMIT), so the Map's symbol level needs no limit of its own.
+  assert.deepEqual(d.functions, [{ name: "route", owner: null, startLine: 5, cyclomatic: 14, cognitive: 15, nloc: 5, flags: [{ family: "complexity", observed: true }] }, { name: "small", owner: null, startLine: 15, cyclomatic: 2, cognitive: 3, nloc: 5, flags: [] }]);
   assert.deepEqual(d.claude, { reads: 2, edits: 2 }, "in the range, this file in any checkout; never a longer name, Bash or an older read");
   const a1 = s.run({ focus: "src/a/a1.ts" }).file!;
   assert.deepEqual(a1.imports.map((i) => [i.target, i.external]), [["src/core/hub.ts", false], ["src/a/a2.ts", false], ["src/b/b2.ts", false], ["react", true], ["src/nowhere.ts", false]], "as written, unresolved ones left out");
@@ -273,14 +274,54 @@ test("a file: imports and importers with lines, symbols, functions, churn, cover
 test("a function: its figures, by path#name", () => {
   const fn = repo().run({ focus: "src/core/hub.ts#small" });
   assert.equal(fn.level, "function");
-  assert.deepEqual(fn.fn, { path: "src/core/hub.ts", name: "small", startLine: 15, endLine: 19, nloc: 5, params: 2, cyclomatic: 2, cognitive: 3, nesting: 1 });
+  assert.deepEqual(fn.fn, { path: "src/core/hub.ts", name: "small", owner: null, startLine: 15, endLine: 19, nloc: 5, params: 2, cyclomatic: 2, cognitive: 3, nesting: 1 });
   assert.deepEqual([fn.modules, fn.insights, fn.key.modules], [[], [], 0]);
+});
+
+/** src/two.ts: Reader.read (line 2), Writer.read (line 6) and a free function free (line 9); samples/C#/Main.cs: Program.Main. */
+function owned() {
+  const s = repo();
+  const fn = (path: string, idx: number, name: string, line: number, owner: string | null) => {
+    s.db.prepare("insert into code_functions (path, idx, name, start_line, end_line, nloc, params, cyclomatic, cognitive, nesting) values (?, ?, ?, ?, ?, 1, 0, ?, 1, 0)").run(path, idx, name, line, line + 1, idx + 1);
+    if (owner) s.db.prepare("insert into code_function_owners (path, idx, owner) values (?, ?, ?)").run(path, idx, owner);
+  };
+  s.file("src/two.ts", 10, []).file("samples/C#/Main.cs", 5, []);
+  fn("src/two.ts", 0, "read", 2, "Reader");
+  fn("src/two.ts", 1, "read", 6, "Writer");
+  fn("src/two.ts", 2, "free", 9, null);
+  fn("samples/C#/Main.cs", 0, "Main", 3, "Program");
+  return s;
+}
+
+// @req ARCH-9 ARCH-23
+test("a method by path#Owner.name: two classes' same-named methods are told apart, and path#name keeps finding the first", () => {
+  const s = owned();
+  const line = (focus: string) => s.run({ focus }).fn?.startLine ?? null;
+  assert.deepEqual(["src/two.ts#Reader.read", "src/two.ts#Writer.read", "src/two.ts#read", "src/two.ts#free"].map(line), [2, 6, 2, 9]);
+  assert.equal(s.run({ focus: "src/two.ts#Writer.read" }).level, "function");
+  assert.deepEqual([s.run({ focus: "src/two.ts#Writer.read" }).fn!.owner, s.run({ focus: "src/two.ts#read" }).fn!.owner, s.run({ focus: "src/two.ts#free" }).fn!.owner], ["Writer", "Reader", null]);
+  assert.deepEqual(s.run({ focus: "src/two.ts" }).file!.functions.map((f) => [f.name, f.owner]), [["Reader.read", "Reader"], ["Writer.read", "Writer"], ["free", null]], "the file lists methods as Owner.name");
+  // The symbol level (ARCH-23) draws the method's file: a function's answer carries its file too.
+  assert.deepEqual(s.run({ focus: "src/two.ts#Writer.read" }).file!.functions.map((f) => f.name), ["Reader.read", "Writer.read", "free"], "the function's file, as the file level has it");
+  for (const focus of ["src/two.ts#Other.read", "src/two.ts#Reader.free", "src/two.ts#", "src/two.ts#Reader."]) {
+    const a = s.run({ focus });
+    assert.deepEqual([a.level, a.fn], ["function", undefined], focus);
+    assert.ok(a.notes.some((n) => n.includes(`Nothing called ${focus} in the scan`)), focus);
+  }
+});
+
+// @req ARCH-9
+test("whether a focus is a file or a folder comes from the scanned files, not its name: a # in a folder's name is no function", () => {
+  const s = owned();
+  assert.deepEqual(["samples/C#/Main.cs", "samples/C#", "samples", "src/two.ts"].map((focus) => s.run({ focus }).level), ["file", "module", "module", "file"]);
+  assert.equal(s.run({ focus: "samples/C#/Main.cs" }).file!.path, "samples/C#/Main.cs");
+  assert.equal(s.run({ focus: "samples/C#/Main.cs#Program.Main" }).fn?.startLine, 3);
 });
 
 // @req ARCH-9
 test("an unknown focus answers an empty level and a note, never an error; the system level ignores a focus", () => {
   const s = repo();
-  for (const [scope, level] of [[{ focus: "src/nope" }, "module"], [{ focus: "src/core/hub.ts#nope" }, "function"], [{ level: "file", focus: "src/c" }, "file"], [{ level: "module", focus: "src/core/hub.ts" }, "module"]] as const) {
+  for (const [scope, level] of [[{ focus: "src/nope" }, "module"], [{ focus: "src/core/hub.ts#nope" }, "function"], [{ level: "file", focus: "src/c" }, "file"], [{ level: "module", focus: "src/core/hub.ts" }, "module"], [{ level: "function", focus: "src/core/hub.ts" }, "function"], [{ focus: "../x" }, "module"], [{ level: "function", focus: "../x" }, "function"]] as const) {
     const a = s.run(scope);
     assert.equal(a.level, level);
     assert.equal(a.focus, scope.focus);
@@ -296,4 +337,87 @@ test("package.json that can't be read leaves only the named entry points", () =>
   const s = repo();
   writeFileSync(join(s.root, "package.json"), "{ not json");
   assert.ok(s.run().insights.some((i) => i.kind === "orphan" && i.focus === "src/pkg.ts"));
+});
+
+/** HEAD's tree as the ls-tree read gives it (collect/headtree.ts: in path order), for the Map. */
+const tree = (files: Record<string, number>, other = 3) => () => ({ files: Object.entries(files).sort(([a], [b]) => (a < b ? -1 : 1)).map(([path, bytes]) => ({ path, bytes })), other, capped: 0 });
+/** repo() with a large file that grew in the range, an AI product's commit and HEAD's tree: every scanned file, an SQL schema the scan doesn't read and a Dockerfile. */
+function mapped() {
+  const s = repo();
+  s.file("src/core/large.ts", 450, [3]).commit(NOW - DAY, { "src/core/large.ts": 20 });
+  s.db.prepare("insert into commits (sha, at, authored_at, ai, products) values ('ai1', ?, ?, 1, 'codex,claude-code')").run(NOW - DAY / 2, NOW - DAY / 2);
+  s.db.prepare("insert into commit_files (sha, path, added, deleted) values ('ai1', 'src/a/a1.ts', 4, 0), ('ai1', 'src/core/hub.ts', 2, 0)").run();
+  const files = Object.fromEntries((s.db.prepare("select path from code_files where skipped is null").all() as { path: string }[]).map((r, i) => [r.path, 100 + i]));
+  return { s, tree: tree({ ...files, "src/big.ts": 5000, "db/schema.sql": 64, Dockerfile: 40 }) };
+}
+
+// @req ARCH-11 ARCH-22
+test("the Map's files at the system: HEAD's tree in path order, each in its module with its bytes, figures, who wrote it last and its flags by family, observed or likely", () => {
+  const { s, tree: t } = mapped();
+  const a = s.run({}, { architecture: RULES, tree: t });
+  const m = a.map!;
+  assert.deepEqual([m.other, m.capped], [3, 0]);
+  assert.deepEqual(m.files.map((f) => f.path), t()!.files.map((f) => f.path), "the tree's path order");
+  const by = Object.fromEntries(m.files.map((f) => [f.path, f]));
+  assert.equal(Object.keys(by).length, 20);
+  assert.deepEqual([by["src/index.ts"]!.group, by["src/c/c1.ts"]!.group, by["test/hub.test.ts"]!.group, by["db/schema.sql"]!.group, by.Dockerfile!.group], ["src", "src/c", "test", "db", ""], "the system's modules, or the top folder");
+  assert.deepEqual(by["src/core/hub.ts"], {
+    path: "src/core/hub.ts", group: "src/core", bytes: by["src/core/hub.ts"]!.bytes, scanned: true, nloc: 50, complexity: 14, churn: 102, coverage: 0.3, who: "codex",
+    flags: [{ family: "complexity", observed: true }, { family: "hotspot", observed: true }],
+  }, "a hotspot whose route is over 10 and risky to change");
+  assert.deepEqual([by["src/c/c1.ts"]!.flags, by["src/c/c2.ts"]!.flags], [[{ family: "cycles", observed: true }], [{ family: "coupling", observed: true }, { family: "cycles", observed: true }]], "a file cycle; c2 breaks the rule");
+  assert.deepEqual(by["src/core/large.ts"]!.flags, [{ family: "solid", observed: false }], "400 lines and more, grown in the range: likely");
+  assert.deepEqual([by["src/a/a1.ts"]!.who, by["src/index.ts"]!.who], ["codex", null], "the newest commit's first product; none with no AI mark");
+  assert.deepEqual(by["db/schema.sql"], { path: "db/schema.sql", group: "db", bytes: 64, scanned: false, nloc: null, complexity: null, churn: 0, coverage: null, who: null, flags: [] }, "not scanned: no figures, no flags");
+  assert.deepEqual([by["src/big.ts"]!.scanned, by["test/hub.test.ts"]!.flags], [false, []], "a file the scan skipped is not measured; a test file is never single-responsibility flagged");
+  assert.equal(by["src/util/u2.ts"]!.coverage, 0);
+  const plain = repo().run({}, { tree: tree({ "src/c/c2.ts": 10 }) }).map!;
+  assert.deepEqual(plain.files[0]!.flags, [{ family: "cycles", observed: true }], "no rules: no coupling flag");
+});
+
+// @req ARCH-11
+test("the Map's files at a module are the files under it, in its parts; a file or function has none; no HEAD (no commit, no git) answers null; no tree asked, no map", () => {
+  const { s, tree: t } = mapped();
+  const c = s.run({ focus: "src/c" }, { tree: t }).map!;
+  assert.deepEqual(c.files.map((f) => [f.path, f.group]), [["src/c/c1.ts", "src/c"], ["src/c/c2.ts", "src/c"]]);
+  const top = s.run({ focus: "src" }, { tree: t }).map!;
+  assert.deepEqual([top.files.find((f) => f.path === "src/index.ts")!.group, top.files.find((f) => f.path === "src/core/hub.ts")!.group], ["src", "src/core"], "a file right in the folder is in the folder's own group");
+  assert.equal(s.run({ focus: "src/c/c1.ts" }, { tree: t }).map, undefined);
+  assert.equal(s.run({ focus: "src/core/hub.ts#route" }, { tree: t }).map, undefined);
+  const nested = new Seed().file("src/a/x.ts").file("src/b/y.ts").scanned();
+  assert.deepEqual(nested.run({}, { tree: tree({ "src/a/x.ts": 1, "db/s.sql": 2, Dockerfile: 3 }) }).map!.files.map((f) => [f.path, f.group]), [["Dockerfile", ""], ["db/s.sql", "db"], ["src/a/x.ts", "src/a"]], "outside the source root: the top folder, or none");
+  assert.equal(s.run({}, { tree: () => null }).map, null);
+  assert.equal(s.run().map, undefined);
+});
+
+// @req ARCH-22
+test("each family's rule at its edges: single responsibility needs a source file of 400 lines or more that grew (added lines) in the range; complexity is over cyclomatic 10 or a CRAP score of 30 or more; who wrote it skips merge commits", () => {
+  const s = new Seed();
+  s.file("src/edge.ts", 400).file("src/stale.ts", 450).file("src/cut.ts", 450).file("test/big.test.ts", 450, [1], { test: true });
+  s.file("src/risky.ts", 10, [6]).file("src/ten.ts", 10, [10]);
+  s.commit(NOW - 2 * DAY, { "src/edge.ts": 5, "test/big.test.ts": 9, "src/cut.ts": 0 }).commit(NOW - 60 * DAY, { "src/stale.ts": 50 });
+  s.db.prepare("update commit_files set deleted = 30 where path = 'src/cut.ts'").run();
+  s.db.prepare("update commits set ai = 1, products = 'codex' where sha = 'c1'").run();
+  s.db.prepare("insert into commits (sha, at, authored_at, ai, is_merge, products) values ('m1', ?, ?, 1, 1, 'gemini-cli')").run(NOW - DAY, NOW - DAY);
+  s.db.prepare("insert into commit_files (sha, path, added, deleted) values ('m1', 'src/edge.ts', 5, 0)").run();
+  s.coverage({ "src/risky.ts": [10, 0], "src/ten.ts": [10, 10] });
+  const files = ["src/cut.ts", "src/edge.ts", "src/risky.ts", "src/stale.ts", "src/ten.ts", "test/big.test.ts"];
+  const by = Object.fromEntries(s.scanned().run({}, { tree: tree(Object.fromEntries(files.map((f) => [f, 10]))) }).map!.files.map((f) => [f.path, f]));
+  assert.deepEqual(by["src/edge.ts"]!.flags, [{ family: "solid", observed: false }], "exactly 400 lines, grown: likely");
+  assert.deepEqual([by["src/stale.ts"]!.flags, by["src/cut.ts"]!.flags, by["test/big.test.ts"]!.flags], [[], [], []], "not grown in the range, only lines deleted, or a test: no flag");
+  assert.deepEqual(by["src/risky.ts"]!.flags, [{ family: "complexity", observed: true }], "cyclomatic 6 and uncovered: CRAP 42");
+  assert.deepEqual(by["src/ten.ts"]!.flags, [], "cyclomatic exactly 10 and covered: CRAP 10");
+  assert.equal(by["src/edge.ts"]!.who, "codex", "the newer merge commit is not who wrote it");
+});
+
+// @req ARCH-23
+test("a function is flagged by the rule its file is flagged by: over cyclomatic 10, or a CRAP score of 30 or more by its file's coverage", () => {
+  const s = new Seed();
+  s.file("src/risky.ts", 10, [6, 2]).file("src/ten.ts", 10, [10]).file("src/unmeasured.ts", 10, [6]);
+  s.coverage({ "src/risky.ts": [10, 0], "src/ten.ts": [10, 10] }).scanned();
+  const flags = (path: string) => s.run({ focus: path }).file!.functions.map((f) => f.flags);
+  const complexity = [{ family: "complexity", observed: true }];
+  assert.deepEqual(flags("src/risky.ts"), [complexity, []], "cyclomatic 6 and uncovered: CRAP 42, as the Map flags the file; cyclomatic 2 uncovered: CRAP 6");
+  assert.deepEqual(flags("src/ten.ts"), [[]], "cyclomatic exactly 10 and covered: CRAP 10");
+  assert.deepEqual(flags("src/unmeasured.ts"), [[]], "no coverage report measures it: no change risk");
 });

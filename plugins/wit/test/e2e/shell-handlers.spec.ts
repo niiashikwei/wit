@@ -3,7 +3,8 @@
  * Enter, the list, its ranges), coverage rows, the agent chips, the live sessions and feed, the drawer's
  * branch, the scope chip, the improvements' "see" and "explain", the hover tips, a ⌘K result clicked,
  * the folder dialog and its toast, error answers that aren't JSON, Setup's 5-second resource sample,
- * the page as a desktop-app (claude.ai) host page, and a snapshot switching project with no server.
+ * the page as a desktop-app (claude.ai) host page, a snapshot switching project with no server, and an
+ * item's switch and an action's Copy that succeed (their toasts).
  * Each is checked against the tools' own answers where it shows a number. Seed: req-shell-ui-seed.ts,
  * plus a session busy in the last few minutes. Skips with a message when no Chrome is installed.
  *
@@ -11,7 +12,7 @@
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { answersFor, apiQuiet, NOW, openPage, ready, settle, uiTest, watch, type Page, type Suite } from "./fixtures.ts";
@@ -225,7 +226,7 @@ test("an improvement's “See the data” opens the item it is about", async ({ 
 
 // @req UI-31
 test("a chart mark's tip follows the pointer and the keyboard focus, and hides off the marks", async ({ S }) => {
-  const { page, errors } = await openPage(S, "#quality?details=1");
+  const { page, errors } = await openPage(S, "#code?pic=tests&details=1");
   const mark = page.locator("#main [data-tip]").first();
   await mark.waitFor({ state: "attached", timeout: 20_000 });
   await settle(page);
@@ -636,6 +637,50 @@ test("Practices: a switch, the all-switch, an item's switch, the router's switch
   await expect(page.locator("#err-router")).toHaveText("The server answered with an error: The router can't start here.", { timeout: 20_000 });
   // Scoring is over: its button is back.
   await expect(page.locator("#v-practices [data-act=practice-score]")).toHaveText("Score SOLID now");
+  assert.deepEqual(pageErrors(errors), []);
+  await page.close();
+});
+
+// @req PRAC-23 PRAC-25
+test("an item's switch that the server takes says so in a toast, that it takes effect in the next session, and switching it back undoes it", async ({ S }) => {
+  const settings = join(S.root, ".claude", "settings.json");
+  const bytes = readFileSync(settings, "utf8");
+  const { page, errors } = await openPage(S, "#practices");
+  const sw = '#v-practices .it-group[data-group=project] [data-act=item-toggle][data-id^="skill:"]:not([disabled])';
+  await page.waitForSelector(sw, { state: "attached", timeout: 20_000 });
+  await settle(page);
+  const id = (await page.locator(sw).first().getAttribute("data-id"))!;
+  const mine = page.locator(`#v-practices [data-act=item-toggle][data-id="${id}"]`);
+  for (const [word, checked] of [["Off", "false"], ["On", "true"]] as const) {
+    await mine.click();
+    await expect(page.locator("#toast")).toHaveText(`${word} for this project; takes effect in your next session. Switch it back to undo.`, { timeout: 20_000 });
+    await expect(mine).toHaveAttribute("aria-checked", checked, { timeout: 20_000 });
+  }
+  assert.equal(readFileSync(settings, "utf8"), bytes, "switched back, the project's settings are as they were");
+  assert.deepEqual(pageErrors(errors), []);
+  await page.close();
+});
+
+// @req ACT-7
+test("an action's Copy puts its snippet on the clipboard and says Copied.", async ({ S, context }) => {
+  // This seed's actions are all Apply or Practise: the server's own answer, with one of them made a
+  // plugin agent's Copy (the shape actions.ts gives it; which findings become a Copy is unit-tested).
+  const snippet = "model: haiku";
+  await context.route((u) => u.pathname === "/api/wit_actions", async (route) => {
+    const res = await route.fetch();
+    const body = (await res.json()) as { actions: Record<string, unknown>[] };
+    assert.ok(body.actions.length > 0, "the seed has an action to turn into a Copy");
+    body.actions[0] = { ...body.actions[0], id: "agent-model-scout", kind: "agent-model", what: "Run scout on Haiku", do: "copy", change: null, snippet, tip: null };
+    await route.fulfill({ response: res, json: body });
+  });
+  await context.grantPermissions(["clipboard-read", "clipboard-write"], { origin: new URL(S.base).origin });
+  const { page, errors } = await openPage(S, "#improvements?details=1");
+  const btn = page.locator('#v-improvements [data-act=action-copy][data-id="agent-model-scout"]');
+  await btn.waitFor({ timeout: 20_000 });
+  await settle(page);
+  await btn.click();
+  await expect(page.locator("#toast")).toHaveText("Copied.", { timeout: 20_000 });
+  assert.equal(await page.evaluate(() => navigator.clipboard.readText()), snippet);
   assert.deepEqual(pageErrors(errors), []);
   await page.close();
 });

@@ -1,11 +1,11 @@
 /**
- * Every paradigm in the registry (Classic, Samsara, Matrix, Bleach, Hybrid), in headless Chrome, by
+ * Every paradigm in the registry (Classic, Samsara, Matrix), in headless Chrome, by
  * the same checks: every view in light and dark at the answer level and with a "Why?" and the
  * details open passes axe, shows 3–4 key numbers and every tab, logs no console error and asks no
  * host but Wit's own; at 360 px nothing scrolls sideways; by keyboard the arrows walk the tabs and
  * Tab reaches every Why? and ⓘ with a visible focus indicator. A new paradigm in the registry is
- * checked here with no new code. What only one paradigm does (Samsara's wheel, Matrix's depth,
- * Hybrid's dial) is tested in its own spec. Skips with a message when no Chrome is installed.
+ * checked here with no new code. What only one paradigm does (Samsara's wheel, Matrix's depth) is
+ * tested in its own spec. Skips with a message when no Chrome is installed.
  *
  * Run: npm run build && npx playwright test paradigms
  * (WIT_UI_SHOTS=<dir> also saves a screenshot of each view at 1440 and 360 px.)
@@ -33,10 +33,6 @@ const AT_VIEW: Record<string, (page: Page, v: string, whys: number) => Promise<s
     const sigs = await page.$$eval(`#sum-${v} .mx-signal .mx-sig`, (els) => els.length);
     return sigs === whys ? [] : [`${sigs} signal columns for ${whys} cards`];
   },
-  bleach: async (page, v, whys) => {
-    const panels = await page.$$eval(`#sum-${v} .bl-panel`, (els) => els.length);
-    return panels === whys ? [] : [`${panels} panels for ${whys} cards`];
-  },
 };
 
 /** What a paradigm adds to the per-view check at 360 px. */
@@ -52,17 +48,9 @@ const NARROW: Record<string, (page: Page, v: string) => Promise<string[]>> = {
     const out = await page.$$eval(`#sum-${v} .mx-loc, #sum-${v} .mx-ctl, #sum-${v} .mx-pm`, (els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > window.innerWidth; }).length);
     return out ? [`${out} parts outside the screen`] : [];
   },
-  hybrid: async (page, v) => {
-    if (v !== "overview") return [];
-    const out: string[] = [];
-    if ((await page.$eval("#sum-overview .hyb-pulse", (f) => getComputedStyle(f).display)) !== "none") out.push("the Pulse shows at 360 px");
-    const ranked = await page.$$eval("#sum-overview .hyb-rank > li", (ls) => ls.filter((l) => (l as HTMLElement).checkVisibility()).length);
-    if (ranked !== 4) out.push(`${ranked} numbers in the ranked list`);
-    return out;
-  },
 };
 /** Classic's own detail charts and tables scroll sideways without a tab stop at 360 px: the shell's to fix, so left out where they show. */
-const NARROW_AXE_EXCLUDE: Record<string, string[]> = { classic: [".details"], samsara: [".details"], bleach: [".details"], stormlight: [".details"], hybrid: [".details"] };
+const NARROW_AXE_EXCLUDE: Record<string, string[]> = { classic: [".details"], samsara: [".details"] };
 
 /** Clicks the first visible match in the page (a fresh lookup: live updates re-render, so a handle can go stale). */
 const clickVisible = (page: Page, sel: string) =>
@@ -111,7 +99,7 @@ for (const id of IDS) {
     assert.deepEqual(problems, []);
   });
 
-  // @req UX-4 UX-8 UI-13
+  // @req UX-4 UI-13
   test(`${id} at 360 px: no sideways scroll on any view with its details open, axe clean, no console error`, async ({ S }) => {
     const problems: string[] = [];
     for (const v of VIEWS) {

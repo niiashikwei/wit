@@ -12,6 +12,7 @@ import {
   tripleQuote, word,
 } from "./lexSteps.ts";
 import { type Measure, measure, measurePython } from "./measure.ts";
+import type { OwnerRules } from "./owners.ts";
 import type { LexRules, Tok, Work } from "./tokenize.ts";
 
 const EXT: Record<string, string> = {
@@ -49,6 +50,8 @@ export type Spec = {
   keywords: Set<string>;
   /** What counts as an assertion (ARCH-19). */
   asserts: Asserts;
+  /** What owns a method (FnScan.owner, owners.ts); none where nothing does (C). */
+  owners?: OwnerRules;
   /** The word a method reaches its own object's members by (`this`, `self`), for class cohesion (ARCH-18); none where Wit reads no classes. */
   member?: string;
   /** Keywords that add one to cyclomatic complexity. */
@@ -88,6 +91,8 @@ const set = (s: string) => new Set(s.split(" "));
 const CALLS = set("( .");
 const ASSERT = ["assert", "Assert"];
 const NO_NAMES = new Set<string>();
+const owners = (kws: string, after: string, more: Partial<OwnerRules> = {}): OwnerRules => ({ kws: set(kws), after: set(after), ...more });
+const KT_AFTER = "{ : ( < constructor private protected internal public @ where";
 const JS_KEYWORDS = "async await break case catch class const continue debugger default delete do else export extends finally for function if import in instanceof let new of return static super switch this throw try typeof var void while with yield";
 const TS_KEYWORDS = "abstract as declare enum implements interface is keyof namespace private protected public readonly satisfies type";
 const C_KEYWORDS = "auto break case char const continue default do double else enum extern float for goto if inline int long register restrict return short signed sizeof static struct switch typedef union unsigned void volatile while";
@@ -109,6 +114,7 @@ const js = (ts: boolean): Spec => ({
   keywords: set(ts ? `${JS_KEYWORDS} ${TS_KEYWORDS}` : JS_KEYWORDS),
   asserts: { names: set("expect should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ :") },
   member: "this",
+  owners: owners("class", "{ extends implements <", { inferred: true }),
   finders: ts
     ? [tsTypeRegion, jsFunction(true), jsArrow(true), bodyBrace({ initLists: false, stringTrailers: true })]
     : [jsFunction(false), jsArrow(false), BODIES],
@@ -132,6 +138,7 @@ export const SPECS: Record<string, Spec> = {
     measure: measurePython,
     asserts: { names: NO_NAMES, prefixes: ["assert"], follow: CALLS, defFollow: NO_NAMES, statement: "assert" },
     member: "self",
+    owners: owners("class", "", { indent: true }),
     keywords: set("and as assert async await break class continue def del elif else except finally for from global if import in is lambda match case nonlocal not or pass raise return try while with yield"),
     cyc: set("if elif for while except case"),
     coalesce: new Set(),
@@ -148,6 +155,7 @@ export const SPECS: Record<string, Spec> = {
     ...BRACE,
     keywords: set("break case chan const continue default defer else fallthrough for func go goto if import interface map package range return select struct switch type var"),
     asserts: { names: NO_NAMES, prefixes: ["Error", "Fatal"], follow: set("("), defFollow: NO_NAMES, receivers: set("t b tb") },
+    owners: owners("", "", { receiver: true }),
     finders: [keywordFunction({ kw: "func", header: goHeader, lineBreakEnds: () => true, exprBody: false })],
     headerSemicolons: true,
     squareGenerics: true,
@@ -169,6 +177,7 @@ export const SPECS: Record<string, Spec> = {
     ),
     asserts: { names: set("expect should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ throws") },
     member: "this",
+    owners: owners("class interface enum record", "{ extends implements < ( permits"),
     cyc: set("if for while case catch"),
     coalesce: new Set(),
     ternary: true,
@@ -186,6 +195,7 @@ export const SPECS: Record<string, Spec> = {
     ),
     asserts: { names: set("expect should"), prefixes: ASSERT, follow: CALLS, defFollow: NO_NAMES },
     member: "this",
+    owners: owners("class interface object", KT_AFTER),
     finders: [keywordFunction({ kw: "fun", header: angleHeader(false), lineBreakEnds: kotlinLineBreak, exprBody: true })],
     lineEndsHeader: true,
     cyc: set("if for while catch"),
@@ -209,6 +219,7 @@ export const SPECS: Record<string, Spec> = {
     ),
     asserts: { names: set("expect should Should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ =>") },
     member: "this",
+    owners: owners("class struct interface record", "{ : < ( where"),
     cyc: set("if for foreach while case catch"),
     coalesce: set("??"),
     ternary: true,
@@ -223,6 +234,7 @@ export const SPECS: Record<string, Spec> = {
     ...BRACE,
     keywords: set("as async await break const continue crate dyn else enum extern fn for if impl in let loop match mod move mut pub ref return self Self static struct super trait type unsafe use where while"),
     asserts: { names: NO_NAMES, prefixes: ["assert"], follow: set("!"), defFollow: NO_NAMES },
+    owners: owners("trait", "{ : < where", { impl: true }),
     finders: [keywordFunction({ kw: "fn", header: angleHeader(true), lineBreakEnds: () => false, exprBody: false })],
     cyc: set("if for while"),
     coalesce: new Set(),
@@ -248,7 +260,7 @@ function cish(cpp: boolean): Spec {
     finders: [cpp ? INIT_BODIES : BODIES],
     keywords: set(cpp ? `${C_KEYWORDS} ${CPP_KEYWORDS}` : C_KEYWORDS),
     asserts: { names: NO_NAMES, prefixes: ["assert", "ASSERT", "EXPECT_"], follow: set("("), defFollow: set("{") },
-    ...(cpp ? { member: "this" } : {}),
+    ...(cpp ? { member: "this", owners: owners("class struct", "{ : final <", { qualified: true }) } : {}),
     cyc: set("if for while case catch"),
     coalesce: new Set(),
     ternary: true,

@@ -15,7 +15,7 @@ import { range } from "../../src/analyze/modelFit.ts";
 import { checkSmallBatch, scoreOf } from "../../src/improve/backlog.ts";
 import { slug } from "../../src/core/paths.ts";
 import { fmtMoney, fmtMs, fmtNum } from "../../web/src/format.js";
-import { answersFor, openPage, ready, uiTest, type Page, type Suite } from "./fixtures.ts";
+import { answersFor, NOW, openPage, ready, uiTest, type Page, type Suite } from "./fixtures.ts";
 import { improveSeed } from "./req-shell-improve-seed.ts";
 import { claudeSession } from "./req-shell-seed.ts";
 
@@ -238,7 +238,7 @@ test("Apply backs up, writes and refuses a file changed since the diff; again it
   assert.match(wrote, /npm run verify/);
   const saved = readdirSync(backups);
   assert.equal(saved.length, 1);
-  assert.deepEqual(JSON.parse(readFileSync(join(backups, saved[0]!), "utf8")), { file, existed: false, content: null, at: Date.parse(process.env.WIT_E2E_NOW ?? "2026-06-01T12:00:00Z") });
+  assert.deepEqual(JSON.parse(readFileSync(join(backups, saved[0]!), "utf8")), { file, existed: false, content: null, at: NOW });
   await page.waitForSelector("#v-improvements li.act[data-id=success-check] [data-act=action-undo]", { state: "attached", timeout: 20_000 });
   assert.match(await page.$eval("#v-improvements li.act[data-id=success-check] .act-top", (t) => t.textContent ?? ""), /Applied/);
   // Applying again changes nothing: no second backup.
@@ -282,7 +282,6 @@ test("Apply backs up, writes and refuses a file changed since the diff; again it
 
 // @req ACT-8
 test("an applied action is Applied until a relevant prompt comes after it, Measuring with its count until ten have, then Worked or Didn't help, said on its card", async ({ S }) => {
-  const NOW_MS = Date.parse(process.env.WIT_E2E_NOW ?? "2026-06-01T12:00:00Z");
   const file = join(S.root, "CLAUDE.md");
   rmSync(file, { force: true });
   const card = "#v-improvements li.act[data-id=success-check]";
@@ -312,13 +311,13 @@ test("an applied action is Applied until a relevant prompt comes after it, Measu
     });
   const taskCount = async () => ((await api(S, "wit_tasks")) as { count: number }).count;
   const known = await taskCount();
-  for (let i = 0; i < 3; i++) fix(`before-${i}`, NOW_MS - (i + 2) * 3_600_000, false);
+  for (let i = 0; i < 3; i++) fix(`before-${i}`, NOW - (i + 2) * 3_600_000, false);
   // Unchecked fixes from before it was applied are its baseline, not prompts since: once the server
   // has read them, still Applied.
   await expect.poll(taskCount, { timeout: 0, intervals: [250, 500, 1000] }).toBeGreaterThanOrEqual(known + 3);
   assert.equal((await one()).status, "applied", "fixes before the change aren't measured as after it");
   // One relevant prompt after the change: Measuring, 1 of 10.
-  fix("after-0", NOW_MS, true);
+  fix("after-0", NOW, true);
   let a = await one();
   const statusUntil = (want: RegExp) => expect.poll(async () => (a = await one()).status, { timeout: 0, intervals: [250, 500, 1000] }).toMatch(want);
   await statusUntil(/^measuring$/);
@@ -326,7 +325,7 @@ test("an applied action is Applied until a relevant prompt comes after it, Measu
   await page.reload({ waitUntil: "domcontentloaded" });
   assert.match(await onCard(/Measuring/), new RegExp(a.result!.text.replace(/[.]/g, "\\.")));
   // Nine more: a verdict, before against after.
-  for (let i = 1; i < 10; i++) fix(`after-${i}`, NOW_MS, true);
+  for (let i = 1; i < 10; i++) fix(`after-${i}`, NOW, true);
   await statusUntil(/^(worked|didnt)$/);
   assert.match(a.result!.text, /^Since you applied it: /);
   await page.reload({ waitUntil: "domcontentloaded" });

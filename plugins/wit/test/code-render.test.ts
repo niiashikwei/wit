@@ -211,12 +211,13 @@ test("the renderers are in the page bundle after the modules they use and before
   const { bundle, MODULES } = await import("../build/inline.ts");
   const { readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const code = ["code/treemap.js", "code/depmap.js", "code/depmatrix.js", "code/view.js"];
+  const code = ["scene/svg.js", "history/layout.js", "history/lod.js", "history/legend.js", "scene/stage.js", "scene/canvas.js", "code/treemap.js", "code/map.js", "code/depmap.js", "code/depmatrix.js", "code/view.js"];
   for (const f of code) assert.ok(MODULES.includes(f), f);
   assert.ok(code.every((f, i) => i === 0 || MODULES.indexOf(f) > MODULES.indexOf(code[i - 1]!)), "each after what it imports");
-  assert.ok(MODULES.indexOf("code/treemap.js") > MODULES.indexOf("charts.js") && MODULES.indexOf("code/view.js") < MODULES.indexOf("paradigms/geometry.js"));
+  assert.ok(MODULES.indexOf("scene/svg.js") > MODULES.indexOf("lens.js") && MODULES.indexOf("code/treemap.js") > MODULES.indexOf("charts.js") && MODULES.indexOf("code/view.js") < MODULES.indexOf("paradigms/geometry.js"));
   const W = new Function(`${bundle((f: string) => readFileSync(join(import.meta.dirname, "..", "web", "src", f), "utf8"))}; return W;`)();
   assert.equal(typeof W.cvRenderDepMap, "function");
+  assert.equal(typeof W.cvRenderMap, "function");
   assert.ok(W.renderCodeView({ level: "system", focus: "", depth: 1, scanned: { files: 1, skipped: 0, at: 1, pending: 0 }, approximate: true, notes: [], key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [] }, { focus: "", lens: null, href: () => "#code", now: 2 }).includes('data-cv-level="system"'));
 });
 

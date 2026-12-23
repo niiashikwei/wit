@@ -142,18 +142,29 @@ function cohesionSummary(rows            )                          {
   return { share: share(sum(rows, (c) => c.connected), sum(rows, (c) => c.pairs)), classes: rows.length, worst: worst.slice(0, SHOWN) };
 }
 
-/** The change risk (CRAP score) per function: cyclomatic² × (1 − its file's line coverage)³ + cyclomatic. A file scores its worst function;
- *  files the report doesn't measure are left out rather than counted as uncovered. */
-function changeRiskOf(fns         , coverage                          )                            {
+/** A function's change risk (CRAP score): cyclomatic² × (1 − its file's line coverage)³ + cyclomatic. */
+const riskOf = (cyclomatic        , c                            ) => round(cyclomatic ** 2 * (1 - (c.lt ? c.lh / c.lt : 1)) ** 3 + cyclomatic, 1) ;
+
+/** The one rule for the complexity and change risk family (ARCH-22, ARCH-23): a function over COMPLEX, or with a change risk of
+ *  RISK_LIMIT or more by its file's coverage (`c`; none measures it: no change risk). The Map flags a file by its functions. */
+export const flaggedFn = (cyclomatic        , c                                        ) => cyclomatic > COMPLEX || (!!c && riskOf(cyclomatic, c) >= RISK_LIMIT);
+
+/** Each measured file's worst function by change risk (below); files the report doesn't measure are left out. */
+export function fileRisks(fns                                                        , coverage                          )                         {
   const worst = new Map                   ();
   for (const f of fns) {
     const c = coverage.get(f.path);
     if (!c) continue;
-    const gap = 1 - (c.lt ? c.lh / c.lt : 1);
-    const score = round(f.cyclomatic ** 2 * gap ** 3 + f.cyclomatic, 1) ;
+    const score = riskOf(f.cyclomatic, c);
     if (score > (worst.get(f.path)?.score ?? -1)) worst.set(f.path, { path: f.path, score, fn: f.name, line: f.line });
   }
-  const files = [...worst.values()].sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
+  return worst;
+}
+
+/** The change risk (CRAP score) per function: cyclomatic² × (1 − its file's line coverage)³ + cyclomatic. A file scores its worst function;
+ *  files the report doesn't measure are left out rather than counted as uncovered. */
+function changeRiskOf(fns         , coverage                          )                            {
+  const files = [...fileRisks(fns, coverage).values()].sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
   const risky = files.filter((f) => f.score >= RISK_LIMIT).length;
   return { share: share(risky, files.length), risky, measured: files.length, worst: files.slice(0, SHOWN) };
 }

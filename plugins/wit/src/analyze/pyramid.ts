@@ -342,7 +342,8 @@ export function allTests(db: DatabaseSync, root: string, cfg: WitConfig, found: 
   const sections = requirementSections(root);
   const results = db
     .prepare(
-      `select t.id, t.name, t.suite, t.file, t.status, t.duration_ms, t.at, t.sha from test_cases t
+      `select t.id, t.name, t.suite, t.file, t.status, t.duration_ms, t.at, coalesce(t.sha, rc.mapped_sha) as sha from test_cases t
+        left join report_commits rc on rc.report = t.report
         where t.at >= (select coalesce(max(at), 0) - 30 * 86400000 from test_cases) order by t.at`,
     )
     .all() as { id: string; name: string; suite: string | null; file: string | null; status: string; duration_ms: number | null; at: number; sha: string | null }[];
@@ -387,7 +388,8 @@ export function allTests(db: DatabaseSync, root: string, cfg: WitConfig, found: 
 
 /**
  * Which tests are flaky: one that both passed and failed on the same commit and working tree, where
- * that is known; results without a commit fall back to having had more than one outcome. Skips don't count.
+ * that is known (a late report counts at the commit it maps to by time); results without a commit fall
+ * back to having had more than one outcome. Skips don't count.
  */
 export function flakyTests(results: { key: string; sha: string | null; status: string }[]): Set<string> {
   const outcomes = new Map<string, Set<string>>();

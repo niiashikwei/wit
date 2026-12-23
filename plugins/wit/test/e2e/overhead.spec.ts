@@ -12,9 +12,9 @@ import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
+import { HOUR } from "../sim/time.ts";
 import { axe, NOW, openPage, ready, VIEWS, shots, uiTest, type Page, type Suite } from "./fixtures.ts";
 
-const HOUR = 3_600_000;
 /** Wit's spend log, seeded before the server starts: an injection now, a judge 2 h ago, a benchmark 3 days ago (before the frozen NOW). */
 const line = (ago: number, part: string, tokens: number, est: boolean, usd: number | null) => `${JSON.stringify({ at: NOW - ago, part, usd, count: 1, tokens, est })}\n`;
 // The page's clock runs on from NOW: the chip re-reads (and so notices a dropped connection) by its age.

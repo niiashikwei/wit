@@ -102,6 +102,7 @@ test("every view renders poisoned strings from every tool as text, never as mark
     ["ai", () => views.renderAI(d.wit_quality, d.wit_tasks)],
     ["status", () => views.renderStatus(d.wit_status, NOW)],
     ["quality", () => views.renderQuality(d.wit_quality)],
+    ["churn", () => views.renderChurnHotspots(d.wit_quality)],
     ["resources", () => views.renderResources(d.wit_resources)],
     ["agentFit", () => views.renderAgentFit(d.wit_model_fit)],
     ["coach", () => views.renderCoach(d.wit_prompts, { now: NOW, selected: (poison(TOOLS.find((t) => t.name === "wit_prompts")!.run(p, { session: "s1", at: NOW - DAY }, NOW)) as any).selected })],
@@ -118,7 +119,9 @@ test("every view renders poisoned strings from every tool as text, never as mark
 // @req PKG-10
 test("the page script sets untrusted text with textContent or esc(), and never with insertAdjacentHTML, outerHTML or document.write", () => {
   const dir = join(import.meta.dirname, "..", "web", "src");
-  for (const f of readdirSync(dir).filter((x) => /\.(js|html)$/.test(x))) {
+  const files = (readdirSync(dir, { recursive: true }) as string[]).filter((x) => /\.(js|html)$/.test(x));
+  assert.ok(files.some((f) => f.startsWith("history/")) && files.some((f) => f.startsWith("code/")), "every folder of the page script, not only the top");
+  for (const f of files) {
     const src = readFileSync(join(dir, f), "utf8");
     assert.doesNotMatch(src, /insertAdjacentHTML|\.outerHTML\s*=|document\.write\(/, f);
   }

@@ -1,6 +1,6 @@
 # Hybrid design paradigm: "Verdict, then evidence"
 
-Status: spec for engineers. Rationale and sources: `docs/ux-research.md`. Constraints: Node/TypeScript server, vanilla JS, no libraries, no network, WCAG 2.2 AA, keyboard-first, light and dark, reduced-motion aware, usable down to 360 CSS px.
+Status: removed in 2.12 (UX-29) with Bleach and Stormlight; kept as history. It was the spec for engineers. Rationale and sources: `docs/ux-research.md`. Constraints: Node/TypeScript server, vanilla JS, no libraries, no network, WCAG 2.2 AA, keyboard-first, light and dark, reduced-motion aware, usable down to 360 CSS px.
 
 ## 0. Idea in one paragraph
 

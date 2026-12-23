@@ -6,6 +6,7 @@ import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
 import { codebaseScope, codebaseView, project, TOOLS } from "../src/surfaces/api.ts";
+import { type CodeSource, scanCode } from "../src/collect/codescan.ts";
 import { handle } from "../src/surfaces/mcp.ts";
 import { SLOW_TOOLS, WARM_INPUTS } from "../src/surfaces/warm.ts";
 import { definition } from "../src/core/definitions.ts";
@@ -34,10 +35,12 @@ function fakeScan() {
 // @req ARCH-9
 test("wit_codebase reads the level, focus, lens, depth and range it is given, and ignores what it can't use", () => {
   assert.deepEqual(codebaseScope({}), { level: undefined, focus: "", lens: undefined, depth: null });
-  assert.deepEqual(codebaseScope({ level: "module", focus: " ./src/a/ ", lens: "churn", depth: "3" }), { level: "module", focus: "src/a", lens: "churn", depth: 3 });
+  assert.deepEqual(codebaseScope({ level: "module", focus: "./src/a/", lens: "churn", depth: "3" }), { level: "module", focus: "src/a", lens: "churn", depth: 3 });
   assert.deepEqual(codebaseScope({ level: "galaxy", focus: 7, lens: "taste", depth: 0 }), { level: undefined, focus: "", lens: undefined, depth: null });
   assert.equal(codebaseScope({ depth: 21 }).depth, null);
-  assert.equal(codebaseScope({ focus: "x".repeat(600) }).focus.length, 500);
+  // the focus is read by the grammar the page uses (focus-cases.ts): what it refuses is no focus, the system
+  assert.deepEqual(["x".repeat(401), "../etc", "src/a\u0000", "/"].map((focus) => codebaseScope({ focus }).focus), ["", "", "", ""]);
+  assert.deepEqual(["x".repeat(400), "src/a.ts#Reader.read", " src "].map((focus) => codebaseScope({ focus }).focus), ["x".repeat(400), "src/a.ts#Reader.read", " src "]);
   for (const level of ["system", "module", "file", "function"]) assert.equal(codebaseScope({ level }).level, level);
 });
 
@@ -72,8 +75,38 @@ test("wit_codebase is read-only over MCP, names its metrics, and is kept and war
   const t = list.result.tools.find((x) => x.name === "wit_codebase")!;
   assert.equal(t.annotations.readOnlyHint, true);
   assert.match(t.description, /arch\.cycles/);
+  assert.match(t.description, /a function \(path#name, or path#Owner\.name for a method\)/);
+  assert.match((tool.inputSchema as { properties: { focus: { description: string } } }).properties.focus.description, /path#Owner\.name/);
   assert.ok(SLOW_TOOLS.includes("wit_codebase"));
   assert.deepEqual(WARM_INPUTS.find(([n]) => n === "wit_codebase"), ["wit_codebase", { range: "7d" }]);
+});
+
+// @req ARCH-22 PERF-8
+test("over MCP wit_codebase gives the Map as a summary, within PERF-7's size at 20,000 files: its files, how many are flagged, each family's count, the files left out and the 50 with the most observed flags; the page's answer keeps every file", () => {
+  const families = ["solid", "coupling", "cycles", "complexity", "hotspot"] as const;
+  const files = Array.from({ length: 20_000 }, (_, i) => ({
+    path: `src/m${Math.floor(i / 100)}/f${String(i).padStart(5, "0")}.ts`, group: `src/m${Math.floor(i / 100)}`, bytes: 1000 + i, scanned: true, nloc: 50, complexity: 4, churn: 3, coverage: 0.8, who: "claude-code",
+    flags: families.filter((_, k) => (i + k) % (k + 2) === 0).map((family, k) => ({ family, observed: (i + k) % 3 !== 0 })),
+  }));
+  const answer = { level: "system", focus: "", modules: [], map: { files, other: 12, capped: 0 } };
+  const out = handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "wit_codebase", arguments: {} } }, { call: () => answer }) as { result: { structuredContent: { map: Record<string, unknown> } } };
+  const map = out.result.structuredContent.map as { files: number; flagged: number; families: Record<string, number>; other: number; capped: number; worst: typeof files };
+  const flagged = files.filter((f) => f.flags.length);
+  assert.equal(typeof map.files, "number", "a count, not the files");
+  assert.deepEqual([map.files, map.flagged, map.other, map.capped], [20_000, flagged.length, 12, 0]);
+  assert.deepEqual(map.families, Object.fromEntries(families.map((fam) => [fam, files.filter((f) => f.flags.some((x) => x.family === fam)).length])));
+  const observed = (f: (typeof files)[number]) => f.flags.filter((x) => x.observed).length;
+  assert.equal(map.worst.length, 50);
+  assert.ok(map.worst.every((f, i) => i === 0 || observed(map.worst[i - 1]!) > observed(f) || (observed(map.worst[i - 1]!) === observed(f) && (map.worst[i - 1]!.flags.length > f.flags.length || (map.worst[i - 1]!.flags.length === f.flags.length && map.worst[i - 1]!.path < f.path)))), "most observed flags first, then most flags, then path");
+  assert.equal(observed(map.worst[0]!), Math.max(...flagged.map(observed)));
+  // PERF-7's answer size (test/sim/bench.ts budgets.bytes, which bench:sim checks MCP's result against).
+  const bytes = Buffer.byteLength(JSON.stringify(out));
+  assert.ok(bytes <= 400_000, `${bytes} B`);
+  assert.equal(answer.map.files.length, 20_000, "the answer itself, which the page reads, is untouched");
+  const none = handle({ jsonrpc: "2.0", id: 2, method: "tools/call", params: { name: "wit_codebase", arguments: { focus: "a.ts" } } }, { call: () => ({ level: "file", map: undefined }) }) as { result: { structuredContent: Record<string, unknown> } };
+  assert.ok(!("map" in none.result.structuredContent) || none.result.structuredContent.map === undefined, "no Map, nothing to summarise");
+  const nil = handle({ jsonrpc: "2.0", id: 3, method: "tools/call", params: { name: "wit_codebase", arguments: {} } }, { call: () => ({ level: "system", map: null }) }) as { result: { structuredContent: { map: unknown } } };
+  assert.equal(nil.result.structuredContent.map, null, "HEAD unread: null as before");
 });
 
 // @req ARCH-8 ARCH-9
@@ -96,4 +129,34 @@ test("wit_codebase reads package.json from the project folder for entry points",
   const p = project(r.root, { db: ":memory:", projectsDir: tmp() });
   const a = codebaseView(p, {}, NOW, { scan: fakeScan().scan });
   assert.deepEqual(a.insights.filter((i) => i.kind === "orphan").map((i) => i.focus), ["src/c/z.ts"], "x.ts and y.ts are imported; w.ts is the package's main");
+});
+
+// @req ARCH-9
+test("contract: wit_codebase lists a file's methods as Owner.name with their owner, and each entry's path#name opens that very function", () => {
+  const r = new Repo();
+  r.commit("init", {}, NOW - DAY);
+  const p = project(r.root, { db: ":memory:", projectsDir: tmp() });
+  const src = "class Reader {\n  read() { return 1; }\n}\nclass Writer {\n  read() { return 2; }\n}\nfunction free() { return 3; }\n";
+  const source: CodeSource = { list: () => [{ path: "src/two.ts", blob: "b1" }], read: () => ({ size: src.length, bytes: Buffer.from(src) }) };
+  const scan = ((db: DatabaseSync, root: string, o: { now: () => number }) => scanCode(db, root, { ...o, source, generated: () => false })) as never;
+  const file = codebaseView(p, { focus: "src/two.ts" }, NOW, { scan }).file!;
+  assert.deepEqual(file.functions.map((f) => [f.name, f.owner, f.startLine]), [["Reader.read", "Reader", 2], ["Writer.read", "Writer", 5], ["free", null, 7]]);
+  for (const entry of file.functions) {
+    const a = codebaseView(p, { focus: `src/two.ts#${entry.name}` }, NOW, { scan });
+    assert.equal(a.level, "function", entry.name);
+    assert.deepEqual([a.fn!.path, a.fn!.name, a.fn!.owner, a.fn!.startLine], ["src/two.ts", entry.name.split(".").at(-1), entry.owner, entry.startLine], entry.name);
+  }
+});
+
+// @req ARCH-11
+test("wit_codebase's Map reads HEAD's tree: the universe's files with their bytes, the project's linguist-generated files left out; a folder with no commit yet has no Map", () => {
+  const r = new Repo();
+  r.commit("init", { "src/a/x.ts": "export const x = 1;\n", "db/schema.sql": "create table t (id int);\n", "package-lock.json": "{}\n", "gen/api.ts": "export {};\n", ".gitattributes": "gen/** linguist-generated\n" }, NOW - DAY);
+  const p = project(r.root, { db: ":memory:", projectsDir: tmp() });
+  const a = codebaseView(p, {}, NOW, { scan: fakeScan().scan });
+  assert.deepEqual(a.map!.files.map((f) => [f.path, f.bytes]), [["db/schema.sql", 25], ["src/a/x.ts", 20]]);
+  assert.equal(a.map!.other, 3, "the lockfile, the generated file and .gitattributes are counted");
+  assert.equal(codebaseView(p, { focus: "src/a/x.ts" }, NOW, { scan: fakeScan().scan }).map, undefined, "a file has no Map");
+  const empty = new Repo();
+  assert.equal(codebaseView(project(empty.root, { db: ":memory:", projectsDir: tmp() }), {}, NOW, { scan: fakeScan().scan }).map, null);
 });

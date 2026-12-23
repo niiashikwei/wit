@@ -2,6 +2,7 @@
  * Wit's questions, shared by the MCP server and the web server: each brings the project's
  * store up to date (at most every couple of seconds), then answers. Read-only.
  */
+import { headTree } from "../collect/headtree.ts";
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { ingest } from "../collect/ingest.ts";
@@ -24,16 +25,18 @@ import {
 import { dbPath, listProjects, mainCheckout, projectRoot } from "../core/paths.ts";
 import { openStore } from "../core/store.ts";
 import { loadConfig } from "../core/config.ts";
-import { ingestGit, resolveDeploy } from "../collect/git.ts";
+import { deployFor, ingestGit, readRefs } from "../collect/git.ts";
+import { runGit } from "../collect/gitrun.ts";
 import { ingestGh } from "../collect/gh.ts";
 import { dora } from "../analyze/dora.ts";
 import { ingestReports } from "../collect/testreports.ts";
-import { allTests, discover, type FoundTest, type Grouping, latestCoverage, pyramidNode, testHistory } from "../analyze/pyramid.ts";
+import { allTests, discover, type FoundTest, type Grouping, latestCoverage, pyramidNode, subjectOf, testHistory } from "../analyze/pyramid.ts";
 import { type TaskSort, tasksReport } from "../analyze/tasks.ts";
 import { diskSample, resources, sample } from "../analyze/resources.ts";
 import { generatedTest, quality } from "../analyze/quality.ts";
 import { codeAnalysis } from "../analyze/codeAnalysis.ts";
-import { codebase, type CodebaseScope } from "../analyze/architecture.ts";
+import { codebase, codebaseForMcp, type CodebaseScope } from "../analyze/architecture.ts";
+import { parseFocus } from "../analyze/focus.ts";
 import type { Level, Measure } from "../analyze/codebaseTypes.ts";
 import { BUDGET_MS, scanCode } from "../collect/codescan.ts";
 import { status } from "../analyze/status.ts";
@@ -100,7 +103,7 @@ export function project(root?: string | null, opts: { db?: string; projectsDir?:
       defAt: Date.now(),
       readAt: 0,
       projectsDir: opts.projectsDir,
-      cfg: resolveDeploy(r, loadConfig(r)),
+      cfg: deployFor(loadConfig(r), readRefs(r), undefined),
       sdlcAt: 0,
       found: null,
       foundAt: 0,
@@ -137,8 +140,11 @@ export function refresh(p: Project, minMs = 2000): number {
 export function refreshSdlc(p: Project, now = Date.now(), minMs = 15_000): number {
   if (now - p.sdlcAt < minMs) return 0;
   p.sdlcAt = now;
-  p.cfg = resolveDeploy(p.root, loadConfig(p.root));
-  return ingestGit(p.db, p.root, p.cfg) + ingestReports(p.db, p.root, p.cfg) + ingestGh(p.db, p.root, p.cfg, now, p.gh);
+  // Tags are read once here, then shared by the deploy rule and git ingest.
+  const run = p.git ?? runGit;
+  const refs = readRefs(p.root, run);
+  p.cfg = deployFor(loadConfig(p.root), refs, p.cfg);
+  return ingestGit(p.db, p.root, p.cfg, { refs, run }) + ingestReports(p.db, p.root, p.cfg, run) + ingestGh(p.db, p.root, p.cfg, now, p.gh);
 }
 
 /** The tests in the project's source, found again at most once a minute. */
@@ -151,16 +157,35 @@ export function tests(p: Project, now = Date.now()): FoundTest[] {
 }
 
 /** The testing pyramid at a path, with history, the slowest and flaky tests. */
+/**
+ * The Code tab's focus as wit_tests' scope (UI-34): a tidy folder or file path, a function's focus
+ * (path#name) scoped to its file; none (the whole project) for anything empty, absolute-only or with `..`.
+ */
+export function testsScope(v: unknown): string | null {
+  if (typeof v !== "string") return null;
+  const path = v.split("#")[0]!.trim().replace(/^(\.\/)+/, "").replace(/^\/+|\/+$/g, "").slice(0, 500);
+  return path && !path.split("/").includes("..") ? path : null;
+}
+const under = (scope: string, file: string) => file === scope || file.startsWith(`${scope}/`);
+
 export function testsView(p: Project, input: Record<string, unknown>, now: number) {
   const grouping: Grouping = input.grouping === "feature" ? "feature" : "layer";
   const path = typeof input.path === "string" && input.path ? input.path.split("|").slice(0, 6) : [];
-  const all = allTests(p.db, p.root, p.cfg, tests(p, now));
-  const cov = latestCoverage(p.db);
+  const scope = testsScope(input.scope);
+  const found = allTests(p.db, p.root, p.cfg, tests(p, now));
+  const full = latestCoverage(p.db);
+  // Scoped: the code under it, and the tests under it or about that code by name (pyramid.ts's rule);
+  // the layers' own reports cover the whole project, so they are left out.
+  const code = scope ? [...full.files.keys()].filter((f) => under(scope, f)) : [];
+  const named = new Set(code.map((f) => f.split("/").pop()));
+  const all = scope ? found.filter((t) => under(scope, t.file) || named.has(subjectOf(t.file))) : found;
+  const cov = scope ? { files: new Map(code.map((f) => [f, full.files.get(f)!])), byLayer: new Map() } : full;
   const view = pyramidNode(all, cov, grouping, path);
   const top = pyramidNode(all, cov, "layer", []).node;
   const reports = p.db.prepare("select path, kind, framework, layer, max(at) as at, count(*) as versions from test_reports group by path order by at desc").all();
   return {
     ...view,
+    scope,
     pyramid: top,
     history: testHistory(p.db),
     slowest: all.filter((t) => t.durationMs != null).sort((a, b) => b.durationMs! - a.durationMs!).slice(0, 10).map((t) => ({ id: t.id, name: t.name, file: t.file, layer: t.layer, durationMs: t.durationMs })),
@@ -213,12 +238,13 @@ const LEVELS: Level[] = ["system", "module", "file", "function"];
 export const CODE_MEASURES: readonly Measure[] = ["complexity", "churn", "coverage", "size"];
 const MEASURES = CODE_MEASURES;
 
-/** wit_codebase's question from its input: a known level and lens, a tidy focus path, a depth from 1 to 20 (else null). */
+/** wit_codebase's question from its input: a known level and lens, a focus read by the grammar the page reads links
+ *  by (focus.ts; "" when it is none), a depth from 1 to 20 (else null). */
 export function codebaseScope(input: Record<string, unknown>): Required<Pick<CodebaseScope, "focus">> & CodebaseScope {
   const depth = Number(input.depth);
   return {
     level: LEVELS.find((l) => l === input.level),
-    focus: typeof input.focus === "string" ? input.focus.trim().replace(/^\.\//, "").replace(/\/+$/, "").slice(0, 500) : "",
+    focus: parseFocus(input.focus)?.key ?? "",
     lens: MEASURES.find((m) => m === input.lens),
     depth: Number.isInteger(depth) && depth >= 1 && depth <= 20 ? depth : null,
   };
@@ -227,7 +253,8 @@ export function codebaseScope(input: Record<string, unknown>): Required<Pick<Cod
 /** The Code view's answer (ARCH-9; architecture.ts has it): scans what changed first, like codeView, then reads the store. */
 export function codebaseView(p: Project, input: Record<string, unknown>, now: number, deps: Partial<CodeDeps> = {}) {
   rescan(p, now, { ...CODE_DEPS, ...deps });
-  return codebase(p.db, p.root, codebaseScope(input), { from: since(scopeOf(input).range, now), now, architecture: p.cfg.architecture, generated: generatedTest(p.root) });
+  const generated = generatedTest(p.root);
+  return codebase(p.db, p.root, codebaseScope(input), { from: since(scopeOf(input).range, now), now, architecture: p.cfg.architecture, generated, tree: () => headTree(p.root, { generated }) });
 }
 
 /** Everything the health scorecard needs, computed once. */
@@ -494,6 +521,7 @@ export const TOOLS: Tool[] = [
       properties: {
         grouping: { type: "string", enum: ["layer", "feature"], description: "Group by layer (default) or feature." },
         path: { type: "string", description: "The node to open, its keys joined by |, e.g. unit|src/api. Empty for the whole pyramid." },
+        scope: { type: "string", description: "The Code tab's focus: a folder or file (a function's path#name counts as its file). Keeps the tests under it or about code under it by name, and the coverage of code under it. Empty for the whole project." },
         project: scopeProps.project,
       },
     },
@@ -547,12 +575,12 @@ export const TOOLS: Tool[] = [
     name: "wit_codebase",
     metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn", "metrics.instability": "arch.instability", "metrics.coupling.median": "arch.coupling", "metrics.changeRisk.share": "code.changeRisk", "key.hubs": "arch.hubs", "key.orphans": "arch.orphans", "external[].files": "arch.externals", "metrics.testedness": "tests.testedness", "metrics.cohesion.share": "code.cohesion" },
     description:
-      "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name). An unknown focus answers an empty level with a note.",
+      "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages; at the system and a folder, the Map's files: HEAD's code and config files (SQL, Dockerfiles, workflows and the like) with their blob bytes, module, the scan's figures, the AI product of the newest commit that changed each, and its flags by family (single responsibility, likely; coupling and layering, import cycles, complexity and change risk, hotspot, observed); over MCP the Map is a summary: how many files, how many flagged, each family's count and the 50 files with the most observed flags. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name, or path#Owner.name for a method), with its file as the file level gives it. A path is a file when the scan has that file, else a folder. An unknown focus answers an empty level with a note.",
     inputSchema: {
       type: "object",
       properties: {
         level: { type: "string", enum: LEVELS, description: "system, module, file or function; default from the focus." },
-        focus: { type: "string", description: "A folder, a file, or a function as path#name; empty for the whole system." },
+        focus: { type: "string", description: "A folder, a file, a function as path#name or a method as path#Owner.name (at most 400 characters, no .. part); empty for the whole system." },
         lens: { type: "string", enum: MEASURES, description: "How modules are ordered: size (default), complexity, churn or coverage (least covered first)." },
         depth: { type: "number", description: "The module folder depth (1–20); default .claude/wit.json's architecture.depth, else chosen from the tree." },
         range: scopeProps.range,
@@ -560,6 +588,7 @@ export const TOOLS: Tool[] = [
       },
     },
     run: (p, input, now) => codebaseView(p, input, now),
+    mcpAnswer: codebaseForMcp,
   },
   {
     name: "wit_status",
@@ -789,12 +818,12 @@ export const TOOLS: Tool[] = [
   {
     name: "wit_definitions",
     description:
-      "What every number Wit shows means: name, plain-language definition, formula, data source, unit, which way is better, good/bad bands, related metrics and dashboard view. Give an id (e.g. tokens.cacheHitRate) for one metric and its related ones, or a view (overview, flow, quality, cost, setup, coach).",
+      "What every number Wit shows means: name, plain-language definition, formula, data source, unit, which way is better, good/bad bands, related metrics and dashboard view (and, on Code, the View: pic tests, else the Map). Give an id (e.g. tokens.cacheHitRate) for one metric and its related ones, or a view (overview, flow, code, cost, practices, setup, coach, discover; quality is an alias for the metrics on Code › Tests).",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string", description: "One metric id, e.g. ci.medianRun." },
-        view: { type: "string", enum: ["overview", "flow", "quality", "cost", "setup", "coach"], description: "Only this view's metrics." },
+        view: { type: "string", enum: ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover", "quality"], description: "Only this view's metrics; quality: the Tests View's, as the Quality tab was." },
       },
     },
     run: (_p, input) => definitionsView(input),
@@ -810,11 +839,14 @@ export const TOOLS: Tool[] = [
   ...discoverTools(),
 ];
 
-/** Brings the project's store up to date, then answers one question. */
+/**
+ * Brings the project's store up to date, then answers one question. `sdlcNow` and `sdlcMinMs` are the
+ * SDLC sources' read throttle's clock and window (Date.now() and 15 s when none): a server passes its own.
+ */
 export function answer(
   name: string,
   input: Record<string, unknown> = {},
-  opts: { root?: string; now?: number } = {},
+  opts: { root?: string; now?: number; sdlcNow?: number; sdlcMinMs?: number } = {},
 ) {
   const tool = TOOLS.find((t) => t.name === name);
   if (!tool) throw new Error(`No tool ${name}`);
@@ -823,6 +855,6 @@ export function answer(
   if (name === "wit_projects") return tool.run(null as never, input, Date.now());
   const p = project(root);
   refresh(p);
-  refreshSdlc(p);
+  refreshSdlc(p, opts.sdlcNow, opts.sdlcMinMs);
   return tool.run(p, input, opts.now ?? Date.now());
 }

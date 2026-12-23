@@ -88,8 +88,8 @@ test("the indicator slides under the chosen lens, and moves with no transition u
   for (const motion of [true, false]) {
     const { page, errors } = await openPage(S, "#overview", { paradigm: "samsara", motion });
     assert.equal((await ind(page)).under, true, "under the checked lens on load");
-    await page.$eval('#paradigms [data-paradigm="hybrid"]', (b) => (b as HTMLElement).click());
-    await page.waitForFunction(() => document.documentElement.dataset.paradigm === "hybrid");
+    await page.$eval('#paradigms [data-paradigm="matrix"]', (b) => (b as HTMLElement).click());
+    await page.waitForFunction(() => document.documentElement.dataset.paradigm === "matrix");
     await settle(page);
     const r = await ind(page);
     assert.equal(r.under, true, "under the new choice");

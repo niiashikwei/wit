@@ -1,4 +1,5 @@
-// The paradigm registry: ways to present the same views (Classic, Samsara, Matrix, Bleach, Stormlight, Hybrid).
+// The paradigm registry: ways to present the same views (Classic, Samsara, Matrix; Bleach, Stormlight and Hybrid
+// were removed in 2.12, and a link or saved choice that names one lands on Classic, paradigms/removed.js).
 // A paradigm changes presentation only, never the data. It is the only list of paradigms: the URL,
 // the design bar and the arrow keys all read it, so a new paradigm is one entry here. The contract:
 //   { id, label, blurb,                                         blurb: one line, shown on its lens in the design bar
@@ -30,16 +31,15 @@
 // nav's ctx is only { view, defs }.
 // test/paradigm-parity.test.ts is the gate: every paradigm offers everything Classic offers.
 import { parseHash, renderSummary, VIEWS } from "../nav.js";
+import { PICS } from "../code/pics.js";
 import { esc } from "../format.js";
 import { classicParadigm } from "./classic.js";
-import { bleachParadigm } from "./bleach.js";
-import { hybridParadigm } from "./hybrid.js";
 import { matrixParadigm } from "./matrix.js";
 import { viewModel } from "./model.js";
+import { isRemoved } from "./removed.js";
 import { samsaraParadigm } from "./samsara.js";
-import { stormlightParadigm } from "./stormlight.js";
 
-export const PARADIGMS = [classicParadigm, samsaraParadigm, matrixParadigm, bleachParadigm, stormlightParadigm, hybridParadigm];
+export const PARADIGMS = [classicParadigm, samsaraParadigm, matrixParadigm];
 export const DEFAULT_PARADIGM = "classic";
 
 /** The paradigm with this id; anything unknown is Classic. */
@@ -96,27 +96,31 @@ export function paradigmStage(doc, win, page) {
   };
 }
 
-/** The paradigm a page opens in: the hash's, when it names one, else a `?paradigm=` before the # (a bad one is Classic), else the saved choice. */
-export function paradigmFrom(hash, saved, search = "") {
+/** The design a page was asked for, as named: the hash's, when it names one, else a `?paradigm=` before the #, else the saved choice. */
+function askedFor(hash, saved, search) {
   const query = String(hash ?? "").split("?")[1] ?? "";
-  const named = new URLSearchParams(query);
-  if (named.has("paradigm")) return paradigmOf(parseHash(hash).paradigm).id;
+  if (new URLSearchParams(query).has("paradigm")) return parseHash(hash).paradigm;
   const outer = new URLSearchParams(search);
-  return paradigmOf(outer.has("paradigm") ? outer.get("paradigm") : saved).id;
+  return outer.has("paradigm") ? outer.get("paradigm") : saved;
+}
+
+/** The paradigm a page opens in: the one it was asked for (askedFor), a bad or removed one being Classic. */
+export const paradigmFrom = (hash, saved, search = "") => paradigmOf(askedFor(hash, saved, search)).id;
+
+/** The removed design (UX-29) a page was asked for, by the same rule as paradigmFrom, or null: the page opens Classic and says so. */
+export function removedFrom(hash, saved, search = "") {
+  const id = askedFor(hash, saved, search);
+  return isRemoved(id) ? id : null;
 }
 
 /**
  * Each lens's glyph, drawn in a 32×32 box with currentColor: a plain grid (Classic), a wheel
- * (Samsara), falling glyph columns (Matrix), a slash through a dotted circle (Bleach), a spren of light with its
- * sphere over the horizon (Stormlight), a ruled editorial page (Hybrid). A paradigm without one gets the grid.
+ * (Samsara), falling glyph columns (Matrix). A paradigm without one gets the grid.
  */
 const LENS_GLYPH = {
   classic: '<rect x="4" y="4" width="10" height="10" rx="2"/><rect x="18" y="4" width="10" height="10" rx="2"/><rect x="4" y="18" width="10" height="10" rx="2"/><rect x="18" y="18" width="10" height="10" rx="2"/>',
   samsara: '<circle cx="16" cy="16" r="12"/><circle cx="16" cy="16" r="3.5"/><path d="M16 4v8.5M16 19.5V28M4 16h8.5M19.5 16H28M7.5 7.5l6 6M18.5 18.5l6 6M24.5 7.5l-6 6M13.5 18.5l-6 6"/>',
   matrix: '<path d="M8 4v3M8 11v2M8 17v5M16 3v5M16 12v4M16 20v2M24 5v2M24 11v5M24 20v3"/><rect x="13.5" y="25" width="5" height="4" rx="1" fill="currentColor"/><rect x="5.5" y="25" width="5" height="4" rx="1" opacity=".55"/><rect x="21.5" y="26" width="5" height="3" rx="1" opacity=".55"/>',
-  bleach: '<circle cx="16" cy="16" r="11" stroke-dasharray="0.1 4.2"/><path d="M6 27L26 5"/><path d="M9.5 27.5L27.5 9" opacity=".45"/>',
-  stormlight: '<circle cx="16" cy="17" r="4.2"/><path d="M16 3.5c2.6 3.4-2.6 5.6 0 9M7.5 8.5c3.6 1.4 2.4 5.2 5.2 6.4M24.5 8.5c-3.6 1.4-2.4 5.2-5.2 6.4"/><path d="M4 27.5c4-2.4 8-2.4 12 0s8 2.4 12 0" opacity=".55"/>',
-  hybrid: '<path d="M7 3.5h14l5 5v20H7z"/><path d="M21 3.5v5h5M11 13h11M11 17h11M11 21h11M11 25h6"/>',
 };
 const glyph = (id) => `<svg class="lens-g" viewBox="0 0 32 32" aria-hidden="true" focusable="false"><g fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${LENS_GLYPH[id] ?? LENS_GLYPH.classic}</g></svg>`;
 
@@ -145,11 +149,11 @@ export const ANSWER_LIMIT = 20;
 const VIEW_KEYS_ASK = new Set(VIEWS.map((v) => v.key));
 /**
  * The answers with a paradigm's new one first: its question, its html and its evidence (known views,
- * with a metric id or none; anything else is left out). Null, a malformed answer or an empty question leaves the list as it is.
+ * on Code with its View when it names a known one, with a metric id or none; anything else is left out). Null, a malformed answer or an empty question leaves the list as it is.
  */
 export function addAnswer(list, q, a, at) {
   const text = String(q ?? "").trim();
   if (!text || typeof a?.answer !== "string" || !a.answer) return list;
-  const evidence = (Array.isArray(a.evidence) ? a.evidence : []).filter((e) => VIEW_KEYS_ASK.has(e?.view) && (e.metric === undefined || typeof e.metric === "string")).map((e) => (e.metric === undefined ? { view: e.view } : { view: e.view, metric: e.metric }));
+  const evidence = (Array.isArray(a.evidence) ? a.evidence : []).filter((e) => VIEW_KEYS_ASK.has(e?.view) && (e.metric === undefined || typeof e.metric === "string")).map((e) => ({ view: e.view, ...(e.view === "code" && PICS.some((p) => p.key === e.pic) ? { pic: e.pic } : {}), ...(e.metric === undefined ? {} : { metric: e.metric }) }));
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }

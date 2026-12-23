@@ -133,16 +133,16 @@ test("the text says what is missing, and why, rather than printing zeros", () =>
   ]);
 });
 
-// @req CODE-9
-test("the Code analysis metrics are defined under Quality, with provisional bands and existing related ids", () => {
+// @req CODE-9 UI-34
+test("the Code analysis metrics are defined under Code (hotspots and complexity on the Map, the pyramid and patch coverage on Tests), with provisional bands and existing related ids", () => {
   const ids = ["code.hotspots", "code.complexity", "code.patchCoverage", "code.pyramidShape"];
   for (const id of ids) {
     const d = definition(id)!;
     assert.ok(d, id);
-    assert.equal(d.view, "quality");
-    assert.equal(d.group, "Code analysis");
+    assert.equal(d.view, "code");
     for (const r of d.related) assert.ok(definition(r), `${id} → ${r}`);
   }
+  assert.deepEqual(ids.map((id) => [definition(id)!.group, definition(id)!.pic ?? null]), [["Code analysis", null], ["Code analysis", null], ["Test coverage", "tests"], ["Code analysis", "tests"]]);
   assert.deepEqual(definition("code.hotspots")!.bands, { good: 0, ok: 5 });
   assert.deepEqual(definition("code.complexity")!.bands, { good: 0.05, ok: 0.1 });
   assert.deepEqual(definition("code.patchCoverage")!.bands, { good: 0.8, ok: 0.6 });

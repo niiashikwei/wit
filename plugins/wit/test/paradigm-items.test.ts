@@ -8,7 +8,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { esc, fmtMs, fmtNum } from "../web/src/format.js";
 import { discoverExtra } from "../web/src/lens.js";
-import { KEY_NUMBERS, renderActions, renderImprovements, VIEWS } from "../web/src/nav.js";
+import { keyNumbersFor, renderActions, renderImprovements, VIEW_PAGES, VIEWS } from "../web/src/nav.js";
 import { ITEM_LIMIT, ITEM_SOURCES, itemsOf, itemsSource } from "../web/src/paradigms/items.js";
 import { viewModel } from "../web/src/paradigms/model.js";
 import { renderCi, renderCodeAnalysis, renderCoach, renderDelivery, renderPractices, renderQuality, renderStatus, renderTests, renderTokens, TASK_PAGE } from "../web/src/views.js";
@@ -25,22 +25,27 @@ const DATA: Record<string, any> = deepFreeze({ ...seeded.data, wit_codebase: str
 const answerFor = (src: { tool: string; input: Record<string, unknown> }) => DATA[src.input.kind ? `${src.tool}?${src.input.kind}` : src.tool];
 const VIEW_KEYS: string[] = (VIEWS as any[]).map((v) => v.key);
 
-// @req UX-14
-test("every view but the Glossary lists items from one of its own local tools; a metric may pick a closer list, an unknown one keeps the view's", () => {
+// @req UX-14 UI-34
+test("every page but the Glossary lists items from one of its own local tools; a metric may pick a closer list, an unknown one keeps the page's", () => {
   const defaults = Object.fromEntries(VIEW_KEYS.map((v) => [v, itemsSource(v)?.kind ?? null]));
-  assert.deepEqual(defaults, { overview: "status", flow: "deploys", quality: "tests-unstable", code: "code-insights", cost: "tasks", practices: "practices", setup: "hooks", coach: "prompts", discover: "recommendations", improvements: "actions", glossary: null });
+  assert.deepEqual(defaults, { overview: "status", flow: "deploys", code: "code-insights", cost: "tasks", practices: "practices", setup: "hooks", coach: "prompts", discover: "recommendations", improvements: "actions", glossary: null });
   const by = (v: string, m: string) => itemsSource(v, m)?.kind;
   assert.equal(by("flow", "ci.criticalPath"), "ci-runs");
   assert.equal(by("flow", "dora.leadTime"), "deploys");
-  assert.equal(by("quality", "coverage.lines"), "changed-coverage");
-  assert.equal(by("quality", "guardrails.ok"), "guardrails");
-  assert.equal(by("quality", "tests.duration"), "tests-slowest");
-  assert.equal(by("quality", "code.hotspots"), "code-hotspots");
-  assert.equal(by("quality", "code.complexity"), "code-functions");
-  assert.equal(by("code", "arch.modules"), "code-modules");
-  assert.equal(by("code", "arch.cycles"), "code-cycles");
-  assert.equal(by("code", "arch.ruleBreaks"), "code-breaks");
-  assert.equal(by("code", "code.hotspots"), "code-insights");
+  // The Code tab's Views: Tests lists what the Quality tab listed; the Map the hotspot files and functions too.
+  const at = (pic: string | null, m: string | null) => itemsSource("code", m, pic)?.kind;
+  assert.deepEqual(["map", "deps", "matrix", "tests", null, "pie"].map((pic) => at(pic, null)), ["code-insights", "code-insights", "code-insights", "tests-unstable", "code-insights", "code-insights"], "no View, or an unknown one, is the Map");
+  assert.equal(at("tests", "coverage.lines"), "changed-coverage");
+  assert.equal(at("tests", "guardrails.ok"), "guardrails");
+  assert.equal(at("tests", "tests.duration"), "tests-slowest");
+  assert.equal(at("map", "code.hotspots"), "code-hotspots");
+  assert.equal(at("map", "code.complexity"), "code-functions");
+  assert.equal(at("deps", "code.hotspots"), "code-insights", "Dependencies keeps its insights");
+  for (const pic of ["map", "deps", "matrix"]) {
+    assert.equal(at(pic, "arch.modules"), "code-modules");
+    assert.equal(at(pic, "arch.cycles"), "code-cycles");
+    assert.equal(at(pic, "arch.ruleBreaks"), "code-breaks");
+  }
   assert.equal(by("setup", "agents.runs"), "agents");
   assert.equal(by("setup", "hints.followed"), "skills");
   assert.equal(by("overview", "health.score"), "backlog");
@@ -49,12 +54,11 @@ test("every view but the Glossary lists items from one of its own local tools; a
   assert.equal(by("improvements", "savings.developerHours"), "experiments");
   assert.equal(by("cost", "no.such.metric"), "tasks");
   assert.equal(itemsSource("bogus"), null);
-  for (const v of VIEW_KEYS) {
-    const tools = (VIEWS as any[]).find((x) => x.key === v).tools;
-    for (const m of [null, ...((KEY_NUMBERS as any)[v] ?? []).map((k: any) => k.id)]) {
-      const src = itemsSource(v, m);
+  for (const p of VIEW_PAGES as any[]) {
+    for (const m of [null, ...keyNumbersFor(p.view, p.pic).map((k: any) => k.id)]) {
+      const src = itemsSource(p.view, m, p.pic);
       if (!src) continue;
-      assert.ok(tools.includes(src.tool) || src.tool === "wit_items", `${v} ${m}: ${src.tool} is one of the view's own tools (or Setup's hook, skill and agent table)`);
+      assert.ok(p.tools.includes(src.tool) || src.tool === "wit_items", `${p.key} ${m}: ${src.tool} is one of the page's own tools (or Setup's hook, skill and agent table)`);
       assert.equal(src, (ITEM_SOURCES as any)[src.kind], "the descriptor is the registry's entry");
     }
   }

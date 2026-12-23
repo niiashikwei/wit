@@ -33,7 +33,7 @@
  * }
  */
                                                 
-import { getMeta } from "../core/store.js";
+import { getMeta, LINES_KEY } from "../core/store.js";
 import { changedSources } from "./quality.js";
 import { latestCoverage,            } from "./pyramid.js";
 
@@ -193,6 +193,7 @@ export function codeAnalysis(
   const scan = scanMeta(db);
   const counts = fileCounts(db);
   scanNotes(scan, notes);
+  if (getMeta(db, LINES_KEY)) notes.push("Line counts weren't read (a partial clone without old file contents): churn, hotspots and patch coverage count every change as 0 lines.");
   const fns = scannedFunctions(db);
   const rows = changesIn(db, opts.from, opts.now, opts.generated ?? (() => false));
   const cov = latestCoverage(db);

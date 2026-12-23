@@ -113,6 +113,8 @@ create table if not exists ci_jobs_read (run_id text not null, attempt integer n
 create table if not exists incidents (
   id text primary key, opened_at integer not null, resolved_at integer, source text not null
 );
+create table if not exists tags (name text primary key, sha text not null, peeled_sha text, at integer not null);
+create table if not exists report_commits (report text primary key, sha text, mapped_sha text);
 create table if not exists test_reports (
   path text not null, hash text not null, at integer not null, kind text not null,
   framework text, layer text, primary key (path, hash)
@@ -164,6 +166,7 @@ create table if not exists code_classes (
   pairs integer not null, connected integer not null
 );
 create index if not exists code_classes_path on code_classes (path);
+create table if not exists code_function_owners (path text not null, idx integer not null, owner text not null, primary key (path, idx));
 `;
 
 /**
@@ -178,15 +181,18 @@ create index if not exists code_classes_path on code_classes (path);
  * (ARCH-15: winnowed token hashes and line numbers, never source text).
  * 15 added code_files.asserts (ARCH-19: the file's assertion calls), with code_classes (ARCH-18: each
  * class's name, line, methods and connected method pairs, never source text).
+ * tags (FLOW-2: each tag's name, the object and commit it names and its date) and report_commits (QUAL-5:
+ * the commit each report version ran on) came in 2.12 with no raise, and so did code_function_owners (ARCH-9: the
+ * owner of each method in code_functions, by its index; scan output, filled by codescan's SCAN_VERSION 3).
  * 16 added runs.prompted (PRAC-35: the practices an agent's delegation prompt asked for, as ids; the
  * prompt is only matched at parse time).
  */
 export const VERSION = 16;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
-  "commit_files", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases",
+  "commit_files", "tags", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases", "report_commits",
   "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions", "code_imports", "code_symbols",
-  "code_fingerprints", "code_classes",
+  "code_fingerprints", "code_classes", "code_function_owners",
 ];
 
 /** The tables a rebuild leaves alone, because what they hold cannot be read again (see above). */
@@ -198,6 +204,8 @@ export const PROMPT_EXCERPT = "case when length(text) > 160 then substr(text, 1,
 /** A small key-value note in the store: where a collector got to, when it last ran. */
 /** The meta key the git collector records the main branch it read under (a bare name), for analysis that may not run git. */
 export const MAIN_BRANCH_KEY = "git:main";
+/** Set while stored line counts are zeros read from a partial clone, not counts. */
+export const LINES_KEY = "git:lines";
 
 export function getMeta(db: DatabaseSync, key: string): string | null {
   const r = db.prepare("select value from meta where key = ?").get(key) as { value: string } | undefined;

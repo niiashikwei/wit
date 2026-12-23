@@ -3,10 +3,12 @@ import { bandOf } from "../web/src/format.js";
 import { test } from "node:test";
 import { DEFINITIONS } from "../src/core/definitions.ts";
 import {
-  byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, LEGACY_TABS, levelOf,
+  byId, crumbs, DEFAULTS, emptyState, filterDefs, fmtMetric, headline, infoPopover, INTENTS, KEY_NUMBERS, keyNumbers, keyNumbersFor, LEGACY_TABS, levelOf,
+  picOf, pageTools, VIEW_PAGES, pageKey, METRIC_HOMES, codeCtx,
   numberTile, parseHash, RANGE_LABEL, renderGlossary, renderImprovements, renderResults, renderSummary, scopeText, search, searchIndex, skeleton,
   toHash, trendOf, VIEWS, whyPanel, withScope, projectButton, projectName, THEMES, themeOf, nextTheme, themeAttr, themeLabel,
 } from "../web/src/nav.js";
+import { COLOUR_DEFAULT, PIC_DEFAULT, PICS } from "../web/src/code/pics.js";
 
 const defs = DEFINITIONS as any[];
 const has = (html: string, ...parts: string[]) => {
@@ -47,15 +49,19 @@ function data(over: Record<string, any> = {}): any {
   };
 }
 
-// @req UI-8
-test("five views plus the Code view, the Coach, Discover, Improvements and the Glossary, each answering one question, absorb every old tab", () => {
-  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "quality", "code", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"]);
+// @req UI-8 UI-34
+test("five views (Quality now inside Code), the Coach, Discover, Improvements and the Glossary, each answering one question, absorb every old tab", () => {
+  assert.deepEqual(VIEWS.map((v) => v.key), ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"]);
   for (const v of VIEWS) assert.ok(v.question.endsWith("?") && v.tools.length, v.key);
-  assert.deepEqual(Object.keys(LEGACY_TABS).sort(), ["ai", "delivery", "health", "live", "process", "resources", "status", "tests", "tokens"]);
-  for (const target of Object.values(LEGACY_TABS)) assert.ok(VIEWS.some((v) => v.key === target));
-  // Every key number is a registry metric, and every view but the glossary has 3–4 of them.
-  for (const [view, list] of Object.entries(KEY_NUMBERS) as [string, any[]][]) {
-    if (view !== "glossary") assert.ok(list.length >= 3 && list.length <= 4, view);
+  assert.match(VIEWS.find((v) => v.key === "code")!.question, /tested/, "Code's question asks about tests too");
+  assert.deepEqual(VIEWS.find((v) => v.key === "code")!.tools, ["wit_codebase", "wit_tests", "wit_quality", "wit_improvements", "wit_dora"]);
+  assert.deepEqual(Object.keys(LEGACY_TABS).sort(), ["ai", "delivery", "health", "live", "process", "quality", "resources", "status", "tests", "tokens"]);
+  for (const target of Object.values(LEGACY_TABS) as { view: string; pic?: string }[]) assert.ok(VIEWS.some((v) => v.key === target.view));
+  assert.deepEqual([LEGACY_TABS.quality, LEGACY_TABS.tests], [{ view: "code", pic: "tests", notice: true }, { view: "code", pic: "tests", notice: true }]);
+  // Every key number is a registry metric, and every page but the glossary has 3–4 of them.
+  for (const pg of VIEW_PAGES) {
+    const list = keyNumbersFor(pg.view, pg.pic);
+    if (pg.view !== "glossary") assert.ok(list.length >= 3 && list.length <= 4, pg.key);
     for (const k of list) assert.ok(byId(defs, k.id), k.id);
   }
   // Every tool the old tabs read is read by some view.
@@ -63,15 +69,152 @@ test("five views plus the Code view, the Coach, Discover, Improvements and the G
   for (const t of ["wit_status", "wit_health", "wit_dora", "wit_ci", "wit_tests", "wit_tasks", "wit_quality", "wit_resources", "wit_overview", "wit_tokens", "wit_improvements", "wit_definitions"]) assert.ok(read.has(t), t);
 });
 
+// @req UI-34
+test("the Code tab's Views are Map, Dependencies, Matrix and Tests; each (view, pic) page has its key, label and tools, and the roll-ups walk them", () => {
+  assert.deepEqual(PICS.map((p: any) => [p.key, p.label]), [["map", "Map"], ["deps", "Dependencies"], ["matrix", "Matrix"], ["tests", "Tests"]]);
+  assert.deepEqual(VIEW_PAGES.map((p: any) => p.key), ["overview", "flow", "code:map", "code:deps", "code:matrix", "code:tests", "cost", "practices", "setup", "coach", "discover", "improvements", "glossary"]);
+  assert.equal(VIEW_PAGES.find((p: any) => p.key === "code:tests").label, "Code › Tests");
+  assert.deepEqual([pageKey("code", null), pageKey("code", "deps"), pageKey("flow", "tests"), pageKey("code", "nope")], ["code:map", "code:deps", "flow", "code:map"]);
+  assert.deepEqual(pageTools("code", "tests"), ["wit_tests", "wit_quality", "wit_improvements"]);
+  assert.deepEqual(pageTools("code", null), ["wit_codebase", "wit_dora", "wit_quality"]);
+  assert.deepEqual(pageTools("code", "deps"), ["wit_codebase", "wit_dora"]);
+  assert.deepEqual(pageTools("flow"), ["wit_dora", "wit_ci", "wit_quality"]);
+  assert.deepEqual(pageTools("nope"), []);
+  // Each page's tools are its view's: the Views split the Code tab's reads, never add one.
+  const code = VIEWS.find((v) => v.key === "code")!.tools;
+  for (const p of PICS as any[]) for (const t of p.tools) assert.ok(code.includes(t), `${p.key} ${t}`);
+  assert.deepEqual([...new Set((PICS as any[]).flatMap((p) => p.tools))].sort(), [...code].sort(), "and together they read all of them");
+  // One list says each View's ⌘K line and the words that find it besides its name.
+  const found = searchIndex().filter((e: any) => e.kind === "view" && e.target.pic);
+  assert.deepEqual(found.map((e: any) => [e.target.pic, e.hint]), (PICS as any[]).map((p) => [p.key, p.hint]));
+  for (const p of PICS as any[]) assert.ok(p.hint && p.aliases && found.find((e: any) => e.target.pic === p.key)!.terms.endsWith(p.aliases), p.key);
+});
+
+// @req UI-34
+test("each Code View's key numbers come from one accessor: the Map, Dependencies and Matrix share four, Tests keeps Quality's four", () => {
+  const ids = (view: string, pic?: string | null) => keyNumbersFor(view, pic).map((k: any) => k.id);
+  const map = ["code.hotspots", "arch.cycles", "arch.ruleBreaks", "code.changeRisk"];
+  assert.deepEqual([ids("code"), ids("code", "map"), ids("code", "deps"), ids("code", "matrix"), ids("code", "zzz")], [map, map, map, map, map]);
+  assert.deepEqual(ids("code", "tests"), ["tests.failingShare", "coverage.lines", "tests.flaky", "guardrails.ok"]);
+  assert.deepEqual(ids("flow", "tests"), ["dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate", "ci.criticalPath"], "pic is only the Code tab's");
+  assert.deepEqual([ids("quality"), ids("nope"), ids("glossary")], [[], [], []]);
+  assert.equal(KEY_NUMBERS.quality, undefined, "no table is keyed by quality");
+  // Values: the Tests View reads wit_tests and wit_improvements, the Map reads wit_codebase.
+  const tests = keyNumbers("code", data(), defs, "tests");
+  assert.deepEqual(tests.map((n: any) => n.value), [null, 0.7, 2, false]);
+  const scanned = { focus: "", level: "system", scanned: { at: 1, files: 3, skipped: 0, pending: 0 }, key: { modules: 2, cycles: 1, ruleBreaks: 0, hotspots: 4, hubs: 0, orphans: 0 }, modules: [{ path: "src", nloc: 10, files: 2, hotspots: 4 }], cycles: [{ members: ["a", "b"], edges: 2 }], ruleBreaks: [], edges: [], insights: [], notes: [], metrics: { changeRisk: { share: 0.25, risky: 1, measured: 4, worst: [{ path: "src/a.ts", fn: "f", line: 3, score: 40 }] } } };
+  const m = keyNumbers("code", data({ wit_codebase: scanned }), defs, "deps");
+  assert.deepEqual(m.map((n: any) => n.value), [4, 1, 0, 0.25]);
+  has(whyPanel("code", "code.changeRisk", data({ wit_codebase: scanned }), defs, {}, "map"), "src/a.ts", "CRAP 40");
+  has(whyPanel("code", "code.changeRisk", data({ wit_codebase: { ...scanned, metrics: null } }), defs, {}, "map"), "No code scan yet");
+  has(whyPanel("code", "tests.flaky", data(), defs, {}, "tests"), "a.test");
+  assert.equal(keyNumbers("code", data({ wit_codebase: { ...scanned, metrics: null } }), defs)[3].value, null, "no metrics yet: no change risk, never 0");
+});
+
+// @req UI-34
+test("picOf names the Code View a metric lives on (Tests for the testing metrics, else none: the Map), as the registry says", () => {
+  const tests = ["tests.count", "tests.failingShare", "tests.flaky", "tests.slowest", "tests.duration", "tests.pyramidShape", "tests.ratio", "guardrails.ok", "coverage.lines", "coverage.branches", "coverage.changedCode", "code.patchCoverage", "code.pyramidShape"];
+  for (const id of tests) assert.equal(picOf(id), "tests", id);
+  for (const id of ["code.hotspots", "code.complexity", "quality.hotspots", "arch.cycles", "cost.estimated", null, undefined, "nope"]) assert.equal(picOf(id as any), null, String(id));
+  // The registry agrees: every metric with pic tests, and no other.
+  assert.deepEqual(defs.filter((d) => d.pic === "tests").map((d) => d.id).sort(), [...tests].sort());
+  for (const d of defs) if (d.pic) assert.equal(d.view, "code", `${d.id} has a pic only on Code`);
+});
+
+// @req UI-34 UI-11
+test("pic and colour live in the link: invalid values read as the default, defaults are left out, and toHash picks the View a metric lives on", () => {
+  assert.deepEqual([DEFAULTS.pic, DEFAULTS.colour, DEFAULTS.only, PIC_DEFAULT, COLOUR_DEFAULT], [null, null, null, "map", "flags"], "off the Code tab there is none; on it, none means the Map coloured by Flags");
+  const pic = (h: string) => parseHash(h).pic;
+  assert.deepEqual([pic("#code"), pic("#code?pic=deps"), pic("#code?pic=matrix"), pic("#code?pic=tests"), pic("#code?pic=zzz"), pic("#code?pic=")], ["map", "deps", "matrix", "tests", "map", "map"]);
+  assert.deepEqual([pic("#flow?pic=tests"), parseHash("#flow?colour=churn").colour], [null, null], "only the Code tab has a View and a colour");
+  const colour = (h: string) => parseHash(h).colour;
+  assert.deepEqual([colour("#code"), colour("#code?colour=complexity"), colour("#code?colour=churn"), colour("#code?colour=coverage"), colour("#code?colour=size"), colour("#code?colour=who"), colour("#code?colour=flags"), colour("#code?colour=red")], ["flags", "complexity", "churn", "coverage", "size", "who", "flags", "flags"]);
+  assert.equal(toHash({ view: "code", pic: "map", colour: "flags" }), "#code");
+  assert.equal(toHash({ view: "code", colour: "complexity" }), "#code?colour=complexity", "an old colour stays in the link");
+  // The legend's filter (ARCH-22): a family the Map draws, only on the Code tab.
+  const only = (h: string) => parseHash(h).only;
+  assert.deepEqual([only("#code"), only("#code?only=cycles"), only("#code?only=solid"), only("#code?only=tdd"), only("#code?only=x"), only("#flow?only=cycles")], [null, "cycles", "solid", null, null, null]);
+  assert.deepEqual([only("#code?only=cycles,hotspot"), only("#code?only=x,tdd,hotspot"), only("#code?only=x,y")], ["cycles", "hotspot", null], "a list keeps its first family the Map draws: 2.12 filters by one");
+  assert.equal(toHash({ view: "code", only: "hotspot", colour: "size" }), "#code?colour=size&only=hotspot");
+  // 2.5D (ARCH-24): d3= is the yaw, one of 0, 90, 180 and 270; anything else is 2D; only on the Code tab.
+  const d3 = (h: string) => parseHash(h).d3;
+  assert.deepEqual([d3("#code"), d3("#code?d3=0"), d3("#code?d3=270"), d3("#code?d3=45"), d3("#code?d3=x"), d3("#flow?d3=90")], [null, "0", "270", null, null, null]);
+  assert.equal(toHash({ view: "code", d3: "0", zoom: "2_1_1" }), "#code?zoom=2_1_1&d3=0");
+  assert.equal(toHash({ view: "flow", d3: "90" }), "#flow");
+  const c = codeCtx({ focus: "src", d3: "90", scope: { view: "code" } });
+  assert.equal(c.d3, "90");
+  assert.match(c.href("src/a"), /d3=90/, "another level keeps 2.5D");
+  assert.doesNotMatch(c.href("src", { d3: null }), /d3=/);
+  assert.equal(codeCtx({}).d3, null);
+  assert.equal(toHash({ view: "flow", only: "hotspot" }), "#flow");
+  assert.equal(toHash(parseHash("#code?focus=src&only=cycles")), "#code?focus=src&only=cycles");
+  assert.equal(toHash({ view: "code", pic: "deps", focus: "src/x" }), "#code?focus=src%2Fx&pic=deps");
+  assert.equal(toHash({ view: "code", colour: "churn" }), "#code?colour=churn");
+  assert.equal(toHash({ view: "flow", pic: "tests", colour: "churn" }), "#flow", "never on another view");
+  assert.equal(toHash({ view: "code", metric: "tests.flaky" }), "#code?metric=tests.flaky&pic=tests", "a Tests metric opens Tests");
+  assert.equal(toHash({ view: "code", metric: "arch.cycles", pic: "deps" }), "#code?metric=arch.cycles&pic=deps", "a page's own View wins");
+  assert.equal(toHash({ view: "code", metric: "code.hotspots" }), "#code?metric=code.hotspots");
+  for (const h of ["#code?pic=tests&metric=tests.flaky", "#code?pic=deps&focus=src", "#code?colour=size", "#code"]) assert.equal(toHash(parseHash(h)), h.includes("metric") ? "#code?metric=tests.flaky&pic=tests" : h.replace("pic=deps&focus=src", "focus=src&pic=deps"), h);
+  assert.equal(parseHash("#code?metric=coverage.lines").pic, "tests", "a link with a Tests metric and no pic reads the same as toHash writes it");
+});
+
+// @req UI-34 UX-24
+test("old links land: #quality and #tests on Tests, every old lens by the migration table, a legacy metric on its new home; each says it came from before the merge", () => {
+  const at = (h: string) => { const s = parseHash(h); return [s.view, s.pic, s.colour, s.metric, s.legacyFrom]; };
+  assert.deepEqual(at("#quality"), ["code", "tests", "flags", null, "quality"]);
+  assert.deepEqual(at("#tests/unit"), ["code", "tests", "flags", null, "tests"]);
+  assert.deepEqual(at("#quality?details=1").slice(0, 2), ["code", "tests"]);
+  assert.deepEqual(at("#code?lens=map"), ["code", "deps", "flags", null, "lens"]);
+  assert.deepEqual(at("#code?lens=treemap"), ["code", "map", "complexity", null, "lens"]);
+  assert.deepEqual(at("#code?lens=treemap:churn"), ["code", "map", "churn", null, "lens"]);
+  assert.deepEqual(at("#code?lens=treemap:coverage"), ["code", "map", "coverage", null, "lens"]);
+  assert.deepEqual(at("#code?lens=treemap:size"), ["code", "map", "size", null, "lens"]);
+  assert.deepEqual(at("#code?lens=matrix"), ["code", "matrix", "flags", null, "lens"]);
+  assert.deepEqual(at("#code?lens=zzz"), ["code", "map", "flags", null, null], "an unknown lens is no lens");
+  assert.deepEqual(at("#code?lens=map&pic=matrix").slice(0, 2), ["code", "matrix"], "a pic the link names wins over its old lens");
+  assert.deepEqual(at("#code"), ["code", "map", "flags", null, null], "a lens-less #code is the Map, coloured by Flags");
+  assert.equal(toHash(parseHash("#code?lens=treemap")), "#code?colour=complexity", "the old treemap was coloured by complexity, and still is");
+  assert.deepEqual(at("#flow?lens=map"), ["flow", null, null, null, null], "lens means nothing off the Code tab");
+  assert.deepEqual(at("#status"), ["overview", null, null, null, null], "older tab names land without the merge notice");
+  assert.equal(toHash(parseHash("#code?lens=treemap:churn&focus=src")), "#code?focus=src&colour=churn", "the rewritten link reads one way only");
+  assert.equal(toHash(parseHash("#quality?range=30d&metric=tests.flaky")), "#code?range=30d&metric=tests.flaky&pic=tests");
+  // Every metric that lived on Quality lands on its home, the notice still owed.
+  const moved = defs.filter((d) => METRIC_HOMES[d.id]);
+  assert.equal(moved.length, 23);
+  for (const d of moved) {
+    const s = parseHash(`#quality?metric=${d.id}`);
+    assert.deepEqual([s.view, s.pic, s.metric, s.legacyFrom], [d.view, d.view === "code" ? (picOf(d.id) ?? "map") : null, d.id, "quality"], d.id);
+    assert.equal(METRIC_HOMES[d.id], d.view, `${d.id}: the client's table agrees with the registry`);
+  }
+  assert.deepEqual(at("#tests?metric=cost.estimated").slice(0, 2), ["code", "tests"], "a metric that never lived on Quality leaves the old tab's target");
+});
+
+// @req UI-34
+test("the Code renderers' links keep the page's scope, View and filter while they move the focus, and switch the View, colour and filter", () => {
+  const c = codeCtx({ focus: "src", pic: "deps", colour: "churn", scope: { view: "code", range: "30d", project: "/p", pic: "deps", colour: "churn" } });
+  assert.deepEqual([c.focus, c.pic, c.colour], ["src", "deps", "churn"]);
+  assert.equal(c.href("src/a"), "#code?range=30d&project=%2Fp&focus=src%2Fa&pic=deps&colour=churn");
+  assert.equal(c.href("", { pic: "tests" }), "#code?range=30d&project=%2Fp&pic=tests&colour=churn");
+  assert.equal(c.href("src", { colour: "size" }), "#code?range=30d&project=%2Fp&focus=src&pic=deps&colour=size");
+  const f = codeCtx({ only: "cycles", scope: { view: "code", only: "cycles" } });
+  assert.equal(f.only, "cycles");
+  assert.deepEqual([f.href("src"), f.href("", { only: null }), f.href("", { only: "hotspot" }), f.href("", { colour: "who" })], ["#code?focus=src&only=cycles", "#code", "#code?only=hotspot", "#code?colour=who&only=cycles"]);
+  assert.equal(c.tablesHref, "#code?range=30d&project=%2Fp&details=1&focus=src&pic=deps&colour=churn", "Show all as table keeps the level and opens the details");
+  const bare = codeCtx({});
+  assert.deepEqual([bare.focus, bare.pic, bare.colour, bare.only], ["", "map", "flags", null]);
+  assert.equal(bare.href("x"), "#code?focus=x");
+  assert.ok(!("pics" in bare) && !("colours" in bare), "the renderers read the Views and colours from code/pics.js, not from the context");
+});
+
 // @req UI-11
 test("the scope and disclosure state round-trip through the URL hash, defaults left out", () => {
   assert.deepEqual(parseHash(""), DEFAULTS);
   assert.deepEqual(parseHash(undefined), DEFAULTS);
   assert.equal(parseHash("#nope").view, "overview");
-  assert.equal(parseHash("#tests/unit").view, "quality", "old tab links land on the view that absorbed them");
+  assert.equal(parseHash("#tests/unit").view, "code", "old tab links land on the view that absorbed them");
   assert.equal(parseHash("#live").view, "setup");
   const s = parseHash("#flow?range=30d&branch=main&session=abc&project=%2Fx&metric=dora.leadTime&details=1");
-  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic", alt: null, focus: null, lens: null });
+  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic", alt: null, focus: null, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null, legacyFrom: null });
   assert.equal(toHash(s), "#flow?range=30d&project=%2Fx&branch=main&session=abc&metric=dora.leadTime&details=1");
   assert.deepEqual(parseHash(toHash(s)), s);
   assert.equal(parseHash("#cost?range=forever").range, "7d", "an unknown range falls back to 7 days");
@@ -124,7 +267,8 @@ test("a headline never calls a band-less number healthy while it moves the wrong
   const good = { name: "Other", value: 1, status: "unknown", display: "1", trend: { dir: "down", pct: -0.9, status: "good" } };
   assert.equal(headline("cost", [rising] as any), "Spend: estimated cost is rising ($40).");
   assert.equal(headline("cost", [rising, good] as any), "Spend: estimated cost is rising ($40); other fell 90% lately.");
-  assert.equal(headline("quality", [falling] as any), "Quality: cache hit rate is falling (40%).");
+  assert.equal(headline("code", [falling] as any, {}, "tests"), "Testing: cache hit rate is falling (40%).");
+  assert.equal(headline("code", [{ ...falling, trend: null }] as any, {}, "tests"), "Testing is healthy.");
   assert.equal(headline("overview", [rising] as any, { wit_status: { waiting: [], inFlight: [] } }), "Nothing waits on you, nothing running; estimated cost is rising ($40).");
   // A real band still wins, and spend that is falling is still fine.
   assert.equal(headline("cost", [{ ...rising, trend: { dir: "down", pct: -0.5, status: "good" } }] as any), "Spend is healthy; estimated cost fell 50% lately.");
@@ -170,7 +314,7 @@ test("each view's key numbers carry value, band, trend and definition; headlines
   assert.deepEqual(keyNumbers("nope", all, defs), []);
   assert.equal(keyNumbers("overview", data({ wit_overview: { ...data().wit_overview, targets: { met: 0, measured: 0, total: 6, missed: [] } } }), defs)[3].display, "–");
   assert.equal(keyNumbers("flow", data({ wit_dora: { ...data().wit_dora, deploys: 0 } }), defs)[0].display, "–");
-  assert.equal(keyNumbers("quality", data({ wit_tests: undefined, wit_health: { pyramid: { tests: 0 } } }), defs)[0].value, null);
+  assert.equal(keyNumbers("code", data({ wit_tests: undefined, wit_health: { pyramid: { tests: 0 } } }), defs, "tests")[0].value, null);
   assert.equal(keyNumbers("setup", data({ wit_overview: { kpis: { hints: 0 }, days: [] } }), defs)[2].value, null);
   assert.equal(keyNumbers("improvements", data({ wit_improvements: { ...data().wit_improvements, backlog: { ranked: [], held: [] } } }), defs)[0].value, null);
   assert.equal(keyNumbers("cost", data({ wit_improvements: { ...data().wit_improvements, savings: { developerHours: null } } }), defs)[3].value, null);
@@ -193,18 +337,18 @@ test("a key number is a button that opens Why?, with an ⓘ that names it, a tre
 // @req UI-9
 test("Why? shows the driver chart and Related chips that link to each metric's own view", () => {
   const all = data();
-  for (const v of VIEWS) for (const k of KEY_NUMBERS[v.key as keyof typeof KEY_NUMBERS]) {
-    const html = whyPanel(v.key, k.id, all, defs);
+  for (const pg of VIEW_PAGES) for (const k of keyNumbersFor(pg.view, pg.pic)) {
+    const html = whyPanel(pg.view, k.id, all, defs, {}, pg.pic);
     has(html, 'id="why-panel"', "Why?", 'data-act="close-why"');
-    const empty = whyPanel(v.key, k.id, {}, defs);
+    const empty = whyPanel(pg.view, k.id, {}, defs, {}, pg.pic);
     has(empty, 'class="why-chart"');
   }
   const why = whyPanel("flow", "ci.criticalPath", all, defs);
   has(why, "test", "60%", "40 min/wk · rising", 'href="#flow?metric=ci.bottleneckShare"', 'data-act="related"');
   has(whyPanel("flow", "ci.criticalPath", data({ wit_ci: { medianPathMs: null, bottlenecks: [] } }), defs), "gh");
   has(whyPanel("overview", "health.score", all, defs), "ring", "needs a look", "no data", ">bad<", ">good<");
-  has(whyPanel("quality", "tests.flaky", all, defs), "a.test", "<code>b</code>", "<code>c</code>");
-  has(whyPanel("quality", "tests.flaky", data({ wit_tests: { pyramid: {}, flaky: [] } }), defs), "No flaky tests");
+  has(whyPanel("code", "tests.flaky", all, defs, {}, "tests"), "a.test", "<code>b</code>", "<code>c</code>");
+  has(whyPanel("code", "tests.flaky", data({ wit_tests: { pyramid: {}, flaky: [] } }), defs, {}, "tests"), "No flaky tests");
   has(whyPanel("overview", "status.waiting", all, defs), "Pick a plan", "approve");
   has(whyPanel("overview", "status.waiting", data({ wit_status: { waiting: [], inFlight: [] } }), defs), "Nothing waits on you.");
   has(whyPanel("cost", "savings.developerHours", data({ wit_improvements: { savings: {} } }), defs), "Tokens saved");
@@ -270,8 +414,13 @@ test("⌘K matches questions, views, metrics (by name, id and synonyms) and item
   const top = (q: string) => search(idx, q)[0];
   assert.deepEqual(top("why is CI slow")!.target, { view: "flow", metric: "ci.criticalPath" });
   assert.deepEqual(top("what costs the most")!.target, { view: "cost", metric: "cost.estimated" });
-  assert.deepEqual(top("flaky tests")!.target, { view: "quality", metric: "tests.flaky" });
-  assert.equal(top("quality")!.kind, "view");
+  assert.deepEqual(top("flaky tests")!.target, { view: "code", pic: "tests", metric: "tests.flaky" });
+  // Quality and tests are still words ⌘K knows: both open Code › Tests.
+  for (const q of ["quality", "tests"]) assert.deepEqual([search(idx, q).find((e: any) => e.kind === "view")!.target, search(idx, q).find((e: any) => e.kind === "view")!.label], [{ view: "code", pic: "tests" }, "Code › Tests"], q);
+  assert.deepEqual(search(idx, "dependencies").find((e: any) => e.kind === "view")!.target, { view: "code", pic: "deps" });
+  assert.equal(search(idx, "flaky tests")[0].hint, "Code › Tests › Flaky tests");
+  assert.equal(searchIndex(defs).find((e: any) => e.kind === "metric" && e.target.metric === "coverage.lines")!.hint.startsWith("Code › Tests · "), true);
+  assert.deepEqual(searchIndex(defs).find((e: any) => e.kind === "metric" && e.target.metric === "coverage.lines")!.target, { view: "code", pic: "tests", metric: "coverage.lines" });
   assert.equal(top("cache hit")!.target.metric, "tokens.cacheHitRate");
   assert.equal(top("money")!.target.view, "cost", "synonyms find metrics");
   assert.equal(top("route-prompt")!.kind, "item");
@@ -302,7 +451,7 @@ test("view logic copes with missing pieces: no registry, unlabeled rows, unknown
   assert.equal(byId(undefined, "x"), null);
   assert.equal(keyNumbers("flow", data(), [])[0].name, "dora.deployFrequency", "falls back to the id before definitions load");
   const d = data({ wit_tests: { pyramid: { tests: 1, failed: 0, coverage: { lines: 1 }, children: [{ key: "k", coverage: { lines: 0.5 } }] } } });
-  has(whyPanel("quality", "coverage.lines", d, defs), ">k<");
+  has(whyPanel("code", "coverage.lines", d, defs, {}, "tests"), ">k<");
   const imp = data({ wit_improvements: { ...data().wit_improvements, backlog: { ranked: [{ title: "t", score: 1 }], held: [] } } });
   assert.equal(keyNumbers("improvements", imp, defs)[1].value, 0);
   assert.match(headline("cost", [{ name: "X", value: 1, status: "good", display: "1", trend: { dir: "down", pct: -0.5 } }] as any), /fell 50%/);
@@ -367,7 +516,7 @@ test("a cost key number whose totals include a model priced as its family is sho
 
 // @req QUAL-3
 test("Quality's failing-tests number is failures among tests that ran, as its definition and the scorecard say: never-run and skipped tests are left out", () => {
-  const ran = (pyramid: Record<string, number>) => keyNumbers("quality", data({ wit_tests: { pyramid: { children: [], ...pyramid }, flaky: [] } }), defs)[0];
+  const ran = (pyramid: Record<string, number>) => keyNumbers("code", data({ wit_tests: { pyramid: { children: [], ...pyramid }, flaky: [] } }), defs, "tests")[0];
   // 8 tests: 5 passed, 1 failed, 1 skipped, 1 never ran: 1 of 6 ran failed.
   assert.equal(ran({ tests: 8, passed: 5, failed: 1, skipped: 1 }).value, 1 / 6);
   assert.equal(ran({ tests: 8, passed: 5, failed: 1, skipped: 1 }).display, "17%");

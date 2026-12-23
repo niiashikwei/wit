@@ -8,7 +8,7 @@ import {
   bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill,
 } from "../web/src/format.js";
 import {
-  categoryColor, renderAI, renderDelivery, renderHealth, renderQuality, renderResources, renderTests, renderTokens, TASK_PAGE,
+  categoryColor, renderAI, renderChurnHotspots, renderDelivery, renderHealth, renderQuality, renderResources, renderTests, renderTokens, TASK_PAGE,
 } from "../web/src/views.js";
 
 const WEB = join(import.meta.dirname, "..", "web");
@@ -196,6 +196,14 @@ test("the tests tab draws the pyramid, then treemaps and tables as you zoom in, 
   has(renderTests(null), "Waiting");
 });
 
+// @req UI-34
+test("Tests narrowed to the Code tab's focus names that module or file, so a part never reads as the whole project; the whole project names nothing", () => {
+  const scoped = renderTests(testsData({ scope: "src/<api>" }));
+  assert.match(scoped, /<p class="note tests-scope">Only <code>src\/&lt;api&gt;<\/code>: the tests in it or named after its files, and the coverage of its code\.<\/p>/);
+  assert.ok(!renderTests(testsData({ scope: null })).includes("tests-scope"), "no scope: the whole project, named by nothing");
+  assert.ok(!renderTests(testsData()).includes("tests-scope"), "an answer from before scope: the whole project");
+});
+
 const tasksData = (over: Record<string, unknown> = {}) => ({
   totals: { tasks: 2, tokensNew: 3000, tokensCached: 9000, cost: 1.5, perTask: 1500, costPerTask: 0.75, cacheHit: 0.75, corrected: 1 },
   byCategory: [{ category: "bugfix", tasks: 1, tokensNew: 2000, cost: 1, durationMs: 1000, corrected: 1, toolErrors: 1, toolCalls: 4 }, { category: "chore", tasks: 1, tokensNew: 1000, cost: 0.5, durationMs: 500, corrected: 0, toolErrors: 0, toolCalls: 0 }],
@@ -279,15 +287,20 @@ test("the AI tab shows context carried per reply, what re-reading it costs, the 
   has(mid, "kpi warn", "no cost yet");
 });
 
-// @req QUAL-2 UI-3
-test("the quality tab shows coverage of changed code, test-to-code ratio, tool errors and hotspots", () => {
+// @req QUAL-2 UI-3 UI-34
+test("Code › Tests' changed code shows coverage of changed code and the test-to-code ratio; the churn hotspots are the Map's, tool errors Cost's", () => {
   const html = renderQuality(qualityData());
-  has(html, "Changed code covered", "75%", "3 of 5 changed files", "Test lines per code line", "0.67", "0.60", "Hotspots", "src/a.ts", "a.ts", "var(--miss)", "var(--part)", "var(--ok)");
+  has(html, "Changed code covered", "75%", "3 of 5 changed files", "Test lines per code line", "0.67", "0.60", "var(--miss)", "var(--part)", "var(--ok)");
+  for (const gone of ["Tool calls failing", "Hotspots"]) assert.ok(!html.includes(gone), `${gone} has moved`);
   has(renderQuality(qualityData({ tests: { all: { test: 10, src: 30, ratio: 0.33 }, ai: { test: 0, src: 0, ratio: null } } })), "kpi warn");
   has(renderQuality(qualityData({ tests: { all: { test: 1, src: 30, ratio: 0.03 }, ai: { test: 0, src: 0, ratio: null } } })), "kpi bad");
   const empty = renderQuality(qualityData({ tests: { all: { test: 0, src: 0, ratio: null }, ai: { test: 0, src: 0, ratio: null } }, hotspots: [], changedCoverage: { files: 0, measured: 0, lines: null, lowest: [] } }));
-  has(empty, "No commits in this range.", "Needs a coverage report");
+  has(empty, "Needs a coverage report");
   has(renderQuality(null), "Waiting");
+  has(renderChurnHotspots(qualityData()), "Changed often, with the most churn", "Hotspots", "src/a.ts");
+  has(renderChurnHotspots(qualityData({ hotspots: [] })), "No commits in this range.");
+  has(renderChurnHotspots(null), "Waiting");
+  has(renderAI(qualityData(), tasksData()), "Tool calls failing");
 });
 
 const resData = (over: Record<string, unknown> = {}) => ({
@@ -365,12 +378,13 @@ test("the page is built from its modules into one file, with each module's expor
   const page = inlinePage("<p>x</p><!-- @inline lib -->", () => 'export const s = "</script>";');
   assert.ok(page.includes("<\\/script>"));
   assert.throws(() => inlinePage("<p>no marker</p>", () => ""), /marker/);
-  assert.deepEqual(MODULES.slice(0, 5), ["format.js", "charts.js", "lens.js", "views.js", "nav.js"]);
-  assert.equal(MODULES[5], "live.js", "the live data manager is on W before the paradigms and the shell");
+  assert.deepEqual(MODULES.slice(0, 6), ["format.js", "charts.js", "lens.js", "views.js", "code/pics.js", "nav.js"], "the Code tab's Views before nav.js, which reads them as it loads");
+  assert.equal(MODULES[6], "live.js", "the live data manager is on W before the paradigms and the shell");
   // The committed page is what the build makes from web/src.
   const built = inlinePage(readFileSync(join(WEB, "src", "shell.html"), "utf8"), (f) => readFileSync(join(WEB, "src", f), "utf8"));
   assert.equal(readFileSync(join(WEB, "dashboard.html"), "utf8"), built, "run npm run build");
-  for (const v of ["overview", "flow", "quality", "code", "cost", "setup", "improvements", "glossary"]) assert.ok(built.includes(`data-view="${v}"`), v);
+  for (const v of ["overview", "flow", "code", "cost", "setup", "improvements", "glossary"]) assert.ok(built.includes(`data-view="${v}"`), v);
+  assert.ok(!built.includes('data-view="quality"'), "Quality is Code › Tests now (UI-34): no panel of its own");
   assert.ok(!/fonts\.googleapis|https:\/\/cdn/.test(built), "no CDN dependency");
 });
 

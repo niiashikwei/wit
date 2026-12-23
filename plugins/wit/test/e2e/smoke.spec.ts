@@ -43,8 +43,8 @@ test("Why? and details levels open from the URL, with a breadcrumb, and pass axe
   await page.close();
 });
 
-// @req UI-10 UI-13
-test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows the definition", async ({ S }) => {
+// @req UI-10 UI-13 UI-14
+test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows the definition; the Glossary narrows to the words typed in its filter", async ({ S }) => {
   const { page, errors } = await open(S, "#overview");
   await page.keyboard.down("Control");
   await page.keyboard.press("k");
@@ -63,6 +63,16 @@ test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows
   assert.match(await page.$eval("#pop-wrap .pop", (p) => p.textContent ?? ""), /Formula/);
   await page.keyboard.press("Escape");
   assert.equal(await page.$eval("#pop-wrap", (p) => (p as HTMLElement).hidden), true);
+  // The Glossary's filter, typed into: only the metrics that name the words stay, and none says so.
+  await page.evaluate(() => { location.hash = "#glossary"; });
+  await page.waitForSelector("#v-glossary .g-item", { state: "attached" });
+  const all = await page.$$eval("#v-glossary .g-item", (l) => l.length);
+  await page.fill("#g-filter", "cache");
+  await page.waitForFunction((n) => { const l = document.querySelectorAll("#v-glossary .g-item"); return l.length > 0 && l.length < n; }, all);
+  const kept = await page.$$eval("#v-glossary .g-item", (l) => l.map((x) => x.textContent!.toLowerCase()));
+  assert.ok(kept.every((t) => t.includes("cache")), `${kept.length} of ${all} name the words`);
+  await page.fill("#g-filter", "zzzzqqq");
+  await page.waitForFunction(() => !document.querySelector("#v-glossary .g-item") && /No metric matches/.test(document.querySelector("#v-glossary")!.textContent!));
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -396,16 +406,16 @@ test("the design switcher: a labelled radiogroup in the design bar; arrows switc
   assert.ok(await page.$("#why-panel"), "the open Why? survives the switch");
   assert.match(await page.$eval("#paradigm-style", (s) => s.textContent ?? ""), /:root\[data-paradigm="samsara"\]\{--bg:/);
   // A tab link has no paradigm in it: the choice stays, and the URL gets it back.
-  await page.$eval("#tab-quality", (a) => (a as HTMLElement).click());
-  await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("paradigm=samsara"));
-  assert.ok(await page.$eval("#tab-quality", (a) => a.getAttribute("aria-selected") === "true"), "the paradigm's tabs are selected as before");
+  await page.$eval("#tab-code", (a) => (a as HTMLElement).click());
+  await page.waitForFunction(() => location.hash.startsWith("#code") && location.hash.includes("paradigm=samsara"));
+  assert.ok(await page.$eval("#tab-code", (a) => a.getAttribute("aria-selected") === "true"), "the paradigm's tabs are selected as before");
   // A bare link after a reload opens in the saved paradigm.
   await page.goto(S.base + "#overview", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => location.hash.includes("paradigm=samsara") && document.documentElement.dataset.paradigm === "samsara" && !!document.querySelector("#sum-overview [data-act=why]"));
   // End and Home jump to the ends; Classic is left out of the URL.
   await page.focus("#paradigms [aria-checked=true]");
   await page.keyboard.press("End");
-  await page.waitForFunction(() => location.hash.includes("paradigm=hybrid"));
+  await page.waitForFunction(() => location.hash.includes("paradigm=matrix"));
   await page.keyboard.press("Home");
   await page.waitForFunction(() => document.documentElement.dataset.paradigm === "classic");
   // Classic is left out of the URL; the 30-day range chosen at the start stays through the bare links (UI-30).
@@ -424,10 +434,10 @@ test("a link that names a design makes it the saved choice, so a bare tab click 
   const { page, errors } = await open(S, "#flow?paradigm=matrix");
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "matrix" && !!document.querySelector("#tab-quality"));
+  await page.waitForFunction(() => document.documentElement.dataset.paradigm === "matrix" && !!document.querySelector("#tab-code"));
   assert.equal(await page.evaluate(() => localStorage.getItem("wit-paradigm")), "matrix", "saved from the link");
-  await page.$eval("#tab-quality", (a) => (a as HTMLElement).click());
-  await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("paradigm=matrix"));
+  await page.$eval("#tab-code", (a) => (a as HTMLElement).click());
+  await page.waitForFunction(() => location.hash.startsWith("#code") && location.hash.includes("paradigm=matrix"));
   assert.deepEqual(errors, []);
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   await page.close();

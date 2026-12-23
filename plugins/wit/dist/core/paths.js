@@ -5,7 +5,7 @@
 import { execFileSync } from "node:child_process";
 import { closeSync, cpSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir, platform, userInfo } from "node:os";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 
 /** The retired name, read only to carry old settings and data over for one release. */
 const OLD = "MORPHEUS"; // @legacy
@@ -149,8 +149,21 @@ export function migrateLogs(root        , to        , from = oldLogDirs(root)) {
   return true;
 }
 
-/** A worktree under `.claude/worktrees/` counts as its repo. */
-const repoOf = (cwd        ) => cwd.replace(/\/\.claude\/worktrees\/[^/]+.*$/, "");
+/** Where Claude Code puts a project's worktrees, one folder each, relative to the project. */
+export const WORKTREES = ".claude/worktrees";
+
+/** The worktree folder (under the project's WORKTREES) an absolute path is in, or null when it is in none. */
+export function worktreeOf(root        , abs        )                {
+  const dir = join(root, WORKTREES) + sep;
+  const name = abs.startsWith(dir) ? abs.slice(dir.length).split(sep)[0] : "";
+  return name ? dir + name : null;
+}
+
+/** A worktree in a cwd string (as a transcript writes it): `/.claude/worktrees/<name>`, the name its first group. */
+export const WORKTREE_CWD = new RegExp(`/${WORKTREES.replace(/\./g, "\\.")}/([^/]+)`);
+
+/** A worktree's cwd counts as its repo: the part before `/.claude/worktrees/<name>`. */
+export const repoOf = (cwd        ) => cwd.slice(0, WORKTREE_CWD.exec(cwd)?.index ?? cwd.length);
 
 /** The first and last 64 KB of a file: where a transcript's first and latest `cwd` are written. */
 function ends(path        ) {

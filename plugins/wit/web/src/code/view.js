@@ -1,46 +1,61 @@
-// The Code view's levels (ARCH-10, ARCH-13): the system (insights first, then the module map with a
-// treemap or matrix beside it, cycles and rule breaks), a module (its parts, dependencies in and
+// The Code tab's levels (ARCH-10, ARCH-13) in its Views (UI-34): the system (insights first, then the
+// picture the View names: the Map's treemap, the dependency map or the matrix; cycles and rule breaks), a module (its parts, dependencies in and
 // out, figures, cycles, breaks, insights), a file (imports and importers with lines, symbols,
 // functions, churn, coverage, Claude's reads and edits) and a function. Every node and insight is a
 // link to the next level, Back and a breadcrumb return, and the view says what it cannot know: the
 // "approximate" badge, the scan's age, files skipped, files still pending, and no scan at all.
 // Pure: wit_codebase's answer (src/analyze/codebaseTypes.ts CodebaseAnswer) and the page's focus,
-// lens and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
+// View, colour and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
 import { esc, fmtAgo, fmtNum, fmtPct, pill } from "../format.js";
 import { cvRenderDepMap } from "./depmap.js";
+import { COLOUR_DEFAULT, COLOUR_LABELS, COLOURS, PIC_DEFAULT, PICS } from "./pics.js";
+import { cvMapTable, cvRenderMap, cvRenderSymbols } from "./map.js";
 import { cvCopies, cvFiles, cvMetricRows, cvMetrics } from "./metrics.js";
 import { cvRenderMatrix } from "./depmatrix.js";
 import { CV_MEASURES, cvModuleTable, cvName, cvRenderTreemap } from "./treemap.js";
 
 /** The badge's words, exactly (ARCH-13). */
 export const CV_APPROX = "imports read from tokens; dynamic loading, reflection and dependency injection aren't seen";
-/** The pictures a level can show (`lens=` in the URL); the first is the default. A treemap is coloured by complexity unless it names another measure. */
-export const CODE_LENSES = ["map", "treemap", "treemap:churn", "treemap:coverage", "treemap:size", "matrix"];
-const CV_LENS_LABEL = { map: "Map", treemap: "Treemap", matrix: "Matrix" };
 
-/** A lens from a link: one of CODE_LENSES, else none (the map). */
-export const cvLensOf = (v) => (CODE_LENSES.includes(v) ? v : null);
+/**
+ * The View control: one link per View (`pic=`), the current one marked, each keeping the page's
+ * focus and scope (ctx.href). It heads the Code tab in every View and every design.
+ */
+export function cvViews(ctx) {
+  const pic = ctx.pic ?? PIC_DEFAULT;
+  const links = PICS.map(({ key, label }) => `<a href="${esc(ctx.href(ctx.focus, { pic: key }))}" data-pic="${key}"${key === pic ? ' aria-current="true"' : ""}>${esc(label)}</a>`).join("");
+  return `<nav class="cv-lens cv-views" aria-label="View">${links}</nav>`;
+}
 /** A focus path from a link: plain text up to 400 characters, no control characters and no `..` part; else none (the system). */
 export const cvFocusOf = (v) => (typeof v === "string" && v.length <= 400 && !/[\u0000-\u001f]/.test(v) && !v.split(/[/#]/).includes("..") ? cvNorm(v) || null : null);
 /** A path as the view compares it: no leading ./ or /, no trailing /. */
 const cvNorm = (p) => String(p ?? "").replace(/^(\.\/)+/, "").replace(/^\/+|\/+$/g, "");
 
 /**
- * The level a focus opens: none is the system, `path#name` a function, a last part with an
- * extension (`.ts`, `.py`) a file, anything else a module (a folder).
+ * A focus split as the server's parseFocus (src/analyze/focus.ts) splits it: the file or folder `path`, and a
+ * function's part after the first `#` past the last `/` (a folder may be named C#; a method is Owner.name), or null.
+ */
+export function cvSplit(focus) {
+  const f = cvNorm(focus);
+  const hash = f.indexOf("#", f.lastIndexOf("/") + 1);
+  return hash < 0 ? { path: f, sym: null } : { path: f.slice(0, hash), sym: f.slice(hash + 1) };
+}
+
+/**
+ * The level a focus names by itself: none is the system, `path#name` a function; a path is null, since whether
+ * it is a file or a folder is the answer's to say (ARCH-9).
  */
 export function cvLevelOf(focus) {
-  const f = cvNorm(focus);
-  if (!f) return "system";
-  if (f.includes("#")) return "function";
-  return /[^/.]\.[A-Za-z0-9]+$/.test(f) ? "file" : "module";
+  if (!cvNorm(focus)) return "system";
+  return cvSplit(focus).sym === null ? null : "function";
 }
 
 /** The level above a focus: a function's file, a path's folder, the system for a top folder; null at the system. */
 export function cvParent(focus) {
   const f = cvNorm(focus);
   if (!f) return null;
-  if (f.includes("#")) return f.slice(0, f.indexOf("#"));
+  const { path, sym } = cvSplit(f);
+  if (sym !== null) return path;
   return f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "";
 }
 
@@ -49,10 +64,10 @@ export function cvTrail(focus) {
   const f = cvNorm(focus);
   const out = [{ label: "Codebase", focus: "" }];
   if (!f) return out;
-  const [path, fn] = f.split("#");
+  const { path, sym } = cvSplit(f);
   const parts = path.split("/");
   parts.forEach((p, i) => out.push({ label: p, focus: parts.slice(0, i + 1).join("/") }));
-  if (fn) out.push({ label: fn, focus: f });
+  if (sym !== null) out.push({ label: sym, focus: f });
   return out;
 }
 
@@ -132,17 +147,37 @@ function cvInsights(list, href, heading) {
   return `<section class="cv-ins" aria-labelledby="cv-ins-h"><h3 id="cv-ins-h">${esc(heading)}</h3>${items ? `<ol class="plain">${items}</ol>` : '<p class="meta">Nothing stands out: no import cycles, rule breaks or untested hubs here.</p>'}</section>`;
 }
 
-/** The picture of a level's nodes in its lens (map, treemap by a measure, or matrix), with the links that switch it. */
-function cvPicture(nodes, edges, ctx, label) {
-  const lens = cvLensOf(ctx.lens) ?? "map";
-  const kind = lens.split(":")[0];
-  const measure = lens.split(":")[1] ?? "complexity";
-  const lensHref = (l) => ctx.href(ctx.focus, l === "map" ? null : l);
-  const sw = ["map", "treemap", "matrix"].map((l) => `<a href="${esc(lensHref(l))}"${l === kind ? ' aria-current="true"' : ""}>${CV_LENS_LABEL[l]}</a>`).join("");
-  const colours = kind === "treemap" ? `<nav class="cv-lens" aria-label="Treemap colour">${Object.entries(CV_MEASURES).map(([m, w]) => `<a href="${esc(lensHref(m === "complexity" ? "treemap" : `treemap:${m}`))}"${m === measure ? ' aria-current="true"' : ""}>${esc(w[0].toUpperCase() + w.slice(1))}</a>`).join("")}</nav>` : "";
+/**
+ * The picture of a level in the page's View, with the Map's Colour by: the Map of HEAD's files (ARCH-22) when
+ * the answer has one (else, with no commit to size, the modules' treemap by code lines), the dependency map, or
+ * the matrix.
+ */
+/** The page's View, as the picture draws it: the Map unless Dependencies or Matrix. */
+const cvKind = (ctx) => (ctx.pic === "deps" || ctx.pic === "matrix" ? ctx.pic : "map");
+/** The Map's Colour by, a known one or the default. */
+const cvColour = (ctx) => (COLOURS.includes(ctx.colour) ? ctx.colour : COLOUR_DEFAULT);
+/** The Colour by control: one link per colour, the current one marked. */
+const cvColours = (ctx) => `<nav class="cv-lens cv-colour" aria-label="Colour by">${COLOURS.map((m) => `<a href="${esc(ctx.href(ctx.focus, { colour: m }))}" data-colour="${m}"${m === cvColour(ctx) ? ' aria-current="true"' : ""}>${esc(COLOUR_LABELS[m])}</a>`).join("")}</nav>`;
+/** What the Map's renderers take from the page: the level, focus, colour, filter, selection, camera and links. */
+const cvMapOpts = (ctx, level, label) => ({ level, focus: ctx.focus, colour: cvColour(ctx), only: ctx.only, sel: ctx.sel, zoom: ctx.zoom, d3: ctx.d3, href: ctx.href, tableHref: ctx.tablesHref, label });
+
+/** The symbol level (ARCH-23) on the Map: a file's functions and methods, at its file (L2) or one of them (L3). */
+function cvSymbols(a, ctx) {
+  const name = a.file.path.slice(a.file.path.lastIndexOf("/") + 1);
+  return `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">Functions</h3>${cvColours(ctx)}</div>${cvRenderSymbols(a.file, cvMapOpts(ctx, a.level, `${name}: functions by code lines`))}</section>`;
+}
+
+function cvPicture(nodes, edges, ctx, label, map) {
+  const kind = cvKind(ctx);
+  const colour = cvColour(ctx);
+  const colours = kind === "map" ? cvColours(ctx) : "";
   const nodeHref = (f) => ctx.href(f);
-  const pic = kind === "treemap" ? cvRenderTreemap(nodes, { measure, href: nodeHref, label: `${label} by size` }) : kind === "matrix" ? cvRenderMatrix(nodes, edges, { href: nodeHref, label: `${label}: dependency matrix` }) + cvModuleTable(nodes, nodeHref, `${label}, as a table`) : cvRenderDepMap(nodes, edges, { href: nodeHref, label: `${label} and their imports` });
-  return `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">${esc(label)}</h3><nav class="cv-lens" aria-label="Picture">${sw}</nav>${colours}</div>${pic}</section>`;
+  const files = kind === "map" && map;
+  const heading = files ? "Files" : label;
+  const pic = files
+    ? cvRenderMap(map, cvMapOpts(ctx, ctx.level, `${label}: files by size`))
+    : kind === "map" ? cvRenderTreemap(nodes, { measure: CV_MEASURES[colour] ? colour : "complexity", href: nodeHref, label: `${label} by size` }) : kind === "matrix" ? cvRenderMatrix(nodes, edges, { href: nodeHref, label: `${label}: dependency matrix` }) + cvModuleTable(nodes, nodeHref, `${label}, as a table`) : cvRenderDepMap(nodes, edges, { href: nodeHref, label: `${label} and their imports` });
+  return `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">${esc(heading)}</h3>${colours}</div>${pic}</section>`;
 }
 
 /** The import cycles, each member a link. */
@@ -181,7 +216,7 @@ function cvAcross(a, focus) {
 function cvSystem(a, ctx) {
   const metrics = a.metrics ? cvMetrics(cvMetricRows(a.metrics, ctx.dora, ctx.defs), ctx) : "";
   const lists = a.metrics ? `${cvCopies(a.metrics.duplication.copies, ctx.href)}${cvRisky(a.metrics, ctx.href)}` : "";
-  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${cvPicture(a.modules, a.edges, ctx, "Modules")}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${lists}`;
+  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${cvPicture(a.modules, a.edges, { ...ctx, level: "system" }, "Modules", a.map)}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${lists}`;
 }
 
 /** The files risky to change (a CRAP score of 30 or more) and the least cohesive classes, each a link to its place. */
@@ -206,7 +241,7 @@ function cvModule(a, ctx) {
   ]);
   const depList = (list, none) => (list.length ? `<ul class="plain">${list.map(([p, w]) => `<li>${cvLink(ctx.href, p, p)} <span class="meta">${esc(cvPlural(w, "import", "imports"))}</span></li>`).join("")}</ul>` : `<p class="meta">${esc(none)}</p>`);
   const deps = `<section class="cv-deps" aria-labelledby="cv-deps-h"><h3 id="cv-deps-h">Dependencies</h3><div class="cv-2"><div><h4>It imports</h4>${depList(across.out, "Nothing outside it.")}</div><div><h4>Imported by</h4>${depList(across.in, "Nothing outside it.")}</div></div></section>`;
-  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${cvPicture(parts, a.edges.filter((e) => parts.some((n) => n.path === e.from) && parts.some((n) => n.path === e.to)), ctx, "Parts")}${deps}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}`;
+  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${cvPicture(parts, a.edges.filter((e) => parts.some((n) => n.path === e.from) && parts.some((n) => n.path === e.to)), { ...ctx, level: "module" }, "Parts", a.map)}${deps}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}`;
 }
 
 function cvFile(a, ctx) {
@@ -219,16 +254,19 @@ function cvFile(a, ctx) {
   const fns = cvTable("Functions in this file", [["Function"], ["Line", 1], ["Cyclomatic", 1], ["Cognitive (approx.)", 1], ["Code lines", 1]], f.functions.map((x) => `<tr><td>${cvLink(ctx.href, `${f.path}#${x.name}`, x.name)}</td><td class="num">${esc(x.startLine)}</td><td class="num">${esc(x.cyclomatic)}</td><td class="num">${esc(x.cognitive)}</td><td class="num">${esc(x.nloc)}</td></tr>`), "No functions found.");
   const sec = (id, h, body) => `<section class="cv-sec" aria-labelledby="cv-${id}-h"><h3 id="cv-${id}-h">${esc(h)}</h3>${body}</section>`;
   const cycles = a.cycles.length ? cvCycles(a.cycles, ctx.href) : "";
-  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${cycles}${sec("imp", "Imports", imports)}${sec("imb", "Imported by", importers)}${sec("sym", "Symbols", symbols)}${sec("fn", "Functions", fns)}`;
+  // On the Map the functions are the symbol level's picture and its table; Dependencies and Matrix list them.
+  const functions = cvKind(ctx) === "map" ? cvSymbols(a, ctx) : sec("fn", "Functions", fns);
+  return `${facts}${cvInsights(a.insights, ctx.href, "What to look at here")}${cycles}${sec("imp", "Imports", imports)}${sec("imb", "Imported by", importers)}${sec("sym", "Symbols", symbols)}${functions}`;
 }
 
 function cvFunction(a, ctx) {
   const fn = a.fn;
   if (!fn) return '<p class="meta">This function is not in the scan.</p>';
-  return `${cvFacts([["Lines", `${fmtNum(fn.startLine)}–${fmtNum(fn.endLine)}`], ["Code lines", fmtNum(fn.nloc)], ["Parameters", fmtNum(fn.params)], ["Cyclomatic complexity", fmtNum(fn.cyclomatic)], ["Cognitive complexity (approx.)", fmtNum(fn.cognitive)], ["Deepest nesting", fmtNum(fn.nesting)]])}<p>In ${cvLink(ctx.href, fn.path, fn.path)}</p>`;
+  const symbols = a.file && cvKind(ctx) === "map" ? cvSymbols(a, ctx) : "";
+  return `${cvFacts([["Lines", `${fmtNum(fn.startLine)}–${fmtNum(fn.endLine)}`], ["Code lines", fmtNum(fn.nloc)], ["Parameters", fmtNum(fn.params)], ["Cyclomatic complexity", fmtNum(fn.cyclomatic)], ["Cognitive complexity (approx.)", fmtNum(fn.cognitive)], ["Deepest nesting", fmtNum(fn.nesting)]])}<p>In ${cvLink(ctx.href, fn.path, fn.path)}</p>${symbols}`;
 }
 
-const CV_HEAD = { system: ["System", () => "The codebase"], module: ["Module", (f) => f], file: ["File", (f) => f], function: ["Function", (f) => f.slice(f.indexOf("#") + 1)] };
+const CV_HEAD = { system: ["System", () => "The codebase"], module: ["Module", (f) => f], file: ["File", (f) => f], function: ["Function", (f) => cvSplit(f).sym] };
 
 /** What the view shows for an answer at the page's focus: "reading" (an answer for another focus), "none" (no scan yet) or the answer's level. */
 export function cvStateOf(a, focus) {
@@ -237,19 +275,20 @@ export function cvStateOf(a, focus) {
 }
 
 /**
- * The Code view's level: ctx { focus, lens, href(focus, lens?), now }. An answer for another focus
- * than the page's (the new one still being read) says so instead of showing the old one.
+ * The Code tab's level in its View: ctx { focus, pic, colour, only, href(focus, { pic, colour, only }?), tablesHref, now }, the
+ * View control first. An answer for another focus than the page's (the new one still being read)
+ * says so instead of showing the old one.
  */
 export function renderCodeView(a, ctx) {
   const focus = cvNorm(ctx.focus);
-  const open = (level) => `<section class="cv" id="code-view" data-cv-level="${level}" aria-labelledby="cv-h">`;
+  const open = (level) => `${cvViews(ctx)}<section class="cv" id="code-view" data-cv-level="${level}" aria-labelledby="cv-h">`;
   const state = cvStateOf(a, focus);
   if (state === "reading") return `${open("reading")}${cvNav(focus, ctx.href)}<h2 id="cv-h" tabindex="-1">${esc(focus || "The codebase")}</h2><p class="meta cv-reading" role="status" aria-busy="true">Reading ${esc(focus || "the codebase")}…</p></section>`;
   if (state === "none") {
     return `${open("none")}<h2 id="cv-h" tabindex="-1">No code scan yet</h2><p>Wit reads this project's tracked source files in the background the first time the dashboard asks for them; nothing leaves this machine. Open this view again in a moment. If it stays empty, check that the project is a git repository with source files committed or staged.</p>${cvHonesty(a, ctx.now)}</section>`;
   }
   const [eyebrow, title] = CV_HEAD[a.level] ?? CV_HEAD.system;
-  const body = a.level === "module" ? cvModule(a, { ...ctx, focus }) : a.level === "file" ? cvFile(a, ctx) : a.level === "function" ? cvFunction(a, ctx) : cvSystem(a, { ...ctx, focus });
+  const body = a.level === "module" ? cvModule(a, { ...ctx, focus }) : a.level === "file" ? cvFile(a, { ...ctx, focus }) : a.level === "function" ? cvFunction(a, { ...ctx, focus }) : cvSystem(a, { ...ctx, focus });
   return `${open(esc(a.level))}${cvNav(focus, ctx.href)}<div class="eyebrow">${esc(eyebrow)}</div><h2 id="cv-h" tabindex="-1">${esc(title(focus))}</h2>${cvHonesty(a, ctx.now)}${body}</section>`;
 }
 
@@ -261,7 +300,8 @@ export function renderCodeDetails(a, ctx) {
   const pk = cvTable("External packages and how many files use each", [["Package"], ["Files", 1]], a.external.map((p) => `<tr><td><code>${esc(p.name)}</code></td><td class="num">${esc(fmtNum(p.files))}</td></tr>`), "No external packages imported.");
   const nodes = a.modules.length ? cvModuleTable(a.modules, (f) => ctx.href(f), "Every module shown, with its figures") : '<p class="meta">No modules at this level.</p>';
   const edges = cvTable("Every import between the modules shown", [["From"], ["To"], ["Import statements", 1], ["In a cycle"]], a.edges.map((e) => `<tr><td>${cvLink(ctx.href, e.from, e.from)}</td><td>${cvLink(ctx.href, e.to, e.to)}</td><td class="num">${esc(fmtNum(e.weight))}</td><td>${e.cyclic ? "yes" : "no"}</td></tr>`), "No imports between them.");
-  return `${open}<h3>External packages</h3>${pk}<h3>Modules</h3>${nodes}<h3>Imports</h3>${edges}<p class="meta">Module depth ${esc(fmtNum(a.depth))}: set <code>architecture.depth</code> in <code>.claude/wit.json</code> to change it.</p></section>`;
+  const files = a.map?.files.length ? `<h3>Files</h3>${cvMapTable(a.map.files, { focus: cvNorm(ctx.focus), href: ctx.href, label: "Every file on the Map" }, true)}` : "";
+  return `${open}<h3>External packages</h3>${pk}${files}<h3>Modules</h3>${nodes}<h3>Imports</h3>${edges}<p class="meta">Module depth ${esc(fmtNum(a.depth))}: set <code>architecture.depth</code> in <code>.claude/wit.json</code> to change it.</p></section>`;
 }
 
 /** The Code view in plain values, for the designs' shared view model (paradigms/model.js): null with no answer. */
@@ -271,7 +311,8 @@ export function codeViewModel(a, ctx = {}) {
   return {
     level: cvStateOf(a, focus),
     focus,
-    lens: cvLensOf(ctx.lens) ?? "map",
+    pic: ctx.pic ?? "map",
+    colour: COLOURS.includes(ctx.colour) ? ctx.colour : COLOUR_DEFAULT,
     trail: cvTrail(focus),
     parent: cvParent(focus),
     approximate: CV_APPROX,

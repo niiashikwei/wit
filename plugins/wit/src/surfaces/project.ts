@@ -6,6 +6,7 @@
 import type { DatabaseSync } from "node:sqlite";
 import type { Defined } from "../collect/inventory.ts";
 import type { Runner } from "../collect/gh.ts";
+import type { GitRun } from "../collect/gitrun.ts";
 import type { WitConfig } from "../core/config.ts";
 import type { FoundTest } from "../analyze/pyramid.ts";
 
@@ -29,6 +30,8 @@ export interface Project {
   dbFile: string | null;
   /** How `gh` is run (tests pass a fake). */
   gh?: Runner;
+  /** How git is run for the SDLC read (tests pass one that fails); the shared runner when unset. */
+  git?: GitRun;
   /** When the code was last scanned (by the `now` the asker passed); unset before the first. */
   codeScanAt?: number;
 }
@@ -51,6 +54,8 @@ export interface Tool {
   write?: boolean;
   /** Left out of the MCP server (deleting history is for you to do, from the page or the CLI). */
   mcp?: false;
+  /** The answer as MCP sends it, when an agent needs less than the page (wit_codebase's Map as a summary, PERF-8). */
+  mcpAnswer?: (answer: any) => unknown;
 }
 
 /**

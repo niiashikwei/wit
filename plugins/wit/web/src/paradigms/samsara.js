@@ -8,11 +8,12 @@
 // links, a click on a realm, or dragging the wheel (realms turn the view, the rim turns the range).
 // Every top-level name starts with "sam": the page bundles all paradigms into one scope.
 import { esc } from "../format.js";
-import { parseHash, RANGES, toHash, VIEWS } from "../nav.js";
+import { pageKey, parseHash, RANGES, toHash, VIEWS } from "../nav.js";
 import { pathNum, polarToXY, ringSegment, segmentAngles, TAU } from "./geometry.js";
-import { BAND_WORD, cvFrameCss, cvFramed, pctText, tallyOf } from "./shared.js";
+import { BAND_WORD, cvFrameCss, cvFramed, pctText, SEVERITY, tallyOf } from "./shared.js";
+import { scOutside } from "../scene/stage.js";
 
-const SAM_REALMS = ["flow", "quality", "cost", "practices", "setup", "coach"];
+const SAM_REALMS = ["flow", "code", "cost", "practices", "setup", "coach"];
 const SAM_NEXT = ["discover", "improvements"];
 const SAM_ORDER = VIEWS.map((v) => v.key);
 /** Each view's place on the wheel. */
@@ -22,11 +23,27 @@ const samLabel = (k) => VIEWS.find((v) => v.key === k).label;
 const SAM_TALLY = { good: "helping", warn: "worth a look", bad: "hurting", unknown: "not judged" };
 const SAM_GLYPH = { good: "✓", warn: "!", bad: "✕" };
 
-/** What each view looked like when last read this visit: the wheel fills in as you go round it. */
+/** What each page looked like when last read this visit, a Code View's under "code:<pic>": the wheel fills in as you go round it. */
 const samSeen = new Map();
 /** Forget the visit (tests start each from an empty wheel). */
 export function samForget() {
   samSeen.clear();
+}
+/** Remembers a page's verdicts, newest last. */
+function samRemember(view, pic, verdicts) {
+  const k = pageKey(view, pic);
+  samSeen.delete(k);
+  samSeen.set(k, { verdicts });
+}
+/** The worst of a page's verdicts, as a severity. */
+const samWorst = (seen) => Math.max(0, ...seen.verdicts.map((v) => SEVERITY[v]));
+/**
+ * What a realm looked like when last read: the view's, or on Code the View that needs a look most
+ * (the one read last on a tie), so a failing test read on Tests still shows while Dependencies is open.
+ */
+function samSeenOf(k) {
+  const read = [...samSeen].filter(([key]) => key === k || key.startsWith(`${k}:`)).map(([, v]) => v);
+  return read.reduce((w, r) => (!w || samWorst(r) >= samWorst(w) ? r : w), undefined);
 }
 
 /** The key numbers' verdicts counted, in words, zeros left out: [[verdict, "2 helping"], …]. */
@@ -43,7 +60,7 @@ const samText = (r, a, cls, text) => {
 
 /** Small beads for a realm's key numbers (hollow ones when the realm is unread). */
 function samMiniBeads(k, mid) {
-  const seen = samSeen.get(k);
+  const seen = samSeenOf(k);
   const vs = seen ? seen.verdicts : ["none", "none", "none"];
   const step = 0.11;
   return vs.map((v, i) => {
@@ -133,7 +150,7 @@ const samGhost = () =>
 // ---------- the words beside it ----------
 function samEyebrow(view) {
   const role = samRole(view);
-  if (role === "hub") return `The hub · ${SAM_REALMS.filter((k) => samSeen.has(k)).length} of 6 realms read`;
+  if (role === "hub") return `The hub · ${SAM_REALMS.filter((k) => samSeenOf(k)).length} of 6 realms read`;
   if (role === "realm") return `Realm ${SAM_REALMS.indexOf(view) + 1} of 6 · ${samLabel(view)}`;
   return `${role === "next" ? "The next turn" : "The rim"} · ${samLabel(view)}`;
 }
@@ -171,7 +188,7 @@ function samTurn(view) {
 function samRealmList(view) {
   const item = (k) => {
     const role = samRole(k);
-    const seen = samSeen.get(k);
+    const seen = samSeenOf(k);
     const tally = role === "rim" ? "" : `<span class="sam-tally">${esc(seen ? samTally(seen.verdicts).map(([, t]) => t).join(" · ") : "Not read yet this visit")}</span>`;
     return `<li class="sam-r sam-${role}"${role === "realm" ? ` style="--sam-i:${SAM_REALMS.indexOf(k)}"` : ""}><a href="#${k}" data-sam-go="${k}"${k === view ? ' aria-current="page"' : ""}><span class="sam-glyph" aria-hidden="true"></span>${esc(samLabel(k))}</a>${tally}</li>`;
   };
@@ -181,7 +198,7 @@ function samRealmList(view) {
 /** A view's summary: the wheel and its answer, the beads, Classic's Why?, extras and details, the narrow screens' list. */
 function samPresent(view, m, ctx) {
   if (m.loading) return `<div class="sam-loading" role="status" aria-busy="true">${samGhost()}<p class="meta">Turning the wheel…</p></div>`;
-  samSeen.set(view, { verdicts: m.keyNumbers.map((n) => n.verdict) });
+  samRemember(view, m.pic, m.keyNumbers.map((n) => n.verdict));
   const tally = samTally(m.keyNumbers.map((n) => n.verdict));
   const balance = tally.length ? `<p class="sam-balance">${tally.map(([k, t]) => `<span class="sam-k k-${k}">${esc(t)}</span>`).join("")}</p>` : "";
   const coach = m.coachLine ? `<p class="coach-line"><a href="#coach">${esc(m.coachLine)}</a></p>` : "";
@@ -374,7 +391,7 @@ export function samMount(doc, win) {
   const onCancel = () => end(false);
   const docListeners = [["click", onClick, true], ["pointerdown", onDown, false], ["pointermove", onMove, false], ["pointerup", onUp, false], ["pointercancel", onCancel, false]];
   // Re-renders are seen by an observer where there is one; without it the turn still plays on the wheel already shown.
-  const observer = win.MutationObserver ? new win.MutationObserver(scan) : null;
+  const observer = win.MutationObserver ? new win.MutationObserver((recs) => scOutside(recs) && scan()) : null;
   observer?.observe(doc.documentElement, { childList: true, subtree: true });
   win.addEventListener("hashchange", onHash);
   for (const [k, f, capture] of docListeners) doc.addEventListener(k, f, capture);

@@ -56,8 +56,10 @@ export function handle(
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
       try {
-        if (TOOLS.find((t) => t.name === name)?.mcp === false) throw new Error(`${name} is not offered over MCP`);
-        const data = ctx.call(name, msg.params?.arguments ?? {});
+        const tool = TOOLS.find((t) => t.name === name);
+        if (tool?.mcp === false) throw new Error(`${name} is not offered over MCP`);
+        const raw = ctx.call(name, msg.params?.arguments ?? {});
+        const data = tool?.mcpAnswer ? tool.mcpAnswer(raw) : raw;
         // MCP's structured result must be an object: a table (a list) goes back as text only.
         const structured =
           data && typeof data === "object" && !Array.isArray(data) ? data : undefined;

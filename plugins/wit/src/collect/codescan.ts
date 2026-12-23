@@ -4,7 +4,8 @@
  * and stores per-file and per-function figures in code_files and code_functions, each file's imports
  * and declared symbols in code_imports and code_symbols (ARCH-4), its clone fingerprints in
  * code_fingerprints (ARCH-15; test files' too, the reader leaves them out), each class's cohesion in
- * code_classes (ARCH-18) and its assertion count in code_files.asserts (ARCH-19), all in one pass and one
+ * code_classes (ARCH-18), each method's owner in code_function_owners (ARCH-9, by the function's index; free
+ * functions have no row) and its assertion count in code_files.asserts (ARCH-19), all in one pass and one
  * transaction. Never source text: names, import specifiers, hashes, lines and counts only.
  *
  * Imports resolve (ARCH-3) against every tracked file, not only the scanned ones, with the root
@@ -33,8 +34,9 @@ import { getMeta, setMeta } from "../core/store.ts";
 import type { ImportKind, ResolveContext } from "../analyze/codebaseTypes.ts";
 import { resolveContext, resolveImport } from "../analyze/code/resolve.ts";
 import { languageOf, scanSource, type FileScan } from "../analyze/code/scan.ts";
-import { GENERATED, generatedTest } from "../analyze/quality.ts";
-import { git, gitOut } from "./git.ts";
+import { generatedTest } from "../analyze/quality.ts";
+import { excludedPath } from "../analyze/code/universe.ts";
+import { runGit, type GitRun } from "./gitrun.ts";
 import { goModulePath } from "./testreports.ts";
 
 /** A tracked file and its blob in the index; null when the working copy differs (it is hashed once read). */
@@ -75,14 +77,12 @@ export interface ScanResult {
 export const MAX_FILES = 20_000;
 export const MAX_BYTES = 1024 * 1024;
 export const BUDGET_MS = 1500;
-/** Raise when the scanner reads something new from files whose blob has not changed: 2 added imports and symbols. */
-export const SCAN_VERSION = 2;
+/** Raise when the scanner reads something new from files whose blob has not changed: 2 added imports and symbols,
+ *  3 methods' owners. */
+export const SCAN_VERSION = 3;
 /** The most of a config file (tsconfig.json, go.mod) that is read. */
 const CONFIG_BYTES = 256 * 1024;
 
-/** Dependencies, build output and bundles, on top of the generated files quality.ts knows. */
-const EXCLUDED = /(^|\/)(node_modules|vendor|vendors|third[_-]party|bower_components|Pods|\.venv|venv|site-packages|dist|build|out|target|coverage|\.next|\.nuxt|\.git)\/|[.-]min\.(js|css)$|\.bundle\.js$/;
-export const excludedPath = (path: string) => EXCLUDED.test(path) || GENERATED.test(path);
 
 /** git's id for a blob: sha1 of "blob <size>\0" and the bytes. */
 export function blobHash(bytes: Buffer): string {
@@ -92,16 +92,17 @@ export function blobHash(bytes: Buffer): string {
 const split = (out: string) => out.split("\0").filter(Boolean);
 
 /** The project's tracked files through `git ls-files`; symlinks and submodules left out, deleted files dropped. */
-export function gitSource(root: string): CodeSource {
+export function gitSource(root: string, run: GitRun = runGit): CodeSource {
   return {
     list() {
-      const staged = git(root, ["ls-files", "-s", "-z"]);
-      if (staged == null) return null;
+      const staged = run(root, ["ls-files", "-s", "-z"]);
       // One pass over the working tree: a modified path that is gone from disk is a deletion.
-      const changed = new Set(split(gitOut(root, ["ls-files", "-m", "-z"])));
+      const modified = staged.ok ? run(root, ["ls-files", "-m", "-z"]) : staged;
+      if (!modified.ok) return null;
+      const changed = new Set(split(modified.stdout));
       const deleted = new Set([...changed].filter((p) => !existsSync(join(root, p))));
       const out = new Map<string, Listed>();
-      for (const e of split(staged)) {
+      for (const e of split(staged.stdout)) {
         const m = e.match(/^(\d+) ([0-9a-f]+) \d\t([\s\S]+)$/)!;
         if (m[1] === "120000" || m[1] === "160000" || deleted.has(m[3]!)) continue;
         out.set(m[3]!, { path: m[3]!, blob: changed.has(m[3]!) ? null : m[2]! });
@@ -185,7 +186,7 @@ function listAll(source: CodeSource): Listed[] | null {
 /** An older scan's figures are cleared once, so every file is read again (see the header). */
 function upgrade(db: DatabaseSync) {
   if (Number(getMeta(db, "code_scan_version") ?? 0) >= SCAN_VERSION) return;
-  db.exec("delete from code_files; delete from code_functions; delete from code_imports; delete from code_symbols; delete from code_fingerprints; delete from code_classes");
+  db.exec("delete from code_files; delete from code_functions; delete from code_imports; delete from code_symbols; delete from code_fingerprints; delete from code_classes; delete from code_function_owners");
   setMeta(db, "code_scan_version", String(SCAN_VERSION));
 }
 
@@ -266,6 +267,8 @@ function codeStore(db: DatabaseSync, ctx: ResolveContext) {
   const stored = new Map((db.prepare("select path, blob, skipped from code_files").all() as (Stored & { path: string })[]).map((r) => [r.path, r]));
   const dropFile = db.prepare("delete from code_files where path = ?");
   const dropFns = db.prepare("delete from code_functions where path = ?");
+  const dropOwners = db.prepare("delete from code_function_owners where path = ?");
+  const putOwner = db.prepare("insert into code_function_owners (path, idx, owner) values (?, ?, ?)");
   const putFile = db.prepare(
     `insert or replace into code_files (path, blob, language, is_test, nloc, functions, max_cyclomatic, mean_cyclomatic, max_cognitive, max_nesting, skipped, scanned_at, asserts)
      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -285,6 +288,7 @@ function codeStore(db: DatabaseSync, ctx: ResolveContext) {
   /** Everything stored for a file but its code_files row. */
   const dropRows = (path: string) => {
     dropFns.run(path);
+    dropOwners.run(path);
     dropImports.run(path);
     dropSymbols.run(path);
     dropPrints.run(path);
@@ -321,7 +325,10 @@ function codeStore(db: DatabaseSync, ctx: ResolveContext) {
         fns.length ? Math.max(...fns.map((x) => x.nesting)) : null,
         null, at, r.asserts,
       );
-      for (const [idx, x] of fns.entries()) putFn.run(path, idx, x.name, x.startLine, x.endLine, x.nloc, x.params, x.cyclomatic, x.cognitive, x.nesting, x.halstead);
+      for (const [idx, x] of fns.entries()) {
+        putFn.run(path, idx, x.name, x.startLine, x.endLine, x.nloc, x.params, x.cyclomatic, x.cognitive, x.nesting, x.halstead);
+        if (x.owner !== null) putOwner.run(path, idx, x.owner);
+      }
       for (const imp of r.imports) {
         const to = resolveImport(path, imp, ctx);
         putImport.run(path, imp.line, imp.spec, imp.kind, to?.target ?? null, to?.external ? 1 : 0);

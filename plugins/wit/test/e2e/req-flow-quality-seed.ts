@@ -12,9 +12,9 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { MIN } from "../sim/time.ts";
 import { NOW } from "./now.ts";
 
-const MIN = 60_000;
 /** The first test run (and its coverage) three hours before NOW, the second one hour before. */
 export const RUN1 = NOW - 180 * MIN;
 export const RUN2 = NOW - 60 * MIN;

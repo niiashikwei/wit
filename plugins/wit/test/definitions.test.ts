@@ -11,7 +11,7 @@ import { handle } from "../src/surfaces/mcp.ts";
 import { bandOf } from "../src/analyze/dora.ts";
 import { setBudget } from "../src/core/budget.ts";
 
-const VIEWS = ["overview", "flow", "quality", "code", "cost", "practices", "setup", "coach", "discover"];
+const VIEWS = ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover"];
 
 // @req DEF-1
 test("every definition is complete, plain and unique", () => {
@@ -32,6 +32,20 @@ test("every definition is complete, plain and unique", () => {
   assert.equal(DEFINITIONS.filter((d) => /cache hit/i.test(d.name)).length, 1);
   assert.notEqual(definition("coverage.lines")!.name, definition("setup.coverage")!.name);
   assert.equal(definition("nope"), undefined);
+});
+
+// @req DEF-1 UI-34
+test("every metric Quality held has its new home: Code's Tests or Map, or Cost's AI effectiveness, in the group the merge names", () => {
+  const home = (id: string) => { const d = definition(id)!; return [d.view, d.pic ?? null, d.group]; };
+  for (const id of ["tests.count", "tests.failingShare", "tests.flaky", "tests.slowest", "tests.duration", "tests.pyramidShape", "tests.ratio", "guardrails.ok"]) assert.deepEqual(home(id), ["code", "tests", "Tests"], id);
+  for (const id of ["coverage.lines", "coverage.branches", "coverage.changedCode", "code.patchCoverage"]) assert.deepEqual(home(id), ["code", "tests", "Test coverage"], id);
+  assert.deepEqual(home("code.pyramidShape"), ["code", "tests", "Code analysis"]);
+  for (const id of ["code.hotspots", "code.complexity", "quality.hotspots"]) assert.deepEqual(home(id), ["code", null, "Code analysis"], id);
+  for (const id of ["ai.commitShare", "ai.rework", "reviewers.catchRate", "process.corrections", "process.interrupts", "process.denials", "process.toolErrorRate"]) assert.deepEqual(home(id), ["cost", null, "AI effectiveness"], id);
+  assert.deepEqual(DEFINITIONS.filter((d) => (d.view as string) === "quality"), [], "no metric is left on a Quality view");
+  assert.deepEqual(DEFINITIONS.filter((d) => d.pic && d.view !== "code").map((d) => d.id), [], "only Code metrics name a View");
+  // Churn hotspots stay their own metric, not an alias of the scan's hotspots.
+  assert.notEqual(definition("quality.hotspots")!.name, definition("code.hotspots")!.name);
 });
 
 // @req DEF-2
@@ -115,6 +129,12 @@ test("wit_definitions returns the registry, one metric, or one view; MCP descrip
   const flow = definitionsView({ view: "flow" }) as { definitions: { view: string }[] };
   assert.ok(flow.definitions.length > 0 && flow.definitions.every((d) => d.view === "flow"));
   assert.throws(() => definitionsView({ id: "no.such" }), /No metric no\.such/);
+  // "quality" is still a view the tool answers, as an alias: the metrics now on Code › Tests.
+  const quality = (answer("wit_definitions", { view: "quality" }) as { definitions: { id: string; view: string; pic?: string }[] }).definitions;
+  assert.ok(quality.length >= 13 && quality.every((d) => d.view === "code" && d.pic === "tests"));
+  assert.deepEqual(quality.map((d) => d.id), DEFINITIONS.filter((d) => d.pic === "tests").map((d) => d.id));
+  const schema = TOOLS.find((t) => t.name === "wit_definitions")!.inputSchema as { properties: { view: { enum: string[] } } };
+  assert.deepEqual(schema.properties.view.enum, ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover", "quality"], "every view, and the quality alias");
   const list = handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as { result: { tools: { name: string; description: string }[] } };
   const tools = new Map(list.result.tools.map((t) => [t.name, t.description]));
   assert.ok(tools.has("wit_definitions"));

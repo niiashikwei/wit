@@ -12,9 +12,11 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { globRe, type LayerRule } from "../core/config.ts";
-import type { CodebaseAnswer, Cut, Cycle, Edge, Insight, InsightKind, Level, Measure, ModuleNode, RuleBreak, SymbolScan } from "./codebaseTypes.ts";
-import { codeMetrics } from "./codeMetrics.ts";
+import type { CodebaseAnswer, CodeMap, Cut, Cycle, Edge, Insight, InsightKind, Level, MapFamily, MapFile, MapFlag, MapTree, Measure, ModuleNode, RuleBreak, SymbolScan } from "./codebaseTypes.ts";
+import { codeMetrics, flaggedFn } from "./codeMetrics.ts";
+import { LARGE_FILE } from "./design.ts";
 import { changesIn, fileCounts, hotspotsOf, scanMeta, scanNotes, scannedFunctions, scannedSources } from "./codeAnalysis.ts";
+import { parseFocus, symbolName } from "./focus.ts";
 import { latestCoverage } from "./pyramid.ts";
 
 /** A scanned file (code_files, skipped files left out). */
@@ -408,7 +410,7 @@ export function insightsOf(x: InsightInput): Insight[] {
 /** What to answer for: a level (inferred from the focus when not given), a focus path, the lens and a depth. */
 export interface CodebaseScope {
   level?: Level;
-  /** "" for the system; a folder; a file; or a function as path#name. */
+  /** "" for the system; a folder; a file; or a function as path#name, a method as path#Owner.name (focus.ts). */
   focus?: string;
   lens?: Measure;
   depth?: number | null;
@@ -420,6 +422,8 @@ export interface CodebaseOptions {
   /** `.claude/wit.json`'s architecture settings. */
   architecture?: { depth: number | null; rules: LayerRule[] };
   generated?: (path: string) => boolean;
+  /** HEAD's tree for the Map (collect/headtree.ts): read only when given, and only for the system and a module. */
+  tree?: () => MapTree | null;
 }
 
 export const APPROXIMATE = "Approximate: imports are read from tokens; dynamic loading, reflection and dependency injection aren't seen.";
@@ -434,7 +438,11 @@ function readStore(db: DatabaseSync, root: string, opts: CodebaseOptions) {
   const mains = (db.prepare("select distinct path from code_symbols where kind = 'main'").all() as { path: string }[]).map((r) => r.path);
   const changes = changesIn(db, opts.from, opts.now, opts.generated ?? (() => false));
   const churn = new Map<string, number>();
-  for (const c of changes) churn.set(c.path, (churn.get(c.path) ?? 0) + c.added + c.deleted);
+  const grew = new Set<string>();
+  for (const c of changes) {
+    churn.set(c.path, (churn.get(c.path) ?? 0) + c.added + c.deleted);
+    if (c.added > 0) grew.add(c.path);
+  }
   const cov = latestCoverage(db);
   const hot = new Map(hotspotsOf(scannedSources(db), scannedFunctions(db), changes, cov, []).map((h) => [h.path, h.score]));
   const facts: Facts = { churn, coverage: cov.files, hotspots: new Set(hot.keys()), symbols };
@@ -443,9 +451,72 @@ function readStore(db: DatabaseSync, root: string, opts: CodebaseOptions) {
   const sources = files.filter((f) => !f.isTest).map((f) => f.path);
   const sourceSet = new Set(sources);
   const sourceGraph = collapse(graph, (p) => (sourceSet.has(p) ? p : null));
-  return { files, imports, facts, hot, known, graph, sources, sourceGraph, entries: [...packageEntries(readJson(join(root, "package.json"))), ...mains] };
+  return { files, imports, facts, hot, grew, cov, known, graph, sources, sourceGraph, entries: [...packageEntries(readJson(join(root, "package.json"))), ...mains] };
 }
 type Store = ReturnType<typeof readStore>;
+
+// ---------------------------------------------------------------- ARCH-11, ARCH-22: the Map's files and their flags
+
+/** The Map's families in Now, in the legend's order. */
+export const MAP_FAMILIES: readonly MapFamily[] = ["solid", "coupling", "cycles", "complexity", "hotspot"];
+
+/** What the Map reads beyond the levels' store, only when it is drawn: the scanned functions, and the AI product of the newest commit (not a merge) that changed each path (the first a commit names; none when it had no AI mark). */
+function readMapInputs(db: DatabaseSync) {
+  const fns = db.prepare("select path, name, start_line as line, cyclomatic from code_functions").all() as { path: string; name: string; line: number; cyclomatic: number }[];
+  const rows = db.prepare("select f.path, c.products from commit_files f join commits c using (sha) where c.is_merge = 0 order by c.at, c.sha").all() as { path: string; products: string }[];
+  return { fns, who: new Map(rows.map((r) => [r.path, r.products.split(",")[0] || null])) };
+}
+type MapInputs = ReturnType<typeof readMapInputs>;
+
+/**
+ * The Map's files at a level: HEAD's tree kept to `inScope`, each in the group `groupOf` gives, with the scan's
+ * figures and its flags: single responsibility (a source file of LARGE_FILE lines or more that grew in the range:
+ * likely), coupling and layering (it breaks a rule), cycles (it is in a file cycle), complexity and change risk (a
+ * function `flaggedFn` flags) and hotspot, the last four observed.
+ */
+function mapOf(s: Store, { fns, who }: MapInputs, tree: MapTree, inScope: (p: string) => boolean, groupOf: (p: string) => string, rules: LayerRule[]): CodeMap {
+  const scanned = new Map(s.files.map((f) => [f.path, f]));
+  const cyclic = new Set(cyclesOf(s.graph).flatMap((c) => c.members));
+  const breaking = new Set(ruleBreaks(s.imports, rules).map((b) => b.from));
+  const complex = new Set(fns.filter((f) => flaggedFn(f.cyclomatic, s.facts.coverage.get(f.path))).map((f) => f.path));
+  const files = tree.files.filter((f) => inScope(f.path)).map((f) => {
+    const sc = scanned.get(f.path);
+    const has: Record<MapFamily, boolean | null> = {
+      solid: sc && !sc.isTest && sc.nloc >= LARGE_FILE && s.grew.has(f.path) ? false : null,
+      coupling: breaking.has(f.path) || null,
+      cycles: cyclic.has(f.path) || null,
+      complexity: complex.has(f.path) || null,
+      hotspot: s.hot.has(f.path) || null,
+    };
+    const flags: MapFlag[] = MAP_FAMILIES.filter((k) => has[k] !== null).map((family) => ({ family, observed: has[family]! }));
+    return {
+      path: f.path, group: groupOf(f.path), bytes: f.bytes, scanned: !!sc,
+      nloc: sc?.nloc ?? null, complexity: sc?.maxCyclomatic ?? null, churn: s.facts.churn.get(f.path) ?? 0, coverage: rateOf(s, f.path), who: who.get(f.path) ?? null,
+      flags,
+    };
+  });
+  return { files, other: tree.other, capped: tree.capped };
+}
+
+/** How many of the Map's files over MCP: those with the most observed flags. */
+const MCP_WORST = 50;
+
+/**
+ * The Map as MCP gives it (PERF-8: the page's every file is too much for an agent's answer): how many files, how many
+ * flagged, each family's count, the files left out, and the MCP_WORST files with the most observed flags (then the
+ * most flags, then by path). null or no Map stays as it is.
+ */
+export function mapSummary(map: CodeMap | null | undefined) {
+  if (!map) return map;
+  const flagged = map.files.filter((f) => f.flags.length);
+  const observed = (f: MapFile) => f.flags.filter((x) => x.observed).length;
+  const families = Object.fromEntries(MAP_FAMILIES.map((fam) => [fam, map.files.filter((f) => f.flags.some((x) => x.family === fam)).length]));
+  const worst = [...flagged].sort((a, b) => observed(b) - observed(a) || b.flags.length - a.flags.length || (a.path < b.path ? -1 : 1)).slice(0, MCP_WORST);
+  return { files: map.files.length, flagged: flagged.length, families, other: map.other, capped: map.capped, worst };
+}
+
+/** wit_codebase's answer over MCP: the same, with the Map as mapSummary gives it. */
+export const codebaseForMcp = (a: CodebaseAnswer) => (a.map === undefined ? a : { ...a, map: mapSummary(a.map) });
 
 function readJson(file: string): unknown {
   try {
@@ -455,8 +526,15 @@ function readJson(file: string): unknown {
   }
 }
 
-/** A focus's level when none is asked for: the system, a function (path#name), a file, else a folder. */
-const levelOf = (focus: string, known: Set<string>): Level => (!focus ? "system" : focus.includes("#") ? "function" : known.has(focus) ? "file" : "module");
+/** A focus's level when none is asked for: the system, a scanned file, a folder holding scanned files, a function
+ *  (path#name, path#Owner.name), else a folder. The scanned files decide, not the name's look: a folder may be named
+ *  C# or a.b, a file Makefile. */
+function levelOf(focus: string, known: Set<string>): Level {
+  if (!focus) return "system";
+  if (known.has(focus)) return "file";
+  if ([...known].some((p) => under(p, focus))) return "module";
+  return parseFocus(focus)?.fn ? "function" : "module";
+}
 
 /** The part of `folder` a file belongs to: the child folder it is in, or the file itself; null outside. */
 const partOf = (folder: string) => (path: string) => {
@@ -525,7 +603,15 @@ function fileDetail(db: DatabaseSync, s: Store, path: string, opts: CodebaseOpti
     imports: s.imports.filter((r) => r.path === path && r.target !== null).sort((a, b) => a.line - b.line).map((r) => ({ target: r.target!, spec: r.spec, line: r.line, external: r.external })),
     importers: s.imports.filter((r) => !r.external && r.target === path).map((r) => ({ path: r.path, line: r.line })).sort((a, b) => a.path.localeCompare(b.path) || a.line - b.line),
     symbols: (db.prepare("select name, kind, line, exported from code_symbols where path = ? order by line, name").all(path) as unknown as SymbolScan[]).map((x) => ({ ...x, exported: !!x.exported })),
-    functions: (db.prepare("select name, start_line as startLine, cyclomatic, cognitive, nloc from code_functions where path = ? order by start_line, idx").all(path) as NonNullable<CodebaseAnswer["file"]>["functions"]).map((x) => ({ ...x })),
+    // a method as Owner.name, so the entry's path#name opens it (focus.ts's symbolName)
+    functions: (
+      db
+        .prepare(
+          `select f.name, o.owner, f.start_line as startLine, f.cyclomatic, f.cognitive, f.nloc
+             from code_functions f left join code_function_owners o on o.path = f.path and o.idx = f.idx where f.path = ? order by f.start_line, f.idx`,
+        )
+        .all(path) as Omit<NonNullable<CodebaseAnswer["file"]>["functions"][number], "flags">[]
+    ).map(({ name, ...x }) => ({ name: symbolName(x.owner, name), ...x, flags: flaggedFn(x.cyclomatic, s.facts.coverage.get(path)) ? [{ family: "complexity" as const, observed: true }] : [] })),
     churn: s.facts.churn.get(path) ?? 0,
     coverage: rateOf(s, path),
     hotspot: s.hot.has(path),
@@ -554,24 +640,41 @@ export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, o
     const f = findings(s, inScope, { cycles: v.cycles, graph }, rules);
     return { ...empty, ...v, ruleBreaks: f.breaks, insights: f.insights, external: f.external, key: { modules: v.modules.length, cycles: v.cycles.length, ruleBreaks: f.breaks.length, hotspots: f.hotspots, hubs: f.hubs, orphans: f.orphans } };
   };
+  // The Map's files, when HEAD's tree is asked for: null when it can't be read.
+  const withMap = (inScope: (p: string) => boolean, groupOf: (p: string) => string) => {
+    if (!opts.tree) return {};
+    const t = opts.tree();
+    return { map: t && mapOf(s, readMapInputs(db), t, inScope, groupOf, rules) };
+  };
   if (level === "system") {
     const a = answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true);
     const metrics = codeMetrics(db, { sources: s.sources, churn: s.facts.churn, coverage: s.facts.coverage, hotspots: a.key.hotspots, cycles: a.key.cycles, instability: a.modules.map((m) => m.instability), coupling: couplingOf(s), from: opts.from, now: opts.now });
-    return { ...a, metrics };
+    // A file outside the source root is in its top folder ("" for one at the top).
+    const groupOf = (p: string) => (under(p, srcRoot) ? moduleOf(p, srcRoot, depth) : p.slice(0, Math.max(0, p.indexOf("/"))));
+    return { ...a, metrics, ...withMap(() => true, groupOf) };
   }
   if (level === "module") {
     const keyOf = partOf(focus);
     if (![...s.known].some((p) => keyOf(p) !== null)) return missing();
-    return answer(view(s, keyOf, scope.lens), (p) => under(p, focus));
+    // A file right in the folder is in the folder's own group; the rest in their child folder's.
+    const groupOf = (p: string) => (keyOf(p) === p ? focus : keyOf(p)!);
+    return { ...answer(view(s, keyOf, scope.lens), (p) => under(p, focus)), ...withMap((p) => keyOf(p) !== null, groupOf) };
   }
   if (level === "file") {
     if (!s.known.has(focus)) return missing();
     const cycles = cyclesOf(s.graph).filter((c) => c.members.includes(focus));
     return { ...answer({ modules: [], edges: [], cycles, graph: s.graph }, (p) => p === focus), file: fileDetail(db, s, focus, opts) };
   }
-  const hash = focus.lastIndexOf("#");
+  // path#name: the first function of that name; path#Owner.name: the one that owner has
+  const at = parseFocus(focus);
+  const f = at?.fn;
+  if (!f) return missing();
   const fn = db
-    .prepare("select path, name, start_line as startLine, end_line as endLine, nloc, params, cyclomatic, cognitive, nesting from code_functions where path = ? and name = ? order by start_line limit 1")
-    .get(focus.slice(0, hash), focus.slice(hash + 1)) as CodebaseAnswer["fn"] | undefined;
-  return fn ? { ...empty, fn: { ...fn } } : missing();
+    .prepare(
+      `select f.path, f.name, o.owner, f.start_line as startLine, f.end_line as endLine, f.nloc, f.params, f.cyclomatic, f.cognitive, f.nesting from code_functions f
+        left join code_function_owners o on o.path = f.path and o.idx = f.idx where f.path = ? and f.name = ? and (? is null or o.owner = ?) order by f.start_line limit 1`,
+    )
+    .get(at!.path, f.name, f.owner, f.owner) as CodebaseAnswer["fn"] | undefined;
+  // The symbol level draws the function's file (ARCH-23), so the answer carries it.
+  return fn ? { ...empty, fn: { ...fn }, file: fileDetail(db, s, fn.path, opts) } : missing();
 }

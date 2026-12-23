@@ -30,8 +30,8 @@
     - navigation "Turn the wheel":
       - link "Overview":
         - /url: "#overview"
-      - link "Quality":
-        - /url: "#quality"
+      - link "Code":
+        - /url: "#code"
     - button "Deploy frequency 4.0/wk Good Why?"
     - button "What is Deploy frequency?": ⓘ
     - button "Lead time for changes 0 ms Good Why?"

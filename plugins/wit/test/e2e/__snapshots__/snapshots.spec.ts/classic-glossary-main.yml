@@ -551,8 +551,8 @@
             - /url: "#glossary?metric=levers.hotHooks"
         - link "Show in Flow":
           - /url: "#flow?metric=hooks.waitPerPrompt"
-    - region "Quality":
-      - heading "Quality" [level=2]
+    - region "Code":
+      - heading "Code" [level=2]
       - term:
         - text: Tests
         - code: tests.count
@@ -569,8 +569,8 @@
             - /url: "#glossary?metric=coverage.lines"
           - link "Pyramid shape":
             - /url: "#glossary?metric=tests.pyramidShape"
-        - link "Show in Quality":
-          - /url: "#quality?metric=tests.count"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=tests.count&pic=tests"
       - term:
         - text: Failing tests
         - code: tests.failingShare
@@ -585,8 +585,8 @@
             - /url: "#glossary?metric=tests.flaky"
           - link "CI runs passing":
             - /url: "#glossary?metric=ci.passRate"
-        - link "Show in Quality":
-          - /url: "#quality?metric=tests.failingShare"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=tests.failingShare&pic=tests"
       - term:
         - text: Flaky tests
         - code: tests.flaky
@@ -603,8 +603,8 @@
             - /url: "#glossary?metric=ci.passRate"
           - link "Runs failing":
             - /url: "#glossary?metric=pipeline.failRate"
-        - link "Show in Quality":
-          - /url: "#quality?metric=tests.flaky"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=tests.flaky&pic=tests"
       - term:
         - text: Slowest tests
         - code: tests.slowest
@@ -621,8 +621,8 @@
             - /url: "#glossary?metric=tests.duration"
           - link "Bottleneck share":
             - /url: "#glossary?metric=ci.bottleneckShare"
-        - link "Show in Quality":
-          - /url: "#quality?metric=tests.slowest"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=tests.slowest&pic=tests"
       - term:
         - text: Test time
         - code: tests.duration
@@ -635,8 +635,8 @@
         - paragraph:
           - link "Slowest tests":
             - /url: "#glossary?metric=tests.slowest"
-        - link "Show in Quality":
-          - /url: "#quality?metric=tests.duration"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=tests.duration&pic=tests"
       - term:
         - text: Pyramid shape
         - code: tests.pyramidShape
@@ -651,8 +651,8 @@
             - /url: "#glossary?metric=tests.count"
           - link "Test time":
             - /url: "#glossary?metric=tests.duration"
-        - link "Show in Quality":
-          - /url: "#quality?metric=tests.pyramidShape"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=tests.pyramidShape&pic=tests"
       - term:
         - text: Test lines per code line
         - code: tests.ratio
@@ -667,8 +667,8 @@
             - /url: "#glossary?metric=coverage.changedCode"
           - link "AI co-authored commits":
             - /url: "#glossary?metric=ai.commitShare"
-        - link "Show in Quality":
-          - /url: "#quality?metric=tests.ratio"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=tests.ratio&pic=tests"
       - term:
         - text: Guardrails
         - code: guardrails.ok
@@ -685,8 +685,8 @@
             - /url: "#glossary?metric=tests.count"
           - link "Experiment verdict":
             - /url: "#glossary?metric=experiments.verdict"
-        - link "Show in Quality":
-          - /url: "#quality?metric=guardrails.ok"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=guardrails.ok&pic=tests"
       - term:
         - text: Test coverage (lines)
         - code: coverage.lines
@@ -703,8 +703,8 @@
             - /url: "#glossary?metric=coverage.changedCode"
           - link "Tests":
             - /url: "#glossary?metric=tests.count"
-        - link "Show in Quality":
-          - /url: "#quality?metric=coverage.lines"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=coverage.lines&pic=tests"
       - term:
         - text: Test coverage (branches)
         - code: coverage.branches
@@ -717,8 +717,8 @@
         - paragraph:
           - link "Test coverage (lines)":
             - /url: "#glossary?metric=coverage.lines"
-        - link "Show in Quality":
-          - /url: "#quality?metric=coverage.branches"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=coverage.branches&pic=tests"
       - term:
         - text: Changed code covered
         - code: coverage.changedCode
@@ -733,42 +733,8 @@
             - /url: "#glossary?metric=coverage.lines"
           - link "AI lines redone within 30 days":
             - /url: "#glossary?metric=ai.rework"
-        - link "Show in Quality":
-          - /url: "#quality?metric=coverage.changedCode"
-      - term:
-        - text: Code hotspots
-        - code: code.hotspots
-      - definition:
-        - paragraph: Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic
-          - text: "· Source: the project's git history and Wit's scan of the tracked source (approximate) · Better: lower"
-        - paragraph:
-          - link "Complex functions":
-            - /url: "#glossary?metric=code.complexity"
-          - link "Churn hotspots":
-            - /url: "#glossary?metric=quality.hotspots"
-          - link "Patch coverage":
-            - /url: "#glossary?metric=code.patchCoverage"
-        - link "Show in Quality":
-          - /url: "#quality?metric=code.hotspots"
-      - term:
-        - text: Complex functions
-        - code: code.complexity
-      - definition:
-        - paragraph: "Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults."
-        - paragraph:
-          - text: "Formula:"
-          - code: functions with cyclomatic complexity > 10 ÷ functions scanned
-          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: lower"
-        - paragraph:
-          - link "Code hotspots":
-            - /url: "#glossary?metric=code.hotspots"
-          - link "Patch coverage":
-            - /url: "#glossary?metric=code.patchCoverage"
-        - link "Show in Quality":
-          - /url: "#quality?metric=code.complexity"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=coverage.changedCode&pic=tests"
       - term:
         - text: Patch coverage
         - code: code.patchCoverage
@@ -785,156 +751,8 @@
             - /url: "#glossary?metric=coverage.lines"
           - link "Code hotspots":
             - /url: "#glossary?metric=code.hotspots"
-        - link "Show in Quality":
-          - /url: "#quality?metric=code.patchCoverage"
-      - term:
-        - text: Test pyramid layers
-        - code: code.pyramidShape
-      - definition:
-        - paragraph: "Tests sorted into unit, integration and end-to-end layers, each with its share of tests, of run time and of covered lines, and how sure the sorting is. Described, never graded: no shape is proven better, and more end-to-end than unit tests is noted as differing from the classic pyramid."
-        - paragraph:
-          - text: "Formula:"
-          - code: "unit tests ÷ tests; per layer: tests, run time and covered lines ÷ the whole"
-          - text: "· Source: the project's source and test and coverage reports your test runs leave · Better: neutral"
-        - paragraph:
-          - link "Pyramid shape":
-            - /url: "#glossary?metric=tests.pyramidShape"
-          - link "Tests":
-            - /url: "#glossary?metric=tests.count"
-          - link "Patch coverage":
-            - /url: "#glossary?metric=code.patchCoverage"
-        - link "Show in Quality":
-          - /url: "#quality?metric=code.pyramidShape"
-      - term:
-        - text: AI co-authored commits
-        - code: ai.commitShare
-      - definition:
-        - paragraph: Commits with a Claude Co-Authored-By trailer or Claude Code footer, out of all commits on main; the share of added lines is shown beside it.
-        - paragraph:
-          - text: "Formula:"
-          - code: AI co-authored commits ÷ commits
-          - text: "· Source: the project's git history · Better: neutral"
-        - paragraph:
-          - link "AI lines redone within 30 days":
-            - /url: "#glossary?metric=ai.rework"
-          - link "Tokens and cost per AI commit":
-            - /url: "#glossary?metric=cost.perCommit"
-        - link "Show in Quality":
-          - /url: "#quality?metric=ai.commitShare"
-      - term:
-        - text: AI lines redone within 30 days
-        - code: ai.rework
-      - definition:
-        - paragraph: Lines added in AI co-authored commits that were rewritten or deleted within 30 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.
-        - paragraph:
-          - text: "Formula:"
-          - code: AI lines reworked within 30 days ÷ AI lines added
-          - text: "· Source: the project's git history · Better: lower"
-        - paragraph:
-          - link "AI co-authored commits":
-            - /url: "#glossary?metric=ai.commitShare"
-          - link "Churn hotspots":
-            - /url: "#glossary?metric=quality.hotspots"
-          - link "Corrections":
-            - /url: "#glossary?metric=process.corrections"
-        - link "Show in Quality":
-          - /url: "#quality?metric=ai.rework"
-      - term:
-        - text: Churn hotspots
-        - code: quality.hotspots
-      - definition:
-        - paragraph: Files with the most changes in the range, generated files left out. Frequently changed files are where bugs and rework gather.
-        - paragraph:
-          - text: "Formula:"
-          - code: files ranked by changes
-          - text: "· Source: the project's git history · Better: lower"
-        - paragraph:
-          - link "AI lines redone within 30 days":
-            - /url: "#glossary?metric=ai.rework"
-          - link "Changed code covered":
-            - /url: "#glossary?metric=coverage.changedCode"
-          - link "Code hotspots":
-            - /url: "#glossary?metric=code.hotspots"
-        - link "Show in Quality":
-          - /url: "#quality?metric=quality.hotspots"
-      - term:
-        - text: Reviewers' catch rate
-        - code: reviewers.catchRate
-      - definition:
-        - paragraph: "For agents with \"review\" in their name: change requests out of all verdicts. A reviewer that approves everything may not be catching anything."
-        - paragraph:
-          - text: "Formula:"
-          - code: change requests ÷ (approvals + change requests)
-          - text: "· Source: Claude Code's session transcripts · Better: neutral"
-        - paragraph:
-          - link "Landings approved by a review agent":
-            - /url: "#glossary?metric=review.agentApproval"
-          - link "Agent runs":
-            - /url: "#glossary?metric=agents.runs"
-        - link "Show in Quality":
-          - /url: "#quality?metric=reviewers.catchRate"
-      - term:
-        - text: Corrections
-        - code: process.corrections
-      - definition:
-        - paragraph: Tasks whose next prompt corrected or interrupted Claude, out of all tasks. A task is one prompt and everything it set off.
-        - paragraph:
-          - text: "Formula:"
-          - code: corrected tasks ÷ tasks
-          - text: "· Source: Claude Code's session transcripts · Better: lower"
-        - paragraph:
-          - link "Interrupts":
-            - /url: "#glossary?metric=process.interrupts"
-          - link "AI lines redone within 30 days":
-            - /url: "#glossary?metric=ai.rework"
-        - link "Show in Quality":
-          - /url: "#quality?metric=process.corrections"
-      - term:
-        - text: Interrupts
-        - code: process.interrupts
-      - definition:
-        - paragraph: How often you interrupted Claude while it was working.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of interrupts
-          - text: "· Source: Claude Code's session transcripts · Better: lower"
-        - paragraph:
-          - link "Corrections":
-            - /url: "#glossary?metric=process.corrections"
-        - link "Show in Quality":
-          - /url: "#quality?metric=process.interrupts"
-      - term:
-        - text: Permission denials
-        - code: process.denials
-      - definition:
-        - paragraph: Tool calls Claude asked to make that you refused at the permission prompt.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of denied tool calls
-          - text: "· Source: Claude Code's session transcripts · Better: lower"
-        - paragraph:
-          - link "Tool calls failing":
-            - /url: "#glossary?metric=process.toolErrorRate"
-        - link "Show in Quality":
-          - /url: "#quality?metric=process.denials"
-      - term:
-        - text: Tool calls failing
-        - code: process.toolErrorRate
-      - definition:
-        - paragraph: Tool calls that returned an error, out of all tool calls.
-        - paragraph:
-          - text: "Formula:"
-          - code: failed tool calls ÷ tool calls
-          - text: "· Source: Claude Code's session transcripts · Better: lower"
-        - paragraph:
-          - link "Permission denials":
-            - /url: "#glossary?metric=process.denials"
-          - link "Context per reply":
-            - /url: "#glossary?metric=context.size"
-        - link "Show in Quality":
-          - /url: "#quality?metric=process.toolErrorRate"
-    - region "Code":
-      - heading "Code" [level=2]
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=code.patchCoverage&pic=tests"
       - term:
         - text: Modules
         - code: arch.modules
@@ -951,7 +769,7 @@
             - /url: "#glossary?metric=arch.cycles"
           - link "Code hotspots":
             - /url: "#glossary?metric=code.hotspots"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.modules"
       - term:
         - text: Import cycles
@@ -969,7 +787,7 @@
             - /url: "#glossary?metric=arch.ruleBreaks"
           - link "Instability":
             - /url: "#glossary?metric=arch.instability"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.cycles"
       - term:
         - text: Layering rule breaks
@@ -985,7 +803,7 @@
             - /url: "#glossary?metric=arch.cycles"
           - link "Modules":
             - /url: "#glossary?metric=arch.modules"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.ruleBreaks"
       - term:
         - text: Hub files
@@ -1003,7 +821,7 @@
             - /url: "#glossary?metric=code.hotspots"
           - link "Test coverage (lines)":
             - /url: "#glossary?metric=coverage.lines"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.hubs"
       - term:
         - text: Orphan files
@@ -1019,7 +837,7 @@
             - /url: "#glossary?metric=arch.hubs"
           - link "Modules":
             - /url: "#glossary?metric=arch.modules"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.orphans"
       - term:
         - text: Instability
@@ -1039,7 +857,7 @@
             - /url: "#glossary?metric=arch.hubs"
           - link "Import cycles":
             - /url: "#glossary?metric=arch.cycles"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.instability"
       - term:
         - text: Coupling
@@ -1055,7 +873,7 @@
             - /url: "#glossary?metric=arch.instability"
           - link "Hub files":
             - /url: "#glossary?metric=arch.hubs"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.coupling"
       - term:
         - text: External packages
@@ -1071,7 +889,7 @@
             - /url: "#glossary?metric=arch.modules"
           - link "Orphan files":
             - /url: "#glossary?metric=arch.orphans"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=arch.externals"
       - term:
         - text: Testedness
@@ -1087,7 +905,7 @@
             - /url: "#glossary?metric=coverage.lines"
           - link "Tests":
             - /url: "#glossary?metric=tests.count"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=tests.testedness"
       - term:
         - text: Change risk (CRAP)
@@ -1105,7 +923,7 @@
             - /url: "#glossary?metric=coverage.lines"
           - link "Code hotspots":
             - /url: "#glossary?metric=code.hotspots"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.changeRisk"
       - term:
         - text: Cohesion
@@ -1121,7 +939,7 @@
             - /url: "#glossary?metric=code.size"
           - link "Maintainability index":
             - /url: "#glossary?metric=code.maintainability"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.cohesion"
       - term:
         - text: Hard-to-follow functions
@@ -1139,7 +957,7 @@
             - /url: "#glossary?metric=code.nesting"
           - link "Maintainability index":
             - /url: "#glossary?metric=code.maintainability"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.cognitive"
       - term:
         - text: Deeply nested functions
@@ -1155,7 +973,7 @@
             - /url: "#glossary?metric=code.cognitive"
           - link "Complex functions":
             - /url: "#glossary?metric=code.complexity"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.nesting"
       - term:
         - text: Maintainability index
@@ -1173,7 +991,7 @@
             - /url: "#glossary?metric=code.cognitive"
           - link "Duplicated code":
             - /url: "#glossary?metric=code.duplication"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.maintainability"
       - term:
         - text: Duplicated code
@@ -1189,7 +1007,7 @@
             - /url: "#glossary?metric=code.maintainability"
           - link "Code size":
             - /url: "#glossary?metric=code.size"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.duplication"
       - term:
         - text: Code size
@@ -1205,7 +1023,7 @@
             - /url: "#glossary?metric=code.duplication"
           - link "Modules":
             - /url: "#glossary?metric=arch.modules"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.size"
       - term:
         - text: Code churn
@@ -1221,10 +1039,190 @@
             - /url: "#glossary?metric=code.hotspots"
           - link "Complex functions":
             - /url: "#glossary?metric=code.complexity"
-        - link "Show in Code":
+        - link "Show in Code › Map":
           - /url: "#code?metric=code.churn"
+      - term:
+        - text: Code hotspots
+        - code: code.hotspots
+      - definition:
+        - paragraph: Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic
+          - text: "· Source: the project's git history and Wit's scan of the tracked source (approximate) · Better: lower"
+        - paragraph:
+          - link "Complex functions":
+            - /url: "#glossary?metric=code.complexity"
+          - link "Churn hotspots":
+            - /url: "#glossary?metric=quality.hotspots"
+          - link "Patch coverage":
+            - /url: "#glossary?metric=code.patchCoverage"
+        - link "Show in Code › Map":
+          - /url: "#code?metric=code.hotspots"
+      - term:
+        - text: Complex functions
+        - code: code.complexity
+      - definition:
+        - paragraph: "Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults."
+        - paragraph:
+          - text: "Formula:"
+          - code: functions with cyclomatic complexity > 10 ÷ functions scanned
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: lower"
+        - paragraph:
+          - link "Code hotspots":
+            - /url: "#glossary?metric=code.hotspots"
+          - link "Patch coverage":
+            - /url: "#glossary?metric=code.patchCoverage"
+        - link "Show in Code › Map":
+          - /url: "#code?metric=code.complexity"
+      - term:
+        - text: Churn hotspots
+        - code: quality.hotspots
+      - definition:
+        - paragraph: Files with the most changes in the range, generated files left out. Frequently changed files are where bugs and rework gather.
+        - paragraph:
+          - text: "Formula:"
+          - code: files ranked by changes
+          - text: "· Source: the project's git history · Better: lower"
+        - paragraph:
+          - link "AI lines redone within 30 days":
+            - /url: "#glossary?metric=ai.rework"
+          - link "Changed code covered":
+            - /url: "#glossary?metric=coverage.changedCode"
+          - link "Code hotspots":
+            - /url: "#glossary?metric=code.hotspots"
+        - link "Show in Code › Map":
+          - /url: "#code?metric=quality.hotspots"
+      - term:
+        - text: Test pyramid layers
+        - code: code.pyramidShape
+      - definition:
+        - paragraph: "Tests sorted into unit, integration and end-to-end layers, each with its share of tests, of run time and of covered lines, and how sure the sorting is. Described, never graded: no shape is proven better, and more end-to-end than unit tests is noted as differing from the classic pyramid."
+        - paragraph:
+          - text: "Formula:"
+          - code: "unit tests ÷ tests; per layer: tests, run time and covered lines ÷ the whole"
+          - text: "· Source: the project's source and test and coverage reports your test runs leave · Better: neutral"
+        - paragraph:
+          - link "Pyramid shape":
+            - /url: "#glossary?metric=tests.pyramidShape"
+          - link "Tests":
+            - /url: "#glossary?metric=tests.count"
+          - link "Patch coverage":
+            - /url: "#glossary?metric=code.patchCoverage"
+        - link "Show in Code › Tests":
+          - /url: "#code?metric=code.pyramidShape&pic=tests"
     - region "Cost":
       - heading "Cost" [level=2]
+      - term:
+        - text: AI co-authored commits
+        - code: ai.commitShare
+      - definition:
+        - paragraph: Commits with a Claude Co-Authored-By trailer or Claude Code footer, out of all commits on main; the share of added lines is shown beside it.
+        - paragraph:
+          - text: "Formula:"
+          - code: AI co-authored commits ÷ commits
+          - text: "· Source: the project's git history · Better: neutral"
+        - paragraph:
+          - link "AI lines redone within 30 days":
+            - /url: "#glossary?metric=ai.rework"
+          - link "Tokens and cost per AI commit":
+            - /url: "#glossary?metric=cost.perCommit"
+        - link "Show in Cost":
+          - /url: "#cost?metric=ai.commitShare"
+      - term:
+        - text: AI lines redone within 30 days
+        - code: ai.rework
+      - definition:
+        - paragraph: Lines added in AI co-authored commits that were rewritten or deleted within 30 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.
+        - paragraph:
+          - text: "Formula:"
+          - code: AI lines reworked within 30 days ÷ AI lines added
+          - text: "· Source: the project's git history · Better: lower"
+        - paragraph:
+          - link "AI co-authored commits":
+            - /url: "#glossary?metric=ai.commitShare"
+          - link "Churn hotspots":
+            - /url: "#glossary?metric=quality.hotspots"
+          - link "Corrections":
+            - /url: "#glossary?metric=process.corrections"
+        - link "Show in Cost":
+          - /url: "#cost?metric=ai.rework"
+      - term:
+        - text: Reviewers' catch rate
+        - code: reviewers.catchRate
+      - definition:
+        - paragraph: "For agents with \"review\" in their name: change requests out of all verdicts. A reviewer that approves everything may not be catching anything."
+        - paragraph:
+          - text: "Formula:"
+          - code: change requests ÷ (approvals + change requests)
+          - text: "· Source: Claude Code's session transcripts · Better: neutral"
+        - paragraph:
+          - link "Landings approved by a review agent":
+            - /url: "#glossary?metric=review.agentApproval"
+          - link "Agent runs":
+            - /url: "#glossary?metric=agents.runs"
+        - link "Show in Cost":
+          - /url: "#cost?metric=reviewers.catchRate"
+      - term:
+        - text: Corrections
+        - code: process.corrections
+      - definition:
+        - paragraph: Tasks whose next prompt corrected or interrupted Claude, out of all tasks. A task is one prompt and everything it set off.
+        - paragraph:
+          - text: "Formula:"
+          - code: corrected tasks ÷ tasks
+          - text: "· Source: Claude Code's session transcripts · Better: lower"
+        - paragraph:
+          - link "Interrupts":
+            - /url: "#glossary?metric=process.interrupts"
+          - link "AI lines redone within 30 days":
+            - /url: "#glossary?metric=ai.rework"
+        - link "Show in Cost":
+          - /url: "#cost?metric=process.corrections"
+      - term:
+        - text: Interrupts
+        - code: process.interrupts
+      - definition:
+        - paragraph: How often you interrupted Claude while it was working.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of interrupts
+          - text: "· Source: Claude Code's session transcripts · Better: lower"
+        - paragraph:
+          - link "Corrections":
+            - /url: "#glossary?metric=process.corrections"
+        - link "Show in Cost":
+          - /url: "#cost?metric=process.interrupts"
+      - term:
+        - text: Permission denials
+        - code: process.denials
+      - definition:
+        - paragraph: Tool calls Claude asked to make that you refused at the permission prompt.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of denied tool calls
+          - text: "· Source: Claude Code's session transcripts · Better: lower"
+        - paragraph:
+          - link "Tool calls failing":
+            - /url: "#glossary?metric=process.toolErrorRate"
+        - link "Show in Cost":
+          - /url: "#cost?metric=process.denials"
+      - term:
+        - text: Tool calls failing
+        - code: process.toolErrorRate
+      - definition:
+        - paragraph: Tool calls that returned an error, out of all tool calls.
+        - paragraph:
+          - text: "Formula:"
+          - code: failed tool calls ÷ tool calls
+          - text: "· Source: Claude Code's session transcripts · Better: lower"
+        - paragraph:
+          - link "Permission denials":
+            - /url: "#glossary?metric=process.denials"
+          - link "Context per reply":
+            - /url: "#glossary?metric=context.size"
+        - link "Show in Cost":
+          - /url: "#cost?metric=process.toolErrorRate"
       - term:
         - text: New tokens
         - code: tokens.new

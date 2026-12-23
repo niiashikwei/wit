@@ -1,7 +1,8 @@
 /**
- * Every design in the registry x every view, at 1280 px in light, on the frozen store: the
- * accessibility tree of the header and of the main content matches its committed snapshot
- * (__snapshots__/snapshots.spec.ts/<design>-<view>-header|main.yml), so every label, number and
+ * Every design in the registry x every page (each view, and each of the Code tab's Views, UI-34), at
+ * 1280 px in light, on the frozen store: the accessibility tree of the header and of the main content
+ * matches its committed snapshot (__snapshots__/snapshots.spec.ts/<design>-<page>-header|main.yml, the
+ * Code tab's Map as "code" and its other Views as "code-<pic>"), so every label, number and
  * verdict on screen is a known value; and each view's key numbers are checked against the same tool
  * handlers run apart from the page (a child process on the same store, under the same clock), so a
  * snapshot can never bless a wrong number. Update the snapshots with `npx playwright test snapshots
@@ -12,14 +13,19 @@ import { expect, type Locator } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
 import { DEFINITIONS } from "../../src/core/definitions.ts";
-import { keyNumbers } from "../../web/src/nav.js";
+import { keyNumbers, VIEW_PAGES } from "../../web/src/nav.js";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
-import { answersFor, apiQuiet, openPage, VIEWS, settle, uiTest } from "./fixtures.ts";
+import { answersFor, apiQuiet, openPage, settle, uiTest } from "./fixtures.ts";
 
 const test = uiTest("wit-snap");
 // Each test only reads, so they spread over the workers (each with its own store and server).
 test.describe.configure({ mode: "parallel" });
 const IDS: string[] = (PARADIGMS as { id: string }[]).map((p) => p.id);
+/** Every page: its view, the Code View it shows (none off Code), its link and its snapshots' name. */
+const PAGES = (VIEW_PAGES as { key: string }[]).map(({ key }) => {
+  const [view, pic = null] = key.split(":") as [string, string?];
+  return { view, pic, hash: pic && pic !== "map" ? `#${view}?pic=${pic}` : `#${view}`, name: pic && pic !== "map" ? `${view}-${pic}` : view };
+});
 
 /** The tool and its input a page request read (as the server parses its query string). */
 function askOf(url: string): [string, Record<string, unknown>] | null {
@@ -58,14 +64,12 @@ async function matchAria(loc: Locator, name: string) {
 }
 
 type Num = { id: string; display: string; value: unknown };
-/** Hybrid writes a figure into a sentence: "no data yet" for no value, a lone word such as "Holding" in lower case (paradigms/hybrid.js). */
-const hybridWords = (n: Num) => (n.value == null && n.display === "–" ? "no data yet" : /^[A-Z][a-z]+$/.test(n.display) ? n.display.toLowerCase() : n.display);
 
 for (const id of IDS) {
-  for (const view of VIEWS) {
-    // @req UX-2 UI-9 UI-8
-    test(`${id} ${view}: the header and main content match their snapshot, and the key numbers match the tools' own answers`, async ({ S }) => {
-      const opened = await openPage(S, `#${view}`, { paradigm: id, width: 1280, height: 900 });
+  for (const { view, pic, hash, name } of PAGES) {
+    // @req UX-2 UI-9 UI-8 UI-34
+    test(`${id} ${name}: the header and main content match their snapshot, and the key numbers match the tools' own answers`, async ({ S }) => {
+      const opened = await openPage(S, hash, { paradigm: id, width: 1280, height: 900 });
       const { page, errors, requests } = opened;
       await apiQuiet(opened);
       await settle(page);
@@ -79,16 +83,16 @@ for (const id of IDS) {
         const tools = [...asks.keys()].filter((t) => !["wit_definitions", "wit_projects", "wit_inventory", "wit_overhead", "wit_live", "wit_timeline"].includes(t));
         const answers = answersFor(S, tools.map((t) => [t, asks.get(t)!]));
         const data = Object.fromEntries(tools.map((t, i) => [t, answers[i]]));
-        const want = (keyNumbers(view, data, DEFINITIONS) as Num[]).map((n) => ({ id: n.id, display: id === "hybrid" ? hybridWords(n) : n.display }));
-        assert.ok(want.length >= 3, `${view}: ${want.length} key numbers`);
+        const want = (keyNumbers(view, data, DEFINITIONS, pic) as Num[]).map((n) => ({ id: n.id, display: n.display }));
+        assert.ok(want.length >= 3, `${name}: ${want.length} key numbers`);
         const shown = await page.evaluate((v: string) => Object.fromEntries([...document.querySelectorAll<HTMLElement>(`#sum-${v} [data-act=why][data-metric]`)].filter((e) => e.checkVisibility()).map((e) => [e.dataset.metric!, (e.textContent ?? "").replace(/\s+/g, " ").trim()])), view);
         for (const n of want) {
-          assert.ok(n.id in shown, `${id} ${view}: no visible ${n.id} (shown: ${Object.keys(shown).join(", ")})`);
-          assert.ok(shown[n.id]!.includes(n.display), `${id} ${view} ${n.id}: the page shows "${shown[n.id]}", the tools say ${n.display}`);
+          assert.ok(n.id in shown, `${id} ${name}: no visible ${n.id} (shown: ${Object.keys(shown).join(", ")})`);
+          assert.ok(shown[n.id]!.includes(n.display), `${id} ${name} ${n.id}: the page shows "${shown[n.id]}", the tools say ${n.display}`);
         }
       }
-      await matchAria(page.locator("header.top"), `${id}-${view}-header.yml`);
-      await matchAria(page.locator("#main"), `${id}-${view}-main.yml`);
+      await matchAria(page.locator("header.top"), `${id}-${name}-header.yml`);
+      await matchAria(page.locator("#main"), `${id}-${name}-main.yml`);
       assert.deepEqual(errors, []);
       await page.close();
     });

@@ -18,9 +18,9 @@ import { join } from "node:path";
 import { openStore } from "../../src/core/store.ts";
 import { fmtDate } from "../../web/src/format.js";
 import { openPage, ready, uiTest, type Suite } from "./fixtures.ts";
-import { HOUR, NOW } from "./req-flow-seed.ts";
+import { DAY, HOUR } from "../sim/time.ts";
+import { NOW } from "./req-flow-seed.ts";
 
-const DAY = 24 * HOUR;
 const E2E = import.meta.dirname;
 type Item = { id: string; label: string; scope: string; version: string | null };
 const item = (id: string, version: string | null = null): Item => ({ id, label: id.split(":")[1]!, scope: "project", version });

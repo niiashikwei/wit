@@ -17,6 +17,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { slug } from "../../src/core/paths.ts";
+import { MIN } from "../sim/time.ts";
 import { NOW } from "./now.ts";
 
 export type Tool = { name: string; input: Record<string, unknown>; error?: boolean; agent?: string };
@@ -26,7 +27,6 @@ export type Agent = { id: string; type: string; parent?: string; replies: Reply[
 export type Session = { id: string; branch: string | null; start: number; turns: Turn[]; agents?: Agent[]; costUsd?: number; hookChars?: number };
 
 const STEP = 20_000;
-const MIN = 60_000;
 
 /** The folder Claude Code keeps a project's transcripts in, under the throwaway Claude home. */
 export const projectsDir = (root: string, tmp: string) => join(tmp, "claude", "projects", slug(root));

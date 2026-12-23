@@ -9,8 +9,11 @@ import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { isAbsolute, join, relative } from "node:path";
                                                 
 import { globRe,                } from "../core/config.js";
+import { WORKTREES, worktreeOf } from "../core/paths.js";
 import { stmt } from "./write.js";
-import { git } from "./git.js";
+import { isRelease } from "./git.js";
+import { runGit,             } from "./gitrun.js";
+import { commitMapper, onMain } from "./reportCommits.js";
 
                            
              
@@ -298,7 +301,7 @@ const MAX_WORKTREES = 20;
  * worktrees under .claude/worktrees (where work often runs). Where copies differ, the newest wins.
  */
 export function findReports(root        , extra           = [])                      {
-  const wtDir = join(root, ".claude", "worktrees");
+  const wtDir = join(root, WORKTREES);
   let worktrees           = [];
   try {
     worktrees = readdirSync(wtDir)
@@ -368,33 +371,60 @@ export function findFiles(root        , globs          , max = 2000)           {
 }
 export const SKIP = new Set(["node_modules", ".git", ".venv", "venv", "__pycache__", "vendor", ".tox", ".mypy_cache", ".pytest_cache", "worktrees"]);
 
-/** A report path as the project sees it: relative to the root, forward slashes. */
-export const rel = (root        , p        ) =>
-  (isAbsolute(p) ? relative(root, p) : p).split("\\").join("/").replace(/^\.\//, "").replace(/^\.claude\/worktrees\/[^/]+\//, "");
+/** A report path as the project sees it: relative to the root (a worktree's path counts as the project's), forward slashes. */
+export function rel(root        , p        )         {
+  const abs = isAbsolute(p) ? p : join(root, p);
+  return relative(worktreeOf(root, abs) ?? root, abs).split("\\").join("/");
+}
 
+/** Every report keeps its newest KEEP versions, and up to CAP in all (DATA-5). */
 const KEEP = 60;
+const CAP = 200;
 
 /**
- * The code a test run saw: HEAD when tracked files are unchanged, else HEAD plus the first 12 hex of
- * the sha1 of `git diff HEAD` (untracked files are ignored). Null when git can't say.
+ * Which versions of one report to keep, given newest first, each with the commit it maps to and that
+ * commit's time: the newest `keep`; then, for each release, the newest version that ran on its commit;
+ * then, for each commit on main's first-parent line, the newest version that ran on it; at most `cap`
+ * in all. Releases and commits are taken newest commit first, by the commit's time (a late report of an
+ * old commit can be newer than a newer commit's); a commit no longer read comes last.
  */
-function codeTag(root        )                {
-  const head = git(root, ["rev-parse", "HEAD"])?.trim();
-  if (!head) return null;
-  const diff = git(root, ["diff", "HEAD"]);
-  return diff ? `${head}+${createHash("sha1").update(diff).digest("hex").slice(0, 12)}` : head;
+export function retained(
+  versions                                                                             ,
+  releases                     ,
+  onMain                          ,
+  keep = KEEP,
+  cap = CAP,
+)              {
+  const out = new Set(versions.slice(0, keep).map((v) => v.hash));
+  // Stable: within one commit, still newest version first.
+  const byCommit = [...versions].sort((a, b) => (b.mappedAt ?? -Infinity) - (a.mappedAt ?? -Infinity));
+  const newestPer = (want                          ) => {
+    const seen = new Set        ();
+    for (const v of byCommit) {
+      if (!v.mapped || seen.has(v.mapped) || !want(v.mapped)) continue;
+      seen.add(v.mapped);
+      if (out.size < cap) out.add(v.hash);
+    }
+  };
+  newestPer((sha) => releases.has(sha));
+  newestPer(onMain);
+  return out;
 }
 
 /**
  * Reads new versions of the project's test and coverage reports into the store. Returns how many
  * new report versions it read.
  */
-export function ingestReports(db              , root        , cfg           )         {
+export function ingestReports(db              , root        , cfg           , run         = runGit)         {
   const layerOf = new Map(cfg.coverageReports.filter((c) => c.layer).map((c) => [rel(root, c.path), c.layer ]));
   const found = findReports(root, [...cfg.testReports, ...cfg.coverageReports.map((c) => rel(root, c.path))]);
   const module = goModule(root);
-  // The code the reports were most likely written from, so flakiness can be told per commit and working tree.
-  let sha                           ;
+  // The commit each report version ran on, so flakiness and history can be told per commit.
+  const commitOf = commitMapper(db, root, run);
+  // The commits releases were cut from, read once per call.
+  let releaseShas                         ;
+  const releases = () =>
+    (releaseShas ??= new Set((stmt(db, "select name, coalesce(peeled_sha, sha) as sha from tags").all()                                   ).filter((t) => isRelease(t.name, cfg)).map((t) => t.sha)));
   let n = 0;
   for (const [p, full] of found) {
     let text        ;
@@ -418,8 +448,9 @@ export function ingestReports(db              , root        , cfg           )   
       const tests = kind === "junit" || kind === "jest";
       const where = (f        ) => projectPath(root, full, p, f);
       stmt(db, "insert into test_reports (path, hash, at, kind, framework, layer) values (?, ?, ?, ?, ?, ?)").run(p, hash, at, tests ? "tests" : "coverage", kind, layer);
+      const { sha, mapped } = commitOf(at, full);
+      stmt(db, "insert or replace into report_commits (report, sha, mapped_sha) values (?, ?, ?)").run(id, sha, mapped);
       if (tests) {
-        sha ??= codeTag(root);
         const put = stmt(db, "insert or replace into test_cases (report, id, name, suite, file, duration_ms, status, at, sha) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
         for (const t of kind === "junit" ? parseJUnit(text) : parseJestJson(text)) put.run(id, t.id, t.name, t.suite, t.file ? where(t.file) : null, t.durationMs, t.status, at, sha);
       } else {
@@ -428,12 +459,17 @@ export function ingestReports(db              , root        , cfg           )   
         const put = stmt(db, "insert or replace into coverage_files (report, file, lines_total, lines_hit, branches_total, branches_hit, at, layer) values (?, ?, ?, ?, ?, ?, ?, ?)");
         for (const f of files) put.run(id, where(f.file), f.linesTotal, f.linesHit, f.branchesTotal, f.branchesHit, at, layer);
       }
-      // History, but not forever: the newest versions of each report.
-      const old = db.prepare("select hash from test_reports where path = ? order by at desc limit -1 offset ?").all(p, KEEP)                      ;
-      for (const o of old) {
+      // History, but not forever: the newest versions, and those a release or a main commit ran on.
+      const versions = stmt(db, `select t.hash, rc.mapped_sha as mapped, c.at as mappedAt from test_reports t
+        left join report_commits rc on rc.report = t.path || '@' || substr(t.hash, 1, 12)
+        left join commits c on c.sha = rc.mapped_sha where t.path = ? order by t.at desc`).all(p)                                                                      ;
+      const keep = retained(versions, releases(), (sha) => onMain(db, sha));
+      for (const o of versions) {
+        if (keep.has(o.hash)) continue;
         const oid = `${p}@${o.hash.slice(0, 12)}`;
         stmt(db, "delete from test_cases where report = ?").run(oid);
         stmt(db, "delete from coverage_files where report = ?").run(oid);
+        stmt(db, "delete from report_commits where report = ?").run(oid);
         stmt(db, "delete from test_reports where path = ? and hash = ?").run(p, o.hash);
       }
       db.exec("commit");

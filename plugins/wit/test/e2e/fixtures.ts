@@ -9,28 +9,24 @@
  * own throwaway folder, store, home and server. Each test gets its own browser context (its own
  * storage), its clock at WIT_E2E_NOW, the time zone UTC.
  */
-import { test as base, type Browser, type BrowserContext, type Page } from "@playwright/test";
+import { test as base, expect, type Browser, type BrowserContext, type Page } from "@playwright/test";
 import { execFileSync, spawn, type ChildProcess } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
+import { LIVE } from "../../web/src/live.js";
+import { slug } from "../../src/core/paths.ts";
 import { TOOLS } from "../../src/surfaces/api.ts";
 import { NOW, NOW_ISO } from "./now.ts";
+import { CHROME, NO_CHROME } from "./launch.ts";
 import { shellScript } from "../../build/shell-coverage.ts";
 
 export type { Page };
 export { NOW };
 
-export const CHROME = [
-  process.env.CHROME_PATH,
-  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
-  "/usr/bin/google-chrome",
-  "/usr/bin/chromium",
-  "/usr/bin/chromium-browser",
-].find((p) => p && existsSync(p));
-export const NO_CHROME = "no Chrome or Chromium found (set CHROME_PATH to run the browser tests)";
+export { CHROME, NO_CHROME };
 
 /** Every view key, in tab order. */
 export const VIEWS: string[] = (VIEW_DEFS as { key: string }[]).map((v) => v.key);
@@ -102,7 +98,6 @@ export async function seedProject(tmp: string, opts: SeedOptions = {}): Promise<
     git({ GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when }, "commit", "-q", "-m", `feat: change ${i}`);
   }
   git({}, "tag", "v1.0.0");
-  const { slug } = await import("../../src/core/paths.ts");
   const dir = join(tmp, "claude", "projects", slug(root));
   mkdirSync(dir, { recursive: true });
   const now = NOW;
@@ -163,6 +158,23 @@ function startServer(env: Record<string, string>): Promise<{ child: ChildProcess
   });
 }
 
+/** Who a test's pages are opened as: someone who has used Wit since before 2.12 and dismissed its merge notice, or someone on their first visit. */
+export type Visitor = "returning" | "first";
+/** The localStorage key holding the Code tab's merge notice (and first-visit card) dismissal. */
+export const MERGE_NOTICE = "wit-merge-notice";
+/** The localStorage key holding the dismissal of the notice a removed design's link or saved choice shows (UX-29). */
+export const DESIGN_NOTICE = "wit-design-notice";
+/** The notices a returning visitor has dismissed and a first visitor has not. */
+const NOTICES = [MERGE_NOTICE, DESIGN_NOTICE];
+/**
+ * The init script that makes a context's pages a `kind` of visitor. It runs before every document the
+ * context loads, so it acts only on the first (marked under wit-e2e-visitor) and leaves the keys to the page after.
+ */
+export function visitorScript(kind: Visitor): string {
+  const apply = NOTICES.map((k) => (kind === "returning" ? `localStorage.setItem(${JSON.stringify(k)}, "1")` : `localStorage.removeItem(${JSON.stringify(k)})`)).join("; ");
+  return `if (!localStorage.getItem("wit-e2e-visitor")) { localStorage.setItem("wit-e2e-visitor", ${JSON.stringify(kind)}); ${apply}; }`;
+}
+
 /** One worker's seeded project and server (its fields), plus a browser that opens pages in the test's own context. */
 export type Suite = { tmp: string; root: string; base: string; env: Record<string, string>; browser: { newPage: () => Promise<Page> } };
 type Served = Omit<Suite, "browser">;
@@ -172,10 +184,12 @@ export type ClockMode = "fixed" | "running";
 /**
  * The `test` for one spec file: before its first test a worker seeds a project in a throwaway folder
  * and serves it on a free port; each test gets `S` (its fields and `S.browser.newPage()` in the test's
- * own context) and `context`. Tests are skipped, with a message, when no Chrome is installed.
+ * own context) and `context`, whose pages are a returning visitor unless the file says
+ * `test.use({ visitor: "first" })`. Tests are skipped, with a message, when no Chrome is installed.
  */
 export function uiTest(prefix: string, seed: SeedOptions = {}, clock: ClockMode = "fixed") {
-  return base.extend<{ noChrome: void; S: Suite }, { served: Served }>({
+  return base.extend<{ noChrome: void; S: Suite; visitor: Visitor }, { served: Served }>({
+    visitor: ["returning", { option: true }],
     noChrome: [async ({}, use, info) => {
       info.skip(!CHROME, NO_CHROME);
       await use();
@@ -196,8 +210,9 @@ export function uiTest(prefix: string, seed: SeedOptions = {}, clock: ClockMode 
       child.kill();
       rmSync(tmp, { recursive: true, force: true });
     }, { scope: "worker" }],
-    context: async ({ browser }, use) => {
+    context: async ({ browser, visitor }, use) => {
       const context = await newContext(browser, clock);
+      await context.addInitScript(visitorScript(visitor));
       await use(context);
       await context.close();
     },
@@ -284,15 +299,15 @@ export async function settle(page: Page, quietMs = 120) {
   await page.evaluate(() => Promise.all(document.getAnimations().filter((a) => a.effect?.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))));
 }
 
-/** The serious and critical axe-core findings on the page, leaving out `exclude` selectors. */
+/** The serious and critical axe-core findings in `include` (the page by default), leaving out `exclude` selectors. */
 const AXE = CHROME ? readFileSync(createRequire(import.meta.url).resolve("axe-core/axe.min.js"), "utf8") : "";
-export async function axe(page: Page, exclude: string[] = []): Promise<string[]> {
+export async function axe(page: Page, exclude: string[] = [], include = "html"): Promise<string[]> {
   await page.evaluate(AXE);
-  return (await page.evaluate(async (ex: string[]) => {
+  return (await page.evaluate(async ([ex, inc]: [string[], string]) => {
     // @ts-expect-error axe is injected above
-    const r = await window.axe.run({ include: [["html"]], exclude: ex.map((s) => [s]) }, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] });
+    const r = await window.axe.run({ include: [[inc]], exclude: ex.map((s) => [s]) }, { runOnly: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa", "best-practice"] });
     return r.violations.filter((v: { impact: string }) => v.impact === "serious" || v.impact === "critical").map((v: { id: string; impact: string; nodes: { target: string[] }[] }) => `${v.impact} ${v.id}: ${v.nodes.slice(0, 3).map((n) => n.target.join(" ")).join(", ")}`);
-  }, exclude)) as string[];
+  }, [exclude, include] as [string[], string])) as string[];
 }
 
 export type OpenOptions = { width?: number; height?: number; dark?: boolean; motion?: boolean; paradigm?: string };
@@ -361,6 +376,135 @@ export async function openPage(s: Suite, hash: string, opts: OpenOptions = {}): 
   await page.goto(s.base + link, { waitUntil: "domcontentloaded" });
   await ready(page, viewOf(hash), opts.paradigm);
   return { page, ...watched };
+}
+
+/*
+ * A paused page clock (page.clock.pauseAt, then only runFor): page timers are frozen while fetches and
+ * the live stream go on in real time, so settle (page timers) can't be used. These helpers move the
+ * page's time themselves and wait on what the page is doing, never on a fixed sleep.
+ */
+
+/** One look at a paused page: mutation records since the last look, API reads in flight, and whether the stage is buffering. */
+export type Round = { records: number; inflight: number; buffering: boolean };
+/** Rounds in a row with nothing happening before a paused page counts as settled. */
+export const QUIET_ROUNDS = 3;
+/** How long settlePaused waits, in real time, before it fails. */
+export const SETTLE_CAP_MS = 10_000;
+/** The page time each round moves on: one frame. */
+export const FRAME_MS = 16;
+/** One playback step at 1× (2 steps a second). */
+export const STEP_MS = 500;
+/** Page time to run after a change reaches the page: its longest debounce, and 1 ms more. */
+export const NUDGE_MS = LIVE.debounce + 1;
+
+const plural = (n: number, what: string) => `${n} ${what}${n === 1 ? "" : "s"}`;
+/**
+ * Takes rounds until QUIET_ROUNDS in a row have no mutation, no read in flight and no buffering; returns
+ * how many it took. Fails, saying what was still busy, once `capMs` have passed on `now`.
+ */
+export async function settleRounds(round: () => Promise<Round>, now: () => number = Date.now, capMs = SETTLE_CAP_MS): Promise<number> {
+  const end = now() + capMs;
+  let calm = 0;
+  for (let n = 1; ; n++) {
+    const r = await round();
+    calm = !r.records && !r.inflight && !r.buffering ? calm + 1 : 0;
+    if (calm >= QUIET_ROUNDS) return n;
+    if (now() >= end) throw new Error(`not settled after ${capMs} ms: ${plural(r.records, "mutation record")}, ${plural(r.inflight, "API read")} in flight${r.buffering ? ", buffering" : ""}`);
+  }
+}
+
+/** A paused page's round: it counts mutation records with an observer it installs on first use, and reads #code-stage's data-buffering. */
+const pageRound = () => {
+  const g = window as unknown as { __witRecords?: { n: number; obs: MutationObserver } };
+  if (!g.__witRecords) {
+    const rec = { n: 0, obs: null as unknown as MutationObserver };
+    rec.obs = new MutationObserver((rs) => { rec.n += rs.length; });
+    rec.obs.observe(document.documentElement, { subtree: true, childList: true, attributes: true, characterData: true });
+    g.__witRecords = rec;
+  }
+  const rec = g.__witRecords;
+  const records = rec.n + rec.obs.takeRecords().length;
+  rec.n = 0;
+  return { records, buffering: !!document.querySelector("#code-stage[data-buffering]:not([data-buffering='false'])") };
+};
+
+/** Waits until a paused page has settled: one frame of page time a round, until 3 quiet rounds in a row (see settleRounds). */
+export function settlePaused(page: Page, w: Pick<Opened, "inflight">, capMs = SETTLE_CAP_MS): Promise<number> {
+  return settleRounds(async () => {
+    await page.clock.runFor(FRAME_MS);
+    return { ...(await page.evaluate(pageRound)), inflight: w.inflight.size };
+  }, Date.now, capMs);
+}
+
+/** Steps `n` times, each one advance then settle then a read of where the page is; returns the reads in order. */
+export async function stepsWith<T>(n: number, step: { advance: () => Promise<void>; settle: () => Promise<unknown>; at: () => Promise<T> }): Promise<T[]> {
+  const seen: T[] = [];
+  for (let i = 0; i < n; i++) {
+    await step.advance();
+    await step.settle();
+    seen.push(await step.at());
+  }
+  return seen;
+}
+
+/**
+ * Plays a paused page `n` steps (one runFor(stepMs) each, then settlePaused) and returns #code-stage's
+ * data-at after each (null with no stage). Read data-at this way, never after a multi-step runFor.
+ */
+export function stepTo(page: Page, w: Pick<Opened, "inflight">, n: number, stepMs = STEP_MS): Promise<(string | null)[]> {
+  return stepsWith(n, {
+    advance: () => page.clock.runFor(stepMs),
+    settle: () => settlePaused(page, w),
+    at: () => page.evaluate(() => document.querySelector("#code-stage")?.getAttribute("data-at") ?? null),
+  });
+}
+
+/** A transcript line for a nudge: the `n`th assistant reply in the seed's session s1, at `at`. */
+export function nudgeLine(root: string, n: number, at: number): string {
+  return JSON.stringify({
+    sessionId: "s1", cwd: root, gitBranch: "main", type: "assistant", timestamp: new Date(at).toISOString(), uuid: `s1-nudge-${n}`,
+    message: { model: "claude-sonnet-4-5", role: "assistant", usage: { input_tokens: 10, output_tokens: 5 }, content: [{ type: "text", text: "ok" }] },
+  });
+}
+
+/** What reaches a page on the live stream: `changed` from 2.12 (a transcript line), `history` from 2.13. */
+export type NudgeKind = "changed";
+/** How many of `kind` the nudge's page-side counter has seen. */
+const heard = (page: Page, kind: NudgeKind) => page.evaluate((k) => (window as unknown as { __witNudge?: Record<string, number> }).__witNudge?.[k] ?? 0, kind);
+
+/**
+ * Readies a live-stream nudge on a page whose clock still runs (call it before pauseAt): a page-side
+ * counter of the stream's `changed` and `history` events on S's project, and a warm-up that waits for
+ * the server's transcript watcher to report a change (a file that is not a transcript, so nothing is
+ * read). The function it returns, called after pauseAt, appends a transcript line, waits for the
+ * event to reach the page, then runs the page past its debounce and settles it (settlePaused).
+ */
+export async function nudge(page: Page, S: Pick<Suite, "tmp" | "root">, kind: NudgeKind): Promise<(w: Pick<Opened, "inflight">) => Promise<void>> {
+  await page.evaluate(() => new Promise<void>((ok, fail) => {
+    const g = window as unknown as { __witNudge?: Record<string, number> };
+    if (g.__witNudge) return ok();
+    const counts: Record<string, number> = { changed: 0, history: 0 };
+    const es = new EventSource("/api/stream");
+    for (const k of Object.keys(counts)) es.addEventListener(k, () => { counts[k]!++; });
+    es.addEventListener("hello", () => ok(), { once: true });
+    es.onerror = () => fail(new Error("the nudge's live stream failed"));
+    g.__witNudge = counts;
+  }));
+  const dir = join(S.tmp, "claude", "projects", slug(S.root));
+  const arrived = async (write: () => void) => {
+    const before = await heard(page, kind);
+    write();
+    await expect.poll(() => heard(page, kind), { timeout: 20_000, message: `a ${kind} event on the live stream` }).toBeGreaterThan(before);
+  };
+  await arrived(() => writeFileSync(join(dir, "nudge-warm-up.txt"), String(Date.now())));
+  let n = 0;
+  return async (w) => {
+    await arrived(() => appendFileSync(join(dir, "s1.jsonl"), `${nudgeLine(S.root, ++n, NOW)}\n`));
+    // The page's own stream may hear it a moment after the counter's: settle first, so its debounce has started.
+    await settlePaused(page, w);
+    await page.clock.runFor(NUDGE_MS);
+    await settlePaused(page, w);
+  };
 }
 
 /** Requests that left Wit's own server (data: URLs are inline). */

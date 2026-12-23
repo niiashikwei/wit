@@ -1,0 +1,56 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Code
+  - heading "Code" [level=1]
+  - paragraph: How is the code put together, is it tested, and where is it tangled?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Code":
+    - paragraph: Realm 2 of 6 · Code
+    - paragraph: Testing is healthy.
+    - paragraph: 2 helping 2 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Flow":
+        - /url: "#flow"
+      - link "Cost":
+        - /url: "#cost"
+    - button "Failing tests – No data yet Why?"
+    - button "What is Failing tests?": ⓘ
+    - button "Test coverage (lines) – No data yet Why?"
+    - button "What is Test coverage (lines)?": ⓘ
+    - button "Flaky tests 0 Good Why?"
+    - button "What is Flaky tests?": ⓘ
+    - button "Guardrails Holding Good Why?"
+    - button "What is Guardrails?": ⓘ
+    - navigation "View":
+      - link "Map":
+        - /url: "#code?paradigm=samsara"
+      - link "Dependencies":
+        - /url: "#code?paradigm=samsara&pic=deps"
+      - link "Matrix":
+        - /url: "#code?paradigm=samsara&pic=matrix"
+      - link "Tests":
+        - /url: "#code?paradigm=samsara&pic=tests"
+    - button "Show details"
+    - paragraph:
+      - link "Code analysis":
+        - /url: "#code?details=1&paradigm=samsara&pic=tests"
+      - text: hotspots, complexity, the test pyramid and patch coverage, in the details

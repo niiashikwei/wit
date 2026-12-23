@@ -1,5 +1,5 @@
 /**
- * `npm run sim -- [small|large] [folder]`: builds the simulated project (test/sim/project.ts) in a new
+ * `npm run sim -- [small|large|xl] [folder]`: builds the simulated project (test/sim/project.ts) in a new
  * throwaway folder, or in `folder`, and serves Wit's dashboard on it under the e2e clock, so its
  * numbers are as the tests see them. Prints the address; Ctrl+C stops it. Nothing outside the folder
  * is read or written: Claude Code's, Codex's and Gemini's homes and Wit's data all live inside it.
@@ -9,10 +9,9 @@ import { mkdirSync, mkdtempSync, realpathSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { envFor, seedProject } from "../e2e/fixtures.ts";
-import { simulate, SIZES, type Size } from "./project.ts";
+import { parseSize, simulate } from "./project.ts";
 
-const size = (process.argv[2] ?? "small") as Size;
-if (!(size in SIZES)) throw new Error(`size is small or large, not ${size}`);
+const size = parseSize(process.argv[2], "small");
 const tmp = process.argv[3] ? (mkdirSync(process.argv[3], { recursive: true }), realpathSync(process.argv[3])) : realpathSync(mkdtempSync(join(tmpdir(), `wit-sim-${size}-`)));
 const t0 = performance.now();
 let made: ReturnType<typeof simulate> | undefined;

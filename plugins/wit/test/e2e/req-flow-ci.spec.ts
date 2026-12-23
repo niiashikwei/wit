@@ -16,10 +16,9 @@ import { join } from "node:path";
 import { criticalPaths, heatMap, rankBottlenecks, type Job } from "../../src/analyze/ci.ts";
 import { stageOf } from "../../src/collect/ci.ts";
 import { fmtMs } from "../../web/src/format.js";
+import { DAY, MIN } from "../sim/time.ts";
 import { answersFor, axe, NOW, openPage, uiTest, type Suite } from "./fixtures.ts";
 
-const MIN = 60_000;
-const DAY = 86_400_000;
 const SEC = 1000;
 
 /** One run a day, 6 days ago to yesterday at 10:00; the last two have slower unit tests and faster e2e tests. */

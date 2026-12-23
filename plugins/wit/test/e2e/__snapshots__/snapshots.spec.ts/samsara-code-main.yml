@@ -3,7 +3,7 @@
     - list:
       - listitem: Code
   - heading "Code" [level=1]
-  - paragraph: How is the code put together, and where is it tangled?
+  - paragraph: How is the code put together, is it tested, and where is it tangled?
   - group "Scope":
     - 'button "Project: proj. Switch project"': "Project: proj ▾"
     - text: Branch
@@ -23,23 +23,32 @@
     - button "Refresh"
     - text: Updated 0 s ago
   - tabpanel "Code":
-    - paragraph: The rim · Code
+    - paragraph: Realm 2 of 6 · Code
     - paragraph: The code is healthy.
     - paragraph: 3 helping 1 not judged
     - paragraph: What changed No key number moved by 5% or more over the range.
     - navigation "Turn the wheel":
-      - link "Quality":
-        - /url: "#quality"
+      - link "Flow":
+        - /url: "#flow"
       - link "Cost":
         - /url: "#cost"
-    - button "Modules 1 Why?"
-    - button "What is Modules?": ⓘ
+    - button "Code hotspots 0 Good Why?"
+    - button "What is Code hotspots?": ⓘ
     - button "Import cycles 0 Good Why?"
     - button "What is Import cycles?": ⓘ
     - button "Layering rule breaks 0 Good Why?"
     - button "What is Layering rule breaks?": ⓘ
-    - button "Code hotspots 0 Good Why?"
-    - button "What is Code hotspots?": ⓘ
+    - button "Change risk (CRAP) – No data yet Why?"
+    - button "What is Change risk (CRAP)?": ⓘ
+    - navigation "View":
+      - link "Map":
+        - /url: "#code?paradigm=samsara"
+      - link "Dependencies":
+        - /url: "#code?paradigm=samsara&pic=deps"
+      - link "Matrix":
+        - /url: "#code?paradigm=samsara&pic=matrix"
+      - link "Tests":
+        - /url: "#code?paradigm=samsara&pic=tests"
     - region "The codebase":
       - navigation "Code path":
         - list:
@@ -286,25 +295,112 @@
               - cell "Good"
               - cell "Groups of modules or files that import one another in a loop."
               - cell "strongly connected components (Tarjan) of more than one node, plus self-imports. From imports in Wit's scan of the tracked source (approximate)."
-      - region "Modules":
-        - heading "Modules" [level=3]
-        - navigation "Picture":
-          - link "Map":
+      - region "Files":
+        - heading "Files" [level=3]
+        - navigation "Colour by":
+          - link "Flags":
             - /url: "#code?paradigm=samsara"
-          - link "Treemap":
-            - /url: "#code?paradigm=samsara&lens=treemap"
-          - link "Matrix":
-            - /url: "#code?paradigm=samsara&lens=matrix"
-        - figure "Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.":
-          - group "Modules and their imports":
-            - 'link ".: imports nothing"':
-              - /url: "#code?paradigm=samsara"
-          - text: Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.
-          - list "Modules and their imports, as a list":
-            - listitem:
-              - link ".":
-                - /url: "#code?paradigm=samsara"
-              - text: imports nothing
+          - link "Complexity":
+            - /url: "#code?paradigm=samsara&colour=complexity"
+          - link "Churn":
+            - /url: "#code?paradigm=samsara&colour=churn"
+          - link "Coverage":
+            - /url: "#code?paradigm=samsara&colour=coverage"
+          - link "Size":
+            - /url: "#code?paradigm=samsara&colour=size"
+          - link "Who wrote it":
+            - /url: "#code?paradigm=samsara&colour=who"
+        - 'figure "Area: each file''s size in bytes, in the last commit. 2 other files (generated, lockfiles, assets and the like) are not on the Map."':
+          - text: L0 System
+          - group "Zoom":
+            - button "Zoom out": −
+            - text: 100%
+            - button "Zoom in": +
+            - button "Fit"
+          - group "3D":
+            - button "3D"
+          - 'tree "Modules: files by size"':
+            - 'treeitem "f0.ts, file: no flags" [level=1] [selected]'
+            - 'treeitem "f1.ts, file: no flags" [level=1]'
+            - 'treeitem "f2.ts, file: no flags" [level=1]'
+            - 'treeitem "f3.ts, file: no flags" [level=1]'
+          - paragraph: Up, Down, Home and End move through the map; Enter or Right opens the item; Backspace or Left goes up a level; + or = zooms in and − out; 3 tilts the map to 3D, where q and e turn it. Use ⌘ or Ctrl + scroll, or pinch, to zoom.
+          - text: "Area: each file's size in bytes, in the last commit. 2 other files (generated, lockfiles, assets and the like) are not on the Map."
+          - region "Legend · Colour by Flags":
+            - heading "Legend · Colour by Flags" [level=4]
+            - list:
+              - listitem: No flags
+              - listitem: Low
+              - listitem: Medium
+              - listitem: High
+              - listitem: Severe
+            - list:
+              - listitem:
+                - heading "SOLID" [level=5]
+                - paragraph: "O: summary only (the share of new code in new files), never painted."
+            - paragraph: 5 more kinds, none here
+            - paragraph: "Filled: observed · hollow: likely"
+            - group: How to read the map
+          - 'table "Modules: files by size, as a table"':
+            - caption: "Modules: files by size, as a table"
+            - rowgroup:
+              - row "File Size Lines Max complexity Churn Coverage Last changed by Flags":
+                - columnheader "File"
+                - columnheader "Size"
+                - columnheader "Lines"
+                - columnheader "Max complexity"
+                - columnheader "Churn"
+                - columnheader "Coverage"
+                - columnheader "Last changed by"
+                - columnheader "Flags"
+            - rowgroup:
+              - row "f0.ts 21 B 1 – 1 – – none":
+                - rowheader "f0.ts":
+                  - link "f0.ts":
+                    - /url: "#code?paradigm=samsara&focus=f0.ts"
+                - cell "21 B"
+                - cell "1"
+                - cell "–"
+                - cell "1"
+                - cell "–"
+                - cell "–"
+                - cell "none"
+              - row "f1.ts 21 B 1 – 1 – – none":
+                - rowheader "f1.ts":
+                  - link "f1.ts":
+                    - /url: "#code?paradigm=samsara&focus=f1.ts"
+                - cell "21 B"
+                - cell "1"
+                - cell "–"
+                - cell "1"
+                - cell "–"
+                - cell "–"
+                - cell "none"
+              - row "f2.ts 21 B 1 – 1 – – none":
+                - rowheader "f2.ts":
+                  - link "f2.ts":
+                    - /url: "#code?paradigm=samsara&focus=f2.ts"
+                - cell "21 B"
+                - cell "1"
+                - cell "–"
+                - cell "1"
+                - cell "–"
+                - cell "–"
+                - cell "none"
+              - row "f3.ts 21 B 1 – 1 – – none":
+                - rowheader "f3.ts":
+                  - link "f3.ts":
+                    - /url: "#code?paradigm=samsara&focus=f3.ts"
+                - cell "21 B"
+                - cell "1"
+                - cell "–"
+                - cell "1"
+                - cell "–"
+                - cell "–"
+                - cell "none"
+          - paragraph:
+            - link "Show all as table":
+              - /url: "#code?details=1&paradigm=samsara"
       - region "Import cycles":
         - heading "Import cycles" [level=3]
         - paragraph: No import cycles.

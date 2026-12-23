@@ -65,6 +65,23 @@ export interface Insight {
   anchor?: string;         // an id on the page to jump to instead of a level ("more-cycles": the Import cycles heading)
 }
 
+/** The Map's families of flags in Now (ARCH-22): what the code scan, git and the rules give a file. */
+export type MapFamily = "solid" | "coupling" | "cycles" | "complexity" | "hotspot";
+/** A flag on a file: its family, and whether it was observed or is only likely. */
+export interface MapFlag { family: MapFamily; observed: boolean }
+/** A file on the Map (ARCH-11): HEAD's path and blob bytes, the group (module or part) it is drawn in, the scan's
+ *  figures (null when the scan didn't read it), churn in the range, line coverage, the AI product of the newest
+ *  commit that changed it (null: no AI mark) and its flags in family order. */
+export interface MapFile {
+  path: string; group: string; bytes: number; scanned: boolean;
+  nloc: number | null; complexity: number | null; churn: number; coverage: number | null; who: string | null;
+  flags: MapFlag[];
+}
+/** The Map's files at a level, the project's other files counted (not code), and how many the cap left out. */
+export interface CodeMap { files: MapFile[]; other: number; capped: number }
+/** HEAD's tree as one ls-tree read gives it (collect/headtree.ts). */
+export type MapTree = { files: { path: string; bytes: number }[]; other: number; capped: number };
+
 export interface CodebaseAnswer {
   level: Level;
   focus: string;           // "" at system level
@@ -80,16 +97,22 @@ export interface CodebaseAnswer {
   insights: Insight[];     // ranked
   external: { name: string; files: number }[];
   metrics?: CodeMetrics;   // system level: the metrics scorecard's static values (ARCH-17)
-  file?: {                 // level "file"
+  file?: {                 // level "file", and a function's file (the symbol level draws it)
     path: string; language: string | null; nloc: number;
     imports: { target: string; spec: string; line: number; external: boolean }[];
     importers: { path: string; line: number }[];
     symbols: SymbolScan[];
-    functions: { name: string; startLine: number; cyclomatic: number; cognitive: number; nloc: number }[];
+    /** `name` as a focus names it after `#`: Owner.name for a method, so `path#name` opens that very function;
+     *  `owner`: the class, struct, interface, impl or object it is a method of, null for a free function;
+     *  `flags`: complexity and change risk (observed) by `flaggedFn`, the rule the Map flags a file by. */
+    functions: { name: string; owner: string | null; startLine: number; cyclomatic: number; cognitive: number; nloc: number; flags: MapFlag[] }[];
     churn: number; coverage: number | null; hotspot: boolean;
     claude: { reads: number; edits: number };
   };
-  fn?: { path: string; name: string; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number };
+  /** The Map's files (system and module levels, when HEAD's tree is read): null when HEAD can't be read. */
+  map?: CodeMap | null;
+  /** A function: its own `name` and the `owner` it is a method of (null for a free function). */
+  fn?: { path: string; name: string; owner: string | null; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number };
 }
 
 // ---------------------------------------------------------------- (c) renderers (web/src/code/*.js, pure)

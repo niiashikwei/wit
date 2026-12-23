@@ -46,3 +46,17 @@ Checked against the headless-Chrome screenshots from `WIT_UI_SHOTS=<dir> npm run
 | Bench dialog | ✓ | ✓ | ✓ | ✓ | It names the run count, the estimate and the `--yes` it stands for (C3). |
 | Compare drawer | ✓ | ✓ | ✓ | ✓ | The verdict sentence comes first, then intervals per metric and "What else might explain it" (C2). Escape returns focus to Compare… (F3). |
 | Project switcher | ✓ | ✓ | ✓ | ✓ | Long paths wrap inside the dialog (D3). Projects are left-aligned link buttons. "Choose a folder…" no longer stretches full width. A bad pasted path keeps focus in the box (F3). |
+
+## Walk (Wit 2.12)
+
+Checked against Playwright screenshots of the large sim (`npm run bench:sim -- large`'s project: 1,308 files, 701 flagged) in Classic and Hybrid, light and dark: the Code tab's four Views, the legend, the Map at L0 to L3 and 2.5D. Each row was a pass after the fixes listed. Hybrid was removed in slice 7 (UX-29), after this walk: its notes below are kept as history, and the removed-design notice was walked in Classic, light and dark, at 1440 and 360 px.
+
+| Surface | H | D | C | F | Fixes made during the walk |
+|---|---|---|---|---|---|
+| Code › Map | ✓ | ✓ | ✓ | ✓ | The Views links were the browser's link blue in Classic, Samsara and Matrix; they take the design's link colour now, checked in every design, light and dark (C4). Each module's family strip ("cycles 234 · complexity 701 · hotspot 17") sits in its header, cut to whole segments (H3). |
+| Code › Dependencies, Matrix, Tests | ✓ | ✓ | ✓ | ✓ | No fix needed: the graph, the matrix with its table and Tests' key numbers read in both designs and schemes. On the large sim What to look at first is mostly "Nothing imports" rows (its 50-insight cap), so the picture sits below a long list; noted for 2.13 (D2). |
+| Map legend | ✓ | ✓ | ✓ | ✓ | No fix needed: the tones, the families with their counts, "2 more kinds, none here" and the filled/hollow key read in both schemes (C5: each glyph has its name). |
+| Map zoom levels | ✓ | ✓ | ✓ | ✓ | No fix needed at L0 to L3; the strip shows on L0 and L1 headers and the selection ring on L3 (F2). In Hybrid's narrower column the Map's labels and strips draw at about 8 px, small but legible. |
+| Map 2.5D | ✓ | ✓ | ✓ | ✓ | The large sim's city lost its canvas (Chrome dropped the context while rastering the sides' brightness filters): the sides are shaded by a black overlay now, and a canvas the browser restores is drawn again (F4). The module's strip sits on its roof. |
+| Map stage island | ✓ | ✓ | ✓ | ✓ | No fix needed: the level chip, zoom controls, Fit and the 2.5D and turn buttons stay inside the stage at every level, and the key hint wraps under it (D3). |
+| Removed-design notice | ✓ | ✓ | ✓ | ✓ | No fix needed: one line above the headline, in the merge notice's panel style, naming the removed design and saying the page is Classic (C2), its Dismiss button reached by Tab with a visible ring, and focus moving to the page's title once dismissed (F3); it wraps at 360 px with no sideways scroll (D3). The design bar's three lens tiles keep their row at 360 px. |

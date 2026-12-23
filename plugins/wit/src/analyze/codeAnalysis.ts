@@ -33,7 +33,7 @@
  * }
  */
 import type { DatabaseSync } from "node:sqlite";
-import { getMeta } from "../core/store.ts";
+import { getMeta, LINES_KEY } from "../core/store.ts";
 import { changedSources } from "./quality.ts";
 import { latestCoverage, type Layer } from "./pyramid.ts";
 
@@ -193,6 +193,7 @@ export function codeAnalysis(
   const scan = scanMeta(db);
   const counts = fileCounts(db);
   scanNotes(scan, notes);
+  if (getMeta(db, LINES_KEY)) notes.push("Line counts weren't read (a partial clone without old file contents): churn, hotspots and patch coverage count every change as 0 lines.");
   const fns = scannedFunctions(db);
   const rows = changesIn(db, opts.from, opts.now, opts.generated ?? (() => false));
   const cov = latestCoverage(db);

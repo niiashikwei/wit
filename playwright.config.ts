@@ -6,12 +6,12 @@
  * Run: npm run test:ui (WIT_UI_SHOTS=<dir> also saves screenshots; WIT_E2E_NOW moves the frozen instant).
  */
 import { defineConfig } from "@playwright/test";
-import { CHROME, NO_CHROME } from "./plugins/wit/test/e2e/fixtures.ts";
+import { CHROME, E2E_DIR, LAUNCH, NO_CHROME } from "./plugins/wit/test/e2e/launch.ts";
 
 if (!CHROME) console.log(`# Browser tests skipped: ${NO_CHROME}.`);
 
 export default defineConfig({
-  testDir: "plugins/wit/test/e2e",
+  testDir: E2E_DIR,
   testMatch: "*.spec.ts",
   snapshotPathTemplate: "{testDir}/__snapshots__/{testFileName}/{arg}{ext}",
   timeout: 10 * 60_000,
@@ -26,6 +26,6 @@ export default defineConfig({
     headless: true,
     actionTimeout: 30_000,
     navigationTimeout: 30_000,
-    launchOptions: { executablePath: CHROME, args: ["--no-first-run", "--no-default-browser-check"] },
+    launchOptions: LAUNCH,
   },
 });

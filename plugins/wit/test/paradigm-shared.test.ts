@@ -1,6 +1,6 @@
 // The pieces the paradigms share (web/src/paradigms/shared.js): a trend's size in words, a band's
-// word, how much a verdict needs a look, and a tally of verdicts in words. One place, so Samsara,
-// Matrix and Hybrid cannot word the same thing differently.
+// word, how much a verdict needs a look, and a tally of verdicts in words. One place, so Samsara
+// and Matrix cannot word the same thing differently.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,7 +34,7 @@ test("shared: a tally counts verdicts in the words' order, leaves zeros out, and
   assert.deepEqual(tallyOf([], words), []);
 });
 
-// @req UX-19 UX-13
+// @req UX-2
 test("shared: what a number rests on, from its display and definition: no data, early (calibrating), an estimate (≈, estimated, would, likely) or measured", () => {
   assert.deepEqual(CERTAINTY, ["none", "early", "estimate", "measured"]);
   const def = { short: "Share of runs.", definition: "Counted from runs." };
@@ -50,11 +50,10 @@ test("shared: what a number rests on, from its display and definition: no data, 
 // @req UX-5 UI-3
 test("shared: bundled before the paradigms, and the paradigms word these things through it, not their own copies", () => {
   assert.ok(MODULES.indexOf("paradigms/shared.js") >= 0 && MODULES.indexOf("paradigms/shared.js") < MODULES.indexOf("paradigms/samsara.js"));
-  for (const f of ["samsara.js", "matrix.js", "hybrid.js"]) {
+  for (const f of ["samsara.js", "matrix.js"]) {
     const src = readFileSync(join(DIR, f), "utf8");
     assert.match(src, /from "\.\/shared\.js"/, f);
     assert.doesNotMatch(src, /"sharply"/, `${f}: the trend size comes from pctText`);
     assert.doesNotMatch(src, /"Needs a look"/, `${f}: the band word comes from BAND_WORD`);
   }
-  assert.doesNotMatch(readFileSync(join(DIR, "hybrid.js"), "utf8"), /estimat\|would\|likely/, "Hybrid's certainty comes from certaintyOf");
 });

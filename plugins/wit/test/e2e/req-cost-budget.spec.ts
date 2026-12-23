@@ -13,11 +13,10 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request } from "@playwright/test";
 import { fmtMoney, fmtNum, fmtPct } from "../../web/src/format.js";
+import { DAY, HOUR } from "../sim/time.ts";
 import { answersFor, apiQuiet, NOW, settle, uiTest } from "./fixtures.ts";
 import { answers, squash, view } from "./req-cost-helpers.ts";
 
-const HOUR = 3_600_000;
-const DAY = 24 * HOUR;
 type Line = { at: number; part: string; usd: number | null; count: number; tokens: number; est: boolean };
 /** Wit's spend log, before the server starts: the edges of the hour, day and 30 days, and a line from the future. */
 const SPEND: Line[] = [

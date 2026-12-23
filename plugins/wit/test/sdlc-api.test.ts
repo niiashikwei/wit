@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { project, refreshSdlc, TOOLS, tests, testsView } from "../src/surfaces/api.ts";
 import { handle } from "../src/surfaces/mcp.ts";
+import { runGit } from "../src/collect/gitrun.ts";
 import { DAY, Repo, tmp } from "./sdlc-helpers.ts";
 
 const NOW = Date.now();
@@ -35,6 +36,38 @@ test("the SDLC sources are read with the transcripts, at most every 15 seconds, 
   assert.ok(calls.length > 0);
   assert.equal(refreshSdlc(p, NOW + 1000), 0);
   assert.equal(refreshSdlc(p, NOW + 20_000), 0, "nothing new");
+});
+
+// @req FLOW-2
+test("a second release tag cut on a commit already read turns the auto rule to tags in one refresh", () => {
+  const { r, p } = fixture();
+  r.tag("v1.0.0", NOW - DAY);
+  refreshSdlc(p, NOW);
+  assert.equal(p.cfg.deploy, "main");
+  r.tag("v1.0.1", NOW - DAY + 1000);
+  refreshSdlc(p, NOW + 20_000);
+  assert.equal(p.cfg.deploy, "tag:v*");
+  assert.equal((p.db.prepare("select count(*) as n from deploys where id like 'tag:%'").get() as { n: number }).n, 2);
+});
+
+// @req FLOW-2 DATA-3
+test("a refresh reads git through the project's runner, and one whose tag read fails keeps the deploy rule the tags gave, and its deploys", () => {
+  const { r, p } = fixture();
+  r.tag("v1.0.0", NOW - DAY);
+  r.tag("v1.0.1", NOW - DAY + 1000);
+  const asked: string[] = [];
+  let tagsFail = false;
+  p.git = (root, args) => (asked.push(args[0]!), tagsFail && args[0] === "for-each-ref" ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
+  refreshSdlc(p, NOW);
+  assert.equal(p.cfg.deploy, "tag:v*");
+  for (const cmd of ["for-each-ref", "rev-parse", "log", "diff"]) assert.ok(asked.includes(cmd), `${cmd}: tags, history and the reports' checkout all through it`);
+  tagsFail = true;
+  asked.length = 0;
+  r.write("junit.xml", '<testsuite><testcase name="test_add"/></testsuite>');
+  refreshSdlc(p, NOW + 20_000);
+  assert.ok(asked.includes("for-each-ref") && asked.includes("diff"), "the failed tag read, and the new report's checkout");
+  assert.equal(p.cfg.deploy, "tag:v*", "a failed read is not \"no tags\"");
+  assert.equal((p.db.prepare("select count(*) as n from deploys where id like 'tag:%'").get() as { n: number }).n, 2);
 });
 
 // @req QUAL-1
@@ -75,6 +108,35 @@ test("the tests tool gives the pyramid, a drilled node, history, slowest, failin
   p.db.prepare("update test_cases set sha = ? where report = 'older.xml@ffffffffffff'").run(sha);
   const flaky = testsView(p, {}, NOW) as any;
   assert.deepEqual(flaky.flaky.map((t: any) => t.name), ["test_add"]);
+});
+
+// @req UI-34 QUAL-1
+test("the tests tool follows the Code tab's focus: a scope keeps the tests under it or about code under it, and the coverage of code under it", () => {
+  const { r, p } = fixture();
+  r.write("lib/other.py", "y = 2\n");
+  r.write("tests/test_other.py", "def test_other(): pass\n");
+  r.write("coverage/lcov.info", "SF:src/cart.py\nLF:10\nLH:8\nend_of_record\nSF:lib/other.py\nLF:10\nLH:2\nend_of_record\n");
+  r.commit("More", {}, NOW - DAY);
+  refreshSdlc(p, NOW);
+  const all = testsView(p, {}, NOW) as any;
+  assert.equal(all.scope, null, "no scope: the whole project");
+  assert.equal(all.pyramid.tests, 4);
+  const src = testsView(p, { scope: "src" }, NOW) as any;
+  assert.equal(src.scope, "src");
+  assert.equal(src.pyramid.tests, 2, "tests/test_cart.py is about src/cart.py, by name");
+  assert.deepEqual(src.failing, [], "the e2e test is about no code under src");
+  assert.equal(src.node.coverage.lines, 0.8, "only the code under the scope is counted");
+  const tests = testsView(p, { scope: "./tests/" }, NOW) as any;
+  assert.equal(tests.scope, "tests", "a scope is normalised");
+  assert.equal(tests.pyramid.tests, 3, "the test files under it");
+  const e2e = testsView(p, { scope: "e2e/login.spec.ts#logs in" }, NOW) as any;
+  assert.equal(e2e.scope, "e2e/login.spec.ts", "a function's focus scopes to its file");
+  assert.deepEqual(e2e.failing.map((t: any) => t.name), ["logs in"]);
+  assert.equal((testsView(p, { scope: "nowhere" }, NOW) as any).pyramid.tests, 0);
+  for (const bad of ["", "/", 7, "../x"]) assert.equal((testsView(p, { scope: bad }, NOW) as any).scope, null, String(bad));
+  const schema = tool("wit_tests").inputSchema as any;
+  assert.equal(schema.properties.scope.type, "string");
+  assert.match(schema.properties.scope.description, /Code tab/);
 });
 
 // @req UI-5 FLOW-1 COST-3 DATA-6 QUAL-2 QUAL-3 FLOW-4

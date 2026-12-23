@@ -19,14 +19,14 @@ import {
   samTurnDir,
   samTurnFrom,
 } from "../web/src/paradigms/samsara.js";
-import { DATA, DEFS, NOW, SUMMARY_VIEWS } from "./helpers/paradigmFixture.ts";
+import { CODEBASE, DATA, DEFS, NOW, SUMMARY_VIEWS } from "./helpers/paradigmFixture.ts";
 import { attr, tags } from "./helpers/htmlReach.ts";
 
 const P = samsaraParadigm as any;
 const base = { canApply: true, discover: { dismissed: [], scanning: false, now: NOW } };
 const show = (view: string, s: Record<string, any> = {}, data: Record<string, any> = DATA) => presentView(P, view, data, DEFS, { ...base, ...s });
 const visible = (html: string) => tags(html).filter((t) => !t.hidden);
-const REALMS = ["flow", "quality", "cost", "practices", "setup", "coach"];
+const REALMS = ["flow", "code", "cost", "practices", "setup", "coach"];
 
 beforeEach(() => samForget());
 
@@ -92,7 +92,7 @@ test("samsara nav: one tab per view, grouped as hub, six realms, the next turn a
   assert.match(html, /class="sam-tab sam-hub"[^>]*data-view="overview"|data-view="overview"[^>]*class="sam-tab sam-hub"/);
   for (const [i, k] of REALMS.entries()) assert.match(html, new RegExp(`data-view="${k}" class="sam-tab sam-realm" style="--sam-i:${i}"`));
   for (const k of ["discover", "improvements"]) assert.match(html, new RegExp(`data-view="${k}" class="sam-tab sam-next"`));
-  for (const k of ["code", "glossary"]) assert.match(html, new RegExp(`data-view="${k}" class="sam-tab sam-rim"`), `${k} sits on the rim, outside the six realms`);
+  assert.match(html, /data-view="glossary" class="sam-tab sam-rim"/, "the Glossary sits on the rim, outside the six realms");
   assert.equal((html.match(/<span class="sam-glyph" aria-hidden="true"><\/span>/g) ?? []).length, VIEWS.length);
   assert.match(html, />Overview<\/a>/, "the tab's name is its label");
 });
@@ -123,8 +123,8 @@ test("samsara present: the hub answer, 3–4 key-number beads each with Why? and
   for (const v of VIEWS as any[]) assert.ok(!list.includes(v.question), `no question for ${v.key}`);
   assert.match(list, /^<nav class="sam-realms" aria-label="Around the wheel"><ul class="sam-list"><li class="sam-r sam-hub"><a href="#overview"/);
   assert.match(list, /<li class="sam-r sam-realm" style="--sam-i:2"><a href="#cost" data-sam-go="cost">/, "a realm's glyph is its sixth");
-  // Turning: back to Overview, on to Quality.
-  assert.match(html, /<nav class="sam-turn" aria-label="Turn the wheel"><a href="#overview" data-sam-go="overview" rel="prev"><span aria-hidden="true">←<\/span> Overview<\/a><a href="#quality" data-sam-go="quality" rel="next">Quality <span aria-hidden="true">→<\/span><\/a><\/nav>/);
+  // Turning: back to Overview, on to Code.
+  assert.match(html, /<nav class="sam-turn" aria-label="Turn the wheel"><a href="#overview" data-sam-go="overview" rel="prev"><span aria-hidden="true">←<\/span> Overview<\/a><a href="#code" data-sam-go="code" rel="next">Code <span aria-hidden="true">→<\/span><\/a><\/nav>/);
   assert.match(show("glossary"), /rel="prev">[\s\S]*Improvements<\/a><a href="#overview" data-sam-go="overview" rel="next">/, "the wheel wraps round");
 });
 
@@ -153,7 +153,7 @@ test("samsara rim: what moved over the range, as words beside the wheel; nothing
   const m = viewModel("cost", DATA, { ...base, defs: DEFS });
   const sharp = P.present("cost", { ...m, keyNumbers: m.keyNumbers.map((n: any, i: number) => (i ? n : { ...n, trend: { ...n.trend, pct: 4.2 } })) }, { view: "cost" });
   assert.match(sharp, /Estimated cost rose sharply\./, "more than fourfold reads as sharply, as Classic's headline says it");
-  const quiet = show("quality");
+  const quiet = show("code");
   assert.match(quiet, /<p class="sam-moved"><b>What changed<\/b> No key number moved by 5% or more over the range\.<\/p>/);
   // Rising segments brighten clockwise; falling ones fade; flat ones hold; no trend is an empty segment.
   const fig = flow.match(/<figure[\s\S]*?<\/figure>/)![0];
@@ -168,7 +168,7 @@ test("samsara rim: what moved over the range, as words beside the wheel; nothing
 // @req UX-2 UI-9
 test("samsara balance: helping and hurting in words; the hub tally on Overview reads the realms visited so far", () => {
   assert.match(show("flow"), /<p class="sam-balance"><span class="sam-k k-good">2 helping<\/span><span class="sam-k k-bad">1 hurting<\/span><span class="sam-k k-unknown">1 not judged<\/span><\/p>/);
-  assert.match(show("quality"), /<span class="sam-k k-warn">3 worth a look<\/span><span class="sam-k k-bad">1 hurting<\/span>/);
+  assert.match(show("code", { pic: "tests" }), /<span class="sam-k k-warn">3 worth a look<\/span><span class="sam-k k-bad">1 hurting<\/span>/);
   samForget();
   const first = show("overview");
   assert.match(first, /Not read yet this visit/);
@@ -178,6 +178,22 @@ test("samsara balance: helping and hurting in words; the hub tally on Overview r
   assert.match(after, /<a href="#flow" data-sam-go="flow">[\s\S]*?<span class="sam-tally">2 helping · 1 hurting · 1 not judged<\/span>/);
   assert.match(after, /class="sam-bead-mini s-good"/, "visited realms show their beads on the wheel");
   assert.match(after, /<p class="sam-eyebrow">The hub · 1 of 6 realms read<\/p>/);
+});
+
+// @req UX-2 UI-34
+test("samsara: the Code realm stands for the tab, its tally the View that needs a look most (the one read last on a tie), each View remembered on its own", () => {
+  const codeTally = (html: string) => html.match(/<a href="#code" data-sam-go="code">[\s\S]*?<span class="sam-tally">([^<]*)<\/span>/)![1]!;
+  const quiet = { ...DATA, wit_codebase: CODEBASE.none };
+  show("code", { pic: "deps" }, quiet);
+  assert.equal(codeTally(show("overview")), "4 not judged", "Dependencies with no scan: nothing judged");
+  show("code", { pic: "tests" });
+  assert.equal(codeTally(show("overview")), "3 worth a look · 1 hurting", "Tests read: its hurt shows");
+  show("code", { pic: "deps" }, quiet);
+  assert.equal(codeTally(show("overview")), "3 worth a look · 1 hurting", "Dependencies read again: Tests still needs a look most");
+  show("code", { pic: "deps" });
+  assert.notEqual(codeTally(show("overview")), "3 worth a look · 1 hurting", "both hurt: the View read last, Dependencies");
+  assert.match(codeTally(show("overview")), /hurting/);
+  assert.match(show("overview"), /<p class="sam-eyebrow">The hub · 1 of 6 realms read<\/p>/, "two Views, one realm");
 });
 
 // @req UX-2
@@ -237,9 +253,9 @@ test("samsara on every summary view offers the wheel, the list and the turn", ()
 // @req UX-6 UX-4 UI-11
 test("samsara turning: a turn keeps the scope and drops the Why? and details; direction follows the wheel; drags turn in whole steps", () => {
   assert.equal(samGoHash("#flow?range=30d&metric=dora.leadTime&details=1&paradigm=samsara", "cost"), "#cost?range=30d&paradigm=samsara");
-  assert.equal(samGoHash("", "quality"), "#quality");
-  assert.equal(samTurnDir("flow", "quality"), "fwd");
-  assert.equal(samTurnDir("quality", "flow"), "back");
+  assert.equal(samGoHash("", "code"), "#code");
+  assert.equal(samTurnDir("flow", "code"), "fwd");
+  assert.equal(samTurnDir("code", "flow"), "back");
   assert.equal(samTurnDir("glossary", "overview"), "fwd", "the wheel wraps forward");
   assert.equal(samTurnDir("overview", "glossary"), "back");
   assert.equal(samTurnDir("flow", "flow"), null);
@@ -252,14 +268,14 @@ test("samsara turning: a turn keeps the scope and drops the Why? and details; di
   assert.deepEqual(samRingAt("discover"), { ring: "next", deg: 0 });
   assert.deepEqual(samRingAt("improvements"), { ring: "next", deg: 180 });
   // The angle a new wheel starts at so it picks up where the old one stood, the short way round.
-  assert.equal(samTurnFrom("flow", "quality"), 60, "Quality stood a sixth clockwise");
-  assert.equal(samTurnFrom("quality", "flow"), -60);
+  assert.equal(samTurnFrom("flow", "code"), 60, "Code stood a sixth clockwise");
+  assert.equal(samTurnFrom("code", "flow"), -60);
   assert.equal(samTurnFrom("cost", "setup"), 120, "two realms on: two sixths, not one");
   assert.equal(samTurnFrom("flow", "coach"), -60, "the short way round");
   assert.equal(samTurnFrom("flow", "practices"), -180, "half a turn either way");
   assert.equal(samTurnFrom("overview", "flow"), 0, "Flow is already at the top: nothing turns");
   assert.equal(samTurnFrom("glossary", "overview"), 0);
-  assert.equal(samTurnFrom("overview", "quality"), 60);
+  assert.equal(samTurnFrom("overview", "code"), 60);
   assert.equal(samTurnFrom("discover", "improvements"), -180);
   assert.equal(samTurnFrom("coach", "discover"), 60, "onto the next turn's wheel: a sixth forward");
   assert.equal(samTurnFrom("discover", "coach"), -60, "and back");
@@ -387,9 +403,9 @@ test("samsara turn: the wheel starts where the old one stood and eases to rest o
   assert.deepEqual(turns(p.anims, "cost rot"), ["rotate(120deg)→rotate(0deg)@0", "rotate(120deg)→rotate(0deg)@300"]);
   // A Why? or details on the same view is not a turn; a re-render of another view is left alone.
   p.go("#cost?metric=x&paradigm=samsara");
-  p.render("quality");
+  p.render("code");
   assert.equal(p.anims.filter((a) => a.on === "cost rot").length, 3, "the same-view re-render carries on the same turn");
-  assert.equal(p.anims.filter((a) => a.on.startsWith("quality")).length, 0);
+  assert.equal(p.anims.filter((a) => a.on.startsWith("code")).length, 0);
   // Once the turn is over, a live refresh (the ten-second re-read) plays nothing: no replay, no snap.
   p.clock.now += SAM_TURN_MS;
   p.render("cost");
@@ -408,9 +424,9 @@ test("samsara turn: the wheel starts where the old one stood and eases to rest o
   assert.deepEqual(p.anims.slice(before).map((a) => a.on), ["flow answer", "flow beads"]);
   // Under reduced motion nothing animates and the state is instant.
   p.clock.reduced = true;
-  p.go("#quality?paradigm=samsara");
-  p.render("quality");
-  assert.equal(p.anims.filter((a) => a.on.startsWith("quality")).length, 0);
+  p.go("#code?paradigm=samsara");
+  p.render("code");
+  assert.equal(p.anims.filter((a) => a.on.startsWith("code")).length, 0);
   dispose();
 });
 
@@ -421,7 +437,7 @@ test("samsara wiring: turning links keep the scope; once disposed nothing happen
   // A turning link keeps range and design.
   let prevented = false;
   const link = { dataset: { samGo: "cost" } };
-  p.win.location.hash = "#quality?range=90d&details=1&paradigm=samsara";
+  p.win.location.hash = "#code?range=90d&details=1&paradigm=samsara";
   p.fire("click", { target: p.target({ "a[data-sam-go]": link }), preventDefault: () => { prevented = true; } });
   assert.ok(prevented);
   assert.equal(p.win.location.hash, "#cost?range=90d&paradigm=samsara");
@@ -431,7 +447,7 @@ test("samsara wiring: turning links keep the scope; once disposed nothing happen
   // Switched away (disposed): no turn, links left to the browser.
   dispose();
   assert.equal(p.live(), 0, "every listener and the observer removed");
-  p.go("#quality");
+  p.go("#code");
   assert.equal(p.anims.length, 0);
   p.fire("click", { target: p.target({ "a[data-sam-go]": link }), preventDefault: () => assert.fail("classic links are the browser's") });
   assert.equal(p.rootData.samTurn, undefined, "no mark on the page");
@@ -503,14 +519,14 @@ test("samsara wiring: dragging the realms turns the view, dragging the rim turns
   p.fire("pointercancel", at(160.62, 65));
   assert.deepEqual(fresh.held, {});
   // Pressing on the wheel mid-turn stops the turn there, so the drag and the turn never fight.
-  p.go("#quality?paradigm=samsara");
+  p.go("#code?paradigm=samsara");
   const q = p.wheels.at(-1);
   assert.ok(q.getAnimations({ subtree: true }).length > 0);
   p.fire("pointerdown", at(100, 30));
   assert.equal(q.getAnimations({ subtree: true }).length, 0, "the turn is cancelled");
   p.fire("pointerup", at(100, 30));
-  p.render("quality");
-  assert.equal(p.anims.filter((a) => a.on === "quality rot").length, 1, "and does not come back on the next render");
+  p.render("code");
+  assert.equal(p.anims.filter((a) => a.on === "code rot").length, 1, "and does not come back on the next render");
   // A drag with no wheel to take it over (the view is loading): it ends on the old node.
   p.fire("pointerdown", at(100, 30));
   p.fire("pointermove", at(160.62, 65));
@@ -518,7 +534,7 @@ test("samsara wiring: dragging the realms turns the view, dragging the rim turns
   p.wheels.splice(p.wheels.indexOf(q), 1);
   p.render("flow");
   p.fire("pointerup", at(160.62, 65));
-  assert.equal(p.win.location.hash, "#flow?paradigm=samsara", "quality turned back one");
+  assert.equal(p.win.location.hash, "#flow?paradigm=samsara", "code turned back one");
   // From a view off the realms (Overview), dragging starts from Flow.
   p.render("overview");
   p.win.location.hash = "#overview?paradigm=samsara";
@@ -526,7 +542,7 @@ test("samsara wiring: dragging the realms turns the view, dragging the rim turns
   p.fire("pointerdown", at(100, 30));
   p.fire("pointermove", at(30, 100));
   p.fire("pointerup", at(30, 100));
-  assert.equal(p.win.location.hash, "#quality?paradigm=samsara");
+  assert.equal(p.win.location.hash, "#code?paradigm=samsara");
   // No range pressed: the rim reads 7 days.
   for (const t of p.timers.splice(0)) t();
   p.pressed.dataset.r = undefined as any;
@@ -554,10 +570,10 @@ test("samsara mounts its wiring and disposes it whole: no listener, no observer 
   const p = fakePage();
   const dispose = samMount(p.doc, p.win);
   assert.equal(p.live(), 7, "hashchange on the window; click, pointerdown, pointermove, pointerup and pointercancel on the page; the observer");
-  p.go("#quality?paradigm=samsara", false);
+  p.go("#code?paradigm=samsara", false);
   dispose();
   assert.equal(p.live(), 0);
-  p.render("quality");
+  p.render("code");
   assert.equal(p.anims.length, 0, "the pending turn goes with it");
   dispose();
   assert.equal(p.live(), 0, "disposing twice is harmless");
@@ -570,8 +586,8 @@ test("samsara wires a page with no MutationObserver too: the turn plays on the w
   delete (p.win as any).MutationObserver;
   const dispose = samMount(p.doc, p.win);
   assert.equal(p.live(), 6, "the listeners, no observer");
-  p.go("#quality?paradigm=samsara");
-  assert.deepEqual(turns(p.anims, "quality rot"), ["rotate(60deg)→rotate(0deg)@0"]);
+  p.go("#code?paradigm=samsara");
+  assert.deepEqual(turns(p.anims, "code rot"), ["rotate(60deg)→rotate(0deg)@0"]);
   dispose();
   assert.equal(p.live(), 0);
 });

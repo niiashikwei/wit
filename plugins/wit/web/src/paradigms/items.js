@@ -5,12 +5,12 @@
 // (test/paradigm-items.test.ts checks every cell against Classic's page). Cells are plain text:
 // the paradigm escapes them. Names here are item-prefixed: the page bundle shares one scope.
 import { fmtAgo, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
-import { DEFAULTS, toHash } from "../nav.js";
+import { DEFAULTS, pageKey, toHash } from "../nav.js";
 import { ASK_LABEL, INTENT_LABEL, KIND_LABEL, TASK_PAGE } from "../views.js";
 import { cvName } from "../code/treemap.js";
 
-/** Where a Code analysis row leads: Quality with its details open (the section is there). */
-const ITEM_CODE_HREF = "#quality?details=1";
+/** Where a Code analysis row leads: Code › Tests with its details open (the section is there). */
+const ITEM_CODE_HREF = "#code?pic=tests&details=1";
 
 /** An insight's verdict, in the Code view's words. */
 const ITEM_SEVERITY = { bad: "Bad", warn: "Needs a look", info: "Information" };
@@ -178,12 +178,16 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
   },
 }).map(([kind, s]) => [kind, { kind, input: {}, ...s }]));
 
-/** Each view's list, and the metrics whose "Why?" is closer to another of its lists. */
+/** The Code tab's structure lists, by metric. */
+const ITEM_ARCH = { "arch.modules": "code-modules", "arch.cycles": "code-cycles", "arch.ruleBreaks": "code-breaks" };
+/** Each page's list (a view's, a Code View's), and the metrics whose "Why?" is closer to another of its lists. */
 const ITEM_VIEWS = {
   overview: ["status", { "health.score": "backlog", "targets.met": "backlog" }],
   flow: ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
-  code: ["code-insights", { "arch.modules": "code-modules", "arch.cycles": "code-cycles", "arch.ruleBreaks": "code-breaks" }],
-  quality: ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails", "code.hotspots": "code-hotspots", "code.complexity": "code-functions" }],
+  "code:map": ["code-insights", { "code.hotspots": "code-hotspots", "code.complexity": "code-functions", ...ITEM_ARCH }],
+  "code:deps": ["code-insights", ITEM_ARCH],
+  "code:matrix": ["code-insights", ITEM_ARCH],
+  "code:tests": ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails" }],
   cost: ["tasks", {}],
   practices: ["practices", {}],
   setup: ["hooks", { "agents.runs": "agents", "hints.followed": "skills" }],
@@ -193,12 +197,14 @@ const ITEM_VIEWS = {
 };
 
 /**
- * Where a view's items come from (for its open "Why?" metric, when it has a closer list), or null (the Glossary).
+ * Where a page's items come from (for its open "Why?" metric, when it has a closer list), or null (the
+ * Glossary). On the Code tab the View (pic) picks the page; none is the Map.
  * @param {string} view
  * @param {string | null} [metric]
+ * @param {string | null} [pic]
  */
-export function itemsSource(view, metric = null) {
-  const v = ITEM_VIEWS[view];
+export function itemsSource(view, metric = null, pic = null) {
+  const v = ITEM_VIEWS[pageKey(view, pic)];
   return v ? ITEM_SOURCES[v[1][metric] ?? v[0]] : null;
 }
 

@@ -11,7 +11,7 @@
  * size always gives the same project.
  */
 import { execFileSync } from "node:child_process";
-import { chmodSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { projectHash } from "../../src/collect/products/gemini-cli/source.ts";
 import { coachSeed, holdoutSeed } from "../e2e/req-coach-seed.ts";
@@ -22,13 +22,31 @@ import { compareSeed } from "../e2e/req-shell-compare-seed.ts";
 import { improveSeed } from "../e2e/req-shell-improve-seed.ts";
 import { type Call, claudeSession, codexSession, DAY, HOUR, hookRuns, MIN, NOW } from "../e2e/req-shell-seed.ts";
 import { uiSeed } from "../e2e/req-shell-ui-seed.ts";
+import { build } from "./build/scenario.ts";
+import type { Truth } from "./scenario-types.ts";
+import { XL, xlScenario } from "./scenarios/xl.ts";
 
-export type Size = "small" | "large";
-/** How big each size is: days of history, sessions, commits, and source modules (each with a test). */
-export const SIZES: Record<Size, { days: number; sessions: number; commits: number; modules: number }> = {
+export type { Truth };
+
+export type Size = "small" | "large" | "xl";
+/**
+ * How big each size is: days of history, sessions, commits, and source modules (each with a test).
+ * xl is HEAD at scale: its `tree` (code files and paths, scenarios/xl.ts) is written in a few commits
+ * through the fast-import stream, in place of the modules and their history.
+ */
+export const SIZES: Record<Size, { days: number; sessions: number; commits: number; modules: number; tree?: { code: number; paths: number } }> = {
   small: { days: 30, sessions: 40, commits: 120, modules: 24 },
   large: { days: 365, sessions: 3000, commits: 5000, modules: 700 },
+  xl: { days: 30, sessions: 40, commits: 3, modules: 100, tree: XL },
 };
+
+/** A size named on a command line (`fallback` when none is), or an error naming the sizes there are. */
+export function parseSize(arg: string | undefined, fallback: Size): Size {
+  const size = arg ?? fallback;
+  const names = Object.keys(SIZES);
+  if (!Object.hasOwn(SIZES, size)) throw new Error(`size is ${names.slice(0, -1).join(", ")} or ${names.at(-1)}, not ${size}`);
+  return size as Size;
+}
 
 /** A seeded random sequence (mulberry32): the same seed, the same project. */
 export function random(seed: number) {
@@ -197,17 +215,6 @@ function code(root: string, modules: number): string[] {
   return paths;
 }
 
-/** What the generator wrote, for checking Wit's numbers against (test/sim/truth.ts). */
-export type Truth = {
-  /** Release tags (Wit's deploys under the "auto" rule) and when each was made. */
-  tags: { name: string; at: number }[];
-  /** Commits on main's first-parent line: what main's history shows, merges as one. */
-  mainCommits: { at: number; ai: "claude" | "codex" | null }[];
-  /** The release that shipped a change later reverted, and the hotfix release after it. */
-  failed: { tag: string; at: number; hotfix: string; hotfixAt: number } | null;
-  ci: { at: number; end: number; branch: string; red: boolean }[];
-  gemini: { sessions: number; prompts: number; tokens: number; at: number[] };
-};
 export const emptyTruth = (): Truth => ({ tags: [], mainCommits: [], failed: null, ci: [], gemini: { sessions: 0, prompts: 0, tokens: 0, at: [] } });
 
 const AUTHORS = [["Ada", "ada@example.invalid"], ["Grace", "grace@example.invalid"], ["Linus", "linus@example.invalid"]] as const;
@@ -290,6 +297,29 @@ function history(root: string, tmp: string, size: (typeof SIZES)[Size], files: s
   // Packed, as git keeps a real repository (its own upkeep is off while the history is written).
   git(["gc", "-q"], NOW);
   return branches;
+}
+
+/** Every file in a checkout but git's own, relative to it. */
+function filesIn(root: string, dir = ""): string[] {
+  return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((e) => {
+    const p = dir ? `${dir}/${e.name}` : e.name;
+    return p === ".git" ? [] : e.isDirectory() ? filesIn(root, p) : [p];
+  });
+}
+
+/**
+ * xl's history, HEAD only: the declared tree (scenarios/xl.ts) in a few commits, written by one
+ * fast-import stream, with the checkout's own files (the seeds' settings) in the first commit, as
+ * history() commits them. Returns the code files.
+ */
+function headOnly(root: string, tree: { code: number; paths: number }, truth: Truth): string[] {
+  const s = xlScenario(tree);
+  const own = Object.fromEntries(filesIn(root).map((p) => [p, readFileSync(join(root, p), "utf8")]));
+  const [first, ...rest] = s.steps;
+  rmSync(join(root, ".git"), { recursive: true, force: true });
+  build({ ...s, steps: [{ ...first!, files: { ...own, ...first!.files } }, ...rest] }, root);
+  truth.mainCommits.push(...s.steps.map((st) => ({ at: st.at, ai: null })));
+  return Object.keys(first!.files).filter((p) => p.endsWith(".ts"));
 }
 
 const TOOLS: Call[] = [
@@ -487,15 +517,15 @@ function today(root: string, tmp: string) {
 /** The feature fixtures the simulated project starts from (compareSeed includes Discover's). */
 export const BASE_SEEDS: ((root: string, tmp: string) => void)[] = [coachSeed, holdoutSeed, (r, t) => richSessions(r, t), seedQuality, compareSeed, improveSeed, uiSeed];
 
-export function simulate(root: string, tmp: string, size: Size = "small", seeds = BASE_SEEDS) {
-  const s = SIZES[size];
+export function simulate(root: string, tmp: string, size: Size = "small", seeds = BASE_SEEDS, sizes = SIZES) {
+  const s = sizes[size];
   const rnd = random(size === "small" ? 7 : 11);
   compose(root, tmp, seeds);
-  const files = code(root, s.modules);
+  const files = s.tree ? [] : code(root, s.modules);
   // Releases are the deploys; GitHub is read through the stand-in.
   writeFileSync(join(root, ".claude", "wit.json"), JSON.stringify(merge(readJson(join(root, ".claude", "wit.json")), { gh: true, deploy: "auto" })));
   const truth = emptyTruth();
-  const branches = history(root, tmp, s, files, rnd, truth);
+  const branches = s.tree ? (files.push(...headOnly(root, s.tree, truth)), []) : history(root, tmp, s, files, rnd, truth);
   const routed = sessions(root, tmp, s, branches, rnd, truth);
   const bin = ci(root, tmp, s, branches, rnd, truth);
   witState(root, tmp, s, rnd, routed);

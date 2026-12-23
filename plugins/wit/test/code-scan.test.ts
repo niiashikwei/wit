@@ -449,6 +449,9 @@ test("linear work: doubling the input at most doubles the steps, pathological in
     ["a.py", (k) => "def f(a):\n" + "    x = a if a else b\n".repeat(20 * k)],
     ["A.java", (k) => "class A { int f(int a) { return " + "a ? ".repeat(30 * k) + "1; } }\n"],
     ["a.go", (k) => "func f() {\n" + "\tx := func(a int) int { return a }\n".repeat(20 * k) + "}\n"],
+    ["a.cs", (k) => "class A : ".repeat(50 * k)], // owner keywords whose body never comes
+    ["a.rs", (k) => "impl<".repeat(50 * k) + "\n"],
+    ["a.ts", (k) => "class A { m() { ".repeat(20 * k) + "} }".repeat(20 * k)], // owners nested in methods nested in owners
   ];
   for (const [path, make] of units) {
     const w1 = workOf(path, make(20));

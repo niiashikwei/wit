@@ -86,11 +86,11 @@ test("samsara at 360 px: the wheel gives way to a compact list that reaches ever
 test("samsara turning: the turn links keep the range and design and drop the Why?; a click on a realm turns to it", async ({ S }) => {
   const { page, errors } = await open(S, "#flow?range=30d&metric=dora.leadTime");
   await page.click("#sum-flow .sam-turn a[rel=next]");
-  await page.waitForFunction(() => location.hash.startsWith("#quality"));
-  assert.equal(await page.evaluate(() => location.hash), "#quality?range=30d&paradigm=samsara");
-  await ready(page, "quality");
-  await page.click("#sum-quality .sam-wheel .sam-sector:not(.on)");
-  await page.waitForFunction(() => !location.hash.startsWith("#quality"));
+  await page.waitForFunction(() => location.hash.startsWith("#code"));
+  assert.equal(await page.evaluate(() => location.hash), "#code?range=30d&paradigm=samsara");
+  await ready(page, "code");
+  await page.click("#sum-code .sam-wheel .sam-sector:not(.on)");
+  await page.waitForFunction(() => !location.hash.startsWith("#code"));
   assert.match(await page.evaluate(() => location.hash), /^#(flow|cost|practices|setup|coach)\?range=30d&paradigm=samsara$/);
   assert.deepEqual(errors, []);
   await page.close();
@@ -107,7 +107,7 @@ test("samsara dragging: the realms turn the view, the rim turns the time range",
   const cy = box.y + box.height / 2;
   const r = box.width / 2;
   const pt = (rad: number, deg: number) => ({ x: cx + rad * Math.sin((deg * Math.PI) / 180), y: cy - rad * Math.cos((deg * Math.PI) / 180) });
-  // Drag the realms a sixth of a turn anticlockwise: the realm on the right (Quality) comes to the top.
+  // Drag the realms a sixth of a turn anticlockwise: the realm on the right (Code) comes to the top.
   const drag = async (rad: number, from: number, to: number) => {
     const a = pt(rad, from);
     await page.mouse.move(a.x, a.y);
@@ -119,13 +119,13 @@ test("samsara dragging: the realms turn the view, the rim turns the time range",
     await page.mouse.up();
   };
   await drag(r * 0.62, 0, -62);
-  await page.waitForFunction(() => location.hash.startsWith("#quality"));
-  await ready(page, "quality");
+  await page.waitForFunction(() => location.hash.startsWith("#code"));
+  await ready(page, "code");
   // Drag the rim a twelfth of a turn clockwise: 7 days becomes 30.
   await drag(r * 0.92, 0, 32);
   await page.waitForFunction(() => location.hash.includes("range=30d"));
   // The shell presses the range button when it reads the new hash (on hashchange, a task later).
-  await ready(page, "quality");
+  await ready(page, "code");
   assert.equal(await page.$eval('#ranges [data-r="30d"]', (b) => b.getAttribute("aria-pressed")), "true");
   assert.deepEqual(errors, []);
   await page.close();
@@ -134,7 +134,7 @@ test("samsara dragging: the realms turn the view, the rim turns the time range",
 /** The classes of what animates in the summary just after a turn. */
 async function turnAnimations(page: Page) {
   await page.click("#sum-flow .sam-turn a[rel=next]");
-  await page.waitForFunction(() => !!document.querySelector("#sum-quality .sam .headline"));
+  await page.waitForFunction(() => !!document.querySelector("#sum-code .sam .headline"));
   return page.evaluate(() => document.getAnimations().map((a) => (a.effect as KeyframeEffect | null)?.target as Element | null).filter((t) => t?.closest?.(".sam")).map((t) => t!.getAttribute("class")));
 }
 
@@ -217,21 +217,21 @@ test("samsara turns smoothly: by tab, turn link and realm the wheel eases from w
   const nodes = fs.filter((f) => f.v === "practices" && f.swap).length;
   assert.ok(nodes >= 2, `the wheel was re-rendered mid-turn (${nodes} nodes)`);
   assert.deepEqual(turnProblems(fs, "practices", 60), []);
-  // By a click on a realm, Practices back to Quality: two sixths anticlockwise.
+  // By a click on a realm, Practices back to Code: two sixths anticlockwise.
   await ready(page, "practices");
   await record(page);
-  await page.evaluate(() => document.querySelector('#sum-practices .sam-sector[data-sam-go="quality"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
+  await page.evaluate(() => document.querySelector('#sum-practices .sam-sector[data-sam-go="code"]')!.dispatchEvent(new MouseEvent("click", { bubbles: true })));
   fs = await frames(page);
-  assert.deepEqual(turnProblems(fs, "quality", -120), []);
+  assert.deepEqual(turnProblems(fs, "code", -120), []);
   // A same-view refresh after the turn (as the ten-second re-read does): re-rendered, but the wheel never moves.
-  await ready(page, "quality");
+  await ready(page, "code");
   await record(page);
-  await page.click("#sum-quality [data-act=details]");
+  await page.click("#sum-code [data-act=details]");
   await page.waitForFunction(() => location.hash.includes("details"));
   fs = await frames(page, 600);
   assert.ok(fs.some((f, i) => i > 0 && f.swap), "the summary was re-rendered");
   assert.deepEqual([...new Set(fs.map((f) => f.rot))], [0], "the wheel never moves");
-  assert.equal(await page.evaluate(() => document.querySelector("#sum-quality .sam-rot")!.getAnimations().length), 0);
+  assert.equal(await page.evaluate(() => document.querySelector("#sum-code .sam-rot")!.getAnimations().length), 0);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -249,18 +249,18 @@ test("samsara drags smoothly: a realm let go turns on from where it was let go; 
     await page.mouse.up();
     return frames(page);
   };
-  // The realms, a little more than a sixth anticlockwise: Quality was let go 2° short of the top, and the new wheel starts there.
+  // The realms, a little more than a sixth anticlockwise: Code was let go 2° short of the top, and the new wheel starts there.
   let fs = await drag("flow", 0.62, -62);
   assert.deepEqual(fs.filter((f) => f.v === "flow").map((f) => f.rot).filter((r) => r !== -62), [], "the old wheel holds where it was let go, never snapping back");
-  assert.deepEqual(turnProblems(fs, "quality", -2), []);
-  await ready(page, "quality");
+  assert.deepEqual(turnProblems(fs, "code", -2), []);
+  await ready(page, "code");
   // A short drag turns nothing and eases back.
-  fs = await drag("quality", 0.62, -20);
-  assert.deepEqual(turnProblems(fs, "quality", -20), []);
-  await ready(page, "quality");
+  fs = await drag("code", 0.62, -20);
+  assert.deepEqual(turnProblems(fs, "code", -20), []);
+  await ready(page, "code");
   // The rim, a twelfth clockwise: the range grows and the rim eases back from 32°.
-  fs = await drag("quality", 0.92, 32);
-  assert.deepEqual(turnProblems(fs, "quality", 32, "rim"), []);
+  fs = await drag("code", 0.92, 32);
+  assert.deepEqual(turnProblems(fs, "code", 32, "rim"), []);
   await page.waitForFunction(() => location.hash.includes("range=30d"));
   assert.deepEqual(errors, []);
   await page.close();

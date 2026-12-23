@@ -23,7 +23,7 @@ import {
   tokens,
 } from "../src/analyze/metrics.ts";
 import { describeInput, parseEventLine, parseHookRunLine, parseTranscriptLine, type Run } from "../src/collect/parse.ts";
-import { dataDir, dbPath, env, listProjects, logDir, logDirs, migrateData, migrateLogs, oldDataDir, oldLogDirs, projectDirs, projectRoot, slug, witHome } from "../src/core/paths.ts";
+import { dataDir, dbPath, env, listProjects, logDir, logDirs, migrateData, migrateLogs, oldDataDir, oldLogDirs, projectDirs, projectRoot, repoOf, slug, witHome, WORKTREE_CWD, WORKTREES, worktreeOf } from "../src/core/paths.ts";
 import { openStore, VERSION } from "../src/core/store.ts";
 
 const OLD = "MORPHEUS"; // @legacy: the retired variables, still read for one release
@@ -298,6 +298,20 @@ test("old data is copied into Wit's home once, never over what's there, and the 
   assert.deepEqual(oldLogDirs(plain), [join(plain, ".claude", old)]);
   assert.equal(migrateLogs(plain, join(tmp, "mig-plain-logs")), false, "nothing old, nothing made");
   assert.equal(existsSync(join(tmp, "mig-plain-logs")), false);
+});
+
+// @req UI-6 QUAL-5
+test("a worktree is a folder under the project's .claude/worktrees: the one a path is in, and its name and repo in a cwd", () => {
+  assert.equal(WORKTREES, ".claude/worktrees");
+  assert.equal(worktreeOf("/r", "/r/.claude/worktrees/w1/coverage/lcov.info"), "/r/.claude/worktrees/w1");
+  assert.equal(worktreeOf("/r", "/r/.claude/worktrees/w1"), "/r/.claude/worktrees/w1", "the worktree's own folder");
+  assert.equal(worktreeOf("/r", "/r/coverage/lcov.info"), null, "the project's own checkout");
+  assert.equal(worktreeOf("/r", "/r/.claude/worktrees"), null, "the folder that holds them is none of them");
+  assert.equal(worktreeOf("/r", "/r/.claude/worktrees-old/w1/x"), null);
+  assert.equal(worktreeOf("/r", "/q/.claude/worktrees/w1/x"), null, "another project's");
+  assert.equal("/r/.claude/worktrees/w1/sub".match(WORKTREE_CWD)?.[1], "w1");
+  assert.equal("/r/sub".match(WORKTREE_CWD), null);
+  assert.deepEqual(["/r/.claude/worktrees/w1/sub", "/r/.claude/worktrees/w1", "/r/sub"].map(repoOf), ["/r", "/r", "/r/sub"]);
 });
 
 // @req UI-2 UI-6

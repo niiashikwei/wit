@@ -1,21 +1,28 @@
 /**
- * Wit's speed and responsiveness on a simulated project (PERF-7): `npm run bench:sim -- [small|large] [dir]`.
+ * Wit's speed and responsiveness on a simulated project (PERF-7): `npm run bench:sim -- [small|large|xl] [dir]`.
  * Builds the project (or reuses `dir` if it already holds one), then measures under the frozen clock:
  * - each answer the views read, cold (computed) and warm (kept, as `wit serve` keeps them), and its size;
  * - in the browser, as `wit serve` runs (cache and warm-up on): each view's first content, each tab's
  *   click to content once prefetched, opening a "Why?", opening details, changing the range, ⌘K search,
- *   and the page's JavaScript heap.
+ *   and the page's JavaScript heap;
+ * - PERF-8 (2.12): the Map's SVG redraw by file count (which sets SVG_MAX_NODES), the Code tab's click to content in
+ *   frames, the layout of 10,000 files, the frame time per renderer (reported, with the machine), the `limits`
+ *   defaults and wit_codebase's answer as MCP sends it.
  * Prints a table and writes build/bench-sim.json; `budgets` (exported) are the PERF-7 limits it checks.
  */
 import { spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { cpus, platform, tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
-import { CHROME, envFor, seedProject } from "../e2e/fixtures.ts";
+import { envFor, seedProject } from "../e2e/fixtures.ts";
+import { LAUNCH } from "../e2e/launch.ts";
 import { VIEWS } from "../../web/src/nav.js";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
-import { simulate, type Size } from "./project.ts";
+import { HX_LIMITS, SVG_MAX_NODES } from "../../web/src/history/lod.js";
+import { MAX_FILES } from "../../src/collect/codescan.ts";
+import { handle } from "../../src/surfaces/mcp.ts";
+import { parseSize, simulate, type Size } from "./project.ts";
 
 /** PERF-7's limits, for the large project (a year: ~3,000 sessions, ~5,000 commits, 700 modules). */
 export const budgets = {
@@ -37,7 +44,39 @@ export const budgets = {
   interactionMs: 1000,
   /** The page's JavaScript heap after visiting every view. */
   heapMb: 150,
+  /** One redraw of the Map's SVG (PERF-8): within the tab click's budget, up to SVG_MAX_NODES files. */
+  svgRedrawMs: 100,
+  /** The Code tab's click to content (PERF-8, PERF-6), once prefetched, in animation frames. */
+  codeTabFrames: 1,
+  /** The layout of 10,000 files (PERF-8), in main-thread ms. */
+  layoutMs: 200,
 };
+
+/** PERF-8's `limits` defaults that 2.12 has: SVG_MAX_NODES as the bench fixed it, the 2.5D aggregate and the scope cap (the scan's most files). The rest of the row (horizon, GC slack, frame buckets, coupling skip) come with History in 2.13. */
+export const LIMIT_DEFAULTS = { SVG_MAX_NODES: 6000, d3Aggregate: 3000, scopeCap: 20_000 };
+/** The limits as the code has them. */
+export const limitsNow = () => ({ SVG_MAX_NODES: HX_LIMITS.SVG_MAX_NODES, d3Aggregate: HX_LIMITS.d3Aggregate, scopeCap: MAX_FILES });
+
+/** An answer's size as MCP sends it: the whole tools/call result handle() writes (its text and its structured copy). */
+export function mcpBytes(tool: string, answer: unknown): number {
+  return Buffer.byteLength(JSON.stringify(handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: {} } }, { call: () => answer })));
+}
+/** The answers PERF-8 sizes as MCP sends them. */
+const MCP_TOOLS = ["wit_codebase"];
+
+/** PERF-8: the file counts the Map's SVG redraw is timed at, rising. */
+export const SVG_COUNTS = [500, 1000, 1500, 2000, 3000, 4000, 6000, 8000];
+
+/** SVG_MAX_NODES from the timings: the most files, counting up, before the first redraw over `budgetMs` (the fewest counted when none fits). */
+export function svgMaxNodes(rows: { nodes: number; ms: number }[], budgetMs: number): number {
+  const up = [...rows].sort((a, b) => a.nodes - b.nodes);
+  let best = up[0]!.nodes;
+  for (const r of up) {
+    if (r.ms > budgetMs) break;
+    best = r.nodes;
+  }
+  return best;
+}
 
 type Row = { tool: string; coldMs: number; warmMs: number; bytes: number };
 export type Report = {
@@ -50,6 +89,16 @@ export type Report = {
   views: { view: string; firstMs: number; tabMs: number }[];
   interactions: { what: string; ms: number }[];
   heapMb: number;
+  /** PERF-8: one SVG redraw of the Map per file count, and the SVG_MAX_NODES it gives. */
+  svg?: { nodes: number; ms: number }[];
+  svgMaxNodes?: number;
+  /** PERF-8 (2.12): the Code tab's click to content in frames; the layout of 10,000 files; each renderer's frame (reported); the limits; MCP sizes; the machine. */
+  codeTab?: { frames: number };
+  layoutMs?: number;
+  frameTime?: { renderer: string; files: number; ms: number }[];
+  limits?: ReturnType<typeof limitsNow>;
+  mcp?: { tool: string; bytes: number }[];
+  machine?: string;
   over: string[];
 };
 
@@ -68,11 +117,20 @@ const MEASURES: ((r: Omit<Report, "over">, b: Budgets) => { what: string; value:
   ]),
   (r, b) => r.interactions.map((i) => ({ what: i.what, value: i.ms, limit: b.interactionMs, unit: "ms" })),
   (r, b) => [{ what: "heap", value: r.heapMb, limit: b.heapMb, unit: "MB" }],
+  // PERF-8: SVG redraws up to the limit fit the tab click's budget, and the limit is no more than the bench measures.
+  (r, b) => (r.svg ?? []).filter((s) => s.nodes <= SVG_MAX_NODES).map((s) => ({ what: `Map SVG redraw at ${s.nodes} files`, value: s.ms, limit: b.svgRedrawMs, unit: "ms" })),
+  (r) => (r.svgMaxNodes == null ? [] : [{ what: "SVG_MAX_NODES above what the bench measured", value: SVG_MAX_NODES, limit: r.svgMaxNodes, unit: "files" }]),
+  (r, b) => (r.codeTab ? [{ what: "Code tab click", value: r.codeTab.frames, limit: b.codeTabFrames, unit: "frames" }] : []),
+  (r, b) => (r.layoutMs == null ? [] : [{ what: "layout of 10,000 files", value: r.layoutMs, limit: b.layoutMs, unit: "ms" }]),
 ];
+/** PERF-8's answers as MCP sends them, each within PERF-7's size. */
+const MCP_MEASURE: (typeof MEASURES)[number] = (r, b) => (r.mcp ?? []).map((m) => ({ what: `${m.tool} over MCP`, value: m.bytes, limit: b.bytes, unit: "B" }));
 
-/** Every limit a report breaks, as "what: measured > limit". */
+/** Every limit a report breaks, as "what: measured > limit", each `limits` value that is not PERF-8's default, then each MCP size over PERF-7's. The frame time is reported, never checked. */
 export function overBudget(r: Omit<Report, "over">, b: Budgets = budgets): string[] {
-  return MEASURES.flatMap((m) => m(r, b)).filter((m) => m.value > m.limit).map((m) => `${m.what}: ${m.value} ${m.unit} > ${m.limit} ${m.unit}`);
+  const over = (ms: (typeof MEASURES)[number][]) => ms.flatMap((m) => m(r, b)).filter((m) => m.value > m.limit).map((m) => `${m.what}: ${m.value} ${m.unit} > ${m.limit} ${m.unit}`);
+  const limits = Object.entries(r.limits ?? {}).filter(([k, v]) => LIMIT_DEFAULTS[k as keyof typeof LIMIT_DEFAULTS] !== v).map(([k, v]) => `limits ${k}: ${v} is not PERF-8's default ${LIMIT_DEFAULTS[k as keyof typeof LIMIT_DEFAULTS]}`);
+  return [...over(MEASURES), ...limits, ...over([MCP_MEASURE])];
 }
 
 const HERE = import.meta.dirname;
@@ -211,6 +269,117 @@ async function measureInteractions(page: Page, base: string): Promise<Report["in
   return out;
 }
 
+/** The bench's files: n of them, 100 to a module, every ninth in a cycle. */
+const benchFiles = `(n) => Array.from({ length: n }, (_, i) => ({ path: "src/m" + Math.floor(i / 100) + "/f" + i + ".ts", group: "src/m" + Math.floor(i / 100), bytes: 200 + ((i * 37) % 900), scanned: true, nloc: 10 + (i % 50), complexity: 1 + (i % 12), churn: i % 7, coverage: 0.8, who: null, flags: i % 9 ? [] : [{ family: "cycles", observed: true }] }))`;
+
+/**
+ * PERF-8: one redraw of the Map's SVG at each of SVG_COUNTS files (the median of 3), from setting it on the page
+ * to the frame after next, in main-thread ms: the page's own renderer, told to draw every file in SVG, of benchFiles as the frame
+ * times are.
+ */
+async function measureSvg(page: Page): Promise<{ nodes: number; ms: number }[]> {
+  return page.evaluate(async ([make, counts]) => {
+    // The page bundle's W is a top-level const of a classic script: in the global scope, not on globalThis.
+    const W = new Function("return W")() as { cvRenderMap: (m: unknown, o: unknown) => string };
+    const filesOf = new Function(`return ${make}`)() as (n: number) => unknown[];
+    const host = document.createElement("div");
+    host.style.width = "1100px";
+    document.getElementById("main")!.append(host);
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const out: { nodes: number; ms: number }[] = [];
+    for (const n of counts) {
+      const files = filesOf(n);
+      const opts = { level: "system", focus: "", colour: "flags", href: () => "#code", tableHref: "#code", label: "bench", svgMax: Infinity };
+      const runs: number[] = [];
+      for (let k = 0; k < 3; k++) {
+        host.innerHTML = "";
+        await frame();
+        const t0 = performance.now();
+        host.innerHTML = W.cvRenderMap({ files, other: 0, capped: 0 }, opts);
+        await frame();
+        runs.push(performance.now() - t0);
+      }
+      out.push({ nodes: n, ms: Math.round(runs.sort((a, b) => a - b)[1]!) });
+    }
+    host.remove();
+    return out;
+  }, [benchFiles, SVG_COUNTS] as const);
+}
+
+/** PERF-8: the Code tab's click to content once prefetched, in animation frames (1: the next frame shows it). */
+async function measureCodeTab(page: Page, base: string): Promise<{ frames: number }> {
+  await page.goto(`${base}/#overview`);
+  await page.waitForFunction(`(${shownFn})("overview")`, undefined, { timeout: 60_000 });
+  await quiet(page);
+  const frames = await page.evaluate(async (shown) => {
+    const until = new Function(`return (${shown})("code")`) as () => boolean;
+    const s = document.getElementById("sum-code");
+    if (s) s.innerHTML = "";
+    document.querySelector<HTMLElement>('#tabbar a[data-view="code"]')!.click();
+    let n = 0;
+    do {
+      await new Promise((r) => requestAnimationFrame(r));
+      n++;
+    } while (!until() && n < 600);
+    return n;
+  }, shownFn);
+  return { frames };
+}
+
+/**
+ * PERF-8: the layout of 10,000 files (the median of 3, main-thread ms), and one frame per renderer: the Map drawn by
+ * the page's own renderer at SVG_MAX_NODES files in SVG, and at 10,000 on the canvas in 2D and 2.5D (its scene drawn
+ * in the design's tokens), from setting it on the page to the frame after next.
+ */
+async function measureMapFrames(page: Page): Promise<{ layoutMs: number; frameTime: { renderer: string; files: number; ms: number }[] }> {
+  return page.evaluate(async ([make, svgMax]) => {
+    const W = new Function("return W")() as Record<string, (...a: unknown[]) => unknown>;
+    const files = (new Function(`return ${make}`)() as (n: number) => { path: string; group: string; bytes: number }[]);
+    const median = (xs: number[]) => Math.round(xs.sort((a, b) => a - b)[1]! * 10) / 10;
+    const ten = files(10_000);
+    const tree = { key: "", children: [...new Set(ten.map((f) => f.group))].map((g) => ({ key: g, children: ten.filter((f) => f.group === g).map((f) => ({ key: f.path, weight: f.bytes })) })) };
+    const lay: number[] = [];
+    for (let k = 0; k < 3; k++) {
+      const t0 = performance.now();
+      W.hxLayout!(tree, W.HX_BOX, { header: 18, pad: 3 });
+      lay.push(performance.now() - t0);
+    }
+    const host = document.createElement("div");
+    host.style.width = "1100px";
+    document.getElementById("main")!.append(host);
+    const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const out: { renderer: string; files: number; ms: number }[] = [];
+    for (const [renderer, n, d3] of [["svg", svgMax, null], ["canvas", 10_000, null], ["canvas 2.5D", 10_000, "0"]] as const) {
+      const map = { files: files(n), other: 0, capped: 0 };
+      const opts = { level: "system", focus: "", colour: "flags", href: () => "#code", tableHref: "#code", label: "bench", d3 };
+      const runs: number[] = [];
+      for (let k = 0; k < 3; k++) {
+        host.innerHTML = "";
+        await frame();
+        const t0 = performance.now();
+        host.innerHTML = W.cvRenderMap!(map, opts) as string;
+        const canvas = host.querySelector<HTMLCanvasElement>("canvas.hx-canvas");
+        if (canvas) {
+          const css = getComputedStyle(canvas);
+          W.scDraw!(canvas.getContext("2d"), JSON.parse(canvas.dataset.scene!), W.scPalette!((t: string) => css.getPropertyValue(t)), { w: canvas.width, h: canvas.height });
+        }
+        await frame();
+        runs.push(performance.now() - t0);
+      }
+      out.push({ renderer, files: n, ms: median(runs) });
+    }
+    host.remove();
+    return { layoutMs: median(lay), frameTime: out };
+  }, [benchFiles, SVG_MAX_NODES] as const);
+}
+
+/** wit_codebase's answers as MCP sends them, at the system level. */
+async function measureMcp(base: string): Promise<{ tool: string; bytes: number }[]> {
+  const out: { tool: string; bytes: number }[] = [];
+  for (const tool of MCP_TOOLS) out.push({ tool, bytes: mcpBytes(tool, await (await fetch(`${base}/api/${tool}`)).json()) });
+  return out;
+}
+
 /** The page's JavaScript heap after a garbage collection, in MB. */
 async function measureHeap(page: Page): Promise<number> {
   const cdp = await page.context().newCDPSession(page);
@@ -221,12 +390,16 @@ async function measureHeap(page: Page): Promise<number> {
 
 async function measureBrowser(base: string) {
   // The installed Chrome, as the browser tests use (nothing downloaded).
-  const browser = await chromium.launch({ executablePath: CHROME!, args: ["--no-first-run", "--no-default-browser-check"] });
+  const browser = await chromium.launch(LAUNCH);
   try {
     const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
     const views = await measureViews(page, base);
     const interactions = await measureInteractions(page, base);
-    return { views, interactions, heapMb: await measureHeap(page) };
+    const heapMb = await measureHeap(page);
+    const svg = await measureSvg(page);
+    const codeTab = await measureCodeTab(page, base);
+    const map = await measureMapFrames(page);
+    return { views, interactions, heapMb, svg, svgMaxNodes: svgMaxNodes(svg, budgets.svgRedrawMs), codeTab, ...map };
   } finally {
     await browser.close();
   }
@@ -253,16 +426,16 @@ export async function bench(size: Size, dir?: string): Promise<Report> {
   let restartMs;
   try {
     restartMs = (await timed(`${real.base}/api/wit_overview?range=7d`)).ms;
-    browser = await measureBrowser(real.base);
+    browser = { ...(await measureBrowser(real.base)), mcp: await measureMcp(real.base) };
   } finally {
     real.stop();
   }
-  const r = { size, ...api, restartMs, ...browser };
+  const r = { size, ...api, restartMs, ...browser, limits: limitsNow(), machine: `${cpus()[0]?.model ?? "unknown"} (${cpus().length} cores, ${platform()})` };
   return { ...r, over: overBudget(r) };
 }
 
 if (import.meta.main) {
-  const size = (process.argv[2] ?? "large") as Size;
+  const size = parseSize(process.argv[2], "large");
   const r = await bench(size, process.argv[3]);
   const out = join(HERE, "../../build/bench-sim.json");
   writeFileSync(out, `${JSON.stringify(r, null, 2)}\n`);
@@ -274,6 +447,8 @@ if (import.meta.main) {
   for (const v of r.views) console.log(`${v.view.padEnd(14)}${pad(v.firstMs, 10)}${pad(v.tabMs, 8)}`);
   console.log("");
   for (const i of r.interactions) console.log(`${i.what.padEnd(34)}${pad(i.ms, 7)} ms`);
+  if (r.svg) console.log(`\nthe Map's SVG redraw (PERF-8): ${r.svg.map((x) => `${x.nodes} files ${x.ms} ms`).join(", ")}\nSVG_MAX_NODES at ${budgets.svgRedrawMs} ms: ${r.svgMaxNodes}`);
+  console.log(`\nPERF-8 on ${r.machine}\nCode tab click: ${r.codeTab!.frames} frame(s)\nlayout of 10,000 files: ${r.layoutMs} ms\nframe time: ${r.frameTime!.map((f) => `${f.renderer} at ${f.files} files ${f.ms} ms`).join(", ")}\nlimits: ${JSON.stringify(r.limits)}\nMCP: ${r.mcp!.map((m) => `${m.tool} ${(m.bytes / 1024).toFixed(0)} KB`).join(", ")}`);
   console.log(`\npage heap: ${r.heapMb} MB\n${r.over.length ? `over budget:\n  ${r.over.join("\n  ")}` : "all within PERF-7's budgets"}`);
   // An overrun fails the command.
   process.exitCode = r.over.length ? 1 : 0;

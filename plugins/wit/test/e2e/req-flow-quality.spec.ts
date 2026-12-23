@@ -1,5 +1,5 @@
 /**
- * Quality's requirements end to end (QUAL-1, QUAL-3, QUAL-5, QUAL-6, PYR-2, PYR-3, CODE-6..CODE-9), in
+ * Quality's requirements, now on Code › Tests (UI-34), end to end (QUAL-1, QUAL-3, QUAL-5, QUAL-6, PYR-2, PYR-3, CODE-6..CODE-9), in
  * headless Chrome against a project seeded with source, tests in three layers, two JUnit runs and
  * coverage (req-flow-quality-seed.ts). The fixture stamps every file to one instant, which would fold
  * the two test runs into one; so this file puts the reports back at their run times and serves the
@@ -61,7 +61,7 @@ async function drill(page: Page, sel: string, crumb: string) {
 // @req QUAL-1
 test("the pyramid lists every test found in source with its latest result, drilling layer › module › file › class › test, each level with counts, results, flaky, time and named coverage", async ({ Q }) => {
   const top = tests(Q, "layer");
-  const { page, errors } = await openPage(Q, "#quality?details=1");
+  const { page, errors } = await openPage(Q, "#code?pic=tests&details=1");
   await page.waitForSelector("#v-tests .pyr-side .kbtn");
   // Every test in the source: the four JS/TS files' seven and the Python test that never ran.
   expect(await text(page, "#v-tests .kpis .kpi")).toBe(`Tests here ${top.node.tests} ${top.node.passed} passed · ${top.node.failed} failed · ${top.node.skipped} skipped`);
@@ -101,7 +101,7 @@ test("the pyramid lists every test found in source with its latest result, drill
 
 // @req QUAL-1
 test("by feature, tests group by requirement tag, else by module, and drill feature › file › class › test", async ({ Q }) => {
-  const { page, errors } = await openPage(Q, "#quality?details=1");
+  const { page, errors } = await openPage(Q, "#code?pic=tests&details=1");
   await page.waitForSelector("#v-tests .pyr-side .kbtn");
   await page.click('#v-tests button[data-action="group"][data-path="feature"]');
   await page.waitForFunction(() => document.querySelector('#v-tests button[data-path="feature"]')?.getAttribute("aria-pressed") === "true" && document.querySelector("#v-tests .crumbs .crumb")?.textContent === "All features");
@@ -120,9 +120,9 @@ test("by feature, tests group by requirement tag, else by module, and drill feat
 test("a test that passed and failed on the same commit is flaky; one that passed and was skipped is not", async ({ Q }) => {
   const t = tests(Q, "layer");
   assert.deepEqual(t.flaky.map((f) => f.name), ["rejects junk"]);
-  const { page, errors } = await openPage(Q, "#quality?details=1");
-  // The key number, the tile and the unstable list all say one.
-  expect(await page.getByRole("button", { name: /^Flaky tests / }).textContent()).toMatch(/Flaky tests\s*1\s*! Needs a look/);
+  const { page, errors } = await openPage(Q, "#code?pic=tests&details=1");
+  // The key number, the tile and the unstable list all say one; the key number once the tests' answer is in ("No data yet" before it, under a loaded machine).
+  await expect(page.getByRole("button", { name: /^Flaky tests / })).toHaveText(/Flaky tests\s*1\s*! Needs a look/);
   await page.waitForSelector("#v-tests .pyr-side .kbtn");
   expect(await text(page, "#v-tests .kpis .kpi:nth-child(4)")).toBe(`Flaky ${t.node.flaky} passed and failed in recent runs`);
   const unstable = await page.$$eval("#v-tests ul.plain li", (l) => l.map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ").trim()));
@@ -142,9 +142,10 @@ test("a test that passed and failed on the same commit is flaky; one that passed
 test("guardrails from the report history: line coverage dropping more than 0.1 points breaks one, the test count holds, unmeasured branches are not judged", async ({ Q }) => {
   const g = (answersFor(Q, [["wit_improvements", { range: "7d" }]])[0] as { guardrails: { ok: boolean; results: { rule: string; ok: boolean; detail: string }[] } }).guardrails;
   assert.deepEqual(g.results.map((r) => [r.rule, r.ok]), [["coverage.lines", false], ["tests.count", true]]);
-  const { page, errors } = await openPage(Q, "#quality");
+  const { page, errors } = await openPage(Q, "#code?pic=tests");
   const key = page.getByRole("button", { name: /^Guardrails / });
-  expect(await key.textContent()).toMatch(/Guardrails\s*Broken\s*✕ Bad/);
+  // The key number fills in once wit_improvements answers: waited for, not read once.
+  await expect(key).toHaveText(/Guardrails\s*Broken\s*✕ Bad/);
   // Why? lists each guardrail with its before and after.
   await key.click();
   await page.waitForSelector("#why-panel:not([hidden]) li");
@@ -176,10 +177,10 @@ test("the health scorecard grades each SDLC stage by its worst measured metric, 
   // Build & CI has no data and says how to turn it on.
   expect(shown[4]).toContain('Build & CI – No data Does CI stay green? CI runs passing – target ≥ 90% Turn on GitHub data with "gh": true in .claude/wit.json (uses the gh CLI).');
   expect(await page.$eval("#v-health .hero .eyebrow", (e) => e.textContent)).toBe(`SDLC health · ${h.measured} of 8 stages measured`);
-  // Quality's own "Failing tests" number reads the same share: the Python test that never ran and the skip don't count.
-  await page.evaluate(() => { location.hash = "#quality"; });
-  await page.waitForFunction(() => !!document.querySelector('#sum-quality [data-metric="tests.failingShare"]'));
-  expect(await page.getByRole("button", { name: /^Failing tests / }).textContent()).toMatch(/Failing tests\s*17%\s*✕ Bad/);
+  // Code › Tests' own "Failing tests" number reads the same share: the Python test that never ran and the skip don't count.
+  await page.evaluate(() => { location.hash = "#code?pic=tests"; });
+  await page.waitForFunction(() => !!document.querySelector('#sum-code [data-metric="tests.failingShare"]'));
+  await expect(page.getByRole("button", { name: /^Failing tests / })).toHaveText(/Failing tests\s*17%\s*✕ Bad/);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -192,9 +193,9 @@ type Code = {
   notes: string[]; scannedAt: number; filesScanned: number; filesSkipped: number; pending: number;
 };
 const code = (Q: Suite) => (answersFor(Q, [["wit_quality", { range: "7d" }]])[0] as { code: Code }).code;
-/** Opens Quality's details at the Code analysis section. */
+/** Opens Code › Tests' details at the Code analysis section. */
 async function section(Q: Suite) {
-  const o = await openPage(Q, "#quality?details=1");
+  const o = await openPage(Q, "#code?pic=tests&details=1");
   await o.page.waitForSelector('#v-code [data-tile="coverage"]', { state: "visible", timeout: 20_000 });
   await settle(o.page);
   return o;
@@ -288,7 +289,7 @@ test("each test carries its classifying rule and confidence; the summary gives t
 });
 
 // @req CODE-9
-test("wit_quality carries the code section over the API, as the page shows it, and its metrics are defined under Quality with provisional bands", async ({ Q, request }) => {
+test("wit_quality carries the code section over the API, as the page shows it, and its metrics are defined under Code with provisional bands", async ({ Q, request }) => {
   const res = await request.get(`${Q.base}api/wit_quality?range=7d`);
   expect(res.ok()).toBe(true);
   const c = ((await res.json()) as { code: Code }).code;
@@ -300,14 +301,14 @@ test("wit_quality carries the code section over the API, as the page shows it, a
   const { page, errors } = await section(Q);
   expect(await text(page, "#code-analysis > p.note")).toBe(`Approximate: estimated from a token-based scan, not a parser. Scanned 0 s ago · ${c.filesScanned} files scanned.`);
   expect(await text(page, '#v-code [data-tile="pyramid"] > b')).toBe(`${fmtPct(c.pyramid.unitShare)} unit`);
-  // Each tile's Why? leads to its definition, in the Glossary's Quality group, with provisional bands.
+  // Each tile's Why? leads to its definition, in the Glossary's Code group (Quality's until UI-34), with provisional bands.
   await page.click('#v-code [data-tile="hotspots"] summary');
   expect(await text(page, '#v-code [data-tile="hotspots"] details')).toContain("Provisional bands: good 0, needs a look 5 (lower is better).");
   await page.click('#v-code [data-tile="hotspots"] a[href="#glossary?metric=code.hotspots"]');
   await page.waitForSelector("#g-code-hotspots.hl");
   expect(await text(page, "#g-code-hotspots")).toContain("The bands are provisional defaults.");
   for (const id of ["code.hotspots", "code.complexity", "code.patchCoverage", "code.pyramidShape"])
-    expect(await page.$eval(`#g-${id.replace(/\./g, "-")}`, (g) => g.closest("section")?.querySelector("h2, h3")?.textContent ?? "")).toMatch(/Quality/);
+    expect(await page.$eval(`#g-${id.replace(/\./g, "-")}`, (g) => g.closest("section")?.querySelector("h2, h3")?.textContent ?? "")).toMatch(/^Code$/);
   assert.deepEqual(errors, []);
   await page.close();
 });

@@ -371,7 +371,7 @@ Time hooks make you wait, per prompt. Time spent in hooks that block work (befor
 - **Group:** Local pipeline and waiting
 - **Related:** `hooks.p95`, `levers.hotHooks`
 
-## Quality
+## Code
 
 ### Tests (`tests.count`)
 
@@ -494,28 +494,6 @@ Test coverage of the files changed recently. Line coverage over the files change
 - **Group:** Test coverage
 - **Related:** `coverage.lines`, `ai.rework`
 
-### Code hotspots (`code.hotspots`)
-
-Files that change a lot and hold complex code. Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.
-
-- **Formula:** count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic
-- **Source:** the project's git history and Wit's scan of the tracked source (approximate)
-- **Unit:** count · **Better:** lower
-- **Bands:** good ≤ 0, needs a look ≤ 5, else bad
-- **Group:** Code analysis
-- **Related:** `code.complexity`, `quality.hotspots`, `code.patchCoverage`
-
-### Complex functions (`code.complexity`)
-
-Share of functions with cyclomatic complexity over 10. Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults.
-
-- **Formula:** functions with cyclomatic complexity > 10 ÷ functions scanned
-- **Source:** Wit's scan of the tracked source (approximate)
-- **Unit:** percent · **Better:** lower
-- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
-- **Group:** Code analysis
-- **Related:** `code.hotspots`, `code.patchCoverage`
-
 ### Patch coverage (`code.patchCoverage`)
 
 Share of lines changed in the range that tests cover. Lines added to source files in the range, each taken as covered at its file's line rate in the newest coverage report, so an estimate. Empty, not zero, when there is no report or it measures none of the changed files. The bands are provisional defaults.
@@ -524,109 +502,8 @@ Share of lines changed in the range that tests cover. Lines added to source file
 - **Source:** the project's git history and test and coverage reports your test runs leave
 - **Unit:** percent · **Better:** higher
 - **Bands:** good ≥ 80%, needs a look ≥ 60%, else bad
-- **Group:** Code analysis
+- **Group:** Test coverage
 - **Related:** `coverage.changedCode`, `coverage.lines`, `code.hotspots`
-
-### Test pyramid layers (`code.pyramidShape`)
-
-Share of tests in the unit layer, with every layer's share. Tests sorted into unit, integration and end-to-end layers, each with its share of tests, of run time and of covered lines, and how sure the sorting is. Described, never graded: no shape is proven better, and more end-to-end than unit tests is noted as differing from the classic pyramid.
-
-- **Formula:** unit tests ÷ tests; per layer: tests, run time and covered lines ÷ the whole
-- **Source:** the project's source and test and coverage reports your test runs leave
-- **Unit:** percent · **Better:** neither (read in context)
-- **Bands:** –
-- **Group:** Code analysis
-- **Related:** `tests.pyramidShape`, `tests.count`, `code.patchCoverage`
-
-### AI co-authored commits (`ai.commitShare`)
-
-Share of commits Claude helped write. Commits with a Claude Co-Authored-By trailer or Claude Code footer, out of all commits on main; the share of added lines is shown beside it.
-
-- **Formula:** AI co-authored commits ÷ commits
-- **Source:** the project's git history
-- **Unit:** percent · **Better:** neither (read in context)
-- **Bands:** –
-- **Group:** AI effectiveness
-- **Related:** `ai.rework`, `cost.perCommit`
-
-### AI lines redone within 30 days (`ai.rework`)
-
-Share of AI-written lines changed again within 30 days. Lines added in AI co-authored commits that were rewritten or deleted within 30 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.
-
-- **Formula:** AI lines reworked within 30 days ÷ AI lines added
-- **Source:** the project's git history
-- **Unit:** percent · **Better:** lower
-- **Bands:** good ≤ 10%, needs a look ≤ 20%, else bad
-- **Group:** AI effectiveness
-- **Related:** `ai.commitShare`, `quality.hotspots`, `process.corrections`
-
-### Churn hotspots (`quality.hotspots`)
-
-Files changed most often. Files with the most changes in the range, generated files left out. Frequently changed files are where bugs and rework gather.
-
-- **Formula:** files ranked by changes
-- **Source:** the project's git history
-- **Unit:** count · **Better:** lower
-- **Bands:** –
-- **Group:** AI effectiveness
-- **Related:** `ai.rework`, `coverage.changedCode`, `code.hotspots`
-
-### Reviewers' catch rate (`reviewers.catchRate`)
-
-Share of review verdicts that asked for changes. For agents with "review" in their name: change requests out of all verdicts. A reviewer that approves everything may not be catching anything.
-
-- **Formula:** change requests ÷ (approvals + change requests)
-- **Source:** Claude Code's session transcripts
-- **Unit:** percent · **Better:** neither (read in context)
-- **Bands:** –
-- **Group:** AI effectiveness
-- **Related:** `review.agentApproval`, `agents.runs`
-
-### Corrections (`process.corrections`)
-
-Share of prompts that pushed back on Claude's last answer. Tasks whose next prompt corrected or interrupted Claude, out of all tasks. A task is one prompt and everything it set off.
-
-- **Formula:** corrected tasks ÷ tasks
-- **Source:** Claude Code's session transcripts
-- **Unit:** percent · **Better:** lower
-- **Bands:** good ≤ 10%, needs a look ≤ 25%, else bad
-- **Group:** AI effectiveness
-- **Related:** `process.interrupts`, `ai.rework`
-
-### Interrupts (`process.interrupts`)
-
-Times you stopped Claude mid-task. How often you interrupted Claude while it was working.
-
-- **Formula:** count of interrupts
-- **Source:** Claude Code's session transcripts
-- **Unit:** count · **Better:** lower
-- **Bands:** –
-- **Group:** AI effectiveness
-- **Related:** `process.corrections`
-
-### Permission denials (`process.denials`)
-
-Tool calls you turned down. Tool calls Claude asked to make that you refused at the permission prompt.
-
-- **Formula:** count of denied tool calls
-- **Source:** Claude Code's session transcripts
-- **Unit:** count · **Better:** lower
-- **Bands:** –
-- **Group:** AI effectiveness
-- **Related:** `process.toolErrorRate`
-
-### Tool calls failing (`process.toolErrorRate`)
-
-Share of edits, commands and reads that errored. Tool calls that returned an error, out of all tool calls.
-
-- **Formula:** failed tool calls ÷ tool calls
-- **Source:** Claude Code's session transcripts
-- **Unit:** percent · **Better:** lower
-- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
-- **Group:** AI effectiveness
-- **Related:** `process.denials`, `context.size`
-
-## Code
 
 ### Modules (`arch.modules`)
 
@@ -815,7 +692,128 @@ Source lines added and deleted a week in the range. Lines added plus lines delet
 - **Group:** Code metrics
 - **Related:** `code.hotspots`, `code.complexity`
 
+### Code hotspots (`code.hotspots`)
+
+Files that change a lot and hold complex code. Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.
+
+- **Formula:** count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic
+- **Source:** the project's git history and Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** lower
+- **Bands:** good ≤ 0, needs a look ≤ 5, else bad
+- **Group:** Code analysis
+- **Related:** `code.complexity`, `quality.hotspots`, `code.patchCoverage`
+
+### Complex functions (`code.complexity`)
+
+Share of functions with cyclomatic complexity over 10. Cyclomatic complexity counts the paths through a function: one plus each if, loop, case, catch, && and ||. Shown as the share over 10 with the median, the 90th percentile and the worst functions, counted by a token-based scanner, so approximate; tests are left out. The bands are provisional defaults.
+
+- **Formula:** functions with cyclomatic complexity > 10 ÷ functions scanned
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
+- **Group:** Code analysis
+- **Related:** `code.hotspots`, `code.patchCoverage`
+
+### Churn hotspots (`quality.hotspots`)
+
+Files changed most often. Files with the most changes in the range, generated files left out. Frequently changed files are where bugs and rework gather.
+
+- **Formula:** files ranked by changes
+- **Source:** the project's git history
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Code analysis
+- **Related:** `ai.rework`, `coverage.changedCode`, `code.hotspots`
+
+### Test pyramid layers (`code.pyramidShape`)
+
+Share of tests in the unit layer, with every layer's share. Tests sorted into unit, integration and end-to-end layers, each with its share of tests, of run time and of covered lines, and how sure the sorting is. Described, never graded: no shape is proven better, and more end-to-end than unit tests is noted as differing from the classic pyramid.
+
+- **Formula:** unit tests ÷ tests; per layer: tests, run time and covered lines ÷ the whole
+- **Source:** the project's source and test and coverage reports your test runs leave
+- **Unit:** percent · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Code analysis
+- **Related:** `tests.pyramidShape`, `tests.count`, `code.patchCoverage`
+
 ## Cost
+
+### AI co-authored commits (`ai.commitShare`)
+
+Share of commits Claude helped write. Commits with a Claude Co-Authored-By trailer or Claude Code footer, out of all commits on main; the share of added lines is shown beside it.
+
+- **Formula:** AI co-authored commits ÷ commits
+- **Source:** the project's git history
+- **Unit:** percent · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `ai.rework`, `cost.perCommit`
+
+### AI lines redone within 30 days (`ai.rework`)
+
+Share of AI-written lines changed again within 30 days. Lines added in AI co-authored commits that were rewritten or deleted within 30 days, beside the same rate for everyone else's lines. High rework means the code didn't stick.
+
+- **Formula:** AI lines reworked within 30 days ÷ AI lines added
+- **Source:** the project's git history
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 10%, needs a look ≤ 20%, else bad
+- **Group:** AI effectiveness
+- **Related:** `ai.commitShare`, `quality.hotspots`, `process.corrections`
+
+### Reviewers' catch rate (`reviewers.catchRate`)
+
+Share of review verdicts that asked for changes. For agents with "review" in their name: change requests out of all verdicts. A reviewer that approves everything may not be catching anything.
+
+- **Formula:** change requests ÷ (approvals + change requests)
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `review.agentApproval`, `agents.runs`
+
+### Corrections (`process.corrections`)
+
+Share of prompts that pushed back on Claude's last answer. Tasks whose next prompt corrected or interrupted Claude, out of all tasks. A task is one prompt and everything it set off.
+
+- **Formula:** corrected tasks ÷ tasks
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 10%, needs a look ≤ 25%, else bad
+- **Group:** AI effectiveness
+- **Related:** `process.interrupts`, `ai.rework`
+
+### Interrupts (`process.interrupts`)
+
+Times you stopped Claude mid-task. How often you interrupted Claude while it was working.
+
+- **Formula:** count of interrupts
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `process.corrections`
+
+### Permission denials (`process.denials`)
+
+Tool calls you turned down. Tool calls Claude asked to make that you refused at the permission prompt.
+
+- **Formula:** count of denied tool calls
+- **Source:** Claude Code's session transcripts
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** AI effectiveness
+- **Related:** `process.toolErrorRate`
+
+### Tool calls failing (`process.toolErrorRate`)
+
+Share of edits, commands and reads that errored. Tool calls that returned an error, out of all tool calls.
+
+- **Formula:** failed tool calls ÷ tool calls
+- **Source:** Claude Code's session transcripts
+- **Unit:** percent · **Better:** lower
+- **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
+- **Group:** AI effectiveness
+- **Related:** `process.denials`, `context.size`
 
 ### New tokens (`tokens.new`)
 

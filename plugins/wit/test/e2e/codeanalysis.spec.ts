@@ -1,10 +1,10 @@
 /**
- * Quality's Code analysis section (CODE-10..CODE-12) in headless Chrome, in every design in the
- * registry: with wit_quality's `code` stubbed (the page's own fetch, so the real server answers
- * everything else), Quality's details show the section with its four tiles, the approximate badge
- * and three tables, in light and dark, axe clean, with no other host asked; the page's Why?
- * controls stay the key numbers' 3–4; at 360 px nothing scrolls sideways; by keyboard the Quality
- * page's link and ⌘K ("hotspots") open the details at the section, and Tab reaches each tile's Why?
+ * Code › Tests' Code analysis section (CODE-10..CODE-12; Quality's until UI-34) in headless Chrome, in
+ * every design in the registry: with wit_quality's `code` stubbed (the page's own fetch, so the real
+ * server answers everything else), Code › Tests' details show the section with its four tiles, the
+ * approximate badge and three tables, in light and dark, axe clean, with no other host asked; the
+ * page's Why? controls stay the key numbers' 3–4; at 360 px nothing scrolls sideways; by keyboard the
+ * page's link and ⌘K ("test pyramid") open the details at the section, and Tab reaches each tile's Why?
  * and each table with a visible focus indicator. Skips with a message when no Chrome is installed.
  *
  * Run: npm run build && npx playwright test codeanalysis
@@ -36,7 +36,7 @@ async function open(S: Suite, hash: string, paradigm: string, opts: { width?: nu
     };
   }, CODE);
   await page.goto(`${S.base}${hash}${hash.includes("?") ? "&" : "?"}paradigm=${paradigm}`, { waitUntil: "domcontentloaded" });
-  await ready(page, "quality", paradigm);
+  await ready(page, "code", paradigm);
   return { page, ...watched };
 }
 
@@ -59,7 +59,7 @@ async function sectionProblems(page: Page): Promise<string[]> {
     if (!sec?.textContent?.includes("estimated from a token-based scan")) out.push("no plain sentence on the estimate");
     if (!sec?.textContent?.includes("Scanned 5 min ago")) out.push("no scan time");
     if (document.querySelectorAll("#v-code [data-act=why]").length) out.push("the section has its own Why? controls");
-    const whys = [...document.querySelectorAll("#sum-quality [data-act=why]")].filter(vis).length;
+    const whys = [...document.querySelectorAll("#sum-code [data-act=why]")].filter(vis).length;
     if (whys < 3 || whys > 4) out.push(`${whys} Why? controls on the page`);
     return out;
   });
@@ -67,11 +67,11 @@ async function sectionProblems(page: Page): Promise<string[]> {
 
 for (const id of IDS) {
   // @req CODE-10 CODE-11 UX-9
-  test(`${id}: Quality's details show the Code analysis section, its four tiles, badge and tables, in light and dark, axe clean, asking no other host`, async ({ S }) => {
+  test(`${id}: Code › Tests' details show the Code analysis section, its four tiles, badge and tables, in light and dark, axe clean, asking no other host`, async ({ S }) => {
     const problems: string[] = [];
     for (const dark of [false, true]) {
       const at = `${id} ${dark ? "dark" : "light"}`;
-      const { page, errors, requests } = await open(S, "#quality?details=1", id, { dark });
+      const { page, errors, requests } = await open(S, "#code?pic=tests&details=1", id, { dark });
       await section(page);
       for (const p of await sectionProblems(page)) problems.push(`${at}: ${p}`);
       for (const b of await axe(page)) problems.push(`${at}: ${b}`);
@@ -83,27 +83,27 @@ for (const id of IDS) {
     assert.deepEqual(problems, []);
   });
 
-  // @req CODE-12 UX-8
+  // @req CODE-12 UX-4
   test(`${id} at 360 px: the section fits (no sideways scroll, every tile and table inside the window) and is axe clean`, async ({ S }) => {
-    const { page, errors } = await open(S, "#quality?details=1", id, { width: 360 });
+    const { page, errors } = await open(S, "#code?pic=tests&details=1", id, { width: 360 });
     await section(page);
     const [sw, w] = (await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])) as [number, number];
     assert.ok(sw <= w, `page is ${sw}px wide in a ${w}px window`);
     const outside = await page.$$eval("#v-code .code-tile, #v-code .code-tbl, #v-code h2", (els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > window.innerWidth + 0.5; }).length);
     assert.equal(outside, 0, "parts of the section outside the window");
     assert.deepEqual(await sectionProblems(page), []);
-    assert.deepEqual(await axe(page, ["#v-tests", "#v-quality"]), [], "the section at 360 px (Classic's other detail tables are the shell's own, checked elsewhere)");
+    assert.deepEqual(await axe(page, ["#v-tests", "#v-changes"]), [], "the section at 360 px (Classic's other detail tables are the shell's own, checked elsewhere)");
     assert.deepEqual(errors, []);
     if (shots) { await page.$eval("#code-analysis", (s) => s.scrollIntoView()); await page.screenshot({ path: join(shots, `code-${id}-360.png`) }); }
     await page.close();
   });
 
   // @req CODE-12 UX-4
-  test(`${id} by keyboard: the Quality page's link and ⌘K open the details at the section; Tab reaches each Why? and table with a visible focus`, async ({ S }) => {
-    const { page, errors } = await open(S, "#quality", id);
+  test(`${id} by keyboard: the Code › Tests page's link and ⌘K open the details at the section; Tab reaches each Why? and table with a visible focus`, async ({ S }) => {
+    const { page, errors } = await open(S, "#code?pic=tests", id);
     // The one line under the summary, reached and followed by keyboard.
-    assert.ok(await page.$eval('#code-link-quality a[data-act="code-jump"]', (a) => (a as HTMLElement).checkVisibility()), "the link to the section shows");
-    await page.focus('#code-link-quality a[data-act="code-jump"]');
+    assert.ok(await page.$eval('#code-link-code a[data-act="code-jump"]', (a) => (a as HTMLElement).checkVisibility()), "the link to the section shows");
+    await page.focus('#code-link-code a[data-act="code-jump"]');
     await page.keyboard.press("Enter");
     await page.waitForFunction(() => location.hash.includes("details=1") && document.activeElement?.id === "code-analysis", undefined, { timeout: 20_000 });
     await section(page);
@@ -130,19 +130,19 @@ for (const id of IDS) {
     await page.keyboard.press("Enter");
     assert.equal(await page.$eval('#v-code [data-tile="hotspots"] details', (d) => (d as HTMLDetailsElement).open), true);
     assert.ok(await page.$eval('#v-code [data-tile="hotspots"] a[href="#glossary?metric=code.hotspots"]', (a) => (a as HTMLElement).checkVisibility()));
-    // ⌘K from another view: "hotspots" opens Quality's details at the section.
+    // ⌘K from another view: "test pyramid" opens Code › Tests' details at the section (hotspots open the Map, their home since UI-34).
     await page.evaluate(() => { location.hash = "#flow"; });
     await ready(page, "flow", id);
     await page.keyboard.down("Control");
     await page.keyboard.press("k");
     await page.keyboard.up("Control");
     await page.waitForSelector("#pal:not([hidden])", { state: "attached" });
-    await page.keyboard.type("hotspots");
-    // A design that answers questions lists "Ask: hotspots" first: the arrows reach the intent.
-    await page.waitForFunction(() => [...document.querySelectorAll("#pal li")].some((l) => l.textContent?.includes("Quality › Code analysis")));
-    for (let i = 0; i < 5 && !(await page.$eval("#pal li[aria-selected=true]", (l) => l.textContent?.includes("Quality › Code analysis"))); i++) await page.keyboard.press("ArrowDown");
+    await page.keyboard.type("test pyramid");
+    // A design that answers questions lists "Ask: test pyramid" first: the arrows reach the intent.
+    await page.waitForFunction(() => [...document.querySelectorAll("#pal li")].some((l) => l.textContent?.includes("Code › Tests › Code analysis")));
+    for (let i = 0; i < 5 && !(await page.$eval("#pal li[aria-selected=true]", (l) => l.textContent?.includes("Code › Tests › Code analysis"))); i++) await page.keyboard.press("ArrowDown");
     await page.keyboard.press("Enter");
-    await page.waitForFunction(() => location.hash.startsWith("#quality") && location.hash.includes("details=1") && document.activeElement?.id === "code-analysis", undefined, { timeout: 20_000 });
+    await page.waitForFunction(() => location.hash.startsWith("#code") && location.hash.includes("pic=tests") && location.hash.includes("details=1") && document.activeElement?.id === "code-analysis", undefined, { timeout: 20_000 });
     assert.deepEqual(errors, []);
     await page.close();
   });

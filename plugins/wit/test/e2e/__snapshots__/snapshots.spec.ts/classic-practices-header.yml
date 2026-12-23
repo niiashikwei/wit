@@ -5,7 +5,6 @@
     - tablist "Dashboard views":
       - tab "Overview"
       - tab "Flow"
-      - tab "Quality"
       - tab "Code"
       - tab "Cost"
       - tab "Practices" [selected]

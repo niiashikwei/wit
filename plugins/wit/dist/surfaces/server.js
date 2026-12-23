@@ -73,8 +73,10 @@ export function readBody(req                 )                                  
                  
                                                                                                                              
                                  
-                                                                           
+                                                                                                                    
                          
+                     
+                                                                                                                    
                      
                                                         
  
@@ -90,7 +92,7 @@ export function serveWeb(opts              ) {
   const cached = new Set(opts.cachedTools ?? SLOW_TOOLS);
   const kept = (name        ) => !!opts.cacheMs && cached.has(name);
   const read = (name        , input                         ) => {
-    const run = () => ask(name, input, { root: opts.root });
+    const run = () => ask(name, input, { root: opts.root, sdlcNow: now(), sdlcMinMs: opts.sdlcMinMs });
     return kept(name) ? cache.get(cacheKey(name, input, opts.root), run) : run();
   };
   let active = 0;

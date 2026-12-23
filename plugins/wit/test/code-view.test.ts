@@ -166,54 +166,60 @@ test("a long path wraps in its cell and tile instead of widening the page, and i
   has(SHELL, ".code-path{overflow-wrap:anywhere", ".code-an .ltbl table{min-width:0");
 });
 
-// @req CODE-12
-test("the Quality page links to the section: the link keeps the scope, opens the details and targets the anchor", () => {
-  const s = { view: "quality", range: "30d", project: "/p", metric: "coverage.lines", details: false, paradigm: "matrix", alt: "w:3" };
+// @req CODE-12 UI-34
+test("Code › Tests links to the section: the link keeps the scope, opens the details and targets the anchor", () => {
+  const s = { view: "code", pic: "tests", range: "30d", project: "/p", metric: "coverage.lines", details: false, paradigm: "matrix", alt: "w:3" };
   const html = codeAnalysisLink(s);
   has(html, `href="${esc(toHash({ ...s, metric: null, details: true, alt: null }))}"`, 'data-act="code-jump"', 'aria-describedby="code-link-d"', "Code analysis");
   assert.match(html, /range=30d/);
   assert.match(html, /details=1/);
+  assert.match(html, /pic=tests/);
   assert.doesNotMatch(html, /metric=|alt=/);
-  // The page holds it under Quality's summary, and the click jumps to the anchor.
-  has(SHELL, '<div class="code-link" id="code-link-quality"></div>', 'act === "code-jump"', 'jumpTo("code-analysis")');
+  // The page holds it under Tests' summary, and the click jumps to the anchor.
+  has(SHELL, '<div class="code-link" id="code-link-code"></div>', 'act === "code-jump"', 'jumpTo("code-analysis")');
 });
 
-// @req CODE-12
-test("⌘K: hotspots, complexity, test pyramid and patch coverage open Quality's details at the section", () => {
+// @req CODE-12 UI-34
+test("⌘K: hotspots and complexity open the Map at their Why?; the test pyramid and patch coverage open Code › Tests' details at the section", () => {
   const idx = searchIndex(DEFS, []);
-  const want = { view: "quality", details: true, section: "code-analysis" };
-  for (const q of ["hotspots", "complexity", "test pyramid", "patch coverage", "cyclomatic", "test layers"]) {
+  const want = { view: "code", pic: "tests", details: true, section: "code-analysis" };
+  for (const q of ["test pyramid", "patch coverage", "test layers"]) {
     const top = search(idx, q)[0];
     assert.deepEqual(top.target, want, q);
-    assert.equal(top.hint, "Quality › Code analysis", q);
+    assert.equal(top.hint, "Code › Tests › Code analysis", q);
   }
-  assert.equal(INTENTS.filter((i: any) => i.target.section === "code-analysis").length, 4);
-  const other = searchIndex(DEFS, [], [{ label: "Elsewhere", terms: "zzqq", target: { view: "quality", details: true, section: "elsewhere" } }]);
-  assert.equal(search(other, "zzqq")[0].hint, "Quality › elsewhere", "a section with no label is named by its id");
-  assert.deepEqual(search(idx, "flaky tests")[0].target, { view: "quality", metric: "tests.flaky" }, "the old intents still win their own words");
+  for (const [q, metric] of [["hotspots", "code.hotspots"], ["complexity", "code.complexity"], ["cyclomatic", "code.complexity"]]) {
+    const top = search(idx, q)[0];
+    assert.deepEqual(top.target, { view: "code", pic: "map", metric }, q);
+    assert.ok(top.hint.startsWith("Code › Map › "), q);
+  }
+  assert.equal(INTENTS.filter((i: any) => i.target.section === "code-analysis").length, 2);
+  const other = searchIndex(DEFS, [], [{ label: "Elsewhere", terms: "zzqq", target: { view: "code", pic: "tests", details: true, section: "elsewhere" } }]);
+  assert.equal(search(other, "zzqq")[0].hint, "Code › Tests › elsewhere", "a section with no label is named by its id");
+  assert.deepEqual(search(idx, "flaky tests")[0].target, { view: "code", pic: "tests", metric: "tests.flaky" }, "the old intents still win their own words");
   assert.equal(search(idx, "quality")[0].kind, "view");
   // The palette follows the section and the definitions stay searchable as metrics, with their glossary entries.
   has(SHELL, "if (r.target.section) jumpTo(r.target.section)");
   for (const id of ["code.hotspots", "code.complexity", "code.pyramidShape", "code.patchCoverage"]) assert.ok(idx.some((e: any) => e.kind === "metric" && e.target.metric === id), id);
 });
 
-// @req CODE-10
-test("every design shows it: Code analysis is Quality's last detail section in the shared model, drawn by the page into #v-code", () => {
-  assert.deepEqual(DETAIL_SECTIONS.quality.at(-1), { key: "code", label: "Code analysis" });
+// @req CODE-10 UI-34
+test("every design shows it: Code analysis is Code › Tests' last detail section in the shared model, drawn by the page into #v-code", () => {
+  assert.deepEqual(DETAIL_SECTIONS.code.tests.at(-1), { key: "code", label: "Code analysis" });
   has(SHELL, '<div class="view" id="v-code"></div>', "code: () => W.renderCodeAnalysis(");
 });
 
-// @req CODE-10 UX-14
-test("items: hotspot files and the most complex functions are Quality's rows for those metrics, linking back to the section", () => {
-  assert.equal(itemsSource("quality", "code.hotspots")?.kind, "code-hotspots");
-  assert.equal(itemsSource("quality", "code.complexity")?.kind, "code-functions");
+// @req CODE-10 UX-14 UI-34
+test("items: hotspot files and the most complex functions are the Map's rows for those metrics, linking back to the section on Code › Tests", () => {
+  assert.equal(itemsSource("code", "code.hotspots", "map")?.kind, "code-hotspots");
+  assert.equal(itemsSource("code", "code.complexity", "map")?.kind, "code-functions");
   const q = { code: CODE };
-  const h = itemsOf(itemsSource("quality", "code.hotspots"), q, NOW);
+  const h = itemsOf(itemsSource("code", "code.hotspots", "map"), q, NOW);
   assert.deepEqual(h.columns, ["File", "Churn", "Max complexity", "Coverage"]);
   assert.deepEqual(h.rows.map((r: any) => r.cells), [["src/analyze/pyramid.ts", "420", "23", "62%"], ["web/src/nav.js", "300", "14", "not measured"]]);
-  assert.ok(h.rows.every((r: any) => r.href === "#quality?details=1"));
-  const f = itemsOf(itemsSource("quality", "code.complexity"), q, NOW);
+  assert.ok(h.rows.every((r: any) => r.href === "#code?pic=tests&details=1"));
+  const f = itemsOf(itemsSource("code", "code.complexity", "map"), q, NOW);
   assert.deepEqual(f.columns, ["Function", "Where", "Cyclomatic", "Cognitive (approx.)", "Nesting"]);
-  assert.deepEqual(f.rows[0], { id: "src/analyze/pyramid.ts:212:classify", cells: ["classify", "src/analyze/pyramid.ts:212", "23", "31", "4"], href: "#quality?details=1" });
-  for (const a of [undefined, null, {}, { code: null }]) assert.deepEqual(itemsOf(itemsSource("quality", "code.hotspots"), a, NOW).rows, []);
+  assert.deepEqual(f.rows[0], { id: "src/analyze/pyramid.ts:212:classify", cells: ["classify", "src/analyze/pyramid.ts:212", "23", "31", "4"], href: "#code?pic=tests&details=1" });
+  for (const a of [undefined, null, {}, { code: null }]) assert.deepEqual(itemsOf(itemsSource("code", "code.hotspots", "map"), a, NOW).rows, []);
 });

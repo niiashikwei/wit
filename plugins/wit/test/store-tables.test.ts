@@ -65,3 +65,22 @@ test("a store from before cohesion and assertion counts (version 14) is rebuilt 
   assert.deepEqual((db.prepare("pragma index_list(code_classes)").all() as { name: string }[]).map((c) => c.name), ["code_classes_path"]);
   db.close();
 });
+
+// @req QUAL-10
+test("tags, report_commits and code_function_owners are listed tables, added with no version raise", () => {
+  for (const t of ["tags", "report_commits", "code_function_owners"]) assert.ok(TABLES.includes(t), t);
+  assert.equal(VERSION, 16, "2.11.2's raise for runs.prompted; 2.12's tables add none of their own");
+  const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
+  const old = openStore(path);
+  // what 2.11.2 had: version 16 and none of 2.12's tables; a row elsewhere shows nothing is dropped
+  old.exec("drop table tags; drop table report_commits; drop table code_function_owners");
+  old.prepare("insert into meta (key, value) values ('k', 'v')").run();
+  old.close();
+  const db = openStore(path);
+  for (const t of ["tags", "report_commits"]) assert.ok((db.prepare(`pragma table_info(${t})`).all() as unknown[]).length > 0, t);
+  assert.deepEqual((db.prepare("pragma table_info(code_function_owners)").all() as { name: string; type: string; pk: number }[]).map((c) => [c.name, c.type, c.pk]), [
+    ["path", "TEXT", 1], ["idx", "INTEGER", 2], ["owner", "TEXT", 0],
+  ]);
+  assert.equal((db.prepare("select count(*) as n from meta").get() as { n: number }).n, 1);
+  db.close();
+});

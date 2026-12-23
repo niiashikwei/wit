@@ -499,3 +499,24 @@ test("the tools kept are an option: only those are cached and warmed", async () 
   assert.equal(w.count("wit_overview"), 2);
   await stop(w.s);
 });
+
+// @req DATA-3 DATA-4 DATA-5
+test("the server's reads throttle the SDLC sources by its own clock: under a constant Date.now a report is read once that clock passes sdlcMinMs", async (t) => {
+  const { project } = await import("../src/surfaces/api.ts");
+  const { root } = repo("sdlc-clock");
+  let clock = 5_000_000;
+  const s = await serveWeb({ root, port: 0, now: () => clock, sdlcMinMs: 1_000, pollMs: 60_000, beatMs: 60_000 });
+  t.after(() => stop(s));
+  t.mock.method(Date, "now", () => 9_000_000);
+  const reports = () => (project(root).db.prepare("select count(*) as n from test_reports").get() as { n: number }).n;
+  const status = async () => assert.equal((await fetch(`http://127.0.0.1:${portOf(s)}/api/wit_status`)).status, 200);
+  await status();
+  assert.equal(reports(), 0);
+  writeFileSync(join(root, "junit.xml"), '<testsuite><testcase name="t" time="0.5"/></testsuite>');
+  clock += 999;
+  await status();
+  assert.equal(reports(), 0, "within sdlcMinMs of the last read: not read again");
+  clock += 1;
+  await status();
+  assert.equal(reports(), 1, "the server's clock passed sdlcMinMs: read again, though Date.now never moved");
+});

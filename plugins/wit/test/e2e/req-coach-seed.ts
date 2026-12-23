@@ -6,11 +6,10 @@
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { slug } from "../../src/core/paths.ts";
+import { DAY, HOUR, MIN } from "../sim/time.ts";
 import { NOW } from "./now.ts";
 
-export const MIN = 60_000;
-export const HOUR = 3_600_000;
-export const DAY = 86_400_000;
+export { DAY, HOUR, MIN };
 
 /** One reply's usage: tokens in, out and read from cache. */
 export type Usage = { in: number; out: number; cached?: number };

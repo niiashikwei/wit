@@ -6,8 +6,10 @@ import { mkdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { scanSource } from "../src/analyze/code/scan.ts";
-import { blobHash, type CodeSource, excludedPath, gitSource, scanCode } from "../src/collect/codescan.ts";
-import { getMeta, openStore } from "../src/core/store.ts";
+import { excludedPath } from "../src/analyze/code/universe.ts";
+import { blobHash, type CodeSource, gitSource, SCAN_VERSION, scanCode } from "../src/collect/codescan.ts";
+import { getMeta, openStore, setMeta } from "../src/core/store.ts";
+import { runGit } from "../src/collect/gitrun.ts";
 import { Repo, tmp } from "./sdlc-helpers.ts";
 
 type Content = string | Buffer | null;
@@ -220,6 +222,9 @@ test("in a real repository: tracked files only, symlinks and submodules left out
   mkdirSync(join(plain, "x"));
   writeFileSync(join(plain, "x", "a.ts"), SRC);
   assert.equal(gitSource(plain).list(), null);
+  // A modified-files read that fails lists nothing, rather than taking every file as unchanged.
+  const failing = (root: string, args: string[]) => (args.includes("-m") ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
+  assert.equal(gitSource(r.root, failing).list(), null);
 });
 
 // 13 lines and well over 50 tokens: enough for clone fingerprints.
@@ -318,4 +323,75 @@ test("each file's classes and assertion count are stored; a rescan replaces them
   db.exec("insert into code_classes (path, name, line, methods, pairs, connected) values ('stale.ts', 'S', 1, 0, 0, 0)");
   scan();
   assert.deepEqual(classRows(db), [counter("c.ts")]);
+});
+
+const OWNED = "class Reader {\n  read() { return 1; }\n}\nclass Writer {\n  read() { return 2; }\n}\nfunction free() { return 3; }\n";
+/** Each stored function with its owner (null: no owner row), by path and index. */
+const ownedRows = (db: ReturnType<typeof openStore>) =>
+  rowsOf(db, "select f.path, f.idx, f.name, o.owner from code_functions f left join code_function_owners o on o.path = f.path and o.idx = f.idx order by f.path, f.idx");
+const ownerCount = (db: ReturnType<typeof openStore>) => rowsOf(db, "select count(*) as n from code_function_owners")[0]!.n;
+
+// @req ARCH-9 QUAL-10
+test("each method's owner is stored by its function's index, free functions have no row; a file inserted above shifts them, a deleted file leaves none", () => {
+  const db = openStore(":memory:");
+  const files: Record<string, Content> = { "a.ts": OWNED, "b.ts": "function only() { return 1; }\n" };
+  const f = fake(files);
+  const scan = () => scanCode(db, "/x", { source: f.source, now: () => 0, generated: none });
+  scan();
+  assert.deepEqual(ownedRows(db), [
+    { path: "a.ts", idx: 0, name: "read", owner: "Reader" },
+    { path: "a.ts", idx: 1, name: "read", owner: "Writer" },
+    { path: "a.ts", idx: 2, name: "free", owner: null },
+    { path: "b.ts", idx: 0, name: "only", owner: null },
+  ]);
+  assert.equal(ownerCount(db), 2, "only methods have a row");
+  // a function inserted above the others moves every index down one: the owners move with their functions
+  files["a.ts"] = `function first() { return 0; }\n${OWNED}`;
+  scan();
+  assert.deepEqual(ownedRows(db).filter((r) => r.path === "a.ts"), [
+    { path: "a.ts", idx: 0, name: "first", owner: null },
+    { path: "a.ts", idx: 1, name: "read", owner: "Reader" },
+    { path: "a.ts", idx: 2, name: "read", owner: "Writer" },
+    { path: "a.ts", idx: 3, name: "free", owner: null },
+  ]);
+  assert.equal(ownerCount(db), 2, "no stale row at the old indexes");
+  // a file grown over the size limit is skipped, and a file no longer tracked is dropped: their owners go
+  files["b.ts"] = OWNED;
+  scan();
+  assert.equal(ownerCount(db), 4);
+  files["b.ts"] = `${OWNED}${"// x\n".repeat(400)}`;
+  scanCode(db, "/x", { source: f.source, now: () => 0, generated: none, maxBytes: 1000 });
+  assert.equal(ownerCount(db), 2);
+  delete files["a.ts"];
+  scan();
+  assert.equal(ownerCount(db), 0);
+});
+
+// @req ARCH-9 QUAL-10
+test("a store scanned by version 2 is read again once and gets its owners; the next scan is cached", () => {
+  assert.equal(SCAN_VERSION, 3);
+  const db = openStore(":memory:");
+  const f = fake({ "a.ts": OWNED, "b.ts": OWNED });
+  const scan = () => scanCode(db, "/x", { source: f.source, now: () => 0, generated: none });
+  scan();
+  // What 2.11 left: every file's figures, no owners, scan version 2.
+  db.exec("delete from code_function_owners");
+  setMeta(db, "code_scan_version", "2");
+  db.exec("insert into code_function_owners (path, idx, owner) values ('stale.ts', 0, 'S')");
+  assert.deepEqual([scan().scanned, scan().cached], [2, 2]);
+  assert.equal(getMeta(db, "code_scan_version"), "3");
+  assert.deepEqual(rowsOf(db, "select path, idx, owner from code_function_owners order by path, idx"), [
+    { path: "a.ts", idx: 0, owner: "Reader" }, { path: "a.ts", idx: 1, owner: "Writer" }, { path: "b.ts", idx: 0, owner: "Reader" }, { path: "b.ts", idx: 1, owner: "Writer" },
+  ]);
+});
+
+// @req ARCH-9 QUAL-10
+test("owners are written in the scan's one transaction: a failing store undoes them with the functions", () => {
+  const db = openStore(":memory:");
+  const broken: CodeSource = {
+    list: () => [{ path: "a.ts", blob: "1" }],
+    read: () => (db.exec("drop table code_function_owners"), { size: OWNED.length, bytes: Buffer.from(OWNED) }),
+  };
+  assert.throws(() => scanCode(db, "/x", { source: broken, now: () => 0, generated: none }), /code_function_owners/);
+  assert.deepEqual([rowsOf(db, "select count(*) as n from code_files")[0]!.n, rowsOf(db, "select count(*) as n from code_functions")[0]!.n], [0, 0]);
 });

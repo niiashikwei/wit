@@ -174,6 +174,7 @@ export function renderTests(d, state = {}) {
     ${tile("Time", fmtMs(n.durationMs), "latest results")}
     ${shape ? tile("Shape", shape === "pyramid" ? "Pyramid" : "Inverted", `${fmtPct(unit / top.tests)} unit tests`) : ""}
   </div>
+  ${d.scope ? `<p class="note tests-scope">Only <code>${esc(d.scope)}</code>: the tests in it or named after its files, and the coverage of its code.</p>` : ""}
   ${body}
   <div class="grid2">
     ${section("Coverage over time", "Line coverage", `<div class="chart">${lineChart([{ label: "line coverage", points: cov }], { fmt: (v) => fmtPct(v), max: 1, xLabel: fmtDate, empty: "No coverage reports read yet." })}</div>`)}
@@ -366,7 +367,12 @@ export function renderStatus(d, now = d?.now ?? Date.now()) {
   </div>`;
 }
 
-// ---------- Quality ----------
+// ---------- Code › Tests: the changed code (what the Quality tab's details showed, UI-34) ----------
+/**
+ * Code › Tests' changed-code section: how well the changed code is covered and tested, and the
+ * changed files least covered first. Tool calls failing is Cost › AI effectiveness's now, and the
+ * churn hotspots the Map's (renderChurnHotspots).
+ */
 export function renderQuality(q) {
   if (!q) return empty("Waiting for the first numbers…");
   const t = q.tests;
@@ -375,12 +381,14 @@ export function renderQuality(q) {
     ${tile("Changed code covered", fmtPct(c.lines), `${c.measured} of ${c.files} changed files measured`, covStatus(c.lines))}
     ${tile("Test lines per code line", t.all.ratio == null ? "–" : t.all.ratio.toFixed(2), `${fmtNum(t.all.test)} test · ${fmtNum(t.all.src)} code lines added`, t.all.ratio == null ? null : t.all.ratio >= 0.5 ? "good" : t.all.ratio >= 0.25 ? "warn" : "bad")}
     ${tile("…in AI commits", t.ai.ratio == null ? "–" : t.ai.ratio.toFixed(2), `${fmtNum(t.ai.test)} test · ${fmtNum(t.ai.src)} code`)}
-    ${tile("Tool calls failing", fmtPct(q.process.toolErrorRate, 1), "edits, commands and reads that errored")}
   </div>
-  <div class="grid2">
-    ${section("Changed often, with the most churn", "Hotspots", q.hotspots.length ? `<div class="ltbl"><table><thead><tr><th>File</th><th class="num">Commits</th><th class="num">Churn</th><th class="num">Lines now</th><th class="num">By Claude</th></tr></thead><tbody>${q.hotspots.map((h) => `<tr><td class="mono">${esc(h.path)}</td><td class="num">${h.commits}</td><td class="num">${fmtNum(h.churn)}</td><td class="num">${fmtNum(h.lines)}</td><td class="num">${h.aiCommits}</td></tr>`).join("")}</tbody></table></div>` : empty("No commits in this range."))}
-    ${section("Changed in this range, least covered first", "Coverage of changed code", c.lowest.length ? hbars(c.lowest.map((l) => ({ label: l.path, value: l.lines, sub: `${fmtPct(l.lines)} of ${fmtNum(l.linesTotal)} lines`, color: l.lines >= 0.8 ? "var(--ok)" : l.lines >= 0.6 ? "var(--part)" : "var(--miss)" })), { fmt: fmtPct }) : empty("Needs a coverage report that includes the files that changed."))}
-  </div>`;
+  ${section("Changed in this range, least covered first", "Coverage of changed code", c.lowest.length ? hbars(c.lowest.map((l) => ({ label: l.path, value: l.lines, sub: `${fmtPct(l.lines)} of ${fmtNum(l.linesTotal)} lines`, color: l.lines >= 0.8 ? "var(--ok)" : l.lines >= 0.6 ? "var(--part)" : "var(--miss)" })), { fmt: fmtPct }) : empty("Needs a coverage report that includes the files that changed."))}`;
+}
+
+/** The Code tab's churn hotspots (quality.hotspots): the files changed most often, with their churn, under the structure Views' details. */
+export function renderChurnHotspots(q) {
+  if (!q) return empty("Waiting for the first numbers…");
+  return section("Changed often, with the most churn", "Hotspots", q.hotspots.length ? `<div class="ltbl"><table><thead><tr><th>File</th><th class="num">Commits</th><th class="num">Churn</th><th class="num">Lines now</th><th class="num">By Claude</th></tr></thead><tbody>${q.hotspots.map((h) => `<tr><td class="mono">${esc(h.path)}</td><td class="num">${h.commits}</td><td class="num">${fmtNum(h.churn)}</td><td class="num">${fmtNum(h.lines)}</td><td class="num">${h.aiCommits}</td></tr>`).join("")}</tbody></table></div>` : empty("No commits in this range."));
 }
 
 // ---------- Quality: Code analysis (CODE-10..CODE-12) ----------
@@ -466,7 +474,7 @@ export function renderCodeAnalysis(code, ctx = {}) {
   return `${open}<div class="eyebrow">Where is the code risky, and are the tests where they need to be?</div>
   <h2 id="code-analysis-h">Code analysis <span class="tag code-approx">approximate</span></h2>
   <p class="note">Approximate: estimated from a token-based scan, not a parser.${esc(when)}</p>
-  <p class="code-open"><a href="${esc(toHash({ ...ctx.scope, view: "code", metric: null, details: false, alt: null, focus: null, lens: null }))}">Open in the Code view</a> <span class="meta">the module map, cycles and each file’s imports</span></p>
+  <p class="code-open"><a href="${esc(toHash({ ...ctx.scope, view: "code", pic: "map", metric: null, details: false, alt: null, focus: null }))}">Open the Map</a> <span class="meta">every module by size, its cycles and each file’s imports</span></p>
   ${pending}
   ${fresh ? '<div class="notice" role="status"><p>Nothing scanned yet: open this view again in a moment.</p></div>' : codeTiles(code, ctx.defs ?? [])}
   ${notes.length ? `<ul class="plain code-notes">${notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : ""}
@@ -475,7 +483,7 @@ export function renderCodeAnalysis(code, ctx = {}) {
 
 /** The Quality page's one line to the section: opens the details at the anchor, keeping the page's scope. */
 export const codeAnalysisLink = (s) =>
-  `<p class="code-link"><a href="${esc(toHash({ ...s, view: "quality", metric: null, details: true, alt: null }))}" data-act="code-jump" aria-describedby="code-link-d">Code analysis</a> <span class="meta" id="code-link-d">hotspots, complexity, the test pyramid and patch coverage, in the details</span></p>`;
+  `<p class="code-link"><a href="${esc(toHash({ ...s, view: "code", pic: "tests", metric: null, details: true, alt: null }))}" data-act="code-jump" aria-describedby="code-link-d">Code analysis</a> <span class="meta" id="code-link-d">hotspots, complexity, the test pyramid and patch coverage, in the details</span></p>`;
 
 // ---------- Resources ----------
 export function renderResources(d) {

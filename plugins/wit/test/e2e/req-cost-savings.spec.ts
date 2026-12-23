@@ -15,10 +15,10 @@ import { expect } from "@playwright/test";
 import { DEFINITIONS } from "../../src/core/definitions.ts";
 import { fmtNum } from "../../web/src/format.js";
 import { keyNumbers } from "../../web/src/nav.js";
+import { DAY } from "../sim/time.ts";
 import { NOW, uiTest } from "./fixtures.ts";
 import { answers, barsOf, squash, view } from "./req-cost-helpers.ts";
 
-const DAY = 86_400_000;
 const CHANGE = NOW - 7 * DAY;
 const PATH = process.env.PATH;
 const TOKENS_SAVED = 12_345;

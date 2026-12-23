@@ -1,5 +1,26 @@
 # Changelog
 
+## 2.12.0 (2026-12-23)
+
+### Added
+- **One Code tab, with the picture.** Quality and Code are one tab with four Views: **Map**, **Dependencies**, **Matrix** and **Tests**, chosen by `pic=`. Quality's numbers are Code › Tests, which follows the module or file in focus (its pyramid, coverage and failing and flaky tests count only that part's tests). Old `#quality`, `#tests` and `lens=` links land on the right View with a one-line notice you can dismiss, and every metric has one home (UI-34, UX-24).
+- **The Map.** The last commit's files as one map, each sized by its bytes, in its folder's box in path order along a curve that keeps neighbours together, so a file stays where it is as the code grows. It is coloured by **Flags** by default, with Complexity, Churn, Coverage, Size and Who wrote it (the AI product of each file's last change) a click away. The flags come in families, each with its glyph, filled when Wit observed it and hollow when it is likely: single responsibility, coupling and layering, import cycles, complexity and change risk, and hotspots. The legend counts each family and filters the Map by one (`only=`); "How to read the map" says what every mark means; the table twin is always under it and "Show all as table" lists every file. It sizes SQL, Dockerfiles, workflows and other config files too, and says how many files it leaves out (ARCH-11, ARCH-22).
+- **Family count strips.** Each module's header counts its files' flags by family, in glyph order ("S 2 · cycles 1"), on the canvas and on 2.5D's roofs too, as many families as fit beside its name, and its name counts every family for a screen reader; so a flag on a file too small to draw is still counted in its module, and always in the legend. A property test checks that every flag is drawn or counted (ARCH-22).
+- **Zoom from the system to a method.** The Map opens a folder, a file and a function in turn, L0 System to L3 Symbol, with methods named `Owner.name` (`#code?focus=src/a.ts%23Store.save` opens that method). The scan records each method's class, struct, interface, impl or receiver in every language it reads, and `wit_codebase` answers `path#Owner.name` (ARCH-9, ARCH-23).
+- **A Map for the keyboard, the mouse and touch.** The Map is one tab stop, a tree: the arrows, Home and End move through it in the map's order, Enter or → opens, Backspace or ← goes up, + and − zoom, and the hint under it lists the keys. A click selects and a second opens; ⌘ or Ctrl with the wheel, or a pinch, zooms about the pointer, and the plain wheel scrolls the page. The zoom control and, above 1×, a mini-map you can press or drag show where you are. Moving and zooming replace the link rather than add to Back (UX-23, UX-25).
+- **3D and large codebases.** Above 6,000 files a level is drawn on a canvas, its tree a list of the 200 items around the one you're on. **3D** (the 3D button or 3) stands each file as tall as its complexity, turned a quarter at a time with q and e, with what stands in front of your selection seen through; above 3,000 files it shows modules (ARCH-24).
+- **The Map stays put.** Live updates redraw the page around the Map: your focus, selection and zoom are kept (UX-22).
+- **Forced colours.** Under Windows High Contrast the Map and its legend draw each severity and AI product as a hatch of their own, in SVG and on the canvas alike, with a Highlight ring for the selection (ARCH-22).
+- **Speed at scale for the Map.** `npm run bench:sim` times the Map's redraw by file count (which sets the 6,000-file limit), the Code tab's click in frames, the layout of 10,000 files, a frame per renderer and `wit_codebase`'s size over MCP (PERF-8).
+
+### Changed
+- **Test and coverage reports are kept for longer.** Beyond the newest 60 of a report, Wit keeps the newest version for each release tag and each commit on main, up to 200 (DATA-5). A report written after its commit, or from a worktree or uncommitted code, is matched to the commit it was run on by time and never counts as a commit's state; a fail and a pass at different commits are no longer flaky (QUAL-5).
+- **Git is read one way.** Every read goes through one runner that pins the settings that would change what Wit reads (renames, attributes files, external diffs and the like), never touches the network and never reads a failure as data; tags are read once into the store, and file paths are read again once with `-z` (DATA-3, FLOW-2).
+- **A function is flagged as its file is.** Complexity and change risk flag a function over cyclomatic 10, or with a CRAP score of 30 or more, at every level of the Map and in `wit_codebase`.
+
+### Removed
+- **Bleach, Stormlight and Hybrid.** Wit now has three designs: Classic, Samsara and Matrix. Bleach's manga panels and Slash, Stormlight's scene of spren and Hybrid's written briefing and Ask bar are gone, with their code, styles, tests and snapshots; the design bar offers the three that remain, and the parity, accessibility and snapshot checks run over them. A saved choice or an old link (`paradigm=bleach`, `stormlight` or `hybrid`) opens Classic, which becomes your choice, and that page says so in one line above the headline ("Hybrid was removed in Wit 2.12, so this is Classic") with a Dismiss button; once dismissed it never shows again (UX-29).
+
 ## 2.11.2 (2026-12-23)
 
 ### Added

@@ -3,7 +3,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { DEFINITIONS } from "../../src/core/definitions.ts";
-import { KEY_NUMBERS, VIEWS } from "../../web/src/nav.js";
+import { keyNumbersFor, VIEWS } from "../../web/src/nav.js";
 
 export const FIXTURES = join(import.meta.dirname, "..", "fixtures");
 const seeded = JSON.parse(readFileSync(join(FIXTURES, "paradigm-data.json"), "utf8"));
@@ -51,6 +51,19 @@ DATA.wit_quality = { ...DATA.wit_quality, code: CODE };
 /** A module as wit_codebase lists it (src/analyze/codebaseTypes.ts ModuleNode). */
 const mod = (path: string, o: Record<string, unknown> = {}) => ({ path, name: path.split("/").pop() || path, files: 4, nloc: 400, functions: 30, symbols: 6, maxCyclomatic: 8, churn: 120, coverage: 0.8, hotspots: 0, fanIn: 1, fanOut: 1, instability: 0.5, children: [], ...o });
 const scanned = { files: 180, skipped: 4, at: NOW - 5 * 60_000, pending: 0 };
+/** A file on the Map as wit_codebase gives it (src/analyze/codebaseTypes.ts MapFile). */
+const mfile = (path: string, group: string, bytes: number, o: Record<string, unknown> = {}) => ({ path, group, bytes, scanned: true, nloc: Math.round(bytes / 30), complexity: 6, churn: 40, coverage: 0.8, who: null, flags: [], ...o });
+const obs = (family: string) => ({ family, observed: true });
+/** The Map's files (HEAD's tree): one not scanned, one with markup in its path, flags in every family. */
+const MAP_FILES = [
+  mfile("Dockerfile", "", 800, { scanned: false, nloc: null, complexity: null, coverage: null }),
+  mfile("src/<b>x</b>/y.ts", "src/<b>x</b>", 1500, { coverage: null }),
+  mfile("src/analyze/code/scan.ts", "src/analyze", 9000, { complexity: 9 }),
+  mfile("src/analyze/dora.ts", "src/analyze", 7000, { coverage: null }),
+  mfile("src/analyze/pyramid.ts", "src/analyze", 16000, { complexity: 23, coverage: 0.62, churn: 420, who: "claude-code", flags: [obs("cycles"), obs("complexity"), obs("hotspot")] }),
+  mfile("src/core/store.ts", "src/core", 6000, { flags: [obs("coupling"), obs("cycles")] }),
+  mfile("src/surfaces/api.ts", "src/surfaces", 12000, { nloc: 450, who: "codex", flags: [{ family: "solid", observed: false }] }),
+];
 /**
  * wit_codebase's answers (CodebaseAnswer) at each level: the system with four modules, a cycle between
  * analyze and core, a rule break and ranked insights; the module src/analyze; the file
@@ -82,6 +95,7 @@ export const CODEBASE: Record<string, any> = {
       { kind: "external", severity: "info", title: "node:fs is used by 40 files", evidence: "the most-used package", focus: "", metric: "arch.modules" },
     ],
     external: [{ name: "node:fs", files: 40 }, { name: "@scope/pkg", files: 3 }],
+    map: { files: MAP_FILES, other: 3, capped: 0 },
   },
 };
 CODEBASE.module = {
@@ -96,6 +110,7 @@ CODEBASE.module = {
   ],
   insights: [CODEBASE.system.insights[0], CODEBASE.system.insights[2]],
   ruleBreaks: [],
+  map: { files: MAP_FILES.filter((f) => f.group.startsWith("src/analyze")).map((f) => ({ ...f, group: f.path.startsWith("src/analyze/code/") ? "src/analyze/code" : "src/analyze" })), other: 0, capped: 0 },
 };
 CODEBASE.file = {
   ...CODEBASE.system, level: "file", focus: "src/analyze/pyramid.ts", modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [CODEBASE.system.insights[2]],
@@ -104,35 +119,48 @@ CODEBASE.file = {
     imports: [{ target: "src/analyze/code/scan.ts", spec: "./code/scan.ts", line: 3, external: false }, { target: "node:fs", spec: "node:fs", line: 1, external: true }],
     importers: [{ path: "src/surfaces/api.ts", line: 22 }],
     symbols: [{ name: "Layer", kind: "type", line: 8, exported: true }, { name: "classify", kind: "function", line: 212, exported: true }, { name: "Inner", kind: "interface", line: 30, exported: false }],
-    functions: [{ name: "classify", startLine: 212, cyclomatic: 23, cognitive: 31, nloc: 80 }, { name: "layerOf", startLine: 40, cyclomatic: 4, cognitive: 3, nloc: 12 }],
+    functions: [{ name: "classify", startLine: 212, cyclomatic: 23, cognitive: 31, nloc: 80, flags: [{ family: "complexity", observed: true }] }, { name: "layerOf", startLine: 40, cyclomatic: 4, cognitive: 3, nloc: 12, flags: [] }],
     churn: 420, coverage: 0.62, hotspot: true, claude: { reads: 14, edits: 3 },
   },
 };
 CODEBASE.function = {
-  ...CODEBASE.file, level: "function", focus: "src/analyze/pyramid.ts#classify", file: undefined, insights: [],
+  // A function's answer carries its file (ARCH-23: the symbol level draws it).
+  ...CODEBASE.file, level: "function", focus: "src/analyze/pyramid.ts#classify", insights: [],
   fn: { path: "src/analyze/pyramid.ts", name: "classify", startLine: 212, endLine: 300, nloc: 80, params: 2, cyclomatic: 23, cognitive: 31, nesting: 4 },
 };
 /** No scan yet: nothing counted, a scan started with files pending. */
 CODEBASE.none = { ...CODEBASE.system, scanned: { files: 0, skipped: 0, at: null, pending: 12 }, key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [] };
 DATA.wit_codebase = CODEBASE.system;
 
-/** Each page state a view is pinned in: the default, each "Why?" open, details shown, a product lens, still loading. */
+/**
+ * Each page state a view is pinned in: the default, each "Why?" open, details shown, a product lens,
+ * still loading; on the Code tab the Map's, then Tests' (what the Quality tab was) as `code?pic=tests…`.
+ */
 export function states(view: string): { key: string; s: Record<string, any>; data: Record<string, any> }[] {
   const base: Record<string, any> = { canApply: true, discover: { dismissed: [], scanning: false, now: NOW }, coachLine: view === "overview" ? "You named files in 9 of 10 prompts." : null };
   const out = [{ key: view, s: base, data: DATA }];
-  for (const k of (KEY_NUMBERS as any)[view] ?? []) out.push({ key: `${view}?metric=${k.id}`, s: { ...base, metric: k.id }, data: DATA });
+  for (const k of keyNumbersFor(view, null)) out.push({ key: `${view}?metric=${k.id}`, s: { ...base, metric: k.id }, data: DATA });
   out.push({ key: `${view}?details=1`, s: { ...base, details: true }, data: DATA });
   out.push({ key: `${view}?product=codex`, s: { ...base, product: "codex" }, data: DATA });
   out.push({ key: `${view}?readonly`, s: { ...base, canApply: false }, data: DATA });
   out.push({ key: `${view}#loading`, s: base, data: {} });
   // The Code view at each level (focus in the URL, the answer for it), in its other pictures, with no scan, and while a new focus is read.
   if (view === "code") {
+    const tests = { ...base, pic: "tests" };
+    out.push({ key: "code?pic=tests", s: tests, data: DATA });
+    for (const k of keyNumbersFor("code", "tests")) out.push({ key: `code?pic=tests&metric=${k.id}`, s: { ...tests, metric: k.id }, data: DATA });
+    out.push({ key: "code?pic=tests&details=1", s: { ...tests, details: true }, data: DATA });
+    out.push({ key: "code?pic=tests&product=codex", s: { ...tests, product: "codex" }, data: DATA });
+    out.push({ key: "code?pic=tests&readonly", s: { ...tests, canApply: false }, data: DATA });
+    out.push({ key: "code?pic=tests#loading", s: tests, data: {} });
     const at = (key: string, s: Record<string, any>, answer: any) => out.push({ key, s: { ...base, ...s }, data: { ...DATA, wit_codebase: answer } });
     at("code?focus=src/analyze", { focus: "src/analyze" }, CODEBASE.module);
     at("code?focus=src/analyze/pyramid.ts", { focus: "src/analyze/pyramid.ts" }, CODEBASE.file);
     at("code?focus=src/analyze/pyramid.ts#classify", { focus: "src/analyze/pyramid.ts#classify" }, CODEBASE.function);
-    at("code?lens=treemap:coverage", { lens: "treemap:coverage" }, CODEBASE.system);
-    at("code?lens=matrix", { lens: "matrix" }, CODEBASE.system);
+    at("code?colour=coverage", { colour: "coverage" }, CODEBASE.system);
+    at("code?pic=deps", { pic: "deps" }, CODEBASE.system);
+    at("code?pic=matrix", { pic: "matrix" }, CODEBASE.system);
+    at("code?pic=deps&details=1", { pic: "deps", details: true }, CODEBASE.system);
     at("code#noscan", {}, CODEBASE.none);
     at("code?focus=src/core#reading", { focus: "src/core" }, CODEBASE.system);
   }

@@ -306,7 +306,8 @@ test("the design checklist covers hierarchy, density, copy and focus order, and 
   const doc = readFileSync(new URL("../../../docs/design-checklist.md", import.meta.url), "utf8");
   for (const h of ["### Hierarchy", "### Density", "### Copy", "### Focus order and keyboard"]) assert.ok(doc.includes(h), h);
   const rows = doc.split("\n").filter((l) => /^\| [A-Z]/.test(l) && !l.startsWith("| Surface"));
-  for (const s of ["Scope bar", "Overview", "Cost", "Setup", "Discover", "Scan dialog", "Bench dialog", "Compare drawer", "Project switcher"]) {
+  // 2.12's walk: the Code tab's Views, the Map's legend, its zoom levels, 2.5D and the stage island.
+  for (const s of ["Scope bar", "Overview", "Cost", "Setup", "Discover", "Scan dialog", "Bench dialog", "Compare drawer", "Project switcher", "Code › Map", "Code › Dependencies, Matrix, Tests", "Map legend", "Map zoom levels", "Map 2.5D", "Map stage island"]) {
     const row = rows.find((r) => r.startsWith(`| ${s}`));
     assert.ok(row, s);
     assert.equal(row!.split("|").slice(2, 6).map((c) => c.trim()).join(""), "✓✓✓✓", `${s} passes every group`);

@@ -9,7 +9,8 @@ import test, { after, before } from "node:test";
 import { answersFor, envFor, seedProject } from "./e2e/fixtures.ts";
 import { NOW } from "./e2e/now.ts";
 import { TOOLS } from "../src/surfaces/api.ts";
-import { emptyTruth, simulate, type Truth } from "./sim/project.ts";
+import { emptyTruth, simulate } from "./sim/project.ts";
+import type { Truth } from "./sim/scenario-types.ts";
 import { check, expected, hasValue, median, valuesAt } from "./sim/truth.ts";
 
 const DAY = 86_400_000;

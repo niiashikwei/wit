@@ -73,9 +73,11 @@ export interface ServeOptions {
   warm?: boolean;
   /** The tools whose answers are kept (and, of those, the slow ones warmed); the slow read-only tools when none is given. */
   cachedTools?: Iterable<string>;
-  /** Tests: the answering function, the clock and the warm-up's timers. */
+  /** Tests: the answering function, the clock (also the SDLC sources' read throttle's) and the warm-up's timers. */
   answer?: typeof answer;
   now?: () => number;
+  /** The least time between two reads of a project's SDLC sources by this server's answers, ms (15 s when none). */
+  sdlcMinMs?: number;
   schedule?: (fn: () => void, ms: number) => () => void;
 }
 
@@ -90,7 +92,7 @@ export function serveWeb(opts: ServeOptions) {
   const cached = new Set(opts.cachedTools ?? SLOW_TOOLS);
   const kept = (name: string) => !!opts.cacheMs && cached.has(name);
   const read = (name: string, input: Record<string, unknown>) => {
-    const run = () => ask(name, input, { root: opts.root });
+    const run = () => ask(name, input, { root: opts.root, sdlcNow: now(), sdlcMinMs: opts.sdlcMinMs });
     return kept(name) ? cache.get(cacheKey(name, input, opts.root), run) : run();
   };
   let active = 0;

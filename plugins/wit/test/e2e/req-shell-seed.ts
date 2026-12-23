@@ -8,11 +8,9 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { slug } from "../../src/core/paths.ts";
-import { NOW } from "./now.ts";
+import { DAY, HOUR, MIN, NOW } from "../sim/time.ts";
 
-export const MIN = 60_000;
-export const HOUR = 3_600_000;
-export const DAY = 86_400_000;
+export { DAY, HOUR, MIN };
 
 export type Usage = { input: number; output: number; read: number; write: number };
 export type Call = { name: string; input?: Record<string, unknown>; error?: boolean };

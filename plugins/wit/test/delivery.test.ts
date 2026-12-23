@@ -1,12 +1,15 @@
 import assert from "node:assert/strict";
-import { writeFileSync, mkdirSync } from "node:fs";
+import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { DEFAULTS, globRe, loadConfig, matches, normalise } from "../src/core/config.ts";
 import { bandOf, ciSummary, dora, doraRange, failures, histogram } from "../src/analyze/dora.ts";
 import { ghRunner, ingestGh, normaliseStatus } from "../src/collect/gh.ts";
-import { git, gitDeploys, gitOut, ingestGit, isAI, isHotfix, leadFrom, mainBranch, parseLog, renamed, resolveDeploy, revertOf, type Commit } from "../src/collect/git.ts";
+import { git, gitDeploys, gitOut, ingestGit, readHistory, isAI, isHotfix, leadFrom, mainBranch, parseLog, readRefs, resolveDeploy, deployFor, revertOf, type Commit } from "../src/collect/git.ts";
 import { getMeta, MAIN_BRANCH_KEY, openStore, setMeta } from "../src/core/store.ts";
+import { runGit } from "../src/collect/gitrun.ts";
+import { ingestReports } from "../src/collect/testreports.ts";
+import { codeAnalysis } from "../src/analyze/codeAnalysis.ts";
 import { DAY, HOUR, lines, Repo, tmp } from "./sdlc-helpers.ts";
 
 const T0 = Date.UTC(2026, 9, 1, 12);
@@ -63,16 +66,19 @@ test("globs match paths: ** folders, * one segment, ? a character, {a,b} either,
 });
 
 // @req DATA-3
-test("git log output becomes commits with files, renames, binaries, AI co-authorship and reverts", () => {
+test("git log -z output becomes commits with files, renames, binaries, odd paths, AI co-authorship and reverts", () => {
   const RS = "\x1e";
   const US = "\x1f";
+  const files = ["3\t1\tsrc/a.ts", "-\t-\timg.png", "2\t0\t", "src/old/b.ts", "src/new/b.ts", "1\t1\t", "c.ts", "d.ts", "4\t0\tsrc/é x\ty\nz.ts", ""].join("\0");
   const text = [
     "",
-    `abc1234${US}p1 p2${US}1700000100${US}1700000000${US}Dev${US}Revert "x"${US}This reverts commit deadbeef1.\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>${US}\n\n3\t1\tsrc/a.ts\n-\t-\timg.png\n2\t0\tsrc/{old => new}/b.ts\n1\t1\tc.ts => d.ts\nnoise`,
-    `nothex${US}${US}1${US}1${US}x${US}s${US}b${US}`,
+    `abc1234${US}p1 p2${US}1700000100${US}1700000000${US}Dev${US}Revert "x"${US}This reverts commit deadbeef1.\n\nCo-Authored-By: Claude Opus <noreply@anthropic.com>${US}\0\n${files}`,
+    `def5678${US}${US}1700000200${US}1700000200${US}Dev${US}empty${US}${US}\0`,
+    `fed9876${US}${US}1700000300${US}1700000300${US}Dev${US}cut short${US}${US}\0\n5\t0\t\0only-old`,
+    `nothex${US}${US}1${US}1${US}x${US}s${US}b${US}\0`,
     "too short",
   ].join(RS);
-  const [c, ...rest] = parseLog(text);
+  const [c, empty, cut, ...rest] = parseLog(text);
   assert.equal(rest.length, 0);
   assert.equal(c!.sha, "abc1234");
   assert.deepEqual(c!.parents, ["p1", "p2"]);
@@ -83,7 +89,10 @@ test("git log output becomes commits with files, renames, binaries, AI co-author
     { path: "img.png", added: 0, deleted: 0 },
     { path: "src/new/b.ts", added: 2, deleted: 0 },
     { path: "d.ts", added: 1, deleted: 1 },
+    { path: "src/é x\ty\nz.ts", added: 4, deleted: 0 },
   ]);
+  assert.deepEqual([empty!.sha, empty!.parents, empty!.files], ["def5678", [], []]);
+  assert.deepEqual(cut!.files, [], "a rename whose new path was cut off is dropped");
   assert.ok(isAI(c!.body));
   assert.ok(isAI("🤖 Generated with [Claude Code](https://claude.com/claude-code)"));
   assert.ok(!isAI("Co-Authored-By: Pat <pat@example.com>"));
@@ -91,9 +100,40 @@ test("git log output becomes commits with files, renames, binaries, AI co-author
   assert.equal(revertOf('Revert "thing"', ""), "?");
   assert.equal(revertOf("Add thing", ""), null);
   assert.ok(isHotfix("hotfix: login") && isHotfix("Roll back the cache") && !isHotfix("Add hot sauce"));
-  assert.equal(renamed("plain.ts"), "plain.ts");
-  assert.equal(renamed("{a => b}/c.ts"), "b/c.ts");
-  assert.equal(renamed("x/{a => }/c.ts"), "x/c.ts");
+});
+
+// @req DATA-3
+test("a path with spaces, accents or a rename is stored as written, and a store read before that is re-read once", () => {
+  const r = new Repo();
+  r.commit("one", { "src/é x.ts": "a\n", "b.ts": "b\n" }, T0);
+  r.git("mv", "b.ts", "src/c d.ts");
+  const two = r.commit("two", {}, T0 + HOUR);
+  const db = openStore(":memory:");
+  // A store an older Wit wrote: quoted paths, and the head already read.
+  setMeta(db, "git:head", two);
+  db.prepare("insert into commit_files (sha, path, added, deleted) values (?, ?, 1, 0)").run(two, '"src/\\303\\251 x.ts"');
+  assert.equal(ingestGit(db, r.root, cfg()), 2, "read again from the start");
+  const paths = (db.prepare("select path from commit_files order by path").all() as { path: string }[]).map((x) => x.path);
+  assert.deepEqual(paths, ["b.ts", "src/c d.ts", "src/é x.ts"]);
+  assert.ok(getMeta(db, "git:paths-z"));
+  assert.equal(ingestGit(db, r.root, cfg()), 0, "only once");
+});
+
+// @req DATA-3
+test("a git read that fails is never taken for 'not an ancestor' or empty history: nothing is deleted and the head stays", () => {
+  const r = new Repo();
+  r.commit("one", { "a.txt": "1" }, T0);
+  const db = openStore(":memory:");
+  assert.equal(ingestGit(db, r.root, cfg()), 1);
+  const head = getMeta(db, "git:head");
+  r.commit("two", { "a.txt": "2" }, T0 + HOUR);
+  const failing = (what: string) => (root: string, args: string[]) => (args.join(" ").startsWith(what) ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
+  for (const what of ["merge-base", "log", "rev-list", "rev-parse --verify", "rev-parse --verify --quiet refs/heads", "rev-parse --verify --quiet refs/remotes", "symbolic-ref", "rev-parse refs/heads/main"]) {
+    assert.equal(ingestGit(db, r.root, cfg(), { run: failing(what) }), 0, what);
+    assert.equal(getMeta(db, "git:head"), head, what);
+    assert.equal((db.prepare("select count(*) as n from commits").get() as { n: number }).n, 1, what);
+  }
+  assert.equal(ingestGit(db, r.root, cfg()), 1, "the next read catches up");
 });
 
 // @req DATA-3
@@ -120,6 +160,140 @@ test("git outside a repository answers null, and the main branch is found or con
   const db = openStore(":memory:");
   assert.equal(ingestGit(db, tmp(), cfg()), 0);
   assert.equal(getMeta(db, MAIN_BRANCH_KEY), null, "no main branch, nothing recorded");
+});
+
+// @req DATA-3 QUAL-5
+test("a hostile global git config changes nothing Wit reads, a report's commit over uncommitted code included", () => {
+  const r = new Repo();
+  r.commit("one", { "src/é x.ts": lines(3), "b.ts": lines(2), "c.ts": lines(40) }, T0);
+  r.git("mv", "b.ts", "src/b2.ts");
+  r.write("copy.ts", lines(4));
+  r.commit("two\n\nCo-Authored-By: Claude <noreply@anthropic.com>", { "src/é x.ts": lines(5) }, T0 + HOUR);
+  r.tag("v1.0.0", T0 + 2 * HOUR, true);
+  r.tag("v1.0.1", T0 + 3 * HOUR);
+  // Uncommitted changes far apart in one file and in another: their diff's hash tags the report's code.
+  r.write("c.ts", lines(40).replace("line 2\n", "two\n").replace("line 30\n", "thirty\n"));
+  r.write("copy.ts", "brace {\n" + lines(4) + "}\n");
+  r.write("junit.xml", '<testsuite><testcase name="t"/></testsuite>');
+  utimesSync(join(r.root, "junit.xml"), (T0 + 4 * HOUR) / 1000, (T0 + 4 * HOUR) / 1000);
+  const rows = (db: ReturnType<typeof openStore>) =>
+    ["select * from commits order by sha", "select * from commit_files order by sha, path", "select * from tags order by name", "select * from deploys order by id", "select * from report_commits order by report", "select report, sha from test_cases order by report"].map((q) => db.prepare(q).all());
+  const read = (db: ReturnType<typeof openStore>) => (ingestGit(db, r.root, cfg()), ingestReports(db, r.root, cfg()));
+  const clean = openStore(":memory:");
+  read(clean);
+  assert.match((clean.prepare("select sha from report_commits").get() as { sha: string }).sha, /^[0-9a-f]{40}\+[0-9a-f]{12}$/, "the report ran over uncommitted code");
+  const conf = join(tmp(), "gitconfig");
+  const order = join(tmp(), "order");
+  writeFileSync(order, "copy.ts\nc.ts\n");
+  // A global attributes file that marks every file binary would empty line counts and the diff.
+  const attributes = join(tmp(), "attributes");
+  writeFileSync(attributes, "* binary\n");
+  writeFileSync(conf, "[color]\n\tui = always\n[log]\n\tshowSignature = true\n\tdecorate = full\n\tabbrevCommit = true\n\tshowRoot = false\n[core]\n\tquotepath = on\n\tabbrev = 12\n\tattributesFile = " + attributes + "\n[diff]\n\texternal = /nonexistent/difftool\n\tnoprefix = true\n\tmnemonicPrefix = true\n\tcontext = 30\n\tinterHunkContext = 40\n\talgorithm = patience\n\tindentHeuristic = false\n\tsuppressBlankEmpty = true\n\trenames = copies\n\trelative = true\n\torderFile = " + order + "\n[i18n]\n\tlogOutputEncoding = ISO-8859-1\n");
+  const was = process.env.GIT_CONFIG_GLOBAL;
+  process.env.GIT_CONFIG_GLOBAL = conf;
+  const hostile = openStore(":memory:");
+  try {
+    read(hostile);
+  } finally {
+    if (was === undefined) delete process.env.GIT_CONFIG_GLOBAL;
+    else process.env.GIT_CONFIG_GLOBAL = was;
+  }
+  assert.deepEqual(rows(hostile), rows(clean));
+});
+
+// @req DATA-3
+test("when the local and remote main can't be compared, the main branch is unknown rather than the local copy", () => {
+  const r = new Repo();
+  const a = r.commit("one", { "a.txt": "1" }, T0);
+  r.commit("two", { "a.txt": "2" }, T0 + HOUR);
+  r.git("update-ref", "refs/remotes/origin/main", "HEAD");
+  r.git("reset", "-q", "--hard", a);
+  const failing = (root: string, args: string[]) => (args[0] === "merge-base" ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
+  assert.equal(mainBranch(r.root, { mainBranch: null }, failing), null);
+  const db = openStore(":memory:");
+  assert.equal(ingestGit(db, r.root, cfg()), 2);
+  assert.equal(ingestGit(db, r.root, cfg(), { run: failing }), 0);
+  assert.equal((db.prepare("select count(*) as n from commits").get() as { n: number }).n, 2, "the stale local copy didn't replace history");
+});
+
+// @req DATA-3 PRIV-5
+test("in a blobless clone, history is read with its files but no line counts, and nothing is fetched", () => {
+  const src = new Repo();
+  src.git("config", "uploadpack.allowFilter", "true");
+  src.commit("one", { "a.txt": lines(3), "b.txt": lines(2) }, T0);
+  src.git("mv", "b.txt", "c.txt");
+  src.commit("two", { "a.txt": lines(5) }, T0 + HOUR);
+  const dir = join(tmp(), "clone");
+  src.git("clone", "-q", "--filter=blob:none", `file://${src.root}`, dir);
+  const db = openStore(":memory:");
+  assert.equal(ingestGit(db, dir, cfg()), 2);
+  const files = (db.prepare("select f.path, f.added, f.deleted from commit_files f join commits c using (sha) order by c.at, f.path").all() as any[]).map((f) => [f.path, f.added, f.deleted]);
+  assert.deepEqual(files, [["a.txt", 0, 0], ["b.txt", 0, 0], ["a.txt", 0, 0], ["c.txt", 0, 0]]);
+  assert.equal(getMeta(db, "git:lines"), "not counted");
+  assert.equal(runGit(dir, ["cat-file", "-e", "HEAD~1:a.txt"]).ok, false, "the old file is still missing: nothing was fetched");
+  assert.ok(codeAnalysis(db, { from: 0, now: T0 + DAY, pyramid: null }).notes.some((n) => /line counts/i.test(n)), "the line-based numbers say they weren't counted");
+  // Once every old file is local, a counted read of new commits leaves the older zeros flagged; only a full read clears it.
+  src.commit("three", { "a.txt": lines(6) }, T0 + 2 * HOUR);
+  src.git("-C", dir, "pull", "-q", "--ff-only");
+  src.git("-C", dir, "log", "-q", "--numstat"); // plain git fetches the missing files on demand
+  ingestGit(db, dir, cfg());
+  assert.equal((db.prepare("select f.added from commit_files f join commits c using (sha) where c.subject = 'three'").get() as { added: number }).added, 1, "the new commit is counted");
+  assert.equal(getMeta(db, "git:lines"), "not counted");
+  db.prepare("delete from meta where key = 'git:head'").run();
+  src.git("-C", dir, "log", "-q", "--numstat", "origin/main");
+  ingestGit(db, dir, cfg());
+  assert.equal(getMeta(db, "git:lines"), null);
+});
+
+// @req DATA-3
+test("in a full clone a failed line count is a failed read: nothing is stored with zero lines, and the next read counts them", () => {
+  const r = new Repo();
+  r.commit("one", { "a.txt": lines(3) }, T0);
+  const db = openStore(":memory:");
+  const calls: string[] = [];
+  const numstatFails = (root: string, args: string[]) => (calls.push(args.join(" ")), args.includes("--numstat") ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
+  assert.equal(ingestGit(db, r.root, cfg(), { run: numstatFails }), 0);
+  assert.equal((db.prepare("select count(*) as n from commits").get() as { n: number }).n, 0, "no commit stored");
+  assert.equal(getMeta(db, "git:head"), null);
+  assert.equal(getMeta(db, "git:lines"), null, "not flagged as a partial clone");
+  assert.ok(!calls.some((c) => c.includes("--raw")), "the files-only read is for partial clones");
+  // A config that can't be read is no proof of a partial clone either.
+  const configFails = (root: string, args: string[]) => (args[0] === "config" ? { ok: false, code: 128, stdout: "" } : numstatFails(root, args));
+  assert.equal(ingestGit(db, r.root, cfg(), { run: configFails }), 0);
+  assert.equal(ingestGit(db, r.root, cfg()), 1);
+  assert.equal((db.prepare("select added from commit_files").get() as { added: number }).added, 3);
+  // A promisor remote named in the config is a partial clone, whichever way it is named.
+  for (const [key, value, partial] of [["extensions.partialclone", "origin", true], ["remote.origin.promisor", "true", true], ["remote.origin.promisor", "false", false]] as const) {
+    const p = new Repo();
+    p.commit("one", { "a.txt": lines(3) }, T0);
+    p.git("config", key, value);
+    const pdb = openStore(":memory:");
+    assert.equal(ingestGit(pdb, p.root, cfg(), { run: numstatFails }), partial ? 1 : 0, `${key} ${value}`);
+    assert.equal(getMeta(pdb, "git:lines"), partial ? "not counted" : null, `${key} ${value}`);
+  }
+});
+
+// @req DATA-3
+test("a history read gives the range's commits, the ones on the first-parent line and whether lines were counted, or null when git fails", () => {
+  const r = new Repo();
+  const a = r.commit("one", { "a.txt": lines(2) }, T0);
+  r.git("checkout", "-q", "-b", "feat");
+  const f = r.commit("side", { "b.txt": lines(1) }, T0 + HOUR);
+  r.git("checkout", "-q", "main");
+  const m = r.merge("feat", "Merge feat", T0 + 2 * HOUR);
+  const h = readHistory(r.root, m, runGit)!;
+  assert.deepEqual(h.commits.map((c) => c.sha).sort(), [a, f, m].sort());
+  assert.deepEqual([...h.landed].sort(), [a, m].sort());
+  assert.equal(h.counted, true);
+  assert.equal(h.commits.find((c) => c.sha === a)!.files[0]!.added, 2);
+  assert.deepEqual(readHistory(r.root, `${a}..${m}`, runGit)!.commits.map((c) => c.sha).sort(), [f, m].sort(), "only the range");
+  const failing = (when: (args: string[]) => boolean) => (root: string, args: string[]) => (when(args) ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
+  const numstat = failing((args) => args.includes("--numstat"));
+  assert.equal(readHistory(r.root, m, numstat), null, "a full clone's failed count");
+  assert.equal(readHistory(r.root, m, failing((args) => args[0] === "rev-list")), null);
+  r.git("config", "extensions.partialclone", "origin");
+  assert.equal(readHistory(r.root, m, numstat)!.counted, false, "a partial clone's files without lines");
+  assert.equal(readHistory(r.root, m, failing((args) => args[0] === "log")), null, "both reads fail");
 });
 
 // @req FLOW-10
@@ -465,29 +639,98 @@ test("the main branch is the remote's default branch, read from whichever copy i
 test("the deploy rule defaults to auto: release tags when there are two or more, else each change on main", () => {
   assert.equal(DEFAULTS.deploy, "auto");
   assert.equal(normalise({ deploy: "auto" }).deploy, "auto");
+  const named = (...n: string[]) => n.map((name) => ({ name }));
+  assert.deepEqual([resolveDeploy(cfg(), []).deploy, resolveDeploy(cfg(), []).deployDetected], ["main", true]);
+  assert.equal(resolveDeploy(cfg(), named("v1.0.0", "nightly")).deploy, "main", "one release tag is not a habit yet");
+  assert.equal(resolveDeploy(cfg(), named("v1.0.0", "nightly", "v1.0.1")).deploy, "tag:v*");
+  const kept = resolveDeploy(cfg({ deploy: "gh-deployments" }), named("v1", "v2.0", "v2.1"));
+  assert.deepEqual([kept.deploy, kept.deployDetected], ["gh-deployments", undefined], "a rule set in wit.json is kept");
+  assert.equal(resolveDeploy(cfg(), named("release-1", "release-2", "3.0.0")).deploy, "tag:release*");
+  assert.equal(resolveDeploy(cfg(), named("1.0", "1.1", "v2.0")).deploy, "tag:[0-9]*");
+  // Through ingest and DORA: tags become the deploys, and the rule says it was picked.
   const r = new Repo();
   r.commit("one", { "a.txt": "1" }, T0);
-  assert.deepEqual([resolveDeploy(r.root, cfg()).deploy, resolveDeploy(r.root, cfg()).deployDetected], ["main", true]);
   r.tag("v1.0.0", T0 + HOUR);
   r.tag("nightly", T0 + HOUR);
-  assert.equal(resolveDeploy(r.root, cfg()).deploy, "main", "one release tag is not a habit yet");
   r.tag("v1.0.1", T0 + 2 * HOUR);
-  assert.equal(resolveDeploy(r.root, cfg()).deploy, "tag:v*");
-  const kept = resolveDeploy(r.root, cfg({ deploy: "gh-deployments" }));
-  assert.deepEqual([kept.deploy, kept.deployDetected], ["gh-deployments", undefined], "a rule set in wit.json is kept");
-  const rel = new Repo();
-  rel.commit("one", { "a.txt": "1" }, T0);
-  for (const t of ["release-1", "release-2", "3.0.0"]) rel.tag(t, T0 + HOUR);
-  assert.equal(resolveDeploy(rel.root, cfg()).deploy, "tag:release*");
-  const num = new Repo();
-  num.commit("one", { "a.txt": "1" }, T0);
-  for (const t of ["1.0", "1.1", "v2.0"]) num.tag(t, T0 + HOUR);
-  assert.equal(resolveDeploy(num.root, cfg()).deploy, "tag:[0-9]*");
-  // Through ingest and DORA: tags become the deploys, and the rule says it was picked.
   const db = openStore(":memory:");
   ingestGit(db, r.root, cfg());
   assert.deepEqual((db.prepare("select id from deploys order by at").all() as any[]).map((d) => d.id), ["tag:v1.0.0", "tag:v1.0.1"]);
-  const d = dora(db, "all", T0 + 3 * HOUR, resolveDeploy(r.root, cfg()));
+  const d = dora(db, "all", T0 + 3 * HOUR, resolveDeploy(cfg(), readRefs(r.root)!.tags));
   assert.deepEqual([d.rule, d.ruleDetected], ["tag:v*", true]);
   assert.equal(dora(db, "all", T0 + 3 * HOUR, cfg({ deploy: "tag:v*" })).ruleDetected, false);
 });
+
+// @req FLOW-2
+test("tags are read once into the tags table, so a tag cut, moved or deleted on a commit already read changes the deploys", () => {
+  const r = new Repo();
+  const db = openStore(":memory:");
+  const one = r.commit("one", { "a.txt": "1" }, T0);
+  r.tag("v1.0.0", T0 + HOUR);
+  const two = r.commit("two", { "a.txt": "2" }, T0 + DAY);
+  r.tag("v1.1.0", T0 + DAY + HOUR, true);
+  const c = cfg({ deploy: "tag:v*" });
+  assert.equal(ingestGit(db, r.root, c), 2);
+  const tags = () => (db.prepare("select name, sha, peeled_sha, at from tags order by name").all() as any[]).map((t) => [t.name, t.peeled_sha ?? t.sha, t.at]);
+  const deploys = () => (db.prepare("select id, sha from deploys order by at").all() as any[]).map((d) => [d.id, d.sha]);
+  // A lightweight tag has no date of its own: it is its commit's. An annotated one keeps the commit it points at.
+  assert.deepEqual(tags(), [["v1.0.0", one, T0], ["v1.1.0", two, T0 + DAY + HOUR]]);
+  assert.notEqual((db.prepare("select sha from tags where name = 'v1.1.0'").get() as any).sha, two, "and its own object");
+  r.tag("v1.1.1", T0 + 2 * DAY, true);
+  assert.equal(ingestGit(db, r.root, c), 0, "no new commits");
+  assert.deepEqual(deploys(), [["tag:v1.0.0", one], ["tag:v1.1.0", two], ["tag:v1.1.1", two]]);
+  r.git("tag", "-d", "v1.0.0");
+  r.git("tag", "-f", "v1.1.1", one);
+  ingestGit(db, r.root, c);
+  assert.deepEqual(tags().map((t) => t.slice(0, 2)), [["v1.1.0", two], ["v1.1.1", one]]);
+  assert.deepEqual(deploys().map((d) => d[0]).sort(), ["tag:v1.1.0", "tag:v1.1.1"]);
+  const refs = readRefs(r.root)!;
+  assert.deepEqual(readRefs(r.root), refs, "the same tags give the same hash");
+  assert.equal(readRefs(tmp()), null, "outside a repository");
+});
+
+// @req FLOW-2 DATA-3
+test("a refresh's deploy rule comes from its one tag read; when that read fails the rule in use is kept", () => {
+  const named = (...n: string[]) => ({ tags: n.map((name) => ({ name, sha: "s", peeled: null, at: 0 })), hash: "h" });
+  const prev = resolveDeploy(cfg(), named("v1.0", "v2.0").tags);
+  assert.equal(deployFor(cfg(), named("v1.0", "v2.0"), undefined).deploy, "tag:v*");
+  assert.deepEqual(deployFor(cfg(), null, prev), prev, "a failed read doesn't turn the rule to main");
+  assert.equal(deployFor(cfg(), null, undefined).deploy, "main", "outside git, as before");
+  assert.equal(deployFor(cfg({ deploy: "tag:rel*", gh: true }), null, prev).deploy, "tag:rel*", "a rule set in wit.json still wins");
+  // Tags are read once, before anything else, and not at all when the caller already read them.
+  const r = new Repo();
+  r.commit("one", { "a.txt": "1" }, T0);
+  const calls: string[] = [];
+  const recording = (root: string, args: string[]) => (calls.push(args[0]!), runGit(root, args));
+  ingestGit(openStore(":memory:"), r.root, cfg(), { run: recording });
+  assert.equal(calls[0], "for-each-ref");
+  assert.equal(calls.filter((c) => c === "for-each-ref").length, 1);
+  calls.length = 0;
+  ingestGit(openStore(":memory:"), r.root, cfg(), { run: recording, refs: readRefs(r.root) });
+  assert.ok(!calls.includes("for-each-ref"));
+  // A head that can't be read leaves nothing behind, not even the main branch's name.
+  const db = openStore(":memory:");
+  ingestGit(db, r.root, cfg(), { run: (root, args) => (args[0] === "rev-parse" && !args.includes("--verify") ? { ok: false, code: 128, stdout: "" } : runGit(root, args)) });
+  assert.equal(getMeta(db, MAIN_BRANCH_KEY), null);
+});
+
+// @req FLOW-2 DATA-3
+test("a tag read or a deploy's commit walk that fails changes nothing", () => {
+  const r = new Repo();
+  r.commit("one", { "a.txt": "1" }, T0);
+  r.tag("v1.0.0", T0 + HOUR);
+  const db = openStore(":memory:");
+  const c = cfg({ deploy: "tag:v*" });
+  ingestGit(db, r.root, c);
+  r.tag("v1.0.1", T0 + 2 * HOUR);
+  const before = () => (db.prepare("select id from deploys").all() as any[]).map((d) => d.id);
+  const was = before();
+  const fail = (when: (args: string[]) => boolean) => (root: string, args: string[]) => (when(args) ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
+  assert.equal(ingestGit(db, r.root, c, { run: fail((a) => a.includes("for-each-ref")) }), 0);
+  assert.equal(ingestGit(db, r.root, c, { run: fail((a) => a.includes("rev-list")) }), 0);
+  assert.deepEqual(before(), was);
+  assert.equal(getMeta(db, "git:refs") === readRefs(r.root)!.hash, false, "so the next read tries again");
+  ingestGit(db, r.root, c);
+  assert.deepEqual(before().sort(), ["tag:v1.0.0", "tag:v1.0.1"]);
+});
+

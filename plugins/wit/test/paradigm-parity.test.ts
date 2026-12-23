@@ -9,7 +9,9 @@ import { renderSummary, VIEWS } from "../web/src/nav.js";
 import { cssFor, PARADIGMS, presentView } from "../web/src/paradigms/index.js";
 import { viewModel } from "../web/src/paradigms/model.js";
 import { renderCodeAnalysis } from "../web/src/views.js";
-import { DATA as DATA_FOR_GATE, DEFS, NOW, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
+import { CODEBASE, DATA as DATA_FOR_GATE, DEFS, NOW, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
+import { matrixReset } from "../web/src/paradigms/matrix.js";
+import { samForget } from "../web/src/paradigms/samsara.js";
 import { attr, tags } from "./helpers/htmlReach.ts";
 
 /** What a user can do on a page: each control (data-act with what it acts on) and each in-page link. */
@@ -69,15 +71,16 @@ test("the parity gate catches a paradigm that drops or hides what Classic shows"
 });
 
 /**
- * Quality with its details open as the page shows it in a design: the design's summary, then the
- * Code analysis section the page draws under it for every design (shell.html DETAIL_RENDER), and
- * what is wrong with it: the section missing, or the page's Why? controls outside 3–4.
+ * Code › Tests (what the Quality tab was) with its details open as the page shows it in a design:
+ * the design's summary, then the Code analysis section the page draws under it for every design
+ * (shell.html DETAIL_RENDER), and what is wrong with it: the section missing, or the page's Why?
+ * controls outside 3–4.
  */
 function qualityDetailsProblems(p: any, section = (code: any) => renderCodeAnalysis(code, { defs: DEFS, now: NOW })): string[] {
   const problems: string[] = [];
-  for (const { key, s, data } of states("quality").filter((x) => x.s.details)) {
-    const model = viewModel("quality", data, { ...s, defs: DEFS });
-    const page = presentView(p, "quality", data, DEFS, s) + (model.details.sections.some((x: any) => x.key === "code") ? section(data.wit_quality.code) : "");
+  for (const { key, s, data } of states("code").filter((x) => x.s.details && x.s.pic === "tests")) {
+    const model = viewModel("code", data, { ...s, defs: DEFS });
+    const page = presentView(p, "code", data, DEFS, s) + (model.details.sections.some((x: any) => x.key === "code") ? section(data.wit_quality.code) : "");
     const at = `${p.id} ${key}`;
     if (!page.includes('id="code-analysis"')) problems.push(`${at}: no Code analysis section`);
     for (const t of ["hotspots", "complexity", "pyramid", "coverage"]) if (!page.includes(`data-tile="${t}"`)) problems.push(`${at}: no ${t} tile`);
@@ -87,19 +90,39 @@ function qualityDetailsProblems(p: any, section = (code: any) => renderCodeAnaly
   return problems;
 }
 
-// @req CODE-10 UI-9
-test("parity: in every design, Quality's details show the Code analysis section's four tiles, and the page keeps 3–4 Why? controls", () => {
+// @req CODE-10 UI-9 UI-34
+test("parity: in every design, Code › Tests' details show the Code analysis section's four tiles, and the page keeps 3–4 Why? controls", () => {
   for (const p of PARADIGMS as any[]) assert.deepEqual(qualityDetailsProblems(p), [], p.id);
   const matrix = (PARADIGMS as any[]).find((p) => p.id === "matrix");
-  assert.ok(presentView(matrix, "quality", DATA_FOR_GATE, DEFS, { details: true }).includes('data-mx-jump="v-code"'), "Matrix's Code level lists the section");
+  assert.ok(presentView(matrix, "code", DATA_FOR_GATE, DEFS, { pic: "tests", details: true }).includes('data-mx-jump="v-code"'), "Matrix's Code level lists the section");
 });
 
 // @req CODE-10 UI-9
-test("the Quality details gate catches a section that adds its own Why? controls, or a page without the section", () => {
+test("the Code › Tests details gate catches a section that adds its own Why? controls, or a page without the section", () => {
   const classic = PARADIGMS[0] as any;
   const noisy = (code: any) => renderCodeAnalysis(code, { defs: DEFS, now: NOW }) + ["code.hotspots", "code.complexity"].map((m) => `<button type="button" data-act="why" data-metric="${m}">Why?</button>`).join("");
   assert.ok(qualityDetailsProblems(classic, noisy).some((x) => x.endsWith("6 Why? controls on the page (3–4 allowed)")));
   assert.ok(qualityDetailsProblems(classic, () => "").some((x) => x.endsWith("no Code analysis section")));
+});
+
+// @req UI-34 UI-9
+test("the roll-ups count each Code View: a failing test read on Tests shows while Dependencies is open, in Matrix's Mainframe and Samsara's Code realm", () => {
+  const quiet = { ...DATA_FOR_GATE, wit_codebase: CODEBASE.none };
+  const byId = (id: string) => (PARADIGMS as any[]).find((p) => p.id === id);
+  matrixReset();
+  samForget();
+  // Read Tests (its guardrail broken, its tests failing), then open Dependencies with nothing judged.
+  for (const id of ["matrix", "samsara"]) presentView(byId(id), "code", DATA_FOR_GATE, DEFS, { pic: "tests" });
+  const deps = viewModel("code", quiet, { pic: "deps", defs: DEFS });
+  assert.ok(deps.keyNumbers.every((k: any) => k.verdict === "unknown"), "Dependencies alone judges nothing");
+  // Matrix: the Code terminal is the worst View read.
+  const mainframe = presentView(byId("matrix"), "code", quiet, DEFS, { pic: "deps", alt: "l1" });
+  assert.match(mainframe, /data-mx-focus="code" aria-current="true"><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">✕<\/span>Code <span class="mx-go-v">Bad<\/span><\/span><span class="mx-go-s">Testing: /);
+  // Samsara: the Code realm tallies the View that needs a look most.
+  presentView(byId("samsara"), "code", quiet, DEFS, { pic: "deps" });
+  assert.match(presentView(byId("samsara"), "overview", DATA_FOR_GATE, DEFS, {}), /<a href="#code" data-sam-go="code">[^]*?<span class="sam-tally">[^<]*1 hurting[^<]*<\/span>/);
+  matrixReset();
+  samForget();
 });
 
 // @req UI-8 UI-14 UI-13 UX-4

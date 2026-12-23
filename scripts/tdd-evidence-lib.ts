@@ -4,14 +4,18 @@
  * with the commit's test files and the test helpers they import laid over it), then at the commit.
  * A test is red when it did not pass against the parent (failed, or its file failed to load, e.g.
  * because the module it tests did not exist yet), green when it passed at the commit.
+ * Browser specs (E2E_DIR) run in Playwright (tdd-evidence.playwright.config.ts): only the tests whose body
+ * the commit changed, chosen by file and line, the parent's run limited by the commit side's time.
  *
  * Every run goes through the test preload (setup.ts) so no test touches the real ~/.claude.
  */
 import { execFile, execFileSync, spawn } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { E2E_DIR } from "../plugins/wit/test/e2e/launch.ts";
 
 export type Verdict = "red-then-green" | "tests already passed without the change" | "tests did not pass at the commit" | "inconclusive: a test run hung" | "no tests";
 
@@ -20,7 +24,7 @@ export type CommitEvidence = {
   subject: string;
   /** Test files the commit added or changed that were run. */
   files: string[];
-  /** Test files changed but not run (browser UI tests). */
+  /** Browser specs changed but not run (no Chrome). */
   skipped: string[];
   /** Every test in those files at the commit, as "file > name path". */
   tests: string[];
@@ -39,12 +43,21 @@ export type CommitEvidence = {
 
 export type TestEvent = { type: string; name: string; nesting: number; file: string; kind?: string; skip?: boolean; todo?: boolean };
 
+/** Where the browser specs live (playwright.config.ts testDir, from launch.ts), repo-relative: changed specs there run in Playwright, not node --test. */
+export { E2E_DIR };
+/** Where a temporary worktree's Playwright run writes its JSON report (scripts/tdd-evidence.playwright.config.ts). */
+export const SPEC_REPORT = "test-results/tdd-evidence.json";
+
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIR = new Set(["test", "tests", "__tests__"]);
 const REPORTER = join(dirname(fileURLToPath(import.meta.url)), "tdd-evidence-reporter.ts");
+const PW_CONFIG = join(dirname(fileURLToPath(import.meta.url)), "tdd-evidence.playwright.config.ts");
 
-/** A test file this script runs (UI tests, *.ui.ts, need a browser and are left out). */
-export const isTestFile = (p: string): boolean => TEST_FILE.test(p);
+/** A browser spec: a *.spec.* file under E2E_DIR, run in Playwright. */
+export const isBrowserSpec = (p: string): boolean => p.startsWith(`${E2E_DIR}/`) && /\.spec\.[cm]?[jt]sx?$/.test(p);
+
+/** A test file this script runs under node --test: *.test.* anywhere, and *.spec.* outside E2E_DIR. */
+export const isTestFile = (p: string): boolean => TEST_FILE.test(p) && !isBrowserSpec(p);
 
 /** Belongs to the tests rather than the code: a test file, or anything under a test folder (helpers, fixtures). */
 export const isTestSide = (p: string): boolean => isTestFile(p) || p.split("/").slice(0, -1).some((s) => TEST_DIR.has(s));
@@ -88,6 +101,91 @@ export const verdictOf = (c: { tests: string[]; red: string[]; green: string[]; 
   if (!c.tests.length) return c.files?.length ? "tests did not pass at the commit" : "no tests";
   return c.green.length ? "tests already passed without the change" : "tests did not pass at the commit";
 };
+
+/** The parts of Playwright's JSON report (node_modules/playwright/types/testReporter.d.ts) read here. */
+export type PwResult = { status?: string; duration: number; startTime?: string };
+export type PwTest = { status: string; results: PwResult[] };
+export type PwSpec = { title: string; file: string; line: number; tests: PwTest[] };
+export type PwSuite = { title: string; file: string; line: number; specs: PwSpec[]; suites?: PwSuite[] };
+export type PwReport = { suites: PwSuite[]; errors: { message: string }[] };
+/** One browser test: its key ("file > describe > title"), its spec file (repo-relative) and the line its `test(` starts on. */
+export type SpecTest = { key: string; file: string; line: number };
+
+/** The new-side line ranges a `git diff -U0` touches; a pure deletion counts as the line it follows. */
+export const newLines = (diff: string): [number, number][] =>
+  [...diff.matchAll(/^@@ -\S+ \+(\d+)(?:,(\d+))? @@/gm)].map((m) => {
+    const start = Math.max(1, Number(m[1])), count = Number(m[2] ?? 1);
+    return [start, start + Math.max(count, 1) - 1];
+  });
+
+/** Every test a report lists, each with its spec and the titles of the describes around it. `dir` is the report's testDir, repo-relative. */
+const specsOf = (report: PwReport, dir: string): (SpecTest & { spec: PwSpec })[] => {
+  const out: (SpecTest & { spec: PwSpec })[] = [];
+  const walk = (suite: PwSuite, path: string[]) => {
+    for (const spec of suite.specs) {
+      const file = posix.join(dir, spec.file);
+      out.push({ key: [file, ...path, spec.title].join(" > "), file, line: spec.line, spec });
+    }
+    for (const s of suite.suites ?? []) walk(s, [...path, s.title]);
+  };
+  for (const s of report.suites) walk(s, []);
+  return out;
+};
+
+/**
+ * The tests a commit changed in its browser specs: those whose body a touched line falls in. A body runs
+ * from its `test(` line to the line before the next test's line in the file, or to the end of the file.
+ * Tests are picked by file and line (looped tests share one line and all run), never by title.
+ */
+export const changedSpecTests = (report: PwReport, touched: Map<string, [number, number][]>, dir: string): SpecTest[] => {
+  const all = specsOf(report, dir).map(({ key, file, line }) => ({ key, file, line }));
+  return all
+    .filter((t) => {
+      const next = Math.min(...all.filter((o) => o.file === t.file && o.line > t.line).map((o) => o.line));
+      return (touched.get(t.file) ?? []).some(([a, b]) => a < next && b >= t.line);
+    })
+    .sort((a, b) => a.file.localeCompare(b.file) || a.line - b.line);
+};
+
+/**
+ * A browser run's results, keyed as changedSpecTests keys them. Retries are 0, so a test passed only if it
+ * was "expected"; a failure or a timeout ("timedOut") is red; a skipped test drops out. A file the run
+ * asked for that the report lists no test of, when the report has errors, did not load.
+ */
+export const specResults = (report: PwReport, dir: string, files: string[]): { tests: Map<string, boolean>; unloaded: Set<string> } => {
+  const tests = new Map<string, boolean>();
+  for (const { key, spec } of specsOf(report, dir)) {
+    for (const t of spec.tests.filter((t) => t.status !== "skipped")) tests.set(key, (tests.get(key) ?? true) && t.status === "expected");
+  }
+  const listed = new Set(specsOf(report, dir).map((t) => t.file));
+  return { tests, unloaded: new Set(report.errors.length ? files.filter((f) => !listed.has(f)) : []) };
+};
+
+/** The tests that did not pass against the parent: failed there, or never reported by a file that ended (a file stopped at the limit proves nothing). */
+export const redTests = (tests: string[], parent: { tests: Map<string, boolean>; hung: Set<string> }): string[] =>
+  tests.filter((t) => {
+    const v = parent.tests.get(t);
+    return v === undefined ? !parent.hung.has(t.slice(0, t.indexOf(" > "))) : !v;
+  });
+
+/**
+ * A browser spec's setup time on the commit side: the run's wall time outside its tests, plus the
+ * first test to start, which ran the worker-scoped fixtures (seeding, the server) inside its own time.
+ */
+export const setupMs = (report: PwReport, wallMs: number): number => {
+  const results = specsOf(report, "").flatMap((t) => t.spec.tests.flatMap((x) => x.results)).sort((a, b) => String(a.startTime).localeCompare(String(b.startTime)));
+  return wallMs - results.slice(1).reduce((n, r) => n + r.duration, 0);
+};
+
+/** Time a red test may take beyond its setup: Playwright's action timeout. */
+export const ACTION_MS = 30_000;
+
+/**
+ * How long a browser spec may run against the parent: 2 × its time at the commit, plus for each chosen
+ * test its setup and ACTION_MS (Playwright restarts the worker after every failed test, so the
+ * worker-scoped fixtures run again for each red test).
+ */
+export const specLimitMs = (c: { tCommit: number; n: number; tSetup: number }): number => 2 * c.tCommit + c.n * (c.tSetup + ACTION_MS);
 
 /** How long one test file's run may take by default. */
 export const RUN_LIMIT_MS = 2 * 60_000;
@@ -173,6 +271,66 @@ const runTests = async (cwd: string, files: string[], setup: string | undefined,
   return { tests, unloaded, hung };
 };
 
+/** How long one browser spec may take at the commit (and to list its tests): each test may take Playwright's 10 minutes. */
+export const SPEC_RUN_LIMIT_MS = 30 * 60_000;
+
+/** One Playwright run in a worktree: `--list` the file's tests, or run its tests at the given lines. */
+const runSpec = async (cwd: string, side: "parent" | "commit", file: string, lines: number[] | "list", limitMs: number) => {
+  const out = join(cwd, SPEC_REPORT);
+  rmSync(out, { force: true });
+  const env: NodeJS.ProcessEnv = { ...process.env, WIT_TDD_WORKTREE: cwd, WIT_TDD_SIDE: side };
+  for (const k of ["NODE_TEST_CONTEXT", "NODE_V8_COVERAGE", "NODE_OPTIONS"]) delete env[k];
+  const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
+  const targets = lines === "list" ? ["--list", join(cwd, file)] : lines.map((l) => `${join(cwd, file)}:${l}`);
+  const start = Date.now();
+  const { killed } = await runGroup([cli, "test", "--config", PW_CONFIG, ...targets], cwd, env, limitMs);
+  const report: PwReport = existsSync(out) ? (JSON.parse(readFileSync(out, "utf8")) as PwReport) : { suites: [], errors: [] };
+  return { report, killed, wallMs: Date.now() - start };
+};
+
+export type SpecRun = { tests: Map<string, boolean>; unloaded: Set<string>; hung: Set<string> };
+const emptyRun = (): SpecRun => ({ tests: new Map(), unloaded: new Set(), hung: new Set() });
+/** Adds one spec file's Playwright run to `into`: its results, a file that did not load, and the file as hung when the run was stopped at its limit. */
+export const absorb = (into: SpecRun, file: string, r: { report: PwReport; killed: boolean }) => {
+  const got = specResults(r.report, E2E_DIR, [file]);
+  for (const [k, v] of got.tests) into.tests.set(k, v);
+  for (const f of got.unloaded) into.unloaded.add(f);
+  if (r.killed) into.hung.add(file);
+};
+
+/** At the commit, one spec file at a time: list its tests, choose those the diff touched, run them, and time the run for the parent's limit. */
+const specsAtCommit = async (repo: string, parent: string, hash: string, at: string, files: string[]) => {
+  const run = emptyRun();
+  const chosen = new Map<string, { lines: number[]; limitMs: number }>();
+  for (const file of files) {
+    const listed = await runSpec(at, "commit", file, "list", SPEC_RUN_LIMIT_MS);
+    const touched = newLines(await git(repo, "diff", "-U0", "--no-color", "--no-ext-diff", parent, hash, "--", file));
+    const tests = changedSpecTests(listed.report, new Map([[file, touched]]), E2E_DIR);
+    if (!tests.length) continue;
+    const lines = [...new Set(tests.map((t) => t.line))];
+    const r = await runSpec(at, "commit", file, lines, SPEC_RUN_LIMIT_MS);
+    absorb(run, file, r);
+    chosen.set(file, { lines, limitMs: specLimitMs({ tCommit: r.wallMs, n: tests.length, tSetup: setupMs(r.report, r.wallMs) }) });
+  }
+  return { run, chosen };
+};
+
+/** The names of the tests the parent's own version of each spec has (for which are new). */
+const specNames = async (before: string, files: string[]): Promise<Set<string>> => {
+  const names = new Set<string>();
+  for (const file of files.filter((f) => existsSync(join(before, f)))) {
+    for (const { key } of changedSpecTests((await runSpec(before, "parent", file, "list", SPEC_RUN_LIMIT_MS)).report, new Map([[file, [[1, Infinity]]]]), E2E_DIR)) names.add(key);
+  }
+  return names;
+};
+
+/** Against the parent (the commit's specs laid over it): the chosen lines again, each file within its limit. */
+const specsAtParent = async (before: string, chosen: Map<string, { lines: number[]; limitMs: number }>): Promise<SpecRun> => {
+  const run = emptyRun();
+  for (const [file, { lines, limitMs }] of chosen) absorb(run, file, await runSpec(before, "parent", file, lines, limitMs));
+  return run;
+};
+
 /** Temporary folders in use, so an interrupted run can still remove them (removeLive). */
 const live = new Map<string, string>();
 
@@ -207,14 +365,19 @@ const worktree = async (repo: string, dir: string, rev: string, nodeModules?: st
   if (nodeModules && existsSync(nodeModules) && !existsSync(join(dir, "node_modules"))) symlinkSync(nodeModules, join(dir, "node_modules"), "dir");
 };
 
-/** One commit's evidence. Its worktrees live in a temporary folder and are removed whatever happens. */
-export const commitEvidence = async (repo: string, hash: string, opts: { setup?: string; nodeModules?: string; runLimitMs?: number } = {}): Promise<CommitEvidence> => {
+/**
+ * One commit's evidence. Its worktrees live in a temporary folder and are removed whatever happens.
+ * `browser` says whether Chrome is there: without it, changed browser specs are listed as not run.
+ */
+export const commitEvidence = async (repo: string, hash: string, opts: { setup?: string; nodeModules?: string; runLimitMs?: number; browser?: boolean } = {}): Promise<CommitEvidence> => {
   const limit = opts.runLimitMs ?? RUN_LIMIT_MS;
   const [short, subject, parents] = (await git(repo, "show", "-s", "--format=%h%x00%s%x00%P", hash)).split("\0") as [string, string, string];
   const parent = parents.split(" ")[0];
   const changed = (await git(repo, "diff-tree", "--no-commit-id", "-r", "--name-only", "--diff-filter=AMRC", "--root", hash)).split("\n").filter(Boolean);
-  const files = changed.filter(isTestFile).sort();
-  const skipped = changed.filter((p) => !isTestFile(p) && /\.ui\.[cm]?[jt]sx?$/.test(p)).sort();
+  const nodeFiles = changed.filter(isTestFile).sort();
+  const specs = opts.browser ? changed.filter(isBrowserSpec).sort() : [];
+  const files = [...nodeFiles, ...specs].sort();
+  const skipped = opts.browser ? [] : changed.filter(isBrowserSpec).sort();
   const base = { hash: short, subject, files, skipped };
   if (!files.length || !parent) return { ...base, tests: [], added: [], red: [], green: [], unloaded: [], hung: [], verdict: "no tests" };
 
@@ -223,23 +386,24 @@ export const commitEvidence = async (repo: string, hash: string, opts: { setup?:
   live.set(tmp, repo);
   try {
     await Promise.all([worktree(repo, before, parent, opts.nodeModules), worktree(repo, at, hash, opts.nodeModules)]);
-    const atCommit = runTests(at, files, opts.setup, limit);
+    const atCommit = runTests(at, nodeFiles, opts.setup, limit);
+    const specsAt = specsAtCommit(repo, parent, hash, at, specs);
     // The parent's own tests first (for which names are new), then the commit's tests laid over its code.
-    const own = await runTests(before, files.filter((f) => existsSync(join(before, f))), opts.setup, limit);
+    const own = await runTests(before, nodeFiles.filter((f) => existsSync(join(before, f))), opts.setup, limit);
+    const ownSpecs = await specNames(before, specs);
     for (const p of await overlayOf(repo, hash, changed)) {
       mkdirSync(dirname(join(before, p)), { recursive: true });
       writeFileSync(join(before, p), (await run("git", ["show", `${hash}:${p}`], repo)).stdout);
     }
-    const [red0, green0] = [await runTests(before, files, opts.setup, limit), await atCommit];
-    const hung = [...new Set([...red0.hung, ...green0.hung])].sort();
-    const tests = [...green0.tests.keys()].sort();
-    // A test the parent run never reported is red only if its file ended (not stopped at the limit).
-    const red = tests.filter((t) => {
-      const v = red0.tests.get(t);
-      return v === undefined ? !red0.hung.has(t.slice(0, t.indexOf(" > "))) : !v;
-    });
-    const green = tests.filter((t) => green0.tests.get(t));
-    const c = { ...base, tests, added: tests.filter((t) => !own.tests.has(t)), red, green, unloaded: [...red0.unloaded].sort(), hung };
+    const { run: specGreen, chosen } = await specsAt;
+    const [nodeRed, specRed, nodeGreen] = [await runTests(before, nodeFiles, opts.setup, limit), await specsAtParent(before, chosen), await atCommit];
+    const red0 = { tests: new Map([...nodeRed.tests, ...specRed.tests]), unloaded: new Set([...nodeRed.unloaded, ...specRed.unloaded]), hung: new Set([...nodeRed.hung, ...specRed.hung]) };
+    const green0 = new Map([...nodeGreen.tests, ...specGreen.tests]);
+    const hung = [...new Set([...red0.hung, ...nodeGreen.hung, ...specGreen.hung])].sort();
+    const tests = [...green0.keys()].sort();
+    const red = redTests(tests, red0);
+    const green = tests.filter((t) => green0.get(t));
+    const c = { ...base, tests, added: tests.filter((t) => !own.tests.has(t) && !ownSpecs.has(t)), red, green, unloaded: [...red0.unloaded].sort(), hung };
     return { ...c, verdict: verdictOf(c) };
   } finally {
     for (const d of [before, at]) await oneAtATime(repo, () => run("git", ["worktree", "remove", "--force", d], repo));
@@ -250,7 +414,7 @@ export const commitEvidence = async (repo: string, hash: string, opts: { setup?:
 };
 
 /** Evidence for every non-merge commit in a range, oldest first, a few commits at a time. */
-export const evidence = async (opts: { repo: string; range: string; setup?: string; nodeModules?: string; concurrency?: number; runLimitMs?: number }): Promise<CommitEvidence[]> => {
+export const evidence = async (opts: { repo: string; range: string; setup?: string; nodeModules?: string; concurrency?: number; runLimitMs?: number; browser?: boolean }): Promise<CommitEvidence[]> => {
   const hashes = (await git(opts.repo, "rev-list", "--reverse", "--no-merges", opts.range)).split("\n").filter(Boolean);
   const out: CommitEvidence[] = new Array(hashes.length);
   let next = 0;
@@ -262,51 +426,4 @@ export const evidence = async (opts: { repo: string; range: string; setup?: stri
   };
   await Promise.all(Array.from({ length: Math.max(1, opts.concurrency ?? 2) }, worker));
   return out;
-};
-
-const code = (xs: string[]) => xs.map((x) => `\`${x}\``).join(", ");
-const short = (s: string) => (s.length > 120 ? `${s.slice(0, 117)}...` : s);
-const LIST_CAP = 25;
-const list = (xs: string[]) =>
-  [...xs.slice(0, LIST_CAP).map((x) => `  - \`${x}\``), ...(xs.length > LIST_CAP ? [`  - and ${xs.length - LIST_CAP} more`] : [])].join("\n");
-
-/** The Markdown record: a summary table, then per commit its tests, which were red against the parent and green after, and a verdict. */
-export const renderEvidence = (commits: CommitEvidence[], range: string): string => {
-  const verdicts: Verdict[] = ["red-then-green", "tests already passed without the change", "tests did not pass at the commit", "inconclusive: a test run hung", "no tests"];
-  const lines = [
-    "# TDD evidence",
-    "",
-    `Range \`${range}\`, generated by \`npm run tdd:evidence -- ${range}\` (scripts/tdd-evidence.ts). For each commit that adds or changes test files, those tests were run against the parent's code (the commit's test files and the test helpers they import laid over the parent) and then at the commit. A test is red when it did not pass against the parent (a failed assertion, or a file that failed to load because what it tests did not exist yet), green when it passed at the commit. Browser UI tests (*.ui.ts) are not run.`,
-    "",
-    "| Verdict | Commits |",
-    "| --- | --- |",
-    ...verdicts.map((v) => `| ${v} | ${commits.filter((c) => c.verdict === v).length} |`),
-    "",
-    `Added tests red against the parent, over all commits: ${commits.reduce((n, c) => n + c.added.filter((t) => c.red.includes(t)).length, 0)} of ${commits.reduce((n, c) => n + c.added.length, 0)}. A commit is red-then-green when at least one of its tests was; the columns below say how many.`,
-    "",
-    "| Commit | Verdict | Red of its tests | Red of the tests it added |",
-    "| --- | --- | --- | --- |",
-    ...commits.map((c) =>
-      c.files.length
-        ? `| ${c.hash} | ${c.verdict} | ${c.red.length} of ${c.tests.length} | ${c.added.filter((t) => c.red.includes(t)).length} of ${c.added.length} |`
-        : `| ${c.hash} | ${c.verdict} | - | - |`,
-    ),
-    "",
-  ];
-  for (const c of commits) {
-    lines.push(`## ${c.hash} ${short(c.subject)}`, "");
-    if (c.files.length) lines.push(`- Test files: ${code(c.files)}`);
-    if (c.skipped.length) lines.push(`- Test files not run (UI): ${code(c.skipped)}`);
-    if (c.files.length) {
-      lines.push(c.added.length ? `- Tests added: ${c.added.length} of ${c.tests.length}` : `- Tests added: none (${c.tests.length} changed)`);
-      if (c.added.length) lines.push(list(c.added));
-      lines.push(`- Red against the parent: ${c.red.length} of ${c.tests.length}`);
-      if (c.red.length) lines.push(list(c.red));
-      if (c.unloaded.length) lines.push(`- Test files that failed to load against the parent: ${code(c.unloaded)}`);
-      lines.push(`- Green at the commit: ${c.green.length} of ${c.tests.length}`);
-      if (c.hung.length) lines.push(`- Test files that did not exit within the time limit (stopped; tests they had not reported are neither red nor green): ${code(c.hung)}`);
-    }
-    lines.push("", `Verdict: ${c.verdict}`, "");
-  }
-  return lines.join("\n");
 };

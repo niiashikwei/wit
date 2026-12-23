@@ -1,7 +1,7 @@
 /**
  * Matrix's six levels in headless Chrome: going through all of them by mouse wheel, by keyboard, by
  * the pills, gauge and breadcrumb, and by URL (a shared link reopens at the same place); the real items
- * on the Wire for Cost and Quality, walked and selected by keyboard; the Construct's projects; the rain
+ * on the Wire for Cost and Code › Tests, walked and selected by keyboard; the Construct's projects; the rain
  * behind the page (running, still under reduced motion, paused in a hidden tab); the numbers' decode
  * (once on arrival, never on a live re-render); the dissolve between levels; a stale `earth` design is
  * Classic; axe in light and dark at every level; 360 px at every level; no console error and no other
@@ -185,7 +185,7 @@ test("a design that never shipped (`earth`), by link or saved, opens Classic", a
 });
 
 // @req UX-12 UX-14 UI-13 UI-14
-test("matrix Wire: the real items for Cost (tasks) and Quality, a log walked by arrow keys, Enter selects a row into the URL; Quality says plainly when it has none", async ({ S }) => {
+test("matrix Wire: the real items for Cost (tasks) and Code › Tests, a log walked by arrow keys, Enter selects a row into the URL; Code › Tests says plainly when it has none", async ({ S }) => {
   const { page, errors, requests } = await open(S, "#cost?details=1&alt=l5", 5);
   await page.waitForSelector("#sum-cost .mx-items tbody tr", { state: "attached" });
   assert.equal(await page.$eval("#mx-sh", (h) => h.textContent), "Tasks");
@@ -203,11 +203,11 @@ test("matrix Wire: the real items for Cost (tasks) and Quality, a log walked by 
   assert.match(await page.$eval(".mx-row-card", (c) => c.textContent!), /Row 2 of [^]*Prompt/);
   assert.deepEqual(await axe(page), [], "the Wire with a row selected");
   await page.close();
-  const q = await open(S, "#quality?details=1&alt=l5", 5);
-  await q.page.waitForFunction(() => !document.querySelector("#sum-quality .mx-wire[aria-busy]"));
-  const msg = await q.page.$eval("#sum-quality .mx-wire", (s) => s.textContent!);
+  const q = await open(S, "#code?pic=tests&details=1&alt=l5", 5);
+  await q.page.waitForFunction(() => !document.querySelector("#sum-code .mx-wire[aria-busy]"));
+  const msg = await q.page.$eval("#sum-code .mx-wire", (s) => s.textContent!);
   assert.match(msg, /Failing and flaky tests/);
-  assert.ok((await q.page.$("#sum-quality .mx-items")) || /Nothing here in this range/.test(msg), msg);
+  assert.ok((await q.page.$("#sum-code .mx-items")) || /Nothing here in this range/.test(msg), msg);
   assert.ok(!/can't reach/.test(msg));
   assert.deepEqual([...errors, ...q.errors], []);
   await q.page.close();

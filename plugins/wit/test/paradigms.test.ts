@@ -1,5 +1,5 @@
-// The paradigm registry: six ways to present the same dashboard (Classic, Samsara, Matrix,
-// Bleach, Stormlight, Hybrid), their tokens, the switcher and the paradigm's place in the URL.
+// The paradigm registry: three ways to present the same dashboard (Classic, Samsara, Matrix; Bleach,
+// Stormlight and Hybrid were removed in 2.12, UX-29), their tokens, the switcher and the paradigm's place in the URL.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,10 +14,10 @@ const DEFS_STUB = [{ id: "x" }];
 const PARADIGM_IDS = (PARADIGMS as any[]).map((p) => p.id);
 
 // @req UI-3
-test("six paradigms, Classic first and the default; an unknown id is Classic", () => {
-  assert.deepEqual(PARADIGMS.map((p: any) => p.id), ["classic", "samsara", "matrix", "bleach", "stormlight", "hybrid"]);
+test("three paradigms, Classic first and the default; an unknown id is Classic", () => {
+  assert.deepEqual(PARADIGMS.map((p: any) => p.id), ["classic", "samsara", "matrix"]);
   assert.equal(DEFAULT_PARADIGM, "classic");
-  for (const id of [undefined, null, "", "bogus", "__proto__", "Classic"]) assert.equal((paradigmOf(id) as any).id, "classic", String(id));
+  for (const id of [undefined, null, "", "bogus", "__proto__", "Classic", "bleach", "stormlight", "hybrid"]) assert.equal((paradigmOf(id) as any).id, "classic", String(id));
   for (const p of PARADIGMS as any[]) {
     assert.equal(paradigmOf(p.id), p);
     assert.ok(p.label && p.blurb.endsWith("."), p.id);
@@ -50,7 +50,7 @@ test("the paradigm lives in the URL as `paradigm`: Classic is left out, a bad va
   assert.equal(paradigmFrom("#cost?paradigm=neon", "matrix"), "classic", "a bad value is Classic");
   assert.equal(toHash({ ...parseHash("#cost"), paradigm: "classic" }), "#cost");
   assert.equal(toHash({ ...parseHash("#cost?range=30d&details=1"), paradigm: "samsara" }), "#cost?range=30d&details=1&paradigm=samsara");
-  assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "flow", paradigm: "hybrid" })), { ...DEFAULTS, view: "flow", paradigm: "hybrid" });
+  assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "flow", paradigm: "matrix" })), { ...DEFAULTS, view: "flow", paradigm: "matrix" });
   // A link with a paradigm wins; a link without one (a tab, a chip) keeps the saved choice.
   assert.equal(paradigmFrom("#flow?paradigm=matrix", "samsara"), "matrix");
   // A design that never shipped (an early link, an old saved choice) is Classic.
@@ -65,7 +65,7 @@ test("the paradigm lives in the URL as `paradigm`: Classic is left out, a bad va
 // @req UI-11 UX-1
 test("a design named before the # (`/?paradigm=matrix#cost`) is read too: the hash's own wins, a bad one is Classic, none keeps the saved choice", () => {
   assert.equal(paradigmFrom("#cost", "samsara", "?paradigm=matrix"), "matrix", "the real query string counts");
-  assert.equal(paradigmFrom("#cost?paradigm=hybrid", "samsara", "?paradigm=matrix"), "hybrid", "the hash wins");
+  assert.equal(paradigmFrom("#cost?paradigm=samsara", "classic", "?paradigm=matrix"), "samsara", "the hash wins");
   assert.equal(paradigmFrom("#cost", "samsara", "?paradigm=neon"), "classic", "a bad value is Classic");
   assert.equal(paradigmFrom("#cost", "samsara", "?range=30d"), "samsara", "no design named keeps the saved choice");
   assert.equal(paradigmFrom("#cost", "samsara", ""), "samsara");
@@ -79,21 +79,25 @@ test("the switcher is a labelled radiogroup with one checked, focusable radio; a
   assert.match(html, /role="radiogroup"/);
   assert.match(html, /aria-labelledby="paradigm-l"/);
   assert.match(html, /<[a-z]+[^>]*id="paradigm-l"[^>]*>Design<\/[a-z]+>/);
-  assert.equal((html.match(/role="radio"/g) ?? []).length, 6);
+  assert.equal((html.match(/role="radio"/g) ?? []).length, 3, "three designs");
   assert.equal((html.match(/aria-checked="true"/g) ?? []).length, 1);
   assert.match(html, /data-paradigm="matrix" aria-checked="true" tabindex="0"/);
-  assert.match(html, /role="radiogroup"[^>]*style="--n:6;--i:2"/, "the sliding indicator sits under the checked lens");
-  assert.equal((html.match(/tabindex="-1"/g) ?? []).length, 5, "roving tabindex: only the checked radio is in the tab order");
+  assert.match(html, /role="radiogroup"[^>]*style="--n:3;--i:2"/, "the sliding indicator sits under the checked lens");
+  assert.equal((html.match(/tabindex="-1"/g) ?? []).length, 2, "roving tabindex: only the checked radio is in the tab order");
+  for (const id of ["bleach", "stormlight", "hybrid"]) assert.ok(!html.includes(`data-paradigm="${id}"`), `no ${id}`);
   assert.match(paradigmSwitcher("bogus"), /data-paradigm="classic" aria-checked="true"/);
   for (const p of PARADIGMS as any[]) assert.ok(html.includes(p.blurb) && html.includes(p.label), p.id);
-  assert.deepEqual(["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End", "x", "Enter"].map((k) => nextParadigm("classic", k)), ["samsara", "samsara", "hybrid", "hybrid", "classic", "hybrid", null, null]);
-  assert.equal(nextParadigm("hybrid", "ArrowRight"), "classic", "wraps round");
+  assert.deepEqual(["ArrowRight", "ArrowDown", "ArrowLeft", "ArrowUp", "Home", "End", "x", "Enter"].map((k) => nextParadigm("classic", k)), ["samsara", "samsara", "matrix", "matrix", "classic", "matrix", null, null]);
+  assert.equal(nextParadigm("matrix", "ArrowRight"), "classic", "wraps round");
+  assert.equal(nextParadigm("hybrid", "ArrowRight"), "samsara", "a removed design is Classic");
   assert.equal(nextParadigm("bogus", "ArrowRight"), "samsara", "an unknown current is Classic");
 });
 
 // @req UI-3
 test("the page bundle holds the paradigm files after nav.js, and all of them evaluate together in one scope (no clashing names)", () => {
-  for (const f of ["paradigms/geometry.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/bleach-art.js", "paradigms/bleach.js", "paradigms/stormlight-art.js", "paradigms/stormlight.js", "paradigms/hybrid.js", "paradigms/index.js"]) assert.ok(MODULES.includes(f), f);
+  for (const f of ["paradigms/geometry.js", "paradigms/model.js", "paradigms/classic.js", "paradigms/samsara.js", "paradigms/matrix.js", "paradigms/removed.js", "paradigms/index.js"]) assert.ok(MODULES.includes(f), f);
+  for (const f of ["paradigms/bleach-art.js", "paradigms/bleach.js", "paradigms/stormlight-art.js", "paradigms/stormlight.js", "paradigms/hybrid.js"]) assert.ok(!MODULES.includes(f), `${f} was removed with its design`);
+  assert.ok(MODULES.indexOf("paradigms/removed.js") < MODULES.indexOf("paradigms/index.js"));
   assert.ok(MODULES.indexOf("paradigms/index.js") === MODULES.length - 1 && MODULES.indexOf("nav.js") < MODULES.indexOf("paradigms/geometry.js"));
   const W = new Function(`${bundle((f) => readFileSync(join(SRC, f), "utf8"))}; return W;`)();
   assert.deepEqual(W.PARADIGMS.map((p: any) => p.id), PARADIGM_IDS);
@@ -123,7 +127,7 @@ function listenerCounter() {
 
 // @req UX-4 UX-5
 test("lifecycle: a paradigm's mount is optional; the stage disposes the one before, mounts the new one once, and leaves no listener behind", () => {
-  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "matrix", "bleach", "stormlight", "hybrid"], "Samsara, Matrix, Bleach, Stormlight and Hybrid wire the page");
+  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.mount).map((p) => p.id), ["samsara", "matrix"], "Samsara and Matrix wire the page");
   const c = listenerCounter();
   const stage = paradigmStage(c.doc, c.win);
   assert.equal(stage.show(paradigmOf("classic")), true, "Classic has no mount: nothing wired");
@@ -138,7 +142,7 @@ test("lifecycle: a paradigm's mount is optional; the stage disposes the one befo
   stage.show(paradigmOf("samsara"));
   assert.equal(c.live.length, wired, "switching back mounts once");
   assert.equal(c.adds(), wired * 2);
-  stage.show(paradigmOf("hybrid"));
+  stage.show(paradigmOf("classic"));
   assert.deepEqual(c.live, []);
 });
 
@@ -206,7 +210,7 @@ test("the URL accepts exactly the registry's ids, so a further paradigm is one r
   (PARADIGMS as any[]).push({ ...paradigmOf("classic"), id: "fifth", label: "Fifth" });
   try {
     assert.deepEqual(accepted(), [...ids, "fifth"]);
-    assert.equal(nextParadigm("hybrid", "ArrowRight"), "fifth");
+    assert.equal(nextParadigm("matrix", "ArrowRight"), "fifth");
     assert.match(paradigmSwitcher("fifth"), /data-paradigm="fifth" aria-checked="true"/);
   } finally {
     (PARADIGMS as any[]).pop();
@@ -214,7 +218,7 @@ test("the URL accepts exactly the registry's ids, so a further paradigm is one r
 });
 
 // @req UX-11
-test("the design bar: six lens tiles, each a drawn glyph, its name and its one line; never a .btn, and no paradigm token", () => {
+test("the design bar: three lens tiles, each a drawn glyph, its name and its one line; never a .btn, and no paradigm token", () => {
   const html = paradigmSwitcher("samsara");
   assert.doesNotMatch(html, /class="[^"]*\bbtn\b/, "not styled as a button among buttons");
   assert.doesNotMatch(html, /class="[^"]*\bseg\b/, "not the range buttons' segmented look");
@@ -234,14 +238,14 @@ test("the design bar: six lens tiles, each a drawn glyph, its name and its one l
   assert.equal(glyphs.size, PARADIGMS.length, "a different glyph for each lens");
   assert.match(html, /<span class="lens-ind" aria-hidden="true"><\/span>/, "one sliding indicator");
   assert.doesNotMatch(html, /var\(--(?!dbar-)/, "the bar reads no paradigm token");
-  assert.match(paradigmSwitcher("bogus"), /style="--n:6;--i:0"/);
+  assert.match(paradigmSwitcher("bogus"), /style="--n:3;--i:0"/);
   // A paradigm with no glyph of its own gets the plain grid.
-  (PARADIGMS as any[]).push({ ...paradigmOf("classic"), id: "seventh", label: "Seventh", blurb: "Another." });
+  (PARADIGMS as any[]).push({ ...paradigmOf("classic"), id: "fourth", label: "Fourth", blurb: "Another." });
   try {
-    const h = paradigmSwitcher("seventh");
-    assert.match(h, /style="--n:7;--i:6"/);
+    const h = paradigmSwitcher("fourth");
+    assert.match(h, /style="--n:4;--i:3"/);
     const svgs = [...h.matchAll(/<svg[\s\S]*?<\/svg>/g)].map((m) => m[0]);
-    assert.equal(svgs[6], svgs[0], "the grid");
+    assert.equal(svgs[3], svgs[0], "the grid");
   } finally {
     (PARADIGMS as any[]).pop();
   }
@@ -297,6 +301,12 @@ test("answers: a paradigm's Ask answer joins the list newest first with its ques
   assert.equal(list[0].q, `q${ANSWER_LIMIT + 2}`);
 });
 
+// @req UX-15 UI-34
+test("answers: Code evidence keeps the View it names when it is one of the Code tab's, and only on Code", () => {
+  const ev = [{ view: "code", pic: "tests", metric: "tests.flaky" }, { view: "code", pic: "pie" }, { view: "code" }, { view: "cost", pic: "tests" }];
+  assert.deepEqual(addAnswer([], "q", { answer: "<p>a</p>", evidence: ev }, 1)[0].evidence, [{ view: "code", pic: "tests", metric: "tests.flaky" }, { view: "code" }, { view: "code" }, { view: "cost" }]);
+});
+
 // @req UX-15 UI-10
 test("⌘K offers \"Ask: <text>\" first only when the design answers questions; otherwise its results are as before", () => {
   const index = searchIndex([], [], []);
@@ -308,6 +318,6 @@ test("⌘K offers \"Ask: <text>\" first only when the design answers questions; 
   assert.equal(withAsk(plain, "   ", true), plain, "nothing typed: nothing to ask");
   assert.equal(withAsk(plain, undefined, true), plain);
   assert.match(renderResults(asked, 0), /<li role="option" id="pal-0" data-i="0" aria-selected="true"><span class="k k-ask">ask<\/span><b>Ask: why is ci slow<\/b>/);
-  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.ask).map((p) => p.id), ["hybrid"], "Hybrid answers questions; the others do not");
+  assert.deepEqual((PARADIGMS as any[]).filter((p) => p.ask).map((p) => p.id), [], "no design answers questions since Hybrid was removed; the hook stays in the contract (contract.spec.ts's design uses it)");
   for (const p of PARADIGMS as any[]) for (const f of ["ask", "askSlot"]) assert.ok(p[f] === undefined || typeof p[f] === "function", `${p.id}.${f} is optional`);
 });

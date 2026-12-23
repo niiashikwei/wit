@@ -6,11 +6,12 @@
  */
 import { isTestFile } from "../core/code.js";
                                                  
-import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
                                                 
 import { globRe,                } from "../core/config.js";
 import { stmt } from "./write.js";
-import { getMeta, MAIN_BRANCH_KEY, setMeta } from "../core/store.js";
+import { getMeta, LINES_KEY, MAIN_BRANCH_KEY, setMeta } from "../core/store.js";
+import { runGit,                             } from "./gitrun.js";
 
                              
                
@@ -34,42 +35,26 @@ const RS = "\x1e";
 const US = "\x1f";
 export const LOG_FORMAT = `${RS}%H${US}%P${US}%ct${US}%at${US}%an${US}%s${US}%b${US}`;
 
-/** `git … rev-parse`-style call in `root`; null when git fails (not a repo, unknown ref). */
-export function git(root        , args          , max = 256 * 1024 * 1024)                {
-  try {
-    return execFileSync("git", args, {
-      cwd: root,
-      encoding: "utf8",
-      maxBuffer: max,
-      stdio: ["ignore", "pipe", "ignore"],
-    });
-  } catch {
-    return null;
-  }
+/** A git command's output, or null when it fails (not a repo, unknown ref). Runs through the one runner. */
+export function git(root        , args          )                {
+  const r = runGit(root, args);
+  return r.ok ? r.stdout : null;
 }
 
 /** A git command's output, or nothing when it fails. */
 export const gitOut = (root        , args          ) => git(root, args) ?? "";
 
-/** A numstat path: "a => b" and "dir/{a => b}/c" renames become their new path. */
-export function renamed(path        )         {
-  const brace = path.match(/^(.*)\{(.*) => (.*)\}(.*)$/);
-  if (brace) return `${brace[1]}${brace[3]}${brace[4]}`.replace(/\/\//g, "/");
-  const plain = path.match(/^(.*) => (.*)$/);
-  return plain ? plain[2]  : path;
-}
-
-/** Parses `git log --numstat --format=LOG_FORMAT` output. */
-export function parseLog(text        )           {
+/**
+ * Parses `git log --numstat -z --format=LOG_FORMAT` output. Each file is `added\tdeleted\tpath\0`, a
+ * rename `added\tdeleted\t\0old\0new\0` (its new path is kept); binary files count 0 lines. With -z
+ * paths are never quoted, so accents, spaces, tabs and newlines in a name come through as written.
+ * With "raw", the files come from `--raw -z` instead, with no line counts.
+ */
+export function parseLog(text        , files                    = "numstat")           {
   const out           = [];
   for (const rec of text.split(RS)) {
     const f = rec.split(US);
     if (f.length < 8 || !/^[0-9a-f]{7,64}$/.test(f[0] )) continue;
-    const files               = [];
-    for (const line of f[7] .split("\n")) {
-      const m = line.match(/^(\d+|-)\t(\d+|-)\t(.+)$/);
-      if (m) files.push({ path: renamed(m[3] ), added: m[1] === "-" ? 0 : +m[1] , deleted: m[2] === "-" ? 0 : +m[2]  });
-    }
     out.push({
       sha: f[0] ,
       parents: f[1] .split(" ").filter(Boolean),
@@ -78,10 +63,47 @@ export function parseLog(text        )           {
       author: f[4] ,
       subject: f[5] ,
       body: f[6] .trim(),
-      files,
+      files: (files === "raw" ? rawZ : numstatZ)(f.slice(7).join(US).replace(/^\0\n?/, "")),
     });
   }
   return out;
+}
+
+/**
+ * The files of one commit's `--raw -z` block, with no line counts: each is `:modes oids status\0path\0`,
+ * a rename or copy `:… R100\0old\0new\0` (its new path is kept).
+ */
+function rawZ(block        )               {
+  const files               = [];
+  const t = block.split("\0");
+  for (let i = 0; i < t.length; i++) {
+    const m = t[i] .match(/^:\S+ \S+ \S+ \S+ ([A-Z])/);
+    if (!m) continue;
+    const step = m[1] === "R" || m[1] === "C" ? 2 : 1;
+    const path = t[i + step];
+    i += step;
+    if (path) files.push({ path, added: 0, deleted: 0 });
+  }
+  return files;
+}
+
+/** The files of one commit's `--numstat -z` block. */
+function numstatZ(block        )               {
+  const files               = [];
+  const t = block.split("\0");
+  for (let i = 0; i < t.length; i++) {
+    const m = t[i] .match(/^(\d+|-)\t(\d+|-)\t([^]*)$/);
+    if (!m) continue;
+    let path = m[3] ;
+    if (!path) {
+      path = t[i + 2] ?? "";
+      i += 2;
+      // A rename whose new path was cut off: nothing to store.
+      if (!path) continue;
+    }
+    files.push({ path, added: m[1] === "-" ? 0 : +m[1] , deleted: m[2] === "-" ? 0 : +m[2]  });
+  }
+  return files;
 }
 
 /** Each AI product's mark in a Co-Authored-By trailer. */
@@ -120,19 +142,34 @@ export function revertOf(subject        , body        )                {
 /** A commit that fixes something already shipped: a hotfix or a rollback. */
 export const isHotfix = (subject        ) => /\b(hot-?fix|rollback|roll back|roll-back)\b/i.test(subject);
 
-/** The main branch: the configured one, else the first of main, master, trunk that exists. */
-export function mainBranch(root        , cfg                               )                {
-  const has = (ref        ) => git(root, ["rev-parse", "--verify", "--quiet", ref]) !== null;
+/** A git answer that is neither yes nor no: the command failed for another reason. */
+const UNKNOWN = Symbol("unknown");
+/** Yes on exit 0, no on exit 1 (git's "not found" / "not an ancestor"), else unknown. */
+const yesNo = (r           ) => (r.ok ? true : r.code === 1 ? false : UNKNOWN);
+
+/**
+ * The main branch: the configured one, else the remote's default, else the first of main, master,
+ * trunk that exists. Null when there is none, or when git fails in a way that can't tell.
+ */
+export function mainBranch(root        , cfg                               , run         = runGit)                {
+  const has = (ref        ) => yesNo(run(root, ["rev-parse", "--verify", "--quiet", ref]));
   // The remote's default branch first: it is what ships, and a local copy of it may be stale.
-  const origin = git(root, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"])?.trim().replace("refs/remotes/origin/", "");
+  const sym = run(root, ["symbolic-ref", "--quiet", "refs/remotes/origin/HEAD"]);
+  if (yesNo(sym) === UNKNOWN) return null;
+  const origin = sym.ok ? sym.stdout.trim().replace("refs/remotes/origin/", "") : null;
   const names = cfg.mainBranch ? [cfg.mainBranch] : [...new Set([origin, "main", "master", "trunk"].filter((b)              => !!b))];
   for (const b of names) {
-    const local = has(`refs/heads/${b}`) ? `refs/heads/${b}` : null;
-    const remote = has(`refs/remotes/origin/${b}`) ? `refs/remotes/origin/${b}` : null;
-    if (local && remote)
-      // Whichever is ahead: work lands on the remote from another worktree, or locally before a push.
-      return git(root, ["merge-base", "--is-ancestor", local, remote]) !== null ? remote : local;
-    if (local ?? remote) return (local ?? remote) ;
+    const local = `refs/heads/${b}`;
+    const remote = `refs/remotes/origin/${b}`;
+    const [l, r] = [has(local), has(remote)];
+    if (l === UNKNOWN || r === UNKNOWN) return null;
+    // Whichever is ahead: work lands on the remote from another worktree, or locally before a push.
+    if (l && r) {
+      const ahead = yesNo(run(root, ["merge-base", "--is-ancestor", local, remote]));
+      return ahead === UNKNOWN ? null : ahead ? remote : local;
+    }
+    if (l) return local;
+    if (r) return remote;
   }
   return null;
 }
@@ -140,18 +177,50 @@ export function mainBranch(root        , cfg                               )    
 /** A tag that names a release: v1.2, 1.2.3, release-4. */
 const RELEASE_TAG = /^(v|release[-/]?)?\d+(\.\d+)+$|^release[-/]?\d+$/i;
 
+/** A tag as `for-each-ref` gives it: the object it names, the commit an annotated tag points at, its date. */
+                                                                                      
+/** Every tag, and a hash of them all that changes when one is cut, moved or deleted. */
+                                                    
+
+/** The project's tags, read with one `for-each-ref`: the only place Wit reads tags. Null when git fails. */
+export function readRefs(root        , run         = runGit)              {
+  const r = run(root, ["for-each-ref", "refs/tags", `--format=%(refname:strip=2)${US}%(objectname)${US}%(*objectname)${US}%(creatordate:unix)`]);
+  if (!r.ok) return null;
+  const tags = r.stdout
+    .split("\n")
+    .map((l) => l.split(US))
+    .filter((f) => f.length === 4)
+    .map((f) => ({ name: f[0] , sha: f[1] , peeled: f[2] || null, at: +f[3]  * 1000 }));
+  return { tags, hash: createHash("sha1").update(r.stdout).digest("hex") };
+}
+
+/** Whether a tag names a release: under a "tag:<glob>" rule, one the glob matches; else one named like a release. */
+export function isRelease(name        , cfg                           )          {
+  return cfg.deploy.startsWith("tag:") ? globRe(cfg.deploy.slice(4)).test(name) : RELEASE_TAG.test(name);
+}
+
 /**
  * Turns "auto" into a deploy rule: release tags when the project has at least two (each tag is a
  * release), else each change landing on the main branch. A rule set in wit.json is kept as is.
  */
-export function resolveDeploy(root        , cfg           )            {
+export function resolveDeploy(cfg           , tagRefs                             )            {
   if (cfg.deploy !== "auto") return cfg;
-  const tags = gitOut(root, ["tag", "--list"]).split("\n").filter((t) => RELEASE_TAG.test(t));
+  const tags = tagRefs.map((t) => t.name).filter((t) => RELEASE_TAG.test(t));
   if (tags.length < 2) return { ...cfg, deploy: "main", deployDetected: true };
   const v = tags.filter((t) => /^v/i.test(t)).length;
   const rel = tags.filter((t) => /^release/i.test(t)).length;
   const glob = v >= tags.length / 2 ? "v*" : rel >= tags.length / 2 ? "release*" : "[0-9]*";
   return { ...cfg, deploy: `tag:${glob}`, deployDetected: true };
+}
+
+/**
+ * The deploy rule for a refresh: from its one tag read, or, when that read failed, the rule already in
+ * use (a failed read is not "no tags"). A rule set in wit.json always wins.
+ */
+export function deployFor(base           , refs             , prev                       )            {
+  if (refs) return resolveDeploy(base, refs.tags);
+  if (base.deploy === "auto" && prev) return { ...base, deploy: prev.deploy, deployDetected: prev.deployDetected };
+  return resolveDeploy(base, []);
 }
 
 /**
@@ -177,66 +246,145 @@ export function leadFrom(c        , bySha                     , landed          
 
 const MAX_COMMITS = "20000";
 
+/** Meta key set once paths are read with -z: a store read before that is read again from the start. */
+const PATHS_Z = "git:paths-z";
+/** Meta key holding the hash of the tags last stored. */
+const REFS = "git:refs";
+
+/** A git read that failed part-way through a write: the write is rolled back and nothing changes. */
+class GitFailed extends Error {}
+
+                                                          
+
 /**
- * Reads new commits on the main branch and refreshes git-made deploys. Returns how many commits
- * it read. Without git or a main branch it does nothing.
+ * Reads new commits on the main branch, the tags, and the deploys git makes of them. Returns how
+ * many commits it read. Without git or a main branch it does nothing. A git read that fails reads
+ * nothing and changes nothing: a failure is never taken for "history was rewritten" or "no commits".
+ * Tags are read before anything else, so a tag cut on a commit already read is still recorded.
  */
-export function ingestGit(db              , root        , config           )         {
-  const cfg = resolveDeploy(root, config);
-  const main = mainBranch(root, cfg);
+export function ingestGit(db              , root        , config           , opts                = {})         {
+  const run = opts.run ?? runGit;
+  const refs = opts.refs === undefined ? readRefs(root, run) : opts.refs;
+  if (!refs) return 0;
+  const cfg = resolveDeploy(config, refs.tags);
+  const main = mainBranch(root, cfg, run);
   if (!main) return 0;
+  const tip = run(root, ["rev-parse", main]);
+  if (!tip.ok) return 0;
   // Its bare name, for analysis that matches CI runs to it without running git.
   setMeta(db, MAIN_BRANCH_KEY, main.replace(/^refs\/(heads|remotes\/origin)\//, ""));
-  // mainBranch checked the branch exists, so it has a head.
-  const head = git(root, ["rev-parse", main]) .trim();
-  const last = getMeta(db, "git:head");
+  const head = tip.stdout.trim();
+  // Paths stored before they were read with -z may be quoted: read everything again, once.
+  const last = getMeta(db, PATHS_Z) ? getMeta(db, "git:head") : null;
   if (last === head) {
-    if (getMeta(db, "git:deploy") !== cfg.deploy) {
-      gitDeploys(db, root, cfg);
-      setMeta(db, "git:deploy", cfg.deploy);
-    }
-    return 0;
+    if (getMeta(db, REFS) === refs.hash && getMeta(db, "git:deploy") === cfg.deploy) return 0;
+    return write(db, () => (storeRefs(db, root, cfg, refs, run), 0));
   }
-  // Read only what's new, unless history was rewritten (the old head is no longer an ancestor).
-  const known = last && git(root, ["merge-base", "--is-ancestor", last, head]) !== null;
-  const range = known ? `${last}..${head}` : head;
-  const commits = parseLog(gitOut(root, ["log", "--numstat", `--max-count=${MAX_COMMITS}`, `--format=${LOG_FORMAT}`, range]));
-  const landed = new Set(gitOut(root, ["rev-list", "--first-parent", `--max-count=${MAX_COMMITS}`, range]).split("\n").filter(Boolean));
-  const bySha = new Map(commits.map((c) => [c.sha, c]));
-  db.exec("begin immediate");
-  try {
+  // Read only what's new, unless history was rewritten: only exit 1 means "no longer an ancestor".
+  let known = false;
+  if (last) {
+    const anc = run(root, ["merge-base", "--is-ancestor", last, head]);
+    if (!anc.ok && anc.code !== 1) return 0;
+    known = anc.ok;
+  }
+  const h = readHistory(root, known ? `${last}..${head}` : head, run);
+  if (!h) return 0;
+  return write(db, () => {
     if (!known) {
       db.exec("delete from commits; delete from commit_files; delete from deploys where source = 'git'");
     }
-    const put = stmt(db, `insert or replace into commits (sha, at, authored_at, author, subject, ai, is_merge, revert_of, landed, lead_from, added, deleted, files, products, tests)
-      values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
-    const putFile = stmt(db, "insert or replace into commit_files (sha, path, added, deleted) values (?, ?, ?, ?)");
-    for (const c of commits) {
-      const isLanded = landed.has(c.sha);
-      const by = aiProducts(c.body, c.author);
-      put.run(
-        c.sha, c.at, c.authoredAt, c.author, c.subject.slice(0, 200), by.length ? 1 : 0,
-        c.parents.length > 1 ? 1 : 0, revertOf(c.subject, c.body), isLanded ? 1 : 0,
-        isLanded ? leadFrom(c, bySha, landed) : null,
-        c.files.reduce((s, f) => s + f.added, 0), c.files.reduce((s, f) => s + f.deleted, 0), c.files.length,
-        by.join(","), c.files.some((f) => isTestFile(f.path)) ? 1 : 0,
-      );
-      for (const f of c.files) putFile.run(c.sha, f.path, f.added, f.deleted);
-    }
-    gitDeploys(db, root, cfg);
+    storeHistory(db, h);
+    storeRefs(db, root, cfg, refs, run);
     setMeta(db, "git:head", head);
-    setMeta(db, "git:deploy", cfg.deploy);
-    db.exec("commit");
-  } catch (e) {
-    db.exec("rollback");
-    throw e;
-  }
-  return commits.length;
+    setMeta(db, PATHS_Z, "1");
+    // Zeros from a partial clone stay flagged until a counted read of the whole history replaces them.
+    if (!h.counted) setMeta(db, LINES_KEY, "not counted");
+    else if (!last) db.prepare("delete from meta where key = ?").run(LINES_KEY);
+    return h.commits.length;
+  });
 }
 
-/** Remakes the deploys that come from git: each landed commit ("main") or matching tags ("tag:…"). */
-export function gitDeploys(db              , root        , config           )       {
-  const cfg = resolveDeploy(root, config);
+/** A range of history as git gives it: its commits, the ones on the first-parent line, and whether their lines were counted. */
+                                                                                   
+
+const LOG = ["log", "-z", "--no-color", "--no-decorate", "--no-notes", "--no-show-signature", "--no-ext-diff", "--no-textconv", `--max-count=${MAX_COMMITS}`, `--format=${LOG_FORMAT}`];
+
+/**
+ * Reads a range of history (`a..b`, or everything up to `b`) with its files and line counts. In a
+ * partial clone without the old file contents lines can't be counted (no fetching), so the files are
+ * read alone, with exact renames only. Null when a read fails, a count that fails anywhere else included.
+ */
+export function readHistory(root        , range        , run        )                 {
+  let log = run(root, [...LOG, "--numstat", range]);
+  const counted = log.ok;
+  if (!counted) {
+    if (!partialClone(root, run)) return null;
+    log = run(root, [...LOG, "--raw", "--no-abbrev", "-M100%", range]);
+  }
+  const chain = run(root, ["rev-list", "--first-parent", `--max-count=${MAX_COMMITS}`, range]);
+  if (!log.ok || !chain.ok) return null;
+  return { commits: parseLog(log.stdout, counted ? "numstat" : "raw"), landed: new Set(chain.stdout.split("\n").filter(Boolean)), counted };
+}
+
+/** Stores a history's commits and their files: which landed, who co-wrote them, what they revert, and each landed one's lead time. */
+function storeHistory(db              , { commits, landed }         )       {
+  const bySha = new Map(commits.map((c) => [c.sha, c]));
+  const put = stmt(db, `insert or replace into commits (sha, at, authored_at, author, subject, ai, is_merge, revert_of, landed, lead_from, added, deleted, files, products, tests)
+    values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
+  const putFile = stmt(db, "insert or replace into commit_files (sha, path, added, deleted) values (?, ?, ?, ?)");
+  for (const c of commits) {
+    const isLanded = landed.has(c.sha);
+    const by = aiProducts(c.body, c.author);
+    put.run(
+      c.sha, c.at, c.authoredAt, c.author, c.subject.slice(0, 200), by.length ? 1 : 0,
+      c.parents.length > 1 ? 1 : 0, revertOf(c.subject, c.body), isLanded ? 1 : 0,
+      isLanded ? leadFrom(c, bySha, landed) : null,
+      c.files.reduce((s, f) => s + f.added, 0), c.files.reduce((s, f) => s + f.deleted, 0), c.files.length,
+      by.join(","), c.files.some((f) => isTestFile(f.path)) ? 1 : 0,
+    );
+    for (const f of c.files) putFile.run(c.sha, f.path, f.added, f.deleted);
+  }
+}
+
+/**
+ * Whether the checkout is a partial clone: a promisor remote, named by `extensions.partialclone` or a
+ * `remote.<name>.promisor` set to true. False when there is none, or when the config can't be read.
+ */
+function partialClone(root        , run        )          {
+  const r = run(root, ["config", "--get-regexp", "^(extensions\\.partialclone|remote\\..*\\.promisor)$"]);
+  if (!r.ok) return false;
+  return r.stdout.split("\n").some((l) => /^extensions\.partialclone \S/.test(l) || /^remote\..*\.promisor( (true|yes|on|1))?$/i.test(l));
+}
+
+/** Runs `fn` in one write transaction; a failed git read inside rolls it back and reads as nothing done. */
+function write(db              , fn              )         {
+  db.exec("begin immediate");
+  try {
+    const n = fn();
+    db.exec("commit");
+    return n;
+  } catch (e) {
+    db.exec("rollback");
+    if (e instanceof GitFailed) return 0;
+    throw e;
+  }
+}
+
+/** Stores what comes from the refs: the tags just read (replacing the old set), the deploys, and what was stored. */
+function storeRefs(db              , root        , cfg           , refs      , run        )       {
+  db.exec("delete from tags");
+  const put = stmt(db, "insert or replace into tags (name, sha, peeled_sha, at) values (?, ?, ?, ?)");
+  for (const t of refs.tags) put.run(t.name, t.sha, t.peeled, t.at);
+  gitDeploys(db, root, cfg, run);
+  setMeta(db, "git:deploy", cfg.deploy);
+  setMeta(db, REFS, refs.hash);
+}
+
+/**
+ * Remakes the deploys that come from git: each landed commit ("main") or the stored tags matching
+ * the rule ("tag:…"), each with the median lead time of the commits it shipped. Takes a resolved rule.
+ */
+export function gitDeploys(db              , root        , cfg           , run         = runGit)       {
   db.exec("delete from deploys where source = 'git'");
   const put = stmt(db, "insert or replace into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'git', ?, 'success', ?)");
   if (cfg.deploy === "main") {
@@ -246,17 +394,15 @@ export function gitDeploys(db              , root        , config           )   
   }
   if (!cfg.deploy.startsWith("tag:")) return;
   const re = globRe(cfg.deploy.slice(4));
-  const tags = gitOut(root, ["for-each-ref", "refs/tags", `--format=%(refname:strip=2)${US}%(objectname)${US}%(*objectname)${US}%(creatordate:unix)`])
-    .split("\n")
-    .map((l) => l.split(US))
-    .filter((f) => f.length === 4 && re.test(f[0] ))
-    .map((f) => ({ name: f[0] , sha: f[2] || f[1] , at: +f[3]  * 1000 }))
-    .sort((a, b) => a.at - b.at);
+  const tags = (stmt(db, "select name, coalesce(peeled_sha, sha) as sha, at from tags order by at, name").all()                                               )
+    .filter((t) => re.test(t.name));
+  const authored = stmt(db, "select authored_at from commits where sha = ?");
   let prev                = null;
   for (const t of tags) {
-    const shas = gitOut(root, ["rev-list", prev ? `${prev}..${t.sha}` : t.sha]).split("\n").filter(Boolean);
-    const leads = shas
-      .map((s) => (db.prepare("select authored_at from commits where sha = ?").get(s)                                       )?.authored_at)
+    const r = run(root, ["rev-list", prev ? `${prev}..${t.sha}` : t.sha]);
+    if (!r.ok) throw new GitFailed(`git rev-list ${t.name}`);
+    const leads = r.stdout.split("\n").filter(Boolean)
+      .map((s) => (authored.get(s)                                       )?.authored_at)
       .filter((a)              => typeof a === "number")
       .map((a) => Math.max(0, t.at - a))
       .sort((a, b) => a - b);

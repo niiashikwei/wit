@@ -141,6 +141,7 @@
   {"id":"PERF-2","layer":"internal","reason":"Hook p95 latency budget on built runner"},
   {"id":"PERF-3","layer":"internal","reason":"Guard and tuner speed budgets"},
   {"id":"PERF-4","layer":"internal","reason":"Overview query count and index use over a 90-day history; a performance budget, not a screen behaviour"},
+  {"id":"PERF-8","layer":"internal","reason":"Map redraw and heap budgets measured by npm run bench:sim in the browser, on demand; npm test checks how the bench picks SVG_MAX_NODES"},
   {"id":"PERF-7","layer":"internal","reason":"Speed budgets at scale: npm run bench:sim drives the browser on a year-long simulated project (minutes to build), on demand; npm test checks the budget logic and linear scaling"},
   {"id":"UPD-1","layer":"internal","reason":"Daily update check through Claude Code marketplace"},
   {"id":"UPD-2","layer":"internal","reason":"SessionStart update notice and offer"},

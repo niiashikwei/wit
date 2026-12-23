@@ -18,9 +18,11 @@
 // always a glyph and a word, never a colour alone. The page bundle shares one scope, and
 // build/inline.ts lists one file per paradigm: every top-level name here starts with `matrix` or `MATRIX_`.
 import { esc } from "../format.js";
-import { byId, fmtMetric, numberTile, VIEWS } from "../nav.js";
+import { byId, fmtMetric, numberTile, pageKey, VIEWS } from "../nav.js";
+import { PICS } from "../code/pics.js";
 import { clamp, pathNum } from "./geometry.js";
 import { BAND_WORD, cvFrameCss, cvFramed, pctText, SEVERITY, tallyOf } from "./shared.js";
+import { scOutside } from "../scene/stage.js";
 
 // ---------- the six levels ----------
 /** Each level: its name, its depth on the gauge and what it shows. */
@@ -360,11 +362,20 @@ export const matrixCamOf = (key) => matrixWorld.cams.get(key) ?? matrixCamRest()
 /** The worst verdict among key numbers (bad, warn, good, else unknown). */
 export const matrixWorst = (nums) => nums.reduce((w, k) => (SEVERITY[k.verdict] > SEVERITY[w] ? k.verdict : w), "unknown");
 
-/** Remembers a view's answer for the Mainframe and the Construct: headline, verdicts, worst. */
+/** Remembers a page's answer for the Mainframe and the Construct: headline, verdicts, worst; a Code View's under "code:<pic>". */
 export function matrixRemember(view, m) {
-  matrixWorld.memo.set(`${matrixState().project ?? ""}|${view}`, { headline: m.headline, verdicts: m.keyNumbers.map((k) => k.verdict), worst: matrixWorst(m.keyNumbers) });
+  matrixWorld.memo.set(`${matrixState().project ?? ""}|${pageKey(view, m.pic)}`, { headline: m.headline, verdicts: m.keyNumbers.map((k) => k.verdict), worst: matrixWorst(m.keyNumbers) });
 }
-const matrixMemoOf = (view) => matrixWorld.memo.get(`${matrixState().project ?? ""}|${view}`) ?? null;
+const matrixMemoAt = (key) => matrixWorld.memo.get(`${matrixState().project ?? ""}|${key}`) ?? null;
+/**
+ * A view's remembered answer for its terminal: the view's own, or on Code the worst of the Views
+ * read so far (its headline with it), so one terminal stands for the tab.
+ */
+function matrixMemoOf(view) {
+  if (view !== "code") return matrixMemoAt(view);
+  const read = PICS.map((p) => matrixMemoAt(pageKey("code", p.key))).filter(Boolean);
+  return read.reduce((w, r) => (!w || SEVERITY[r.worst] > SEVERITY[w.worst] ? r : w), null);
+}
 
 /** The shell's projects as nodes: root, its folder name, sessions and which one is open (listed first when it has no transcripts yet). */
 export function matrixProjectsFrom(list, current) {
@@ -448,10 +459,16 @@ export function matrixConstructPanel() {
 }
 
 // ---------- level 1: the Mainframe ----------
-/** A view's verdict on the Mainframe: what was read for it (the open view live), else not read yet. */
+/**
+ * A view's verdict on the Mainframe: what was read for it (the open view live), else not read yet.
+ * On Code the open View live, unless another View read this visit needs a look more.
+ */
 function matrixTermOf(view, current, m) {
-  if (view === current && m && !m.loading) return { headline: m.headline, worst: matrixWorst(m.keyNumbers), read: true };
   const memo = matrixMemoOf(view);
+  if (view === current && m && !m.loading) {
+    const live = { headline: m.headline, worst: matrixWorst(m.keyNumbers), read: true };
+    return view === "code" && memo && SEVERITY[memo.worst] > SEVERITY[live.worst] ? { headline: memo.headline, worst: memo.worst, read: true } : live;
+  }
   return memo ? { headline: memo.headline, worst: memo.worst, read: true } : { headline: null, worst: "unknown", read: false };
 }
 
@@ -982,11 +999,12 @@ export function matrixMount(doc, win, page) {
     if (JSON.stringify(matrixWorld.projects) !== before && doc.querySelector(".mx-scene")) page.rerender();
   };
   const main = doc.getElementById("main") ?? doc.body;
-  // Each draw: the shell's projects are read again (a switch draws the page), then the scene is synced.
-  const obs = new win.MutationObserver(() => {
+  // Each draw: the shell's projects are read again (a switch draws the page), then the scene is synced; a change inside the Map's stage is its own (UX-22).
+  const redraw = () => {
     readProjects();
     sync();
-  });
+  };
+  const obs = new win.MutationObserver((recs) => scOutside(recs) && redraw());
   obs.observe(main, { childList: true, subtree: true });
   readProjects();
   sync();

@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { esc } from "../web/src/format.js";
-import { renderSummary, VIEWS } from "../web/src/nav.js";
-import { DETAIL_SECTIONS, viewModel } from "../web/src/paradigms/model.js";
+import { renderSummary, VIEW_PAGES, VIEWS } from "../web/src/nav.js";
+import { DETAIL_SECTIONS, detailSections, viewModel } from "../web/src/paradigms/model.js";
 import { DATA, DEFS, SUMMARY_VIEWS, states } from "./helpers/paradigmFixture.ts";
 
 const metricsIn = (html: string) => [...new Set([...html.matchAll(/data-metric="([^"]+)"/g)].map((m) => m[1]!))].sort();
@@ -18,6 +18,7 @@ test("the model holds what Classic shows: its headline, its key numbers (by id) 
       const m = viewModel(v, data, { ...s, defs: DEFS });
       const classic = renderSummary(v, data, DEFS, s);
       assert.equal(m.view, v);
+      assert.equal(m.pic, v === "code" ? s.pic ?? "map" : null, `${key}: the page's View`);
       assert.equal(m.label, (VIEWS as any[]).find((x) => x.key === v).label);
       assert.deepEqual([...m.metrics].sort(), metricsIn(classic), key);
       if (m.loading) {
@@ -41,7 +42,7 @@ test("the model holds what Classic shows: its headline, its key numbers (by id) 
       if (m.extraHtml) assert.ok(classic.includes(m.extraHtml), `${key}: extra cards are Classic's`);
       assert.equal(m.details.open, !!s.details);
       assert.equal(m.details.toggle, v !== "practices");
-      assert.deepEqual(m.details.sections, (DETAIL_SECTIONS as any)[v]);
+      assert.deepEqual(m.details.sections, detailSections(v, s.pic), key);
     }
   }
 });
@@ -75,13 +76,20 @@ test("the Glossary's model is its question with no key numbers; defs default to 
   assert.ok(lensed.keyNumbers.every((n: any) => n.value == null && n.display === "–"));
 });
 
-// @req UI-9
-test("the detail sections the model names are exactly the ones the page renders", () => {
+// @req UI-9 UI-34
+test("the detail sections the model names are exactly the ones the page renders, a Code View's by its key", () => {
   const shell = readFileSync(join(import.meta.dirname, "..", "web", "src", "shell.html"), "utf8");
   const block = shell.slice(shell.indexOf("const DETAIL_RENDER = {"), shell.indexOf("};", shell.indexOf("const DETAIL_RENDER = {")));
-  for (const v of VIEWS.map((x: any) => x.key)) {
-    const line = block.split("\n").find((l) => l.trim().startsWith(`${v}:`))!;
+  for (const p of VIEW_PAGES as any[]) {
+    let line = block.split("\n").find((l) => l.trim().startsWith(p.view === "code" ? `"${p.key}":` : `${p.key}:`))!;
+    // A page whose details are another's, by name (the structure Views share one object).
+    const shared = line.match(/: (\w+),$/)?.[1];
+    if (shared) line = shell.split("\n").find((l) => l.startsWith(`const ${shared} = {`))!;
     const keys = [...line.matchAll(/(\w+): \(\) =>/g)].map((m) => m[1]);
-    assert.deepEqual((DETAIL_SECTIONS as any)[v].map((s: any) => s.key), keys, v);
+    assert.deepEqual(detailSections(p.view, p.pic).map((s: any) => s.key), keys, p.key);
   }
+  assert.deepEqual(Object.keys((DETAIL_SECTIONS as any).code), ["map", "deps", "matrix", "tests"]);
+  assert.equal(detailSections("code", null), (DETAIL_SECTIONS as any).code.map, "no View is the Map");
+  assert.equal(detailSections("code", "pie"), (DETAIL_SECTIONS as any).code.map, "nor an unknown one");
+  assert.deepEqual((DETAIL_SECTIONS as any).code.tests.map((s: any) => s.key), ["tests", "changes", "code"], "Tests holds what Quality's details held");
 });

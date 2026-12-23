@@ -4,15 +4,18 @@
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
 import { bandOf, esc, fmtAgo, fmtClock, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
 import { budgetCard, discoverExtra, lensNote, productLabel, targetsDriver, targetsLead, targetsShow, valueText } from "./lens.js";
-import { cvFocusOf, cvKey, cvLensOf, cvNoScan, renderCodeView } from "./code/view.js";
+import { cvFocusOf, cvKey, cvNoScan, cvViews, renderCodeView } from "./code/view.js";
+import { mergeNotice } from "./code/notices.js";
+import { removedNotice } from "./paradigms/removed.js";
 import { cvName } from "./code/treemap.js";
+import { COLOUR_DEFAULT, COLOURS, MAP_FAMILIES, PIC_DEFAULT, PICS } from "./code/pics.js";
+import { hxCameraOf, hxZoomParam } from "./history/gestures.js";
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 export const VIEWS = [
   { key: "overview", label: "Overview", question: "How are things going, and what needs me?", tools: ["wit_status", "wit_overview", "wit_health", "wit_improvements", "wit_prompts", "wit_actions"] },
   { key: "flow", label: "Flow", question: "How fast does work get from idea to production, and where does it wait?", tools: ["wit_dora", "wit_ci", "wit_quality"] },
-  { key: "quality", label: "Quality", question: "Is quality holding?", tools: ["wit_tests", "wit_quality", "wit_improvements"] },
-  { key: "code", label: "Code", question: "How is the code put together, and where is it tangled?", tools: ["wit_codebase", "wit_dora"] },
+  { key: "code", label: "Code", question: "How is the code put together, is it tested, and where is it tangled?", tools: ["wit_codebase", "wit_tests", "wit_quality", "wit_improvements", "wit_dora"] },
   { key: "cost", label: "Cost", question: "Where do tokens and money go, and what did Wit save?", tools: ["wit_tasks", "wit_quality", "wit_tokens", "wit_improvements", "wit_actions", "wit_budget", "wit_products"] },
   { key: "practices", label: "Practices", question: "Which working practices are on, and are they paying off?", tools: ["wit_practices", "wit_router"] },
   { key: "setup", label: "Setup", question: "Are my hooks, skills and agents helping?", tools: ["wit_overview", "wit_resources", "wit_tokens", "wit_model_fit", "wit_actions", "wit_products", "wit_what_changed"] },
@@ -22,13 +25,46 @@ export const VIEWS = [
   { key: "glossary", label: "Glossary", question: "What does each number mean?", tools: ["wit_definitions"] },
 ];
 const VIEW_KEYS = VIEWS.map((v) => v.key);
-/** Old tab names (bookmarks from before the five views) and the view that absorbed each. */
-export const LEGACY_TABS = { status: "overview", health: "overview", delivery: "flow", tests: "quality", tokens: "cost", ai: "cost", resources: "setup", process: "setup", live: "setup" };
+const PIC_KEYS = PICS.map((p) => p.key);
+/** A page's key: a view, or `code:<pic>` for one of the Code tab's Views. */
+export const pageKey = (view, pic) => (view === "code" ? `code:${PIC_KEYS.includes(pic) ? pic : PIC_DEFAULT}` : view);
+/** The tools a page reads: a Code View's own, else its view's. */
+export const pageTools = (view, pic) => (view === "code" ? PICS.find((p) => p.key === (PIC_KEYS.includes(pic) ? pic : PIC_DEFAULT)).tools : (VIEWS.find((v) => v.key === view)?.tools ?? []));
+/** Every page a roll-up walks: each view, the Code tab once per View. */
+export const VIEW_PAGES = VIEWS.flatMap((v) =>
+  v.key === "code"
+    ? PICS.map((p) => ({ key: `code:${p.key}`, view: "code", pic: p.key, label: `${v.label} › ${p.label}`, tools: p.tools }))
+    : [{ key: v.key, view: v.key, pic: null, label: v.label, tools: v.tools }],
+);
+/** A page's name: the view's label, a Code View's as "Code › Tests". */
+export const pageLabel = (view, pic) => (view === "code" ? VIEW_PAGES.find((p) => p.key === pageKey(view, pic)).label : (VIEWS.find((v) => v.key === view)?.label ?? view));
+/**
+ * Old tab names (bookmarks from before the five views, and the Quality tab before 2.12) and where
+ * each landed; `notice` says the merge notice is owed.
+ */
+export const LEGACY_TABS = {
+  status: { view: "overview" }, health: { view: "overview" }, delivery: { view: "flow" }, tokens: { view: "cost" }, ai: { view: "cost" }, resources: { view: "setup" }, process: { view: "setup" }, live: { view: "setup" },
+  quality: { view: "code", pic: "tests", notice: true }, tests: { view: "code", pic: "tests", notice: true },
+};
+/** The old `lens=` values, read once into the View and colour they meant (the link is then rewritten). */
+const LENS_MOVES = { map: { pic: "deps" }, treemap: { pic: "map", colour: "complexity" }, "treemap:churn": { pic: "map", colour: "churn" }, "treemap:coverage": { pic: "map", colour: "coverage" }, "treemap:size": { pic: "map", colour: "size" }, matrix: { pic: "matrix" } };
+/** The metrics that live on Code › Tests (the registry's `pic: "tests"`), all of them Quality's once. */
+const TESTS_METRICS = new Set(["tests.count", "tests.failingShare", "tests.flaky", "tests.slowest", "tests.duration", "tests.pyramidShape", "tests.ratio", "guardrails.ok", "coverage.lines", "coverage.branches", "coverage.changedCode", "code.patchCoverage", "code.pyramidShape"]);
+/**
+ * Where each metric Quality held lives now, by view (src/core/definitions.ts is the registry; a test
+ * keeps the two equal), so an old link that names one lands on its home before the registry loads.
+ */
+export const METRIC_HOMES = Object.fromEntries([
+  ...[...TESTS_METRICS, "code.hotspots", "code.complexity", "quality.hotspots"].map((id) => [id, "code"]),
+  ...["ai.commitShare", "ai.rework", "reviewers.catchRate", "process.corrections", "process.interrupts", "process.denials", "process.toolErrorRate"].map((id) => [id, "cost"]),
+]);
+/** The Code View a metric lives on: "tests" for the testing metrics, else none (the Map, or not a Code metric). */
+export const picOf = (id) => (TESTS_METRICS.has(id) ? "tests" : null);
 export const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 export const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null, focus: null, lens: null };
+export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null, focus: null, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null, legacyFrom: null };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 /** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
@@ -42,9 +78,17 @@ export function parseHash(hash) {
   const raw = String(hash ?? "").replace(/^#/, "");
   const [path, query = ""] = raw.split("?");
   const head = path.split("/")[0];
-  const view = VIEW_KEYS.includes(head) ? head : LEGACY_TABS[head] ?? DEFAULTS.view;
   const q = new URLSearchParams(query);
   const range = q.get("range");
+  const metric = q.get("metric") || null;
+  const legacy = VIEW_KEYS.includes(head) ? null : LEGACY_TABS[head] ?? null;
+  // A legacy link that names a metric Quality held opens that metric's home (UI-34).
+  const home = legacy?.notice && METRIC_HOMES[metric] ? { view: METRIC_HOMES[metric], pic: picOf(metric) } : legacy;
+  const view = legacy ? home.view : VIEW_KEYS.includes(head) ? head : DEFAULTS.view;
+  // The Code tab's View: the link's pic, else an old lens= read once by the migration table, else the old tab's, else where its metric lives.
+  const lens = view === "code" ? LENS_MOVES[q.get("lens")] ?? null : null;
+  const named = PIC_KEYS.includes(q.get("pic")) ? q.get("pic") : null;
+  const colour = COLOURS.includes(q.get("colour")) ? q.get("colour") : lens?.colour ?? COLOUR_DEFAULT;
   return {
     view,
     range: RANGES.includes(range) ? range : DEFAULTS.range,
@@ -53,13 +97,24 @@ export function parseHash(hash) {
     project: q.get("project") || null,
     product: productOf(q.get("product")),
     compare: q.get("compare") || null,
-    metric: q.get("metric") || null,
+    metric,
     details: q.get("details") === "1",
     paradigm: paradigmIdOf(q.get("paradigm")),
     alt: altOf(q.get("alt")),
-    // The Code view's level and picture (ARCH-10): only on the Code view.
+    // The Code tab's level, View and colour (ARCH-10, UI-34): only on the Code tab.
     focus: view === "code" ? cvFocusOf(q.get("focus")) : null,
-    lens: view === "code" ? cvLensOf(q.get("lens")) : null,
+    pic: view === "code" ? named ?? lens?.pic ?? home?.pic ?? picOf(metric) ?? PIC_DEFAULT : null,
+    colour: view === "code" ? colour : null,
+    // The Map's legend filter (ARCH-22): one family it draws.
+    // A list (only=a,b) keeps its first family the Map draws: 2.12 filters by one.
+    only: view === "code" ? (q.get("only") ?? "").split(",").find((f) => MAP_FAMILIES.includes(f)) ?? null : null,
+    // The Map's active item and camera (UX-23, ARCH-23): a focus, and scale_x_y (none at Fit).
+    sel: view === "code" ? cvFocusOf(q.get("sel")) : null,
+    zoom: view === "code" ? hxZoomParam(hxCameraOf(q.get("zoom"))) : null,
+    // 2.5D (ARCH-24): its yaw, in 90° steps; none is 2D.
+    d3: view === "code" && ["0", "90", "180", "270"].includes(q.get("d3")) ? q.get("d3") : null,
+    // Where an old link came from, when it owes the merge notice: the old tab, or "lens".
+    legacyFrom: legacy?.notice ? head : lens ? "lens" : null,
   };
 }
 
@@ -71,7 +126,16 @@ export function toHash(s) {
   if (s.details) q.set("details", "1");
   if (s.paradigm && s.paradigm !== DEFAULTS.paradigm) q.set("paradigm", s.paradigm);
   if (s.alt) q.set("alt", s.alt);
-  if (s.view === "code") for (const k of ["focus", "lens"]) if (s[k]) q.set(k, s[k]);
+  if (s.view === "code") {
+    if (s.focus) q.set("focus", s.focus);
+    const pic = s.pic ?? picOf(s.metric);
+    if (pic && pic !== PIC_DEFAULT) q.set("pic", pic);
+    if (s.colour && s.colour !== COLOUR_DEFAULT) q.set("colour", s.colour);
+    if (s.only) q.set("only", s.only);
+    if (s.sel) q.set("sel", s.sel);
+    if (s.zoom) q.set("zoom", s.zoom);
+    if (s.d3 != null) q.set("d3", s.d3);
+  }
   const qs = q.toString();
   return `#${s.view ?? DEFAULTS.view}${qs ? `?${qs}` : ""}`;
 }
@@ -159,12 +223,6 @@ export const KEY_NUMBERS = {
     { id: "dora.changeFailureRate", get: (d) => d.wit_dora?.failureRate.rate, series: (d) => d.wit_dora?.weeks.map((w) => (w.deploys ? w.failed / w.deploys : null)), driver: (d) => deployBars(d.wit_dora) },
     { id: "ci.criticalPath", get: (d) => d.wit_ci?.medianPathMs, driver: (d) => (d.wit_ci?.bottlenecks?.length ? bars(d.wit_ci.bottlenecks.slice(0, 6).map((b) => ({ label: b.stage, value: b.shareOfCriticalPath, sub: `${b.minutesPerWeek} min/wk · ${b.trend}` })), fmtPct) : ""), empty: 'No CI jobs read yet. Turn on <code>"gh": true</code> in <code>.claude/wit.json</code> to read GitHub Actions runs with the <code>gh</code> CLI.' },
   ],
-  quality: [
-    { id: "tests.failingShare", get: (d) => failingShare(pyr(d)), driver: (d) => bars(kids(d).map((c) => ({ label: c.label ?? c.key, value: c.failed, sub: `${fmtNum(c.tests)} tests` })), fmtNum), empty: "No test results yet. Have your test runner write JUnit XML (and lcov for coverage) where Wit can read it." },
-    { id: "coverage.lines", get: (d) => pyr(d)?.coverage?.lines ?? null, driver: (d) => bars(kids(d).filter((c) => c.coverage).map((c) => ({ label: c.label ?? c.key, value: c.coverage.lines })), fmtPct), empty: "No coverage report found. Write lcov (e.g. coverage/lcov.info) from your test run." },
-    { id: "tests.flaky", get: (d) => pyr(d)?.flaky ?? null, driver: (d) => listOf((d.wit_tests?.flaky ?? []).slice(0, 8).map((f) => `<code>${esc(f.name ?? f.test ?? f.id ?? "")}</code>`), "No flaky tests in recent runs.") },
-    { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => listOf((d.wit_improvements?.guardrails.results ?? []).map((r) => `${pill(r.ok ? "good" : "bad", r.ok ? "holds" : "broken")} <code>${esc(r.rule)}</code> <span class="meta">${esc(r.detail)}</span>`), "No guardrail checked yet.") },
-  ],
   cost: [
     { id: "cost.estimated", get: (d) => d.wit_tasks?.totals.cost, show: (d) => fmtMoneyApprox(d.wit_tasks?.totals.cost, d.wit_tasks?.totals.approx), series: (d) => d.wit_tasks?.days.map((x) => sum(Object.entries(x).filter(([k]) => k !== "day").map(([, v]) => v))), driver: (d) => bars((d.wit_tasks?.byCategory ?? []).map((c) => ({ label: c.category, value: c.cost, sub: `${fmtNum(c.tasks)} tasks` })), fmtMoney), empty: "No Claude Code replies in this range yet; tokens come from the session transcripts." },
     { id: "tokens.cacheHitRate", get: (d) => d.wit_tasks?.totals.cacheHit, driver: (d) => (d.wit_tasks ? bars([{ label: "Read from cache", value: d.wit_tasks.totals.tokensCached }, { label: "New input and output", value: d.wit_tasks.totals.tokensNew }], fmtNum) : "") },
@@ -180,7 +238,7 @@ export const KEY_NUMBERS = {
   improvements: [
     { id: "improvements.score", get: (d) => d.wit_improvements?.backlog.ranked[0]?.score ?? null, driver: (d) => bars((d.wit_improvements?.backlog.ranked ?? []).slice(0, 6).map((i) => ({ label: i.title, value: i.score })), (v) => String(Math.round(v))), empty: "No improvements suggested yet." },
     { id: "improvements.minutesPerWeek", get: (d) => (d.wit_improvements ? sum(d.wit_improvements.backlog.ranked.map((i) => i.minutesPerWeek)) : null), driver: (d) => bars((d.wit_improvements?.backlog.ranked ?? []).filter((i) => i.minutesPerWeek).map((i) => ({ label: i.title, value: i.minutesPerWeek })), (v) => `${fmtNum(v)} min`) },
-    { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => KEY_NUMBERS.quality[3].driver(d) },
+    { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => KEY_NUMBERS.code.tests[3].driver(d) },
     { id: "savings.developerHours", get: (d) => d.wit_improvements?.savings.developerHours?.perWeek ?? null, driver: (d) => { const s = d.wit_improvements?.savings; return s ? bars([{ label: "Tokens saved, 30 days", value: s.tokens?.last_30d ?? 0 }, { label: "Developer hours, all time", value: s.developerHours?.allTime ?? 0 }], fmtNum) : ""; }, empty: "Savings appear once an experiment in <code>.claude/wit.json</code> has a verdict." },
   ],
   coach: [
@@ -195,12 +253,21 @@ export const KEY_NUMBERS = {
     { id: "practices.gain", get: (d) => d.wit_practices?.gain.usd, driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.gain).map((c) => ({ label: c.label, value: Math.round(((c.gain.usd[0] + c.gain.usd[1]) / 2) * 100) / 100, sub: "saved so far" }))), empty: "No practice has a proven difference yet; each needs 8 sessions and 10 tasks with it and as many without (1 session in 5 runs without it on purpose)." },
     { id: "router.wouldSave", get: (d) => d.wit_router?.would.b.week, driver: (d) => (d.wit_router ? `<p class="meta">Router + Sonnet over the last 7 days. Switch it and see every prompt in the Router card below.</p>` : "") },
   ],
-  code: [
-    { id: "arch.modules", get: (d) => cvKey(d.wit_codebase, "modules"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.map((m) => ({ label: cvName(m), value: m.nloc, sub: `${fmtNum(m.nloc)} code lines · ${fmtNum(m.files)} files` })), fmtNum) : "", empty: CV_NO_SCAN },
-    { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(`${fmtNum(c.edges)} imports`)}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
-    { id: "arch.ruleBreaks", get: (d) => cvKey(d.wit_codebase, "ruleBreaks"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.ruleBreaks.map((b) => `<code>${esc(`${b.from}:${b.line}`)}</code> imports <code>${esc(b.spec)}</code> <span class="meta">${esc(b.rule)}</span>`), "No rule breaks. Rules come from architecture.rules in .claude/wit.json; with none set, nothing is checked.") : "", empty: CV_NO_SCAN },
-    { id: "code.hotspots", get: (d) => cvKey(d.wit_codebase, "hotspots"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.filter((m) => m.hotspots).map((m) => ({ label: cvName(m), value: m.hotspots })), fmtNum) : "", empty: CV_NO_SCAN },
-  ],
+  // The Code tab: its Map, Dependencies and Matrix share the structure's four; Tests keeps what the Quality tab led with.
+  code: {
+    map: [
+      { id: "code.hotspots", get: (d) => cvKey(d.wit_codebase, "hotspots"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.filter((m) => m.hotspots).map((m) => ({ label: cvName(m), value: m.hotspots })), fmtNum) : "", empty: CV_NO_SCAN },
+      { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(`${fmtNum(c.edges)} imports`)}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
+      { id: "arch.ruleBreaks", get: (d) => cvKey(d.wit_codebase, "ruleBreaks"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.ruleBreaks.map((b) => `<code>${esc(`${b.from}:${b.line}`)}</code> imports <code>${esc(b.spec)}</code> <span class="meta">${esc(b.rule)}</span>`), "No rule breaks. Rules come from architecture.rules in .claude/wit.json; with none set, nothing is checked.") : "", empty: CV_NO_SCAN },
+      { id: "code.changeRisk", get: (d) => (cvScanned(d) ? d.wit_codebase.metrics?.changeRisk.share ?? null : null), driver: (d) => (cvScanned(d) && d.wit_codebase.metrics ? listOf(d.wit_codebase.metrics.changeRisk.worst.map((f) => `<code>${esc(`${f.path}:${f.line}`)}</code> ${esc(f.fn)} <span class="meta">${esc(`CRAP ${f.score}`)}</span>`), "No function is risky to change.") : ""), empty: CV_NO_SCAN },
+    ],
+    tests: [
+      { id: "tests.failingShare", get: (d) => failingShare(pyr(d)), driver: (d) => bars(kids(d).map((c) => ({ label: c.label ?? c.key, value: c.failed, sub: `${fmtNum(c.tests)} tests` })), fmtNum), empty: "No test results yet. Have your test runner write JUnit XML (and lcov for coverage) where Wit can read it." },
+      { id: "coverage.lines", get: (d) => pyr(d)?.coverage?.lines ?? null, driver: (d) => bars(kids(d).filter((c) => c.coverage).map((c) => ({ label: c.label ?? c.key, value: c.coverage.lines })), fmtPct), empty: "No coverage report found. Write lcov (e.g. coverage/lcov.info) from your test run." },
+      { id: "tests.flaky", get: (d) => pyr(d)?.flaky ?? null, driver: (d) => listOf((d.wit_tests?.flaky ?? []).slice(0, 8).map((f) => `<code>${esc(f.name ?? f.test ?? f.id ?? "")}</code>`), "No flaky tests in recent runs.") },
+      { id: "guardrails.ok", get: (d) => d.wit_improvements?.guardrails.ok, driver: (d) => listOf((d.wit_improvements?.guardrails.results ?? []).map((r) => `${pill(r.ok ? "good" : "bad", r.ok ? "holds" : "broken")} <code>${esc(r.rule)}</code> <span class="meta">${esc(r.detail)}</span>`), "No guardrail checked yet.") },
+    ],
+  },
   discover: [
     { id: "discover.recommendations", get: (d) => d.wit_discover?.recommendations.length, driver: (d) => bars(Object.entries(countBy(d.wit_discover?.recommendations ?? [], (r) => REC_WORD[r.kind])).map(([label, value]) => ({ label, value })), fmtNum), empty: "No recommendations yet: they come from this project's sessions and, after a scan, the registries." },
     { id: "discover.value", get: (d) => d.wit_discover?.recommendations[0]?.value.monthly ?? null, show: (d) => { const r = d.wit_discover?.recommendations[0]; return r?.value.monthly != null ? valueText(r).replace(/ a month.*$/, "/mo") : "–"; }, driver: (d) => bars((d.wit_discover?.recommendations ?? []).filter((r) => r.value.monthly != null).slice(0, 6).map((r) => ({ label: r.title, value: r.value.monthly, sub: `${valueText(r)} · ${r.evidence.grade} evidence` })), fmtMoney), empty: "No recommendation has a value yet: one needs a measured difference or a need with an estimate." },
@@ -208,6 +275,8 @@ export const KEY_NUMBERS = {
   ],
   glossary: [],
 };
+/** A page's key numbers: a Code View's (deps and matrix share the Map's), else its view's; none for an unknown one. */
+export const keyNumbersFor = (view, pic) => (view === "code" ? KEY_NUMBERS.code[pic === "tests" ? "tests" : "map"] : Object.hasOwn(KEY_NUMBERS, view) ? KEY_NUMBERS[view] : []);
 const REC_WORD = { remove: "Remove", keep: "Keep", reconsider: "Reconsider", switch: "Switch to", try: "Try" };
 const countBy = (xs, f) => xs.reduce((m, x) => ((m[f(x)] = (m[f(x)] ?? 0) + 1), m), {});
 
@@ -262,9 +331,15 @@ function setupDays(d) {
 }
 const listOf = (items, none) => (items.length ? `<ul class="plain">${items.map((i) => `<li>${i}</li>`).join("")}</ul>` : `<p class="meta">${esc(none)}</p>`);
 
-/** A view's key numbers, worked out: value, display, band, trend and definition. */
-export function keyNumbers(view, data, defs) {
-  return (KEY_NUMBERS[view] ?? []).map((k) => {
+/**
+ * A page's key numbers (a view's, a Code View's by `pic`), worked out: value, display, band, trend and definition.
+ * @param {string} view
+ * @param {any} data
+ * @param {any[]} defs
+ * @param {string | null} [pic]
+ */
+export function keyNumbers(view, data, defs, pic = null) {
+  return keyNumbersFor(view, pic).map((k) => {
     const def = byId(defs, k.id);
     const raw = k.get(data);
     const value = raw === undefined ? null : raw;
@@ -273,11 +348,18 @@ export function keyNumbers(view, data, defs) {
   });
 }
 
-const NOUN = { overview: "Things", flow: "Delivery", quality: "Quality", code: "The code", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog", discover: "Discover" };
+const NOUN = { overview: "Things", flow: "Delivery", code: "The code", "code:tests": "Testing", cost: "Spend", practices: "Practices", setup: "Your setup", improvements: "The backlog", discover: "Discover" };
 const STATUS_WORD = { good: "healthy", warn: "worth a look", bad: "needs attention" };
 const pctWord = (p) => (Math.abs(p) > 3 ? "sharply" : `${Math.round(Math.abs(p) * 100)}%`);
-/** One plain sentence about a view, generated from its key numbers. */
-export function headline(view, nums, data = {}) {
+/**
+ * One plain sentence about a page, generated from its key numbers.
+ * @param {string} view
+ * @param {any[]} nums
+ * @param {any} [data]
+ * @param {string | null} [pic]
+ */
+export function headline(view, nums, data = {}, pic = null) {
+  const noun = NOUN[pageKey(view, pic)] ?? NOUN[view];
   if (view === "coach" && data.wit_prompts) return data.wit_prompts.sentence;
   const known = nums.filter((n) => n.value != null);
   if (!known.length) return view === "code" ? CV_NO_SCAN : `No numbers here yet. ${view === "flow" ? "Deploys come from git tags or merges; CI needs gh turned on." : "They appear as Claude Code works in this project."}`;
@@ -304,7 +386,7 @@ export function headline(view, nums, data = {}) {
     const r = data.wit_improvements.backlog.ranked;
     s = `${r.length} improvement${r.length === 1 ? "" : "s"} ranked; start with “${r[0].title}”${data.wit_improvements.guardrails.ok === false ? ", but a quality guardrail broke" : ""}.`;
   } else {
-    s = worst ? `${NOUN[view]}: ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} at ${worst.display}` : worsening ? `${NOUN[view]}: ${drift(worsening)}` : `${NOUN[view]} ${view === "setup" ? "looks" : "is"} healthy`;
+    s = worst ? `${noun}: ${worst.name.toLowerCase()} ${STATUS_WORD[worst.status]} at ${worst.display}` : worsening ? `${noun}: ${drift(worsening)}` : `${noun} ${view === "setup" ? "looks" : "is"} healthy`;
     if (moved && moved !== worsening) s += `; ${moved.name.toLowerCase()} ${moved.trend.dir === "up" ? "rose" : "fell"} ${pctWord(moved.trend.pct)} lately`;
     s += ".";
   }
@@ -414,16 +496,24 @@ export function overheadPopover(o, ui) {
   return `<div class="pop wo-pop" role="dialog" aria-modal="false" aria-labelledby="wo-t" id="wo-pop"><h3 id="wo-t">Wit's own tokens</h3><div id="wo-body">${overheadBody(o, ui)}</div><a href="#glossary?metric=budget.witTokens" data-act="close-pop">What is this?</a></div>`;
 }
 
-/** Level 3: the driver chart for one metric and chips for its related metrics. */
-export function whyPanel(view, id, data, defs, ui = {}) {
-  const k = (KEY_NUMBERS[view] ?? []).find((x) => x.id === id);
+/**
+ * Level 3: the driver chart for one metric and chips for its related metrics.
+ * @param {string} view
+ * @param {string} id
+ * @param {any} data
+ * @param {any[]} defs
+ * @param {any} [ui]
+ * @param {string | null} [pic]
+ */
+export function whyPanel(view, id, data, defs, ui = {}, pic = null) {
+  const k = keyNumbersFor(view, pic).find((x) => x.id === id);
   const def = byId(defs, id);
   if (!def) return "";
   const chart = k ? k.driver(data) || `<p class="meta">${k.empty ?? "Not enough data to show what drives this yet."}</p>` : `<p class="meta">${esc(def.definition)} Its chart and table are under “Show details”.</p>`;
   const chips = def.related
     .map((r) => byId(defs, r))
     .filter(Boolean)
-    .map((r) => `<a class="chip" href="${esc(toHash({ view: r.view, metric: r.id }))}" data-act="related">${esc(r.name)} <span class="meta">${esc(viewLabel(r.view))}</span></a>`)
+    .map((r) => `<a class="chip" href="${esc(toHash({ view: r.view, metric: r.id }))}" data-act="related">${esc(r.name)} <span class="meta">${esc(pageLabel(r.view, picOf(r.id)))}</span></a>`)
     .join("");
   return `<section class="why" id="why-panel" aria-labelledby="why-t"><div class="why-head"><h2 id="why-t">Why? ${esc(def.name)}</h2><div class="why-btns"><button type="button" class="btn ghost" data-act="compare-open" aria-haspopup="dialog">Compare…</button><button type="button" class="btn ghost" data-act="close-why">Close</button></div></div>
     <p class="meta">${esc(def.short)}</p><div class="why-chart">${chart}</div>
@@ -432,7 +522,6 @@ export function whyPanel(view, id, data, defs, ui = {}) {
 }
 /** The "fix this" under a "Why?": the matching action's one line and its button. */
 const whyAction = (a, ui) => (a ? `<div class="why-act"><span><b>Fix this:</b> ${esc(a.what)} <span class="meta">${esc(a.impact.text)}</span></span>${actionButton(a, ui)}</div>` : "");
-const viewLabel = (k) => VIEWS.find((v) => v.key === k)?.label ?? k;
 
 /** A product lens on a view with nothing from that product in the range: no figures to show, not zeros. */
 const lensEmpty = (view, data, product) =>
@@ -445,11 +534,12 @@ const lensUnrecorded = (view, data, product) => !!product && view === "cost" && 
  * paradigms' shared view model (paradigms/model.js) reads them, so both show the same things.
  */
 export function summaryParts(view, data, defs, s = {}) {
-  const loading = view !== "glossary" && (VIEWS.find((v) => v.key === view)?.tools ?? []).every((t) => data[t] === undefined);
+  const pic = view === "code" ? s.pic ?? PIC_DEFAULT : null;
+  const loading = view !== "glossary" && pageTools(view, pic).every((t) => data[t] === undefined);
   if (loading) return { loading };
   const none = lensEmpty(view, data, s.product);
   const unrecorded = !none && lensUnrecorded(view, data, s.product);
-  const nums = keyNumbers(view, data, defs).map((n) => (none || unrecorded ? { ...n, value: null, display: unrecorded ? "tokens not recorded" : "–", status: "unknown", trend: null } : n));
+  const nums = keyNumbers(view, data, defs, pic).map((n) => (none || unrecorded ? { ...n, value: null, display: unrecorded ? "tokens not recorded" : "–", status: "unknown", trend: null } : n));
   const ui = { canApply: !!s.canApply };
   const extra = view === "overview"
     ? doNextCard(data.wit_actions, ui) + topImprovements(data.wit_improvements?.backlog.ranked ?? data.wit_health?.improvements ?? [])
@@ -460,26 +550,49 @@ export function summaryParts(view, data, defs, s = {}) {
         : view === "discover"
           ? discoverExtra(data.wit_discover, { ...s.discover, canChange: ui.canApply })
           : view === "code"
-            ? renderCodeView(data.wit_codebase, { ...codeCtx(s), dora: data.wit_dora, defs })
+            ? pic === "tests" ? cvViews(codeCtx(s)) : renderCodeView(data.wit_codebase, { ...codeCtx(s), dora: data.wit_dora, defs })
             : "";
   return {
     loading,
     nums,
-    lens: lensNote(view, s.product),
-    headline: none ? `No sessions for ${productLabel(s.product)} in this range.` : unrecorded ? `Tokens not recorded for ${productLabel(s.product)} in this range: Wit can't read its tokens, so it shows no cost.` : headline(view, nums, data),
-    why: s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui) : "",
+    // The merge notice (UX-24) and a removed design's notice (UX-29) where a lens note goes, above the headline, when the page owes them.
+    lens: `${s.notice ? mergeNotice() : ""}${s.removed ? removedNotice(s.removed) : ""}${lensNote(view, s.product)}`,
+    headline: none ? `No sessions for ${productLabel(s.product)} in this range.` : unrecorded ? `Tokens not recorded for ${productLabel(s.product)} in this range: Wit can't read its tokens, so it shows no cost.` : headline(view, nums, data, pic),
+    why: s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui, pic) : "",
     extra,
     detailsToggle: view === "practices" ? "" : `<button type="button" class="btn more" data-act="details" aria-expanded="${!!s.details}" aria-controls="det-${esc(view)}">${s.details ? "Hide details" : "Show details"}</button>`,
   };
 }
 
 /**
- * What the Code view's renderers get from the page state: its focus and lens, its clock, and links
- * that keep the page's scope (s.scope, the URL state) while they change the focus or the lens.
+ * What the Code tab's renderers get from the page state: its focus, View and colour, its clock, and
+ * links that keep the page's scope (s.scope, the URL state) while they change the focus, or switch the
+ * View or colour (href(focus, { pic, colour })).
  */
 export function codeCtx(s) {
   const scope = s.scope ?? {};
-  return { focus: s.focus ?? "", lens: s.lens ?? null, now: s.now ?? s.discover?.now, href: (focus, lens = s.lens ?? null) => toHash({ ...scope, view: "code", focus: focus || null, lens, metric: null, details: false, alt: null }), flowHref: toHash({ ...scope, view: "flow", focus: null, lens: null, metric: null, details: false, alt: null }) };
+  const pic = s.pic ?? PIC_DEFAULT;
+  const colour = s.colour ?? COLOUR_DEFAULT;
+  const only = s.only ?? null;
+  const sel = s.sel ?? null;
+  const zoom = s.zoom ?? null;
+  const d3 = s.d3 ?? null;
+  // A link to the same level keeps the Map's selection and camera unless it names its own; another level opens at Fit with none.
+  const same = (focus, to, k, v) => (to[k] !== undefined ? to[k] : (focus || "") === (s.focus || "") ? v : null);
+  return {
+    focus: s.focus ?? "",
+    pic,
+    colour,
+    only,
+    sel,
+    zoom,
+    d3,
+    now: s.now ?? s.discover?.now,
+    // 2.5D stays on through a link to another level unless the link names it (ARCH-24).
+    href: (focus, to = {}) => toHash({ ...scope, view: "code", focus: focus || null, pic: to.pic ?? pic, colour: to.colour ?? colour, only: to.only === undefined ? only : to.only, sel: same(focus, to, "sel", sel), zoom: same(focus, to, "zoom", zoom), d3: to.d3 === undefined ? d3 : to.d3, metric: null, details: false, alt: null }),
+    tablesHref: toHash({ ...scope, view: "code", focus: s.focus || null, pic, colour, only, d3, metric: null, details: true, alt: null }),
+    flowHref: toHash({ ...scope, view: "flow", focus: null, pic: null, colour: null, only: null, metric: null, details: false, alt: null }),
+  };
 }
 
 /** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */
@@ -541,7 +654,7 @@ export function renderGlossary(defs, q = "", focus = null) {
   return VIEWS.filter((v) => list.some((d) => d.view === v.key))
     .map((v) => `<section aria-labelledby="g-${v.key}"><h2 id="g-${v.key}">${esc(v.label)}</h2><dl class="gloss">${list
       .filter((d) => d.view === v.key)
-      .map((d) => `<div class="g-item${d.id === focus ? " hl" : ""}" id="g-${esc(d.id.replace(/\./g, "-"))}"><dt>${esc(d.name)} <code class="meta">${esc(d.id)}</code></dt><dd><p>${esc(d.definition)}</p><p class="meta">Formula: <code>${esc(d.formula)}</code> · Source: ${esc(d.source)} · Better: ${esc(d.direction)}</p>${d.related.length ? `<p class="related">${d.related.map((r) => `<a class="chip" href="#glossary?metric=${esc(r)}">${esc(byId(defs, r)?.name ?? r)}</a>`).join("")}</p>` : ""}<a href="${esc(toHash({ view: d.view, metric: d.id }))}">Show in ${esc(viewLabel(d.view))}</a></dd></div>`)
+      .map((d) => `<div class="g-item${d.id === focus ? " hl" : ""}" id="g-${esc(d.id.replace(/\./g, "-"))}"><dt>${esc(d.name)} <code class="meta">${esc(d.id)}</code></dt><dd><p>${esc(d.definition)}</p><p class="meta">Formula: <code>${esc(d.formula)}</code> · Source: ${esc(d.source)} · Better: ${esc(d.direction)}</p>${d.related.length ? `<p class="related">${d.related.map((r) => `<a class="chip" href="#glossary?metric=${esc(r)}">${esc(byId(defs, r)?.name ?? r)}</a>`).join("")}</p>` : ""}<a href="${esc(toHash({ view: d.view, metric: d.id }))}">Show in ${esc(pageLabel(d.view, picOf(d.id)))}</a></dd></div>`)
       .join("")}</dl></section>`)
     .join("");
 }
@@ -551,16 +664,16 @@ export function renderGlossary(defs, q = "", focus = null) {
 export const INTENTS = [
   { label: "Why is CI slow?", terms: "why ci slow slower pipeline build bottleneck critical path github actions", target: { view: "flow", metric: "ci.criticalPath" } },
   { label: "What costs the most?", terms: "what costs most expensive cost spend money price dollars bill", target: { view: "cost", metric: "cost.estimated" } },
-  { label: "Flaky tests", terms: "flaky flake unstable intermittent tests", target: { view: "quality", metric: "tests.flaky" } },
+  { label: "Flaky tests", terms: "flaky flake unstable intermittent tests", target: { view: "code", pic: "tests", metric: "tests.flaky" } },
   { label: "What waits on me?", terms: "what waits waiting on me blocked needs me approve question", target: { view: "overview", metric: "status.waiting" } },
   { label: "How fast do we ship?", terms: "how fast ship deploy release speed lead time dora", target: { view: "flow", metric: "dora.leadTime" } },
-  { label: "Is coverage dropping?", terms: "coverage dropping lines tested untested", target: { view: "quality", metric: "coverage.lines" } },
-  { label: "Import cycles", terms: "cycles cycle circular imports import loop tangled dependency dependencies", target: { view: "code", metric: "arch.cycles" } },
-  { label: "Code map: modules and their imports", terms: "code map architecture modules dependencies imports structure layers treemap matrix who imports", target: { view: "code" } },
-  { label: "Code hotspots", terms: "hotspots hotspot churn risky files change often complex code where to look", target: { view: "quality", details: true, section: "code-analysis" } },
-  { label: "Complexity: most complex functions", terms: "complexity cyclomatic cognitive complex functions nesting mccabe", target: { view: "quality", details: true, section: "code-analysis" } },
-  { label: "Test pyramid and its layers", terms: "test pyramid layers unit integration end-to-end e2e shape inverted", target: { view: "quality", details: true, section: "code-analysis" } },
-  { label: "Patch coverage", terms: "patch coverage changed lines diff covered where it matters", target: { view: "quality", details: true, section: "code-analysis" } },
+  { label: "Is coverage dropping?", terms: "coverage dropping lines tested untested", target: { view: "code", pic: "tests", metric: "coverage.lines" } },
+  { label: "Import cycles", terms: "cycles cycle circular imports import loop tangled dependency dependencies", target: { view: "code", pic: "map", metric: "arch.cycles" } },
+  { label: "Dependencies: modules and their imports", terms: "code map architecture modules dependencies imports structure layers graph who imports", target: { view: "code", pic: "deps" } },
+  { label: "Code hotspots", terms: "hotspots hotspot churn risky files change often complex code where to look", target: { view: "code", pic: "map", metric: "code.hotspots" } },
+  { label: "Complexity: most complex functions", terms: "complexity cyclomatic cognitive complex functions nesting mccabe", target: { view: "code", pic: "map", metric: "code.complexity" } },
+  { label: "Test pyramid and its layers", terms: "test pyramid layers unit integration end-to-end e2e shape inverted", target: { view: "code", pic: "tests", details: true, section: "code-analysis" } },
+  { label: "Patch coverage", terms: "patch coverage changed lines diff covered where it matters", target: { view: "code", pic: "tests", details: true, section: "code-analysis" } },
   { label: "Which hooks are slow?", terms: "which hooks slow hook latency p95 wait", target: { view: "setup", metric: "hooks.p95" } },
   { label: "Cost per deploy", terms: "cost per deploy claude spend deploy", target: { view: "flow", metric: "dora.deployFrequency" } },
   { label: "What should I improve next?", terms: "what should improve next backlog fix todo recommendations", target: { view: "improvements" } },
@@ -589,11 +702,14 @@ const SYNONYMS = { coach: "prompting prompts", ci: "pipeline build actions", cos
 
 /** Everything ⌘K can find: views, metrics, items (hooks, skills, agents, sessions) and intents. */
 export function searchIndex(defs = [], items = [], extra = []) {
-  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${viewLabel(t.view)}${t.focus ? ` › ${t.focus}` : ""}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
+  const hintOf = (t) => (t.compare ? "Opens the Compare drawer" : t.switcher ? "Opens the project switcher" : `${pageLabel(t.view, t.pic ?? picOf(t.metric))}${t.focus ? ` › ${t.focus}` : ""}${t.metric ? ` › ${byId(defs, t.metric)?.name ?? t.metric}` : ""}${t.section ? ` › ${SECTION_LABEL[t.section] ?? t.section}` : ""}`);
+  const metricTarget = (d) => (d.view === "code" ? { view: d.view, pic: picOf(d.id) ?? PIC_DEFAULT, metric: d.id } : { view: d.view, metric: d.id });
   return [
     ...[...INTENTS, ...extra].map((i) => ({ kind: "intent", label: i.label, hint: hintOf(i.target), terms: i.terms, target: i.target })),
     ...VIEWS.map((v) => ({ kind: "view", label: v.label, hint: v.question, terms: `${v.key} ${v.question}`, target: { view: v.key } })),
-    ...defs.map((d) => ({ kind: "metric", label: d.name, hint: `${viewLabel(d.view)} · ${d.short}`, terms: `${d.id} ${d.short} ${d.group} ${SYNONYMS[d.id.split(".")[0]] ?? ""}`, target: { view: d.view, metric: d.id } })),
+    // Each Code View, under its own name and the old tabs' (the palette's aliases: "quality" and "tests" open Tests).
+    ...PICS.map((p) => ({ kind: "view", label: pageLabel("code", p.key), hint: p.hint, terms: `code ${p.key} ${p.label} ${p.aliases}`, target: { view: "code", pic: p.key } })),
+    ...defs.map((d) => ({ kind: "metric", label: d.name, hint: `${pageLabel(d.view, picOf(d.id))} · ${d.short}`, terms: `${d.id} ${d.short} ${d.group} ${SYNONYMS[d.id.split(".")[0]] ?? ""}`, target: metricTarget(d) })),
     ...items.map((i) => ({ kind: "item", label: i.name, hint: i.kind, terms: i.kind, target: { item: i } })),
   ];
 }
@@ -629,12 +745,15 @@ export function search(index, query, limit = 12) {
   return scored.sort((a, b) => b.score - a.score || KIND_RANK[a.e.kind] - KIND_RANK[b.e.kind]).slice(0, limit).map((x) => x.e);
 }
 
-/** ⌘K's code questions with a path in them (ARCH-10): the pattern, its label and the target it opens. */
+/**
+ * ⌘K's code questions with a path in them (ARCH-10): the pattern, its label and the target it opens;
+ * the import questions open Dependencies, hotspots and cycles the Map at their Why? (UI-34).
+ */
 const CODE_ASKS = [
-  [/^(?:who|what)\s+(?:imports|uses|depends on)\s+(.+)$/i, (x) => `Who imports ${x}?`, (focus) => ({ view: "code", focus })],
-  [/^(?:(?:dependencies|deps|imports)\s+of|what does)\s+(.+?)(?:\s+(?:import|use|depend on))?$/i, (x) => `Dependencies of ${x}`, (focus) => ({ view: "code", focus })],
-  [/^hotspots?\s+in\s+(.+)$/i, (x) => `Hotspots in ${x}`, (focus) => ({ view: "code", focus, metric: "code.hotspots" })],
-  [/^(?:import\s+)?cycles?\s+in\s+(.+)$/i, (x) => `Import cycles in ${x}`, (focus) => ({ view: "code", focus, metric: "arch.cycles" })],
+  [/^(?:who|what)\s+(?:imports|uses|depends on)\s+(.+)$/i, (x) => `Who imports ${x}?`, (focus) => ({ view: "code", pic: "deps", focus })],
+  [/^(?:(?:dependencies|deps|imports)\s+of|what does)\s+(.+?)(?:\s+(?:import|use|depend on))?$/i, (x) => `Dependencies of ${x}`, (focus) => ({ view: "code", pic: "deps", focus })],
+  [/^hotspots?\s+in\s+(.+)$/i, (x) => `Hotspots in ${x}`, (focus) => ({ view: "code", pic: "map", focus, metric: "code.hotspots" })],
+  [/^(?:import\s+)?cycles?\s+in\s+(.+)$/i, (x) => `Import cycles in ${x}`, (focus) => ({ view: "code", pic: "map", focus, metric: "arch.cycles" })],
 ];
 /**
  * The code questions a typed text asks: "who imports X", "dependencies of X", "hotspots in X" and
@@ -645,7 +764,10 @@ export function codeIntents(text) {
   for (const [re, label, target] of CODE_ASKS) {
     const m = q.match(re);
     const focus = m ? cvFocusOf(m[1].replace(/^[`'"]+|[`'"]+$/g, "")) : null;
-    if (focus) return [{ kind: "intent", label: label(focus), hint: `Code › ${focus}`, terms: "", target: target(focus) }];
+    if (focus) {
+      const t = target(focus);
+      return [{ kind: "intent", label: label(focus), hint: `${pageLabel("code", t.pic)} › ${focus}`, terms: "", target: t }];
+    }
   }
   return [];
 }

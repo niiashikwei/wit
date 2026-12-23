@@ -9,10 +9,10 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { slug } from "../../src/core/paths.ts";
+import { HOUR, MIN } from "../sim/time.ts";
 import { NOW } from "./now.ts";
 
-export const MIN = 60_000;
-export const HOUR = 60 * MIN;
+export { HOUR, MIN };
 const MODEL = "claude-sonnet-4-5";
 const USAGE = { input_tokens: 1000, output_tokens: 300, cache_read_input_tokens: 20_000, cache_creation_input_tokens: 1000 };
 
