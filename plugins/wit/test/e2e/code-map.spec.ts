@@ -26,8 +26,8 @@ function seedMap(root: string) {
 
 const test = uiTest("wit-codemap", { extra: seedMap });
 const TRUTH = headTruth(mapTruth);
-/** The families 2.12 draws, as the legend lists them. */
-const FAMILIES = ["solid", "coupling", "cycles", "complexity", "hotspot"];
+/** The families 2.13 draws, as the legend lists them (test-first is History's: in Now it folds, at 0). */
+const FAMILIES = ["solid", "coupling", "cycles", "complexity", "hotspot", "tdd"];
 
 /** Waits for the Map to be drawn. */
 async function mapReady(page: Page) {
@@ -84,7 +84,7 @@ test("the Map draws HEAD's universe sized by blob bytes, coloured by Flags; the 
     for (const t of Object.values(TRUTH.modules)) for (const [f, n] of Object.entries(t.families)) total[f] = (total[f] ?? 0) + n!;
     assert.deepEqual(Object.fromEntries(m.families.map((f) => [f.family, f.count])), total, "the compact legend lists only families with a count, each with it");
     const folded = FAMILIES.filter((f) => !total[f]).length;
-    assert.equal(m.fold, `${folded} more ${folded === 1 ? "kind" : "kinds"}, none here`);
+    assert.equal(m.fold, folded ? `${folded} more ${folded === 1 ? "kind" : "kinds"}, none here` : null, "no fold line when every family has a count");
     assert.ok(m.how, "How to read the map");
     // A flagged file says its flags in its name; a file with none says so.
     const cyc = m.cells.find((c) => c.path === "src/api/server.ts")!;

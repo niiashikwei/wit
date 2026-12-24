@@ -4,9 +4,11 @@
  * bugfix, test, refactor, docs, review, explore, ops, chore) from its prompt and what it touched,
  * its tokens split new / cached, its estimated cost, its time and its tool calls.
  */
+import * as nodePath from "node:path";
                                                 
 import { costOf, quote } from "../core/pricing.js";
 import { isTestCommand } from "../core/code.js";
+import { baseOf, classifyPath,               sessionFile } from "../core/paths.js";
 import { PROMPT_EXCERPT } from "../core/store.js";
 import { dayKey, dayKeys,             since } from "./metrics.js";
 import { fitAll, fitView } from "./modelFit.js";
@@ -77,15 +79,23 @@ const spend = ()        => ({ tokensIn: 0, tokensOut: 0, tokensCached: 0, tokens
 /** A word that names a project file: not a flag, a stream, a variable, a temp or log file, or a cut-off excerpt. */
 const fileWord = (w        ) => !!w && !w.startsWith("-") && !/^(\/dev\/|\/tmp\/|\/private\/|\/var\/|\$)/.test(w) && !/[*?{}()$`…]/.test(w) && !/\.log$/.test(w);
 
-/** A command line as words and operators, quotes kept together and removed. */
-export function shellWords(cmd        )                               {
-  const out                               = [];
+/** A command line as words and operators, each word with its quotes removed (`w`) and as typed (`raw`). */
+function shellTokens(cmd        )                                            {
+  const out                                            = [];
   for (const m of cmd.matchAll(/(\d?>>?|&>|&&|\|\||[|;\n])|((?:'[^']*'|"(?:[^"\\]|\\.)*"|[^\s|;&<>'"]+)+)|&|</g)) {
-    if (m[1]) out.push({ w: m[1].trim() || ";", op: true });
-    else if (m[2] != null) out.push({ w: m[2].replace(/'([^']*)'|"((?:[^"\\]|\\.)*)"/g, "$1$2"), op: false });
+    if (m[1]) out.push({ w: m[1].trim() || ";", op: true, raw: m[1] });
+    else if (m[2] != null) out.push({ w: m[2].replace(/'([^']*)'|"((?:[^"\\]|\\.)*)"/g, "$1$2"), op: false, raw: m[2] });
   }
   return out;
 }
+
+/** A command line as words and operators, quotes kept together and removed. */
+export function shellWords(cmd        )                               {
+  return shellTokens(cmd).map(({ w, op }) => ({ w, op }));
+}
+
+/** A word as typed that the shell expands: a `$` or backtick outside single quotes (an apostrophe inside double quotes is literal). */
+const expands = (raw        ) => /[$`]/.test(raw.replace(/("(?:[^"\\]|\\.)*")|'[^']*'/g, "$1"));
 
 /**
  * Files a shell command changes: `sed -i`, `>` and `>>` (not `2>`), `tee`, `mv`, `cp`, `rm`,
@@ -117,15 +127,30 @@ export function bashEdits(cmd        )           {
   flush();
   return [...out];
 }
+/**
+ * The folder a shell command's file paths are taken from: a leading `cd <dir>` joined by `&&` or `;`
+ * moves it from the folder the call ran in (`cwd`); anything else leaves it there. A `<dir>` the shell
+ * expands (`$VAR`, `$(…)`, backticks, outside single quotes) is not known, so it leaves it there too;
+ * on Windows, Git Bash's `/c/…` is drive C. A relative `<dir>` with no `cwd` known leaves it unknown.
+ */
+export function bashCwd(cwd                           , cmd        , p          = nodePath)                            {
+  const [c, dir, op] = shellTokens(cmd);
+  const moves = c?.w === "cd" && dir && !dir.op && !dir.w.startsWith("-") && !expands(dir.raw) && (op?.w === "&&" || op?.w === ";");
+  if (!moves) return cwd;
+  const named = p.sep === "\\" ? dir.w.replace(/^\/([a-zA-Z])(?=\/|$)\/?/, (_, d        ) => `${d.toUpperCase()}:/`) : dir.w;
+  const to = sessionFile(cwd, named, p);
+  return p.isAbsolute(to) ? to : cwd;
+}
+
 /** Commands that only talk to git or GitHub: their commits are the work of earlier tasks. */
 const GIT_ONLY = /^\s*(git|gh)\b/;
 
                                                                  
                                                                                                                                                                                                                                                                          
-                                                                                                                                                         
+                                                                                                                                                                             
 
-/** The latest index in a sorted list of times at or before `t`. */
-function at(times          , t        )         {
+/** The latest index in a sorted list of times at or before `t`, or -1. */
+export function at(times                   , t        )         {
   let lo = 0;
   let hi = times.length - 1;
   let found = -1;
@@ -137,8 +162,48 @@ function at(times          , t        )         {
   return found;
 }
 
+/** The session whose prompts a row of `session` counts under: an agent's `<session>/agent-<id>` counts for the session that started it. */
+export const topSession = (session        ) => session.split("/agent-")[0] ;
+
+/**
+ * The task a row of `session` (an agent's `<session>/agent-<id>` counting for the session that
+ * started it) at `t` belongs to: its session's latest prompt at or before `t`, as the task id
+ * `<session>:<at>`; null before the session's first prompt. `times` holds each session's prompt times, sorted.
+ */
+export function taskAt(times                                        , session        , t        )                {
+  const top = topSession(session);
+  const ts = times.get(top);
+  if (!ts) return null;
+  const i = at(ts, t);
+  return i < 0 ? null : `${top}:${ts[i]}`;
+}
+
+/** A task id's session and prompt time, as taskAt mints it (`<session>:<at>`; a session id may hold a colon). */
+export function taskOf(task        )                                  {
+  const i = task.lastIndexOf(":");
+  return { session: task.slice(0, i), at: Number(task.slice(i + 1)) };
+}
+
+/**
+ * Where a task's work item starts (PRAC-7): at the first of the session's prompts (sorted) after its
+ * last code change before the task, or with the session when it changed no code before; the
+ * practices and History's observed TDD both read it.
+ */
+export function workStart(prompts                   , lastCode                    )         {
+  return lastCode === undefined ? -Infinity : (prompts.find((p) => p > lastCode) ?? Infinity);
+}
+
+/** The tools whose calls `runEdits` reads edits from: the edit tools and the shell. */
+export const EDIT_NAMES                    = [...EDIT_TOOLS, "Bash"];
+
+/** The files a tool call changed, as a task's edits: an edit tool's file, or what a shell command writes (bashEdits). */
+export const runEdits = (name        , trigger               )           => (!trigger ? [] : EDIT_TOOLS.has(name) ? [trigger] : name === "Bash" ? bashEdits(trigger) : []);
+
+/** The folder a tool call's edits (runEdits) are taken from: a shell's after its leading cd (bashCwd), any other call's own folder. */
+export const runCwd = (name        , trigger               , cwd                           )                            => (name === "Bash" && trigger ? bashCwd(cwd, trigger) : cwd);
+
 /** Every task that started in the scope, oldest first. */
-export function buildTasks(db              , scope       , now        )         {
+export function buildTasks(db              , scope       , now        , root                = null)         {
   const from = since(scope.range, now);
   const sessionSql = `${scope.session ? "and (session = ? or session like ?)" : ""}${scope.product ? " and product = ?" : ""}`;
   const sessionArgs = [...(scope.session ? [scope.session, `${scope.session}/agent-%`] : []), ...(scope.product ? [scope.product] : [])];
@@ -150,7 +215,7 @@ export function buildTasks(db              , scope       , now        )         
     .prepare(`select session, at, model, tokens_in, tokens_out, tokens_cached, tokens_write, tokens_write_1h, work, orchestration, speed, effort from usage where at >= ? ${sessionSql} ${scope.branch ? "and branch = ?" : ""} order by at`)
     .all(from, ...sessionArgs, ...(scope.branch ? [scope.branch] : []))                         ;
   const runs = db
-    .prepare(`select session, started_at, kind, name, trigger, outcome, duration_ms from runs where started_at >= ? and kind in ('tool', 'skill', 'agent') ${sessionSql}`)
+    .prepare(`select session, started_at, kind, name, trigger, outcome, duration_ms, cwd from runs where started_at >= ? and kind in ('tool', 'skill', 'agent') ${sessionSql}`)
     .all(from, ...sessionArgs)                       ;
   const bySession = new Map                     ();
   for (const p of prompts) (bySession.get(p.session) ?? bySession.set(p.session, []).get(p.session) ).push(p);
@@ -170,11 +235,8 @@ export function buildTasks(db              , scope       , now        )         
     });
   }
   const taskFor = (session        , t        ) => {
-    const top = session.split("/agent-")[0] ;
-    const ts = times.get(top);
-    if (!ts) return null;
-    const i = at(ts, t);
-    return i < 0 ? null : tasks.get(`${top}:${ts[i]}`) ;
+    const id = taskAt(times, session, t);
+    return id === null ? null : tasks.get(id) ;
   };
   const types = new Map((db.prepare("select agent_id, agent_type from agents").all()                                                     ).map((a) => [a.agent_id, a.agent_type ?? "agent"]));
   const subs = new Map                 ();
@@ -224,23 +286,25 @@ export function buildTasks(db              , scope       , now        )         
     task.models[model] = (task.models[model] ?? 0) + fresh;
     task.endAt = Math.max(task.endAt, u.at);
   }
-  const touched = new Map                                                               ();
+  // Each edited file as its call wrote it (to read it) and as the project sees it (for its category, PROD-9).
+  const touched = new Map                                                                       ();
   for (const r of runs) {
     const task = taskFor(r.session, r.started_at);
     if (!task) continue;
-    const t = touched.get(task.id) ?? touched.set(task.id, { edits: new Set(), reads: 0, bash: [] }).get(task.id) ;
+    const t = touched.get(task.id) ?? touched.set(task.id, { edits: new Map(), reads: 0, bash: [] }).get(task.id) ;
+    const edited = (f        , cwd                           ) => {
+      const file = sessionFile(cwd, f);
+      t.edits.set(file, classifyPath(baseOf(root, r.cwd), file));
+    };
     task.endAt = Math.max(task.endAt, r.started_at + (r.duration_ms ?? 0));
     if (r.kind === "agent") task.agents++;
     else if (r.kind === "skill") task.skills.includes(r.name) || task.skills.push(r.name);
     else {
       task.toolCalls++;
       if (r.outcome === "error") task.toolErrors++;
-      if (EDIT_TOOLS.has(r.name) && r.trigger) t.edits.add(r.trigger);
+      for (const f of runEdits(r.name, r.trigger)) edited(f, runCwd(r.name, r.trigger, r.cwd));
       if (READ_TOOLS.has(r.name)) t.reads++;
-      if (r.name === "Bash" && r.trigger) {
-        t.bash.push(r.trigger);
-        for (const f of bashEdits(r.trigger)) t.edits.add(f);
-      }
+      if (r.name === "Bash" && r.trigger) t.bash.push(r.trigger);
       const sub = subs.get(`${task.id}|${r.session}`);
       if (sub) {
         sub.toolCalls++;
@@ -255,16 +319,16 @@ export function buildTasks(db              , scope       , now        )         
   const commits = db.prepare("select c.at, f.path from commits c join commit_files f on f.sha = c.sha where c.at >= ? order by c.at").all(from)                                  ;
   const commitTimes = commits.map((c) => c.at);
   for (const task of out) {
-    const t = touched.get(task.id) ?? { edits: new Set        (), reads: 0, bash: [] };
+    const t = touched.get(task.id) ?? { edits: new Map                (), reads: 0, bash: [] };
     if (!t.edits.size && t.bash.some((c) => !GIT_ONLY.test(c)))
-      for (let i = at(commitTimes, task.at - 1) + 1; i < commits.length && commits[i] .at <= task.endAt; i++) t.edits.add(commits[i] .path);
-    task.files = [...t.edits].slice(0, 50);
-    task.category = categorise(task.prompt, { edits: [...t.edits], reads: t.reads, bash: t.bash });
+      for (let i = at(commitTimes, task.at - 1) + 1; i < commits.length && commits[i] .at <= task.endAt; i++) t.edits.set(commits[i] .path, commits[i] .path);
+    task.files = [...t.edits.keys()].slice(0, 50);
+    task.category = categorise(task.prompt, { edits: [...t.edits.values()], reads: t.reads, bash: t.bash });
     task.durationMs = Math.max(0, task.endAt - task.at);
     task.cost = Math.round(task.cost * 1e6) / 1e6;
     const mm = Object.entries(mainModels.get(task.id) ?? {}).sort((a, b) => b[1] - a[1]);
     task.main.model = mm.length ? mm[0] [0] : null;
-    task.dirs = new Set(task.files.map((f) => f.replace(/\/[^/]*$/, ""))).size;
+    task.dirs = new Set(task.files.map((f) => f.replace(/[\\/][^\\/]*$/, ""))).size;
     task.tests = t.bash.filter(isTestCommand).length;
   }
   for (const [key, sub] of subs) tasks.get(key.split("|")[0] ) .subagents.push(sub);
@@ -274,8 +338,8 @@ export function buildTasks(db              , scope       , now        )         
                                                                  
 
 /** Tokens and cost by category, model and day, plus the task list (sorted) or one task. */
-export function tasksReport(db              , scope       , now        , opts                                                                = {}) {
-  const all = buildTasks(db, scope, now);
+export function tasksReport(db              , scope       , now        , opts                                                                                      = {}) {
+  const all = buildTasks(db, scope, now, opts.root);
   const cats = new Map                                                                                                                                                                                                   ();
   const pricedTask = (t      ) => Object.keys(t.models).some((m) => quote(m) !== null);
   const models = new Map                                                                                                                   ();

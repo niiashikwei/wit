@@ -1,22 +1,22 @@
 // The Map's legend (ARCH-22; web/src/history/legend.js), its glyphs (web/src/scene/svg.js) and what shows at small
 // sizes (web/src/history/lod.js). One entry table, each entry with the release it comes from; the legend-channel
-// test and the nodeName word test run over the entries from 2.12 and before: every entry has its own channel and
+// test and the nodeName word test run over the entries from 2.13 and before: every entry has its own channel and
 // value, a cell in that state is drawn with that value, the legend shows the same, and the cell's name says the
 // entry's word.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HX_COLOURS, HX_FAMILIES, HX_FAMILY_WORDS, HX_GROUPS, HX_LEGEND, HX_RAMPS, hxEntries, hxFlagWords, hxMark, hxNodeName, hxSeverity, hxStrip, hxStripWords, hxTone } from "../web/src/history/legend.js";
+import { HX_CHANGES, HX_COLOURS, HX_FAMILIES, HX_FAMILY_WORDS, HX_GROUPS, HX_LEGEND, HX_RAMPS, hxEntries, hxFlagWords, hxMark, hxNodeName, hxSeverity, hxChangeWords, hxStrip, hxStripWords, hxStroke, hxTone } from "../web/src/history/legend.js";
 import { HX_LIMITS, HX_LOD, hxLod, hxStripRoom, hxStripShown, SVG_MAX_NODES } from "../web/src/history/lod.js";
 import { SC_GLYPHS, scGlyph } from "../web/src/scene/svg.js";
 import { cvRenderMap } from "../web/src/code/map.js";
-import { COLOURS, MAP_FAMILIES as WEB_FAMILIES } from "../web/src/code/pics.js";
+import { COLOURS, MAP_FAMILIES as WEB_FAMILIES, MAP_ONLY } from "../web/src/code/pics.js";
 import { COMPLEX, RISK_LIMIT } from "../src/analyze/codeMetrics.ts";
 import { LARGE_FILE } from "../src/analyze/design.ts";
 import { MAP_FAMILIES } from "../src/analyze/architecture.ts";
 
-const RELEASE = "2.12";
-type Flag = { family: string; observed: boolean };
-type File = { path: string; group: string; bytes: number; scanned: boolean; nloc: number | null; complexity: number | null; churn: number; coverage: number | null; who: string | null; flags: Flag[] };
+const RELEASE = "2.13";
+type Flag = { family: string; observed: boolean; new?: boolean; muted?: boolean };
+type File = { path: string; group: string; bytes: number; scanned: boolean; nloc: number | null; complexity: number | null; churn: number; coverage: number | null; who: string | null; flags: Flag[]; change?: string | null; from?: string; to?: string; fixed?: number; touched?: boolean };
 const file = (path: string, more: Partial<File> = {}): File => ({ path, group: "src", bytes: 4000, scanned: true, nloc: 100, complexity: 4, churn: 10, coverage: 0.9, who: null, flags: [], ...more });
 const href = (focus: string, to: { only?: string | null } = {}) => `#code?focus=${encodeURIComponent(focus)}${to.only ? `&only=${to.only}` : ""}`;
 /** A legend entry (web/src/history/legend.js HX_LEGEND). */
@@ -24,9 +24,19 @@ type Entry = { id: string; channel: string; colour?: string; value: string; word
 const ENTRIES = hxEntries(RELEASE) as Entry[];
 const GLYPHS = SC_GLYPHS as Record<string, { letter?: string; d: string[] }>;
 
-/** A cell that shows `e`, rendered as the Map draws it, with its file. */
-function cellFor(e: Entry) {
+/** A cell that shows `e`, rendered as the Map draws it, with its file (History's states with `hist`, and any other file it needs). */
+function cellFor(e: Entry): { f: File; colour: string; sel?: string; only?: string; hist?: boolean; reduced?: boolean; others?: File[] } {
   const big = { bytes: 100_000 };
+  // History's channels (2.13): the outer stroke's change, the rename's arrow from the old path's ghost, the "+" pip and the check of a flag fixed there.
+  const CHANGE: Record<string, string> = { "hx-chg": "modified", "hx-gone": "removed", "hx-later": "later" };
+  if (e.channel === "outline") return { f: file("src/x.ts", { ...big, change: CHANGE[e.value]! }), colour: "flags", hist: true };
+  if (e.channel === "arrow") return { f: file("src/x.ts", { ...big, change: "renamed", from: "src/y.ts" }), colour: "flags", hist: true, others: [file("src/y.ts", { ...big, change: "moved", to: "src/x.ts", scanned: false })] };
+  if (e.channel === "pip") return { f: file("src/x.ts", { ...big, flags: [{ family: "cycles", observed: true, new: true }] }), colour: "flags", hist: true };
+  // A file the last step touched, under reduced motion: its static corner tick (with motion, a pulse instead).
+  if (e.channel === "tick") return { f: file("src/x.ts", { ...big, change: "modified", touched: true }), colour: "flags", hist: true, reduced: true };
+  if (e.channel === "check") return { f: file("src/x.ts", { ...big, fixed: 1 }), colour: "flags", hist: true };
+  // A muted flag (ARCH-31): its glyph slashed.
+  if (e.channel === "slash") return { f: file("src/x.ts", { ...big, flags: [{ family: "cycles", observed: true, muted: true }] }), colour: "flags", hist: true };
   if (e.channel === "fill" && e.colour === "flags") {
     const sev = Number(e.value.slice(-1));
     const flags: Flag[] = [[], [{ family: "solid", observed: false }], [{ family: "cycles", observed: true }], [{ family: "cycles", observed: true }, { family: "complexity", observed: true }], [{ family: "cycles", observed: true }, { family: "hotspot", observed: true }, { family: "coupling", observed: true }]][sev]!;
@@ -41,7 +51,7 @@ function cellFor(e: Entry) {
 }
 
 // @req ARCH-22
-test("the legend's entries: each from a release; from 2.12 and before no two share a channel and value; every family has a glyph and words; later ones wait for their release", () => {
+test("the legend's entries: each from a release; from 2.13 and before no two share a channel and value; every family has a glyph and words; later ones wait for their release", () => {
   assert.ok(HX_LEGEND.every((e) => /^2\.\d+$/.test(e.from)), "each entry names its release");
   const seen = new Map<string, string>();
   for (const e of ENTRIES) {
@@ -49,21 +59,22 @@ test("the legend's entries: each from a release; from 2.12 and before no two sha
     assert.ok(!seen.has(k), `${e.id} shares ${k} with ${seen.get(k)}`);
     seen.set(k, e.id);
   }
-  assert.ok(ENTRIES.length < HX_LEGEND.length, "History's entries (2.13) are left out");
-  assert.ok(!ENTRIES.some((e) => e.id === "tdd" || e.id === "temporal" || e.id === "changed"));
+  const was = (hxEntries("2.12") as Entry[]).map((e) => e.id);
+  assert.ok(!was.some((id) => ["tdd", "changed", "gone", "later", "renamed", "new", "fixed"].includes(id)), "History's entries wait for 2.13");
+  assert.ok(ENTRIES.some((e) => e.id === "changed") && !ENTRIES.some((e) => e.id === "temporal"), "temporal coupling waits for its detector (2.14)");
   for (const e of ENTRIES.filter((x) => x.channel === "glyph")) {
     assert.ok(GLYPHS[e.value], `${e.id} has a glyph`);
     assert.equal(HX_FAMILY_WORDS[e.value], e.word);
   }
-  assert.deepEqual(ENTRIES.filter((e) => e.channel === "glyph").map((e) => e.value), ["solid", "coupling", "cycles", "complexity", "hotspot"], "the families Now gives, in the legend's order");
+  assert.deepEqual(ENTRIES.filter((e) => e.channel === "glyph").map((e) => e.value), ["solid", "coupling", "cycles", "complexity", "hotspot", "tdd"], "the families Now gives, then History's test-first family");
   assert.deepEqual(HX_RAMPS.flags, ["No flags", "Low", "Medium", "High", "Severe"]);
 });
 
 // @req ARCH-22
-test("legend channels: a cell in each entry's state is drawn with that entry's value (fill class, glyph, glyph fill, hatch, ring, dimming), and the legend draws the same value for it", () => {
+test("legend channels: a cell in each entry's state is drawn with that entry's value (fill class, glyph, glyph fill, hatch, ring, dimming; in History the change stroke, the rename's arrow, the pip and the fixed check), and the legend draws the same value for it", () => {
   for (const e of ENTRIES) {
-    const { f, ...opts } = cellFor(e);
-    const html = cvRenderMap({ files: [f], other: 0, capped: 0 }, { focus: "", href, tableHref: "#code?details=1", label: "Files", ...opts });
+    const { f, others = [], ...opts } = cellFor(e);
+    const html = cvRenderMap({ files: [f, ...others], other: 0, capped: 0 }, { focus: "", href, tableHref: "#code?details=1", label: "Files", ...opts });
     const cell = html.slice(html.indexOf('<a class="cv-node hx-cell'), html.indexOf("</a>", html.indexOf('<a class="cv-node hx-cell')));
     // A family is drawn as its glyph (sc-g-<family>), not just named in data-flags.
     const drawn = e.channel === "glyph" ? `sc-g-${e.value}` : e.value;
@@ -74,9 +85,9 @@ test("legend channels: a cell in each entry's state is drawn with that entry's v
 });
 
 // @req ARCH-22
-test("nodeName word test: every legend entry from 2.12 and before appears as a word in the name of a cell in its state; the name gives the path, kind, the colour's value and each flag", () => {
+test("nodeName word test: every legend entry from 2.13 and before appears as a word in the name of a cell in its state; the name gives the path, kind, its change in the range, the colour's value, each flag, what is new and fixed", () => {
   for (const e of ENTRIES) {
-    const { f, colour, sel, only } = cellFor(e) as ReturnType<typeof cellFor> & { sel?: string; only?: string };
+    const { f, colour, sel, only } = cellFor(e);
     const name = hxNodeName(f, colour, { sel, only, all: [f] });
     assert.ok(name.toLowerCase().includes(e.word.toLowerCase()), `${e.id}: "${e.word}" in "${name}"`);
   }
@@ -95,6 +106,13 @@ test("nodeName word test: every legend entry from 2.12 and before appears as a w
   assert.equal(hxNodeName(file("x.sql", { scanned: false, nloc: null }), "size", { all }), "x.sql, file: size not measured, no flags, not measured by the scan");
   assert.match(hxNodeName(file("a.ts"), "flags", { all, only: "cycles" }), /, filtered out: only import cycle shown$/);
   assert.match(hxNodeName(file("a.ts"), "flags", { all, sel: "a.ts" }), /, selected$/);
+  // History: the change first, then the colour's value and flags, what is new and fixed in (A, playhead].
+  const moved = file("src/new.ts", { change: "renamed", from: "src/old.ts", flags: [{ family: "cycles", observed: true, new: true }, { family: "tdd", observed: false, new: true }], fixed: 2 });
+  assert.equal(hxNodeName(moved, "flags", { all: [moved] }), "src/new.ts, file: renamed from src/old.ts, High, 2 flags: import cycle (observed), test-first broken (likely), 2 new in range, 2 fixed in range");
+  assert.equal(hxNodeName(file("src/old.ts", { change: "moved", to: "src/new.ts" }), "flags", { all }), "src/old.ts, file: removed in range, renamed to src/new.ts, no flags");
+  assert.equal(hxNodeName(file("src/d.ts", { change: "later" }), "flags", { all }), "src/d.ts, file: not yet added, no flags");
+  assert.equal(hxNodeName(file("src/n.ts", { change: "added" }), "flags", { all }), "src/n.ts, file: added in range, no flags");
+  assert.match(hxNodeName(file("a.ts", { flags: [{ family: "cycles", observed: true }] }), "flags", { all, only: "new" }), /, filtered out: only new in range shown$/);
 });
 
 // @req UX-23
@@ -195,8 +213,10 @@ test("each family's How to read text says the rule the server applies, with its 
   assert.match(about.complexity!, new RegExp(`cyclomatic complexity ${COMPLEX}\\b`));
   assert.match(about.complexity!, new RegExp(`CRAP score of ${RISK_LIMIT} or more`));
   assert.match(about.cycles!, /a ring of files that import each other/);
-  assert.deepEqual(ENTRIES.filter((e) => e.channel === "glyph").map((e) => e.value), [...MAP_FAMILIES]);
-  assert.deepEqual([...WEB_FAMILIES], [...MAP_FAMILIES], "only= takes the families the server gives");
+  assert.deepEqual(ENTRIES.filter((e) => e.channel === "glyph").map((e) => e.value), [...MAP_FAMILIES, "tdd"], "Now's families, and History's test-first");
+  assert.deepEqual([...WEB_FAMILIES], [...MAP_FAMILIES], "Now's families are the server's");
+  assert.deepEqual([...MAP_ONLY], ["tdd", ...MAP_FAMILIES, "new"], "only= takes every family the Map draws, and new");
+  assert.match(about.tdd!, /without a test/);
 });
 
 // @req ARCH-22
@@ -211,14 +231,14 @@ test("the legend reads its words and samples from the entries: each mark (filled
     assert.ok(mark.toLowerCase().includes((HX_LEGEND as Entry[]).find((e) => e.id === id)!.word), `${id}: its mark says its word`);
   }
   const fams = HX_FAMILIES as (Entry & { observed: boolean; group: string })[];
-  assert.deepEqual(fams.map((e) => [e.value, e.observed]), [["solid", false], ["coupling", true], ["cycles", true], ["complexity", true], ["hotspot", true]]);
+  assert.deepEqual(fams.map((e) => [e.value, e.observed]), [["solid", false], ["coupling", true], ["cycles", true], ["complexity", true], ["hotspot", true], ["tdd", false]]);
   const how = legend.slice(legend.indexOf('<details class="hx-how"'));
   for (const e of fams) assert.ok(how.includes(`sc-g-${e.value} ${e.observed ? "sc-obs" : "sc-lik"}`), `${e.value}: its sample as the entry says`);
   assert.deepEqual(HX_GROUPS.map((g: { id: string; label: string }) => [g.id, g.label]), [["tdd", "TDD"], ["solid", "SOLID"], ["design", "Good design"]]);
-  assert.deepEqual(fams.map((e) => e.group), ["solid", "solid", "design", "design", "design"]);
+  assert.deepEqual(fams.map((e) => e.group), ["solid", "solid", "design", "design", "design", "tdd"]);
   assert.match(legend, /<li class="hx-grp" data-group="solid"><h5[^>]*>SOLID<\/h5><ul class="plain">.*data-family="solid".*<\/ul><p class="meta hx-o">O: summary only/);
   assert.match(legend, /<li class="hx-grp" data-group="design"><h5[^>]*>Good design<\/h5><ul class="plain"><li class="hx-fam" data-family="cycles">/);
-  assert.ok(!legend.includes('data-group="tdd"'), "TDD draws no family in 2.12");
+  assert.ok(!legend.includes('data-group="tdd"'), "no test-first flag here: its heading folds with its family");
   assert.equal(hxFlagWords(y.flags), "single responsibility (likely), import cycle (observed)");
   assert.equal(hxFlagWords([]), "");
   assert.ok(hxNodeName(y, "flags", { all: [y] }).endsWith(`2 flags: ${hxFlagWords(y.flags)}`));
@@ -245,4 +265,58 @@ test("a cell's glyphs are the small-size rules' glyph size, one slot apart, from
   assert.equal(xs.length, 3);
   for (let i = 1; i < xs.length; i++) assert.equal(+(xs[i - 1]! - xs[i]!).toFixed(1), HX_LOD.slot);
   assert.ok(cell.includes(`scale(${+(HX_LOD.glyph / 12).toFixed(3)})`));
+});
+
+// @req UX-27 ARCH-22
+test("a file the last step touched: under reduced motion it differs from a changed, untouched one only by its static corner tick, and its name says so; with motion it pulses instead, and the legend's change row explains the tick", () => {
+  assert.ok(ENTRIES.some((e) => e.id === "touched" && e.channel === "tick" && e.value === "hx-tick" && e.from === "2.13"));
+  const draw = (f: File, reduced: boolean) => {
+    const html = cvRenderMap({ files: [f], other: 0, capped: 0 }, { focus: "", href, tableHref: "#code?details=1", label: "Files", colour: "flags", hist: true, reduced });
+    const at = html.indexOf('<a class="cv-node hx-cell');
+    return { cell: html.slice(at, html.indexOf("</a>", at) + 4), legend: html.slice(html.indexOf('<section class="hx-legend"')) };
+  };
+  const big = { bytes: 100_000, change: "modified" };
+  const still = draw(file("src/x.ts", big), true).cell;
+  const ticked = draw(file("src/x.ts", { ...big, touched: true }), true);
+  const tick = ticked.cell.match(/<path class="hx-tick"[^>]*\/>/)?.[0];
+  assert.ok(tick, "the corner tick is drawn");
+  assert.equal(ticked.cell.replace(tick!, "").replace(", changed at this step", ""), still, "only the tick (and the word in its name) differ");
+  assert.match(ticked.cell, /aria-label="[^"]*changed at this step"/);
+  const pulsed = draw(file("src/x.ts", { ...big, touched: true }), false).cell;
+  assert.ok(pulsed.includes(" hx-pulse") && !pulsed.includes("hx-tick"), "with motion: the pulse, no tick");
+  assert.ok(!still.includes("hx-pulse"));
+  assert.match(ticked.legend, /<li><svg class="hx-sw"[^>]*><rect[^>]*\/><path class="hx-tick"[^>]*\/><\/svg>Ticked: changed at this step<\/li>/);
+});
+
+// @req ARCH-29
+test("one change table: each kind the map answer gives a file has its outline (a legend entry), an arrow only for a rename, and one wording that the cell's name and the panel both say", () => {
+  assert.deepEqual(Object.keys(HX_CHANGES), ["modified", "added", "renamed", "removed", "moved", "later"], "the server's kinds (MapChange)");
+  const outlines = new Set((HX_LEGEND as Entry[]).filter((e) => e.channel === "outline").map((e) => e.id));
+  for (const [kind, c] of Object.entries(HX_CHANGES) as [string, { outline: string; arrow?: boolean }][]) {
+    assert.ok(outlines.has(c.outline), `${kind}'s outline is a legend entry`);
+    assert.equal(hxStroke(kind), (HX_LEGEND as Entry[]).find((e) => e.id === c.outline)!.value);
+    assert.equal(!!c.arrow, kind === "renamed");
+  }
+  assert.deepEqual(Object.keys(HX_CHANGES).map((change) => hxChangeWords({ change, from: "src/a.ts", to: "src/b.ts" }).join(", ")), ["changed in range", "added in range", "renamed from src/a.ts", "removed in range", "removed in range, renamed to src/b.ts", "not yet added"]);
+  assert.deepEqual(hxChangeWords({}), [], "no change, no words");
+});
+
+// @req ARCH-31 ARCH-22
+test("a muted flag (ARCH-31): it still shows, its glyph outlined with a slash, but it leaves Colour by Flags (the cell's severity and fill, the family's count and the module's strip); the legend gains Muted · n, and the name says muted", () => {
+  const cyc = { family: "cycles", observed: true };
+  assert.equal(hxSeverity([cyc, { ...cyc, family: "coupling", muted: true }]), hxSeverity([cyc]), "a muted flag adds nothing to the severity");
+  assert.equal(hxSeverity([{ ...cyc, muted: true }]), 0);
+  assert.deepEqual(hxStrip([cyc, { family: "coupling", observed: true, muted: true }]).map((x) => x!.family), ["cycles"], "nor to the module's strip");
+  const a = file("src/a.ts", { bytes: 100_000, flags: [{ ...cyc, muted: true }] });
+  const b = file("src/b.ts", { bytes: 100_000, flags: [cyc] });
+  const html = cvRenderMap({ files: [a, b], other: 0, capped: 0 }, { focus: "", href, tableHref: "#code?details=1", label: "Files", colour: "flags", hist: true });
+  const cell = (path: string) => { const at = html.indexOf(`data-path="${path}"`); return html.slice(html.lastIndexOf("<a ", at), html.indexOf("</a>", at)); };
+  assert.match(cell("src/a.ts"), /hx-cell hx-s0/, "a file whose only flag is muted has no flag colour");
+  assert.match(cell("src/a.ts"), /<g class="sc-g sc-g-cycles sc-obs sc-muted"[^>]*>.*<path class="sc-slash" d="M1.5 10.5L10.5 1.5"\/>/);
+  const legend = html.slice(html.indexOf('<section class="hx-legend"'));
+  assert.match(legend, /data-family="cycles">.*?<span class="hx-n">1<\/span>/, "the family counts the files it colours");
+  assert.match(legend, /<li class="hx-fam" data-family="muted">.*sc-muted.*<span>Muted<\/span><span class="hx-n">1<\/span><\/li>/, "Muted · n: the files with a muted flag");
+  assert.ok(!cvRenderMap({ files: [b], other: 0, capped: 0 }, { focus: "", href, tableHref: "#code?details=1", label: "Files", colour: "flags", hist: true }).includes('data-family="muted"'), "no muted flag, no Muted row");
+  assert.equal(hxNodeName(a, "flags", { all: [a] }), "src/a.ts, file: 1 flag: import cycle (observed, muted)");
+  assert.equal(hxFlagWords([{ family: "solid", observed: false, muted: true }]), "single responsibility (likely, muted)");
 });

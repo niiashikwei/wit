@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir } from "node:os";
+import { join, win32 } from "node:path";
 import { test } from "node:test";
 import { DEFAULTS } from "../src/core/config.ts";
 import { costOf, priceOf } from "../src/core/pricing.ts";
@@ -12,8 +13,10 @@ import {
   bucket, BUILD_CMD, classify, compact, DISK_RETRY_MS, diskSample, duRunner, footprintPaths, isClaude, machine, parsePs, psRunner, resources, sample, TEST_CMD,
 } from "../src/analyze/resources.ts";
 import { getMeta, openStore } from "../src/core/store.ts";
-import { buildTasks, CATEGORIES, categorise, isCorrection, tasksReport } from "../src/analyze/tasks.ts";
+import { bashCwd, buildTasks, CATEGORIES, categorise, isCorrection, tasksReport } from "../src/analyze/tasks.ts";
+import { measure } from "../src/analyze/practices.ts";
 import { DAY, HOUR, Repo, tmp } from "./sdlc-helpers.ts";
+import { project, TOOLS } from "../src/surfaces/api.ts";
 import { renderAI, renderTokens } from "../web/src/views.js";
 import { fmtMoney, fmtNum } from "../web/src/format.js";
 
@@ -122,6 +125,164 @@ test("a task runs from a prompt to the next, with its agents' tokens, its cost, 
   assert.deepEqual(buildTasks(openStore(":memory:"), { range: "7d" }, NOW), []);
 });
 
+// @req COST-3 PROD-9
+test("a task's category judges its edits by their path in the project, never by the folders above it", () => {
+  const db = openStore(":memory:");
+  const P = "/home/me/tests/app";
+  const prompt = db.prepare("insert into prompts (session, at, text) values (?, ?, 'ok go')");
+  const edit = db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger, cwd) values (?, 'tool', 'Edit', ?, ?, 'ok', ?, ?)");
+  const cases: [string, string, string | null, string][] = [
+    ["src", `${P}/src/a.ts`, P, "feature"],
+    ["worktree", `${P}/.claude/worktrees/w1/src/a.ts`, `${P}/.claude/worktrees/w1/sub`, "feature"],
+    ["no folder", `${P}/src/a.ts`, null, "feature"],
+    ["test folder", `${P}/test/helpers.ts`, P, "test"],
+    ["shell edit", "test/helpers.ts", P, "test"],
+    ["outside the session's folder: its name alone", "/home/me/tests/other/x.ts", P, "feature"],
+  ];
+  cases.forEach(([s, file, cwd], i) => {
+    prompt.run(s, NOW - (i + 1) * HOUR);
+    edit.run(`${s}-e`, s, NOW - (i + 1) * HOUR + 1000, file, cwd);
+  });
+  const tasks = buildTasks(db, { range: "7d" }, NOW);
+  for (const [s, file, , want] of cases) {
+    const t = tasks.find((x) => x.session === s)!;
+    assert.equal(t.category, want, s);
+    assert.deepEqual(t.files, [file.startsWith("/") ? file : `${P}/${file}`], "the files are the files written: a shell's path from the folder it ran in, so they can be read");
+  }
+});
+
+// @req COST-3 PROD-9
+test("a session in a subfolder: its task's category judges edits below the checkout or the project, shell paths from the folder they ran in", () => {
+  const top = realpathSync(tmp("wit-cat-"));
+  try {
+    const db = openStore(":memory:");
+    const prompt = db.prepare("insert into prompts (session, at, text) values (?, ?, 'ok go')");
+    const run = db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger, cwd) values (?, 'tool', ?, ?, ?, 'ok', ?, ?)");
+    const cases: [string, string, string, string][] = [
+      ["edit beside the session's folder", "Edit", `${top}/test/helpers.ts`, `${top}/src`],
+      ["shell edit up a folder", "Bash", "sed -i s/a/b/ ../test/helpers.ts", `${top}/src`],
+      ["shell edit in a test folder below", "Bash", "sed -i s/a/b/ tests/x.ts", `${top}/src`],
+    ];
+    cases.forEach(([s, tool, trigger, cwd], i) => {
+      prompt.run(s, NOW - (i + 1) * HOUR);
+      run.run(`${s}-e`, tool, s, NOW - (i + 1) * HOUR + 1000, trigger, cwd);
+    });
+    const cats = (tasks: { session: string; category: string }[]) => cases.map(([s]) => tasks.find((t) => t.session === s)!.category);
+    // The project's folder given: below it.
+    assert.deepEqual(cats(buildTasks(db, { range: "7d" }, NOW, top)), ["test", "test", "test"]);
+    assert.deepEqual(cats(tasksReport(db, { range: "7d" }, NOW, { root: top }).list), ["test", "test", "test"], "the report passes it on");
+    // None given: below the checkout the session's folder is in, found by its .git.
+    mkdirSync(join(top, ".git"));
+    assert.deepEqual(cats(buildTasks(db, { range: "7d" }, NOW)), ["test", "test", "test"]);
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
+});
+
+// @req COST-3 PROD-9
+test("a task's files are the files its calls wrote: each shell path from the folder its call ran in (or a leading cd), ~ the home folder", () => {
+  const db = openStore(":memory:");
+  const prompt = db.prepare("insert into prompts (session, at, text) values (?, ?, 'ok go')");
+  const run = db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger, cwd) values (?, 'tool', ?, ?, ?, 'ok', ?, ?)");
+  prompt.run("s", NOW - 2 * HOUR);
+  const calls: [string, string, string | null][] = [
+    ["Bash", "sed -i s/a/b/ fixtures.ts", "/p/test"],
+    ["Bash", "sed -i s/a/b/ fixtures.ts", "/p/src"],
+    ["Bash", "cd ../lib && sed -i s/a/b/ b.ts", "/p/src"],
+    ["Bash", "cd ~/x; sed -i s/a/b/ c.ts", "/p"],
+    ["Bash", "cd lib && sed -i s/a/b/ e.ts", null],
+    ["Edit", "~/y/d.ts", "/p"],
+    ["Bash", 'cd "$CLAUDE_PROJECT_DIR" && sed -i s/a/b/ f.ts', "/p"],
+  ];
+  calls.forEach(([tool, trigger, cwd], i) => run.run(`s-${i}`, tool, "s", NOW - 2 * HOUR + (i + 1) * 1000, trigger, cwd));
+  const [t] = buildTasks(db, { range: "7d" }, NOW, "/p");
+  assert.deepEqual(t!.files, ["/p/test/fixtures.ts", "/p/src/fixtures.ts", "/p/lib/b.ts", join(homedir(), "x", "c.ts"), "e.ts", "/p/f.ts", join(homedir(), "y", "d.ts")], "same-named files in two folders stay two files; with no folder known, as written");
+  // The category sees the folder the shell moved to, not the one the call started in.
+  prompt.run("cd", NOW - HOUR);
+  run.run("cd-0", "Bash", "cd", NOW - HOUR + 1000, "cd /p/src && sed -i s/a/b/ a.ts", "/p/test");
+  const moved = buildTasks(db, { range: "7d" }, NOW, "/p").find((x) => x.session === "cd")!;
+  assert.deepEqual([moved.files, moved.category], [["/p/src/a.ts"], "feature"]);
+});
+
+// @req COST-3 PROD-9
+test("a task's folders count a Windows path's backslashes as separators", () => {
+  const db = openStore(":memory:");
+  db.prepare("insert into prompts (session, at, text) values ('s', ?, 'ok go')").run(NOW - HOUR);
+  const run = db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger, cwd) values (?, 'tool', 'Edit', 's', ?, 'ok', ?, null)");
+  ["C:\\p\\src\\a.ts", "C:\\p\\src\\b.ts", "C:/p/lib/c.ts"].forEach((f, i) => run.run(`e${i}`, NOW - HOUR + (i + 1) * 1000, f));
+  assert.equal(buildTasks(db, { range: "7d" }, NOW)[0]!.dirs, 2, "C:\\p\\src and C:/p/lib");
+});
+
+// @req PROD-9
+test("a shell command's folder: a leading cd moves it, anything else leaves it where the call ran", () => {
+  const table: [string | null, string, string | null][] = [
+    ["/p", "cd src && sed -i s/a/b/ a.ts", "/p/src"],
+    ["/p", "cd /q; ls", "/q"],
+    ["/p", "cd '../my src' && ls", "/my src"],
+    ["/p", "cd ~ && ls", homedir()],
+    [null, "cd /q && ls", "/q"],
+    [null, "cd src && ls", null],
+    ["/p", "cd - && ls", "/p"],
+    ["/p", "cd && ls", "/p"],
+    ["/p", "cd", "/p"],
+    ["/p", "cd src", "/p"],
+    ["/p", "cd src | ls", "/p"],
+    ["/p", "ls && cd src", "/p"],
+    ["/p", "", "/p"],
+    // A folder the shell expands (a variable, a command's output) is not known: the paths stay where the call ran.
+    ["/p", 'cd "$CLAUDE_PROJECT_DIR" && sed -i s/a/b/ src/a.ts', "/p"],
+    ["/p", "cd $ROOT/src && ls", "/p"],
+    ["/p", 'cd "$(git rev-parse --show-toplevel)" && ls', "/p"],
+    ["/p", "cd `pwd`/src && ls", "/p"],
+    ["/p", 'cd "app/routes/$userId" && ls', "/p"],
+    ["/p", "cd 'app/routes/'$ID && ls", "/p"],
+    // An apostrophe inside double quotes is literal: it does not single-quote the $ after it.
+    ["/p", "cd \"'$DIR'\" && sed -i s/a/b/ x.ts", "/p"],
+    ["/p", "cd \"it's\"/$X/'y' && ls", "/p"],
+    // Single quotes keep $ and backticks literal (Remix and TanStack route folders): that folder is followed.
+    ["/p", "cd 'app/routes/$userId' && sed -i s/a/b/ loader.ts", "/p/app/routes/$userId"],
+    ["/p", "cd 'a`b' && ls", "/p/a`b"],
+    ["/p", "cd \"app\"'/$id' && ls", "/p/app/$id"],
+    ["/p", "cd /c/p && ls", "/c/p"],
+  ];
+  for (const [cwd, cmd, want] of table) assert.equal(bashCwd(cwd, cmd), want, cmd);
+  // Git Bash on Windows names a drive /c/: a cd there is that drive, not a folder c on the current one.
+  assert.equal(bashCwd("C:\\p\\x", "cd /c/p && ls", win32), "C:/p");
+  assert.equal(bashCwd("C:\\p", "cd /d; ls", win32), "D:/");
+  assert.equal(bashCwd("C:\\p", "cd /cc/p && ls", win32), "/cc/p");
+  assert.equal(bashCwd("C:\\p", "cd src && ls", win32), "C:\\p\\src");
+});
+
+// @req COST-3 PROD-9
+test("practices' tasks take the project's folder too: a nested checkout's tests folder is still a test folder of the project", () => {
+  const top = realpathSync(tmp("wit-measure-root-"));
+  try {
+    const nested = join(top, "pkg", "tests");
+    mkdirSync(join(nested, ".git"), { recursive: true });
+    const db = openStore(":memory:");
+    db.prepare("insert into prompts (session, at, text) values ('s', ?, 'ok go')").run(NOW - HOUR);
+    db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger, cwd) values ('e', 'tool', 'Edit', 's', ?, 'ok', ?, ?)").run(NOW - HOUR + 1000, join(nested, "a.ts"), nested);
+    assert.equal(buildTasks(db, { range: "7d" }, NOW, top)[0]!.category, "test");
+    assert.equal(measure(db, NOW, top).tasks[0]!.category, "test");
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
+});
+
+// @req COST-3 PROD-9
+test("wit_tasks gives the task categories the project's folder", () => {
+  const root = realpathSync(tmp("wit-cat-tool-"));
+  try {
+    const p = project(root, { db: ":memory:" });
+    p.db.prepare("insert into prompts (session, at, text) values ('s', ?, 'ok go')").run(NOW - HOUR);
+    p.db.prepare("insert into runs (id, kind, name, session, started_at, outcome, trigger, cwd) values ('e', 'tool', 'Edit', 's', ?, 'ok', ?, ?)").run(NOW - HOUR + 1000, `${root}/test/helpers.ts`, `${root}/src`);
+    const r = TOOLS.find((t) => t.name === "wit_tasks")!.run(p, { range: "7d" }, NOW) as { list: { category: string }[] };
+    assert.deepEqual(r.list.map((t) => t.category), ["test"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
+
 // @req COST-3
 test("the task report totals tokens and cost by category, model and day, and sorts or filters the list", () => {
   const db = taskDb();
@@ -168,6 +329,18 @@ test("the task report marks a model priced as its family (≈) and one with no p
   const chore = r.byCategory.find((c) => c.category === "chore")!;
   assert.deepEqual([chore.priced, r.byCategory.find((c) => c.category === "feature")!.priced], [false, true]);
   assert.match(renderAI(quality(db, tmp(), "7d", NOW), r), /chore<\/span><\/td><td class="num">1<\/td><td class="num">110<\/td><td class="num">unpriced<\/td>/);
+});
+
+// @req UI-12
+test("the AI details' task table waits for the task report rather than saying there are no tasks: the quality answer can come first", () => {
+  const db = taskDb();
+  const q = quality(db, tmp(), "7d", NOW);
+  const byCategory = (html: string) => html.slice(html.indexOf("By task category"));
+  const loading = byCategory(renderAI(q, undefined));
+  assert.ok(loading.includes("Waiting for the first numbers…"), "the task report not yet answered: waiting");
+  assert.ok(!loading.includes("No tasks in this range."), "never the empty notice before the tasks are known");
+  assert.ok(byCategory(renderAI(q, null)).includes("No tasks in this range."), "no task report at all: none");
+  assert.ok(byCategory(renderAI(q, tasksReport(taskDb(), { range: "7d" }, NOW + 30 * DAY))).includes("No tasks in this range."), "a report with no tasks in range: none");
 });
 
 // @req PRICE-2

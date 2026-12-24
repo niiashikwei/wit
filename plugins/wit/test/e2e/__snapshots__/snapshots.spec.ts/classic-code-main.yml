@@ -311,11 +311,19 @@
             - button "Fit"
           - group "3D":
             - button "3D"
+          - link "History":
+            - /url: "#code?from=7b6dc7ae3c88&to=66b4ec8234d8"
+          - text: Now
           - 'tree "Modules: files by size"':
             - 'treeitem "f0.ts, file: no flags" [level=1] [selected]'
             - 'treeitem "f1.ts, file: no flags" [level=1]'
             - 'treeitem "f2.ts, file: no flags" [level=1]'
             - 'treeitem "f3.ts, file: no flags" [level=1]'
+          - complementary "History":
+            - paragraph: History
+            - link "Last 3 commits":
+              - /url: "#code?from=7b6dc7ae3c88&to=66b4ec8234d8"
+          - status
           - paragraph: Up, Down, Home and End move through the map; Enter or Right opens the item; Backspace or Left goes up a level; + or = zooms in and − out; 3 tilts the map to 3D, where q and e turn it. Use ⌘ or Ctrl + scroll, or pinch, to zoom.
           - text: "Area: each file's size in bytes, in the last commit. 2 other files (generated, lockfiles, assets and the like) are not on the Map."
           - region "Legend · Colour by Flags":
@@ -330,7 +338,7 @@
               - listitem:
                 - heading "SOLID" [level=5]
                 - paragraph: "O: summary only (the share of new code in new files), never painted."
-            - paragraph: 5 more kinds, none here
+            - paragraph: 6 more kinds, none here
             - paragraph: "Filled: observed · hollow: likely"
             - group: How to read the map
           - 'table "Modules: files by size, as a table"':

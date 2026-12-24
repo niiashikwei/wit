@@ -5,7 +5,9 @@
 import { execFileSync } from "node:child_process";
 import { closeSync, cpSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir, platform, userInfo } from "node:os";
-import { basename, dirname, join, resolve, sep } from "node:path";
+import * as nodePath from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
+import { isolatedGitEnv } from "./gitenv.ts";
 
 /** The retired name, read only to carry old settings and data over for one release. */
 const OLD = "MORPHEUS"; // @legacy
@@ -35,11 +37,12 @@ export const projectsBase = () => join(claudeHome(), "projects");
 /** Claude Code names a project's transcript folder after its path, with every other character a dash. */
 export const slug = (path: string) => path.replace(/[^A-Za-z0-9]/g, "-");
 
-/** git's shared folder for a checkout (the same for all its worktrees), or null outside git. */
+/** git's shared folder for a checkout (the same for all its worktrees), or null outside git; a GIT_DIR in the environment never redirects it. */
 export function gitCommonDir(from: string): string | null {
   try {
     return execFileSync("git", ["rev-parse", "--path-format=absolute", "--git-common-dir"], {
       cwd: from,
+      env: isolatedGitEnv(process.env),
       encoding: "utf8",
       stdio: ["ignore", "pipe", "ignore"],
     }).trim();
@@ -152,12 +155,88 @@ export function migrateLogs(root: string, to: string, from = oldLogDirs(root)) {
 /** Where Claude Code puts a project's worktrees, one folder each, relative to the project. */
 export const WORKTREES = ".claude/worktrees";
 
-/** The worktree folder (under the project's WORKTREES) an absolute path is in, or null when it is in none. */
-export function worktreeOf(root: string, abs: string): string | null {
-  const dir = join(root, WORKTREES) + sep;
-  const name = abs.startsWith(dir) ? abs.slice(dir.length).split(sep)[0] : "";
+/** The parts of node:path the project-path rules use: this platform's, or path.win32 or path.posix where a test asks. */
+export type PathApi = Pick<typeof nodePath, "basename" | "isAbsolute" | "join" | "relative" | "resolve" | "sep">;
+
+/** The worktree folder (under the project's WORKTREES) an absolute path is in, or null when it is in none; the path is normalized first (Windows' forward slashes, a `..`). */
+export function worktreeOf(root: string, abs: string, p: PathApi = nodePath): string | null {
+  const dir = p.join(root, WORKTREES) + p.sep;
+  const full = p.resolve(abs);
+  const name = full.startsWith(dir) ? full.slice(dir.length).split(p.sep)[0] : "";
   return name ? dir + name : null;
 }
+
+/**
+ * An absolute path below the project's folder, or below the worktree of it the path is in, with
+ * forward slashes: the one rule for "a path in the project", shared by the test reports
+ * (testreports.ts rel) and the rules for what a file is (relPath). Outside the project it starts
+ * with `../` (or, on Windows, is another drive's absolute path).
+ */
+export function belowProject(root: string, abs: string, p: PathApi = nodePath): string {
+  return p.relative(worktreeOf(root, abs, p) ?? root, abs).split("\\").join("/");
+}
+
+/** A path as a shell reads it: a leading `~` is the home folder. */
+const expandHome = (path: string) => path.replace(/^~(?=[/\\]|$)/, () => homedir());
+const climbsOut = (rel: string) => rel === ".." || rel.startsWith("../");
+
+/**
+ * A file's path as the project sees it, which is what the rules for what a file is (core/code.ts) are
+ * given, so no folder above the project can decide what a file is. `~` is the home folder. A relative
+ * path is the project's already (git, a report), with forward slashes and without a leading `./`; one
+ * that climbs out (`../`) is outside: null. An absolute path is the part below `base` (belowProject),
+ * null when it is outside `base`; with no `base` known, only its file name.
+ */
+export function relPath(base: string | null | undefined, path: string, p: PathApi = nodePath): string | null {
+  const full = expandHome(path);
+  if (!p.isAbsolute(full)) {
+    const rel = full.split("\\").join("/");
+    return climbsOut(rel) ? null : rel.replace(/^(\.\/)+/, "");
+  }
+  if (!base) return p.basename(full);
+  const rel = belowProject(base, full, p);
+  return rel === "" || climbsOut(rel) || p.isAbsolute(rel) ? null : rel;
+}
+
+/** What the rules for what a file is are given: its path in the project (relPath), or its name alone when it is outside. */
+export const classifyPath = (base: string | null | undefined, path: string) => relPath(base, path) ?? basename(path);
+
+/**
+ * A file a session's tool call names, as the shell that ran it meant it: `~` is the home folder, and a
+ * relative path is taken from the folder the call ran in (`cwd`) when that is known.
+ */
+export function sessionFile(cwd: string | null | undefined, path: string, p: PathApi = nodePath): string {
+  const full = expandHome(path);
+  return cwd && !p.isAbsolute(full) ? p.resolve(cwd, full) : full;
+}
+
+const checkouts = new Map<string, string>();
+/**
+ * The checkout a session's folder is in: the nearest folder at or above it that holds `.git` (from a
+ * worktree under the project's WORKTREES, its repository), else that folder itself. The walk stops
+ * below the home folder, since a home that is a checkout (dotfiles) is no project's. Looked up on disk
+ * once per folder, without running git (mainCheckout does), since tasks are built often and a session's
+ * folder may be gone.
+ */
+export function checkoutOf(cwd: string): string {
+  const hit = checkouts.get(cwd);
+  if (hit !== undefined) return hit;
+  const start = repoOf(cwd);
+  let top = start;
+  const home = resolve(homedir());
+  for (let d = start; d !== home; d = dirname(d)) {
+    if (existsSync(join(d, ".git"))) {
+      top = d;
+      break;
+    }
+    if (dirname(d) === d) break;
+  }
+  checkouts.set(cwd, top);
+  return top;
+}
+
+/** The folder a session's paths are taken below: the project's when known, else the checkout of the folder the call ran in. */
+export const baseOf = (root: string | null | undefined, cwd: string | null | undefined) => root ?? (cwd ? checkoutOf(cwd) : null);
 
 /** A worktree in a cwd string (as a transcript writes it): `/.claude/worktrees/<name>`, the name its first group. */
 export const WORKTREE_CWD = new RegExp(`/${WORKTREES.replace(/\./g, "\\.")}/([^/]+)`);

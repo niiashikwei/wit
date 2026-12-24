@@ -11,7 +11,7 @@
  * A file is "created" by the first commit Wit has for it, when that commit deleted nothing from it.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { isCodeFile, isTestFile } from "../core/code.ts";
+import { isSource } from "../core/code.ts";
 import { median } from "../improve/compare.ts";
 import { linesIn, rework } from "./quality.ts";
 
@@ -29,17 +29,15 @@ export interface DesignSummary {
 
 interface Row { sha: string; path: string; added: number; deleted: number; at: number; ai: number }
 
-const isSource = (path: string) => isCodeFile(path) && !isTestFile(path);
 const share = (part: number, whole: number) => (whole ? part / whole : null);
 
-/** The proxies over commits in [from, to]; `sizeOf` gives a file's lines today (0 when gone). */
-export function designProxies(db: DatabaseSync, root: string, from: number, to: number, sizeOf: (path: string) => number = (p) => linesIn(root, p)): DesignSummary {
-  const rows = (db.prepare("select f.sha, f.path, f.added, f.deleted, c.at, c.ai from commit_files f join commits c using (sha) where c.is_merge = 0 order by c.at, f.sha").all() as unknown as Row[]).filter((r) => isSource(r.path));
-  const firstSeen = new Map<string, Row>();
-  for (const r of rows) if (!firstSeen.has(r.path)) firstSeen.set(r.path, r);
-  // Sizes before each change: walk back from today undoing each commit's net change.
+/**
+ * The changes (`rows`, oldest first) to a file that was LARGE_FILE lines or more before them: sizes
+ * before each change, walked back from `sizeOf`'s sizes today undoing each change's net lines.
+ */
+export function largeChanges<R extends { path: string; added: number; deleted: number }>(rows: R[], sizeOf: (path: string) => number): Set<R> {
   const size = new Map<string, number | null>();
-  const large = new Set<Row>();
+  const large = new Set<R>();
   for (const r of [...rows].reverse()) {
     if (!size.has(r.path)) size.set(r.path, sizeOf(r.path) || null);
     const after = size.get(r.path)!;
@@ -47,6 +45,15 @@ export function designProxies(db: DatabaseSync, root: string, from: number, to: 
     if (before !== null && before >= LARGE_FILE) large.add(r);
     size.set(r.path, before);
   }
+  return large;
+}
+
+/** The proxies over commits in [from, to]; `sizeOf` gives a file's lines today (0 when gone). */
+export function designProxies(db: DatabaseSync, root: string, from: number, to: number, sizeOf: (path: string) => number = (p) => linesIn(root, p)): DesignSummary {
+  const rows = (db.prepare("select f.sha, f.path, f.added, f.deleted, c.at, c.ai from commit_files f join commits c using (sha) where c.is_merge = 0 order by c.at, f.sha").all() as unknown as Row[]).filter((r) => isSource(r.path));
+  const firstSeen = new Map<string, Row>();
+  for (const r of rows) if (!firstSeen.has(r.path)) firstSeen.set(r.path, r);
+  const large = largeChanges(rows, sizeOf);
   const inWindow = rows.filter((r) => r.at >= from && r.at <= to);
   const commits = new Map<string, { files: number; added: number; created: number; large: number }>();
   for (const r of inWindow) {

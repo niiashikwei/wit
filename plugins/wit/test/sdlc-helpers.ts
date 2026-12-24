@@ -1,8 +1,9 @@
 /** Helpers for the SDLC tests: throwaway git repositories with commits at chosen times. */
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { isolatedGitEnv } from "../src/core/gitenv.ts";
 
 export const DAY = 86_400_000;
 export const HOUR = 3_600_000;
@@ -11,10 +12,17 @@ export function tmp(prefix = "wit-") {
   return mkdtempSync(join(tmpdir(), prefix));
 }
 
+/** Every Repo's folder, removed when the test process exits (each test file runs in its own), as setup.ts does for its home. */
+const repos: string[] = [];
+process.on("exit", () => {
+  for (const root of repos) rmSync(root, { recursive: true, force: true });
+});
+
 export class Repo {
   root: string;
   constructor(branch = "main") {
     this.root = tmp("wit-repo-");
+    repos.push(this.root);
     this.git("init", "-q", "-b", branch);
     this.git("config", "user.email", "dev@example.com");
     this.git("config", "user.name", "Dev");
@@ -22,7 +30,7 @@ export class Repo {
     this.git("config", "tag.gpgsign", "false");
   }
   git(...args: string[]): string {
-    return execFileSync("git", args, { cwd: this.root, encoding: "utf8", env: { ...process.env, ...this.env } });
+    return execFileSync("git", args, { cwd: this.root, encoding: "utf8", env: { ...isolatedGitEnv(process.env), ...this.env } });
   }
   env: Record<string, string> = {};
   write(path: string, text: string) {

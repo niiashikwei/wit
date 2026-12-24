@@ -7,7 +7,11 @@
 import { existsSync, mkdirSync, readFileSync, statSync, watch,                } from "node:fs";
 import { createServer,                                           } from "node:http";
 import { isAbsolute, join } from "node:path";
-import { answer, project, refresh, TOOLS } from "./api.js";
+import { answer, project, refresh, refreshSdlc, TOOLS } from "./api.js";
+import { historySignal, onHistory } from "../collect/signal.js";
+import { fillMode } from "../collect/fill.js";
+                                                                
+import { watchHistory } from "../core/historyAccess.js";
 import { cacheKey, QUIET_MS, resultCache, SLOW_TOOLS, WARM_DELAY_MS, WARM_INPUTS, warmer } from "./warm.js";
 import { logDirs, projectDirs, witHome } from "../core/paths.js";
 
@@ -79,6 +83,17 @@ export function readBody(req                 )                                  
                                                                                                                     
                      
                                                         
+     
+                                                                                                 
+                                                                                                   
+                                                                
+     
+                         
+     
+                                                                                                   
+                                                                                                                 
+     
+                        
  
 
 export function serveWeb(opts              ) {
@@ -111,11 +126,17 @@ export function serveWeb(opts              ) {
   });
   const warming = !!(opts.warm && opts.cacheMs);
 
-  /** Reads what's new for a project and tells its open pages. */
+  /** Reads what's new for a project (its SDLC sources too, within their throttle, so History hears of a commit or a tag) and tells its open pages. */
   const push = (root        ) => {
     let lines = 0;
     try {
-      lines = refresh(project(root), 0);
+      const p = project(root);
+      lines = refresh(p, 0);
+      try {
+        refreshSdlc(p, now(), opts.sdlcMinMs);
+      } catch {
+        // The lines already read still count: the next poll reads the SDLC sources again.
+      }
     } catch {
       return;
     }
@@ -166,7 +187,33 @@ export function serveWeb(opts              ) {
     if ([...clients].some((c) => c.root === root)) return;
     for (const w of watchers.get(root) ) w.close();
     watchers.delete(root);
+    versions.forget(root);
   };
+
+  /** History's progress (DATA-15), sent to the pages open on `root` as `event: history`. */
+  const sendHistory = (root        ) => {
+    const pages = [...clients].filter((c) => c.root === root);
+    if (!pages.length) return;
+    const msg = `event: history\ndata: ${JSON.stringify(historySignal(root, project(root).db))}\n\n`;
+    for (const c of pages) c.res.write(msg);
+  };
+  // This process's own changes: a head move ingest marked, each transaction of an in-process fill.
+  const unheard = onHistory(sendHistory);
+  // A filler in another process: its writes show as history.db's data_version moving.
+  const versions = watchHistory();
+  const checkHistory = (root        ) => {
+    if (versions.moved(root)) sendHistory(root);
+  };
+  const historyPoll = opts.historyPollMs ?? (fillMode() === "spawn" ? 1000 : 0);
+  const historyWatch = historyPoll
+    ? setInterval(() => {
+        for (const root of new Set([...clients].map((c) => c.root))) checkHistory(root);
+      }, historyPoll).unref()
+    : undefined;
+  const unbound = opts.fill?.bind(project(opts.root).root, {
+    read: () => void refreshSdlc(project(opts.root), now(), 0),
+    push: () => push(opts.root),
+  });
   // A slow poll as well: fs.watch can miss events (network drives, some Linux setups).
   const poll = setInterval(() => {
     for (const root of new Set([...clients].map((c) => c.root))) push(root);
@@ -215,8 +262,11 @@ export function serveWeb(opts              ) {
           cache.clear();
           return Promise.resolve(ask(write.name, input, { root: opts.root })).then((out) => send(res, 200, JSON.stringify(out)));
         })
-        // A change Wit refused (the file changed, a home item, a lock) is a conflict, not a server failure.
-        .catch((e) => send(res, /^Refused: /.test((e         ).message) ? 409 : 500, JSON.stringify({ error: (e         ).message })));
+        // A change Wit refused (the file changed, a home item, a lock) is a conflict, and one asked wrongly a bad request, not a server failure.
+        .catch((e) => {
+          const { message } = e         ;
+          send(res, /^Refused: /.test(message) ? 409 : /^Invalid: /.test(message) ? 400 : 500, JSON.stringify({ error: message }));
+        });
     }
     if (req.method !== "GET") return send(res, 405, '{"error":"GET only"}');
     if (badProject(url.searchParams.get("project"))) return send(res, 400, BAD_PROJECT);
@@ -244,13 +294,16 @@ export function serveWeb(opts              ) {
     if (m) {
       const name = m[1] .startsWith("wit_") ? m[1]  : `wit_${m[1]}`;
       if (!TOOLS.some((t) => t.name === name)) return send(res, 404, '{"error":"no such tool"}');
+      // A read refused for its input (`Invalid: …`, naming what it takes) is the asker's error.
+      const failed = (e         ) => send(res, /^Invalid: /.test((e         ).message) ? 400 : 500, JSON.stringify({ error: (e         ).message }));
       try {
         const input = inputOf(url);
         // Whether a kept answer was shared (hit) or computed now (miss); nothing for a tool never kept.
         const cached                         = kept(name) ? { "x-wit-cache": cache.fresh(cacheKey(name, input, opts.root)) ? "hit" : "miss" } : {};
-        return send(res, 200, JSON.stringify(read(name, input)), "application/json", cached);
+        // A read may answer later (History's in-process fill): it is awaited, as a write is.
+        return Promise.resolve(read(name, input)).then((out) => send(res, 200, JSON.stringify(out), "application/json", cached), failed);
       } catch (e) {
-        return send(res, 500, JSON.stringify({ error: (e         ).message }));
+        return failed(e);
       }
     }
     return send(res, 404, '{"error":"not found"}');
@@ -258,6 +311,10 @@ export function serveWeb(opts              ) {
   server.on("close", () => {
     warm.stop();
     clearInterval(poll);
+    clearInterval(historyWatch);
+    unheard();
+    unbound?.();
+    versions.close();
     clearInterval(beat);
     for (const list of watchers.values()) for (const w of list) w.close();
     spendWatch?.close();

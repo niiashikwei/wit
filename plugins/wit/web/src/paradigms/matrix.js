@@ -672,12 +672,14 @@ function matrixRowCard(list, i) {
  * @param {string} view
  * @param {any} entry
  * @param {number | null} [sel]
+ * @param {boolean} [live] whether its lines may speak: false on Code in History, whose stage holds the one live region (UX-26)
  */
-export function matrixWireTable(view, entry, sel = null) {
-  if (entry.status === "loading") return `<section class="mx-panel mx-wire" aria-busy="true" aria-labelledby="mx-sh"><h2 id="mx-sh">The wire</h2><p class="mx-st-msg" role="status">Reading the items behind these numbers…</p><div class="mx-skel" aria-hidden="true"><span></span><span></span><span></span></div></section>`;
-  if (entry.status === "error") return `<section class="mx-panel mx-wire mx-st-err" aria-labelledby="mx-sh"><h2 id="mx-sh">The wire</h2><p class="mx-st-msg" role="status">The items are read live from Wit on your machine, and this page can't reach it (an exported snapshot, or Wit isn't running), so there are none to show here.</p><p class="meta">${esc(entry.error)}</p><button type="button" class="btn" id="mx-retry" data-mx-retry="${esc(view)}">Try again</button></section>`;
+export function matrixWireTable(view, entry, sel = null, live = true) {
+  const st = live ? ' role="status"' : "";
+  if (entry.status === "loading") return `<section class="mx-panel mx-wire"${live ? ' aria-busy="true"' : ""} aria-labelledby="mx-sh"><h2 id="mx-sh">The wire</h2><p class="mx-st-msg"${st}>Reading the items behind these numbers…</p><div class="mx-skel" aria-hidden="true"><span></span><span></span><span></span></div></section>`;
+  if (entry.status === "error") return `<section class="mx-panel mx-wire mx-st-err" aria-labelledby="mx-sh"><h2 id="mx-sh">The wire</h2><p class="mx-st-msg"${st}>The items are read live from Wit on your machine, and this page can't reach it (an exported snapshot, or Wit isn't running), so there are none to show here.</p><p class="meta">${esc(entry.error)}</p><button type="button" class="btn" id="mx-retry" data-mx-retry="${esc(view)}">Try again</button></section>`;
   const list = entry.list;
-  if (!list.rows.length) return `<section class="mx-panel mx-wire" aria-labelledby="mx-sh"><h2 id="mx-sh">${esc(list.title || "The wire")}</h2><p class="mx-st-msg" role="status">Nothing here in this range: no ${esc((list.title || "items").toLowerCase())} to list.</p></section>`;
+  if (!list.rows.length) return `<section class="mx-panel mx-wire" aria-labelledby="mx-sh"><h2 id="mx-sh">${esc(list.title || "The wire")}</h2><p class="mx-st-msg"${st}>Nothing here in this range: no ${esc((list.title || "items").toLowerCase())} to list.</p></section>`;
   const on = sel != null && sel < list.rows.length ? sel : null;
   const tab = on ?? 0;
   const head = list.columns.map((c) => `<th scope="col">${esc(c)}</th>`).join("");
@@ -780,7 +782,7 @@ function matrixLevelBody(view, level, m, ctx) {
   const entry = matrixWireEntry(view, ctx.metric ?? null, ctx.items);
   const sel = matrixParseAlt(ctx.alt)?.focus ?? null;
   const n = entry.status === "ok" ? entry.list.rows.length : 0;
-  return { picture: matrixWireMap(n), loc: matrixLoc(label, m, `<p class="meta">${entry.status === "ok" ? `${esc(entry.list.title)}: ${n} ${n === 1 ? "item" : "items"}` : "The items behind the numbers"}</p>`), panels: matrixWireTable(view, entry, sel) };
+  return { picture: matrixWireMap(n), loc: matrixLoc(label, m, `<p class="meta">${entry.status === "ok" ? `${esc(entry.list.title)}: ${n} ${n === 1 ? "item" : "items"}` : "The items behind the numbers"}</p>`), panels: matrixWireTable(view, entry, sel, m.headlineLive) };
 }
 
 /** A view at its level, or null (Classic's skeleton) while a numbers level is still loading. */

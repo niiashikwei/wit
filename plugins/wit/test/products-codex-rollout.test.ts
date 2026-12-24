@@ -73,7 +73,7 @@ test("an MCP server's tool is a call to that server", () => {
   assert.deepEqual(of(p.parse(line("response_item", { type: "function_call_output", call_id: "m1", output: "{\"ok\":true}" })), "result").map((e) => e.ok), [true]);
 });
 
-// @req PROD-3
+// @req PROD-3 PROD-9
 test("a patch edits the files it names, once it applied", () => {
   const p = createRolloutParser({ session: "s1", model: null });
   const patch = "*** Begin Patch\n*** Add File: test/cart.test.ts\n+x\n*** Update File: src/cart.ts\n+y\n*** End Patch";
@@ -81,8 +81,8 @@ test("a patch edits the files it names, once it applied", () => {
   assert.deepEqual([call.toolId, call.component], ["product:codex", "apply_patch"]);
   const done = p.parse(line("response_item", { type: "custom_tool_call_output", call_id: "p1", output: "Exit code: 0\nSuccess. Updated the following files:\nA test/cart.test.ts\nM src/cart.ts" }));
   assert.deepEqual(of(done, "edit").map((e) => e.edit), [
-    { id: "p1#0", session: "s1", at: AT, path: "test/cart.test.ts", kind: "test" },
-    { id: "p1#1", session: "s1", at: AT, path: "src/cart.ts", kind: "code" },
+    { id: "p1#0", session: "s1", at: AT, path: "test/cart.test.ts" },
+    { id: "p1#1", session: "s1", at: AT, path: "src/cart.ts" },
   ]);
 
   p.parse(line("response_item", { type: "custom_tool_call", name: "apply_patch", call_id: "p2", input: "*** Begin Patch\n*** Update File: src/a.ts\n*** End Patch" }));

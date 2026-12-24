@@ -14,9 +14,10 @@ import { readFileSync } from "node:fs";
 import { compareValues,                PERIOD_CONFOUNDER,              } from "../improve/compare.js";
 import {                           askedFor, fileSource, HOLDOUT_EVERY,                  PRACTICES, practiceById,                                         } from "../hooks/practices.js";
 import { layerOf, subjectOf } from "./pyramid.js";
-import { isTestCode, isTestCommand } from "../core/code.js";
+import { fullyCovered, isTestCode, isTestCommand } from "../core/code.js";
 import { loadConfig } from "../core/config.js";
-import { bashEdits, buildTasks, EDIT_TOOLS, READ_TOOLS,           } from "./tasks.js";
+import { baseOf, relPath, sessionFile } from "../core/paths.js";
+import { buildTasks, EDIT_TOOLS, READ_TOOLS, runCwd, runEdits,            workStart } from "./tasks.js";
 import { designProxies } from "./design.js";
 import { runStep,            tddOf,               } from "./tdd.js";
 import {              intentOf } from "./prompts.js";
@@ -59,6 +60,8 @@ const DAY = 86_400_000;
                          
                   
               
+                                                                         
+                      
  
 
 /** One file's coverage in a report the project wrote, as the store keeps it (coverage_files). */
@@ -83,13 +86,13 @@ const DAY = 86_400_000;
 /** An agent's scratchpad: scripts written there are tools for the task, not its code. */
 const SCRATCH = /(^|\/)scratchpad\//;
 /**
- * Whether an edited file is the project's own: inside the project when its folder is known, and not in
- * a scratch folder. Only the path below the project counts for that, so a project that itself lives
- * under a folder named scratchpad still has its files measured.
+ * An edited file as the project sees it (relPath), or null when it isn't the project's own: outside
+ * the project, or in a scratch folder inside it. Only the path below the project counts, so a project
+ * that itself lives under a folder named scratchpad or tests still has its files measured as they are.
  */
-const inProject = (f        , root         ) => {
-  if (!root || !f.startsWith("/")) return !SCRATCH.test(f);
-  return f.startsWith(`${root}/`) && !SCRATCH.test(f.slice(root.length));
+const ownFile = (f        , base               ) => {
+  const rel = relPath(base, f);
+  return rel === null || SCRATCH.test(rel) ? null : rel;
 };
 
 /**
@@ -144,6 +147,29 @@ export function runResult(cmd        , outcome        )                 {
   return outcome !== "error";
 }
 
+/** A tool call as PRAC-7's steps read it. */
+                                                                                         
+
+/**
+ * PRAC-7's steps from a session's tool calls, in time order (at one time, edits before runs): each
+ * file an edit tool or a shell command changed that `path` keeps (mapped, given the call too; null leaves it
+ * out), by its kind, and each test run whose result can be known. The practices and History's observed TDD both read them.
+ */
+export function stepsOf                (calls             , path                                          )         {
+  const edits         = [];
+  const runs         = [];
+  for (const c of calls) {
+    for (const f of runEdits(c.name, c.trigger)) {
+      const p = path(f, c);
+      if (p !== null) edits.push({ at: c.at, edit: kindOf(p), passed: null, path: p });
+    }
+    if (c.name !== "Bash" || !c.trigger || !isTestCommand(c.trigger)) continue;
+    const passed = runResult(c.trigger, c.outcome);
+    if (passed !== null) runs.push(runStep(c.at, passed));
+  }
+  return [...edits, ...runs].sort((a, b) => a.at - b.at);
+}
+
 /** A file's subject, lower case, each word singular: `views.js` and `practices-view.test.ts` share `view`. */
 const stem = (f        ) =>
   subjectOf(f)
@@ -179,18 +205,22 @@ function wallShare(agents               )         {
  * the session's previous coding task), so a plan, a mockup or a test from an earlier prompt of the
  * same work item still counts, and nothing from an earlier work item does.
  */
-export function taskValues(task                                           , evs               , from        , opts              = {})                                                                        {
+export function taskValues(task                                           , evs               , from        , opts              = {})                                                                                           {
   const work = evs.filter((e) => e.at >= from && e.at <= task.endAt);
-  const editsOf = (xs               ) =>
-    xs.flatMap((e) => (EDIT_TOOLS.has(e.name) && e.trigger ? [{ at: e.at, file: e.trigger }] : e.name === "Bash" && e.trigger ? bashEdits(e.trigger).map((file) => ({ at: e.at, file })) : []));
-  const edits = editsOf(work).filter((x) => inProject(x.file, opts.root));
+  // Every rule below sees the path in the project, never the folders above it (PROD-9); a shell's path is taken from where it ran (or a leading cd).
+  const own = (raw        , e    ) => ownFile(sessionFile(runCwd(e.name, e.trigger, e.cwd), raw), baseOf(opts.root, e.cwd));
+  const edits = work.flatMap((e) =>
+    runEdits(e.name, e.trigger).flatMap((raw) => {
+      const file = own(raw, e);
+      return file === null ? [] : [{ at: e.at, file }];
+    }),
+  );
   const mine = edits.filter((x) => x.at >= task.at);
   const inTask = work.filter((e) => e.at >= task.at);
   const src = mine.filter((x) => isSource(x.file));
   const values         = {};
-  const rel = (f        ) => (opts.root && f.startsWith(`${opts.root}/`) ? f.slice(opts.root.length + 1) : f);
   const written = [...new Set(mine.filter((x) => isTestCode(x.file)).map((x) => x.file))];
-  if (written.length) values.pyramid = (100 * written.filter((f) => layerOf(rel(f), { layers: opts.layers ?? {} }) === "unit").length) / written.length;
+  if (written.length) values.pyramid = (100 * written.filter((f) => layerOf(f, { layers: opts.layers ?? {} }) === "unit").length) / written.length;
   const agents = inTask.filter((e) => e.kind === "agent" && e.dur > 0);
   if (agents.length >= 2) values.parallel = wallShare(agents);
   if (!src.length) return { values, coded: false };
@@ -202,11 +232,7 @@ export function taskValues(task                                           , evs 
   const greenAfter = (xs             ) => xs.some((r) => r.at > last && r.passed === true);
   // TDD by episodes (analyze/tdd.ts) over the work item: the share of its code episodes, refactors
   // under green tests aside, that saw a new test fail first. A run of unknown result is no step.
-  const steps         = [
-    ...edits.map((x)       => ({ at: x.at, edit: kindOf(x.file), passed: null })),
-    ...runs.flatMap((r) => (r.passed === null ? [] : [runStep(r.at, r.passed)])),
-  ];
-  const tdd = tddOf(steps.sort((a, b) => a.at - b.at));
+  const tdd = tddOf(stepsOf(work, own));
   const judged = tdd.episodes - tdd.refactors;
   if (judged > 0) values.tdd = (100 * tdd.redFirst) / judged;
   // Coverage: where a report written after the last edit lists changed files, all of them at 100%
@@ -216,20 +242,21 @@ export function taskValues(task                                           , evs 
     const rows = (opts.coverage ?? []).filter((r) => r.at > last && (f === r.file || f.endsWith(`/${r.file}`)));
     return rows.length ? [rows.reduce((a, b) => (b.at > a.at ? b : a))] : [];
   });
-  const full = report.every((r) => r.linesHit >= r.linesTotal && r.branchesHit >= r.branchesTotal);
+  const full = report.every(fullyCovered);
   values.coverage = (report.length ? full : greenAfter(bash((c) => isCoverageRun(c, opts.coverageScripts ?? [])))) ? 100 : 0;
   const tests = [...new Set(edits.filter((x) => isTestCode(x.file)).map((x) => x.file))];
   values.requirements = tests.some((t) => about(t, changed)) && greenAfter(runs) ? 100 : 0;
   values.research = Math.min(RESEARCH_CAP, before.filter((e) => READ_TOOLS.has(e.name) || e.kind === "agent").length);
   values.plan = before.some((e) => e.name === "ExitPlanMode") && before.some((e) => e.name === "AskUserQuestion") ? 100 : 0;
   if (src.some((x) => UI.test(x.file))) {
-    const page = (f        ) => MOCKUP_PAGE.test(f) && MOCKUP_PLACE.test(f);
-    const mock = before.filter((e) => MOCKUP_TOOL.test(e.name) || (EDIT_TOOLS.has(e.name) && page(e.trigger ?? "")));
+    // A page in the project is judged by its path there; one outside it (a scratchpad) by its whole path.
+    const page = (e    ) => !!e.trigger && MOCKUP_PAGE.test(e.trigger) && MOCKUP_PLACE.test(relPath(baseOf(opts.root, e.cwd), e.trigger) ?? e.trigger);
+    const mock = before.filter((e) => MOCKUP_TOOL.test(e.name) || (EDIT_TOOLS.has(e.name) && page(e)));
     const m = mock.length ? Math.min(...mock.map((e) => e.at)) : null;
     values.mockup = m !== null && before.some((e) => APPROVAL.has(e.name) && e.at > m) ? 100 : 0;
   }
   // Verified: a passing test or check run followed the last source edit (only for tasks that changed source).
-  return { values, coded: true, tdd, verified: greenAfter(runs) ? 100 : 0 };
+  return { values, coded: true, tdd, verified: greenAfter(runs) ? 100 : 0, lastCode: last };
 }
 
 /** Each value's session, arm by arm, at the same index: a session's tasks are one cluster (CMP-10). */
@@ -322,17 +349,17 @@ function coverageRows(db              )                {
  * project's folder, its layer globs and coverage reports are used too.
  */
 export function measure(db              , now        , root                = null) {
-  const tasks = buildTasks(db, { range: "all" }, now);
+  const tasks = buildTasks(db, { range: "all" }, now, root);
   const rows = db
     .prepare(
-      "select r.session, r.started_at, r.kind, r.name, r.trigger, r.outcome, coalesce(r.duration_ms, a.last_at - r.started_at) as duration_ms from runs r left join agents a on a.agent_id = r.agent_id where r.kind in ('tool', 'agent') order by r.started_at",
+      "select r.session, r.started_at, r.kind, r.name, r.trigger, r.outcome, coalesce(r.duration_ms, a.last_at - r.started_at) as duration_ms, r.cwd from runs r left join agents a on a.agent_id = r.agent_id where r.kind in ('tool', 'agent') order by r.started_at",
     )
-    .all()                                                                                                                                              ;
+    .all()                                                                                                                                                                  ;
   const bySession = new Map              ();
   const byRun = new Map              ();
   for (const r of rows) {
     const s = r.session.split("/agent-")[0] ;
-    const e     = { at: r.started_at, kind: r.kind, name: r.name, trigger: r.trigger, outcome: r.outcome, dur: r.duration_ms ?? 0 };
+    const e     = { at: r.started_at, kind: r.kind, name: r.name, trigger: r.trigger, outcome: r.outcome, dur: r.duration_ms ?? 0, cwd: r.cwd };
     (bySession.get(s) ?? bySession.set(s, []).get(s) ).push(e);
     if (s !== r.session) (byRun.get(r.session) ?? byRun.set(r.session, []).get(r.session) ).push(e);
   }
@@ -343,9 +370,11 @@ export function measure(db              , now        , root                = nul
   const per = new Map                                                                                                  ();
   for (const [session, ts] of seen) {
     let from = 0;
+    const prompts = ts.map((t) => t.at);
     ts.forEach((t, i) => {
-      const { values, coded, tdd, verified } = taskValues(t, bySession.get(session) ?? [], from, opts);
-      if (coded) from = t.endAt;
+      const { values, coded, tdd, verified, lastCode } = taskValues(t, bySession.get(session) ?? [], from, opts);
+      // The next work item starts at the prompt after this task's last code change (PRAC-7).
+      if (coded) from = workStart(prompts, lastCode);
       const next = ts[i + 1];
       per.set(t.id, { values, coded, tdd, verified, reworked: !!next && t.files.some((f) => next.files.includes(f)) });
     });
@@ -393,9 +422,9 @@ export function verifiedTasks(db              , now        , root               
   return verifiedSamples(tasks, per);
 }
 
-/** Code tasks in sessions that have a SOLID arm, newest first, not yet judged. */
-export function solidCandidates(db              , now        , source                 = fileSource)                             {
-  const { tasks, per } = measure(db, now);
+/** Code tasks in sessions that have a SOLID arm, newest first, not yet judged; with the project's folder, its code by the path in it. */
+export function solidCandidates(db              , now        , root                = null, source                 = fileSource)                             {
+  const { tasks, per } = measure(db, now, root);
   const done = new Set(source.judged().map((j) => j.task));
   const arms = armIndex(source.arms());
   const periods = new Map([["solid", onPeriods("solid", source.state().solid?.since ?? null, source.history())]]);

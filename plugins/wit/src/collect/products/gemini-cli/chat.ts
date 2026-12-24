@@ -7,7 +7,7 @@
  * - "info", "error", "warning": the CLI's own notes, which aren't events.
  * An MCP tool's display name says its server: "list_prs (github MCP Server)".
  */
-import { editKind, isTestCommand, testRunFailed, writtenByShell } from "../../../core/code.ts";
+import { isTestCommand, testRunFailed, writtenByShell } from "../../../core/code.ts";
 import type { ParsedEvent } from "../port.ts";
 
 const GEMINI = "product:gemini-cli";
@@ -60,7 +60,7 @@ function callEvents(c: Json, id: string, session: string, at: number): ParsedEve
   const args: Json = c.args ?? {};
   const command = c.name === "run_shell_command" && typeof args.command === "string" ? args.command : "";
   const paths = WRITES.has(c.name) && typeof args.file_path === "string" ? [args.file_path] : writtenByShell(command);
-  if (ok) paths.forEach((path, i) => events.push({ type: "edit", edit: { id: paths.length > 1 ? `${id}#${i}` : id, session, at, path, kind: editKind(path) } }));
+  if (ok) paths.forEach((path, i) => events.push({ type: "edit", edit: { id: paths.length > 1 ? `${id}#${i}` : id, session, at, path } }));
   if (isTestCommand(command)) events.push({ type: "testrun", run: { id, session, at, passed: !testRunFailed(text, !ok) } });
   return events;
 }

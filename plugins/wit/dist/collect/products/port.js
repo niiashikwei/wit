@@ -19,6 +19,8 @@ export const PRODUCT_LABEL                         = {
   aider: "Aider",
   copilot: "GitHub Copilot",
 };
+/** A product's name as people know it; one with no name yet is named by its id. */
+export const productLabel = (family        )         => PRODUCT_LABEL[family          ] ?? family;
 
 /** Where to look: the project, and the user's home folder (where every product keeps its data). */
                                  
@@ -74,7 +76,8 @@ export const PRODUCT_LABEL                         = {
                                     
                                                                   
                                                                                 
-                                                                                                                      
+                                                                                                                                              
+                                                                                     
                                                                                           
                                                                                                                                
 

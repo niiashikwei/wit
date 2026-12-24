@@ -77,10 +77,11 @@ test("a tokens line is a reply: cache hits and writes are counted apart, with th
   assert.equal(usage[0]!.messageId.startsWith(`aider:${S}:`), true);
 });
 
-// @req PROD-5
+// @req PROD-5 PROD-9
 test("an applied edit edits its file and is a call to Aider, as is a commit; a /run is a call too", () => {
   const events = historyEvents(HISTORY);
-  assert.deepEqual(of(events, "edit").map((e) => [e.edit.path, e.edit.kind]), [["src/api/users.ts", "code"], ["test/users.test.ts", "test"]]);
+  // The path as recorded, unclassified: it may be absolute, and only the analysis knows the project (PROD-9).
+  assert.deepEqual(of(events, "edit").map((e) => [e.edit.path, "kind" in e.edit]), [["src/api/users.ts", false], ["test/users.test.ts", false]]);
   assert.deepEqual(of(events, "call").map((c) => [c.call.toolId, c.call.component, c.call.ok]), [["product:aider", "edit", true], ["product:aider", "edit", true], ["product:aider", "commit", true], ["product:aider", "run", true]]);
 });
 

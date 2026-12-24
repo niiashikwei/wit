@@ -6,6 +6,12 @@ import { join } from "node:path";
 import { after, before, test } from "node:test";
 import { pagePath, serveWeb } from "../src/surfaces/server.ts";
 import { slug } from "../src/core/paths.ts";
+import { settled } from "../src/collect/ensure.ts";
+import { fillController } from "../src/collect/fillControl.ts";
+import { emitHistory } from "../src/collect/signal.ts";
+import { historyPath, openHistory } from "../src/core/history.ts";
+import { waitFor } from "./hooks-helpers.ts";
+import { Repo } from "./sdlc-helpers.ts";
 
 const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "CLAUDE_CONFIG_DIR", "WIT_PORT"] as const;
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
@@ -145,6 +151,33 @@ test("the web server serves the page, the tools under /api, and 404s the rest", 
   assert.equal(other.status, 404);
   assert.deepEqual(await other.json(), { error: "not found" });
   await stop(s);
+});
+
+// @req ARCH-32 PERF-5
+test("a read whose answer is a promise is awaited on GET; a read refused as Invalid is a 400 naming what it takes, thrown or rejected, and any other failure a 500", async () => {
+  const { root } = repo("promised");
+  const answers: Record<string, () => unknown> = {
+    wit_overview: () => Promise.resolve({ later: true }),
+    wit_live: () => {
+      throw new Error("Invalid: at/from/to are commits (SHA, tag, release or HEAD)");
+    },
+    wit_items: () => Promise.reject(new Error("Invalid: detail is one of compact, teaser")),
+    wit_inventory: () => Promise.reject(new Error("boom")),
+  };
+  const s = await serveWeb({ root, port: 0, answer: (tool) => answers[tool]!() });
+  const base = `http://localhost:${portOf(s)}`;
+  const got = async (tool: string) => {
+    const r = await fetch(`${base}/api/${tool}`);
+    return [r.status, await r.json()];
+  };
+  try {
+    assert.deepEqual(await got("wit_overview"), [200, { later: true }]);
+    assert.deepEqual(await got("wit_live"), [400, { error: "Invalid: at/from/to are commits (SHA, tag, release or HEAD)" }]);
+    assert.deepEqual(await got("wit_items"), [400, { error: "Invalid: detail is one of compact, teaser" }]);
+    assert.deepEqual(await got("wit_inventory"), [500, { error: "boom" }]);
+  } finally {
+    await stop(s);
+  }
 });
 
 // @req PRIV-5
@@ -343,6 +376,12 @@ function manual() {
 }
 
 /** A server that keeps slow answers 10 s and warms them, over a fake clock and timers, counting each computation. */
+/** The warm servers still open: closed after the file's tests, so a failed assertion before its stop can't keep the process alive. */
+const warmOpen = new Set<Server>();
+after(async () => {
+  for (const s of warmOpen) if (s.listening) await stop(s);
+});
+
 async function warmServer(name: string, extra: Partial<Parameters<typeof serveWeb>[0]> = {}) {
   const { root, file } = repo(name);
   const { answer } = await import("../src/surfaces/api.ts");
@@ -353,6 +392,7 @@ async function warmServer(name: string, extra: Partial<Parameters<typeof serveWe
     return tool === "wit_prompts_reset" ? { reset: true } : answer(tool, input, o);
   };
   const s = await serveWeb({ root, port: 0, cacheMs: 10_000, warm: true, answer: counted, now: c.now, schedule: c.schedule, debounceMs: 10, pollMs: 60_000, beatMs: 60_000, ...extra });
+  warmOpen.add(s);
   const base = `http://127.0.0.1:${portOf(s)}`;
   return {
     root, file, c, s, base, calls,
@@ -362,26 +402,47 @@ async function warmServer(name: string, extra: Partial<Parameters<typeof serveWe
     /** The x-wit-cache header of a read. */
     hdr: async (path: string) => (await fetch(`${base}${path}`)).headers.get("x-wit-cache"),
     post: () => fetch(`${base}/api/wit_prompts_reset`, { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: "{}" }),
-    /** A write still sending its body: a request in flight until `end` is called. */
-    slowPost() {
+    /** A write still sending its body: a request in flight (the server has counted it) until `end` is called. */
+    async slowPost() {
       const req = request({ host: "127.0.0.1", port: portOf(s), path: "/api/wit_prompts_reset", method: "POST", headers: { host: `127.0.0.1:${portOf(s)}`, "content-type": "application/json", "x-wit": "1" } });
       const answered = new Promise((r) => req.on("response", (res) => { res.resume(); res.on("end", r); }));
+      // The server's own handler runs first, so once this listener runs the request is counted in flight.
+      const seen = new Promise((r) => s.once("request", r));
       req.write("{");
+      await seen;
       return () => { req.end("}"); return answered; };
     },
   };
 }
 
+// @req PERF-5 ARCH-32
+test("History's reads sit outside PERF-5's kept answers: a cached server sends wit_evolution with no x-wit-cache header, where a slow tool's says miss", async () => {
+  const { SLOW_TOOLS } = await import("../src/surfaces/warm.ts");
+  const { root } = repo("evolution-uncached");
+  const s = await serveWeb({ root, port: 0, cacheMs: 10_000 });
+  const base = `http://127.0.0.1:${portOf(s)}`;
+  try {
+    const hdr = async (path: string) => {
+      const r = await fetch(`${base}${path}`);
+      assert.equal(r.status, 200, path);
+      return r.headers.get("x-wit-cache");
+    };
+    assert.equal(await hdr(`/api/${SLOW_TOOLS[0]}`), "miss", "the server keeps answers");
+    for (const path of ["/api/wit_evolution", "/api/wit_evolution?detail=teaser", "/api/wit_evolution_page", "/api/wit_evolution_frames"]) assert.equal(await hdr(path), null, path);
+  } finally {
+    await stop(s);
+  }
+});
+
 // @req PERF-5
-test("warm-up never runs inside start, waits while a request is in flight, then warms every slow tool once", async () => {
+test("warm-up never runs inside start, waits while a request is in flight, then warms every slow tool once", { timeout: 60_000 }, async () => {
   const { SLOW_TOOLS, WARM_INPUTS } = await import("../src/surfaces/warm.ts");
   const w = await warmServer("warm-gate");
   // The first request is answered at once: warm-up is only scheduled, never run inside start.
   assert.equal((await fetch(`${w.base}/api/wit_status`)).status, 200);
   assert.deepEqual(w.calls, ["wit_status"]);
   // While a request is in flight (a write still sending its body), warm-up waits.
-  const end = w.slowPost();
-  await wait(50);
+  const end = await w.slowPost();
   for (let i = 0; i < 5; i++) w.c.next();
   assert.deepEqual(w.calls, ["wit_status"], "nothing warmed while the write is in flight");
   await end();
@@ -519,4 +580,176 @@ test("the server's reads throttle the SDLC sources by its own clock: under a con
   clock += 1;
   await status();
   assert.equal(reports(), 1, "the server's clock passed sdlcMinMs: read again, though Date.now never moved");
+});
+
+// @req DATA-1 DATA-15
+test("new lines still drop the kept answers and tell the page when the SDLC read after them fails", async (t) => {
+  const { project } = await import("../src/surfaces/api.ts");
+  const w = await warmServer("sdlc-throws", { sdlcMinMs: 0, beatMs: 100 });
+  t.after(() => stop(w.s));
+  w.c.drain();
+  await w.over();
+  assert.equal(w.count("wit_overview"), 1);
+  project(w.root).git = () => {
+    throw new Error("git went away");
+  };
+  const live = await stream(portOf(w.s));
+  t.after(() => live.close());
+  await live.until(/event: hello/);
+  t.after(grow(w.file, 200));
+  await live.until(/event: changed\ndata: \{"lines":[1-9]/);
+  await w.over();
+  assert.equal(w.count("wit_overview"), 2, "the lines read before the SDLC read failed dropped the kept answer");
+});
+
+// ---------- History: ref changes and progress reach the page (DATA-15) ----------
+
+/** A git repository with one commit, named as git names it. */
+function gitRepo() {
+  const r = new Repo();
+  r.commit("feat: a", { "a.ts": "export const a = 1;\n" }, Date.now() - 60_000);
+  r.root = realpathSync(r.root);
+  return r;
+}
+/** How many requests the root's in-memory history.db was ever given (ids are never reused). */
+const everAsked = (root: string) =>
+  (openHistory(root, { path: null })!.db.prepare("select seq from sqlite_sequence where name = 'history_requests'").get() as { seq: number } | undefined)?.seq ?? 0;
+/** Runs `fn` with WIT_HISTORY_FILL set to `mode`, as a server process would have it. */
+async function withMode<T>(mode: string, fn: () => Promise<T>): Promise<T> {
+  process.env.WIT_HISTORY_FILL = mode;
+  try {
+    return await fn();
+  } finally {
+    process.env.WIT_HISTORY_FILL = "off";
+  }
+}
+
+// @req DATA-15
+test("with a page open, the server's poll reads the SDLC sources too: a commit and a tag each produce a head-moved request by the next poll", async (t) => {
+  const r = gitRepo();
+  await withMode("complete", async () => {
+    // Each SDLC read asks the server's clock first: what History had been asked before each read, read by read.
+    const before: number[] = [];
+    const now = () => (before.push(everAsked(r.root)), Date.now());
+    const s = await serveWeb({ root: r.root, port: 0, pollMs: 100, sdlcMinMs: 0, beatMs: 60_000, now });
+    const page = await stream(portOf(s));
+    t.after(async () => {
+      await page.close();
+      await stop(s);
+    });
+    /** After `change`, the first read asks History once more: the read after it finds one more request than the read before. */
+    const askedByNextRead = async (change: () => void, what: string) => {
+      change();
+      const k = before.length;
+      assert.ok(await waitFor(() => before.length >= k + 2, 5000), `two reads after ${what}`);
+      assert.equal(before[k + 1], before[k]! + 1, `${what}: asked by the first read after it (${before.slice(k, k + 2)})`);
+    };
+    await page.until(/event: hello/);
+    assert.ok(await waitFor(() => before.length >= 2, 5000), "two reads with the page open");
+    assert.deepEqual(before.slice(0, 2), [0, 1], "History is told of HEAD by the first read");
+    await askedByNextRead(() => r.commit("feat: b", { "b.ts": "export const b = 1;\n" }, Date.now() - 30_000), "a commit");
+    await askedByNextRead(() => r.tag("v1.0.0", Date.now() - 20_000), "a tag");
+    assert.equal(everAsked(r.root), 3);
+    // Every poll is a read: each changed event a poll sent came after its own SDLC read.
+    const polls = ((await page.until(/(event: changed[^]*){3}/)).match(/event: changed/g) ?? []).length;
+    assert.ok(before.length >= polls, `${before.length} reads for ${polls} polls`);
+    await settled(r.root);
+  });
+});
+
+// @req DATA-15
+test("an in-process fill tells the open page: event: history with {filled, total, inputs_version, head, folded_pos} after each transaction", async (t) => {
+  const r = gitRepo();
+  await withMode("complete", async () => {
+    // :memory: keeps history.db in this process: no data_version to poll, so every event is the controller's.
+    const s = await serveWeb({ root: r.root, port: 0, pollMs: 100, sdlcMinMs: 0, beatMs: 60_000, historyPollMs: 50 });
+    emitHistory(r.root); // with no page open: told to no one
+    const page = await stream(portOf(s));
+    t.after(async () => {
+      await page.close();
+      await stop(s);
+    });
+    const text = await page.until(/event: history\ndata: \{"filled":1,"total":1,/);
+    const last = JSON.parse(text.split("event: history\ndata: ").at(-1)!.split("\n")[0]!);
+    assert.deepEqual(Object.keys(last), ["filled", "total", "inputs_version", "head", "folded_pos"]);
+    assert.equal(last.head.sha, r.git("rev-parse", "HEAD").trim());
+    assert.equal(last.folded_pos, null);
+    await settled(r.root);
+  });
+});
+
+// @req DATA-15
+test("a filler in another process is heard through history.db's data_version, checked on its own interval while a page is open; a history.db that appears or can't be read is no error", async (t) => {
+  const saved = process.env.WIT_DB;
+  process.env.WIT_DB = join(tmp, "dv", "wit.db");
+  t.after(() => void (process.env.WIT_DB = saved));
+  const { root } = repo("history-dv");
+  const path = historyPath(root)!;
+  mkdirSync(join(tmp, "dv"), { recursive: true });
+  writeFileSync(path, "not yet a database\n");
+  const s = await serveWeb({ root, port: 0, pollMs: 60_000, beatMs: 60_000, historyPollMs: 50 });
+  const page = await stream(portOf(s));
+  t.after(async () => {
+    await page.close();
+    await stop(s);
+  });
+  await page.until(/event: hello/);
+  await wait(200);
+  rmSync(path);
+  await wait(200);
+  const other = openHistory(root, { path, filler: true });
+  await wait(200);
+  assert.doesNotMatch(page.text(), /event: history/, "nothing written yet");
+  other.db.prepare("insert into history_requests (kind, payload, at) values ('intent', null, 1)").run();
+  await page.until(/event: history\ndata: \{"filled":0,"total":0,/);
+  other.db.close();
+});
+
+// @req DATA-15
+test("in spawn mode the server checks history.db's data_version once a second by default", async (t) => {
+  const saved = process.env.WIT_DB;
+  process.env.WIT_DB = join(tmp, "dv2", "wit.db");
+  t.after(() => void (process.env.WIT_DB = saved));
+  // No repository: ingest leaves History alone, so no filler is spawned.
+  const { root } = repo("history-dv-spawn");
+  const other = openHistory(root, { path: historyPath(root)!, filler: true });
+  await withMode("spawn", async () => {
+    const s = await serveWeb({ root, port: 0, pollMs: 60_000, beatMs: 60_000 });
+    const page = await stream(portOf(s));
+    t.after(async () => {
+      await page.close();
+      await stop(s);
+    });
+    await page.until(/event: hello/);
+    await wait(1200);
+    other.db.prepare("insert into history_requests (kind, payload, at) values ('intent', null, 1)").run();
+    await page.until(/event: history/, 5000);
+  });
+  other.db.close();
+});
+
+// @req DATA-15
+test("serveWeb({fill}) binds a fill controller to its root while it listens: refs reads HEAD now and tells the page, until and resume move the held fill, and closing stops what it holds", async (t) => {
+  const r = gitRepo();
+  await withMode("complete", async () => {
+    const fill = fillController({ held: true });
+    const s = await serveWeb({ root: r.root, port: 0, pollMs: 60_000, beatMs: 60_000, fill });
+    const page = await stream(portOf(s));
+    t.after(() => page.close());
+    await page.until(/event: hello/);
+    fill.refs();
+    await page.until(/event: changed/);
+    await page.until(/event: history\ndata: \{"filled":0,"total":0,/);
+    assert.equal(everAsked(r.root), 1, "HEAD asked for by the read refs made now");
+    await fill.until({ readiness: "tier0" });
+    await page.until(/event: history\ndata: \{"filled":1,"total":1,/);
+    const before = (page.text().match(/event: history/g) ?? []).length;
+    await fill.resume();
+    await page.until(new RegExp(`(event: history[^]*){${before + 1}}`));
+    await fill.reset();
+    let done = false;
+    void settled(r.root).then(() => (done = true));
+    await stop(s);
+    assert.ok(await waitFor(() => done, 5000), "closed: the fill it held stopped");
+  });
 });

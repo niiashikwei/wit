@@ -25,6 +25,7 @@ import {
   plural,
   rankInsights,
   ruleBreaks,
+  ruleIds,
   sccs,
   sourceRoot,
   type Facts,
@@ -49,6 +50,46 @@ test("wit.json's architecture: a positive whole depth and rules with both globs 
   assert.deepEqual(normalise({ architecture: [1] }).architecture, { depth: null, rules: [] });
   assert.deepEqual(normalise({ architecture: "deep" }).architecture, { depth: null, rules: [] });
   assert.notEqual(normalise({}).architecture, DEFAULTS.architecture, "a fresh object: changing one project's settings never changes the defaults");
+});
+
+// @req ARCH-7
+test("a layering rule may carry an id, non-empty and at most 64 characters, which normalise keeps; an invalid id is dropped and the rule kept", () => {
+  const rules = normalise({
+    architecture: {
+      rules: [
+        { from: "src/ui/**", mustNot: "src/db/**", id: "ui-no-db" },
+        { from: "a/**", mustNot: "b/**", id: "" },
+        { from: "c/**", mustNot: "d/**", id: "x".repeat(65) },
+        { from: "e/**", mustNot: "f/**", id: 7 },
+        { from: "g/**", mustNot: "h/**", id: "x".repeat(64) },
+      ],
+    },
+  }).architecture.rules;
+  assert.deepEqual(rules, [
+    { from: "src/ui/**", mustNot: "src/db/**", id: "ui-no-db" },
+    { from: "a/**", mustNot: "b/**" },
+    { from: "c/**", mustNot: "d/**" },
+    { from: "e/**", mustNot: "f/**" },
+    { from: "g/**", mustNot: "h/**", id: "x".repeat(64) },
+  ]);
+});
+
+// @req ARCH-7
+test("a rule's id is its own when set, else a hash of its normalised from and mustNot text, with an ordinal only among identical texts", () => {
+  const ids = ruleIds([
+    { from: "src/ui/**", mustNot: "src/db/**" },
+    { from: " src/ui/** ", mustNot: "src/db/**" },
+    { from: "src/ui/**", mustNot: "src/db/**", id: "named" },
+    { from: "src/api/**", mustNot: "src/db/**" },
+  ]);
+  assert.equal(ids[2], "named");
+  assert.match(ids[0]!, /^[0-9a-f]{16}$/);
+  assert.equal(ids[1], `${ids[0]}#1`, "the same text once normalised: an ordinal tells them apart");
+  assert.notEqual(ids[3], ids[0]);
+  assert.match(ids[3]!, /^[0-9a-f]{16}$/);
+  // The id depends on the text alone, never on the rules around it.
+  assert.equal(ruleIds([{ from: "src/api/**", mustNot: "src/db/**" }])[0], ids[3]);
+  assert.deepEqual(ruleIds([]), []);
 });
 
 // ---------------------------------------------------------------- ARCH-5: the module tree and its depth

@@ -281,6 +281,7 @@ export function renderAI(q, tasks) {
   const e = q.efficiency;
   const p = q.process;
   const weeks = q.weeks.map((w) => ({ label: fmtDay(fmtDate(w.week)), values: { ai: w.aiCommits, other: w.commits - w.aiCommits } }));
+  // undefined: the task report has not answered yet (its table waits); null: there is none.
   const cats = (tasks?.byCategory ?? []).filter((c) => c.tasks);
   return `<div class="kpis">
     ${tile("AI co-authored commits", fmtPct(q.ai.share), `${q.ai.commits} of ${q.commits} commits · ${fmtPct(q.ai.lineShare)} of lines`)}
@@ -309,7 +310,7 @@ export function renderAI(q, tasks) {
   ${renderLevers(q.levers)}
   ${e.heavySessions.length ? section("Sessions carrying the most context", "Heavy sessions", `<div class="ltbl"><table><thead><tr><th>Session</th><th class="num">Replies</th><th class="num">Context per reply</th><th class="num">Re-reading cost</th><th class="num">All cost</th><th>Last active</th></tr></thead><tbody>${e.heavySessions.map((s) => `<tr><td class="mono">${esc(s.session.slice(0, 8))}</td><td class="num">${fmtNum(s.replies)}</td><td class="num">${fmtNum(s.contextPerReply)}</td><td class="num">${fmtMoney(s.cacheReadCost)}</td><td class="num">${fmtMoney(s.cost)}</td><td>${esc(fmtDate(s.lastAt))}</td></tr>`).join("")}</tbody></table></div>`, "Every reply re-reads the whole conversation, even from cache. Over 200k tokens a reply, handing separable work to a new session or compacting between features costs less and answers faster.") : ""}
   ${section("Commits per week", "How much Claude writes", `${legend([{ label: "Claude co-authored", color: "var(--s7)" }, { label: "other", color: "var(--s1)" }])}<div class="chart">${stackedBars(weeks, ["ai", "other"], { label: "Commits per week", color: (k) => (k === "ai" ? "var(--s7)" : "var(--s1)"), keyLabel: (k) => (k === "ai" ? "Claude co-authored" : "other") })}</div>`, "A commit counts as Claude's when it carries a <code>Co-Authored-By: Claude</code> trailer or Claude Code's footer. Redone lines: lines later commits removed from the same file within 14 days, at most the lines added (an estimate).")}
-  ${section("Which kinds of work cost the most, and get corrected most", "By task category", cats.length ? `<div class="ltbl"><table><thead><tr><th>Category</th><th class="num">Tasks</th><th class="num">Tokens each</th><th class="num">Cost each</th><th class="num">Time each</th><th class="num">Corrected</th><th class="num">Tool errors</th></tr></thead><tbody>${cats.map((c) => `<tr><td><span class="tag" style="border-left:3px solid ${categoryColor(c.category)}">${esc(c.category)}</span></td><td class="num">${c.tasks}</td><td class="num">${fmtNum(c.tokensNew / c.tasks)}</td><td class="num">${c.priced === false ? "unpriced" : fmtMoney(c.cost / c.tasks)}</td><td class="num">${fmtMs(c.durationMs / c.tasks)}</td><td class="num">${fmtPct(c.corrected / c.tasks)}</td><td class="num">${fmtPct(c.toolCalls ? c.toolErrors / c.toolCalls : null)}</td></tr>`).join("")}</tbody></table></div>` : empty("No tasks in this range."))}`;
+  ${section("Which kinds of work cost the most, and get corrected most", "By task category", tasks === undefined ? empty("Waiting for the first numbers…") : cats.length ? `<div class="ltbl"><table><thead><tr><th>Category</th><th class="num">Tasks</th><th class="num">Tokens each</th><th class="num">Cost each</th><th class="num">Time each</th><th class="num">Corrected</th><th class="num">Tool errors</th></tr></thead><tbody>${cats.map((c) => `<tr><td><span class="tag" style="border-left:3px solid ${categoryColor(c.category)}">${esc(c.category)}</span></td><td class="num">${c.tasks}</td><td class="num">${fmtNum(c.tokensNew / c.tasks)}</td><td class="num">${c.priced === false ? "unpriced" : fmtMoney(c.cost / c.tasks)}</td><td class="num">${fmtMs(c.durationMs / c.tasks)}</td><td class="num">${fmtPct(c.corrected / c.tasks)}</td><td class="num">${fmtPct(c.toolCalls ? c.toolErrors / c.toolCalls : null)}</td></tr>`).join("")}</tbody></table></div>` : empty("No tasks in this range."))}`;
 }
 
 // ---------- Status ----------
@@ -460,23 +461,25 @@ function codeTables(c) {
  * Quality's Code analysis section from wit_quality's `code` (src/analyze/codeAnalysis.ts): four lead
  * tiles, each with its definition behind "Why?", the tables, the notes and how fresh the scan is.
  * Pure; reads and never writes `code`. undefined is still loading, null a server that does not send it.
- * ctx: { defs, now, scope } (scope: the page's URL state, kept by the link to the Code view).
+ * ctx: { defs, now, scope, live } (scope: the page's URL state, kept by the link to the Code view; live false on Code
+ * in History, where the stage's status region is the one live region (UX-26), so the progress lines are plain text).
  */
 export function renderCodeAnalysis(code, ctx = {}) {
   const open = '<section class="code-an" id="code-analysis" tabindex="-1" aria-labelledby="code-analysis-h">';
-  if (code === undefined) return `${open}<h2 id="code-analysis-h">Code analysis</h2><p class="note" role="status" aria-busy="true">Reading the code scan…</p></section>`;
+  const st = ctx.live === false ? "" : ' role="status"';
+  if (code === undefined) return `${open}<h2 id="code-analysis-h">Code analysis</h2><p class="note"${st}${st && ' aria-busy="true"'}>Reading the code scan…</p></section>`;
   if (code === null) return `${open}<h2 id="code-analysis-h">Code analysis</h2><div class="notice"><p>This Wit server does not send code analysis yet: update Wit to see hotspots, complexity and the test pyramid here.</p></div></section>`;
   const now = ctx.now ?? Date.now();
   const fresh = code.scannedAt == null && !code.filesScanned;
   const when = fresh ? "" : ` Scanned ${fmtAgo(code.scannedAt, now)} · ${fmtNum(code.filesScanned)} files scanned${code.filesSkipped ? ` · ${fmtNum(code.filesSkipped)} skipped` : ""}.`;
-  const pending = code.pending ? `<p class="note code-pending" role="status">Still scanning: ${esc(fmtNum(code.pending))} ${codePlural(code.pending, "file", "files")} pending. The figures fill in on the next refresh.</p>` : "";
+  const pending = code.pending ? `<p class="note code-pending"${st}>Still scanning: ${esc(fmtNum(code.pending))} ${codePlural(code.pending, "file", "files")} pending. The figures fill in on the next refresh.</p>` : "";
   const notes = codeList(code.notes);
   return `${open}<div class="eyebrow">Where is the code risky, and are the tests where they need to be?</div>
   <h2 id="code-analysis-h">Code analysis <span class="tag code-approx">approximate</span></h2>
   <p class="note">Approximate: estimated from a token-based scan, not a parser.${esc(when)}</p>
   <p class="code-open"><a href="${esc(toHash({ ...ctx.scope, view: "code", pic: "map", metric: null, details: false, alt: null, focus: null }))}">Open the Map</a> <span class="meta">every module by size, its cycles and each file’s imports</span></p>
   ${pending}
-  ${fresh ? '<div class="notice" role="status"><p>Nothing scanned yet: open this view again in a moment.</p></div>' : codeTiles(code, ctx.defs ?? [])}
+  ${fresh ? `<div class="notice"${st}><p>Nothing scanned yet: open this view again in a moment.</p></div>` : codeTiles(code, ctx.defs ?? [])}
   ${notes.length ? `<ul class="plain code-notes">${notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : ""}
   ${fresh ? "" : codeTables(code)}</section>`;
 }

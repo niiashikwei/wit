@@ -23,10 +23,13 @@ import {
   toolsTable,
 } from "../analyze/metrics.ts";
 import { dbPath, listProjects, mainCheckout, projectRoot } from "../core/paths.ts";
-import { openStore } from "../core/store.ts";
+import { getMeta, openStore, OVERLAY_SEQ } from "../core/store.ts";
 import { loadConfig } from "../core/config.ts";
 import { deployFor, ingestGit, readRefs } from "../collect/git.ts";
 import { runGit } from "../collect/gitrun.ts";
+import { afterIngest } from "../collect/ensure.ts";
+import { linkTasks } from "../collect/tasklink.ts";
+import { emitHistory } from "../collect/signal.ts";
 import { ingestGh } from "../collect/gh.ts";
 import { dora } from "../analyze/dora.ts";
 import { ingestReports } from "../collect/testreports.ts";
@@ -36,6 +39,7 @@ import { diskSample, resources, sample } from "../analyze/resources.ts";
 import { generatedTest, quality } from "../analyze/quality.ts";
 import { codeAnalysis } from "../analyze/codeAnalysis.ts";
 import { codebase, codebaseForMcp, type CodebaseScope } from "../analyze/architecture.ts";
+import { mutedOnMap, nowFlags, withNowMutes } from "../analyze/mutes.ts";
 import { parseFocus } from "../analyze/focus.ts";
 import type { Level, Measure } from "../analyze/codebaseTypes.ts";
 import { BUDGET_MS, scanCode } from "../collect/codescan.ts";
@@ -62,11 +66,13 @@ import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
 import { itemsView, toggleItem } from "./items.ts";
 import { MORE_TOOLS } from "./tools.ts";
+import { EVOLUTION_TOOLS } from "./evolution.ts";
+import { MUTE_TOOLS } from "./mutes.ts";
 import { discoverTools } from "./discover.ts";
 import { keptTargets } from "../analyze/targets.ts";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.ts";
 import { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.ts";
-import { productInput, type Project, type Tool } from "./project.ts";
+import { PROJECT_PROP, productInput, type Project, type Tool } from "./project.ts";
 
 export { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.ts";
 export { productInput, type Project, type Tool } from "./project.ts";
@@ -130,7 +136,20 @@ export function refresh(p: Project, minMs = 2000): number {
   }
   if (now - p.readAt < minMs) return 0;
   p.readAt = now;
-  return ingest(p.db, { root: p.root, projectsDir: p.projectsDir, hookOrder: p.def.hookOrder });
+  return told(p, () => {
+    const lines = ingest(p.db, { root: p.root, projectsDir: p.projectsDir, hookOrder: p.def.hookOrder });
+    // Which commits each task's edits went into, from what both ingests have read (PRAC-7).
+    linkTasks(p.db, p.root);
+    return lines;
+  });
+}
+
+/** Runs a read, then tells History (`event: history`) when it moved what the overlay reads (its overlay:seq). */
+function told<T>(p: Project, read: () => T): T {
+  const before = getMeta(p.db, OVERLAY_SEQ);
+  const out = read();
+  if (getMeta(p.db, OVERLAY_SEQ) !== before) emitHistory(p.root);
+  return out;
 }
 
 /**
@@ -144,7 +163,14 @@ export function refreshSdlc(p: Project, now = Date.now(), minMs = 15_000): numbe
   const run = p.git ?? runGit;
   const refs = readRefs(p.root, run);
   p.cfg = deployFor(loadConfig(p.root), refs, p.cfg);
-  return ingestGit(p.db, p.root, p.cfg, { refs, run }) + ingestReports(p.db, p.root, p.cfg, run) + ingestGh(p.db, p.root, p.cfg, now, p.gh);
+  const read = told(p, () => {
+    const n = ingestGit(p.db, p.root, p.cfg, { refs, run }) + ingestReports(p.db, p.root, p.cfg, run) + ingestGh(p.db, p.root, p.cfg, now, p.gh);
+    linkTasks(p.db, p.root);
+    return n;
+  });
+  // History: a head-moved request when HEAD or the refs moved, then its filler when it has work (DATA-15).
+  afterIngest(p.db, p.root, { run, refs, background: p.cfg.history.background });
+  return read;
 }
 
 /** The tests in the project's source, found again at most once a minute. */
@@ -254,7 +280,11 @@ export function codebaseScope(input: Record<string, unknown>): Required<Pick<Cod
 export function codebaseView(p: Project, input: Record<string, unknown>, now: number, deps: Partial<CodeDeps> = {}) {
   rescan(p, now, { ...CODE_DEPS, ...deps });
   const generated = generatedTest(p.root);
-  return codebase(p.db, p.root, codebaseScope(input), { from: since(scopeOf(input).range, now), now, architecture: p.cfg.architecture, generated, tree: () => headTree(p.root, { generated }) });
+  // Now's mutes (ARCH-31), from the main store alone, read only where the Map is drawn.
+  let muted: ReturnType<typeof nowFlags> | undefined;
+  const mutes = () => mutedOnMap((muted = nowFlags(p.db, p.cfg)));
+  const a = codebase(p.db, p.root, codebaseScope(input), { from: since(scopeOf(input).range, now), now, architecture: p.cfg.architecture, generated, tree: () => headTree(p.root, { generated }), mutes });
+  return muted ? withNowMutes(a, muted, p.cfg.architecture.rules) : a;
 }
 
 /** Everything the health scorecard needs, computed once. */
@@ -377,10 +407,7 @@ const scopeProps = {
   session: { type: "string", description: "Only this Claude Code session id." },
   branch: { type: "string", description: "Only this git branch." },
   product: { type: "string", description: "Only this AI product's sessions (claude-code, codex, gemini-cli, aider, copilot, cursor); default every product." },
-  project: {
-    type: "string",
-    description: "The project's folder; default the one Wit was started in.",
-  },
+  project: PROJECT_PROP,
 };
 
 const kindOf = (v: unknown): Kind => (KINDS.includes(v as Kind) ? (v as Kind) : "hook");
@@ -542,6 +569,7 @@ export const TOOLS: Tool[] = [
     },
     run: (p, input, now) =>
       tasksReport(p.db, scopeOf(input), now, {
+        root: p.root,
         sort: SORTS.includes(input.sort as TaskSort) ? (input.sort as TaskSort) : "tokens",
         category: typeof input.category === "string" && input.category ? input.category : null,
       }),
@@ -744,7 +772,7 @@ export const TOOLS: Tool[] = [
     mcp: false,
     description: "Asks Claude (Sonnet, through your own claude CLI login) to score the SOLID design of a sample of recent coding tasks without being told which had the practice. Spends tokens and sends code to Claude: only when asked.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
-    run: (p, _input, now) => judgeSolid(p.db, now),
+    run: (p, _input, now) => judgeSolid(p.db, now, p.root),
   },
   {
     name: "wit_actions",
@@ -837,6 +865,8 @@ export const TOOLS: Tool[] = [
   },
   ...MORE_TOOLS,
   ...discoverTools(),
+  ...EVOLUTION_TOOLS,
+  ...MUTE_TOOLS,
 ];
 
 /**

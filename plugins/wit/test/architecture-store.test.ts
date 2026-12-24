@@ -410,6 +410,23 @@ test("each family's rule at its edges: single responsibility needs a source file
   assert.equal(by["src/edge.ts"]!.who, "codex", "the newer merge commit is not who wrote it");
 });
 
+// @req ARCH-31 ARCH-22
+test("Now's mutes on the Map (read once, when the Map is drawn): a family the mutes say is muted on a file carries muted, unless the file has a function flagged by change risk alone, which no mute names", () => {
+  const s = new Seed();
+  s.file("src/over.ts", 10, [14]).file("src/both.ts", 10, [14, 6]).file("src/c1.ts").file("src/c2.ts");
+  s.imp("src/c1.ts", "src/c2.ts").imp("src/c2.ts", "src/c1.ts");
+  s.coverage({ "src/both.ts": [10, 0], "src/over.ts": [10, 0] }).scanned();
+  let reads = 0;
+  const mutes = () => (reads++, (path: string, family: string) => family !== "cycles" || path === "src/c1.ts");
+  const by = Object.fromEntries(s.run({}, { tree: tree({ "src/both.ts": 1, "src/c1.ts": 1, "src/c2.ts": 1, "src/over.ts": 1 }), mutes }).map!.files.map((f) => [f.path, f.flags]));
+  assert.deepEqual(by["src/over.ts"], [{ family: "complexity", observed: true, muted: true }]);
+  assert.deepEqual(by["src/both.ts"], [{ family: "complexity", observed: true }], "its cyclomatic 6 function is flagged by CRAP 42 alone: still painted");
+  assert.deepEqual([by["src/c1.ts"], by["src/c2.ts"]], [[{ family: "cycles", observed: true, muted: true }], [{ family: "cycles", observed: true }]]);
+  assert.equal(reads, 1, "read once for the Map");
+  s.run({ focus: "src/over.ts" }, { tree: tree({ "src/over.ts": 1 }), mutes });
+  assert.equal(reads, 1, "a file's level draws no Map: no read");
+});
+
 // @req ARCH-23
 test("a function is flagged by the rule its file is flagged by: over cyclomatic 10, or a CRAP score of 30 or more by its file's coverage", () => {
   const s = new Seed();

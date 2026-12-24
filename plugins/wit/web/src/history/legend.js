@@ -11,7 +11,10 @@ const HX_SEV_WORDS = ["No flags", "Low", "Medium", "High", "Severe"];
 
 /**
  * The entry table. channel: fill (a cell's class under a colour), glyph (a family's glyph), glyph-fill (filled
- * or hollow), hatch (not measured), ring (selected), opacity (filtered out), outline (changed in range). A family
+ * or hollow), hatch (not measured), ring (selected), opacity (filtered out); in History (2.13) outline (the outer
+ * stroke: changed, a dashed ghost removed, dotted not yet added), arrow (from a renamed file's old place), pip (a
+ * flag new, worse or reintroduced in (A, playhead]), check (a flag fixed there) and tick (a file the last step of
+ * the transport touched, under reduced motion; with motion it pulses instead) and slash (a muted flag's glyph, ARCH-31). A family
  * has its group (HX_GROUPS), whether Wit observes it (its sample glyph filled) or finds it likely (hollow) and the
  * short word its count strip says; a mark has the words the legend shows it with.
  */
@@ -27,9 +30,16 @@ export const HX_LEGEND = [
   { id: "unmeasured", channel: "hatch", value: "hx-none", word: "not measured", mark: "Not measured", from: "2.12" },
   { id: "selected", channel: "ring", value: "hx-sel", word: "selected", mark: "Ringed: selected", from: "2.12" },
   { id: "filtered", channel: "opacity", value: "hx-dim", word: "filtered", mark: "Faded: filtered out", from: "2.12" },
-  { id: "tdd", channel: "glyph", value: "tdd", short: "TDD", word: "test-first broken", label: "Test-first broken", group: "tdd", observed: true, from: "2.13" },
-  { id: "temporal", channel: "glyph", value: "temporal", short: "temporal", word: "temporal coupling", label: "Temporal coupling", group: "design", observed: true, from: "2.13" },
-  { id: "changed", channel: "outline", value: "hx-chg", word: "changed in range", from: "2.13" },
+  { id: "tdd", channel: "glyph", value: "tdd", short: "TDD", word: "test-first broken", label: "Test-first broken", group: "tdd", observed: false, from: "2.13", about: "A commit that changed source without a test (read from git: likely), or code a session wrote before its test (a guardrail saw it: observed)." },
+  { id: "temporal", channel: "glyph", value: "temporal", short: "temporal", word: "temporal coupling", label: "Temporal coupling", group: "design", observed: true, from: "2.14" },
+  { id: "changed", channel: "outline", value: "hx-chg", word: "changed in range", mark: "Changed in range", from: "2.13" },
+  { id: "gone", channel: "outline", value: "hx-gone", word: "removed in range", mark: "Removed in range", from: "2.13" },
+  { id: "later", channel: "outline", value: "hx-later", word: "not yet added", mark: "Not yet added", from: "2.13" },
+  { id: "renamed", channel: "arrow", value: "hx-ren", word: "renamed from", mark: "Renamed from", from: "2.13" },
+  { id: "new", channel: "pip", value: "hx-pip", word: "new in range", mark: "New in range", from: "2.13" },
+  { id: "fixed", channel: "check", value: "sc-g-fixed", word: "fixed in range", mark: "Fixed", from: "2.13" },
+  { id: "touched", channel: "tick", value: "hx-tick", word: "changed at this step", mark: "Ticked: changed at this step", from: "2.13" },
+  { id: "muted", channel: "slash", value: "sc-muted", word: "muted", mark: "Muted", from: "2.13" },
 ];
 
 /** The legend's family headings, in order; SOLID's O is a summary number only, never painted. */
@@ -44,11 +54,11 @@ const HX_GLYPH_ORDER = HX_GROUPS.flatMap((g) => HX_LEGEND.filter((e) => e.channe
 
 /**
  * The family count strip (ARCH-22) of a set of flags (a module's files'): one segment per family with a count, in
- * glyph order, so at most 7: { family, short, n (its files), observed (any of them observed) }.
+ * glyph order, so at most 7: { family, short, n (its files), observed (any of them observed) }; a muted flag isn't painted.
  */
 export function hxStrip(flags) {
   return HX_GLYPH_ORDER.map((e) => {
-    const xs = flags.filter((x) => x.family === e.value);
+    const xs = flags.filter((x) => x.family === e.value && !x.muted);
     return xs.length ? { family: e.value, short: e.short, n: xs.length, observed: xs.some((x) => x.observed) } : null;
   }).filter(Boolean);
 }
@@ -60,21 +70,21 @@ const hxRel = (v) => v.split(".").reduce((n, x) => n * 1000 + Number(x), 0);
 /** The entries a release draws: those from it and before. */
 export const hxEntries = (release) => HX_LEGEND.filter((e) => hxRel(e.from) <= hxRel(release));
 /** The release the Map draws. */
-export const HX_RELEASE = "2.12";
+export const HX_RELEASE = "2.13";
 /** Each family's word, as a cell's name says it. */
 export const HX_FAMILY_WORDS = Object.fromEntries(HX_LEGEND.filter((e) => e.channel === "glyph").map((e) => [e.value, e.word]));
 /** The families this release draws, in the legend's order. */
 export const HX_FAMILIES = hxEntries(HX_RELEASE).filter((e) => e.channel === "glyph");
-/** The words the legend shows a mark with (observed, likely, unmeasured, selected, filtered). */
+/** The words the legend shows a mark with (observed, likely, unmeasured, selected, filtered; in History changed, gone, later, renamed, new, fixed). */
 export const hxMark = (id) => HX_LEGEND.find((e) => e.id === id).mark;
-/** A node's flags in words, each family's with observed or likely ("" with none): one wording for names and tables. */
-export const hxFlagWords = (flags) => flags.map((x) => `${HX_FAMILY_WORDS[x.family] ?? x.family} (${x.observed ? "observed" : "likely"})`).join(", ");
+/** A node's flags in words, each family's with observed or likely, and muted (ARCH-31) ("" with none): one wording for names and tables. */
+export const hxFlagWords = (flags) => flags.map((x) => `${HX_FAMILY_WORDS[x.family] ?? x.family} (${x.observed ? "observed" : "likely"}${x.muted ? ", muted" : ""})`).join(", ");
 
 /** How much each family weighs in a file's severity: an observed flag whole, a likely one half. */
 const HX_WEIGHTS = { cycles: 2, coupling: 2, hotspot: 2, complexity: 1, solid: 1 };
-/** A file's severity from its flags: 0 (none), then 1 to 4 as their weight passes 1, 2 and 3. */
+/** A file's severity from its flags: 0 (none), then 1 to 4 as their weight passes 1, 2 and 3; a muted flag weighs nothing (ARCH-31). */
 export function hxSeverity(flags) {
-  const w = flags.reduce((t, f) => t + (HX_WEIGHTS[f.family] ?? 1) * (f.observed ? 1 : 0.5), 0);
+  const w = flags.reduce((t, f) => t + (f.muted ? 0 : (HX_WEIGHTS[f.family] ?? 1) * (f.observed ? 1 : 0.5)), 0);
   return w === 0 ? 0 : w <= 1 ? 1 : w <= 2 ? 2 : w <= 3 ? 3 : 4;
 }
 
@@ -92,7 +102,7 @@ const hxMax = (f) => (f.kind === "method" || f.kind === "function" ? "" : "max "
  * its figure in words (value; Flags says its severity, and nothing when it has none).
  */
 export const HX_COLOURS = {
-  flags: { ramp: HX_SEV_WORDS, word: "flags", tone: (f) => (!f.scanned && !f.flags.length ? "hx-none" : `hx-s${hxSeverity(f.flags)}`), value: (f) => (f.flags.length ? HX_SEV_WORDS[hxSeverity(f.flags)] : null) },
+  flags: { ramp: HX_SEV_WORDS, word: "flags", tone: (f) => (!f.scanned && !f.flags.length ? "hx-none" : `hx-s${hxSeverity(f.flags)}`), value: (f) => (f.flags.some((x) => !x.muted) ? HX_SEV_WORDS[hxSeverity(f.flags)] : null) },
   complexity: {
     ramp: ["5 or less", "6 to 10", "11 to 20", "21 to 40", "Over 40"], word: "complexity",
     tone: (f) => (f.complexity == null ? "hx-none" : `hx-s${[5, 10, 20, 40].filter((t) => f.complexity > t).length}`),
@@ -126,6 +136,26 @@ export const hxTone = (colour, f, all) => (hxMeasured(colour, f) ? hxColour(colo
 /** A node's figure under a Colour by, in words. */
 const hxValue = (colour, f) => (hxMeasured(colour, f) ? hxColour(colour).value(f) : `${hxColour(colour).word} not measured`);
 
+/** Whether a legend filter (only=: a family, or new) leaves a file or function out. */
+export const hxOut = (f, only) => !!only && !f.flags.some((x) => (only === "new" ? x.new : x.family === only));
+/**
+ * Each change a file can have in (A, playhead], by the map answer's kind (MapChange): the legend entry its outer stroke
+ * is (outline: changed, a dashed ghost gone, dotted later), whether an arrow points from its old place, and its words,
+ * the one wording the cell's name and the panel say. A new kind is a row here.
+ */
+export const HX_CHANGES = {
+  modified: { outline: "changed", words: () => ["changed in range"] },
+  added: { outline: "changed", words: () => ["added in range"] },
+  renamed: { outline: "changed", arrow: true, words: (c) => [`renamed from ${c.from}`] },
+  removed: { outline: "gone", words: () => ["removed in range"] },
+  moved: { outline: "gone", words: (c) => ["removed in range", `renamed to ${c.to}`] },
+  later: { outline: "later", words: () => ["not yet added"] },
+};
+/** A change's outer stroke: its outline entry's class. */
+export const hxStroke = (change) => HX_LEGEND.find((e) => e.id === HX_CHANGES[change].outline).value;
+/** A file's change in (A, playhead], in words (none without one). */
+export const hxChangeWords = (c) => (c.change ? HX_CHANGES[c.change].words(c) : []);
+
 /**
  * Every node's accessible name (UX-23), one function for all: its name (a file's path, a module's, a function's
  * Owner.name label) and kind, then for a module its files, how many are flagged with each family's count (a module
@@ -145,7 +175,8 @@ export function hxNodeName(f, colour, opts = {}) {
   }
   const n = f.flags.length;
   const flags = n ? `${n} ${n === 1 ? "flag" : "flags"}: ${hxFlagWords(f.flags)}` : "no flags";
-  const out = opts.only && !f.flags.some((x) => x.family === opts.only) ? `filtered out: only ${HX_FAMILY_WORDS[opts.only]} shown` : null;
-  const parts = [hxValue(colour, f), flags, f.scanned === false ? "not measured by the scan" : null, out, sel];
+  const out = hxOut(f, opts.only) ? `filtered out: only ${opts.only === "new" ? "new in range" : HX_FAMILY_WORDS[opts.only]} shown` : null;
+  const fresh = f.flags.filter((x) => x.new).length;
+  const parts = [...hxChangeWords(f), hxValue(colour, f), flags, fresh ? `${fmtNum(fresh)} new in range` : null, f.fixed ? `${fmtNum(f.fixed)} fixed in range` : null, f.touched ? "changed at this step" : null, f.scanned === false ? "not measured by the scan" : null, out, sel];
   return `${f.label ?? f.path}, ${f.kind ?? "file"}: ${parts.filter(Boolean).join(", ")}`;
 }

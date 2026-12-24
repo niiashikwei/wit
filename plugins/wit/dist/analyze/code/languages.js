@@ -54,6 +54,8 @@ export function languageOf(path        )                {
                       
                                                                                                                                                
                   
+                                                                                                 
+                       
                                                         
                    
                                                                             
@@ -220,6 +222,7 @@ export const SPECS                       = {
     asserts: { names: set("expect should Should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ =>") },
     member: "this",
     owners: owners("class struct interface record", "{ : < ( where"),
+    attributes: true,
     cyc: set("if for foreach while case catch"),
     coalesce: set("??"),
     ternary: true,

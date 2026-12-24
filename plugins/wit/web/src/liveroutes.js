@@ -30,9 +30,10 @@ function panelRoute(key, render, after) {
 
 /**
  * By tool: `view` runs when the answer is for the input the views read (after it is kept in
- * `state.sdlc`); `panel` when it is for the input Setup's panel reads, whose error line is `err`.
+ * `state.sdlc`); `panel` when it is for the input Setup's panel reads, whose error line is `err`;
+ * `lazy` instead of both, for an answer read for one tab on its own input (History's teaser).
  * Every Setup panel has an entry with `panel`.
- * @type {Record<string, { view?: (p: any, d: any) => void, panel?: (p: any, d: any) => void, err?: string }>}
+ * @type {Record<string, { view?: (p: any, d: any) => void, panel?: (p: any, d: any) => void, lazy?: (p: any, d: any) => void, err?: string }>}
  */
 export const LIVE_ROUTES = {
   wit_definitions: { view: setDefinitions },
@@ -43,7 +44,17 @@ export const LIVE_ROUTES = {
   wit_timeline: { panel: panelRoute("tl", "timeline"), err: "err-tl" },
   wit_coverage: { panel: panelRoute("cov", "coverage"), err: "err-cov" },
   wit_items: { panel: panelRoute("rows", "table"), err: "err-table" },
+  // History's teaser (ARCH-25): read lazily for the Code tab (its own input, not the views'), kept and drawn there.
+  wit_evolution: { lazy: keepTeaser },
 };
+
+/** The teaser: kept whatever the views read, the Code tab drawn again when it is on screen. */
+function keepTeaser(p, d) {
+  p.state.teaser = d;
+  if (p.state.view === "code") p.redraw();
+}
+/** The teaser's until (live.js): reached once History is ready for it or says why it can't be; History's own event reads it again. */
+export const teaserReached = (d) => !!d && (d.ready || d.reason != null);
 
 const sameArgs = (tool, a, b) => liveKey(tool, a) === liveKey(tool, b);
 /** Whether an answer is for the input Setup's panel for `tool` reads now (an answer for an input gone since is not). */
@@ -56,6 +67,7 @@ const forPanel = (p, tool, args) => {
 export function liveAnswer(p, tool, args, d) {
   p.connected();
   const route = LIVE_ROUTES[tool] ?? {};
+  if (route.lazy) return route.lazy(p, d);
   if (sameArgs(tool, args, p.viewArgs(tool))) {
     p.state.sdlc[tool] = d;
     route.view?.(p, d);

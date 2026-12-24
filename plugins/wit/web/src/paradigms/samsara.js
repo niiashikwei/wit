@@ -197,13 +197,13 @@ function samRealmList(view) {
 
 /** A view's summary: the wheel and its answer, the beads, Classic's Why?, extras and details, the narrow screens' list. */
 function samPresent(view, m, ctx) {
-  if (m.loading) return `<div class="sam-loading" role="status" aria-busy="true">${samGhost()}<p class="meta">Turning the wheel…</p></div>`;
+  if (m.loading) return `<div class="sam-loading"${m.headlineLive ? ' role="status" aria-busy="true"' : ""}>${samGhost()}<p class="meta">Turning the wheel…</p></div>`;
   samRemember(view, m.pic, m.keyNumbers.map((n) => n.verdict));
   const tally = samTally(m.keyNumbers.map((n) => n.verdict));
   const balance = tally.length ? `<p class="sam-balance">${tally.map(([k, t]) => `<span class="sam-k k-${k}">${esc(t)}</span>`).join("")}</p>` : "";
   const coach = m.coachLine ? `<p class="coach-line"><a href="#coach">${esc(m.coachLine)}</a></p>` : "";
   const details = m.details.toggle ? `<button type="button" class="btn more" data-act="details" aria-expanded="${!!ctx.details}" aria-controls="det-${esc(view)}">${ctx.details ? "Hide details" : "Show details"}</button>` : "";
-  return `<div class="sam-stage">${samWheel(view, m)}<div class="sam-answer"><p class="sam-eyebrow">${esc(samEyebrow(view))}</p>${m.lens}<p class="headline" aria-live="polite">${esc(m.headline)}</p>${balance}${samMoved(m.keyNumbers)}${coach}${samTurn(view)}</div></div>
+  return `<div class="sam-stage">${samWheel(view, m)}<div class="sam-answer"><p class="sam-eyebrow">${esc(samEyebrow(view))}</p>${m.lens}<p class="headline"${m.headlineLive ? ' aria-live="polite"' : ""}>${esc(m.headline)}</p>${balance}${samMoved(m.keyNumbers)}${coach}${samTurn(view)}</div></div>
 <div class="sam-beads">${m.keyNumbers.map(samBead).join("")}</div>
 ${m.why.html}
 ${cvFramed("samsara", m)}

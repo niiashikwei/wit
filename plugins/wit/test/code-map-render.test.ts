@@ -3,7 +3,7 @@
 // by the Colour by, families counted and folded, the filter and selection; the table twin; every string escaped.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CV_MAP_ROWS, CV_STAGES, cvMapFit, cvRenderMap, cvRenderSymbols } from "../web/src/code/map.js";
+import { CV_MAP_ROWS, CV_STAGES, cvAggSaid, cvMapFit, cvRenderMap, cvRenderSymbols } from "../web/src/code/map.js";
 import { hxNodeId } from "../web/src/history/gestures.js";
 import { HX_LIMITS, SVG_MAX_NODES } from "../web/src/history/lod.js";
 import { SC_FORCED_HATCH, SC_XRAY, scHeight, scIso, scXray } from "../web/src/scene/canvas.js";
@@ -21,10 +21,10 @@ const cells = (html: string) => [...html.matchAll(/<a class="cv-node hx-cell[^"]
 const stage = (html: string) => {
   const host = /<div id="code-stage" data-keep="code-stage"([^>]*)>/.exec(html)![1]!;
   const at = (k: string) => new RegExp(` data-${k}="([^"]*)"`).exec(host)?.[1] ?? null;
-  return { renderer: at("renderer"), camera: at("camera"), d3: at("d3"), xray: at("xray"), sel: at("sel") };
+  return { renderer: at("renderer"), camera: at("camera"), d3: at("d3"), xray: at("xray"), sel: at("sel"), ...(at("agg") ? { agg: at("agg") } : {}) };
 };
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
-type Scene = { mode: string; yaw: number; sel: string | null; camera: { scale: number; x: number; y: number }; boxes: { key: string; kind: string; tone: string; dim?: boolean; z?: number; x: number; y: number; w: number; h: number }[] };
+type Scene = { mode: string; yaw: number; sel: string | null; camera: { scale: number; x: number; y: number }; boxes: { key: string; kind: string; tone: string; dim?: boolean; z?: number; x: number; y: number; w: number; h: number; change?: string; pip?: boolean; touched?: boolean }[] };
 /** The canvas's scene, as the page's binder reads it. */
 const scene = (html: string): Scene => JSON.parse(unesc(/data-scene="([^"]*)"/.exec(html)![1]!));
 /** The canvas's fallback list: each item's id, focus, position, the level's size and whether it is the active one. */
@@ -44,7 +44,7 @@ test("the Map nests files in their modules in path order, loose files beside the
   const before = structuredClone(map);
   const html = cvRenderMap(map, opts());
   assert.deepEqual(map, before, "never writes to its input");
-  assert.match(html, /^<figure class="cv-fig cv-tree hx-map"><div id="code-stage" data-keep="code-stage" data-renderer="svg" data-camera="1_500_300"><div class="hx-bar">.*<div class="hx-stage"><div class="hx-tree" id="hx-tree" role="tree" tabindex="0" style="touch-action:pan-y" aria-label="Files" aria-describedby="hx-keys" aria-activedescendant="sc-n-[a-z0-9]+" data-focus=""><svg class="cv-svg hx-svg" viewBox="0 0 1000 600" role="none">/);
+  assert.match(html, /^<figure class="cv-fig cv-tree hx-map"><div id="code-stage" data-keep="code-stage" data-renderer="svg" data-camera="1_500_300"><div class="hx-bar">.*<div class="hx-stage"><div class="hx-tree" id="hx-tree" role="tree" tabindex="0" style="touch-action:pan-y" aria-label="Files" aria-describedby="hx-keys" aria-activedescendant="sc-n-[a-z0-9]+" data-focus="" data-items="8" data-flagged="3"><svg class="cv-svg hx-svg" viewBox="0 0 1000 600" role="none">/, "the tree says its items and how many are flagged (src/a, x.ts and y.ts), for the level's status line");
   assert.deepEqual(cells(html), ["Dockerfile", "db/schema.sql", "src/a/x.ts", "src/a/y.ts", "src/b/z.ts"]);
   assert.deepEqual(mods(html).map((m) => m[0]), ["db", "src/a", "src/b"]);
   assert.ok(html.indexOf('class="cv-node hx-mod"') < html.indexOf('class="cv-node hx-cell'), "module boxes are drawn under the files");
@@ -55,7 +55,7 @@ test("the Map nests files in their modules in path order, loose files beside the
   // The legend: the families with counts, the rest folded, the filter links.
   assert.ok(html.includes('<li class="hx-fam" data-family="solid"><a href="#code?focus=&amp;only=solid">'));
   assert.ok(html.includes('data-family="cycles"') && !html.includes('data-family="hotspot"'));
-  assert.match(html, /<p class="hx-fold meta">3 more kinds, none here<\/p>/);
+  assert.match(html, /<p class="hx-fold meta">4 more kinds, none here<\/p>/, "History's test-first among them (2.13)");
   assert.ok(html.includes("<summary>How to read the map</summary>"));
   assert.ok(html.includes(">Not measured</li>"), "a hatched cell puts Not measured in the legend");
   // The table twin.
@@ -78,7 +78,7 @@ test("at a module, its own files are loose and labelled below it; a file too sma
   const html = cvRenderMap({ files, other: 1, capped: 4 }, opts({ focus: "src/a" }));
   assert.deepEqual(cells(html), ["src/a/big.ts", "src/a/c/deep.ts"]);
   assert.deepEqual(mods(html), [["src/a/c", "src/a/c, module: 3 files, 1 flagged: import cycle 1 (observed), 2 too small to draw"]]);
-  assert.match(html, /<text class="hx-ml"[^>]*>c \+2 \(1 flagged\)<\/text>/, "the module's label: below the focus, with what it hides");
+  assert.match(html, /<text class="hx-ml"[^>]*>c \+2 too small \(1 flagged\)<\/text>/, "the module's label: below the focus, with what it hides, said as the files too small to draw, not the module's own count");
   assert.match(html, /1 more file is too small to draw \(1 flagged\); the table lists them\./);
   assert.match(html, /The last commit has more files than Wit reads \(5 read\)\. 1 other file /);
   assert.match(html, /<text class="hx-l"[^>]*>big\.ts<\/text>/, "a file's label is its name");
@@ -154,6 +154,41 @@ test("2.5D (d3=<yaw>): the level on a canvas as buildings as tall as their compl
   assert.equal(scene(cvRenderMap({ files: unmeasured, other: 0, capped: 0 }, opts({ d3: "0" }))).boxes.find((b) => b.key === "m0")!.z, scHeight(null), "a module with nothing measured: the lowest");
 });
 
+// @req ARCH-29 ARCH-24
+test("History on the canvas (2D above SVG_MAX_NODES files, and 2.5D): each file's box carries its change's outline class, its pip when a flag is new and the last step's tick; above d3Aggregate files each module carries its files' marks, the stage says data-agg, and cvAggSaid words the active module for the status line", () => {
+  const hist = [
+    { ...file("src/a.ts", "src", 5000, { complexity: 30 }), change: "modified", flags: [{ family: "cycles", observed: true, new: true }], touched: true },
+    { ...file("src/b.ts", "src", 4000), change: "removed" },
+    { ...file("src/c.ts", "src", 3000), change: "later" },
+    file("d.ts", "", 3000),
+  ];
+  const sc = scene(cvRenderMap({ files: hist, other: 0, capped: 0 }, opts({ d3: "0", hist: true })));
+  const marks = (k: string) => { const b = sc.boxes.find((x) => x.key === k)!; return [b.change ?? null, !!b.pip, !!b.touched]; };
+  assert.deepEqual([marks("src/a.ts"), marks("src/b.ts"), marks("src/c.ts"), marks("d.ts")], [["hx-chg", true, true], ["hx-gone", false, false], ["hx-later", false, false], [null, false, false]]);
+  // 2D above SVG_MAX_NODES: the same marks on the canvas's boxes.
+  const big = [...hist, ...Array.from({ length: SVG_MAX_NODES }, (_, i) => file(`m/f${i}.ts`, "m", 50))];
+  const flat = cvRenderMap({ files: big, other: 0, capped: 0 }, opts({ hist: true }));
+  assert.equal(stage(flat).renderer, "canvas");
+  assert.equal(scene(flat).boxes.find((b) => b.key === "src/b.ts")!.change, "hx-gone");
+  // The canvas's fallback list names them as the SVG's cells do: changed, removed, not yet added, the new flag and the step's tick.
+  const listed = cvRenderMap({ files: big, other: 0, capped: 0 }, opts({ hist: true, sel: "src/a.ts" }));
+  const fbi = (k: string) => new RegExp(`<a class="hx-fbi[^"]*"[^>]*data-path="${k.replace(/[./]/g, "\\$&")}"[^>]*aria-label="([^"]*)"`).exec(listed)?.[1] ?? "";
+  assert.match(fbi("src/a.ts"), /changed in range.*1 new in range.*changed at this step/, fbi("src/a.ts"));
+  assert.match(fbi("src/b.ts"), /removed in range/);
+  assert.match(fbi("src/c.ts"), /not yet added/);
+  const others = [...listed.matchAll(/<a class="hx-fbi[^"]*"[^>]*data-path="m\/[^"]*"[^>]*aria-label="([^"]*)"/g)].map((m) => m[1]!);
+  assert.ok(others.length && others.every((n) => !/in range|not yet added|at this step/.test(n)), "a file with no change has none of those words");
+  // Modules only: a module carries a change when any of its files changed, a pip when any flag is new, a tick when the step touched any.
+  const many = [...hist, ...Array.from({ length: HX_LIMITS.d3Aggregate }, (_, i) => file(`m/f${i}.ts`, "m", 50))];
+  const agg = cvRenderMap({ files: many, other: 0, capped: 0 }, opts({ d3: "0", sel: "src/a.ts", hist: true }));
+  const mod = (k: string) => scene(agg).boxes.find((b) => b.key === k)!;
+  assert.deepEqual([mod("src").change, !!mod("src").pip, !!mod("src").touched], ["hx-chg", true, true]);
+  assert.deepEqual([mod("m").change ?? null, !!mod("m").pip, !!mod("m").touched], [null, false, false]);
+  assert.equal(stage(agg).agg, "modules");
+  assert.equal(stage(cvRenderMap({ files: hist, other: 0, capped: 0 }, opts({ d3: "0" }))).agg, undefined, "not aggregated: no data-agg");
+  assert.equal(cvAggSaid("src/m3", "src/m3/f300.ts"), "Simplified 3D: showing modules. src/m3 is active, the module of src/m3/f300.ts; 3 again shows the file.");
+});
+
 // @req ARCH-22
 test("the legend follows the Colour by: each ramp in words, Who wrote it by product with one neutral; a filter keeps its family listed and marked, dims the rest; a selection is ringed; an unknown colour is Flags", () => {
   const files = [file("a.ts", "", 5000, { who: "codex" }), file("b.ts", "", 5000, { who: "nova", flags: [{ family: "complexity", observed: true }] }), file("c.ts", "", 5000)];
@@ -199,7 +234,7 @@ test("small cells: a cell too narrow for its name shows none, a long name keeps 
   assert.equal(cvMapFit("abcdef-ghij.ts", 8), "…ghij.ts", "the cut falls at a word's start: the word kept whole");
   assert.equal(cvMapFit("abcdef-ghij.ts", 7), "….ts", "the cut falls in a word: from the next edge");
   assert.equal(cvMapFit("Dockerfile", 6), "", "no edge to cut at: no label");
-  const families = ["solid", "coupling", "cycles", "complexity", "hotspot"];
+  const families = ["solid", "coupling", "cycles", "complexity", "hotspot", "tdd"];
   const all = cvRenderMap({ files: families.map((family, i) => file(`${i}.ts`, "", 100, { flags: [{ family, observed: true }] })), other: 0, capped: 0 }, opts());
   assert.ok(!all.includes("hx-fold"));
   const four = cvRenderMap({ files: families.slice(1).map((family, i) => file(`${i}.ts`, "", 100, { flags: [{ family, observed: true }] })), other: 0, capped: 0 }, opts());
@@ -267,6 +302,7 @@ test("the symbol level: a file's functions and methods in source order, sized by
   const it = items(html);
   assert.deepEqual(it.map((i) => i.focus), ["src/api/router.ts#Router.handle", "src/api/router.ts#Router.mount", "src/api/router.ts#toolFor"]);
   assert.match(html, /data-level="2">L2 File</);
+  assert.match(html, /data-items="3" data-flagged="1">/, "its items and how many are flagged (toolFor)");
   assert.match(html, /aria-label="Router\.handle, method: no flags"/);
   assert.match(html, /aria-label="toolFor, function: Low, 1 flag: complexity and change risk \(observed\)"/);
   assert.match(html, /<text class="hx-l"[^>]*>toolFor<\/text>/, "a symbol's label is its name");

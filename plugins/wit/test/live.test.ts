@@ -365,3 +365,95 @@ test("stop cancels the timers and the reads that would follow", async () => {
   await flush();
   assert.equal(h.calls.length, 3);
 });
+
+// @req UI-26 UI-27
+test("a lazy entry (History's teaser) is read last, after every other answer, and one lazy entry at a time; until its `until` holds the tick and a changed signal read it again, after that neither they nor showing the page do, and History's own event re-arms it", async () => {
+  const until = (p: { ready?: boolean } | undefined) => !!p?.ready;
+  const h = harness();
+  h.live.set([...ENTRIES, { tool: "teaser", args: { detail: "teaser" }, views: ["a"], lazy: true, until, on: "history" }, { tool: "lazy2", args: {}, views: ["b"], lazy: true, until, on: "history" }]);
+  h.live.focus("a");
+  h.live.start();
+  await flush();
+  assert.deepEqual(h.openTools(), ["t1", "t2"]);
+  await h.answer("t1");
+  await h.answer("t2");
+  assert.ok(!h.openTools().includes("teaser"), "not while another answer is still to read");
+  const eager = (t: string) => /^t\d$/.test(t);
+  while (h.openTools().some(eager)) await h.answer(h.openTools().find(eager));
+  assert.deepEqual(h.openTools(), ["teaser"], "then the lazy ones, one at a time");
+  await h.answer("teaser", { ready: false });
+  assert.deepEqual(h.openTools(), ["lazy2"]);
+  await h.answer("lazy2", { ready: true });
+  const reads = (t: string) => h.tools().filter((x) => x === t).length;
+  await h.advance(LIVE.every);
+  while (h.open().length) await h.answer(undefined, { ready: false });
+  assert.equal(reads("teaser"), 2, "not reached: the tick reads it again");
+  h.live.changed();
+  await h.advance(LIVE.debounce + LIVE.minAge);
+  while (h.open().length) await h.answer(undefined, { ready: true });
+  assert.equal(reads("teaser"), 3, "and a changed signal");
+  assert.equal(reads("lazy2"), 1, "reached: neither reads it");
+  const n = reads("teaser");
+  await h.advance(3 * LIVE.every);
+  h.live.changed();
+  await h.advance(LIVE.debounce);
+  h.hide();
+  h.show();
+  h.live.visibility();
+  h.live.focus("a");
+  await flush();
+  while (h.open().length) await h.answer(undefined, { ready: true });
+  assert.equal(reads("teaser"), n, "reached: the tick, a changed signal, the page shown again and a click on its tab leave it");
+  h.live.history();
+  await flush();
+  assert.deepEqual(h.openTools(), ["teaser"], "History's event re-arms one lazy entry at a time");
+  await h.answer("teaser", { ready: true });
+  assert.deepEqual(h.openTools(), ["lazy2"]);
+  await h.answer("lazy2", { ready: true });
+  assert.equal(reads("teaser"), n + 1);
+});
+
+// @req UI-27
+test("History's event reads again only the entries that say they follow it (on: \"history\"): another lazy entry, or an eager one, is left to its own signals", async () => {
+  const until = (p: { ready?: boolean } | undefined) => !!p?.ready;
+  const h = harness();
+  h.live.set([{ tool: "t1", args: {}, views: ["a"] }, { tool: "teaser", args: {}, views: ["a"], lazy: true, until, on: "history" }, { tool: "other", args: {}, views: ["a"], lazy: true, until }]);
+  h.live.focus("a");
+  h.live.start();
+  await flush();
+  while (h.open().length) await h.answer(undefined, { ready: true });
+  const reads = (t: string) => h.tools().filter((x) => x === t).length;
+  assert.deepEqual([reads("t1"), reads("teaser"), reads("other")], [1, 1, 1]);
+  h.live.history();
+  await flush();
+  while (h.open().length) await h.answer(undefined, { ready: true });
+  assert.deepEqual([reads("t1"), reads("teaser"), reads("other")], [1, 2, 1], "only the teaser follows History's event");
+  h.live.set([{ tool: "t1", args: {}, views: ["a"] }, { tool: "teaser", args: {}, views: ["a"], lazy: true, until }, { tool: "other", args: {}, views: ["a"], lazy: true, until, on: "history" }]);
+  h.live.history();
+  await flush();
+  while (h.open().length) await h.answer(undefined, { ready: true });
+  assert.deepEqual([reads("t1"), reads("teaser"), reads("other")], [1, 2, 2], "a kept entry takes the list's new on");
+});
+
+// @req UI-27
+test("History's event while the teaser is being read reads it once more after; a snapshot's never does", async () => {
+  const until = (p: { ready?: boolean } | undefined) => !!p?.ready;
+  const h = harness();
+  h.live.set([{ tool: "teaser", args: {}, views: ["a"], lazy: true, until, on: "history" }]);
+  h.live.focus("a");
+  h.live.start();
+  await flush();
+  assert.deepEqual(h.openTools(), ["teaser"]);
+  h.live.history();
+  await h.answer("teaser", { ready: true });
+  assert.deepEqual(h.openTools(), ["teaser"], "read once more after the read in flight");
+  await h.answer("teaser", { ready: true });
+  const snap = harness({ static: true });
+  snap.live.set([{ tool: "teaser", args: {}, views: ["a"], lazy: true, until, on: "history" }]);
+  snap.live.start();
+  await flush();
+  await snap.answer("teaser", { ready: false });
+  snap.live.history();
+  await flush();
+  assert.equal(snap.calls.length, 1);
+});

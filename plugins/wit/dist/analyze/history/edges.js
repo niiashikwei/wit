@@ -1,0 +1,137 @@
+/**
+ * History's file-level import edges, kept at fold time (DATA-15): at each commit, every file's imports as
+ * its scan wrote them, resolved against that commit's file set and config by ARCH-3's resolver, local
+ * targets only, never a file to itself, each (importer, target) once. Files are named by their identity
+ * (the fold's id for a lineage across renames), so an edge survives its ends being renamed only when the
+ * import still resolves.
+ *
+ * Kept incrementally, with a reverse index: each resolution records the lookups it made (resolve.ts's
+ * probe keys), and the index maps each key to the importers that looked it up. A commit re-resolves its
+ * touched files, and the importers whose lookups the paths it added or removed answer differently (a
+ * path's `probeKeysOf`); a tsconfig, go.mod or Python-roots change re-resolves every importer. What it
+ * returns is exactly the edges opened and closed.
+ */
+                                                                      
+import { probeKeysOf, resolveContext, resolveImport } from "../code/resolve.js";
+
+/** What resolution reads besides the file set: tsconfig's paths, go.mod's module, the Python roots. */
+                                                             
+/**
+ * The config resolution reads in a tree of `paths`, from the root's tsconfig.json and go.mod as `read`
+ * gives their scans (null: none, or not scanned), and the Python roots (src/ too when the tree has it).
+ * The fold and `commitFacts` both work it out here.
+ */
+export function configAt(paths                  , read                           )         {
+  const all = [...paths];
+  return {
+    tsPaths: read("tsconfig.json")                             ,
+    goModule: read("go.mod")                 ,
+    pythonRoots: all.some((p) => p.startsWith("src/")) ? ["", "src"] : [""],
+  };
+}
+/** A file at a commit: its path and its imports as written. */
+                                                                                        
+                                                
+/** A file whose path or imports changed at a commit, or that is gone (null). */
+                                                             
+
+/** An edge index over `initial` (every file resolved once), to be updated commit by commit. */
+export function edgeIndex(initial                                    , config        ) {
+  const files = new Map                   ();
+  const byPath = new Map                ();
+  const out = new Map                     ();
+  const reverse = new Map                     ();
+  const looked = new Map                     ();
+  let cfg = config;
+  // The resolver's context, made again when the file set or the config changes (its index is per set).
+  let ctx                        = null;
+
+  const forget = (id        ) => {
+    for (const k of looked.get(id) ?? []) {
+      const s = reverse.get(k) ;
+      s.delete(id);
+      if (!s.size) reverse.delete(k);
+    }
+    looked.delete(id);
+  };
+  const diff = (id        , now             , opened        , closed        ) => {
+    const old = out.get(id) ?? new Set        ();
+    for (const dst of now) if (!old.has(dst)) opened.push({ src: id, dst });
+    for (const dst of old) if (!now.has(dst)) closed.push({ src: id, dst });
+    if (now.size) out.set(id, now);
+    else out.delete(id);
+  };
+  const resolve = (id        , opened        , closed        ) => {
+    forget(id);
+    const f = files.get(id) ;
+    const keys = new Set        ();
+    ctx ??= resolveContext(byPath.keys(), cfg);
+    const c                 = { ...ctx, probe: (k) => keys.add(k) };
+    const now = new Set        ();
+    for (const i of f.imports) {
+      const r = resolveImport(f.path, i, c);
+      const dst = r && !r.external ? byPath.get(r.target) : undefined;
+      if (dst !== undefined && dst !== id) now.add(dst);
+    }
+    for (const k of keys) {
+      const s = reverse.get(k) ?? new Set        ();
+      s.add(id);
+      reverse.set(k, s);
+    }
+    looked.set(id, keys);
+    diff(id, now, opened, closed);
+  };
+
+  const index = {
+    /**
+     * One commit's changes (and the config, when it changed): the edges opened and closed, and how many
+     * files were resolved again.
+     */
+    update(changes          , config               )                                                       {
+      const opened         = [];
+      const closed         = [];
+      const again = new Set        ();
+      const keys = new Set        ();
+      // Every path that leaves first, so a path another file takes in the same commit is that file's.
+      for (const { id, state } of changes) {
+        const old = files.get(id);
+        if (old && old.path !== state?.path) {
+          if (byPath.get(old.path) === id) byPath.delete(old.path);
+          for (const k of probeKeysOf(old.path)) keys.add(k);
+          ctx = null;
+        }
+      }
+      for (const { id, state } of changes) {
+        if (!state) {
+          files.delete(id);
+          forget(id);
+          diff(id, new Set(), opened, closed);
+          continue;
+        }
+        if (files.get(id)?.path !== state.path) {
+          byPath.set(state.path, id);
+          for (const k of probeKeysOf(state.path)) keys.add(k);
+          ctx = null;
+        }
+        files.set(id, state);
+        again.add(id);
+      }
+      if (config) {
+        cfg = config;
+        ctx = null;
+        for (const id of files.keys()) again.add(id);
+      }
+      for (const k of keys) for (const id of reverse.get(k) ?? []) again.add(id);
+      for (const id of again) resolve(id, opened, closed);
+      return { opened, closed, resolved: again.size };
+    },
+    /** Every edge now, by importer then target. */
+    edges()         {
+      return [...out]
+        .flatMap(([src, dsts]) => [...dsts].map((dst) => ({ src, dst })))
+        .sort((a, b) => a.src - b.src || a.dst - b.dst);
+    },
+  };
+  index.update(initial, null);
+  return index;
+}

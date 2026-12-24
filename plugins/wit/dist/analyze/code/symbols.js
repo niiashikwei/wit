@@ -97,7 +97,7 @@ const LANGS                                         = {
 };
 const JS       = { rules: TS_RULES, fn: { kw: "function", name: nextName }, mods: set("export"), exported: (m) => m.has("export") };
 
-const isHeader = (path        ) => /\.(h|hh|hpp|hxx)$/i.test(path);
+export const isHeader = (path        ) => /\.(h|hh|hpp|hxx)$/i.test(path);
 
 /** The declared symbols of one file, in order. */
 export function symbolsOf(language        , path        , toks       , T   , match            , work      , src        )               {

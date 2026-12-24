@@ -1,5 +1,5 @@
 // What the Map shows at small sizes (ARCH-22), in the layout's units (the Map draws its abstract box at about its
-// own size): a cell under `cell` is not drawn (its module counts it, "+k, j flagged"); the selection ring needs
+// own size): a cell under `cell` is not drawn (its module counts it, "+k too small (j flagged)"); the selection ring needs
 // `ring`; a glyph needs `glyph`, and more than one a cell `stack` tall, one per `slot` across; the file's name
 // needs `label`, and keeps `labelMin` (three characters and its pad) when glyphs share the cell; a module's family
 // count strip shows the leading segments that fit its header beside that least room, `char` a character. SVG draws up

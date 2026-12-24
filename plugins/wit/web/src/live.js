@@ -32,8 +32,9 @@ export function liveKey(tool, args = {}) {
 
 /**
  * Entries in the order to read them: what every view needs (`always`), then the current view's
- * tools, then the views next to it in tab order, nearest first; ties keep their order.
- * @template {{ views: string[], always?: boolean }} T
+ * tools, then the views next to it in tab order, nearest first, then the lazy entries (History's
+ * teaser) in the same order; ties keep their order.
+ * @template {{ views: string[], always?: boolean, lazy?: boolean }} T
  * @param {T[]} entries
  * @param {string[]} views
  * @param {string | null} focus
@@ -45,7 +46,7 @@ export function prefetchOrder(entries, views, focus) {
     const i = views.indexOf(v);
     return i < 0 || f < 0 ? views.length : Math.abs(i - f);
   };
-  const rank = (e) => (e.always ? -1 : Math.min(...e.views.map(distance)));
+  const rank = (e) => (e.always ? -1 : Math.min(...e.views.map(distance))) + (e.lazy ? views.length + 2 : 0);
   return entries.map((e, i) => [rank(e), i, e]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map((x) => x[2]);
 }
 
@@ -62,24 +63,30 @@ export function liveStore(now) {
     all: () => [...entries.values()],
     /** How long ago an entry's last good answer was read (Infinity if never). */
     age: (e) => (e.has ? now() - e.at : Infinity),
+    /** Whether a lazy entry's last answer has reached what it waits for (its `until`): the tick, a changed signal and visibility then leave it. */
+    held: (e) => e.has && !!e.until?.(e.payload),
     /** A check that `e` is still kept, in the same scope, when its read comes back: an answer for a scope or input that has gone since is dropped. */
     claim(e) {
       const g = gen;
       return () => g === gen && entries.get(e.key) === e;
     },
-    /** The entries to keep (tool, args, the views that read it, `always`): new ones are due, gone ones dropped, the rest kept. */
+    /**
+     * The entries to keep (tool, args, the views that read it, `always`; `lazy` with `until`, its answer's
+     * test of having reached what it waits for; `on`, the stream event it is read again on besides its own
+     * signals, "history" for History's): new ones are due, gone ones dropped, the rest kept.
+     */
     set(list) {
       const want = new Map();
       for (const x of list) {
         const key = liveKey(x.tool, x.args);
         const w = want.get(key);
         if (w) { w.views = [...new Set([...w.views, ...x.views])]; w.always ||= !!x.always; }
-        else want.set(key, { tool: x.tool, args: x.args, views: [...x.views], always: !!x.always });
+        else want.set(key, { tool: x.tool, args: x.args, views: [...x.views], always: !!x.always, lazy: !!x.lazy, until: x.until ?? null, on: x.on ?? null });
       }
       for (const key of [...entries.keys()]) if (!want.has(key)) entries.delete(key);
       for (const [key, w] of want) {
         const e = entries.get(key);
-        if (e) Object.assign(e, { views: w.views, always: w.always });
+        if (e) Object.assign(e, { views: w.views, always: w.always, lazy: w.lazy, until: w.until, on: w.on });
         else entries.set(key, { ...w, key, has: false, payload: undefined, at: 0, error: null, fails: 0, retryAt: 0, due: true, busy: false, again: false });
       }
     },
@@ -109,8 +116,10 @@ export function liveScheduler(c, store) {
   let focus = null, started = false, stopped = false;
   let wake = null, debounce = null, tick = null;
   const isFg = (e) => e.always || e.views.includes(focus);
-  // The background waits while the current view still has a tool with no first answer (and no failure).
-  const waiting = () => store.all().some((e) => isFg(e) && !e.has && !e.error);
+  // The background waits while the current view still has a tool with no first answer (and no failure); a lazy one never holds it.
+  const waiting = () => store.all().some((e) => isFg(e) && !e.lazy && !e.has && !e.error);
+  // A lazy entry waits for every other answer due or in flight, and for another lazy one in flight: one at a time, last.
+  const lazyWaits = () => store.all().some((e) => e.busy || (!e.lazy && e.due));
 
   function pump() {
     if (!started || stopped || !c.visible()) return;
@@ -119,6 +128,7 @@ export function liveScheduler(c, store) {
     for (const e of prefetchOrder(store.all(), c.views, focus)) {
       if (!e.due || e.busy) continue;
       if (e.retryAt > t) { next = Math.min(next, e.retryAt); continue; }
+      if (e.lazy && lazyWaits()) continue;
       const fg = isFg(e);
       if (fg ? lanes.fg >= c.foreground : lanes.bg >= c.background || waiting()) continue;
       run(e, fg ? "fg" : "bg");
@@ -159,9 +169,9 @@ export function liveScheduler(c, store) {
       });
   }
 
-  /** Marks every answer at least `ms` old to be read again. */
+  /** Marks every answer at least `ms` old to be read again (a lazy one that has reached its `until` is left). */
   function stale(ms) {
-    for (const e of store.all()) if (!e.busy && store.age(e) >= ms) e.due = true;
+    for (const e of store.all()) if (!e.busy && store.age(e) >= ms && !store.held(e)) e.due = true;
     pump();
   }
   function onTick() {
@@ -175,7 +185,7 @@ export function liveScheduler(c, store) {
     /** The view on screen: its tools go first, and its answers older than the minimum age are read again quietly. */
     focus(view) {
       focus = view;
-      if (!c.static) for (const e of store.all()) if (e.views.includes(view) && !e.busy && store.age(e) >= c.minAge) e.due = true;
+      if (!c.static) for (const e of store.all()) if (e.views.includes(view) && !e.busy && store.age(e) >= c.minAge && !store.held(e)) e.due = true;
       pump();
     },
     start() {
@@ -191,6 +201,7 @@ export function liveScheduler(c, store) {
       debounce = c.schedule(() => {
         debounce = null;
         for (const e of store.all()) {
+          if (store.held(e)) continue;
           const fg = isFg(e);
           if (e.busy) e.again ||= fg;
           else if (store.age(e) >= (fg ? c.minAge : c.backgroundMinAge)) e.due = true;
@@ -199,6 +210,12 @@ export function liveScheduler(c, store) {
         }
         pump();
       }, c.debounce);
+    },
+    /** History's own event (`event: history`): every entry that follows it (`on: "history"`) is read again (it says whether it still holds). */
+    history() {
+      if (c.static) return;
+      for (const e of store.all()) if (e.on === "history") { if (e.busy) e.again = true; else Object.assign(e, { due: true, retryAt: 0 }); }
+      pump();
     },
     /** The page was shown or hidden. */
     visibility() {
@@ -248,6 +265,7 @@ export function createLive(opts) {
     focus: reads.focus,
     start: reads.start,
     changed: reads.changed,
+    history: reads.history,
     visibility: reads.visibility,
     refresh: reads.refresh,
     get: store.get,

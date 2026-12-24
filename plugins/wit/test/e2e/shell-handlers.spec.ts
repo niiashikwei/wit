@@ -19,6 +19,7 @@ import { answersFor, apiQuiet, NOW, openPage, ready, settle, uiTest, watch, type
 import { claudeDir, claudeSession, MIN } from "./req-shell-seed.ts";
 import { slug } from "../../src/core/paths.ts";
 import { uiSeed } from "./req-shell-ui-seed.ts";
+import { asHost } from "./host.ts";
 
 /** A session that ran in the last ten minutes, so the live panel lists it; its checker agent ends on a verdict. */
 const BUSY = { id: "busy", branch: "feature/busy" };
@@ -341,52 +342,6 @@ test("Setup samples resource use every 5 s while its details are open", async ({
   assert.deepEqual(pageErrors(errors), []);
   await page.close();
 });
-
-/** Makes the page a desktop-app host page: window.claude.use gives MCP (over Wit's own /api) and sampling. */
-async function asHost(page: Page, o: { approval?: boolean; mcp?: boolean; sample?: boolean; fail?: string } = {}) {
-  await page.addInitScript((opts) => {
-    const w = window as any;
-    w.__asked = [];
-    w.__inputs = [];
-    w.__approved = !opts.approval;
-    w.__sampleMode = "ok";
-    w.claude = {
-      use: async (k: string) => {
-        if (k === "mcp") {
-          if (opts.mcp === false) return null;
-          return {
-            callTool: async (_server: string, tool: string, input: Record<string, unknown>) => {
-              w.__asked.push(tool);
-              w.__inputs.push([tool, input]);
-              if (opts.fail) throw { code: opts.fail };
-              if (!w.__approved) throw { code: "approval_required" };
-              // The Coach's feedback is one of MCP's few write tools: Wit's own server takes it only as a POST.
-              const write = tool === "wit_prompt_feedback" || tool === "wit_model_feedback";
-              const qs = new URLSearchParams();
-              for (const [a, b] of Object.entries(input ?? {})) if (b != null && b !== "") qs.set(a, String(b));
-              const r = write
-                ? await fetch(`/api/${tool}`, { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(input) })
-                : await fetch(`/api/${tool}?${qs}`);
-              const body = await r.json();
-              if (!r.ok) throw { code: "tool_error", message: body.error };
-              return { payload: body };
-            },
-          };
-        }
-        if (k === "sample") {
-          if (opts.sample === false) throw new Error("no sampling here");
-          return async (prompt: string, { onText }: { onText: (t: { text: string }) => void }) => {
-            w.__prompt = prompt;
-            if (w.__sampleMode !== "ok") throw { code: w.__sampleMode };
-            onText({ text: "Because…" });
-            return { text: "Because Wit can count verdicts then." };
-          };
-        }
-        return null;
-      },
-    };
-  }, o);
-}
 
 // @req UI-32 UI-3
 test("as a desktop-app page: the numbers come over MCP, Refresh reads them again, and Explain asks Claude why an improvement matters, saying why when it can't", async ({ S }) => {

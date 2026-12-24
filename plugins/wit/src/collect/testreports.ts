@@ -6,10 +6,11 @@
  */
 import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
-import { isAbsolute, join, relative } from "node:path";
+import { isAbsolute, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { globRe, type WitConfig } from "../core/config.ts";
-import { WORKTREES, worktreeOf } from "../core/paths.ts";
+import { belowProject, WORKTREES } from "../core/paths.ts";
+import { raiseOverlay } from "../core/store.ts";
 import { stmt } from "./write.ts";
 import { isRelease } from "./git.ts";
 import { runGit, type GitRun } from "./gitrun.ts";
@@ -371,10 +372,9 @@ export function findFiles(root: string, globs: string[], max = 2000): string[] {
 }
 export const SKIP = new Set(["node_modules", ".git", ".venv", "venv", "__pycache__", "vendor", ".tox", ".mypy_cache", ".pytest_cache", "worktrees"]);
 
-/** A report path as the project sees it: relative to the root (a worktree's path counts as the project's), forward slashes. */
+/** A report path as the project sees it: relative to the root (a worktree's path counts as the project's), forward slashes (belowProject). */
 export function rel(root: string, p: string): string {
-  const abs = isAbsolute(p) ? p : join(root, p);
-  return relative(worktreeOf(root, abs) ?? root, abs).split("\\").join("/");
+  return belowProject(root, isAbsolute(p) ? p : join(root, p));
 }
 
 /** Every report keeps its newest KEEP versions, and up to CAP in all (DATA-5). */
@@ -448,6 +448,8 @@ export function ingestReports(db: DatabaseSync, root: string, cfg: WitConfig, ru
       const tests = kind === "junit" || kind === "jest";
       const where = (f: string) => projectPath(root, full, p, f);
       stmt(db, "insert into test_reports (path, hash, at, kind, framework, layer) values (?, ?, ?, ?, ?, ?)").run(p, hash, at, tests ? "tests" : "coverage", kind, layer);
+      // A new version is always a change History's overlay reads (the as-of report, §4).
+      raiseOverlay(db);
       const { sha, mapped } = commitOf(at, full);
       stmt(db, "insert or replace into report_commits (report, sha, mapped_sha) values (?, ?, ?)").run(id, sha, mapped);
       if (tests) {

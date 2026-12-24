@@ -40,7 +40,7 @@ test("a reply with tokens counts, with its own model or the conversation's; a re
   assert.equal(of(none, "usage")[0]?.usage.model, null);
 });
 
-// @req PROD-7
+// @req PROD-7 PROD-9
 test("a tool it ran is a call to Cursor, or to an MCP server; it settles once done, and edits what it wrote", () => {
   const e = events(composer([
     ai("b1", { toolFormerData: tool("read_file", { target_file: "src/a.ts" }, "completed", { contents: "x".repeat(40) }) }),
@@ -59,7 +59,7 @@ test("a tool it ran is a call to Cursor, or to an MCP server; it settles once do
   assert.deepEqual(of(e, "result").map((r) => [r.callId.split(":").at(-1), r.ok, r.chars]), [
     ["b1", true, '{"contents":"'.length + 42], ["b2", true, 2], ["b3", true, 2], ["b4", false, 4], ["b5", true, 2], ["b6", true, 0], ["b7", false, 0],
   ]);
-  assert.deepEqual(of(e, "edit").map((x) => [x.edit.path, x.edit.kind]), [["src/a.ts", "code"], ["test/a.test.ts", "test"], ["src/c.ts", "code"]], "arguments in rawArgs or params");
+  assert.deepEqual(of(e, "edit").map((x) => [x.edit.path, "kind" in x.edit]), [["src/a.ts", false], ["test/a.test.ts", false], ["src/c.ts", false]], "arguments in rawArgs or params, unclassified (PROD-9)");
 });
 
 // @req PROD-7

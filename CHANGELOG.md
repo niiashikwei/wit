@@ -1,5 +1,30 @@
 # Changelog
 
+## 2.13.0 (2026-12-24)
+
+### Added
+- **History and time travel.** The Code tab can show a range of commits instead of only the last one. By default it is since the last release, else the last release, else the recent commits. Pick another range on the strip or in the link (`from=`, `to=`, `at=`: a tag, a branch or a SHA) (ARCH-25).
+- **What changed, in six sections.** The panel's summary leads with one headline, then Architecture, Design, Tests, API, Data and Infra, each with its flag counts at A → B. Each flag is introduced, reintroduced, worse, carried or fixed, and shows when it came in and its AI mark ("AI (<product>)", never a person's name). Its flag id survives renames, moves, splits and merges. **Show me** opens a flag on the picture, **As table** shows each section as a table, and **Copy as Markdown** copies the summary, escaped (ARCH-26, ARCH-27, SNAP-6, PRIV-8).
+- **Evidence, strongest first.** Observed TDD sessions linked to their commits, then guardrails, then git's test-first proxy and the design proxies, each marked "likely" where it is a proxy (ARCH-30).
+- **The strip, playhead and transport.** The strip shows every commit around the range, with tags, deploys and failed CI. Brush or drag A and B, and step or play the playhead: a commit or a Release at a time, either way, at ½× to 4×. **▶ Play the story** pauses at each chapter. Every key has one table, the sliders follow the APG, and a screen reader hears one line per step and the level after a drill (ARCH-28, UX-26, UX-27).
+- **The Map, Dependencies and Matrix through time.** One layout over the whole range, so nothing moves as you play. Changed files are outlined, new flags carry a "+", files removed in the range are faded ghosts, files not yet added are dotted, and the files a step touched are ticked. This holds on the canvas past 6,000 files and on 3D's roofs. Dependencies and Matrix draw the range's modules and imports, with an import not there at the playhead faded and dashed (ARCH-29).
+- **Mute and Unmute.** A flag can be muted from the panel, in History and in Now: it still counts ("3 (1 muted)") but stops colouring the picture, its glyph is slashed and the legend counts it under Muted. In Now the import cycles and rule breaks key numbers read "3 (1 muted)", and a mute made in either is the same mute, so a flag muted in History is muted in Now while its files keep their paths. The mute survives renames and rebuilds (ARCH-31).
+- **`wit_evolution` over MCP.** The compact History answer: the headline, the sections, the top 10 flags by rank, more with `offset`, and one flag's earlier history. When History isn't ready, it says why in the same shape (ARCH-32).
+- **History in the desktop app and on narrow screens.** The page reads History through the app-only `wit_evolution_page` and `wit_evolution_frames`. Below 720 px the panel is a bottom sheet that Back closes (UI-32, UX-28).
+- **Speed at scale for History.** `npm run bench:sim` times History's reads and fill on a 20,000-commit project (PERF-8).
+
+### Changed
+- **History has its own store.** It is read by a background filler (one per repository, under a lease) into `history.db`, beside the store, which has its own version, so a store upgrade never throws History away. The filler uses only local git, with no fetches, and a blob not available locally is hatched (QUAL-14, DATA-14, DATA-15, PRIV-5).
+- The store keeps its version (16): the new task links between sessions and commits (`task_commits`) are filled once in place, and mutes are kept across any later rebuild (QUAL-10, PRAC-7).
+
+### Fixed
+- A project inside a folder whose name marks tests (such as `~/work/tests/app`) no longer has every edit counted as a test edit: each path is judged from the project's root, and a shell command's leading `cd` is followed (PROD-9, PRAC-7).
+- Wit reads the project it was asked about even when started from a git hook or under `git bisect run`, whose `GIT_DIR` and `GIT_WORK_TREE` used to point it at another repository (DATA-3).
+- The filler closes `history.db` when it ends, so an in-process fill leaves no connection open (DATA-15).
+
+### Known limits
+- On a 20,000-commit project, stepping through History takes 144–168 ms a step against PERF-8's 100 ms, and the filler peaks at about 480–560 MB against 256 MB. Every PERF-8 row is within budget on the 6,668-commit project. Both are being fixed for the next release.
+
 ## 2.12.0 (2026-12-23)
 
 ### Added

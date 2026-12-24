@@ -4,7 +4,9 @@
  * commit and per line, cache use, corrections, denials and compactions, tool errors, how much test
  * code comes with each change, churn hotspots and coverage of the code that changed.
  */
-import { isTestFile } from "../core/code.js";
+import { GENERATED, isTestFile } from "../core/code.js";
+
+export { GENERATED };
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
                                                 
@@ -97,8 +99,6 @@ export function linesIn(root        , path        )         {
   }
 }
 
-/** Files a tool writes, not a person or Claude: lockfiles, generated types, snapshots, bundles. */
-export const GENERATED = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|Gemfile\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|composer\.lock|go\.sum|Podfile\.lock|pubspec\.lock|mix\.lock|flake\.lock|database\.types\.ts|supabase\.types\.ts)$|(^|\/)(__snapshots__|__generated__|generated|dist|build)\/|\.(min\.(js|css)|map|snap|pb\.go|g\.dart|freezed\.dart)$|_pb2(_grpc)?\.pyi?$|\.(generated|gen)\.\w+$/;
 
 /** A `.gitattributes` glob as a pattern: one without a slash (but a trailing one) matches at any depth. */
 export function globRegex(glob        )         {

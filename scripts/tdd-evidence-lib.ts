@@ -15,6 +15,7 @@ import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, posix, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isolatedGitEnv } from "../plugins/wit/src/core/gitenv.ts";
 import { E2E_DIR } from "../plugins/wit/test/e2e/launch.ts";
 
 export type Verdict = "red-then-green" | "tests already passed without the change" | "tests did not pass at the commit" | "inconclusive: a test run hung" | "no tests";
@@ -208,7 +209,7 @@ const runGroup = (args: string[], cwd: string, env: NodeJS.ProcessEnv, limitMs: 
     child.on("close", () => (clearTimeout(timer), done({ stdout: Buffer.concat(chunks).toString(), killed })));
   });
 
-const run = (cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = process.env): Promise<{ code: number; stdout: string }> =>
+const run = (cmd: string, args: string[], cwd: string, env: NodeJS.ProcessEnv = isolatedGitEnv(process.env)): Promise<{ code: number; stdout: string }> =>
   new Promise((done, fail) =>
     execFile(cmd, args, { cwd, env, maxBuffer: 256 * 1024 * 1024 }, (err, stdout) => {
       if (err && typeof err.code !== "number") fail(err);
@@ -241,6 +242,13 @@ const overlayOf = async (repo: string, rev: string, changed: string[]): Promise<
   return [...out].sort();
 };
 
+/** The environment a checkout's tests run in: this one, outside any test runner, with no git variable a hook or bisect left that would point their git at another repository. */
+const childEnv = (extra: NodeJS.ProcessEnv = {}): NodeJS.ProcessEnv => {
+  const env = { ...isolatedGitEnv(process.env), ...extra };
+  for (const k of ["NODE_TEST_CONTEXT", "NODE_V8_COVERAGE", "NODE_OPTIONS"]) delete env[k];
+  return env;
+};
+
 /** Test files run at once within one checkout. */
 const FILES_AT_ONCE = 4;
 
@@ -254,8 +262,7 @@ const FILES_AT_ONCE = 4;
  */
 const runTests = async (cwd: string, files: string[], setup: string | undefined, limitMs: number) => {
   const tests = new Map<string, boolean>(), unloaded = new Set<string>(), hung = new Set<string>();
-  const env = { ...process.env };
-  for (const k of ["NODE_TEST_CONTEXT", "NODE_V8_COVERAGE", "NODE_OPTIONS"]) delete env[k];
+  const env = childEnv();
   const queue = [...files];
   const worker = async () => {
     for (let file = queue.shift(); file !== undefined; file = queue.shift()) {
@@ -278,8 +285,7 @@ export const SPEC_RUN_LIMIT_MS = 30 * 60_000;
 const runSpec = async (cwd: string, side: "parent" | "commit", file: string, lines: number[] | "list", limitMs: number) => {
   const out = join(cwd, SPEC_REPORT);
   rmSync(out, { force: true });
-  const env: NodeJS.ProcessEnv = { ...process.env, WIT_TDD_WORKTREE: cwd, WIT_TDD_SIDE: side };
-  for (const k of ["NODE_TEST_CONTEXT", "NODE_V8_COVERAGE", "NODE_OPTIONS"]) delete env[k];
+  const env = childEnv({ WIT_TDD_WORKTREE: cwd, WIT_TDD_SIDE: side });
   const cli = createRequire(import.meta.url).resolve("@playwright/test/cli");
   const targets = lines === "list" ? ["--list", join(cwd, file)] : lines.map((l) => `${join(cwd, file)}:${l}`);
   const start = Date.now();
@@ -336,12 +342,14 @@ const live = new Map<string, string>();
 
 /** Removes the worktrees of runs still in flight (for SIGINT/SIGTERM). */
 export const removeLive = (): void => {
+  // One environment for every git here: a git hook's or bisect's GIT_DIR must not send either call to another repository.
+  const env = isolatedGitEnv(process.env);
   for (const [tmp, repo] of live) {
     for (const d of ["parent", "commit"]) {
-      try { execFileSync("git", ["worktree", "remove", "--force", join(tmp, d)], { cwd: repo, stdio: "ignore" }); } catch { /* not created yet */ }
+      try { execFileSync("git", ["worktree", "remove", "--force", join(tmp, d)], { cwd: repo, env, stdio: "ignore" }); } catch { /* not created yet */ }
     }
     rmSync(tmp, { recursive: true, force: true });
-    try { execFileSync("git", ["worktree", "prune"], { cwd: repo, stdio: "ignore" }); } catch { /* best effort */ }
+    try { execFileSync("git", ["worktree", "prune"], { cwd: repo, env, stdio: "ignore" }); } catch { /* best effort */ }
   }
   live.clear();
 };

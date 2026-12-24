@@ -8,12 +8,13 @@
  * Imports come from a token-based scan, so everything here is approximate: dynamic loading,
  * reflection and dependency injection aren't seen.
  */
+import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { globRe, type LayerRule } from "../core/config.ts";
 import type { CodebaseAnswer, CodeMap, Cut, Cycle, Edge, Insight, InsightKind, Level, MapFamily, MapFile, MapFlag, MapTree, Measure, ModuleNode, RuleBreak, SymbolScan } from "./codebaseTypes.ts";
-import { codeMetrics, flaggedFn } from "./codeMetrics.ts";
+import { COMPLEX, codeMetrics, flaggedFn } from "./codeMetrics.ts";
 import { LARGE_FILE } from "./design.ts";
 import { changesIn, fileCounts, hotspotsOf, scanMeta, scanNotes, scannedFunctions, scannedSources } from "./codeAnalysis.ts";
 import { parseFocus, symbolName } from "./focus.ts";
@@ -35,7 +36,8 @@ export type Graph = Map<string, Map<string, number>>;
 
 const MIN_MODULES = 4;
 const MAX_MODULES = 15;
-const HUB_FAN = 5;
+/** Fan-in and fan-out from which a file is a hub (Now's hubsOf and History's findings alike). */
+export const HUB_FAN = 5;
 const UNTESTED = 0.5;
 const TOP_EXTERNALS = 5;
 const MAX_INSIGHTS = 50;
@@ -255,10 +257,13 @@ function couplingOf(s: { sources: string[]; sourceGraph: Graph }): number[] {
 /** fan-out ÷ (fan-in + fan-out): 0 when only imported (stable), 1 when only importing; null when neither. */
 export const instability = (fanIn: number, fanOut: number): number | null => (fanIn + fanOut ? fanOut / (fanIn + fanOut) : null);
 
+/** Whether a file with these fans is a hub: fan-in and fan-out both at least HUB_FAN. */
+export const isHub = (fanIn: number, fanOut: number): boolean => fanIn >= HUB_FAN && fanOut >= HUB_FAN;
+
 /** Files with fan-in and fan-out both at least 5, busiest first. */
 export function hubsOf(g: Graph): { path: string; fanIn: number; fanOut: number }[] {
   return [...fanOf(g)]
-    .filter(([, f]) => f.fanIn >= HUB_FAN && f.fanOut >= HUB_FAN)
+    .filter(([, f]) => isHub(f.fanIn, f.fanOut))
     .map(([path, f]) => ({ path, ...f }))
     .sort((a, b) => b.fanIn + b.fanOut - (a.fanIn + a.fanOut) || a.path.localeCompare(b.path));
 }
@@ -300,9 +305,28 @@ export function externalsOf(imports: ImportRow[]): { name: string; files: number
 
 // ---------------------------------------------------------------- ARCH-7: layering rules
 
+/**
+ * Each rule's id (ARCH-7): its own when set, else the first 16 hex digits of a SHA-256 of its trimmed
+ * from and mustNot text, so it depends on the text alone; rules with the same text are told apart by an
+ * ordinal (`#1`, `#2`, …), the first keeping the bare hash.
+ */
+export function ruleIds(rules: LayerRule[]): string[] {
+  const seen = new Map<string, number>();
+  return rules.map((r) => {
+    if (r.id) return r.id;
+    const hash = createHash("sha256").update(`${r.from.trim()}\n${r.mustNot.trim()}`).digest("hex").slice(0, 16);
+    const n = seen.get(hash) ?? 0;
+    seen.set(hash, n + 1);
+    return n ? `${hash}#${n}` : hash;
+  });
+}
+
+/** A layering rule as a break names it. */
+export const ruleText = (r: LayerRule) => `${r.from} must not import ${r.mustNot}`;
+
 /** Every resolved import from a file matching a rule's `from` into a file matching its `mustNot`, by file and line. */
 export function ruleBreaks(imports: ImportRow[], rules: LayerRule[]): RuleBreak[] {
-  const compiled = rules.map((r) => ({ rule: `${r.from} must not import ${r.mustNot}`, from: globRe(r.from), to: globRe(r.mustNot) }));
+  const compiled = rules.map((r) => ({ rule: ruleText(r), from: globRe(r.from), to: globRe(r.mustNot) }));
   const out: RuleBreak[] = [];
   for (const r of imports) {
     if (r.external || r.target === null) continue;
@@ -424,7 +448,11 @@ export interface CodebaseOptions {
   generated?: (path: string) => boolean;
   /** HEAD's tree for the Map (collect/headtree.ts): read only when given, and only for the system and a module. */
   tree?: () => MapTree | null;
+  /** Now's mutes (ARCH-31): which family is muted on which file, read once when the Map is drawn. */
+  mutes?: () => MutedOn;
 }
+/** Whether Now's mutes mute `family` on the file at `path`. */
+export type MutedOn = (path: string, family: MapFamily) => boolean;
 
 export const APPROXIMATE = "Approximate: imports are read from tokens; dynamic loading, reflection and dependency injection aren't seen.";
 const EDITS = ["Edit", "Write", "MultiEdit", "NotebookEdit"];
@@ -472,13 +500,17 @@ type MapInputs = ReturnType<typeof readMapInputs>;
  * The Map's files at a level: HEAD's tree kept to `inScope`, each in the group `groupOf` gives, with the scan's
  * figures and its flags: single responsibility (a source file of LARGE_FILE lines or more that grew in the range:
  * likely), coupling and layering (it breaks a rule), cycles (it is in a file cycle), complexity and change risk (a
- * function `flaggedFn` flags) and hotspot, the last four observed.
+ * function `flaggedFn` flags) and hotspot, the last four observed. A flag `mutedOn` says is muted carries `muted`
+ * (ARCH-31), unless it is complexity on a file with a function flagged by change risk alone, which no mute names.
  */
-function mapOf(s: Store, { fns, who }: MapInputs, tree: MapTree, inScope: (p: string) => boolean, groupOf: (p: string) => string, rules: LayerRule[]): CodeMap {
+function mapOf(s: Store, { fns, who }: MapInputs, tree: MapTree, inScope: (p: string) => boolean, groupOf: (p: string) => string, rules: LayerRule[], mutedOn?: MutedOn): CodeMap {
   const scanned = new Map(s.files.map((f) => [f.path, f]));
   const cyclic = new Set(cyclesOf(s.graph).flatMap((c) => c.members));
   const breaking = new Set(ruleBreaks(s.imports, rules).map((b) => b.from));
-  const complex = new Set(fns.filter((f) => flaggedFn(f.cyclomatic, s.facts.coverage.get(f.path))).map((f) => f.path));
+  const flagged = fns.filter((f) => flaggedFn(f.cyclomatic, s.facts.coverage.get(f.path)));
+  const complex = new Set(flagged.map((f) => f.path));
+  const riskOnly = new Set(flagged.filter((f) => f.cyclomatic <= COMPLEX).map((f) => f.path));
+  const muted = (path: string, family: MapFamily) => !!mutedOn?.(path, family) && !(family === "complexity" && riskOnly.has(path));
   const files = tree.files.filter((f) => inScope(f.path)).map((f) => {
     const sc = scanned.get(f.path);
     const has: Record<MapFamily, boolean | null> = {
@@ -488,7 +520,7 @@ function mapOf(s: Store, { fns, who }: MapInputs, tree: MapTree, inScope: (p: st
       complexity: complex.has(f.path) || null,
       hotspot: s.hot.has(f.path) || null,
     };
-    const flags: MapFlag[] = MAP_FAMILIES.filter((k) => has[k] !== null).map((family) => ({ family, observed: has[family]! }));
+    const flags: MapFlag[] = MAP_FAMILIES.filter((k) => has[k] !== null).map((family) => ({ family, observed: has[family]!, ...(muted(f.path, family) ? { muted: true as const } : {}) }));
     return {
       path: f.path, group: groupOf(f.path), bytes: f.bytes, scanned: !!sc,
       nloc: sc?.nloc ?? null, complexity: sc?.maxCyclomatic ?? null, churn: s.facts.churn.get(f.path) ?? 0, coverage: rateOf(s, f.path), who: who.get(f.path) ?? null,
@@ -515,8 +547,8 @@ export function mapSummary(map: CodeMap | null | undefined) {
   return { files: map.files.length, flagged: flagged.length, families, other: map.other, capped: map.capped, worst };
 }
 
-/** wit_codebase's answer over MCP: the same, with the Map as mapSummary gives it. */
-export const codebaseForMcp = (a: CodebaseAnswer) => (a.map === undefined ? a : { ...a, map: mapSummary(a.map) });
+/** wit_codebase's answer over MCP: the same, with the Map as mapSummary gives it, and without Now's mute keys (the page's, for its write). */
+export const codebaseForMcp = ({ now: _keys, ...a }: CodebaseAnswer) => (a.map === undefined ? a : { ...a, map: mapSummary(a.map) });
 
 function readJson(file: string): unknown {
   try {
@@ -644,7 +676,7 @@ export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, o
   const withMap = (inScope: (p: string) => boolean, groupOf: (p: string) => string) => {
     if (!opts.tree) return {};
     const t = opts.tree();
-    return { map: t && mapOf(s, readMapInputs(db), t, inScope, groupOf, rules) };
+    return { map: t && mapOf(s, readMapInputs(db), t, inScope, groupOf, rules, opts.mutes?.()) };
   };
   if (level === "system") {
     const a = answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true);

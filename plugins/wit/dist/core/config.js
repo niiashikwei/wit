@@ -46,12 +46,19 @@ import { join } from "node:path";
                                 
                                                                                                                  
                                                              
+                                                                                                                                   
+                                   
  
 
-/** A layering rule: no file matching `from` may import a file matching `mustNot` (globs, as globRe reads them). */
+/**
+ * A layering rule: no file matching `from` may import a file matching `mustNot` (globs, as globRe reads
+ * them). `id` (non-empty, at most 64 characters) names it for History and mutes, so editing its globs
+ * keeps its breaks' identity; without one its id is a hash of its text (architecture.ts's ruleIds).
+ */
                             
                
                   
+              
  
 
                                  
@@ -76,6 +83,7 @@ export const DEFAULTS            = {
   ciStages: {},
   experiments: [],
   architecture: { depth: null, rules: [] },
+  history: { background: true },
 };
 
 const isGlobMap = (v         )                                =>
@@ -116,17 +124,26 @@ export function normalise(raw         )            {
         : [],
     );
   out.architecture = architectureOf(c.architecture);
+  out.history = historyOf(c.history);
   return out;
 }
 
-/** `architecture`: a whole depth from 1 to 20, and rules with both globs; a fresh object every time. */
+/** `architecture`: a whole depth from 1 to 20, and rules with both globs, each keeping a valid id; a fresh object every time. */
 function architectureOf(v         )                            {
   const a                          = v && typeof v === "object" && !Array.isArray(v) ? (v         ) : {};
   const depth = Number.isInteger(a.depth) && (a.depth          ) >= 1 && (a.depth          ) <= 20 ? (a.depth          ) : null;
   const rules = (Array.isArray(a.rules) ? a.rules : []).flatMap((r)              =>
-    r && typeof r === "object" && typeof r.from === "string" && typeof r.mustNot === "string" && r.from && r.mustNot ? [{ from: r.from, mustNot: r.mustNot }] : [],
+    r && typeof r === "object" && typeof r.from === "string" && typeof r.mustNot === "string" && r.from && r.mustNot
+      ? [{ from: r.from, mustNot: r.mustNot, ...(typeof r.id === "string" && r.id && r.id.length <= 64 ? { id: r.id } : {}) }]
+      : [],
   );
   return { depth, rules };
+}
+
+/** `history`: `background` a boolean, on unless set to false; a fresh object every time. */
+function historyOf(v         )                       {
+  const h                          = v && typeof v === "object" && !Array.isArray(v) ? (v         ) : {};
+  return { background: h.background !== false };
 }
 
 /** The project's settings: `.claude/wit.json` over the defaults. */

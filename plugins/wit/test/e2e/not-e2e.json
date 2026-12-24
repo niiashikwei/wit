@@ -11,6 +11,7 @@
   {"id":"PRIV-4","layer":"internal","reason":"Excerpt and masking rule at store write"},
   {"id":"PRIV-5","layer":"internal","reason":"Outbound network restriction in code, Scan only trigger"},
   {"id":"PRIV-7","layer":"internal","reason":"Test setup preload isolates home folder"},
+  {"id":"PRIV-8","layer":"internal","reason":"Attribution classes and masked, cut subjects in History's answers (summary.ts), and the wit_evolution_page golden test: no author name in any answer, names only from the HTTP-only authors tool"},
   {"id":"TUNE-1","layer":"internal","reason":"Tuner adjusts guard mode and threshold from outcomes"},
   {"id":"TUNE-2","layer":"internal","reason":"Tuner marks noisy Bash families"},
   {"id":"TUNE-4","layer":"internal","reason":"Tuner generates learned tips for SessionStart"},
@@ -30,6 +31,8 @@
   {"id":"DATA-11","layer":"internal","reason":"Test-run command classification rule"},
   {"id":"DATA-12","layer":"internal","reason":"Generated-file exclusion rule"},
   {"id":"DATA-13","layer":"internal","reason":"Hook naming rule for command-hook places"},
+  {"id":"DATA-14","layer":"internal","reason":"History's metadata pass: positions, lineage, side commits and the fork point in history.db; no page involved"},
+  {"id":"DATA-15","layer":"internal","reason":"The History filler: its schedule, lease, modes and bin; no page involved"},
   {"id":"PROD-1","layer":"internal","reason":"Product port and registry architecture"},
   {"id":"PROD-2","layer":"internal","reason":"Store schema records product per row"},
   {"id":"PROD-3","layer":"internal","reason":"Codex adapter reads rollout files"},
@@ -155,10 +158,12 @@
   {"id":"ARCH-2","layer":"internal","reason":"Scanner symbol extraction (pure, per file)"},
   {"id":"ARCH-3","layer":"internal","reason":"Import resolution (pure over the tracked-file list)"},
   {"id":"ARCH-4","layer":"internal","reason":"Collector storage of imports and symbols in code_imports and code_symbols"},
+  {"id":"ARCH-32","layer":"internal","reason":"wit_evolution over MCP and the page's History reads: its compact answer, contract, reasons, intent and memo are checked by scripted MCP sessions and the real fill (history-evolution.test.ts, history-mcp.test.ts); History's page renders them in a later UI slice, whose spec then tags ARCH-32"},
   {"id":"ARCH-14","layer":"internal","reason":"A performance budget, timed in perf.test.ts; the e2e specs prove what the Code view shows, not how fast"},
   {"id":"PKG-13","layer":"cli","reason":"The CLI and MCP server report the plugin version"},
   {"id":"PKG-14","layer":"cli","reason":"How the commands start node, and their stderr"},
   {"id":"QUAL-11","layer":"internal","reason":"The gate on the browser tests' own coverage; it runs after them"},
   {"id":"QUAL-12","layer":"internal","reason":"Mutation testing of the unit tests; no page involved"},
-  {"id":"QUAL-13","layer":"internal","reason":"A gate on the unit tests' coverage data; no page involved"}
+  {"id":"QUAL-13","layer":"internal","reason":"A gate on the unit tests' coverage data; no page involved"},
+  {"id":"QUAL-14","layer":"internal","reason":"history.db's opener, versions and table rules; no page involved"}
 ]

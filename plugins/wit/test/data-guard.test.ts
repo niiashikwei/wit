@@ -1,5 +1,7 @@
 // The suite never reads or writes the real data folders (PRIV-7).
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { existsSync } from "node:fs";
 import { userInfo } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -48,4 +50,15 @@ test("with no override the homes follow $HOME, which the preload moved", () => {
     assert.equal(claudeHome(), join(process.env.HOME as string, ".claude"));
     assert.equal(witHome(), join(process.env.HOME as string, ".claude", "wit"));
   });
+});
+
+// @req PRIV-7
+test("the preload's throwaway home is removed when the test process exits", () => {
+  const env: NodeJS.ProcessEnv = { ...process.env };
+  for (const k of ["WIT_TEST_HOME", "NODE_TEST_CONTEXT", "NODE_OPTIONS", "NODE_V8_COVERAGE"]) delete env[k];
+  const out = spawnSync(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "setup.ts"), "-e", "console.log(process.env.HOME)"], { env, encoding: "utf8", timeout: 20_000 });
+  assert.equal(out.status, 0, out.stderr);
+  const home = out.stdout.trim();
+  assert.match(home, /wit-test-home-/);
+  assert.ok(!existsSync(home), `${home} is gone`);
 });

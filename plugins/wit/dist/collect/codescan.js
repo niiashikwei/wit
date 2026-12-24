@@ -29,13 +29,12 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
                                                 
-import { isTestFile } from "../core/code.js";
+import { excludedPath, isTestFile } from "../core/code.js";
 import { getMeta, setMeta } from "../core/store.js";
                                                                               
 import { resolveContext, resolveImport } from "../analyze/code/resolve.js";
 import { languageOf, scanSource,               } from "../analyze/code/scan.js";
 import { generatedTest } from "../analyze/quality.js";
-import { excludedPath } from "../analyze/code/universe.js";
 import { runGit,             } from "./gitrun.js";
 import { goModulePath } from "./testreports.js";
 
@@ -73,6 +72,8 @@ import { goModulePath } from "./testreports.js";
                   
                     
  
+
+export { excludedPath };
 
 export const MAX_FILES = 20_000;
 export const MAX_BYTES = 1024 * 1024;
@@ -123,7 +124,7 @@ export function gitSource(root        , run         = runGit)             {
 }
 
 /** Text that is one long line, or nearly: a bundle or minified file, not code a person keeps. */
-const minified = (text        ) => text.length >= 1000 && text.length / (text.split("\n").length) > 500;
+export const minified = (text        ) => text.length >= 1000 && text.length / (text.split("\n").length) > 500;
 
                                                        
 const RULES = new Set(["excluded", "cap"]);

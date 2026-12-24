@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { isPriced, priceTotal } from "../core/pricing.ts";
-import { PRODUCT_LABEL, type Family } from "../collect/products/port.ts";
+import { type Family, productLabel } from "../collect/products/port.ts";
 
 export interface ProductActivity {
   family: Family;
@@ -26,7 +26,7 @@ export function byProduct(db: DatabaseSync, from: number, to: number): ProductAc
     union select product, session from runs where kind = 'tool' and started_at >= :from and started_at <= :to`).all({ from, to }) as { product: Family; session: string }[];
   const out = new Map<Family, ProductActivity>();
   for (const r of rows) {
-    const a = out.get(r.product) ?? { family: r.product, label: PRODUCT_LABEL[r.product] ?? r.product, sessions: 0, prompts: 0, replies: 0, tokens: null, cost: null, approx: false, unpriced: 0 };
+    const a = out.get(r.product) ?? { family: r.product, label: productLabel(r.product), sessions: 0, prompts: 0, replies: 0, tokens: null, cost: null, approx: false, unpriced: 0 };
     a.sessions++;
     out.set(r.product, a);
   }

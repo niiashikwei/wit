@@ -133,8 +133,8 @@ test("pic and colour live in the link: invalid values read as the default, defau
   assert.equal(toHash({ view: "code", colour: "complexity" }), "#code?colour=complexity", "an old colour stays in the link");
   // The legend's filter (ARCH-22): a family the Map draws, only on the Code tab.
   const only = (h: string) => parseHash(h).only;
-  assert.deepEqual([only("#code"), only("#code?only=cycles"), only("#code?only=solid"), only("#code?only=tdd"), only("#code?only=x"), only("#flow?only=cycles")], [null, "cycles", "solid", null, null, null]);
-  assert.deepEqual([only("#code?only=cycles,hotspot"), only("#code?only=x,tdd,hotspot"), only("#code?only=x,y")], ["cycles", "hotspot", null], "a list keeps its first family the Map draws: 2.12 filters by one");
+  assert.deepEqual([only("#code"), only("#code?only=cycles"), only("#code?only=solid"), only("#code?only=tdd"), only("#code?only=x"), only("#flow?only=cycles"), only("#code?only=new")], [null, "cycles", "solid", "tdd", null, null, "new"]);
+  assert.deepEqual([only("#code?only=cycles,hotspot"), only("#code?only=x,tdd,hotspot"), only("#code?only=x,y")], ["cycles", "tdd", null], "a list keeps its first family the Map draws: it filters by one");
   assert.equal(toHash({ view: "code", only: "hotspot", colour: "size" }), "#code?colour=size&only=hotspot");
   // 2.5D (ARCH-24): d3= is the yaw, one of 0, 90, 180 and 270; anything else is 2D; only on the Code tab.
   const d3 = (h: string) => parseHash(h).d3;
@@ -214,7 +214,7 @@ test("the scope and disclosure state round-trip through the URL hash, defaults l
   assert.equal(parseHash("#tests/unit").view, "code", "old tab links land on the view that absorbed them");
   assert.equal(parseHash("#live").view, "setup");
   const s = parseHash("#flow?range=30d&branch=main&session=abc&project=%2Fx&metric=dora.leadTime&details=1");
-  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic", alt: null, focus: null, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null, legacyFrom: null });
+  assert.deepEqual(s, { view: "flow", range: "30d", branch: "main", session: "abc", project: "/x", product: null, compare: null, metric: "dora.leadTime", details: true, paradigm: "classic", alt: null, focus: null, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null, from: null, to: null, at: null, legacyFrom: null });
   assert.equal(toHash(s), "#flow?range=30d&project=%2Fx&branch=main&session=abc&metric=dora.leadTime&details=1");
   assert.deepEqual(parseHash(toHash(s)), s);
   assert.equal(parseHash("#cost?range=forever").range, "7d", "an unknown range falls back to 7 days");

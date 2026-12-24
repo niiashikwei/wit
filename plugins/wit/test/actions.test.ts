@@ -250,8 +250,11 @@ test("rewrites are filled from the project: its check command, a recent file and
   r.run("e1", NOW - DAY + 1, join(root, "src", "a.ts"));
   r.run("e2", NOW - DAY + 2, "/elsewhere/b.ts");
   r.run("e3", NOW - DAY + 3, "gone.ts");
+  // A shell edit in one of the project's worktrees is the project's file there.
+  writeFileSync(join(root, "src", "c.ts"), "x");
+  db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger, cwd) values ('b1', 'tool', 'Bash', 's', ?, 5, 'ok', 'sed -i s/a/b/ src/c.ts', ?)").run(NOW - DAY + 4, join(root, ".claude", "worktrees", "w"));
   db.prepare("insert into test_cases (report, id, name, status, at) values ('r', 't1', 'parses dates', 'failed', ?)").run(NOW);
-  assert.deepEqual(rewriteContext(db, root, NOW), { testCommand: "npm run verify", recentFiles: ["src/a.ts"], failingTest: "parses dates" });
+  assert.deepEqual(rewriteContext(db, root, NOW), { testCommand: "npm run verify", recentFiles: ["src/c.ts", "src/a.ts"], failingTest: "parses dates" });
   writeFileSync(join(root, "package.json"), "{oops");
   assert.deepEqual(rewriteContext(openStore(":memory:"), root, NOW), { testCommand: null, recentFiles: [], failingTest: null });
   // The Coach shows the filled rewrite on a prompt card and in the focus.

@@ -6,11 +6,11 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { SC_DIM, SC_FORCED_HATCH, SC_HATCH, SC_TOKENS, SC_WHO_HATCH, SC_XRAY, scDraw, scForcedPalette, scHeight, scHit, scIso as isoOf, scPalette, scPoint, scXray } from "../web/src/scene/canvas.js";
+import { SC_DIM, SC_FORCED_HATCH, SC_HATCH, SC_OUTLINE, SC_TOKENS, SC_WHO_HATCH, SC_XRAY, scDraw, scForcedPalette, scHeight, scHit, scIso as isoOf, scPalette, scPoint, scXray } from "../web/src/scene/canvas.js";
 import { HX_FIT } from "../web/src/history/gestures.js";
 import { ctx2d, makeDoc } from "./helpers/standinDom.ts";
 
-type Box = { key: string; kind: string; x: number; y: number; w: number; h: number; tone: string; dim?: boolean; z?: number; strip?: string[] };
+type Box = { key: string; kind: string; x: number; y: number; w: number; h: number; tone: string; dim?: boolean; z?: number; strip?: string[]; change?: string; pip?: boolean; touched?: boolean };
 const SIZE = { w: 1000, h: 600 };
 const pal = scPalette((t: string) => `c(${t})`);
 const boxes: Box[] = [
@@ -219,4 +219,103 @@ test("under forced colours the canvas draws as the SVG does: every fill Canvas, 
   const plain = canvas();
   scDraw(plain, scene({ boxes: [{ key: "a", kind: "file", x: 100, y: 100, w: 200, h: 200, tone: "hx-s4" }] }), pal, SIZE);
   assert.equal(calls(plain, "lineTo").length, 0);
+});
+
+// History on the canvas (ARCH-29, slice 14): each file's change in (A, playhead] as its outline, a new flag's pip and
+// the last step's corner tick, drawn as the SVG's CSS draws them; in 2.5D on the roof, a file not there at the playhead flat.
+const hist: Box[] = [
+  { key: "src", kind: "module", x: 0, y: 0, w: 600, h: 600, tone: "" },
+  { key: "src/a.ts", kind: "file", x: 10, y: 20, w: 280, h: 570, tone: "hx-s2", z: scHeight(12), change: "hx-chg", pip: true, touched: true } as Box,
+  { key: "src/b.ts", kind: "file", x: 300, y: 20, w: 290, h: 570, tone: "hx-s0", z: 0, change: "hx-gone" } as Box,
+  { key: "c.ts", kind: "file", x: 610, y: 0, w: 390, h: 600, tone: "hx-s0", z: 0, change: "hx-later" } as Box,
+];
+
+// @req ARCH-29 ARCH-24
+test("History on the canvas: a file's outline is its change as the SVG's CSS draws it (changed solid in --ink, removed dashed and faded, not yet added dotted in --muted and fainter), each from one table", () => {
+  const css = readFileSync(new URL("../web/src/shell.html", import.meta.url), "utf8");
+  const tokenOf = (k: string) => (SC_TOKENS as Record<string, string>)[k];
+  for (const [cls, o] of Object.entries(SC_OUTLINE)) {
+    const rule = new RegExp(`\\.hx-map \\.hx-cell\\.${cls}>rect:first-child,\\.hx-sw rect\\.${cls}\\{([^}]*)\\}`).exec(css)?.[1];
+    assert.ok(rule, `${cls}: the SVG's rule`);
+    assert.ok(rule.includes(`stroke:var(${tokenOf(o.token)})`) && rule.includes(`stroke-width:${o.width}`), `${cls}: ${rule}`);
+    assert.equal(/stroke-dasharray:([\d. ]+)/.exec(rule)?.[1] ?? "", o.dash.join(" "), `${cls}: its dash`);
+    assert.equal(Number(/fill-opacity:([\d.]+)/.exec(rule)?.[1] ?? 1), o.fill, `${cls}: its fill`);
+  }
+  assert.ok(css.includes(`.hx-pip rect{fill:var(${tokenOf("pip")});stroke:var(${tokenOf("line")})`), "the pip");
+  assert.ok(css.includes(`.hx-tick{fill:var(${tokenOf("pip")});stroke:var(${tokenOf("line")})`), "the tick");
+  const ctx = canvas();
+  scDraw(ctx, scene({ boxes: hist }), pal, SIZE);
+  const dashes = calls(ctx, "setLineDash").map((c) => JSON.stringify(c[1]));
+  assert.ok(dashes.includes("[5,3]") && dashes.includes("[1.5,3]"), `dashed and dotted: ${dashes}`);
+  const strokes = ctx.calls.filter((c: unknown[]) => c[0] === "strokeStyle=").map((c: unknown[]) => c[1]);
+  assert.ok(strokes.includes("c(--ink)") && strokes.includes("c(--muted)"));
+  const alphas = ctx.calls.filter((c: unknown[]) => c[0] === "globalAlpha=").map((c: unknown[]) => c[1]);
+  assert.ok(alphas.includes(0.35) && alphas.includes(0.2), `the ghosts' fills: ${alphas}`);
+  // The pip (a 7-unit square in --new at the top-left, inside a ring's room) and the tick (the bottom-right corner).
+  assert.ok(calls(ctx, "fillRect").some((c) => c[1] === 12 && c[2] === 22 && c[3] === 7 && c[4] === 7), "the pip at a.ts's corner");
+  const fills = ctx.calls.filter((c: unknown[]) => c[0] === "fillStyle=").map((c: unknown[]) => c[1]);
+  assert.ok(fills.includes("c(--new)"));
+  // Nothing of this without History's marks: Now's draw has no dash and no pip.
+  const now = canvas();
+  scDraw(now, scene(), pal, SIZE);
+  assert.ok(!calls(now, "setLineDash").some((c) => (c[1] as number[]).length), "Now: no dash");
+  // A box too small for a ring has no pip.
+  const tiny = canvas();
+  scDraw(tiny, scene({ boxes: [{ key: "t", kind: "file", x: 0, y: 0, w: 6, h: 6, tone: "hx-s0", pip: true }] }), pal, SIZE);
+  assert.ok(!tiny.calls.some((c: unknown[]) => c[0] === "fillStyle=" && c[1] === "c(--new)"));
+  // Under forced colours: the outlines and pip CanvasText, the pip's cross Canvas.
+  const sys = { canvas: "#000001", text: "#ffff01", highlight: "#00ff01" };
+  const fp = scForcedPalette(sys) as Record<string, unknown>;
+  assert.deepEqual([fp["chg"], fp["later"], fp["pip"], fp["pipInk"]], [sys.text, sys.text, sys.text, sys.canvas]);
+});
+
+// @req ARCH-29 ARCH-24
+test("2.5D through time: a changed building's roof is outlined as its change, a removed or not-yet-added file lies flat and faded with its dashed outline, a new flag's pip and the step's tick sit on the roof; x-ray still clears the selection", () => {
+  const iso = scIso(scene({ mode: "3d", boxes: hist }), SIZE) as (Iso & { change?: string; pip?: boolean; touched?: boolean })[];
+  const a = iso.find((b) => b.key === "src/a.ts")!;
+  assert.deepEqual([a.change, a.pip, a.touched], ["hx-chg", true, true]);
+  const b = iso.find((x) => x.key === "src/b.ts")!;
+  assert.deepEqual(b.sides.map((s) => s[0]![1] === s[3]![1]), [true, true], "flat: its sides have no height");
+  assert.equal(b.alpha, 0.35, "a removed file's footprint is faded as its outline's fill");
+  assert.equal(iso.find((x) => x.key === "c.ts")!.alpha, 0.2);
+  const ctx = canvas();
+  scDraw(ctx, scene({ mode: "3d", boxes: hist }), pal, SIZE);
+  assert.ok(calls(ctx, "setLineDash").some((c) => JSON.stringify(c[1]) === "[5,3]"), "the dashed roof outline");
+  assert.ok(ctx.calls.some((c: unknown[]) => c[0] === "strokeStyle=" && c[1] === "c(--ink)"), "the changed roof outlined in --ink");
+  assert.ok(ctx.calls.some((c: unknown[]) => c[0] === "fillStyle=" && c[1] === "c(--new)"), "the pip and tick on the roof");
+  // The x-ray rule holds on History's city: with a.ts selected, what stands in front of it and covers it fades.
+  const xr = scIso(scene({ mode: "3d", boxes: hist.map((x) => (x.kind === "file" ? { ...x, z: 40, change: x.key === "src/a.ts" ? "hx-chg" : undefined } : x)), sel: "src/a.ts" }), SIZE);
+  assert.equal(xr.find((x) => x.key === "src/b.ts")!.alpha, SC_XRAY, "x-ray fades b.ts, in front of a.ts");
+  // A removed file in front lies flat, so it never covers the selection.
+  assert.equal(scIso(scene({ mode: "3d", boxes: hist.map((x) => (x.kind === "file" ? { ...x, z: 40 } : x)), sel: "src/a.ts" }), SIZE).find((x) => x.key === "src/b.ts")!.alpha, 0.35);
+});
+
+/** The calls after the first moveTo to (x, y): the path drawn from there. */
+const pathFrom = (ctx: { calls: unknown[][] }, x: number, y: number) => {
+  const i = ctx.calls.findIndex((c) => c[0] === "moveTo" && Math.abs((c[1] as number) - x) < 1e-9 && Math.abs((c[2] as number) - y) < 1e-9);
+  return i < 0 ? null : ctx.calls.slice(i, i + 5);
+};
+
+// @req ARCH-29 ARCH-24
+test("the step's tick is drawn: a box the last step touched, with no pip, gets a filled triangle in --new at its bottom-right corner (2D) or its roof's front (2.5D); a box not touched gets none", () => {
+  const touched = { key: "src/a.ts", kind: "file", x: 10, y: 20, w: 280, h: 570, tone: "hx-s2", z: scHeight(12), touched: true } as Box;
+  const ctx = canvas();
+  scDraw(ctx, scene({ boxes: [touched] }), pal, SIZE);
+  // Its right angle at (x + w − 1, y + h − 1), 8 units a side (at most a third of the box).
+  assert.deepEqual(pathFrom(ctx, 281 + 8, 589 - 8), [["moveTo", 289, 581], ["lineTo", 289, 589], ["lineTo", 281, 589], ["closePath"], ["fill"]], "2D: the tick's triangle");
+  const fill = ctx.calls.findLastIndex((c: unknown[]) => c[0] === "fillStyle=" && ctx.calls.indexOf(c) < ctx.calls.findIndex((d: unknown[]) => d[0] === "moveTo" && d[1] === 289 && d[2] === 581));
+  assert.equal(ctx.calls[fill]![1], "c(--new)", "in the pip's colour");
+  const plain = canvas();
+  scDraw(plain, scene({ boxes: [{ ...touched, touched: false }] }), pal, SIZE);
+  assert.equal(pathFrom(plain, 289, 581), null, "not touched: no tick");
+  // 2.5D: on the roof, its right angle 4 units right of the roof's middle and 1 above its front edge, 6 units a side.
+  const [roof] = scIso(scene({ mode: "3d", boxes: [touched] }), SIZE);
+  const xs = roof!.roof.map((p) => p[0]), ys = roof!.roof.map((p) => p[1]);
+  const x = (Math.min(...xs) + Math.max(...xs)) / 2 + 4, y = Math.max(...ys) - 1;
+  const city = canvas();
+  scDraw(city, scene({ mode: "3d", boxes: [touched] }), pal, SIZE);
+  assert.deepEqual(pathFrom(city, x, y - 6), [["moveTo", x, y - 6], ["lineTo", x, y], ["lineTo", x - 6, y], ["closePath"], ["fill"]], "2.5D: the tick on the roof");
+  const flat = canvas();
+  scDraw(flat, scene({ mode: "3d", boxes: [{ ...touched, touched: false }] }), pal, SIZE);
+  assert.equal(pathFrom(flat, x, y - 6), null, "2.5D, not touched: no tick");
 });

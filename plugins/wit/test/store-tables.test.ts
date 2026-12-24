@@ -84,3 +84,46 @@ test("tags, report_commits and code_function_owners are listed tables, added wit
   assert.equal((db.prepare("select count(*) as n from meta").get() as { n: number }).n, 1);
   db.close();
 });
+
+// @req QUAL-10 PRAC-7
+test("task_commits comes in with no version raise: a 2.12 store without it gains it empty and keeps every row it had", () => {
+  assert.equal(VERSION, 16, "2.11.2's raise; 2.13's tables add none of their own");
+  assert.ok(TABLES.includes("task_commits"), "re-read on a version bump, like the commits it links");
+  const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
+  const old = openStore(path);
+  old.exec("drop table if exists task_commits");
+  old.prepare("insert into commits (sha, at, authored_at, landed) values ('c1', 1, 1, 1)").run();
+  old.prepare("insert into meta (key, value) values ('git:head', 'c1')").run();
+  old.close();
+  const db = openStore(path);
+  assert.deepEqual((db.prepare("pragma table_info(task_commits)").all() as { name: string; type: string; pk: number }[]).map((c) => [c.name, c.type, c.pk]), [
+    ["task", "TEXT", 1], ["sha", "TEXT", 2], ["confidence", "REAL", 0], ["rule", "TEXT", 0],
+  ]);
+  assert.equal((db.prepare("select count(*) as n from task_commits").get() as { n: number }).n, 0);
+  assert.equal((db.prepare("select count(*) as n from commits").get() as { n: number }).n, 1);
+  assert.equal((db.prepare("select value from meta where key = 'git:head'").get() as { value: string }).value, "c1");
+  db.close();
+});
+
+// @req QUAL-10 ARCH-31
+test("mutes comes in with no version raise and is kept: a 2.12 store gains it empty, and a rebuild keeps every mute", () => {
+  assert.equal(VERSION, 16, "2.11.2's raise; mutes adds none of its own");
+  assert.ok(KEPT.includes("mutes") && !TABLES.includes("mutes"), "a mute is the user's choice: it can't be read again");
+  const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
+  const old = openStore(path);
+  old.exec("drop table if exists mutes");
+  old.prepare("insert into commits (sha, at, authored_at, landed) values ('c1', 1, 1, 1)").run();
+  old.close();
+  const db = openStore(path);
+  assert.deepEqual((db.prepare("pragma table_info(mutes)").all() as { name: string; type: string; pk: number }[]).map((c) => [c.name, c.type, c.pk]), [
+    ["rule_id", "TEXT", 1], ["paths", "TEXT", 2], ["owner", "TEXT", 3], ["name", "TEXT", 4], ["sha", "TEXT", 0], ["at", "INTEGER", 0],
+  ]);
+  assert.equal((db.prepare("select count(*) as n from commits").get() as { n: number }).n, 1, "no raise: nothing else was dropped");
+  db.prepare("insert into mutes (rule_id, paths, owner, name, sha, at) values ('file-cycle', '[\"a.ts\",\"b.ts\"]', '', '', 'c1', 1)").run();
+  db.exec(`pragma user_version = ${VERSION - 1}`);
+  db.close();
+  const again = openStore(path);
+  assert.deepEqual(again.prepare("select rule_id, paths, sha from mutes").all().map((r) => ({ ...r })), [{ rule_id: "file-cycle", paths: '["a.ts","b.ts"]', sha: "c1" }]);
+  assert.equal((again.prepare("select count(*) as n from commits").get() as { n: number }).n, 0, "the rebuild dropped what can be read again");
+  again.close();
+});

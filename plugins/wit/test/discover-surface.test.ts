@@ -1,4 +1,5 @@
 // Discover, Scan, trials and benchmarks through the API, MCP and the CLI (DISC-1, DISC-5, DISC-6, TRIAL-1, BENCH-5, BENCH-6, SNAP-1). No real network, no real agent.
+import { REF_PATTERN } from "../src/analyze/history/refs.ts";
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -77,7 +78,12 @@ test("over MCP: Discover and the benchmark plan are reads; Scan, trials, runs an
   assert.ok(listed.find((t: any) => t.name === "wit_bench").annotations.readOnlyHint);
   // No MCP tool exports, and none takes a file to write: a snapshot goes to a path only from the CLI's --out.
   assert.ok(!list.some((n: string) => /export|snapshot/.test(n)), list.join());
-  for (const t of listed) for (const k of Object.keys(t.inputSchema.properties ?? {})) assert.ok(!/^(out|file|output|dest|to)$/.test(k), `${t.name} takes ${k}`);
+  // `to` is allowed only as a commit: its schema carries the ref grammar (History's from/to name commits, never a path).
+  for (const t of listed)
+    for (const [k, v] of Object.entries<{ pattern?: string }>(t.inputSchema.properties ?? {})) assert.ok(!/^(out|file|output|dest)$/.test(k) && (k !== "to" || v.pattern === REF_PATTERN), `${t.name} takes ${k}`);
+  assert.ok(listed.some((t: any) => t.inputSchema.properties?.to), "a tool takes to, as a commit");
+  for (const n of ["wit_evolution_page", "wit_evolution_frames", "wit_evolution_authors", "wit_mute", "wit_unmute"]) assert.ok(!list.includes(n), `${n} is never over MCP`);
+  for (const n of ["wit_mute", "wit_unmute"]) assert.deepEqual([tool(n).write, tool(n).mcp], [true, false], n);
   // Asked over MCP, the changes are refused, and the reads start no process and ask no network.
   const net = fakeNet({});
   setScanWiring({ fetch: net.fetch });

@@ -23,7 +23,8 @@ after(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-const ev = (at: number, name: string, trigger: string | null = null, outcome = "ok", kind = "tool", dur = 5): Ev => ({ at: T0 + at, kind, name, trigger, outcome, dur });
+/** An event in the project /p's session (Claude Code writes the folder, `cwd`, on every call). */
+const ev = (at: number, name: string, trigger: string | null = null, outcome = "ok", kind = "tool", dur = 5): Ev => ({ at: T0 + at, kind, name, trigger, outcome, dur, cwd: "/p" });
 const task = { at: T0 + 10 * MIN, endAt: T0 + 20 * MIN, durationMs: 10 * MIN };
 const at = (m: number, s = 0) => 10 * MIN + m * MIN + s;
 const values = (evs: Ev[], from = 0) => taskValues(task, evs, T0 + from);

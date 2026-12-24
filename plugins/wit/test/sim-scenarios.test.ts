@@ -9,8 +9,8 @@ import { join } from "node:path";
 import test from "node:test";
 import { runGit } from "./sim/build/fastimport.ts";
 import { type Built, buildCached } from "./sim/build/scenario.ts";
-import { type Report, type Scenario, scenario, type Step } from "./sim/scenario-types.ts";
-import { canvasSeed } from "./sim/scenarios/canvas.ts";
+import { type Report, type Scenario, scenario, type Step, taggedSteps } from "./sim/scenario-types.ts";
+import { canvasHistorySeed, canvasSeed } from "./sim/scenarios/canvas.ts";
 import { lateDirty } from "./sim/scenarios/late-dirty.ts";
 import { lateIngest } from "./sim/scenarios/late-ingest.ts";
 import { lateWorktree } from "./sim/scenarios/late-worktree.ts";
@@ -109,9 +109,8 @@ function mismatches(s: Scenario, { dir, shas }: Built): string[] {
     const [step, at] = git(dir, "log", "-1", "--format=%(trailers:key=Scenario-Step,valueonly,separator=) %at", shas[st.id]!).split(" ");
     if (step !== st.id || Number(at) * 1000 !== st.at) out.push(`${st.id}: commit says ${step} at ${at}`);
     if (!git(dir, "branch", "--contains", shas[st.id]!, "--format=%(refname:short)").split("\n").includes(st.branch ?? "main")) out.push(`${st.id}: not on ${st.branch ?? "main"}`);
-    const tag = typeof st.tag === "string" ? st.tag : st.tag?.name;
-    if (tag && git(dir, "rev-parse", `${tag}^{commit}`) !== shas[typeof st.tag === "object" ? (st.tag.on ?? st.id) : st.id]) out.push(`${st.id}: tag ${tag} is elsewhere`);
   }
+  for (const t of taggedSteps(s)) if (git(dir, "rev-parse", `${t.name}^{commit}`) !== shas[t.commit]) out.push(`tag ${t.name} is elsewhere`);
   const checkout = (r: Report) => (r.worktree ? join(dir, ".claude", "worktrees", r.worktree) : dir);
   const newest = new Map<string, Report>();
   const last = new Map<string, Report>();
@@ -142,6 +141,23 @@ test("each late-report scenario builds a repository whose commits, branches, rep
   // The check itself notices a difference.
   const built = buildCached(lateIngest);
   assert.deepEqual(mismatches({ ...lateIngest, steps: lateIngest.steps.map((st) => (st.id === "c2" ? { ...st, at: st.at + 1000 } : st)) }, built), [`c2: commit says c2 at ${(lateIngest.steps[2]!.at) / 1000}`]);
+});
+
+// @req DEF-6
+test("the canvas seed through time: the files at c0 (v1.0.0), f300 changed at c1, the declared cycle between f301 and f302 at c2, f400 deleted at c3 (v1.1.0); it builds into a HEAD without f400", () => {
+  const s = canvasHistorySeed(450);
+  assert.equal(s.name, "canvas-history-450");
+  assert.deepEqual(s.steps.map((x) => x.id), ["c0", "c1", "c2", "c3"]);
+  assert.deepEqual(s.steps.map((x) => (typeof x.tag === "object" ? x.tag.name : x.tag ?? null)), ["v1.0.0", null, null, "v1.1.0"]);
+  assert.deepEqual(s.steps[2]!.introduces, [{ id: "k-m3", family: "cycles", rule: "file-cycle", subjects: ["src/m3/f301.ts", "src/m3/f302.ts"] }]);
+  assert.equal(s.steps[3]!.files["src/m4/f400.ts"], null);
+  const head = headTruth(s);
+  assert.equal(head.universe.length, 449);
+  assert.ok(!head.universe.includes("src/m4/f400.ts"));
+  const built = buildCached(s);
+  assert.deepEqual(mismatches(s, built), []);
+  assert.deepEqual(git(built.dir, "ls-tree", "-r", "--name-only", "HEAD").split("\n").sort(), head.universe);
+  assert.deepEqual(git(built.dir, "tag").split("\n").sort(), ["v1.0.0", "v1.1.0"]);
 });
 
 // @req DEF-6

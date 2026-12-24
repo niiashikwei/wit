@@ -29,13 +29,12 @@ import { createHash } from "node:crypto";
 import { existsSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { isTestFile } from "../core/code.ts";
+import { excludedPath, isTestFile } from "../core/code.ts";
 import { getMeta, setMeta } from "../core/store.ts";
 import type { ImportKind, ResolveContext } from "../analyze/codebaseTypes.ts";
 import { resolveContext, resolveImport } from "../analyze/code/resolve.ts";
 import { languageOf, scanSource, type FileScan } from "../analyze/code/scan.ts";
 import { generatedTest } from "../analyze/quality.ts";
-import { excludedPath } from "../analyze/code/universe.ts";
 import { runGit, type GitRun } from "./gitrun.ts";
 import { goModulePath } from "./testreports.ts";
 
@@ -73,6 +72,8 @@ export interface ScanResult {
   pending: number;
   complete: boolean;
 }
+
+export { excludedPath };
 
 export const MAX_FILES = 20_000;
 export const MAX_BYTES = 1024 * 1024;
@@ -123,7 +124,7 @@ export function gitSource(root: string, run: GitRun = runGit): CodeSource {
 }
 
 /** Text that is one long line, or nearly: a bundle or minified file, not code a person keeps. */
-const minified = (text: string) => text.length >= 1000 && text.length / (text.split("\n").length) > 500;
+export const minified = (text: string) => text.length >= 1000 && text.length / (text.split("\n").length) > 500;
 
 type Stored = { blob: string; skipped: string | null };
 const RULES = new Set(["excluded", "cap"]);

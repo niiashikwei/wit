@@ -2,6 +2,10 @@
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { isolateGit } from "./helpers/gitIsolation.ts";
+
+// A run from a git hook or `git bisect run` must not reach the repository GIT_DIR names.
+isolateGit();
 
 if (!process.env.WIT_TEST_HOME) {
   const home = realpathSync(mkdtempSync(join(tmpdir(), "wit-test-home-")));
@@ -11,3 +15,6 @@ if (!process.env.WIT_TEST_HOME) {
   process.env.CLAUDE_CONFIG_DIR = join(home, ".claude");
   process.on("exit", () => rmSync(home, { recursive: true, force: true }));
 }
+
+// No History fill and no filler spawned, unless a test that exercises filling asks for one (DATA-15).
+process.env.WIT_HISTORY_FILL = "off";

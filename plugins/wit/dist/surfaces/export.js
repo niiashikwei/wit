@@ -7,6 +7,7 @@ import { readFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { TOOLS } from "./api.js";
+import { HIDDEN, tildeHome, withoutPrompts } from "../core/privacy.js";
 
 /** Tools answered for the snapshot: every read-only one the dashboard reads, with its defaults. */
 export const SNAPSHOT_TOOLS = [
@@ -36,21 +37,8 @@ export function snapshotKey(tool        , input                         )       
 
 /** wit_items answers one kind at a time. */
 const ITEM_KINDS = ["hook", "rule", "skill", "agent", "tool"];
-/** Keys whose values are prompt text. */
-const PROMPT_KEYS = new Set(["prompt", "excerpt", "text", "before", "rewrite", "added"]);
-export const HIDDEN = "(prompt hidden: export with --with-prompts to include it)";
-
-/** Prompt text replaced, everywhere in an answer. */
-export function withoutPrompts(v         )          {
-  if (Array.isArray(v)) return v.map(withoutPrompts);
-  if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, PROMPT_KEYS.has(k) && typeof x === "string" ? HIDDEN : withoutPrompts(x)]));
-  return v;
-}
-
-/** The home folder shown as ~ in every string (also inside JSON-escaped text). */
-export function tildeHome(json        , home = homedir())         {
-  return json.split(home).join("~").split(JSON.stringify(home).slice(1, -1)).join("~");
-}
+// Shared with History's Markdown, from the one place they live.
+export { HIDDEN, tildeHome, withoutPrompts };
 
 /** Every snapshot answer, by tool (wit_items by `wit_items?kind=…`); a tool that fails keeps its error. */
 export async function snapshot(ask                                                           , opts                            = {})                                   {

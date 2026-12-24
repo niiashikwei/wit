@@ -37,7 +37,12 @@ test("on a project with every source of data, every view in every design shows i
       const more = page.locator(`#sum-${v} [data-act="details"][aria-expanded="false"]`);
       if (await more.count()) {
         await more.first().click();
-        await page.waitForFunction((k) => !document.getElementById(`det-${k}`)?.hidden && !document.querySelector(`#det-${k} [aria-busy="true"]`), v, { timeout: 30_000 });
+        // Loaded as the summary is: a section whose answer is still coming says "Waiting for…" (Cost's task table waits on wit_tasks).
+        await page.waitForFunction((k) => {
+          const det = document.getElementById(`det-${k}`);
+          const waiting = [...document.querySelectorAll(`#det-${k} .notice`)].some((n) => /^\s*Waiting for/i.test(n.textContent ?? ""));
+          return !det?.hidden && !waiting && !document.querySelector(`#det-${k} [aria-busy="true"]`);
+        }, v, { timeout: 30_000 });
       }
       const notices = await page.$$eval(`#v-${v} .notice, #sum-${v} .notice, #det-${v} .notice`, (n) => n.map((x) => x.textContent!.replace(/\s+/g, " ").trim()));
       for (const n of notices) if (MISSING.test(n)) problems.push(`${id} ${v}: "${n.slice(0, 140)}"`);

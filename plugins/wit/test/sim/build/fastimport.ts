@@ -6,6 +6,7 @@
  */
 import { execFileSync } from "node:child_process";
 import { mkdirSync } from "node:fs";
+import { isolatedGitEnv } from "../../../src/core/gitenv.ts";
 import type { FileValue } from "../scenario-types.ts";
 
 export type StreamCommit = {
@@ -59,8 +60,8 @@ export function stream(commits: readonly StreamCommit[], tags: readonly StreamTa
   return out.join("");
 }
 
-/** Git with no system or user configuration, so a build is the same on every machine. */
-export const gitEnv = (): NodeJS.ProcessEnv => ({ ...process.env, GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" });
+/** Git with no system or user configuration, so a build is the same on every machine, in the folder it is given. */
+export const gitEnv = (): NodeJS.ProcessEnv => ({ ...isolatedGitEnv(process.env), GIT_CONFIG_NOSYSTEM: "1", GIT_CONFIG_GLOBAL: "/dev/null" });
 export const runGit = (dir: string, args: string[], input?: string) =>
   String(execFileSync("git", ["-c", "gc.auto=0", "-c", "maintenance.auto=false", ...args], { cwd: dir, env: gitEnv(), input, maxBuffer: 1 << 30 }));
 

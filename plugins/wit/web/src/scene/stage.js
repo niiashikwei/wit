@@ -7,8 +7,8 @@
 // is pure. Names carry an sc prefix: the page bundle shares one scope.
 import { SVG_MAX_NODES } from "../history/lod.js";
 
-/** The link's keys the stage owns: a change to only these redraws the summary in place. */
-export const SC_STAGE_KEYS = ["sel", "zoom", "colour", "d3"];
+/** The link's keys the stage owns (the playhead among them): a change to only these redraws the summary in place. */
+export const SC_STAGE_KEYS = ["sel", "zoom", "colour", "d3", "at"];
 
 /** Whether a link change (two hash states) touched only the stage's own keys, on the Code tab's Map. */
 export function scStageOnly(was, now) {

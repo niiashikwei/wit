@@ -46,7 +46,7 @@ function callEnd(code: string, open: number): number {
 const lineAt = (code: string, i: number) => code.slice(0, i).split("\n").length;
 
 /**
- * Every settle(, ready( or stableAria( that a test( body calls after its first pauseAt(, as
+ * Every settle(, ready( or stableAria( that a test( body calls after its first pauseAt( (or pauseNow(, the fixtures' helper), as
  * "line N: settle( after pauseAt( on line M". Comments and strings don't count.
  */
 export function waitsAfterPause(src: string): string[] {
@@ -55,7 +55,7 @@ export function waitsAfterPause(src: string): string[] {
   for (const t of code.matchAll(/(?<![\w.$])test(?:\.(?:only|skip|fixme|fail))?\(/g)) {
     const open = t.index + t[0].length - 1;
     const body = code.slice(open, callEnd(code, open));
-    const pause = body.search(/\bpauseAt\(/);
+    const pause = body.search(/\b(?:pauseAt|pauseNow)\(/);
     if (pause < 0) continue;
     for (const w of body.slice(pause).matchAll(/(?<![\w.$])(settle|ready|stableAria)\(/g))
       found.push(`line ${lineAt(code, open + pause + w.index)}: ${w[1]}( after pauseAt( on line ${lineAt(code, open + pause)}`);

@@ -4,12 +4,13 @@
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
 import { bandOf, esc, fmtAgo, fmtClock, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill } from "./format.js";
 import { budgetCard, discoverExtra, lensNote, productLabel, targetsDriver, targetsLead, targetsShow, valueText } from "./lens.js";
-import { cvFocusOf, cvKey, cvNoScan, cvViews, renderCodeView } from "./code/view.js";
+import { cvFocusOf, cvKey, cvMutedCount, cvNoScan, cvViews, renderCodeView } from "./code/view.js";
 import { mergeNotice } from "./code/notices.js";
 import { removedNotice } from "./paradigms/removed.js";
 import { cvName } from "./code/treemap.js";
-import { COLOUR_DEFAULT, COLOURS, MAP_FAMILIES, PIC_DEFAULT, PICS } from "./code/pics.js";
+import { COLOUR_DEFAULT, COLOURS, MAP_ONLY, PIC_DEFAULT, PICS } from "./code/pics.js";
 import { hxCameraOf, hxZoomParam } from "./history/gestures.js";
+import { hxRefOf, rangeIntents } from "./history/range.js";
 
 /** The views, in nav order, each with the question it answers and the tools it reads. */
 export const VIEWS = [
@@ -60,11 +61,13 @@ export const METRIC_HOMES = Object.fromEntries([
 ]);
 /** The Code View a metric lives on: "tests" for the testing metrics, else none (the Map, or not a Code metric). */
 export const picOf = (id) => (TESTS_METRICS.has(id) ? "tests" : null);
+/** History's tools: read lazily (the teaser, the History page and its strip), never by a view's own fetch, so not in any view's tools. */
+export const LAZY_TOOLS = ["wit_evolution", "wit_evolution_page", "wit_evolution_frames"];
 export const RANGES = ["1h", "today", "7d", "30d", "90d", "all"];
 export const RANGE_LABEL = { "1h": "Last hour", today: "Today", "7d": "Last 7 days", "30d": "Last 30 days", "90d": "Last 90 days", all: "Everything recorded" };
 /** A range in days, for the tools that take `days` (Discover, Compare, products, budget). */
 export const RANGE_DAYS = { "1h": 1, today: 1, "7d": 7, "30d": 30, "90d": 90, all: 365 };
-export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null, focus: null, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null, legacyFrom: null };
+export const DEFAULTS = { view: "overview", range: "7d", branch: null, session: null, project: null, product: null, compare: null, metric: null, details: false, paradigm: "classic", alt: null, focus: null, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null, from: null, to: null, at: null, legacyFrom: null };
 /** A product id from a link: lowercase letters and dashes only. */
 const productOf = (v) => (/^[a-z][a-z-]{1,30}$/.test(v ?? "") ? v : null);
 /** A paradigm id from a link, by shape only: the registry (paradigms/index.js paradigmOf) says which ones exist. */
@@ -73,6 +76,11 @@ const paradigmIdOf = (v) => (/^[a-z][a-z0-9-]{0,30}$/.test(v ?? "") ? v : DEFAUL
 const altOf = (v) => (/^[a-z0-9][\w.:,-]{0,59}$/i.test(v ?? "") ? v : null);
 
 // ---------- URL state ----------
+/** The range and playhead a Code link names (ARCH-25): refs the server's grammar takes; at dropped with neither end. */
+function hxTimeOf(q) {
+  const [from, to] = [hxRefOf(q.get("from")), hxRefOf(q.get("to"))];
+  return { from, to, at: from || to ? hxRefOf(q.get("at")) : null };
+}
 /** Page state from a URL hash: `#flow?range=30d&branch=main&metric=ci.criticalPath&details=1`. */
 export function parseHash(hash) {
   const raw = String(hash ?? "").replace(/^#/, "");
@@ -107,12 +115,14 @@ export function parseHash(hash) {
     colour: view === "code" ? colour : null,
     // The Map's legend filter (ARCH-22): one family it draws.
     // A list (only=a,b) keeps its first family the Map draws: 2.12 filters by one.
-    only: view === "code" ? (q.get("only") ?? "").split(",").find((f) => MAP_FAMILIES.includes(f)) ?? null : null,
+    only: view === "code" ? (q.get("only") ?? "").split(",").find((f) => MAP_ONLY.includes(f)) ?? null : null,
     // The Map's active item and camera (UX-23, ARCH-23): a focus, and scale_x_y (none at Fit).
     sel: view === "code" ? cvFocusOf(q.get("sel")) : null,
     zoom: view === "code" ? hxZoomParam(hxCameraOf(q.get("zoom"))) : null,
     // 2.5D (ARCH-24): its yaw, in 90° steps; none is 2D.
     d3: view === "code" && ["0", "90", "180", "270"].includes(q.get("d3")) ? q.get("d3") : null,
+    // Now or History (ARCH-25): History exactly when from or to is named; the playhead (at) only beside one.
+    ...hxTimeOf(view === "code" ? q : new URLSearchParams()),
     // Where an old link came from, when it owes the merge notice: the old tab, or "lens".
     legacyFrom: legacy?.notice ? head : lens ? "lens" : null,
   };
@@ -132,6 +142,8 @@ export function toHash(s) {
     if (pic && pic !== PIC_DEFAULT) q.set("pic", pic);
     if (s.colour && s.colour !== COLOUR_DEFAULT) q.set("colour", s.colour);
     if (s.only) q.set("only", s.only);
+    for (const k of ["from", "to"]) if (s[k]) q.set(k, s[k]);
+    if (s.at && (s.from || s.to)) q.set("at", s.at);
     if (s.sel) q.set("sel", s.sel);
     if (s.zoom) q.set("zoom", s.zoom);
     if (s.d3 != null) q.set("d3", s.d3);
@@ -257,8 +269,8 @@ export const KEY_NUMBERS = {
   code: {
     map: [
       { id: "code.hotspots", get: (d) => cvKey(d.wit_codebase, "hotspots"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.filter((m) => m.hotspots).map((m) => ({ label: cvName(m), value: m.hotspots })), fmtNum) : "", empty: CV_NO_SCAN },
-      { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(`${fmtNum(c.edges)} imports`)}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
-      { id: "arch.ruleBreaks", get: (d) => cvKey(d.wit_codebase, "ruleBreaks"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.ruleBreaks.map((b) => `<code>${esc(`${b.from}:${b.line}`)}</code> imports <code>${esc(b.spec)}</code> <span class="meta">${esc(b.rule)}</span>`), "No rule breaks. Rules come from architecture.rules in .claude/wit.json; with none set, nothing is checked.") : "", empty: CV_NO_SCAN },
+      { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), show: (d) => cvMutedCount(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(`${fmtNum(c.edges)} imports`)}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
+      { id: "arch.ruleBreaks", get: (d) => cvKey(d.wit_codebase, "ruleBreaks"), show: (d) => cvMutedCount(d.wit_codebase, "ruleBreaks"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.ruleBreaks.map((b) => `<code>${esc(`${b.from}:${b.line}`)}</code> imports <code>${esc(b.spec)}</code> <span class="meta">${esc(b.rule)}</span>`), "No rule breaks. Rules come from architecture.rules in .claude/wit.json; with none set, nothing is checked.") : "", empty: CV_NO_SCAN },
       { id: "code.changeRisk", get: (d) => (cvScanned(d) ? d.wit_codebase.metrics?.changeRisk.share ?? null : null), driver: (d) => (cvScanned(d) && d.wit_codebase.metrics ? listOf(d.wit_codebase.metrics.changeRisk.worst.map((f) => `<code>${esc(`${f.path}:${f.line}`)}</code> ${esc(f.fn)} <span class="meta">${esc(`CRAP ${f.score}`)}</span>`), "No function is risky to change.") : ""), empty: CV_NO_SCAN },
     ],
     tests: [
@@ -344,7 +356,8 @@ export function keyNumbers(view, data, defs, pic = null) {
     const raw = k.get(data);
     const value = raw === undefined ? null : raw;
     const trend = k.series ? trendOf(k.series(data), def?.direction) : null;
-    return { id: k.id, def, name: def?.name ?? k.id, value, display: k.show ? k.show(data) : fmtMetric(def, value), status: bandOf(def, value), trend };
+    // A `show` of null leaves the number as the definition formats it.
+    return { id: k.id, def, name: def?.name ?? k.id, value, display: k.show?.(data) ?? fmtMetric(def, value), status: bandOf(def, value), trend };
   });
 }
 
@@ -556,7 +569,7 @@ export function summaryParts(view, data, defs, s = {}) {
     loading,
     nums,
     // The merge notice (UX-24) and a removed design's notice (UX-29) where a lens note goes, above the headline, when the page owes them.
-    lens: `${s.notice ? mergeNotice() : ""}${s.removed ? removedNotice(s.removed) : ""}${lensNote(view, s.product)}`,
+    lens: `${s.notice ? mergeNotice(s.notice === true ? {} : s.notice) : ""}${s.removed ? removedNotice(s.removed) : ""}${lensNote(view, s.product)}`,
     headline: none ? `No sessions for ${productLabel(s.product)} in this range.` : unrecorded ? `Tokens not recorded for ${productLabel(s.product)} in this range: Wit can't read its tokens, so it shows no cost.` : headline(view, nums, data, pic),
     why: s.metric && (nums.some((n) => n.id === s.metric) || byId(defs, s.metric)?.view === view) ? whyPanel(view, s.metric, data, defs, ui, pic) : "",
     extra,
@@ -577,6 +590,7 @@ export function codeCtx(s) {
   const sel = s.sel ?? null;
   const zoom = s.zoom ?? null;
   const d3 = s.d3 ?? null;
+  const [from, to, at] = [s.from ?? null, s.to ?? null, s.at ?? null];
   // A link to the same level keeps the Map's selection and camera unless it names its own; another level opens at Fit with none.
   const same = (focus, to, k, v) => (to[k] !== undefined ? to[k] : (focus || "") === (s.focus || "") ? v : null);
   return {
@@ -587,19 +601,36 @@ export function codeCtx(s) {
     sel,
     zoom,
     d3,
+    from,
+    to,
+    at,
+    // What the stage shows of time (the shell's: the teaser, the range's answers, the drafts and the sheet), none off the page.
+    time: s.time ?? null,
+    // In History the stage's status region is the one live region (UX-26): the Code view's progress lines keep quiet.
+    live: !codeInHistory("code", { from, to }),
     now: s.now ?? s.discover?.now,
     // 2.5D stays on through a link to another level unless the link names it (ARCH-24).
     href: (focus, to = {}) => toHash({ ...scope, view: "code", focus: focus || null, pic: to.pic ?? pic, colour: to.colour ?? colour, only: to.only === undefined ? only : to.only, sel: same(focus, to, "sel", sel), zoom: same(focus, to, "zoom", zoom), d3: to.d3 === undefined ? d3 : to.d3, metric: null, details: false, alt: null }),
+    // Now drops the range and the playhead (ARCH-25); a range link names both ends (and a playhead inside them, or none).
+    nowHref: toHash({ ...scope, view: "code", from: null, to: null, at: null }),
+    rangeHref: /** @type {(a: string | null, b: string | null, head?: string | null) => string} */ ((a, b, head = null) => toHash({ ...scope, view: "code", from: a, to: b, at: head })),
     tablesHref: toHash({ ...scope, view: "code", focus: s.focus || null, pic, colour, only, d3, metric: null, details: true, alt: null }),
     flowHref: toHash({ ...scope, view: "flow", focus: null, pic: null, colour: null, only: null, metric: null, details: false, alt: null }),
   };
 }
 
+/**
+ * Whether a page is the Code tab in History (from or to named). There the stage's polite status region is the one
+ * live region (UX-26): the headline, the teaser and every progress line render without aria-live, status or busy.
+ */
+export const codeInHistory = (view, s) => view === "code" && !!(s?.from || s?.to);
+
 /** Levels 1–3 of a view as Classic lays them out: headline, key numbers, the open "Why?", extras and the details toggle. */
 export function renderSummary(view, data, defs, s = {}) {
   const p = summaryParts(view, data, defs, s);
-  if (p.loading) return skeleton();
-  return `${p.lens}<p class="headline" aria-live="polite">${esc(p.headline)}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
+  const live = !codeInHistory(view, s);
+  if (p.loading) return skeleton(live);
+  return `${p.lens}<p class="headline"${live ? ' aria-live="polite"' : ""}>${esc(p.headline)}</p>${s.coachLine ? `<p class="coach-line"><a href="#coach">${esc(s.coachLine)}</a></p>` : ""}
   <div class="nums">${p.nums.map((n) => numberTile(n, n.id === s.metric)).join("")}</div>
   ${p.why}
   ${p.extra}
@@ -614,9 +645,9 @@ function topImprovements(list) {
     .join("")}</ol><a href="#improvements">See the whole backlog</a></section>`;
 }
 
-/** Placeholder blocks while a view's first numbers load. */
-export const skeleton = () =>
-  `<div class="skel" aria-busy="true" aria-label="Loading"><span class="sk sk-line"></span><div class="nums">${'<span class="sk sk-num"></span>'.repeat(4)}</div></div>`;
+/** Placeholder blocks while a view's first numbers load: busy, unless the page keeps quiet (Code in History, UX-26). */
+export const skeleton = (busy = true) =>
+  `<div class="skel"${busy ? ' aria-busy="true"' : ""} aria-label="Loading"><span class="sk sk-line"></span><div class="nums">${'<span class="sk sk-num"></span>'.repeat(4)}</div></div>`;
 
 /** An empty state that says how to get the data. */
 export const emptyState = (title, how) => `<div class="empty" role="status"><b>${esc(title)}</b><p>${how}</p></div>`;
@@ -760,6 +791,8 @@ const CODE_ASKS = [
  * "cycles in X" open X's level in the Code view (X a path, quotes and a trailing ? dropped); none otherwise.
  */
 export function codeIntents(text) {
+  const range = rangeIntents(text);
+  if (range.length) return range;
   const q = String(text).trim().replace(/\?+$/, "").trim();
   for (const [re, label, target] of CODE_ASKS) {
     const m = q.match(re);

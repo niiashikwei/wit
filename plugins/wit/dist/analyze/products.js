@@ -5,7 +5,7 @@
  */
                                                 
 import { isPriced, priceTotal } from "../core/pricing.js";
-import { PRODUCT_LABEL,             } from "../collect/products/port.js";
+import {              productLabel } from "../collect/products/port.js";
 
                                   
                  
@@ -26,7 +26,7 @@ export function byProduct(db              , from        , to        )           
     union select product, session from runs where kind = 'tool' and started_at >= :from and started_at <= :to`).all({ from, to })                                          ;
   const out = new Map                         ();
   for (const r of rows) {
-    const a = out.get(r.product) ?? { family: r.product, label: PRODUCT_LABEL[r.product] ?? r.product, sessions: 0, prompts: 0, replies: 0, tokens: null, cost: null, approx: false, unpriced: 0 };
+    const a = out.get(r.product) ?? { family: r.product, label: productLabel(r.product), sessions: 0, prompts: 0, replies: 0, tokens: null, cost: null, approx: false, unpriced: 0 };
     a.sessions++;
     out.set(r.product, a);
   }

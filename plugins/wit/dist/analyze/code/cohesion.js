@@ -81,7 +81,7 @@ function classes(toks       , symbols              , match            , python  
 }
 
 /** Python: from the name to the first token back at or left of the `class` keyword's column. */
-function indented(toks       , at        , work      )                                {
+export function indented(toks       , at        , work      )                                {
   const col = toks[at - 1] .col;
   let j = at;
   while (++j < toks.length && !(toks[j] .bol && toks[j] .col <= col)) work.n++;
@@ -92,7 +92,7 @@ function indented(toks       , at        , work      )                          
  *  `[...]`); none when a `;` or `}` comes first, or a line starting left of or at the class's own line's
  *  start (a Kotlin class without a body), or the file ends. An Allman `{` on its own line is the body. A body
  *  never closed holds nothing (its end is -1). */
-function braced(toks       , at        , match            , work      )                                       {
+export function braced(toks       , at        , match            , work      )                                       {
   let b = at;
   while (!toks[b] .bol) b--; // the first token starts a line
   const col = toks[b] .col;

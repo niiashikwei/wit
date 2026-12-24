@@ -1,7 +1,7 @@
 // The shared view model: for one view, everything Classic shows at levels 1–3 (headline, 3–4 key
 // numbers, "Why?", details, actions) as plain values by metric id, derived from the same parts
 // Classic renders (nav.js summaryParts). Every paradigm renders from it, so parity is checkable.
-import { actionFor, summaryParts, VIEWS } from "../nav.js";
+import { actionFor, codeInHistory, summaryParts, VIEWS } from "../nav.js";
 import { PIC_DEFAULT } from "../code/pics.js";
 import { itemsSource } from "./items.js";
 import { CERTAINTY, certaintyOf } from "./shared.js";
@@ -63,7 +63,8 @@ export function viewModel(view, data, ctx = {}) {
   // Where the view's items come from (a descriptor, not data): a paradigm asks for them through ctx.items.
   const src = itemsSource(view, null, pic);
   // The Code tab's level in plain values (code/view.js codeViewModel): null while it loads; only on the Code tab.
-  const base = { view, pic, label: v.label, question: v.question, items: src ? { kind: src.kind, tool: src.tool } : null, answers: ctx.answers ?? [], ...(view === "code" ? { code: codeViewModel(data.wit_codebase, ctx) } : {}) };
+  // Code in History keeps its headline (and progress) out of the live regions: the stage's status region is the one (UX-26).
+  const base = { view, pic, headlineLive: !codeInHistory(view, ctx), label: v.label, question: v.question, items: src ? { kind: src.kind, tool: src.tool } : null, answers: ctx.answers ?? [], ...(view === "code" ? { code: codeViewModel(data.wit_codebase, ctx) } : {}) };
   const details = { open: view === "glossary" || !!ctx.details, toggle: view !== "practices" && view !== "glossary", sections: detailSections(view, pic) };
   if (view === "glossary") return { ...base, loading: false, headline: v.question, lens: "", coachLine: null, keyNumbers: [], why: { metric: null, html: "" }, details, actions: [], extraHtml: "", metrics: [] };
   const p = summaryParts(view, data, defs, ctx);

@@ -22,3 +22,5 @@ export const COLOURS = ["flags", "complexity", "churn", "coverage", "size", "who
 export const COLOUR_LABELS = { flags: "Flags", complexity: "Complexity", churn: "Churn", coverage: "Coverage", size: "Size", who: "Who wrote it" };
 /** The families the Map's legend filters by (`only=`), as 2.12 draws them. */
 export const MAP_FAMILIES = ["solid", "coupling", "cycles", "complexity", "hotspot"];
+/** What `only=` may name (2.13): every family the Map draws, History's test-first included, and new (a flag new, worse or reintroduced in the range). */
+export const MAP_ONLY = ["tdd", ...MAP_FAMILIES, "new"];

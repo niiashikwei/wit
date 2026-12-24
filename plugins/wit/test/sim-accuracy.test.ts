@@ -92,7 +92,11 @@ test("on a simulated project, Wit's delivery, CI and product numbers match what 
 });
 
 /** Metrics a tool names that a project with every source of data still can't have, and why. */
-const NO_VALUE: Record<string, string> = {};
+const NO_VALUE: Record<string, string> = {
+  // History reads coverage as of the report at or before each end of its range (§Time model); the simulated project's one coverage report is written after HEAD's last commit, past the default range's end (its last release).
+  "coverage.lines": "wit_evolution: no coverage report at or before the default range's end",
+  "coverage.changedCode": "wit_evolution: no coverage report at or before the default range's end",
+};
 
 // @req DEF-6 DEF-3
 test("on a simulated project with every source of data, every metric a tool names has a value, but for the few that can't, each with its reason", () => {

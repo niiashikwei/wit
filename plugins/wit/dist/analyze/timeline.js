@@ -5,7 +5,7 @@
  */
                                                 
 import { readSnapshots,               } from "../collect/snapshots.js";
-import { PRODUCT_LABEL,             } from "../collect/products/port.js";
+import {              productLabel } from "../collect/products/port.js";
 import { readState,                    } from "../hooks/practices.js";
 import { loadTuning } from "../hooks/store.js";
 
@@ -65,7 +65,7 @@ export function firstUse(db              )                                      
   const products = db.prepare("select product, min(at) as at from usage group by product").all()                                     ;
   return [
     ...runs.map((r) => ({ at: r.at, id: `${r.kind === "tool" ? "mcp" : r.kind}:${r.name}`, label: r.name })),
-    ...products.map((p) => ({ at: p.at, id: `product:${p.product}`, label: PRODUCT_LABEL[p.product] ?? p.product })),
+    ...products.map((p) => ({ at: p.at, id: `product:${p.product}`, label: productLabel(p.product) })),
   ];
 }
 

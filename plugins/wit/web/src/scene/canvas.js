@@ -2,8 +2,11 @@
 // for 2.5D. Colours come from the design's CSS tokens (scPalette reads them through an injected css(token)), so a
 // theme or design change redraws in its colours. 2D draws the layout's box through the camera; 2.5D draws each file as
 // a building as tall as its complexity, the ground turned in 90° steps (yaw) and seen from above at 30°, back to
-// front, with the buildings in front of the selection faded (x-ray). scHit reads a point back to the box or building
-// under it. Pure but for the context it draws on. Names carry an sc prefix: the page bundle shares one scope.
+// front, with the buildings in front of the selection faded (x-ray). In History (ARCH-29) a file's change in (A,
+// playhead] is its outline (SC_OUTLINE, the SVG's own strokes), a new flag its "+" pip and the last step its corner
+// tick; in 2.5D on the roof, and a file not there at the playhead (removed, or not yet added) lies flat and faded.
+// scHit reads a point back to the box or building under it. Pure but for the context it draws on. Names carry an sc
+// prefix: the page bundle shares one scope.
 import { HX_BOX } from "../history/layout.js";
 import { HX_LOD, hxStripRoom, hxStripShown } from "../history/lod.js";
 import { hxViewBox } from "../history/gestures.js";
@@ -21,7 +24,29 @@ export const SC_TOKENS = {
   line: "--surface",
   sel: "--new",
   ink: "--cv-node-ink",
+  // History: a change's outline (changed and removed in ink, not yet added muted), the pip and tick, and the pip's cross.
+  chg: "--ink",
+  later: "--muted",
+  pip: "--new",
+  pipInk: "--surface",
 };
+/**
+ * History's outline for a file's change, by its legend class (legend.js HX_CHANGES' outline): its colour's token key,
+ * width in layout units, dash, the share of its fill drawn (a ghost's footprint is faint) and whether the file isn't there
+ * at the playhead (flat: lying flat in 2.5D), as shell.html's
+ * `.hx-cell.hx-chg`, `.hx-gone` and `.hx-later` rules draw it in SVG.
+ */
+export const SC_OUTLINE = {
+  "hx-chg": { token: "chg", width: 2, dash: [], fill: 1 },
+  "hx-gone": { token: "chg", width: 1.5, dash: [5, 3], fill: 0.35, flat: true },
+  "hx-later": { token: "later", width: 1.5, dash: [1.5, 3], fill: 0.2, flat: true },
+};
+/** A file whose outline says it isn't there at the playhead: drawn flat in 2.5D. */
+const scGhost = (b) => !!SC_OUTLINE[b.change]?.flat;
+/** The share of a box's fill drawn: its outline's (a ghost's is faint), else all. */
+const scFillShare = (b) => SC_OUTLINE[b.change]?.fill ?? 1;
+/** The pip's side and the smallest box that has room for it (a ring's, lod.js). */
+const SC_PIP = 7;
 /** A filtered box's opacity, as the SVG's; a building in front of the selection, in x-ray. */
 export const SC_DIM = 0.15;
 export const SC_XRAY = 0.25;
@@ -48,7 +73,7 @@ export const SC_FORCED_HATCH = {
   "hx-none": [45, 6],
 };
 /** The forced palette from the system's colours (sys { canvas, text, highlight }, resolved): every fill Canvas, every line CanvasText, the selection Highlight. */
-export const scForcedPalette = (sys) => ({ ...Object.fromEntries(Object.keys(SC_TOKENS).map((k) => [k, sys.canvas])), edge: sys.text, line: sys.text, ink: sys.text, sel: sys.highlight, forced: true });
+export const scForcedPalette = (sys) => ({ ...Object.fromEntries(Object.keys(SC_TOKENS).map((k) => [k, sys.canvas])), edge: sys.text, line: sys.text, ink: sys.text, sel: sys.highlight, chg: sys.text, later: sys.text, pip: sys.text, pipInk: sys.canvas, forced: true });
 
 /** A building's height for a complexity: fixed, 6 units up to SC_TALL at SC_TALL_AT and over; 2 when not measured. */
 export const scHeight = (c) => (c == null ? 2 : 6 + Math.round(((SC_TALL - 6) * Math.min(1, c / SC_TALL_AT)) * 10) / 10);
@@ -110,15 +135,17 @@ function scDraw2d(ctx, scene, pal, size) {
   ctx.clearRect(v.x, v.y, v.w, v.h);
   const order = [...scene.boxes.filter((b) => b.kind === "module"), ...scene.boxes.filter((b) => b.kind !== "module")];
   for (const b of order) {
-    ctx.globalAlpha = b.dim ? SC_DIM : 1;
+    ctx.globalAlpha = (b.dim ? SC_DIM : 1) * scFillShare(b);
     ctx.fillStyle = scFill(b, pal);
     ctx.fillRect(b.x, b.y, b.w, b.h);
+    ctx.globalAlpha = b.dim ? SC_DIM : 1;
     // Not measured is hatched always; under forced colours each class is its pattern's hatch.
     const hatch = pal.forced ? (SC_FORCED_HATCH[b.tone] ?? null) : b.tone === "hx-none" ? SC_FORCED_HATCH["hx-none"] : null;
     if (hatch) scHatch(ctx, b, pal, 1.2 / k, hatch);
     ctx.strokeStyle = b.kind === "module" ? pal.edge : pal.line;
     ctx.lineWidth = 1 / k;
     ctx.strokeRect(b.x, b.y, b.w, b.h);
+    scMarks2d(ctx, b, pal);
   }
   ctx.globalAlpha = 1;
   // A module's strip in its header, at its right end, beside the name's least room (as the SVG draws it).
@@ -130,6 +157,49 @@ function scDraw2d(ctx, scene, pal, size) {
     ctx.strokeRect(sel.x + 2.5, sel.y + 2.5, Math.max(0, sel.w - 5), Math.max(0, sel.h - 5));
   }
   return { xray: 0 };
+}
+
+/** Strokes a path: the outline of a change, in its colour, width and dash (then the dash cleared). */
+function scOutline(ctx, pal, change, path) {
+  const o = SC_OUTLINE[change];
+  ctx.strokeStyle = pal[o.token];
+  ctx.lineWidth = o.width;
+  ctx.setLineDash(o.dash);
+  path();
+  ctx.stroke();
+  ctx.setLineDash([]);
+}
+
+/** The "+" pip: a square in the pip's colour with its cross, its top-left corner at (x, y), `s` units a side. */
+function scPip(ctx, pal, x, y, s) {
+  ctx.fillStyle = pal.pip;
+  ctx.fillRect(x, y, s, s);
+  ctx.strokeStyle = pal.pipInk;
+  ctx.lineWidth = s / 5;
+  ctx.beginPath();
+  ctx.moveTo(x + s * 0.2, y + s / 2);
+  ctx.lineTo(x + s * 0.8, y + s / 2);
+  ctx.moveTo(x + s / 2, y + s * 0.2);
+  ctx.lineTo(x + s / 2, y + s * 0.8);
+  ctx.stroke();
+}
+
+/** The corner tick of a file the last step touched: a triangle `k` units a side whose right angle is at (x, y). */
+function scTick(ctx, pal, x, y, k) {
+  ctx.fillStyle = pal.pip;
+  ctx.beginPath();
+  ctx.moveTo(x, y - k);
+  ctx.lineTo(x, y);
+  ctx.lineTo(x - k, y);
+  ctx.closePath();
+  ctx.fill();
+}
+
+/** 2D: a file's History marks, as the SVG's cell has them: its change's outline, its pip (where a ring fits) and its tick. */
+function scMarks2d(ctx, b, pal) {
+  if (b.change) scOutline(ctx, pal, b.change, () => { ctx.beginPath(); ctx.rect(b.x + 0.5, b.y + 0.5, Math.max(0, b.w - 1), Math.max(0, b.h - 1)); });
+  if (b.pip && b.w >= HX_LOD.ring && b.h >= HX_LOD.ring) scPip(ctx, pal, b.x + 2, b.y + 2, SC_PIP);
+  if (b.touched) scTick(ctx, pal, b.x + b.w - 1, b.y + b.h - 1, Math.min(8, b.w / 3, b.h / 3));
 }
 
 /** A ground point turned by the yaw about the box's middle. */
@@ -176,17 +246,19 @@ export function scIso(scene, size) {
     const turned = [[b.x, b.y], [b.x + b.w, b.y + b.h]].map(([x, y]) => scTurn(x, y, yaw));
     const [rx0, rx1] = [Math.min(turned[0][0], turned[1][0]), Math.max(turned[0][0], turned[1][0])];
     const [ry0, ry1] = [Math.min(turned[0][1], turned[1][1]), Math.max(turned[0][1], turned[1][1])];
-    const z = b.z ?? 0;
+    // A file not there at the playhead lies flat: a footprint, never a building.
+    const z = scGhost(b) ? 0 : (b.z ?? 0);
     const roof = [at(rx0, ry0, z), at(rx1, ry0, z), at(rx1, ry1, z), at(rx0, ry1, z)];
     const sides = [[at(rx0, ry1, 0), at(rx1, ry1, 0), at(rx1, ry1, z), at(rx0, ry1, z)], [at(rx1, ry0, 0), at(rx1, ry1, 0), at(rx1, ry1, z), at(rx1, ry0, z)]];
-    return { key: b.key, kind: b.kind, tone: b.tone, strip: b.strip, roof, sides, depth: b.z == null ? -Infinity : (rx0 + rx1 + ry0 + ry1) / 2, dim: !!b.dim, plate: b.z == null };
+    const marks = Object.fromEntries(["change", "pip", "touched"].filter((m) => b[m]).map((m) => [m, b[m]]));
+    return { key: b.key, kind: b.kind, tone: b.tone, strip: b.strip, ...marks, roof, sides, depth: b.z == null ? -Infinity : (rx0 + rx1 + ry0 + ry1) / 2, dim: !!b.dim, plate: b.z == null, share: scFillShare(b) };
   });
   out.sort((a, b) => a.depth - b.depth);
   const sel = out.find((b) => b.key === scene.sel && !b.plate);
   const selBox = sel && scBounds([...sel.roof, ...sel.sides.flat()]);
-  return out.map(({ dim, plate, ...b }) => {
-    const xray = !!sel && !plate && b.depth > sel.depth && scOverlap(scBounds([...b.roof, ...b.sides.flat()]), selBox);
-    return { ...b, alpha: dim ? SC_DIM : xray ? SC_XRAY : 1 };
+  return out.map(({ dim, plate, share, ...b }) => {
+    const xray = !!sel && !plate && share === 1 && b.depth > sel.depth && scOverlap(scBounds([...b.roof, ...b.sides.flat()]), selBox);
+    return { ...b, alpha: (dim ? SC_DIM : xray ? SC_XRAY : 1) * share };
   });
 }
 
@@ -217,6 +289,18 @@ function scFace(ctx, pts, alpha, shade = 0) {
   ctx.stroke();
 }
 
+/** 2.5D: a building's History marks on its roof: the change's outline round it, the pip at its back corner and the tick at its front one. */
+function scMarks3d(ctx, b, pal) {
+  if (b.change) scOutline(ctx, pal, b.change, () => {
+    ctx.beginPath();
+    b.roof.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.closePath();
+  });
+  const r = scBounds(b.roof);
+  if (b.pip) scPip(ctx, pal, (r.x0 + r.x1) / 2 - SC_PIP / 2, r.y0 + 1, SC_PIP);
+  if (b.touched) scTick(ctx, pal, (r.x0 + r.x1) / 2 + 4, r.y1 - 1, 6);
+}
+
 /**
  * 2.5D: the buildings back to front, sides shaded, the selection's roof ringed; says how many it faded in x-ray.
  * The sides are shaded by a black overlay, not the context's filter, which Chrome rasters too slowly for a city.
@@ -232,6 +316,9 @@ function scDraw3d(ctx, scene, pal, size) {
     scFace(ctx, b.sides[0], b.alpha, SC_SHADE[0]);
     scFace(ctx, b.sides[1], b.alpha, SC_SHADE[1]);
     scFace(ctx, b.roof, b.alpha);
+    scMarks3d(ctx, b, pal);
+    ctx.strokeStyle = pal.line;
+    ctx.lineWidth = 0.5;
   }
   ctx.globalAlpha = 1;
   // A module's strip on its roof, centred, within half the roof's width so it stays inside the diamond; drawn over the buildings.

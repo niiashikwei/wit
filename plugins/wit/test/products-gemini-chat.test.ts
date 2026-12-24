@@ -60,7 +60,7 @@ test("a call still running has no result yet; a cancelled one failed", () => {
   assert.deepEqual(of(events, "result").map((r) => [r.callId, r.ok, r.chars]), [[`gemini:${S}:b`, false, 0]]);
 });
 
-// @req PROD-4
+// @req PROD-4 PROD-9
 test("writing or replacing in a file edits it, once it succeeded", () => {
   const events = chatEvents(chat([gemini({ toolCalls: [
     tool("w", "write_file", { file_path: "/p/src/a.ts", content: "x" }, "success", reply({ output: "ok" })),
@@ -68,9 +68,10 @@ test("writing or replacing in a file edits it, once it succeeded", () => {
     tool("f", "replace", { file_path: "/p/src/b.ts" }, "error", reply({ error: "no match" })),
     tool("n", "write_file", {}, "success", reply({ output: "ok" })),
   ] })]));
-  assert.deepEqual(of(events, "edit").map((e) => [e.edit.id, e.edit.path, e.edit.kind, e.edit.at]), [
-    [`gemini:${S}:w`, "/p/src/a.ts", "code", Date.parse(T1)],
-    [`gemini:${S}:e`, "/p/test/a.test.ts", "test", Date.parse(T1)],
+  // The path as recorded, unclassified: it may be absolute, and only the analysis knows the project (PROD-9).
+  assert.deepEqual(of(events, "edit").map((e) => [e.edit.id, e.edit.path, "kind" in e.edit, e.edit.at]), [
+    [`gemini:${S}:w`, "/p/src/a.ts", false, Date.parse(T1)],
+    [`gemini:${S}:e`, "/p/test/a.test.ts", false, Date.parse(T1)],
   ]);
 });
 

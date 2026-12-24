@@ -2,7 +2,8 @@
  * The Map's HEAD truth (ARCH-11, ARCH-22): a small project whose flags are planted, so each module's
  * family counts are known without Wit's code. src/api/server.ts and src/store/db.ts import one
  * another (an import cycle: one flagged file in each module); src/api/routes.ts has a function of
- * cyclomatic 13 (complexity); src/ui/view.ts imports src/store, which `.claude/wit.json`'s rule
+ * cyclomatic 13 (complexity) and churns most, every case's return changed yesterday (hotspot: the top tenth for
+ * relative churn, over the complexity limit); src/ui/view.ts imports src/store, which `.claude/wit.json`'s rule
  * forbids (coupling and layering); src/core/big.ts is 420 lines and grew yesterday (single
  * responsibility, likely). HEAD also holds files outside the Map's universe: a lockfile, a binary
  * asset, a build output, a minified bundle, a README, package.json and a symlink; and two inside it
@@ -16,7 +17,8 @@ import { type Files, scenario } from "../scenario-types.ts";
 import { DAY, NOW } from "../time.ts";
 
 const big = (lines: number) => Array.from({ length: lines }, (_, i) => `export const v${i} = ${i};`).join("\n") + "\n";
-const branchy = `export function route(x: number): number {\n${Array.from({ length: 12 }, (_, i) => `  if (x === ${i}) return ${i * 2};`).join("\n")}\n  return -1;\n}\n`;
+/** A function of cyclomatic 13, its returns `k` times their case: c1 changes every one, so src/api/routes.ts churns most. */
+const branchy = (k: number) => `export function route(x: number): number {\n${Array.from({ length: 12 }, (_, i) => `  if (x === ${i}) return ${i * k};`).join("\n")}\n  return -1;\n}\n`;
 
 const router = `export class Router {
   handle(path: string): number {
@@ -61,7 +63,7 @@ const start: Files = {
   "src/api/shapes.ts": shapes,
   "src/api/router.ts": router,
   "src/api/server.ts": 'import { db } from "../store/db.ts";\nexport const server = () => db + 1;\n',
-  "src/api/routes.ts": branchy,
+  "src/api/routes.ts": branchy(2),
   "src/store/db.ts": 'import { server } from "../api/server.ts";\nexport const db = 1;\nexport const ping = () => server();\n',
   "src/ui/view.ts": 'import { db } from "../store/db.ts";\nexport const view = () => `db ${db}`;\n',
   "src/ui/theme.ts": 'export const theme = { ink: "#111", paper: "#fff" };\n',
@@ -83,12 +85,12 @@ export const mapTruth = scenario({
   steps: [
     { id: "c0", at: NOW - 20 * DAY, msg: "feat: the project", files: start, config: { architecture: { rules: [{ from: "src/ui/**", mustNot: "src/store/**" }] } } },
     // An AI product's commit, so Who wrote it has a product and No AI mark.
-    { id: "c1", at: NOW - DAY, msg: "feat: more constants\n\nCo-Authored-By: Claude <noreply@anthropic.com>", files: { "src/core/big.ts": big(420) } },
+    { id: "c1", at: NOW - DAY, msg: "feat: more constants\n\nCo-Authored-By: Claude <noreply@anthropic.com>", files: { "src/core/big.ts": big(420), "src/api/routes.ts": branchy(3) } },
   ],
   expect: {
     head: {
       modules: {
-        "src/api": { cycles: 1, complexity: 1 },
+        "src/api": { cycles: 1, complexity: 1, hotspot: 1 },
         "src/store": { cycles: 1 },
         "src/ui": { coupling: 1 },
         "src/core": { solid: 1 },

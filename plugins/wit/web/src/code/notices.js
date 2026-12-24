@@ -30,5 +30,32 @@ export function mergeStanding(get) {
  */
 export const mergeShown = (s) => !!s.legacyFrom || (s.view === "code" && s.standing === "owed");
 
-/** The notice: its words and a Dismiss button (shell.html's merge-dismiss saves the standing). */
-export const mergeNotice = () => `<p class="merge-notice"><span class="merge-notice-t">${MERGE_TEXT}.</span> <button type="button" class="btn" data-act="merge-dismiss">Dismiss<span class="sr"> the notice</span></button></p>`;
+/**
+ * History's disclosure (ARCH-25, 2.13): what Wit reads and when, and how far it may grow, from the commits History
+ * counts (20 KB each, PERF-8's 20 MB per 1,000; never under 1 MB); before it has counted them, no size.
+ */
+export function hxDisclosure(commits) {
+  const size = commits == null ? "" : `, up to ~${Math.max(1, Math.round(commits * 0.02))} MB`;
+  return `Reading this release's changes now at low priority; the rest of history only when you open History${size}. To read only the ranges you open, set "history": {"background": false} in wit.json.`;
+}
+
+/**
+ * The first-visit card's lines (UX-24): the merge words where mergeShown says, and History's disclosure on the
+ * Code tab until the card is dismissed (someone new sees it too, alone); none when neither.
+ * @param {{ legacyFrom?: string | null, view: string, standing: string }} s
+ */
+export function firstVisit(s) {
+  const card = { merge: mergeShown(s), disclosure: s.view === "code" && s.standing !== "seen" };
+  return card.merge || card.disclosure ? card : null;
+}
+
+/**
+ * The card: the merge words (or, for someone new, the disclosure alone), the disclosure as a sub-line, and a Dismiss
+ * button (shell.html's merge-dismiss saves the standing). o { merge, disclosure (its text, or none) }.
+ * @param {{ merge?: boolean, disclosure?: string | null }} [o]
+ */
+export function mergeNotice({ merge = true, disclosure = null } = {}) {
+  const sub = disclosure ? ` <span class="first-visit-sub">${disclosure.replace(/"/g, "&quot;")}</span>` : "";
+  const words = merge ? `<span class="merge-notice-t">${MERGE_TEXT}.</span>` : "";
+  return `<p class="${merge ? "merge-notice" : "first-visit"}">${words}${sub} <button type="button" class="btn" data-act="merge-dismiss">Dismiss<span class="sr"> the notice</span></button></p>`;
+}

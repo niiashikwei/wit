@@ -8,7 +8,19 @@ const CODE_EXT = /\.(ts|tsx|mts|cts|js|jsx|mjs|cjs|py|rb|go|rs|java|kt|kts|scala
 
 export const isCodeFile = (path: string) => CODE_EXT.test(path);
 
-/** Test files by folder and name, in every language: the one rule, shared by git, the pyramid, tasks and guardrails. */
+/** Files a tool writes, not a person or Claude: lockfiles, generated types, snapshots, bundles. */
+export const GENERATED = /(^|\/)(package-lock\.json|npm-shrinkwrap\.json|yarn\.lock|pnpm-lock\.yaml|bun\.lockb?|Cargo\.lock|Gemfile\.lock|poetry\.lock|uv\.lock|Pipfile\.lock|composer\.lock|go\.sum|Podfile\.lock|pubspec\.lock|mix\.lock|flake\.lock|database\.types\.ts|supabase\.types\.ts)$|(^|\/)(__snapshots__|__generated__|generated|dist|build)\/|\.(min\.(js|css)|map|snap|pb\.go|g\.dart|freezed\.dart)$|_pb2(_grpc)?\.pyi?$|\.(generated|gen)\.\w+$/;
+/** Dependencies, build output and bundles, on top of the generated files. */
+const EXCLUDED = /(^|\/)(node_modules|vendor|vendors|third[_-]party|bower_components|Pods|\.venv|venv|site-packages|dist|build|out|target|coverage|\.next|\.nuxt|\.git)\/|[.-]min\.(js|css)$|\.bundle\.js$/;
+/** A path the code scans leave out unread, in Now and History alike: vendored, built, generated, lockfile or minified by name. */
+export const excludedPath = (path: string) => EXCLUDED.test(path) || GENERATED.test(path);
+
+/**
+ * Test files by folder and name, in every language: the one rule, shared by git, the pyramid, tasks and guardrails.
+ * Every rule here is given a path relative to the project (core/paths.ts relPath), so a folder above the project
+ * (a project under ~/code/tests/, a temp folder) never makes its files tests; the product adapters record the
+ * paths they edit unclassified for that reason.
+ */
 const TEST_PATH = [
   /(^|\/)(tests?|__tests__|specs?|e2e|cypress|playwright)\//i,
   /[._-](test|spec)\.[\w]+$/i,
@@ -22,6 +34,9 @@ export const isTestFile = (path: string) => TEST_PATH.some((re) => re.test(path)
 
 /** A test written in code: a test-named code file. Fixtures and data beside the tests (test/fixtures/users.json) are not tests. */
 export const isTestCode = (path: string) => isTestFile(path) && isCodeFile(path);
+
+/** Source: code that isn't a test (PRAC-7's denominator, the task linker's and design.ts's). */
+export const isSource = (path: string) => isCodeFile(path) && !isTestFile(path);
 
 export type EditKind = "test" | "code" | "other";
 
@@ -80,4 +95,12 @@ export function patchedPaths(patch: string): string[] {
   const ops = [...patch.matchAll(/^\*\*\* (Add File|Update File|Move to|Delete File): (.+)$/gm)].map((m) => ({ op: m[1], path: m[2]!.trim() }));
   const written = ops.filter((o, i) => o.op === "Add File" || o.op === "Move to" || (o.op === "Update File" && ops[i + 1]?.op !== "Move to"));
   return [...new Set(written.map((o) => o.path))];
+}
+
+/** A file's line, as a coverage report gives it. */
+export type Covered = { linesTotal: number; linesHit: number; branchesTotal: number; branchesHit: number };
+
+/** A file fully covered: every line hit, and every branch when branches were measured (the practices' and History's one rule). */
+export function fullyCovered(c: Covered): boolean {
+  return c.linesHit >= c.linesTotal && c.branchesHit >= c.branchesTotal;
 }

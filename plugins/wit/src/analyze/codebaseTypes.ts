@@ -22,6 +22,7 @@ export type ResolveContext = {
   tsPaths?: { baseUrl: string; paths: Record<string, string[]> } | null;
   goModule?: string | null;
   pythonRoots?: string[];                  // e.g. ["", "src"]
+  probe?: (key: string) => void;           // told of each lookup a resolution makes (History's reverse index)
 };
 // table code_imports(path, target, spec, line, kind, external)   primary key (path, line, spec)
 // table code_symbols(path, name, kind, line, exported)           primary key (path, line, name)
@@ -47,8 +48,9 @@ export interface ModuleNode {
   children: ModuleNode[];  // only to the requested depth
 }
 export interface Edge { from: string; to: string; weight: number /* import statements */; cyclic: boolean }
-export interface Cycle { members: string[]; edges: number }
-export interface RuleBreak { rule: string; from: string; to: string; line: number; spec: string }
+/** `muted`: Now's flag for this very cycle or break is muted (ARCH-31); it still counts. */
+export interface Cycle { members: string[]; edges: number; muted?: true }
+export interface RuleBreak { rule: string; from: string; to: string; line: number; spec: string; muted?: true }
 export type InsightKind = "cycle" | "rule" | "hub" | "untested-hub" | "hotspot-in-hub" | "orphan" | "external" | "more-cycles";
 /** Where to break a cycle: its lightest edge, with the first import line (null between folders). */
 export interface Cut { from: string; to: string; imports: number; line: number | null }
@@ -67,8 +69,8 @@ export interface Insight {
 
 /** The Map's families of flags in Now (ARCH-22): what the code scan, git and the rules give a file. */
 export type MapFamily = "solid" | "coupling" | "cycles" | "complexity" | "hotspot";
-/** A flag on a file: its family, and whether it was observed or is only likely. */
-export interface MapFlag { family: MapFamily; observed: boolean }
+/** A flag on a file: its family, whether it was observed or is only likely, and `muted` when every flag of Now's behind it is muted (ARCH-31). */
+export interface MapFlag { family: MapFamily; observed: boolean; muted?: true }
 /** A file on the Map (ARCH-11): HEAD's path and blob bytes, the group (module or part) it is drawn in, the scan's
  *  figures (null when the scan didn't read it), churn in the range, line coverage, the AI product of the newest
  *  commit that changed it (null: no AI mark) and its flags in family order. */
@@ -79,6 +81,11 @@ export interface MapFile {
 }
 /** The Map's files at a level, the project's other files counted (not code), and how many the cap left out. */
 export interface CodeMap { files: MapFile[]; other: number; capped: number }
+/**
+ * A flag in Now as the panel's Mute names it, as a tuple to keep the answer small (PERF-7: a large project has hundreds):
+ * its key's rule id, subject paths and symbol name (a symbol's owner is always null in Now), and 1 when it is muted.
+ */
+export type NowKey = [rule: string, paths: string[], name: string | null, muted: 0 | 1];
 /** HEAD's tree as one ls-tree read gives it (collect/headtree.ts). */
 export type MapTree = { files: { path: string; bytes: number }[]; other: number; capped: number };
 
@@ -111,6 +118,8 @@ export interface CodebaseAnswer {
   };
   /** The Map's files (system and module levels, when HEAD's tree is read): null when HEAD can't be read. */
   map?: CodeMap | null;
+  /** Now's flags by their mute keys (ARCH-31), muted ones said so, wherever the Map is drawn: the panel's Mute names a flag by its key. The page's alone: never over MCP. */
+  now?: NowKey[];
   /** A function: its own `name` and the `owner` it is a method of (null for a free function). */
   fn?: { path: string; name: string; owner: string | null; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number };
 }

@@ -58,6 +58,7 @@ export class Wit {
     this.env.HOME = tempDir("wit-userhome-"); // isolates ~/.claude.json
     this.env.CLAUDE_CONFIG_DIR = join(this.env.HOME, ".claude"); // no real marketplaces
     this.env.WIT_UPDATE_CHECK = "off"; // update tests turn it back on
+    this.env.WIT_HISTORY_FILL = "off"; // no History filler, unless a test that fills asks for one (DATA-15)
     this.big = this.makeFile("secret_customer_file.py", 3000);
     this.small = this.makeFile("small.py", 1);
   }

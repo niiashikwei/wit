@@ -4,6 +4,7 @@
  * delete it and the next read backfills. It keeps what it has read even after Claude Code deletes
  * old transcripts (cleanupPeriodDays), so history outlives them.
  */
+import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
 import { DatabaseSync, type StatementSync } from "node:sqlite";
@@ -51,6 +52,10 @@ create table if not exists prompt_scores (
 create index if not exists prompt_scores_at on prompt_scores (at);
 create table if not exists coach_state (key text primary key, value text);
 create table if not exists inventory_snapshots (at integer primary key, items text not null);
+create table if not exists mutes (
+  rule_id text not null, paths text not null, owner text not null default '', name text not null default '',
+  sha text, at integer not null, primary key (rule_id, paths, owner, name)
+);
 create table if not exists events (
   ts integer not null, hook text not null, type text not null, branch text, detail text not null default '',
   primary key (ts, hook, type, detail)
@@ -115,6 +120,10 @@ create table if not exists incidents (
 );
 create table if not exists tags (name text primary key, sha text not null, peeled_sha text, at integer not null);
 create table if not exists report_commits (report text primary key, sha text, mapped_sha text);
+create table if not exists task_commits (task text not null, sha text not null, confidence real not null, rule text not null, primary key (task, sha));
+create index if not exists task_commits_sha on task_commits (sha);
+create table if not exists merge_files (sha text not null, path text not null, primary key (sha, path));
+create index if not exists merge_files_path on merge_files (path);
 create table if not exists test_reports (
   path text not null, hash text not null, at integer not null, kind text not null,
   framework text, layer text, primary key (path, hash)
@@ -172,7 +181,9 @@ create table if not exists code_function_owners (path text not null, idx integer
 /**
  * Raise when the tables change: an older store is dropped and read again from the transcripts.
  * coach_state is never dropped: it holds the Coach's reset point, so a rebuild can't bring back
- * prompts you deleted. Nor is inventory_snapshots: what was set up when can't be read again.
+ * prompts you deleted. Nor is inventory_snapshots: what was set up when can't be read again. Nor is
+ * mutes (2.13, ARCH-31: each flag you muted, by its rule id, subject paths and symbol, with the sha it
+ * was muted at; never a lineage id or fid, which a History rebuild mints again): it came in with no raise.
  * A table that is only added needs no raise (`create table if not exists` makes it in an older store),
  * and a raise would drop history Claude Code may since have deleted: code_files and code_functions
  * (the code scan, keyed by path and git blob; figures and names, never source text) came in that way,
@@ -186,17 +197,20 @@ create table if not exists code_function_owners (path text not null, idx integer
  * owner of each method in code_functions, by its index; scan output, filled by codescan's SCAN_VERSION 3).
  * 16 added runs.prompted (PRAC-35: the practices an agent's delegation prompt asked for, as ids; the
  * prompt is only matched at parse time).
+ * task_commits (PRAC-7: the landed commits each task's edits went into, collect/tasklink.ts) and merge_files
+ * (the files of the side commits each landed merge brought in, its change as the linker reads it) came in 2.13
+ * with no raise.
  */
 export const VERSION = 16;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
-  "commit_files", "tags", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases", "report_commits",
+  "commit_files", "tags", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases", "report_commits", "task_commits", "merge_files",
   "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions", "code_imports", "code_symbols",
   "code_fingerprints", "code_classes", "code_function_owners",
 ];
 
 /** The tables a rebuild leaves alone, because what they hold cannot be read again (see above). */
-export const KEPT = ["coach_state", "inventory_snapshots"];
+export const KEPT = ["coach_state", "inventory_snapshots", "mutes"];
 
 /** A prompt as the short excerpt other views show (the Coach alone reads the whole text). */
 export const PROMPT_EXCERPT = "case when length(text) > 160 then substr(text, 1, 159) || '…' else text end";
@@ -207,6 +221,46 @@ export const MAIN_BRANCH_KEY = "git:main";
 /** Set while stored line counts are zeros read from a partial clone, not counts. */
 export const LINES_KEY = "git:lines";
 
+/**
+ * Main-store meta counter History's overlay is keyed by (its `inputs_version`): every writer of what the
+ * overlay reads (test_reports, ci_runs, deploys, tags and, from 2.13, task_commits and mutes) raises it in the
+ * same transaction, and only when it changed something.
+ */
+export const OVERLAY_SEQ = "overlay:seq";
+export function raiseOverlay(db: DatabaseSync): void {
+  db.prepare("insert into meta (key, value) values (?, '1') on conflict (key) do update set value = cast(value as integer) + 1").run(OVERLAY_SEQ);
+}
+
+/**
+ * The overlay's tables a writer may rewrite wholesale: each one's rows as one text (char(31) between
+ * columns, char(30) between rows), in rowid order, a plain scan. Every writer here writes the same rows
+ * in the same order when nothing changed (a delete and the same list again, or `insert or replace` of
+ * the same list), so the same rows read the same; rows reordered with no change would only raise once.
+ */
+type OverlayTable = "tags" | "deploys" | "ci_runs";
+
+/** A table's rows as one text, every column the schema has (a column a migration adds included). */
+function rowsText(db: DatabaseSync, table: OverlayTable): string {
+  const cols = (db.prepare(`select name from pragma_table_info('${table}') order by cid`).all() as { name: string }[]).map((c) => `coalesce("${c.name}", '')`);
+  return (db.prepare(`select group_concat(${cols.join(" || char(31) || ")}, char(30)) as t from ${table}`).get() as { t: string | null }).t ?? "";
+}
+
+/**
+ * Runs `write` (inside the caller's transaction) and raises overlay:seq when the rows of `tables` are
+ * not what they were: a delete and the same rows written again is no change.
+ */
+export function overlaid<T>(db: DatabaseSync, tables: readonly OverlayTable[], write: () => T): T {
+  const print = () => {
+    const h = createHash("sha1");
+    for (const t of tables) h.update(`${t}\0${rowsText(db, t)}\0`);
+    return h.digest("hex");
+  };
+  const before = print();
+  const out = write();
+  if (print() !== before) raiseOverlay(db);
+  return out;
+}
+
 export function getMeta(db: DatabaseSync, key: string): string | null {
   const r = db.prepare("select value from meta where key = ?").get(key) as { value: string } | undefined;
   return r ? r.value : null;
@@ -215,12 +269,24 @@ export function setMeta(db: DatabaseSync, key: string, value: string): void {
   db.prepare("insert into meta (key, value) values (?, ?) on conflict (key) do update set value = excluded.value").run(key, value);
 }
 
+/** A commit's lines added and deleted as ingest counted them; undefined when the store hasn't read that SHA. */
+export function commitLines(db: DatabaseSync, sha: string): { added: number; deleted: number } | undefined {
+  return stmt(db, "select added, deleted from commits where sha = ?").get(sha) as { added: number; deleted: number } | undefined;
+}
+
+/** Makes the folder a database at `path` lives in, only you can list it (mkdir's mode only applies to a new folder). */
+export function privateFolder(path: string): void {
+  mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
+  chmodSync(dirname(path), 0o700);
+}
+
+/** Only you read the database at `path`, with its -wal and -shm. */
+export function ownFiles(path: string): void {
+  for (const f of [path, `${path}-wal`, `${path}-shm`]) if (existsSync(f)) chmodSync(f, 0o600);
+}
+
 export function openStore(path: string): DatabaseSync {
-  if (path !== ":memory:") {
-    mkdirSync(dirname(path), { recursive: true, mode: 0o700 });
-    // mkdir's mode only applies to a new folder.
-    chmodSync(dirname(path), 0o700);
-  }
+  if (path !== ":memory:") privateFolder(path);
   const db = new DatabaseSync(path);
   // The server and a manual ingest may write at once: wait for the other rather than fail.
   db.exec("pragma busy_timeout = 5000; pragma journal_mode = wal; pragma synchronous = normal;");
@@ -233,9 +299,22 @@ export function openStore(path: string): DatabaseSync {
   }
   db.exec(SCHEMA);
   // Only you read it: it holds excerpts of commands and hook output.
-  if (path !== ":memory:")
-    for (const f of [path, `${path}-wal`, `${path}-shm`]) if (existsSync(f)) chmodSync(f, 0o600);
+  if (path !== ":memory:") ownFiles(path);
   return db;
+}
+
+/**
+ * The store as History's filler reads it (DATA-14): read-only, never made, migrated or written. Null
+ * when there is none (or it lives in another process's memory); "mismatch" when it was written at
+ * another version, which the filler takes as its cue to stop cleanly.
+ */
+export function openStoreReadOnly(path: string): DatabaseSync | null | "mismatch" {
+  if (path === ":memory:" || !existsSync(path)) return null;
+  const db = new DatabaseSync(path, { readOnly: true });
+  const { user_version } = db.prepare("pragma user_version").get() as { user_version: number };
+  if (user_version === VERSION) return db;
+  db.close();
+  return "mismatch";
 }
 
 const prepared = new WeakMap<DatabaseSync, Map<string, StatementSync>>();

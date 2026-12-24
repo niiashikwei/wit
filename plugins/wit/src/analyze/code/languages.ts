@@ -54,6 +54,8 @@ export type Spec = {
   owners?: OwnerRules;
   /** The word a method reaches its own object's members by (`this`, `self`), for class cohesion (ARCH-18); none where Wit reads no classes. */
   member?: string;
+  /** Whether a bracketed list before a declaration is its attributes (C#'s `[Serializable]`). */
+  attributes?: boolean;
   /** Keywords that add one to cyclomatic complexity. */
   cyc: Set<string>;
   /** Null-coalescing operators: one to cyclomatic, nothing to cognitive. */
@@ -220,6 +222,7 @@ export const SPECS: Record<string, Spec> = {
     asserts: { names: set("expect should Should"), prefixes: ASSERT, follow: CALLS, defFollow: set("{ =>") },
     member: "this",
     owners: owners("class struct interface record", "{ : < ( where"),
+    attributes: true,
     cyc: set("if for foreach while case catch"),
     coalesce: set("??"),
     ternary: true,

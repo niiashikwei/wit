@@ -2,14 +2,14 @@
 // give (PRAC-7). Undefined means the practice does not apply to the task. The defect log
 // (docs/practices-defects.md) names the rows that failed before their fix.
 import assert from "node:assert/strict";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import { test, type TestContext } from "node:test";
 import type { DatabaseSync } from "node:sqlite";
 import { coverageScripts, measure, type TaskOptions } from "../src/analyze/practices.ts";
 import { openStore } from "../src/core/store.ts";
-import { END, MIN, type Scenario, sc, store, T0 } from "./helpers/scenarios.ts";
+import { AT, END, MIN, type Scenario, sc, store, T0 } from "./helpers/scenarios.ts";
 
 const DAY = 86_400_000;
 
@@ -149,7 +149,7 @@ test("requirements scenarios: tests written for the change pass after its last s
     ["a test named for the singular of a plural module", () => sc().edit("/p/web/src/views.js").test("/p/test/practices-view.test.ts").run(), 100],
     ["a scratch script written after the run is not a source edit", () => sc().edit().test().run().write("/private/tmp/claude-501/s/1/scratchpad/ed1.py"), 100],
     ["a script in a temp folder outside the project is not a source edit", () => sc().edit().test().run().write("/var/folders/7t/x/T/fix.py"), 100, { root: "/p" }],
-    ["without the project's folder, a temp script still counts (a project may live in a temp folder)", () => sc().edit().test().run().write("/var/folders/7t/x/T/fix.py"), 0],
+    ["without the project's folder, a temp script still counts (a project may live in a temp folder)", () => sc().in(null).edit("src/a.ts").test("test/a.test.ts").run().write("/var/folders/7t/x/T/fix.py"), 0],
     ["a file outside the project is not a source edit", () => sc().edit().test().run().write("/elsewhere/tool.ts"), 100, { root: "/p" }],
     ["a file inside the project still is", () => sc().edit().test().run().write("/p/src/b.ts"), 0, { root: "/p" }],
     // A project that itself lives under a folder named scratchpad: only a scratchpad inside it is scratch.
@@ -157,6 +157,83 @@ test("requirements scenarios: tests written for the change pass after its last s
     ["a project under a scratchpad folder: its own file edited after the run still counts", () => sc().edit("/w/scratchpad/p/src/a.ts").test("/w/scratchpad/p/test/a.test.ts").run().write("/w/scratchpad/p/src/b.ts"), 0, { root: "/w/scratchpad/p" }],
     ["a scratchpad inside the project is still scratch", () => sc().edit("/w/p/src/a.ts").test("/w/p/test/a.test.ts").run().write("/w/p/scratchpad/try.py"), 100, { root: "/w/p" }],
   ]);
+});
+
+/** A project that lives under folders named tests and scratchpad, as a temp folder can. */
+const NESTED = "/home/me/scratchpad/tests/app";
+const nestedTdd = (base = NESTED) => sc().test(`${base}/test/a.test.ts`).run("npm test", false).edit(`${base}/src/a.ts`).run();
+
+// @req PRAC-7 PROD-9
+test("a project under a test-named folder: each edit is judged by its path in the project, never by the folders above it", async (t) => {
+  await t.test("with the project's folder, a source edit is code and the change is test-first", () => {
+    const v = nestedTdd().values({ root: NESTED });
+    assert.deepEqual([v.coded, v.values.tdd, v.values.requirements], [true, 100, 100]);
+  });
+  await t.test("with only the session's folder (a worktree), the same", () => {
+    const wt = `${NESTED}/.claude/worktrees/w1`;
+    const v = sc().in(`${wt}/sub`).test(`${wt}/test/a.test.ts`).run("npm test", false).edit(`${wt}/src/a.ts`).run().values();
+    assert.deepEqual([v.coded, v.values.tdd, v.values.requirements], [true, 100, 100]);
+    const out = sc().in(`${wt}/sub`).edit(`${wt}/src/a.ts`).test(`${wt}/test/a.test.ts`).run().write("/private/tmp/claude-501/s/1/scratchpad/ed1.py").values();
+    assert.equal(out.values.requirements, 100, "a script outside the session's project is no source edit after the run");
+  });
+  await t.test("with no folder known at all, only file names count", () => {
+    const v = sc().in(null).test(`${NESTED}/test/a.test.ts`).run("npm test", false).edit(`${NESTED}/src/a.ts`).run().values();
+    assert.deepEqual([v.coded, v.values.tdd], [true, 100]);
+  });
+  await t.test("a test folder inside the project is still a test folder", () => {
+    const v = sc().write(`${NESTED}/src/tests/x.ts`).write(`${NESTED}/e2e/a.spec.ts`).run().values({ root: NESTED });
+    assert.deepEqual([v.coded, v.values.pyramid], [false, 50], "tests only: a unit test and an end-to-end one");
+  });
+  await t.test("a scratchpad inside the project is still scratch; a page there is a mockup", () => {
+    const v = sc().write(`${NESTED}/scratchpad/mock.html`).ask().edit(`${NESTED}/web/views.js`).write(`${NESTED}/scratchpad/try.py`).values({ root: NESTED });
+    assert.deepEqual([v.coded, v.values.mockup], [true, 100]);
+  });
+  await t.test("the project's own pages under a mockup-named ancestor are not mockups", () => {
+    const P = "/home/me/mockups/app";
+    const v = sc().edit(`${P}/web/index.html`).ask().edit(`${P}/web/views.js`).values({ root: P });
+    assert.equal(v.values.mockup, 0);
+  });
+  await t.test("measure takes the session's folder from the store", () => {
+    const db = openStore(":memory:");
+    const s = sc().in(NESTED);
+    s.test(`${NESTED}/test/a.test.ts`).run("npm test", false).edit(`${NESTED}/src/a.ts`).run();
+    store(db, "n", [{ at: AT, text: "change a" }], s.evs);
+    const v = measure(db, END + DAY).per.get(`n:${AT}`)!;
+    assert.deepEqual([v.coded, v.values.tdd], [true, 100]);
+  });
+});
+
+// @req PRAC-7 PROD-9
+test("a shell edit is judged by the file it writes: the home folder expanded, a relative path taken from the folder it ran in", async (t) => {
+  await t.test("~ is the home folder, so a project under ~/code/tests/ has code", () => {
+    const P = join(homedir(), "code", "tests", "myapp");
+    const v = sc().in(P).test(`${P}/test/a.test.ts`).run("npm test", false).sh("sed -i s/a/b/ ~/code/tests/myapp/src/a.ts").run().values({ root: P });
+    assert.deepEqual([v.coded, v.values.tdd], [true, 100]);
+  });
+  await t.test("../ from a subfolder of the project is still the project's", () => {
+    const v = sc().in("/p/web").test().run("npm test", false).sh("sed -i s/a/b/ ../src/a.ts").run().values({ root: "/p" });
+    assert.deepEqual([v.coded, v.values.tdd], [true, 100]);
+  });
+  await t.test("a relative path from a folder outside the project is not the project's", () => {
+    const v = sc().in("/elsewhere").sh("sed -i s/a/b/ src/a.ts").values({ root: "/p" });
+    assert.equal(v.coded, false);
+  });
+  await t.test("a leading cd moves the folder its paths are taken from", () => {
+    const v = sc().in("/p/test").test().run("npm test", false).sh("cd /p/src && sed -i s/a/b/ a.ts").run().values({ root: "/p" });
+    assert.deepEqual([v.coded, v.values.tdd], [true, 100]);
+  });
+});
+
+// @req PRAC-7 PROD-9
+test("a session in a subfolder of its checkout, with no project folder given: a test beside it is still a test", () => {
+  const top = realpathSync(mkdtempSync(join(tmpdir(), "wit-sub-")));
+  try {
+    mkdirSync(join(top, ".git"));
+    const v = sc().in(join(top, "src")).test(join(top, "test", "a.test.ts")).run("npm test", false).edit(join(top, "src", "a.ts")).run().values();
+    assert.deepEqual([v.coded, v.values.tdd], [true, 100]);
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
 });
 
 // @req PRAC-7

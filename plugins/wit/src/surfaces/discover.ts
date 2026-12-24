@@ -9,7 +9,7 @@ import { join } from "node:path";
 import { budgetStatus } from "../core/budget.ts";
 import { claudeHome, witHome } from "../core/paths.ts";
 import { detectProducts } from "../collect/inventory.ts";
-import { PRODUCT_LABEL, type Family } from "../collect/products/port.ts";
+import { productLabel } from "../collect/products/port.ts";
 import { toolset } from "../collect/snapshots.ts";
 import { catalogOf, freshness, readScan, scan } from "../collect/scan/catalog.ts";
 import { type Fetch, httpGet } from "../collect/scan/net.ts";
@@ -86,7 +86,6 @@ export function discoverView(p: Project, input: Record<string, unknown>, now: nu
   const events = whatChanged(p.db);
   const arrived = events.filter((e) => (e.kind === "added" || e.kind === "first-use") && TOOL_KINDS.test(e.id) && e.at >= from).slice(0, TOOLS_COMPARED);
   const active = byProduct(p.db, from, now);
-  const label = (f: string) => PRODUCT_LABEL[f as Family] ?? f;
   const trials = readTrials().filter((t) => t.root === p.root);
   const recommendations = recommend({
     now, days,
@@ -94,7 +93,7 @@ export function discoverView(p: Project, input: Record<string, unknown>, now: nu
     // A tool's value counts the sessions since it arrived (at least a day's worth); a switch's, the busiest product's.
     tools: arrived.map((e) => ({ id: e.id, label: e.label, compared: comparePeriods(p.db, e.at, e.at - Math.max(14 * DAY, now - e.at), now), scope: scopeOf(byProduct(p.db, e.at, now), Math.max(1, (now - e.at) / DAY)) })),
     products: active.slice(1).map((a) => ({
-      family: a.family, label: label(a.family), main: label(active[0]!.family), compared: { at: from, ...compareProducts(p.db, active[0]!.family, a.family, from, now) },
+      family: a.family, label: productLabel(a.family), main: productLabel(active[0]!.family), compared: { at: from, ...compareProducts(p.db, active[0]!.family, a.family, from, now) },
       scope: scopeOf([active[0]!], days), tasks: { a: active[0]!.prompts, b: a.prompts },
     })),
     needs, listings, installed: ids, trials,

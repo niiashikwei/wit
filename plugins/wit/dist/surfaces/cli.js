@@ -35,6 +35,7 @@ import { serveMcp, VERSION } from "./mcp.js";
 import { env, listProjects, projectRoot } from "../core/paths.js";
 import { serveWeb } from "./server.js";
 import { runMore } from "./commands.js";
+import { historyFill, parseTake } from "../collect/filler.js";
 import { routerSummary, setRouter } from "./router.js";
 import { practicesSummary, setAllPractices, setPractice } from "./practices.js";
 import { itemsSummary, itemsView } from "./items.js";
@@ -347,6 +348,9 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
         return exit(1);
       }
     }
+    case "history-fill":
+      // The detached History filler that the server and MCP start (DATA-15); not a command you run.
+      return exit(await historyFill(root, { take: parseTake(flags.take) }));
     case "projects":
       for (const p of listProjects())
         log(`${new Date(p.lastAt).toISOString().slice(0, 10)}  ${String(p.sessions).padStart(5)} sessions  ${p.root}`);

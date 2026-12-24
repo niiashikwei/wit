@@ -10,9 +10,11 @@ import { esc, fmtAgo, fmtNum, fmtPct, pill } from "../format.js";
 import { cvRenderDepMap } from "./depmap.js";
 import { COLOUR_DEFAULT, COLOUR_LABELS, COLOURS, PIC_DEFAULT, PICS } from "./pics.js";
 import { cvMapTable, cvRenderMap, cvRenderSymbols } from "./map.js";
+import { hmFiles, hmGraph } from "../history/timemap.js";
 import { cvCopies, cvFiles, cvMetricRows, cvMetrics } from "./metrics.js";
 import { cvRenderMatrix } from "./depmatrix.js";
 import { CV_MEASURES, cvModuleTable, cvName, cvRenderTreemap } from "./treemap.js";
+import { hsTable } from "../history/summary.js";
 
 /** The badge's words, exactly (ARCH-13). */
 export const CV_APPROX = "imports read from tokens; dynamic loading, reflection and dependency injection aren't seen";
@@ -76,6 +78,12 @@ export const cvNoScan = (a) => a.scanned.at == null && !a.scanned.files;
 
 /** A key number from the answer, or null with no answer or no scan (never a 0 that was not counted). */
 export const cvKey = (a, k) => (a && !cvNoScan(a) ? a.key[k] : null);
+/** A key number of the cycles or rule breaks the answer shows, with its muted share when any is muted (ARCH-31: "3 (1 muted)", a muted flag still counts); null otherwise. */
+export function cvMutedCount(a, k) {
+  const n = cvKey(a, k);
+  const muted = n == null ? 0 : a[k].filter((x) => x.muted).length;
+  return muted ? `${fmtNum(n)} (${fmtNum(muted)} muted)` : null;
+}
 
 const CV_SEVERITY = { bad: ["bad", "Bad"], warn: ["warn", "Needs a look"], info: ["unknown", "Information"] };
 const cvPlural = (n, one, many) => `${fmtNum(n)} ${n === 1 ? one : many}`;
@@ -83,11 +91,11 @@ const cvLink = (href, focus, text) => `<a href="${esc(href(focus))}" data-focus=
 const cvInside = (focus, p) => !focus || p === focus || p.startsWith(`${focus}/`);
 
 /** What the view knows and doesn't: the approximate badge, the scan's age, files skipped, files pending, the answer's notes. */
-function cvHonesty(a, now) {
+function cvHonesty(a, now, live = true) {
   const s = a.scanned;
   const when = s.at == null ? "Scan time not recorded" : `Scanned ${fmtAgo(s.at, now)}`;
   const line = `${when} · ${cvPlural(s.files, "file", "files")}${s.skipped ? ` · ${fmtNum(s.skipped)} skipped (too large, generated or unreadable)` : ""}`;
-  const pending = s.pending ? `<p class="meta cv-pending" role="status">Still scanning: ${esc(cvPlural(s.pending, "file", "files"))} pending. The map fills in on the next refresh.</p>` : "";
+  const pending = s.pending ? `<p class="meta cv-pending"${live ? ' role="status"' : ""}>Still scanning: ${esc(cvPlural(s.pending, "file", "files"))} pending. The map fills in on the next refresh.</p>` : "";
   const notes = a.notes.length ? `<ul class="plain cv-notes">${a.notes.map((n) => `<li class="meta">${esc(n)}</li>`).join("")}</ul>` : "";
   return `<div class="cv-honest"><p><span class="tag cv-approx">approximate</span> <span class="cv-approx-t">${esc(CV_APPROX)}</span></p><p class="meta cv-scan">${esc(line)}</p>${pending}${notes}</div>`;
 }
@@ -150,7 +158,8 @@ function cvInsights(list, href, heading) {
 /**
  * The picture of a level in the page's View, with the Map's Colour by: the Map of HEAD's files (ARCH-22) when
  * the answer has one (else, with no commit to size, the modules' treemap by code lines), the dependency map, or
- * the matrix.
+ * the matrix; in History, once the Map at the playhead is read, the Map's union of files and the dependency map's and
+ * matrix's union graph (ARCH-29).
  */
 /** The page's View, as the picture draws it: the Map unless Dependencies or Matrix. */
 const cvKind = (ctx) => (ctx.pic === "deps" || ctx.pic === "matrix" ? ctx.pic : "map");
@@ -159,7 +168,7 @@ const cvColour = (ctx) => (COLOURS.includes(ctx.colour) ? ctx.colour : COLOUR_DE
 /** The Colour by control: one link per colour, the current one marked. */
 const cvColours = (ctx) => `<nav class="cv-lens cv-colour" aria-label="Colour by">${COLOURS.map((m) => `<a href="${esc(ctx.href(ctx.focus, { colour: m }))}" data-colour="${m}"${m === cvColour(ctx) ? ' aria-current="true"' : ""}>${esc(COLOUR_LABELS[m])}</a>`).join("")}</nav>`;
 /** What the Map's renderers take from the page: the level, focus, colour, filter, selection, camera and links. */
-const cvMapOpts = (ctx, level, label) => ({ level, focus: ctx.focus, colour: cvColour(ctx), only: ctx.only, sel: ctx.sel, zoom: ctx.zoom, d3: ctx.d3, href: ctx.href, tableHref: ctx.tablesHref, label });
+const cvMapOpts = (ctx, level, label) => ({ level, focus: ctx.focus, colour: cvColour(ctx), only: ctx.only, sel: ctx.sel, zoom: ctx.zoom, d3: ctx.d3, href: ctx.href, tableHref: ctx.tablesHref, label, time: ctx.time, reduced: !!ctx.time?.reduced, live: ctx.live, nowHref: ctx.nowHref, rangeHref: ctx.rangeHref });
 
 /** The symbol level (ARCH-23) on the Map: a file's functions and methods, at its file (L2) or one of them (L3). */
 function cvSymbols(a, ctx) {
@@ -174,9 +183,16 @@ function cvPicture(nodes, edges, ctx, label, map) {
   const nodeHref = (f) => ctx.href(f);
   const files = kind === "map" && map;
   const heading = files ? "Files" : label;
+  // In History, once the Map at the playhead is read (ARCH-29): the range's union, each file's change and its flags there.
+  const hist = ctx.time?.history ? ctx.time.map?.map : null;
+  const at = files ? hist : null;
+  const drawn = at ? { ...map, files: hmFiles(map.files, at, { focus: ctx.focus, touched: ctx.time.touched }) } : map;
+  // Dependencies and Matrix in History: the range's union graph, its edges ghosted where they aren't there at the playhead.
+  const g = kind !== "map" && hist ? hmGraph(nodes, hist, { focus: ctx.focus }) : { nodes, edges };
+  const unit = g.nodes === nodes ? undefined : "file import";
   const pic = files
-    ? cvRenderMap(map, cvMapOpts(ctx, ctx.level, `${label}: files by size`))
-    : kind === "map" ? cvRenderTreemap(nodes, { measure: CV_MEASURES[colour] ? colour : "complexity", href: nodeHref, label: `${label} by size` }) : kind === "matrix" ? cvRenderMatrix(nodes, edges, { href: nodeHref, label: `${label}: dependency matrix` }) + cvModuleTable(nodes, nodeHref, `${label}, as a table`) : cvRenderDepMap(nodes, edges, { href: nodeHref, label: `${label} and their imports` });
+    ? cvRenderMap(drawn, { ...cvMapOpts(ctx, ctx.level, `${label}: files by size`), hist: !!at })
+    : kind === "map" ? cvRenderTreemap(nodes, { measure: CV_MEASURES[colour] ? colour : "complexity", href: nodeHref, label: `${label} by size` }) : kind === "matrix" ? cvRenderMatrix(g.nodes, g.edges, { href: nodeHref, label: `${label}: dependency matrix`, unit }) + cvModuleTable(g.nodes, nodeHref, `${label}, as a table`) : cvRenderDepMap(g.nodes, g.edges, { href: nodeHref, label: `${label} and their imports` });
   return `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">${esc(heading)}</h3>${colours}</div>${pic}</section>`;
 }
 
@@ -283,19 +299,23 @@ export function renderCodeView(a, ctx) {
   const focus = cvNorm(ctx.focus);
   const open = (level) => `${cvViews(ctx)}<section class="cv" id="code-view" data-cv-level="${level}" aria-labelledby="cv-h">`;
   const state = cvStateOf(a, focus);
-  if (state === "reading") return `${open("reading")}${cvNav(focus, ctx.href)}<h2 id="cv-h" tabindex="-1">${esc(focus || "The codebase")}</h2><p class="meta cv-reading" role="status" aria-busy="true">Reading ${esc(focus || "the codebase")}…</p></section>`;
+  if (state === "reading") return `${open("reading")}${cvNav(focus, ctx.href)}<h2 id="cv-h" tabindex="-1">${esc(focus || "The codebase")}</h2><p class="meta cv-reading"${ctx.live === false ? "" : ' role="status" aria-busy="true"'}>Reading ${esc(focus || "the codebase")}…</p></section>`;
   if (state === "none") {
-    return `${open("none")}<h2 id="cv-h" tabindex="-1">No code scan yet</h2><p>Wit reads this project's tracked source files in the background the first time the dashboard asks for them; nothing leaves this machine. Open this view again in a moment. If it stays empty, check that the project is a git repository with source files committed or staged.</p>${cvHonesty(a, ctx.now)}</section>`;
+    return `${open("none")}<h2 id="cv-h" tabindex="-1">No code scan yet</h2><p>Wit reads this project's tracked source files in the background the first time the dashboard asks for them; nothing leaves this machine. Open this view again in a moment. If it stays empty, check that the project is a git repository with source files committed or staged.</p>${cvHonesty(a, ctx.now, ctx.live !== false)}</section>`;
   }
   const [eyebrow, title] = CV_HEAD[a.level] ?? CV_HEAD.system;
   const body = a.level === "module" ? cvModule(a, { ...ctx, focus }) : a.level === "file" ? cvFile(a, { ...ctx, focus }) : a.level === "function" ? cvFunction(a, { ...ctx, focus }) : cvSystem(a, { ...ctx, focus });
-  return `${open(esc(a.level))}${cvNav(focus, ctx.href)}<div class="eyebrow">${esc(eyebrow)}</div><h2 id="cv-h" tabindex="-1">${esc(title(focus))}</h2>${cvHonesty(a, ctx.now)}${body}</section>`;
+  return `${open(esc(a.level))}${cvNav(focus, ctx.href)}<div class="eyebrow">${esc(eyebrow)}</div><h2 id="cv-h" tabindex="-1">${esc(title(focus))}</h2>${cvHonesty(a, ctx.now, ctx.live !== false)}${body}</section>`;
 }
 
-/** The Code view's details: the external packages and every node and edge as tables. ctx as renderCodeView's. */
+/**
+ * The Code view's details (As table): in History the summary's tree as a table first (ARCH-27), then the external
+ * packages and every node and edge as tables. ctx as renderCodeView's.
+ */
 export function renderCodeDetails(a, ctx) {
-  const open = '<section class="cv-more" id="code-tables" aria-labelledby="cv-more-h"><h2 id="cv-more-h">Packages and tables</h2>';
-  if (a === undefined) return `${open}<p class="meta" role="status" aria-busy="true">Reading the code map…</p></section>`;
+  const table = ctx.time?.history ? hsTable(ctx.time.page, { href: ctx.href }) : "";
+  const open = `<section class="cv-more" id="code-tables" aria-labelledby="cv-more-h"><h2 id="cv-more-h">Packages and tables</h2>${table ? `<h3>History</h3>${table}` : ""}`;
+  if (a === undefined) return `${open}<p class="meta"${ctx.live === false ? "" : ' role="status" aria-busy="true"'}>Reading the code map…</p></section>`;
   if (a === null || cvNoScan(a)) return `${open}<p class="meta">No code scan yet.</p></section>`;
   const pk = cvTable("External packages and how many files use each", [["Package"], ["Files", 1]], a.external.map((p) => `<tr><td><code>${esc(p.name)}</code></td><td class="num">${esc(fmtNum(p.files))}</td></tr>`), "No external packages imported.");
   const nodes = a.modules.length ? cvModuleTable(a.modules, (f) => ctx.href(f), "Every module shown, with its figures") : '<p class="meta">No modules at this level.</p>';

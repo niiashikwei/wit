@@ -8,6 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isolatedGitEnv } from "../../src/core/gitenv.ts";
 import { slug } from "../../src/core/paths.ts";
 import { HOUR, MIN } from "../sim/time.ts";
 import { NOW } from "./now.ts";
@@ -94,12 +95,12 @@ export function reviewRun(dir: string, s: Session, at: number, n: string, type: 
 export function commit(root: string, tmp: string, at: number, message: string, change: () => void) {
   change();
   const when = new Date(at).toISOString();
-  const env = { ...process.env, HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x", GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when };
+  const env = { ...isolatedGitEnv(process.env), HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x", GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when };
   execFileSync("git", ["add", "-A"], { cwd: root, env });
   execFileSync("git", ["commit", "-q", "-m", message], { cwd: root, env });
 }
 
 /** The full sha of the commit whose subject is `subject`. */
-export const shaOf = (root: string, subject: string) => String(execFileSync("git", ["log", "--format=%H", `--grep=^${subject}$`], { cwd: root })).trim();
+export const shaOf = (root: string, subject: string) => String(execFileSync("git", ["log", "--format=%H", `--grep=^${subject}$`], { cwd: root, env: isolatedGitEnv(process.env) })).trim();
 
 export { NOW };

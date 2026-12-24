@@ -1,8 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { join, posix, win32 } from "node:path";
 import { editKind, isCodeFile, isTestCommand, isTestFile, testRunFailed, writtenByShell, patchedPaths } from "../src/core/code.ts";
+import { baseOf, belowProject, checkoutOf, classifyPath, relPath, sessionFile } from "../src/core/paths.ts";
 
 // @req PROD-9
 test("code files are source in a programming language; docs and config are not", () => {
@@ -17,6 +19,111 @@ test("test files are recognised across languages (shared with git)", () => {
   assert.equal(isTestFile("src/attest.ts"), false);
   for (const f of ["pkg/a_test.go", "spec/cart_spec.rb", "e2e/login.ts", "ui/login.cy.ts", "ui/flow.pw.tsx", "playwright/home.ts", "src/CartSpec.scala", "x.integration.mjs", "lib/__tests__/a.js", "test_x.py"]) assert.ok(isTestFile(f), f);
   for (const f of ["src/spectrum.ts", "src/contest.go", "docs/e2e.md.bak"]) assert.equal(isTestFile(f), false, f);
+});
+
+// @req PROD-9
+test("a path is classified by its part in the project: folders above the project never decide", () => {
+  // Inside the project, and inside a worktree of it: the tail below the project (or the worktree).
+  assert.equal(relPath("/home/me/tests/app", "/home/me/tests/app/src/a.ts"), "src/a.ts");
+  assert.equal(relPath("/home/me/tests/app", "/home/me/tests/app/.claude/worktrees/w1/src/a.ts"), "src/a.ts");
+  assert.equal(relPath("/home/me/tests/app", "/home/me/tests/app/src/tests/x.ts"), "src/tests/x.ts", "a test folder inside the project is kept");
+  assert.equal(relPath("/home/me/tests/app", "/home/me/tests/app/e2e/a.spec.ts"), "e2e/a.spec.ts");
+  // Outside the project: none of the project's.
+  assert.equal(relPath("/home/me/tests/app", "/home/me/tests/other/a.ts"), null);
+  assert.equal(relPath("/home/me/tests/app", "/home/me/tests/app"), null, "the project's own folder is no file in it");
+  assert.equal(relPath("/home/me/tests/app", "/home/me/tests/app-old/a.ts"), null, "a folder that only starts with the project's name");
+  // A relative path is the project's already (git, a report, a shell edit); one that climbs out is not.
+  assert.equal(relPath("/r", "src/a.ts"), "src/a.ts");
+  assert.equal(relPath(null, "./src/a.ts"), "src/a.ts");
+  assert.equal(relPath("/r", "../tests/a.ts"), null);
+  assert.equal(relPath(null, ".."), null);
+  // With no folder known, only the file's name: no ancestor named tests/ or scratchpad/ is kept.
+  assert.equal(relPath(null, "/home/me/tests/app/src/a.ts"), "a.ts");
+  assert.equal(relPath(undefined, "/tmp/scratchpad/tests/app/a.test.ts"), "a.test.ts");
+  // So a source file under a test-named ancestor is code, and a real test inside the project is a test.
+  assert.equal(editKind(relPath("/home/me/tests/app", "/home/me/tests/app/src/a.ts")!), "code");
+  assert.equal(editKind(relPath("/home/me/tests/app", "/home/me/tests/app/src/tests/x.ts")!), "test");
+  assert.equal(editKind(relPath(null, "/home/me/tests/app/src/a.ts")!), "code");
+  // What the rules are given: the path in the project, or the name alone outside it; below the project, else the session's repository.
+  assert.deepEqual([classifyPath("/home/me/tests/app", "/home/me/tests/app/test/a.ts"), classifyPath("/home/me/tests/app", "/home/me/tests/b/x.ts")], ["test/a.ts", "x.ts"]);
+  assert.deepEqual([baseOf("/r", "/q"), baseOf(null, "/q/.claude/worktrees/w1/sub"), baseOf(null, null), baseOf(undefined, "")], ["/r", "/q", null, null]);
+});
+
+// @req PROD-9
+test("a shell's home folder (~) is the home folder, so a project under ~/code/tests/ keeps only its own part", () => {
+  const app = join(homedir(), "code", "tests", "myapp");
+  assert.equal(relPath(app, "~/code/tests/myapp/src/a.ts"), "src/a.ts");
+  assert.equal(editKind(relPath(app, "~/code/tests/myapp/src/a.ts")!), "code");
+  assert.equal(relPath(null, "~/code/tests/myapp/src/a.ts"), "a.ts", "no folder known: its name alone");
+  assert.equal(relPath(app, "~/elsewhere/a.ts"), null, "outside the project");
+  assert.equal(relPath(app, "~"), null, "the home folder itself is no file in the project");
+  assert.equal(relPath(app, "~x/a.ts"), "~x/a.ts", "another user's home is not expanded: a relative name");
+});
+
+// @req PROD-9
+test("a file a session's tool call names is taken from the folder the call ran in", () => {
+  assert.equal(sessionFile("/p/web", "../src/a.ts"), "/p/src/a.ts");
+  assert.equal(sessionFile("/p/web", "src/a.ts"), "/p/web/src/a.ts");
+  assert.equal(sessionFile("/p/web", "/p/test/a.ts"), "/p/test/a.ts", "an absolute path as it is");
+  assert.equal(sessionFile("/p/web", "~/a.ts"), join(homedir(), "a.ts"), "the home folder first");
+  assert.deepEqual([sessionFile(null, "../src/a.ts"), sessionFile(undefined, "src/a.ts")], ["../src/a.ts", "src/a.ts"], "no folder known: as written");
+  assert.equal(sessionFile("C:\\p\\web", "..\\src\\a.ts", win32), "C:\\p\\src\\a.ts");
+});
+
+// @req PROD-9
+test("a session in a subfolder of its checkout takes paths below the checkout, found once by its .git", () => {
+  const top = realpathSync(mkdtempSync(join(tmpdir(), "wit-checkout-")));
+  try {
+    mkdirSync(join(top, ".git"));
+    mkdirSync(join(top, "src", "deep"), { recursive: true });
+    assert.equal(checkoutOf(join(top, "src", "deep")), top);
+    assert.equal(baseOf(null, join(top, "src")), top);
+    assert.equal(classifyPath(baseOf(null, join(top, "src")), join(top, "test", "helpers.ts")), "test/helpers.ts");
+    assert.equal(checkoutOf(join(top, ".claude", "worktrees", "w1", "sub")), top, "a worktree's folder counts as its repository");
+    rmSync(join(top, ".git"), { recursive: true });
+    assert.equal(checkoutOf(join(top, "src", "deep")), top, "looked up once per folder");
+    assert.equal(checkoutOf(join(top, "lib")), join(top, "lib"), "with no checkout above it: the folder itself");
+    assert.equal(checkoutOf("/q/.claude/worktrees/w1/sub"), "/q", "or the repository of its worktree");
+  } finally {
+    rmSync(top, { recursive: true, force: true });
+  }
+});
+
+// @req PROD-9
+test("a home folder that is a checkout (dotfiles) is not a project's checkout: the walk stops below it", () => {
+  const home = realpathSync(mkdtempSync(join(tmpdir(), "wit-home-")));
+  const was = process.env.HOME;
+  process.env.HOME = home;
+  try {
+    mkdirSync(join(home, ".git"));
+    mkdirSync(join(home, "code", "tests", "myapp", "src"), { recursive: true });
+    mkdirSync(join(home, "code", "r", ".git"), { recursive: true });
+    const app = join(home, "code", "tests", "myapp");
+    assert.equal(checkoutOf(join(app, "src")), join(app, "src"), "no checkout below home: the folder itself");
+    assert.equal(classifyPath(baseOf(null, app), join(app, "src", "a.ts")), "src/a.ts");
+    assert.equal(checkoutOf(join(home, "code", "r", "lib")), join(home, "code", "r"), "a checkout below home is still found");
+    assert.equal(checkoutOf(home), home, "home itself");
+  } finally {
+    process.env.HOME = was;
+    rmSync(home, { recursive: true, force: true });
+  }
+});
+
+// @req PROD-9
+test("the project-path rule holds on Windows: drive letters and backslashes, a worktree, another drive", () => {
+  assert.equal(relPath("C:\\p", "C:\\p\\src\\a.ts", win32), "src/a.ts");
+  assert.equal(relPath("C:\\p", "C:\\p\\.claude\\worktrees\\w1\\test\\a.test.ts", win32), "test/a.test.ts");
+  assert.equal(relPath("C:\\p", "C:/p/.claude/worktrees/e2e/src/a.ts", win32), "src/a.ts", "a worktree written with forward slashes");
+  assert.equal(relPath("/r", "/r/x/../.claude/worktrees/e2e/src/a.ts", posix), "src/a.ts", "or with a .. in it");
+  assert.equal(relPath("C:\\p", "C:\\q\\a.ts", win32), null);
+  assert.equal(relPath("C:\\p", "D:\\p\\a.ts", win32), null, "another drive is outside");
+  assert.equal(relPath("C:\\p", "src\\a.ts", win32), "src/a.ts");
+  assert.equal(relPath("C:\\p", "..\\a.ts", win32), null);
+  assert.equal(relPath(null, "C:\\tests\\app\\a.ts", win32), "a.ts");
+  // One rule below the project, shared with the test reports (testreports.ts rel).
+  assert.equal(belowProject("C:\\p", "C:\\p\\src\\a.ts", win32), "src/a.ts");
+  assert.equal(belowProject("/r", "/r/.claude/worktrees/w/src/a.ts", posix), "src/a.ts");
+  assert.equal(belowProject("/r", "/q/a.ts"), "../q/a.ts");
 });
 
 // @req PROD-9

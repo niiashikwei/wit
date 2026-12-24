@@ -9,7 +9,7 @@
  *   it ran: { name, status, rawArgs or params, result }.
  * A bubble without a time follows the conversation's start, in order, a millisecond apart.
  */
-import { editKind, isTestCommand, testRunFailed, writtenByShell } from "../../../core/code.ts";
+import { isTestCommand, testRunFailed, writtenByShell } from "../../../core/code.ts";
 import type { ParsedEvent } from "../port.ts";
 
 const CURSOR = "product:cursor";
@@ -60,7 +60,7 @@ function toolEvents(t: Json, id: string, session: string, at: number): ParsedEve
   const command = name === "run_terminal_cmd" && typeof args.command === "string" ? args.command : "";
   const target = args.target_file ?? args.file_path;
   const paths = WRITES.has(name) && typeof target === "string" ? [target] : writtenByShell(command);
-  if (ok) paths.forEach((path, i) => events.push({ type: "edit", edit: { id: paths.length > 1 ? `${id}#${i}` : id, session, at, path, kind: editKind(path) } }));
+  if (ok) paths.forEach((path, i) => events.push({ type: "edit", edit: { id: paths.length > 1 ? `${id}#${i}` : id, session, at, path } }));
   if (isTestCommand(command)) events.push({ type: "testrun", run: { id, session, at, passed: !testRunFailed(text, !ok) } });
   return events;
 }

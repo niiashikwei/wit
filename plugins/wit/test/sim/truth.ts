@@ -3,7 +3,7 @@
  * (scenario-types.ts's Truth) and not from Wit's own code: each value follows the metric's definition
  * in REQUIREMENTS.md and src/core/definitions.ts. `check` lists every number Wit gets wrong.
  */
-import { type Family, parentsOf, type Report, type Scenario, type Step, trees, type Truth } from "./scenario-types.ts";
+import { type Family, parentsOf, type Report, type Scenario, type Step, taggedSteps, trees, type Truth } from "./scenario-types.ts";
 import { DAY } from "./time.ts";
 
 const WEEK = 7 * DAY;
@@ -95,7 +95,7 @@ const bytes = (s: string) => new TextEncoder().encode(s).length;
 export function headTruth(s: Scenario) {
   const head = s.head ?? "main";
   const tip = s.steps.filter((st) => (st.branch ?? "main") === head).at(-1)!;
-  const tree = trees(s).get(tip.id)!;
+  const tree = trees(s, [tip.id]).get(tip.id)!;
   const outside = new Set(s.expect.head?.outside ?? []);
   const files = [...tree.keys()].sort();
   const universe = files.filter((p) => {
@@ -119,8 +119,8 @@ export function firstParents(s: Scenario): Step[] {
   const parents = parentsOf(s);
   const byId = new Map(s.steps.map((st) => [st.id, st]));
   const line: Step[] = [];
-  for (let st = s.steps.filter((x) => (x.branch ?? "main") === "main").at(-1); st; st = byId.get(parents.get(st.id)![0]!)) line.unshift(st);
-  return line;
+  for (let st = s.steps.filter((x) => (x.branch ?? "main") === "main").at(-1); st; st = byId.get(parents.get(st.id)![0]!)) line.push(st);
+  return line.reverse();
 }
 
 /** The step a branch's checkout holds once `upTo` (a step id) has happened: its newest commit so far, or none yet. */
@@ -183,7 +183,7 @@ function globTest(glob: string): RegExp {
  * v-tags, release* when most are release-tags, else [0-9]*); otherwise those named like a release.
  */
 export function releaseTags(s: Scenario): string[] {
-  const tags = s.steps.flatMap((st) => (st.tag === undefined ? [] : [typeof st.tag === "string" ? st.tag : st.tag.name]));
+  const tags = taggedSteps(s).map((t) => t.name);
   let rule = s.steps.reduce((d, st) => (typeof st.config?.deploy === "string" ? st.config.deploy : d), "auto");
   const named = tags.filter((t) => RELEASE_NAME.test(t));
   if (rule === "auto" && named.length >= 2) {
@@ -215,10 +215,7 @@ export function failing(s: Scenario): Record<string, number | null> {
 export function retained(s: Scenario, { keep = 60, cap = 200 } = {}): Record<string, { kept: string[]; dropped: string[] }> {
   const truth = Object.values(reportTruth(s));
   const releases = new Set(releaseTags(s));
-  const tagged = s.steps.flatMap((st) => {
-    const name = typeof st.tag === "string" ? st.tag : st.tag?.name;
-    return name !== undefined && releases.has(name) ? [typeof st.tag === "object" ? (st.tag.on ?? st.id) : st.id] : [];
-  });
+  const tagged = taggedSteps(s).filter((t) => releases.has(t.name)).map((t) => t.commit);
   const at = new Map(s.steps.map((st) => [st.id, st.at]));
   const newestFirst = (ids: string[]) => [...ids].sort((a, b) => at.get(b)! - at.get(a)!);
   const commits = [...newestFirst(tagged), ...newestFirst(firstParents(s).map((c) => c.id))];

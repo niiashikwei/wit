@@ -60,8 +60,8 @@ test("the blind judge only samples tasks its session ran after the SOLID arm was
   const { db } = richSeed();
   const from = T0 + 120 * DAY; // the seeded tasks run from about day 7 to day 177
   // Nothing judged yet, so every coded task in a SOLID session is a candidate.
-  const all = solidCandidates(db, RICH_NOW, armsFrom(0, false));
-  const later = solidCandidates(db, RICH_NOW, armsFrom(from, false));
+  const all = solidCandidates(db, RICH_NOW, null, armsFrom(0, false));
+  const later = solidCandidates(db, RICH_NOW, null, armsFrom(from, false));
   assert.ok(all.length > later.length);
   assert.ok(later.every((c) => c.task.at >= from - ARM_GRACE_MS));
 });

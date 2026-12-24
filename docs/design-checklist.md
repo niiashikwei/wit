@@ -60,3 +60,17 @@ Checked against Playwright screenshots of the large sim (`npm run bench:sim -- l
 | Map 2.5D | ✓ | ✓ | ✓ | ✓ | The large sim's city lost its canvas (Chrome dropped the context while rastering the sides' brightness filters): the sides are shaded by a black overlay now, and a canvas the browser restores is drawn again (F4). The module's strip sits on its roof. |
 | Map stage island | ✓ | ✓ | ✓ | ✓ | No fix needed: the level chip, zoom controls, Fit and the 2.5D and turn buttons stay inside the stage at every level, and the key hint wraps under it (D3). |
 | Removed-design notice | ✓ | ✓ | ✓ | ✓ | No fix needed: one line above the headline, in the merge notice's panel style, naming the removed design and saying the page is Classic (C2), its Dismiss button reached by Tab with a visible ring, and focus moving to the page's title once dismissed (F3); it wraps at 360 px with no sideways scroll (D3). The design bar's three lens tiles keep their row at 360 px. |
+
+## Walk (Wit 2.13)
+
+Checked against Playwright screenshots of History on a small seed in Classic, Samsara and Matrix, light and dark, at 1440 px and at 360 px. The seed was mute.spec's: a release, then an AI product's commit that makes an import cycle. The views walked were the stage at the playhead, a brush of B by the keys, a step, play, a summary item opened and followed, Mute, and the narrow sheet. Each row was a pass after the fixes listed.
+
+| Surface | H | D | C | F | Fixes made during the walk |
+|---|---|---|---|---|---|
+| History strip | ✓ | ✓ | ✓ | ✓ | No fix needed. The strip, the From and To pickers and the transport sit above the picture in every design. The summary's headline leads the panel (H1). The range label says "v1.0.0 → 58dab1f (2 commits)" with its readiness under it (C1). |
+| History sheet | ✓ | ✓ | ✓ | ✓ | No fix needed. At 360 px the strip, the pickers and the map stack with no sideways scroll, and the panel is the sheet's "History details" peek under the map (D3). The 44 px controls and Esc and Back are asserted by `code-history-narrow.spec.ts` and `code-history-mute.spec.ts` (F3). |
+| History brush | ✓ | ✓ | ✓ | ✓ | No fix needed. While the keys hold a draft, the To picker shows the new end and the panel keeps the range the link holds until the keys stop, then says the moved end once (C2; `code-history-keys.spec.ts`). |
+| History play | ✓ | ✓ | ✓ | ✓ | No fix needed. Play becomes Pause in place, and the status line names the commit drawn ("317a206 'feat: b reads a' 29 May 2026, 1 of 2"). The Matrix design draws ⋯ in its monospace font, which reads as a dash but keeps its name "More" (C4). |
+| History step | ✓ | ✓ | ✓ | ✓ | No fix needed. Home puts the playhead on A + 1, the changed file is outlined, and the stage's tree keeps keyboard focus (F4). |
+| Following a summary item | ✓ | ✓ | ✓ | ✓ | No fix needed. Architecture → #1 → Show me opens src/api with b.ts selected, and the status line says "Module: src/api, 2 items, 2 flagged" (the level line added while fixing the slice 14 reviews). |
+| Mute | ✓ | ✓ | ✓ | ✓ | Mute was drawn as the browser's own grey button, unlike Copy as Markdown, in every design and both schemes. It now takes the design's button style (`btn hm-mute`), red first in `history-timemap.test.ts` (H2, C4). Its pressed state, the status line and focus staying on it are asserted by `code-history-mute.spec.ts`. |

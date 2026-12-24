@@ -191,7 +191,7 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv-node.cv-in-cyc rect{stroke:var(--cv-cycle);stroke-width:2}
 .cv-node text,.cv-l{fill:var(--cv-node-ink);font:600 12px var(--body);pointer-events:none}
 .cv-node:focus{outline:none}.cv-node:focus-visible rect,.cv-node:hover rect{stroke:var(--new);stroke-width:3}
-.cv-edge{fill:none;stroke:var(--cv-edge)}.cv-arrow{fill:var(--cv-edge)}
+.cv-edge{fill:none;stroke:var(--cv-edge)}.cv-arrow{fill:var(--cv-edge)}.cv-edge.cv-ghost{stroke-dasharray:4 3;opacity:.45}
 .cv-cyc path{stroke:var(--cv-cycle);stroke-dasharray:5 4;stroke-width:1.6;fill:none}
 .cv-el{fill:var(--cv-cycle);font:600 11px var(--mono)}
 .cv-list,.cv-ins ol,.cv-cycles ul{font-size:14px}
@@ -199,7 +199,7 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv-2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:16px}
 .cv-2 h4{margin:0 0 6px;font-size:14px}
 .cv .ltbl table,.cv-more .ltbl table{min-width:0}
-.cv-matrix td.cv-mcyc{color:var(--miss);font-weight:650}
+.cv-matrix td.cv-mcyc{color:var(--miss);font-weight:650}.cv-matrix td.cv-mghost{outline:1px dashed var(--muted);outline-offset:-3px;font-style:italic}
 .cv-reading{font-style:italic}
 /* The Map (ARCH-11, ARCH-22; web/src/code/map.js): files in their modules' boxes, filled by the Colour by, flags as one glyph set; the legend's swatches share the cells' classes. */
 .hx-map .hx-mod .hx-mbox{fill:color-mix(in srgb,var(--cv-node),var(--cv-edge) 10%);stroke:var(--cv-edge);stroke-width:1}
@@ -213,6 +213,13 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .hx-pbg{fill:var(--cv-heat-none)}.hx-pln{stroke:var(--cv-edge);stroke-width:1.2}
 .hx-dim{opacity:.15}.hx-sw .hx-dim{opacity:.35}
 .hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel{fill:none;stroke:var(--new);stroke-width:2.5}
+.hx-map .hx-cell.hx-chg>rect:first-child,.hx-sw rect.hx-chg{stroke:var(--ink);stroke-width:2}
+.hx-map .hx-cell.hx-gone>rect:first-child,.hx-sw rect.hx-gone{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 3;fill-opacity:.35}
+.hx-map .hx-cell.hx-later>rect:first-child,.hx-sw rect.hx-later{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:1.5 3;fill-opacity:.2}
+.hx-ren{fill:none;stroke:var(--ink);stroke-width:1.5;pointer-events:none}.hx-arwh{fill:var(--ink)}
+.hx-pip rect{fill:var(--new);stroke:var(--surface);stroke-width:1}.hx-pip path{fill:none;stroke:var(--surface);stroke-width:1.4;stroke-linecap:round}
+.hx-change{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.hx-change li{display:flex;gap:6px;align-items:center}
+.hm-sel h4{margin:8px 0 2px;font:600 14px var(--mono);overflow-wrap:anywhere}.hm-flags{display:flex;flex-direction:column;gap:6px;font-size:13.5px}.hm-flags code{font-size:.9em}
 /* The Map's stage (ARCH-23, UX-23, UX-25): the level's badge, the zoom control, one tree as the tab stop, the mini-map above 1×. */
 .hx-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
 .hx-level{padding:2px 10px;border:1px solid var(--line);border-radius:99px;font:600 12px var(--body)}
@@ -228,10 +235,70 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .hx-mini{position:absolute;right:8px;bottom:8px;width:160px;height:96px;background:var(--surface);border:1px solid var(--line);border-radius:4px;cursor:move;touch-action:none}
 .hx-mm{fill:color-mix(in srgb,var(--cv-node),var(--cv-edge) 20%);stroke:var(--cv-edge);stroke-width:4}.hx-view{fill:none;stroke:var(--new);stroke-width:10}
 .hx-hint{margin:0}
+/* Time on the stage (ARCH-28, UX-26, UX-28): the strip (24 px in Now, 56 px open in History), its brush and playhead, the overview, the pickers; the panel beside the map from 720 px, else a bottom sheet with a peek. */
+.tl{margin:8px 0;font-size:13px}
+.tl-main{display:flex;align-items:center;gap:10px;height:24px}
+.tl[data-state=open] .tl-main{height:56px}
+.tl-track{position:relative;flex:1;min-width:0;height:100%}
+/* The stage's strip shares the .tl class with Flow's timeline, whose ".tl svg" stretches its picture: these hold the strip's to its own box. */
+#code-stage .tl-hist{display:block;min-width:0;width:100%;height:100%;border-bottom:1px solid var(--line)}
+.tl-col{fill:transparent}.tl-range{fill:var(--new-bg)}
+.tl-s-code{fill:color-mix(in srgb,var(--ink) 55%,transparent)}.tl-s-tests{fill:color-mix(in srgb,var(--ink) 30%,transparent)}.tl-s-api{fill:var(--new)}.tl-s-data{fill:color-mix(in srgb,var(--new) 55%,var(--ink))}.tl-s-infra{fill:color-mix(in srgb,var(--ink) 80%,transparent)}
+.tl-tag,.tl-horizon{stroke-width:1;vector-effect:non-scaling-stroke}.tl-tag{stroke:var(--ink)}.tl-horizon{stroke:var(--new);stroke-dasharray:4 3}
+.tl-mark-deploy{fill:var(--ink)}.tl-mark-ci{fill:var(--miss)}
+.tl-brush{position:absolute;inset:0;pointer-events:none}
+/* Each thumb is its own half of the strip, A and B the lower, the playhead the upper, its line (::before, never a target) the strip's whole height: the playhead sitting on B never hides B's thumb from a pointer, and no two targets overlap. */
+.tl-thumb,.tl-play{position:absolute;width:14px;margin-left:-7px;pointer-events:auto;cursor:ew-resize;touch-action:none}
+.tl-thumb{top:50%;bottom:0}.tl-play{top:-4px;bottom:50%}
+.tl-thumb::before,.tl-play::before{content:"";position:absolute;left:6px;top:-100%;bottom:0;width:3px;background:var(--ink);border-radius:2px;pointer-events:none}
+.tl-play::before{top:0;bottom:calc(-100% + 4px);background:var(--new);width:2px}
+/* The transport (ARCH-28): each transition's duration from the motion table (playback.js motionOf), a 0 ms cut under reduced motion; a step-touched file pulses, or under reduced motion shows a static corner tick. */
+.tl-play{transition:left var(--m-playhead) linear}
+.hx-map .hx-cell.hx-pulse>rect:first-child{animation:hx-pulse var(--m-pulse) ease-out 1}
+@keyframes hx-pulse{from{stroke:var(--new);stroke-width:5}to{stroke-width:1}}
+.hx-tick{fill:var(--new);stroke:var(--surface);stroke-width:1}
+.pb{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:6px}
+.pb-b{min-width:28px;min-height:28px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:600 13px var(--body);cursor:pointer}
+.pb-b[aria-pressed=true]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.pb-menu{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;flex-basis:100%;padding:4px 0}
+.pb-g{display:inline-flex;gap:4px;align-items:center}.pb-gl{font-size:12px;color:var(--muted)}.pb-len{margin:0}
+.pb-chip{display:none}
+.pb-notice{margin:8px 0;padding:8px 10px;border:2px solid var(--new);border-radius:8px}.pb-notice h4{margin:0 0 4px;font-size:13.5px}.pb-card{margin:0}.pb-acts{margin:6px 0 0}
+.pb-notice:focus{outline:3px solid var(--new);outline-offset:2px}
+.pb-help ul{display:flex;flex-direction:column;gap:2px;margin:6px 0 0;font-size:13px}
+@media (max-width:719px){.pb-chip{display:inline-flex;align-items:center}.pb-b{min-height:44px;min-width:44px}}
+@media (pointer:coarse){.pb-b{min-height:44px;min-width:44px}}
+.tl-thumb:focus{outline:none}.tl-thumb:focus-visible,.tl-play:focus-visible{outline:3px solid var(--new);outline-offset:1px;border-radius:3px}.tl-play:focus{outline:none}
+.tl-over{height:6px;margin-top:3px}#code-stage .tl-over svg{display:block;min-width:0;width:100%;height:6px}.tl-over rect{fill:color-mix(in srgb,var(--ink) 35%,transparent)}.tl-over .tl-window{fill:none;stroke:var(--new);stroke-width:1.5;vector-effect:non-scaling-stroke}
+.tl-pick{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px}
+.tl-in{display:inline-flex;gap:6px;align-items:center}.tl-in input{width:13ch;padding:4px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:12px var(--mono)}
+.tl-end,#tl-open{white-space:nowrap;font-weight:600}.tl-wait{flex:1;margin:0}
+.tl-panel{padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.tl-panel .eyebrow{margin:0 0 4px}.tl-label{margin:0;font-size:15px}.tl-ready,.tl-sel{margin:6px 0 0}
+.hs-lead{margin:6px 0 0}.hs-head{margin:0 0 6px;font-weight:600}.hs-secs,.hs-items,.hs-commits{margin:6px 0 0;padding:0;list-style:none}.hs-items{padding-left:12px}.hs-sec,.hs-item{margin:2px 0}
+.hs-d{display:block;width:100%;padding:3px 0;border:0;background:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer}.hs-d::before{content:"▸ ";color:var(--muted)}.hs-d[aria-expanded=true]::before{content:"▾ "}
+.hs-t{font-weight:600}.hs-c,.hs-rank,.hs-cls,.hs-muted{color:var(--muted)}.hs-more{padding:2px 0 4px 14px}.hs-commit{font-size:13px}.hs-show{font-size:13px}.hs-tools{margin:8px 0 0}.hx-status{margin:4px 0 0;min-height:1em}
+.hs-tbl th[scope=rowgroup]{text-align:left}
+.tl-teaser{font-weight:600}.tl-teaser-wait{margin:0}.tl-grip{display:none}
+.first-visit-sub{flex-basis:100%;color:var(--muted);font-size:13px}
+@media (min-width:720px){.hx-stage:has(>#hx-panel){display:grid;grid-template-columns:minmax(0,1fr) min(320px,40%);gap:12px;align-items:start}.hx-stage:has(>#hx-panel) .hx-mini{right:calc(min(320px,40%) + 20px)}}
+@media (max-width:719px){
+  .hx-stage:has(>#hx-panel) #hx-tree{min-height:max(240px,45vh)}
+  .tl-panel{margin-top:8px}
+  .tl-grip{display:block;width:100%;min-height:44px;margin:0 0 6px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);font:600 13px var(--body);text-align:left;cursor:pointer}
+  #code-stage[data-sheet=peek] .tl-more{display:none}
+  .tl[data-state=collapsed] .tl-main{height:auto}
+  #code-stage .tl a,#code-stage .tl input,#hx-panel a,#hx-panel button{min-height:44px;min-width:44px;box-sizing:border-box}
+  #code-stage .tl a,#hx-panel a{display:inline-flex;align-items:center}
+}
+@media (max-width:479px){.tl-brush{display:none}}
 .hx-l{fill:var(--cv-node-ink);font:600 12px var(--body);pointer-events:none}
 .hx-map .sc-g .sc-box,.hx-legend .sc-g .sc-box{stroke:var(--cv-node-ink);stroke-width:1.3}
 .sc-obs .sc-box{fill:var(--cv-node-ink)}.sc-lik .sc-box{fill:var(--cv-node)}
 .sc-g path{fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.sc-obs path{stroke:var(--cv-node)}.sc-lik path{stroke:var(--cv-node-ink)}
+/* A muted flag (ARCH-31): its glyph outlined, with a slash across it. */
+.sc-muted .sc-box{fill:var(--cv-node);stroke:var(--cv-node-ink);stroke-width:1}.sc-muted path{stroke:var(--cv-node-ink)}.sc-g .sc-slash{stroke:var(--cv-node-ink);stroke-width:1.4}
+.hm-flag{display:grid;gap:2px;margin:0 0 8px}.hm-why{font-size:12px}.hm-mute{justify-self:start;min-height:28px}
 .hx-legend{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface);color:var(--ink)}
 .hx-legend h4{margin:0;font-size:13.5px}.hx-legend p{margin:0}
 .hx-ramp,.hx-fams,.hx-grp>ul{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
@@ -244,7 +311,7 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .hx-how summary{cursor:pointer;font-size:13.5px;width:max-content}.hx-how p{font-size:13.5px;margin:6px 0 0}
 .hx-defs{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13px;margin:8px 0 0}.hx-defs dt{font-weight:650}.hx-defs dd{margin:0}
 /* Under forced colours the Map keeps its own palette: each severity a hatch density, one pattern for a severity's cells and its swatch (ARCH-22). */
-@media (forced-colors: active){.hx-map svg,.hx-legend svg,.hx-canvas{forced-color-adjust:none}.hx-map .hx-cell.hx-s0>rect,.hx-sw rect.hx-s0{fill:url(#hx-p0)}.hx-map .hx-cell.hx-s1>rect,.hx-sw rect.hx-s1{fill:url(#hx-p1)}.hx-map .hx-cell.hx-s2>rect,.hx-sw rect.hx-s2{fill:url(#hx-p2)}.hx-map .hx-cell.hx-s3>rect,.hx-sw rect.hx-s3{fill:url(#hx-p3)}.hx-map .hx-cell.hx-s4>rect,.hx-sw rect.hx-s4{fill:url(#hx-p4)}.hx-map .hx-cell>rect,.hx-sw rect,.hx-map .hx-mod .hx-mbox{stroke:CanvasText}.hx-pbg,.hx-map .hx-mod .hx-mbox{fill:Canvas}.hx-pln{stroke:CanvasText}.hx-l,.hx-ml,.hx-strip{fill:CanvasText}.hx-map .sc-g .sc-box,.hx-legend .sc-g .sc-box{stroke:CanvasText}.sc-obs .sc-box{fill:CanvasText}.sc-lik .sc-box{fill:Canvas}.hx-map .hx-cell.hx-w0>rect,.hx-sw rect.hx-w0{fill:url(#hx-pw0)}.hx-map .hx-cell.hx-w1>rect,.hx-sw rect.hx-w1{fill:url(#hx-pw1)}.hx-map .hx-cell.hx-w2>rect,.hx-sw rect.hx-w2{fill:url(#hx-pw2)}.hx-map .hx-cell.hx-w3>rect,.hx-sw rect.hx-w3{fill:url(#hx-pw3)}.hx-map .hx-cell.hx-w4>rect,.hx-sw rect.hx-w4{fill:url(#hx-pw4)}.hx-map .hx-cell.hx-w5>rect,.hx-sw rect.hx-w5{fill:url(#hx-pw5)}.hx-map .hx-cell.hx-w6>rect,.hx-sw rect.hx-w6{fill:url(#hx-pw6)}.hx-map .hx-cell.hx-w7>rect,.hx-sw rect.hx-w7{fill:url(#hx-pw7)}.hx-map .hx-cell.hx-wx>rect,.hx-sw rect.hx-wx{fill:url(#hx-pwx)}.sc-obs path{stroke:Canvas}.sc-lik path{stroke:CanvasText}.hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel,.hx-tree:focus-visible .hx-act>rect,.hx-map .hx-mod.hx-sel .hx-mbox,.hx-view{stroke:Highlight}.hx-mm{fill:Canvas;stroke:CanvasText}}
+@media (forced-colors: active){.hx-map svg,.hx-legend svg,.hx-canvas{forced-color-adjust:none}.hx-map .hx-cell.hx-s0>rect,.hx-sw rect.hx-s0{fill:url(#hx-p0)}.hx-map .hx-cell.hx-s1>rect,.hx-sw rect.hx-s1{fill:url(#hx-p1)}.hx-map .hx-cell.hx-s2>rect,.hx-sw rect.hx-s2{fill:url(#hx-p2)}.hx-map .hx-cell.hx-s3>rect,.hx-sw rect.hx-s3{fill:url(#hx-p3)}.hx-map .hx-cell.hx-s4>rect,.hx-sw rect.hx-s4{fill:url(#hx-p4)}.hx-map .hx-cell>rect,.hx-sw rect,.hx-map .hx-mod .hx-mbox{stroke:CanvasText}.hx-pbg,.hx-map .hx-mod .hx-mbox{fill:Canvas}.hx-pln{stroke:CanvasText}.hx-l,.hx-ml,.hx-strip{fill:CanvasText}.hx-map .sc-g .sc-box,.hx-legend .sc-g .sc-box{stroke:CanvasText}.sc-obs .sc-box{fill:CanvasText}.sc-lik .sc-box{fill:Canvas}.hx-map .hx-cell.hx-w0>rect,.hx-sw rect.hx-w0{fill:url(#hx-pw0)}.hx-map .hx-cell.hx-w1>rect,.hx-sw rect.hx-w1{fill:url(#hx-pw1)}.hx-map .hx-cell.hx-w2>rect,.hx-sw rect.hx-w2{fill:url(#hx-pw2)}.hx-map .hx-cell.hx-w3>rect,.hx-sw rect.hx-w3{fill:url(#hx-pw3)}.hx-map .hx-cell.hx-w4>rect,.hx-sw rect.hx-w4{fill:url(#hx-pw4)}.hx-map .hx-cell.hx-w5>rect,.hx-sw rect.hx-w5{fill:url(#hx-pw5)}.hx-map .hx-cell.hx-w6>rect,.hx-sw rect.hx-w6{fill:url(#hx-pw6)}.hx-map .hx-cell.hx-w7>rect,.hx-sw rect.hx-w7{fill:url(#hx-pw7)}.hx-map .hx-cell.hx-wx>rect,.hx-sw rect.hx-wx{fill:url(#hx-pwx)}.sc-obs path{stroke:Canvas}.sc-lik path{stroke:CanvasText}.sc-muted .sc-box{fill:Canvas}.sc-muted path,.sc-g .sc-slash{stroke:CanvasText}.hx-map .hx-cell.hx-chg>rect:first-child,.hx-map .hx-cell.hx-gone>rect:first-child,.hx-map .hx-cell.hx-later>rect:first-child,.hx-sw rect.hx-chg,.hx-sw rect.hx-gone,.hx-sw rect.hx-later,.hx-ren{stroke:CanvasText}.hx-arwh,.hx-pip rect{fill:CanvasText}.hx-pip path{stroke:Canvas}.hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel,.hx-tree:focus-visible .hx-act>rect,.hx-map .hx-mod.hx-sel .hx-mbox,.hx-view{stroke:Highlight}.hx-mm{fill:Canvas;stroke:CanvasText}}
 .code-open{font-size:14px}
 /* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
 .code-link{margin:10px 0 0;font-size:14px}
@@ -1054,6 +1121,8 @@ function liveEntries() {
   // Every view's answers, the Code view's map (wit_codebase, ARCH-9) among them, are read ahead so each tab shows at once.
   const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
   for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
+  // History's teaser (ARCH-25): read last, one lazy read at a time, until it is ready; History's own event reads it again.
+  out.push({ tool: "wit_evolution", args: withProject({ detail: "teaser" }), views: ["code"], lazy: true, until: W.teaserReached, on: "history" });
   return out;
 }
 /** The tools the view on screen shows (the definitions every view uses included). */
@@ -1087,12 +1156,14 @@ function syncStatus() {
   }
   tick();
 }
+/** The timer every scheduler in the page is given (live, the loader, the frames, the asker, the probe): runs fn after ms; the function it returns cancels it. */
+const pageTimer = (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); };
 const live = W.createLive({
   fetch: (tool, args) => call(tool, args),
   // A snapshot's answers are as old as the snapshot.
   now: () => window.WIT_SNAPSHOT?.at ?? Date.now(),
   visible: () => document.visibilityState !== "hidden",
-  schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+  schedule: pageTimer,
   onData: (tool, args, d) => W.liveAnswer(livePage, tool, args, d),
   onError: (tool, args, err) => W.liveFailure(livePage, tool, args, err),
   views: W.VIEWS.map((v) => v.key),
@@ -1112,7 +1183,7 @@ const DETAIL_RENDER = {
   "code:map": structureDetails,
   "code:deps": structureDetails,
   "code:matrix": structureDetails,
-  "code:tests": { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), changes: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState() }) },
+  "code:tests": { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), changes: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState(), live: !W.codeInHistory("code", state) }) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
   practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: canChange(), scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: canChange() }) }) },
   setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
@@ -1122,7 +1193,7 @@ const DETAIL_RENDER = {
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3 });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, from: state.from, to: state.to, at: state.at });
 // The paradigm (Classic, Samsara, Matrix): saved in wit-paradigm and kept in the URL;
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
@@ -1161,7 +1232,8 @@ function go(patch, replace = false) {
   if ("focus" in patch && (patch.focus ?? null) !== (state.focus ?? null)) patch = { sel: null, zoom: null, ...patch };
   const h = W.toHash({ ...hashState(), ...patch });
   if (h === location.hash) return applyHash();
-  if (replace) { history.replaceState(null, "", h); applyHash(); } else location.hash = h;
+  // A replace keeps the entry's own state (an open sheet's, UX-28).
+  if (replace) { history.replaceState(history.state, "", h); applyHash(); } else location.hash = h;
 }
 function applyHash() {
   const was = hashState();
@@ -1182,6 +1254,7 @@ function applyHash() {
   store.set("wit-paradigm", state.paradigm);
   // The link then names what the page shows (the design, the scope kept, an old tab or lens= as the View it opened), so a reload keeps it.
   if (kept || state.paradigm !== named.paradigm || state.legacyFrom) history.replaceState(null, "", W.toHash(hashState()));
+  hxFollow(was);
   // A change of the Map's own keys alone (sel, zoom, colour, d3) is the stage's (UX-22): the summary is drawn in place.
   if (W.scStageOnly(was, hashState())) {
     renderSummary();
@@ -1231,7 +1304,7 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.click();
 });
 /** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
-const pageState = () => ({ metric: state.metric, details: state.details, canApply: canChange(), product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, notice: W.mergeShown({ legacyFrom: state.legacyFrom, view: state.view, standing: state.merge }), removed: state.removed, scope: hashState(), now: Date.now() });
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: canChange(), product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, from: state.from, to: state.to, at: state.at, time: state.view === "code" ? hxTimeState() : null, notice: hxNotice(), removed: state.removed, scope: hashState(), now: Date.now() });
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
@@ -1240,6 +1313,8 @@ function renderSummary() {
   tpl.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], pageState());
   W.keepMorph(el, tpl, "[data-keep]");
   mapDraw();
+  pbPulsesCount();
+  mapLevelSay();
   // Code › Tests' one line to its Code analysis section, with the page's scope in the link.
   const link = state.view === "code" && state.pic === "tests" ? W.codeAnalysisLink(hashState()) : "";
   if (state.view === "code" && $("#code-link-code").innerHTML !== link) $("#code-link-code").innerHTML = link;
@@ -1390,12 +1465,458 @@ function mapEvent(e, ev) {
   const act = W.hxGesture(st, ev, { items: W.hxItems(scene, nodes) }).act;
   if (!act || act.native) return;
   e.preventDefault();
-  if (act.select) return go({ sel: act.select }, true);
+  if (act.select) { go({ sel: act.select }, true); return hxSheetOpen(); }
   if (act.camera) return go({ zoom: W.hxZoomParam(act.camera) }, true);
-  if ("d3" in act) return go({ d3: act.d3 }, true);
+  if ("d3" in act) {
+    go({ d3: act.d3 }, true);
+    return mapAggSay();
+  }
   state.cvStage = true;
   go(act.drill ?? act.up);
 }
+
+/*
+ * Time on the Code tab's stage (ARCH-25, ARCH-28, UX-26, UX-28): History's loader (web/src/history/loader.js) reads the
+ * link's range; the strip's keys and drags hold a draft until they push the range (500 ms after the last key, or on a
+ * drag's release) or replace the playhead (at=, throttled); the panel is a side column from 720 px, else a bottom
+ * sheet whose opening is a history entry of its own, so Back closes it and keeps the link.
+ */
+const hx = W.createLoader({
+  fetch: (tool, args) => call(tool, args),
+  visible: () => document.visibilityState !== "hidden",
+  schedule: pageTimer,
+  onData: (tool, d) => {
+    // HEAD's rules (head.js): a range to HEAD names its commit, and the extend line is said once per new HEAD.
+    if (tool === "wit_evolution_frames" && hxHead.frames(d, state)) return;
+    // The new range's strip replaces the old one, and the drafts that asked for it (not one the keys or a drag still hold).
+    if (tool === "wit_evolution_frames" && d?.strip) { hxUi.last = d; if (!hxUi.hold) hxUi.draft = null; }
+    if (tool === "wit_evolution_page" || tool === "wit_evolution_frames") hxMapLoad();
+    if (state.view === "code") renderSummary();
+  },
+});
+/** HEAD's rules for a range (ARCH-25, UX-26; web/src/history/head.js): B named in the link, the extend line said in the status region. */
+const hxHead = W.createHead({ pin: (sha) => go({ to: sha }, true), say: (text) => { hxUi.status = text; } });
+/**
+ * The Map at the playhead (ARCH-29; web/src/history/frames.js): wit_evolution_page's map detail for the range at a
+ * commit, read once the page has answered, for the playhead shown and, while the transport plays, the column it steps
+ * to next (so a step finds its frame read). A frame that comes takes a waiting step, else draws the stage again.
+ */
+const hxFrames = W.createFrames({
+  fetch: (args) => call("wit_evolution_page", args),
+  schedule: pageTimer,
+  onFrame: () => { hxAskEarlier(); hxSayStep(); if (pb.st.buffering) return pbAdvance(); if (state.view === "code") renderSummary(); },
+});
+function hxMapLoad() {
+  const history = state.view === "code" && (state.from || state.to);
+  hxFrames.page({ from: state.from, to: state.to }, history ? hx.get("wit_evolution_page") : undefined);
+  hxFrame(hxShownAt());
+}
+/** Earlier history for the selected file's bounded flags (ARCH-26; web/src/history/asker.js), once a flag and range, tried again when it fails. */
+const hxAsker = W.createAsker({
+  fetch: (args) => call("wit_evolution", args),
+  schedule: pageTimer,
+});
+/** A file opened (a link change) or a frame come: History is asked for its flags' earlier history. */
+const hxAskEarlier = () => hxAsker.ask({ from: state.from, to: state.to }, hxMapShown()?.map, state.sel);
+/**
+ * Mute and Unmute (ARCH-31): a flag of the selected file, by its fid (a mute at the playhead's commit); the stage's
+ * status line says what happened and how to undo it. History's own event then reads the range again, and the panel
+ * redraws the same button pressed (focus stays on it).
+ */
+async function hxMute(btn) {
+  const d = hxMapShown();
+  const fid = btn.dataset.mute;
+  const f = d?.map?.flags.find((x) => x.fid === fid);
+  if (!f) return;
+  const on = btn.getAttribute("aria-pressed") !== "true";
+  return muteWrite(on, on ? { fid, at: d.range.at } : { fid }, `${W.hmLabel(f.family)} in ${state.sel}`);
+}
+/**
+ * A Mute or Unmute (ARCH-31) from either panel: the write, then the stage's status line says what happened and how to
+ * undo it, or that it couldn't; a mute moves what Now shows too (its Map, its panel, its key numbers), so the Code
+ * tab's answer is read again. Nothing is redrawn optimistically.
+ */
+async function muteWrite(on, input, words) {
+  try {
+    await state.http.post(on ? "wit_mute" : "wit_unmute", withProject(input));
+    hxUi.status = on ? `Muted ${words}; Undo with this button.` : `Unmuted ${words}.`;
+    live.refresh("wit_codebase", liveArgs("wit_codebase"));
+  } catch (e) {
+    hxUi.status = `Couldn't ${on ? "mute" : "unmute"} ${words}: ${e.message ?? "try again"}.`;
+  }
+  renderSummary();
+}
+/**
+ * Mute and Unmute in Now (ARCH-31): a flag of the selected file by its key (web/src/code/mutes.js); the stage's status
+ * line says what happened and how to undo it, and the Code tab's answer is read again, so the panel redraws the same
+ * button (keyed by the flag, focus kept on it) pressed, the Map's glyph slashed and the key numbers "3 (1 muted)".
+ */
+function nmMuteNow(btn) {
+  const key = JSON.parse(btn.dataset.nowMute);
+  return muteWrite(btn.getAttribute("aria-pressed") !== "true", key, W.nmWords([key.rule, key.paths, key.name], state.sel));
+}
+/** The commit the stage shows: the column the transport or a key holds (the strip's SHA), else the link's `at=` as written (so the frame is asked for before the strip has come). */
+function hxShownAt() {
+  const col = pb.st.col ?? hxUi.draft?.at;
+  const strip = tlStrip();
+  return col != null && strip ? strip.cols.sha[col] : state.at ?? null;
+}
+/** The Map at commit `at` (null: B), read once for this range and page. */
+const hxFrame = (at) => hxFrames.ask(at);
+/** The frame read for the strip's commit `sha`, whatever ref it was asked for by (frames.js finds it by its commit's SHA). */
+const hxFrameAt = (sha) => hxFrames.get(sha);
+/** The Map at the playhead shown, else the last one shown. */
+const hxMapShown = () => hxFrames.shown(hxShownAt());
+document.addEventListener("visibilitychange", () => hx.visibility());
+/** With no event stream (the desktop app's page, UI-32): one probe of History every 30 s, read as the stream's event would be. */
+const hxProbe = W.createProbe({
+  fetch: (args) => call("wit_evolution", args),
+  visible: () => document.visibilityState !== "hidden",
+  schedule: pageTimer,
+  onSignal: (sig) => { live.history(); hx.history(sig); },
+});
+const hxWide = matchMedia("(min-width: 720px)");
+hxWide.addEventListener("change", () => { if (state.view === "code") renderSummary(); });
+/** The stage's own time state: the frames last drawn, the drafts the keys hold, the sheet and the link it was opened on, the summary's open drill, what the stage's status region last said, the step by hand whose line waits for its frame, the files the last step touched, and the level a drill or level up went to, until it is said. */
+const hxUi = { last: null, draft: null, hold: false, sheet: false, sheetHash: null, push: null, at: null, drill: [], status: "", say: null, touched: [], level: null };
+/** The transport's state (playback.js), its ⋯ menu and key list, its timer and clock, its Play entry's token, the commit before the last step (for the files it touched), the playhead the stage last wrote into the link, how many touched-file pulses have started and the cells pulsing at the last draw. */
+const pb = { st: W.PB_IDLE, menu: false, help: false, timer: null, last: 0, token: 0, from: null, wrote: null, pulses: 0, pulsing: new Set() };
+const hxReduced = matchMedia("(prefers-reduced-motion: reduce)");
+hxReduced.addEventListener("change", () => { if (state.view === "code") renderSummary(); });
+/** What the stage shows of time without the Map at the playhead: the answers, drafts, link and transport. */
+function hxTimeBase() {
+  const history = !!(state.from || state.to);
+  return { history, teaser: state.teaser, frames: history ? hx.get("wit_evolution_frames") : undefined, last: hxUi.last, page: history ? hx.get("wit_evolution_page") : undefined, at: state.at, draft: hxUi.draft, sheet: hxWide.matches ? "side" : hxUi.sheet ? "open" : "peek", sel: state.sel, drill: hxUi.drill, status: hxUi.status, play: pb.st, menu: pb.menu, help: pb.help, pulses: pb.pulses, reduced: hxReduced.matches, canMute: canChange(), openHead: history ? hxHead.openHead(state) : null, now: history ? null : state.sdlc.wit_codebase?.now };
+}
+/**
+ * What the stage shows of time, for timeline.js: with the Map at the playhead and the files the last step touched.
+ * Those are worked out once the frame the step landed on is read; until then the last step's stay, so a file touched
+ * by consecutive steps keeps its pulse rather than losing its class for a frame and starting it again (UX-27).
+ */
+function hxTimeState() {
+  const t = hxTimeBase();
+  if (!t.history) return t;
+  const map = hxMapShown();
+  const from = pb.from && hxFrameAt(pb.from);
+  const landed = hxFrameAt(hxShownAt());
+  if (!from) hxUi.touched = [];
+  else if (landed) hxUi.touched = W.pbTouched(from.map, landed.map);
+  return { ...t, map, touched: hxUi.touched };
+}
+/** The first-visit card (UX-24): the merge words where owed, and History's disclosure on the Code tab until dismissed. */
+function hxNotice() {
+  const card = W.firstVisit({ legacyFrom: state.legacyFrom, view: state.view, standing: state.merge });
+  return card && { merge: card.merge, disclosure: card.disclosure ? W.hxDisclosure(state.teaser?.horizon?.total || null) : null };
+}
+/** After a link change: the loader follows the range on the Code tab; a playhead from the link ends its draft; an open sheet keeps the link; in History the stamp keeps quiet (UX-26). */
+function hxFollow(was) {
+  $("#stamp").setAttribute("aria-live", W.codeInHistory(state.view, state) ? "off" : "polite");
+  // A drill or a level up in History (the keys, a click or Back): the level is said once it is drawn (mapLevelSay).
+  if (was.focus !== state.focus) hxUi.level = state.view === "code" && was.view === "code" && W.codeInHistory(state.view, state) ? state.focus ?? "" : null;
+  if (state.view === "code" && (state.from || state.to)) hx.open({ ...(state.from ? { from: state.from } : {}), ...(state.to ? { to: state.to } : {}) });
+  else { hx.close(); hxUi.last = null; hxUi.draft = null; }
+  if (was.at !== state.at && hxUi.draft) hxUi.draft = { ...hxUi.draft, at: undefined };
+  if (was.at !== state.at && state.at !== pb.wrote) pb.from = null;
+  if (hxUi.sheet) hxUi.sheetHash = location.hash;
+  hxMapLoad();
+  hxAskEarlier();
+}
+/** Copy as Markdown (SNAP-6): the page's Markdown for the range shown, on the clipboard; the stage's status region says how it went. */
+async function hxCopy() {
+  hxUi.status = await W.hsCopy({ fetch: (args) => call("wit_evolution_page", args), clip: (text) => navigator.clipboard.writeText(text) }, hx.get("wit_evolution_page").range);
+  renderSummary();
+}
+/** The strip the stage draws now: the range's, else the last one while the new range is read. */
+const tlStrip = () => (hx.get("wit_evolution_frames") ?? hxUi.last)?.strip ?? null;
+/** A thumb's place: its value and bounds as drawn. */
+const tlNum = (el, k) => Number(el.getAttribute(`aria-value${k}`));
+function tlKeyDown(e, el) {
+  const v = W.tlKey(e.key, { now: tlNum(el, "now"), min: tlNum(el, "min"), max: tlNum(el, "max") });
+  if (v == null) return;
+  e.preventDefault();
+  tlMove(el.id, v);
+  if (el.id === "tl-at") tlAtSoon();
+  else tlPushSoon(500);
+}
+/** A thumb moved to column v: the draft holds it and the stage is drawn again (keyboard focus stays on the thumb). */
+function tlMove(id, v) {
+  const at = (id) => tlNum(document.getElementById(id), "now");
+  if (id === "tl-at") hxUi.draft = { ...hxUi.draft, at: v };
+  else hxUi.draft = { ...hxUi.draft, a: id === "tl-a" ? v : at("tl-a"), b: id === "tl-b" ? v : at("tl-b") };
+  renderSummary();
+}
+/** The range the draft holds, pushed once the keys stop (one history entry for a burst); a playhead outside it is dropped. */
+function tlPushSoon(ms) {
+  clearTimeout(hxUi.push);
+  hxUi.hold = true;
+  hxUi.push = setTimeout(() => {
+    hxUi.hold = false;
+    const strip = tlStrip();
+    const d = hxUi.draft;
+    if (!strip || d?.a == null) return;
+    const at = W.tlIndexOf(strip, state.at);
+    // Each end the keys or the brush moved is said once (UX-26), against the range the link held.
+    const said = W.saidMoved(strip, hx.get("wit_evolution_frames")?.range, d);
+    if (said) hxSay(said);
+    go({ from: W.tlRefAt(strip, d.a), to: W.tlRefAt(strip, d.b), at: W.tlInRange(at, d.a, d.b) ? state.at : null });
+  }, ms);
+}
+/** The playhead the draft holds, replaced in the link (at=), at most every 250 ms; the stage's status region says where it is, one line a step (UX-26). */
+function tlAtSoon() {
+  clearTimeout(hxUi.at);
+  hxUi.hold = true;
+  hxUi.at = setTimeout(() => {
+    hxUi.hold = false;
+    const strip = tlStrip();
+    if (!strip || hxUi.draft?.at == null) return;
+    pb.wrote = strip.cols.sha[hxUi.draft.at];
+    hxUi.say = { col: hxUi.draft.at, from: pb.from };
+    hxSayStep();
+    go({ at: pb.wrote }, true);
+  }, 250);
+}
+/**
+ * A step by hand's line in the status region (UX-26; said.js): its commit, its place in (A, B] and its change, once
+ * the frame it landed on is read (the frame before it is the step's start); at once when there is no frame before
+ * to compare, or once the frame comes (the frames' onFrame calls this again).
+ */
+function hxSayStep() {
+  const s = hxUi.say;
+  const strip = tlStrip();
+  const pc = strip && W.tlPlayCtx(hxTimeBase());
+  if (!s || !pc) return;
+  const prev = s.from && hxFrameAt(s.from);
+  const next = hxFrameAt(strip.cols.sha[s.col]);
+  if (prev && !next) return;
+  hxSay(W.saidStep(strip, pc, s.col, prev?.map, next?.map));
+}
+/**
+ * 2.5D turned on above HEAD's 3,000 files draws modules only, so a selected file can't be the active item: its module
+ * is. The status region says so once (ARCH-24, map.js's cvAggSaid); 3 again gives the file back.
+ */
+function mapAggSay() {
+  const tree = mapTree();
+  const active = tree && document.getElementById(tree.getAttribute("aria-activedescendant"))?.dataset.focus;
+  if (document.getElementById("code-stage")?.dataset.agg !== "modules" || !state.sel || !active || active === state.sel) return;
+  hxSay(W.cvAggSaid(active, state.sel));
+  renderSummary();
+}
+/** After a drill or a level up in History, once the new level is drawn: the status region says its level, focus, items and flagged items (UX-26; said.js). */
+function mapLevelSay() {
+  const want = hxUi.level;
+  const tree = mapTree();
+  if (want == null || tree?.dataset.focus !== want) return;
+  hxUi.level = null;
+  const word = document.querySelector("#code-stage .hx-level").textContent.replace(/^L\d+ /, "");
+  hxSay(W.saidLevel(word, want, Number(tree.dataset.items), Number(tree.dataset.flagged)));
+  renderSummary();
+}
+/** A line in the status region from the transport or the range's ends; it takes the place of a step's line still waiting for its frame. */
+function hxSay(line) {
+  hxUi.say = null;
+  hxUi.status = line;
+}
+/*
+ * The transport (ARCH-28, UX-26, UX-27; web/src/history/playback.js): Play pushes one entry (the start of Play) and
+ * the playhead is then the stage's alone; a pause (❚❚, K, a chapter, the end, a hidden page) writes it into that entry
+ * as at= (replaced); Back while playing pauses at the state before Play. One timer a step; a step waiting on its frame
+ * (buffering) is taken when the frame comes. Each step reads the next one's frame ahead. A step by hand is a draft,
+ * replaced as at= (tlAtSoon).
+ */
+/** The play context now, with which columns' frames are read. */
+function pbCtx() {
+  const pc = W.tlPlayCtx(hxTimeBase());
+  const strip = tlStrip();
+  return pc && { ...pc, loaded: (col) => !!hxFrameAt(strip.cols.sha[col]) };
+}
+const pbSha = (col) => tlStrip().cols.sha[col];
+/** Reads ahead the frame the next step lands on. */
+function pbAhead(pc) {
+  const next = W.pbTick({ ...pb.st, acc: W.pbInterval(pb.st.speed) }, 0, { ...pc, loaded: () => true });
+  hxFrame(pbSha(next.col));
+}
+/** The next tick: one step's time from the last (a waiting step tries again after one). */
+function pbSchedule() {
+  clearTimeout(pb.timer);
+  const wait = W.pbInterval(pb.st.speed) - (pb.st.buffering ? 0 : pb.st.acc);
+  pb.timer = setTimeout(() => pbAdvance(wait), wait);
+}
+/**
+ * One tick: the time since the last (at least what the timer waited, so a clock held still, as a test's fixed clock is,
+ * still plays); a step when it is due and its frame is read; a pause writes where it stopped.
+ */
+function pbAdvance(waited = 0) {
+  const pc = pbCtx();
+  if (!pc || !pb.st.playing) return;
+  const now = Date.now();
+  const was = pb.st;
+  pb.st = W.pbTick(was, Math.max(now - pb.last, waited), pc);
+  pb.last = now;
+  if (pb.st.col !== was.col) pb.from = pbSha(was.col);
+  if (!pb.st.playing) return pbSettle(pb.st.notice ? W.saidPause(tlStrip(), pb.st.col, pb.st.notice) : W.saidEnd(tlStrip(), pb.st.col, pb.st.dir));
+  // A step held for its frame says so once, when the hold begins (UX-26).
+  if (pb.st.buffering && !was.buffering) hxSay(W.SAID_WAITING);
+  pbAhead(pc);
+  pbSchedule();
+  renderSummary();
+}
+/** Play stopped: the playhead written into the Play entry (replaced), what happened said once. */
+function pbSettle(said) {
+  clearTimeout(pb.timer);
+  const col = pb.st.col;
+  pb.st = { ...W.pbPause(pb.st), col: null };
+  hxSay(said);
+  pb.wrote = pbSha(col);
+  go({ at: pb.wrote }, true);
+}
+/** Play left without writing anything (another range or view, Back while playing): the stage shows the link's playhead. */
+function pbHalt() {
+  clearTimeout(pb.timer);
+  if (pb.st.playing) hxSay(W.SAID_STOPPED);
+  pb.st = { ...W.pbPause(pb.st), col: null, notice: null };
+}
+/** Play in `dir` (again the same way: faster); the story plays from the range's first commit with its chapters, auto, at 1×. */
+function pbStart(dir, story = false) {
+  const pc = pbCtx();
+  if (!pc) return;
+  if (story) pb.st = { ...pb.st, col: pc.a + 1, chapters: true, unit: "auto", speed: 1 };
+  const was = pb.st;
+  pb.st = W.pbPlay(was, dir, pc);
+  if (!was.playing) {
+    pb.token += 1;
+    history.pushState({ ...history.state, hxPlay: pb.token }, "", location.href);
+    pb.last = Date.now();
+  }
+  hxSay(W.saidPlay(pb.st.dir, pb.st.speed));
+  hxFrame(pbSha(pb.st.col));
+  pbAhead(pc);
+  pbSchedule();
+  renderSummary();
+}
+/** ❚❚ and K: paused where it is. */
+const pbStop = () => { if (pb.st.playing) pbSettle(W.saidPause(tlStrip(), pb.st.col)); };
+/** A step by hand: a commit, or to the previous or next tag or chapter; paused, the playhead a draft replaced as at=. */
+function pbStepBy(dir, unit) {
+  const pc = pbCtx();
+  if (!pc) return;
+  clearTimeout(pb.timer);
+  const st = W.pbStep(pb.st, dir, pc, unit);
+  pb.st = { ...st, col: null };
+  if (st.col !== pc.at) {
+    pb.from = pbSha(pc.at);
+    hxUi.draft = { ...hxUi.draft, at: st.col };
+    hxFrame(pbSha(st.col));
+    tlAtSoon();
+  }
+  renderSummary();
+}
+/** A or B set at the playhead (pushed, as a brush release is); A can't be B. */
+function pbSetEnd(end) {
+  const pc = pbCtx();
+  if (!pc || (end === "from" && pc.at >= pc.b)) return;
+  const ref = W.tlRefAt(tlStrip(), pc.at);
+  hxSay(W.saidSet(end, ref));
+  go(end === "from" ? { from: ref, at: null } : { to: ref });
+}
+/** i: keyboard focus to the chapter's notice (the sheet opened for it when narrow). */
+function pbInspect() {
+  if (!document.getElementById("pb-notice")) return;
+  hxSheetOpen(true);
+  document.getElementById("pb-notice").focus();
+}
+const pbToggle = (k) => { pb[k] = !pb[k]; renderSummary(); };
+/** What each of the transport's keys and buttons does (playback.js PB_KEYS's acts, and the menu's). */
+const PB_ACT = {
+  play: () => pbStart(1), rev: () => pbStart(-1), pause: pbStop, toggle: () => (pb.st.playing ? pbStop() : pbStart(1)), continue: () => pbStart(1),
+  back: () => pbStepBy(-1, "commit"), fwd: () => pbStepBy(1, "commit"), prev: () => pbStepBy(-1, "mark"), next: () => pbStepBy(1, "mark"),
+  setA: () => pbSetEnd("from"), setB: () => pbSetEnd("to"), inspect: pbInspect, table: () => go({ details: !state.details }),
+  help: () => pbToggle("help"), menu: () => pbToggle("menu"),
+  chapters: () => { pb.st = { ...pb.st, chapters: !pb.st.chapters }; renderSummary(); },
+  explore: () => { pb.st = { ...pb.st, notice: null }; renderSummary(); },
+};
+/** A transport button: an act, or a speed or step unit. */
+function pbButton(b) {
+  const st = W.pbChoose(pb.st, b.dataset);
+  if (!st) return PB_ACT[b.dataset.pb]();
+  pb.st = st;
+  renderSummary();
+}
+/**
+ * Each touched-file pulse that starts (UX-27), counted on the stage as data-pulses after every draw: a cell that gains
+ * the pulse's class starts one; a cell touched by consecutive steps keeps the class through every draw between them,
+ * so it counts once (a draw that dropped it for a moment would start it again, and count it).
+ */
+function pbPulsesCount() {
+  const stage = document.getElementById("code-stage");
+  if (!stage) return;
+  const now = new Set([...stage.querySelectorAll("#hx-tree a.hx-pulse")].map((a) => a.dataset.path));
+  for (const p of now) if (!pb.pulsing.has(p)) pb.pulses += 1;
+  pb.pulsing = now;
+  if (pb.pulses) stage.dataset.pulses = String(pb.pulses);
+}
+// A hidden page pauses play (and the tick clamps what time passed to one step).
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden" && pb.st.playing) pbSettle(W.saidPause(tlStrip(), pb.st.col, null, true)); });
+// Any link change while playing but play's own (another range or tab, a typed link, Back or Forward off the Play
+// entry) is a new or other history entry, so it comes here: play stops, nothing written, the link's playhead shown.
+// (Play writes its pause by replacing its own entry, which fires none.)
+addEventListener("popstate", (e) => {
+  if (!pb.st.playing || e.state?.hxPlay === pb.token) return;
+  pbHalt();
+  if (state.view === "code") renderSummary();
+});
+/** The pickers applied (Enter): their refs as the range, a playhead outside it dropped. */
+function tlPick() {
+  const [from, to] = ["#tl-from", "#tl-to"].map((id) => W.hxRefOf($(id).value.trim()));
+  if (!from || !to) return;
+  const strip = tlStrip();
+  const [a, b, at] = strip ? [from, to, state.at].map((r) => W.tlIndexOf(strip, r)) : [-1, -1, -1];
+  go({ from, to, at: W.tlInRange(at, a, b) ? state.at : null });
+}
+/** A thumb dragged: its column follows the pointer over the strip; the range is pushed on release (the playhead replaced). */
+function tlDragStart(e, el) {
+  const track = el.closest(".tl-track");
+  const n = tlStrip()?.cols.pos.length ?? 0;
+  if (!track || !n) return;
+  e.preventDefault();
+  el.focus({ preventScroll: true });
+  hxUi.hold = true;
+  const id = el.id;
+  const col = (x) => { const r = track.getBoundingClientRect(); return Math.floor(((x - r.left) / r.width) * n); };
+  const move = (m) => {
+    const thumb = document.getElementById(id);
+    const v = Math.min(tlNum(thumb, "max"), Math.max(tlNum(thumb, "min"), col(m.clientX)));
+    if (v !== tlNum(thumb, "now")) tlMove(id, v);
+  };
+  const up = () => {
+    removeEventListener("pointermove", move);
+    removeEventListener("pointerup", up);
+    if (id === "tl-at") tlAtSoon(); else tlPushSoon(0);
+  };
+  addEventListener("pointermove", move);
+  addEventListener("pointerup", up);
+}
+/** The bottom sheet opened (under 720 px; by a selection or its grip): its own history entry, so Back closes it. */
+function hxSheetOpen(grip = false) {
+  if (hxWide.matches || hxUi.sheet || !(grip || state.view === "code")) return;
+  hxUi.sheet = true;
+  hxUi.sheetHash = location.hash;
+  history.pushState({ hxSheet: 1 }, "", location.href);
+  renderSummary();
+}
+/** The sheet collapsed to its peek (Esc, its grip): Back, when it opened an entry; keyboard focus back to the tree. */
+function hxSheetClose() {
+  if (history.state?.hxSheet) history.back();
+  else { hxUi.sheet = false; renderSummary(); }
+  mapTree()?.focus({ preventScroll: true });
+}
+// Back and Forward over the sheet's entry: closed (or open) again, the link it was opened on kept (selection, range, camera).
+addEventListener("popstate", (e) => {
+  const open = !!e.state?.hxSheet;
+  if (open === hxUi.sheet) return;
+  hxUi.sheet = open;
+  if (!open && hxUi.sheetHash && location.hash !== hxUi.sheetHash) history.replaceState(null, "", hxUi.sheetHash);
+  if (state.view === "code") renderSummary();
+});
 /** A pointer's place in the Map's box (the layout's units): on the canvas, the SVG or the mini-map under it. */
 function mapPoint(el, x, y) {
   const canvas = el.querySelector?.("canvas.hx-canvas");
@@ -1408,10 +1929,33 @@ function mapPoint(el, x, y) {
   return { x: p.x, y: p.y };
 }
 const mainEl = document.getElementById("main");
-mainEl.addEventListener("keydown", (e) => { if (e.target.id === "hx-tree") mapEvent(e, { type: "key", key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey }); });
+mainEl.addEventListener("keydown", (e) => {
+  // Esc and Backspace inside the stage are the stage's: no design's own handler (Matrix flying up a level) sees them.
+  if ((e.key === "Escape" || e.key === "Backspace") && e.target.closest?.("#code-stage")) e.stopPropagation();
+  if (e.key === "Escape" && hxUi.sheet && e.target.closest?.("#code-stage")) { e.preventDefault(); return hxSheetClose(); }
+  // The transport's keys (UX-26), on the tree or the stage's canvas only, in History.
+  const act = tlStrip() && (state.from || state.to) ? W.pbKeyOf(e) : null;
+  if (act) { e.preventDefault(); e.stopPropagation(); return PB_ACT[act](); }
+  if (e.target.id === "hx-tree") return mapEvent(e, { type: "key", key: e.key, meta: e.metaKey, ctrl: e.ctrlKey, alt: e.altKey });
+  const thumb = e.target.closest?.("#code-stage [role=slider]");
+  if (thumb) return tlKeyDown(e, thumb);
+  if (e.key === "Enter" && e.target.matches?.("#tl-from, #tl-to")) { e.preventDefault(); tlPick(); }
+});
 // A press on a node keeps keyboard focus on the tree, not the node (the tree is the one tab stop).
 mainEl.addEventListener("mousedown", (e) => { const tree = e.button === 0 && e.target.closest?.("#hx-tree"); if (tree) { e.preventDefault(); tree.focus({ preventScroll: true }); } });
 mainEl.addEventListener("click", (e) => {
+  if (e.target.closest?.("#hx-panel .tl-grip")) return hxUi.sheet ? hxSheetClose() : hxSheetOpen(true);
+  // The summary (ARCH-27): a drill opens or closes (the shell keeps it, so a redraw keeps it); Play the story (the transport, ARCH-28); Copy as Markdown; the transport's buttons.
+  const drill = e.target.closest?.("#hx-panel [data-hs]");
+  if (drill) { hxUi.drill = W.hsToggle(hxUi.drill, drill.dataset.hs); return renderSummary(); }
+  if (e.target.closest?.("#hx-panel #hs-play")) return pbStart(1, true);
+  const pbB = e.target.closest?.("#code-stage [data-pb], #code-stage [data-pb-speed], #code-stage [data-pb-unit]");
+  if (pbB) return pbButton(pbB);
+  if (e.target.closest?.("#hx-panel #hs-copy")) return hxCopy();
+  const mute = e.target.closest?.("#hx-panel [data-mute]");
+  if (mute) return hxMute(mute);
+  const nowMute = e.target.closest?.("#hx-panel [data-now-mute]");
+  if (nowMute) return nmMuteNow(nowMute);
   const zoom = e.target.closest?.("#sum-code .hx-zoom [data-zoom]");
   if (zoom) return mapEvent(e, { type: "zoom", to: zoom.dataset.zoom });
   // 2.5D's button and turns (ARCH-24).
@@ -1436,6 +1980,8 @@ const mapTouches = new Map();
 let mapMini = null;
 const mapCentre = (e) => mapEvent(e, { type: "centre", at: mapPoint(e.target.closest("svg.hx-mini"), e.clientX, e.clientY) });
 mainEl.addEventListener("pointerdown", (e) => {
+  const thumb = e.button === 0 && e.target.closest?.("#code-stage [role=slider]");
+  if (thumb) return tlDragStart(e, thumb);
   if (e.target.closest?.("#sum-code svg.hx-mini")) {
     mapMini = e.pointerId;
     return mapCentre(e);
@@ -1984,7 +2530,9 @@ function palPick(i) {
     return;
   }
   if (r.target.section) jumpTo(r.target.section);
-  go({ view: r.target.view, pic: r.target.pic ?? null, colour: null, only: null, metric: r.target.metric ?? null, details: !!r.target.details, focus: r.target.focus ?? null, ...(r.target.section ? { alt: null } : {}) });
+  // A range intent opens History on its ends (ARCH-25); the others keep the range shown.
+  const range = "from" in r.target || "to" in r.target ? { from: r.target.from ?? null, to: r.target.to ?? null, at: null } : {};
+  go({ view: r.target.view, pic: r.target.pic ?? null, colour: null, only: null, metric: r.target.metric ?? null, details: !!r.target.details, focus: r.target.focus ?? null, ...range, ...(r.target.section ? { alt: null } : {}) });
   if (r.target.metric) setTimeout(() => document.getElementById(`m-${r.target.metric.replace(/\./g, "-")}`)?.classList.add("hl"), 50);
 }
 $("#open-pal").onclick = openPal;
@@ -2467,6 +3015,12 @@ function httpTransport() {
       loadOverhead(true);
       if (d.lines) { pulse(); live.changed(); }
     });
+    // History's own event (ARCH-28): the teaser read again, and the range History shows when what it reads moved.
+    es.addEventListener("history", (e) => {
+      const d = JSON.parse(e.data || "{}");
+      live.history();
+      hx.history(d);
+    });
     es.onerror = () => { $("#stamp").classList.add("stale"); overheadStream(false); };
     es.onopen = () => { $("#stamp").classList.remove("stale"); overheadStream(true); loadOverhead(true); };
   };
@@ -2545,6 +3099,7 @@ $("#theme-btn").addEventListener("click", () => {
     state.http = snapshotTransport(window.WIT_SNAPSHOT);
     state.mcp = state.http;
     live.start();
+    hxFollow(hashState());
     loadBench();
     loadProjects();
     loadLens();
@@ -2557,6 +3112,7 @@ $("#theme-btn").addEventListener("click", () => {
     state.mcp = state.http;
     state.http.stream();
     live.start();
+    hxFollow(hashState());
     loadBench();
     loadProjects();
     loadLens();
@@ -2570,6 +3126,8 @@ $("#theme-btn").addEventListener("click", () => {
   if (!mcp) { connection("nohost", "This view can't reach servers on your machine here. Open the page in the Claude desktop app, or run Wit and open its own page."); return; }
   state.mcp = mcp;
   live.start();
+  hxProbe.start();
+  hxFollow(hashState());
   loadBench();
   loadProjects();
   loadLens();

@@ -8,17 +8,16 @@
 import { budgetStatus, fits, recordSpend } from "../core/budget.ts";
 import { costOf } from "../core/pricing.ts";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
-import { isAbsolute, join, resolve } from "node:path";
+import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { solidCandidates } from "../analyze/practices.ts";
-import { isTestFile } from "../core/code.ts";
+import { isSource, solidCandidates } from "../analyze/practices.ts";
+import { baseOf, classifyPath, sessionFile } from "../core/paths.ts";
 import { practicesDir } from "../hooks/practices.ts";
 import { claudeRunner } from "./promptJudge.ts";
 
 export const SAMPLE = 20;
 const FILES = 3;
 const LINES = 150;
-const CODE = /\.(ts|tsx|js|jsx|mjs|cjs|py|go|rs|java|rb|php|cs|kt|swift|c|cc|cpp|h|vue|svelte)$/;
 
 export const solidPrompt = (files: { path: string; text: string }[]) =>
   "Score this code against the five SOLID principles, each 0-100 (100 = exemplary): " +
@@ -46,10 +45,11 @@ export function parseScores(out: string): { principles: Record<string, number>; 
 /**
  * Judges up to SAMPLE untried coding tasks; returns how many were scored, how many were skipped (no
  * readable code, or no score) and, when Wit's budget has nothing left, why it stopped. A skipped task
- * is recorded with why, so it isn't tried (or billed) again. A relative path (a shell edit) is read
- * from the session's folder.
+ * is recorded with why, so it isn't tried (or billed) again. A task's files are already as each call
+ * wrote them (buildTasks); one still relative (git's view) is read from the session's folder. Which files are code is judged by their path in the project (`root`,
+ * else the session's folder), never by the folders above it.
  */
-export function judgeSolid(db: DatabaseSync, now: number, run: (input: string) => string = (i) => claudeRunner(i, undefined, "sonnet")) {
+export function judgeSolid(db: DatabaseSync, now: number, root: string | null, run: (input: string) => string = (i) => claudeRunner(i, undefined, "sonnet")) {
   let judged = 0;
   let skipped = 0;
   const cwdOf = db.prepare("select cwd from runs where session = ? and cwd is not null order by started_at desc limit 1");
@@ -57,19 +57,20 @@ export function judgeSolid(db: DatabaseSync, now: number, run: (input: string) =
     mkdirSync(practicesDir(), { recursive: true });
     appendFileSync(join(practicesDir(), "solid.jsonl"), JSON.stringify({ ...line, at: now }) + "\n");
   };
-  const sample = solidCandidates(db, now).slice(0, SAMPLE);
+  const sample = solidCandidates(db, now, root).slice(0, SAMPLE);
   for (let i = 0; ; i++) {
     const blocked = fits(null, budgetStatus(now));
     if (blocked) return { judged, skipped, blocked };
     if (i === sample.length) break;
     const { task, arm } = sample[i]!;
     const cwd = (cwdOf.get(task.session) as { cwd: string } | undefined)?.cwd;
+    const base = baseOf(root, cwd);
     const files = task.files
-      .filter((f) => CODE.test(f) && !isTestFile(f))
+      .filter((f) => isSource(classifyPath(base, f)))
       .slice(0, FILES)
       .flatMap((path) => {
         try {
-          return [{ path, text: readFileSync(isAbsolute(path) || !cwd ? path : resolve(cwd, path), "utf8").split("\n").slice(0, LINES).join("\n") }];
+          return [{ path, text: readFileSync(sessionFile(cwd, path), "utf8").split("\n").slice(0, LINES).join("\n") }];
         } catch {
           return [];
         }

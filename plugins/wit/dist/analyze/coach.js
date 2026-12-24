@@ -10,7 +10,8 @@ import { stmt } from "../core/store.js";
 import { buildTasks, isCorrection } from "./tasks.js";
 import {            DEFAULT_CUTS, DEMANDS,                        fitAll, fitView,                         learnCuts, modelFitReport,                     } from "./modelFit.js";
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relPath } from "../core/paths.js";
 import { estimateTokens, judgePrompt,             } from "../improve/promptJudge.js";
 import { COST_SIZES, sizeCounts, taskSize } from "./costSize.js";
 import {             since } from "./metrics.js";
@@ -249,8 +250,8 @@ export function rewriteContext(db              , root        , now        )     
   const files = buildTasks(db, { range: "7d" }, now)
     .reverse()
     .flatMap((t) => t.files)
-    .map((f) => (f.startsWith("/") ? relative(root, f) : f))
-    .filter((f, i, xs) => !f.startsWith("..") && xs.indexOf(f) === i && existsSync(join(root, f)));
+    .flatMap((f) => relPath(root, f) ?? [])
+    .filter((f, i, xs) => xs.indexOf(f) === i && existsSync(join(root, f)));
   const failing = db.prepare("select name from test_cases where status = 'failed' order by at desc limit 1").get()                                ;
   return { testCommand: testCommandOf(pkg, text("Makefile")), recentFiles: files.slice(0, 5), failingTest: failing?.name ?? null };
 }

@@ -8,7 +8,7 @@ import { execFileSync } from "node:child_process";
 import type { DatabaseSync } from "node:sqlite";
 import type { WitConfig } from "../core/config.ts";
 import { stmt } from "./write.ts";
-import { getMeta, setMeta } from "../core/store.ts";
+import { getMeta, overlaid, setMeta } from "../core/store.ts";
 import { ingestCiJobs } from "./ci.ts";
 
 export type Runner = (args: string[], cwd: string) => string | null;
@@ -43,8 +43,39 @@ export function ingestGh(db: DatabaseSync, root: string, cfg: WitConfig, now: nu
   if (now - lastAt < GH_EVERY_MS) return 0;
   setMeta(db, "gh:at", String(now));
   const gh = (args: string[]) => run(args, root);
-  let n = 0;
   const runs = parse(gh(["run", "list", "--limit", "300", "--json", "databaseId,workflowName,createdAt,updatedAt,conclusion,headSha,headBranch,event,status,attempt"]));
+  // Deployments with their latest status: read before the write, so no gh call holds the store.
+  const deployments =
+    cfg.deploy === "gh-deployments"
+      ? parse(gh(["api", "repos/{owner}/{repo}/deployments?per_page=100"]))
+          .slice(0, 100)
+          .filter((d) => time(d.created_at) != null && d.id != null)
+          .map((d) => ({ d, st: parse(gh(["api", `repos/{owner}/{repo}/deployments/${d.id}/statuses?per_page=1`]))[0] }))
+      : [];
+  const issues = parse(gh(["issue", "list", "--label", cfg.incidentLabel, "--state", "all", "--limit", "200", "--json", "number,createdAt,closedAt"]));
+  // One transaction, raising overlay:seq when the runs or deploys History's overlay reads changed.
+  db.exec("begin immediate");
+  let n = 0;
+  try {
+    n = overlaid(db, ["ci_runs", "deploys"], () => storeGh(db, cfg, runs, deployments));
+    const putIncident = stmt(db, "insert or replace into incidents (id, opened_at, resolved_at, source) values (?, ?, ?, 'gh')");
+    for (const i of issues) {
+      const opened = time(i.createdAt);
+      if (opened == null || i.number == null) continue;
+      putIncident.run(`gh:${i.number}`, opened, time(i.closedAt));
+      n++;
+    }
+    db.exec("commit");
+  } catch (e) {
+    db.exec("rollback");
+    throw e;
+  }
+  return n + ingestCiJobs(db, gh);
+}
+
+/** Stores GitHub's CI runs and, under a GitHub deploy rule, its deploys; returns how many records. */
+function storeGh(db: DatabaseSync, cfg: WitConfig, runs: any[], deployments: { d: any; st: any }[]): number {
+  let n = 0;
   const putRun = stmt(db, "insert or replace into ci_runs (id, workflow, at, duration_ms, conclusion, sha, branch, event, attempt) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
   for (const r of runs) {
     const at = time(r.createdAt);
@@ -57,10 +88,8 @@ export function ingestGh(db: DatabaseSync, root: string, cfg: WitConfig, now: nu
   const putDeploy = stmt(db, "insert or replace into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'gh', ?, ?, ?)");
   if (cfg.deploy === "gh-deployments") {
     db.exec("delete from deploys where source = 'gh'");
-    for (const d of parse(gh(["api", "repos/{owner}/{repo}/deployments?per_page=100"])).slice(0, 100)) {
-      const at = time(d.created_at);
-      if (at == null || d.id == null) continue;
-      const st = parse(gh(["api", `repos/{owner}/{repo}/deployments/${d.id}/statuses?per_page=1`]))[0];
+    for (const { d, st } of deployments) {
+      const at = time(d.created_at)!;
       putDeploy.run(`gh:${d.id}`, at, d.sha ?? null, normaliseStatus(st?.state), leadFor(db, d.sha, at));
       n++;
     }
@@ -74,14 +103,7 @@ export function ingestGh(db: DatabaseSync, root: string, cfg: WitConfig, now: nu
       n++;
     }
   }
-  const putIncident = stmt(db, "insert or replace into incidents (id, opened_at, resolved_at, source) values (?, ?, ?, 'gh')");
-  for (const i of parse(gh(["issue", "list", "--label", cfg.incidentLabel, "--state", "all", "--limit", "200", "--json", "number,createdAt,closedAt"]))) {
-    const opened = time(i.createdAt);
-    if (opened == null || i.number == null) continue;
-    putIncident.run(`gh:${i.number}`, opened, time(i.closedAt));
-    n++;
-  }
-  return n + ingestCiJobs(db, gh);
+  return n;
 }
 
 /** GitHub's many words for how a deploy went, as success, failure or pending. */

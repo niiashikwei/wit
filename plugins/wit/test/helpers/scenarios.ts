@@ -5,7 +5,8 @@
  *
  * Steps go one minute apart from the task's start. `before(...)` adds steps from an earlier prompt
  * of the same work item (no code was written since), `earlier(...)` steps from an earlier coding
- * task, which the work item began after. `values()` runs taskValues on the result; `store()` writes
+ * task, which the work item began after. Steps run in the project's folder, /p, unless `in(...)`
+ * names another (or none). `values()` runs taskValues on the result; `store()` writes
  * the same events into a store so measure() and the report can be tested end to end.
  */
 import type { DatabaseSync } from "node:sqlite";
@@ -22,6 +23,8 @@ export const FROM = AT - 40 * MIN;
 export class Scenario {
   evs: Ev[] = [];
   private clock: number;
+  /** The folder the session's tool calls run in (a transcript's `cwd`, which Claude Code writes on every line): the project /p unless `in` says otherwise. */
+  private cwd: string | null = "/p";
   constructor(start = AT + MIN) {
     this.clock = start;
   }
@@ -31,8 +34,13 @@ export class Scenario {
     this.clock = AT + m * MIN;
     return this;
   }
+  /** Later steps run in folder `cwd`; null: in no folder Wit knows. */
+  in(cwd: string | null) {
+    this.cwd = cwd;
+    return this;
+  }
   tool(name: string, trigger: string | null = null, outcome = "ok", kind = "tool", dur = 5) {
-    this.evs.push({ at: this.clock, kind, name, trigger, outcome, dur });
+    this.evs.push({ at: this.clock, kind, name, trigger, outcome, dur, ...(this.cwd === null ? {} : { cwd: this.cwd }) });
     this.clock += MIN;
     return this;
   }
@@ -101,12 +109,12 @@ export const sc = () => new Scenario();
 export function store(db: DatabaseSync, session: string, prompts: { at: number; text: string }[], evs: (Ev & { agent?: string; agentEnd?: number })[]) {
   const p = db.prepare("insert into prompts (session, at, text) values (?, ?, ?)");
   for (const x of prompts) p.run(session, x.at, x.text);
-  const r = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger, agent_id) values (?, ?, ?, ?, ?, ?, ?, ?, ?)");
+  const r = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger, agent_id, cwd) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   const a = db.prepare("insert or replace into agents (agent_id, first_at, last_at, agent_type) values (?, ?, ?, ?)");
   evs.forEach((e, i) => {
     if (e.kind === "agent" && e.agent) {
-      r.run(`${session}-${i}`, e.kind, e.name, session, e.at, null, e.outcome, e.trigger, e.agent);
+      r.run(`${session}-${i}`, e.kind, e.name, session, e.at, null, e.outcome, e.trigger, e.agent, e.cwd ?? null);
       a.run(e.agent, e.at, e.agentEnd ?? e.at + e.dur, "implementer");
-    } else r.run(`${session}-${i}`, e.kind, e.name, e.agent ? `${session}/agent-${e.agent}` : session, e.at, e.dur, e.outcome, e.trigger, null);
+    } else r.run(`${session}-${i}`, e.kind, e.name, e.agent ? `${session}/agent-${e.agent}` : session, e.at, e.dur, e.outcome, e.trigger, null, e.cwd ?? null);
   });
 }

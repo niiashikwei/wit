@@ -339,6 +339,18 @@ export const DEFINITIONS               = [
       formula: "distinct folders cut to the module depth, over scanned files", source: "Wit's scan of the tracked source (approximate)",
       unit: "count", direction: "neutral", related: ["arch.instability", "arch.cycles", "code.hotspots"],
     },
+    "history.flagsHeld": {
+      name: "Flags held", short: "Flags a section held at the range's start and at its end.",
+      definition: "In History, each section (Architecture, Design, Tests, API, Data, Infra) counts the flags its families held at A and at B: cycles, layer breaks, complexity, hubs, coupling and test flags, or for API, Data and Infra the files of that kind. Read with the flags introduced, worse and fixed in between, it says whether the range left the code better or worse.",
+      formula: "flags whose lifetime holds at A (and at B), per section; API, Data, Infra: files of the class", source: `${GIT}, folded commit by commit (History)`,
+      unit: "count", direction: "lower", related: ["history.regressions", "arch.cycles"],
+    },
+    "history.regressions": {
+      name: "Regressions in a range", short: "Flags introduced, reintroduced or made worse in the range.",
+      definition: "The flags History classes as introduced (first held after A), reintroduced (held again after a fix in the range) or worse (a higher severity at B than at A), each blamed on the commit that brought it. Fewer is better; compare with the flags fixed in the same range.",
+      formula: "count of range flags whose class is introduced, reintroduced or worse", source: `${GIT}, folded commit by commit (History)`,
+      unit: "count", direction: "lower", bands: { good: 0, ok: 3 }, related: ["history.flagsHeld", "arch.cycles", "code.complexity"],
+    },
     "arch.cycles": {
       name: "Import cycles", short: "Groups of modules or files that import one another in a loop.",
       definition: "Strongly connected components of the import graph with more than one member, or a file importing itself. Code in a cycle can't be changed, tested or reused apart. Any cycle needs attention.",

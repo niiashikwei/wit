@@ -36,7 +36,7 @@ export function measures(db: DatabaseSync, root: string, from: number, to: numbe
 
 /** Your targets over the last `days`, each with its value the window before. */
 export function targetsReport(db: DatabaseSync, root: string, now: number, days = 30, profile = loadProfile(root)): TargetScore & { days: number; sentence: string } {
-  const { tasks, per } = measure(db, now);
+  const { tasks, per } = measure(db, now, root);
   const tdd = tasks.map((t) => ({ at: t.at, tdd: per.get(t.id)!.tdd }));
   const w = days * DAY;
   const r = scoreTargets(profile, measures(db, root, now - w, now, tdd), measures(db, root, now - 2 * w, now - w, tdd));

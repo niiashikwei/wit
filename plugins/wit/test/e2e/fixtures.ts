@@ -18,12 +18,15 @@ import { join } from "node:path";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
 import { LIVE } from "../../web/src/live.js";
 import { slug } from "../../src/core/paths.ts";
+import { isolatedGitEnv } from "../../src/core/gitenv.ts";
 import { TOOLS } from "../../src/surfaces/api.ts";
 import { NOW, NOW_ISO } from "./now.ts";
 import { CHROME, NO_CHROME } from "./launch.ts";
 import { shellScript } from "../../build/shell-coverage.ts";
+import { type FillClient, fillClient } from "./fill-ipc.ts";
+import { asHost } from "./host.ts";
 
-export type { Page };
+export type { FillClient, Page };
 export { NOW };
 
 export { CHROME, NO_CHROME };
@@ -42,13 +45,20 @@ export type SeedOptions = {
   codex?: boolean;
   /** More set-up before the server starts: the project's root and the throwaway folder (its Claude home is <tmp>/claude). */
   extra?: (root: string, tmp: string) => void;
+  /** `held`: the server starts with History's fill held before its first step, so warm() sees no fill (S.fill moves it). */
+  fill?: "held";
+  /** More environment for the server and the worker, from the throwaway folder (a store on disk, History's fill off). */
+  env?: (tmp: string) => Record<string, string>;
 };
 
-/** The environment the server and the answers child run in (and the worker, for the tests' own reads): everything in the throwaway folder. */
+/**
+ * The environment the server and the answers child run in (and the worker, for the tests' own reads):
+ * everything in the throwaway folder, and History filled in-process to the end (WIT_HISTORY_FILL=complete).
+ */
 export function envFor(tmp: string, root: string): Record<string, string> {
   const home = join(tmp, "home");
   const env: Record<string, string> = {};
-  for (const [k, v] of Object.entries(process.env)) if (v !== undefined && k !== "WIT_PROJECT" && k !== "NODE_OPTIONS") env[k] = v;
+  for (const [k, v] of Object.entries(isolatedGitEnv(process.env))) if (v !== undefined && k !== "WIT_PROJECT" && k !== "NODE_OPTIONS") env[k] = v;
   return {
     ...env,
     HOME: home,
@@ -58,10 +68,16 @@ export function envFor(tmp: string, root: string): Record<string, string> {
     CLAUDE_CONFIG_DIR: join(tmp, "claude"),
     CODEX_HOME: join(home, ".codex"),
     WIT_UPDATE_CHECK: "off",
+    WIT_HISTORY_FILL: "complete",
     TZ: "UTC",
     WIT_E2E_NOW: NOW_ISO,
     WIT_E2E_ROOT: root,
   };
+}
+
+/** The environment `npm run sim` serves its project in: the e2e server's, with the store (and History) in a file in its folder. */
+export function simEnv(tmp: string, root: string): Record<string, string> {
+  return { ...envFor(tmp, root), WIT_DB: join(tmp, "data", "wit.db"), PATH: process.env.PATH!, WIT_PORT: process.env.WIT_PORT ?? "" };
 }
 
 /** Sets every file's times under `dir` (not .git) to `at`: nothing on disk carries the time the suite ran. */
@@ -87,7 +103,7 @@ export async function seedProject(tmp: string, opts: SeedOptions = {}): Promise<
     const { EXAMPLE_SUITE } = await import("../../src/improve/bench/suite.ts");
     writeFileSync(join(root, ".claude", "wit", "bench.json"), JSON.stringify(EXAMPLE_SUITE));
   }
-  const gitEnv = { ...process.env, HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" };
+  const gitEnv = { ...isolatedGitEnv(process.env), HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" };
   const git = (env: Record<string, string>, ...a: string[]) => execFileSync("git", a, { cwd: root, env: { ...gitEnv, ...env } });
   git({}, "init", "-q", "-b", "main");
   for (let i = 0; i < 4; i++) {
@@ -142,20 +158,41 @@ export async function seedProject(tmp: string, opts: SeedOptions = {}): Promise<
   return root;
 }
 
-/** Starts Wit's server for `root` in a child process under the frozen clock; resolves with it and its port once it listens. */
-function startServer(env: Record<string, string>): Promise<{ child: ChildProcess; port: number }> {
-  const child = spawn(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "clock.ts"), join(import.meta.dirname, "serve.ts")], { env, stdio: ["ignore", "pipe", "pipe"] });
+/** The server child's environment: the suite's, and WIT_E2E_FILL when the seed holds History's fill. */
+export function serverEnv(env: Record<string, string>, seed: Pick<SeedOptions, "fill">): Record<string, string> {
+  return seed.fill ? { ...env, WIT_E2E_FILL: seed.fill } : env;
+}
+
+/**
+ * Starts Wit's server for `root` in a child process under the frozen clock, with an IPC channel its
+ * fill controller is driven over; resolves with it, its port and S.fill once it listens.
+ */
+export function startServer(env: Record<string, string>): Promise<{ child: ChildProcess; port: number; fill: FillClient }> {
+  const child = spawn(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "clock.ts"), join(import.meta.dirname, "serve.ts")], { env, stdio: ["ignore", "pipe", "pipe", "ipc"] });
+  const fill = fillClient(child);
   return new Promise((ok, fail) => {
     let out = "";
     let err = "";
     child.stdout!.on("data", (c) => {
       out += c;
       const m = out.match(/port (\d+)/);
-      if (m) ok({ child, port: Number(m[1]) });
+      if (m) ok({ child, port: Number(m[1]), fill });
     });
     child.stderr!.on("data", (c) => (err += c));
     child.once("exit", (code) => fail(new Error(`the e2e server exited (${code}) before listening:\n${err}`)));
   });
+}
+
+/**
+ * A worker's served project, as uiTest serves one: `seed` seeded in `tmp` and served under the suite's
+ * environment (envFor, with `over` laid on it), History's fill held from the start when the seed says.
+ * `env` is the suite's, which the worker reads the store under; the hold is the server child's alone.
+ */
+export async function serveSeed(tmp: string, seed: SeedOptions, over: Record<string, string> = {}) {
+  const root = await seedProject(tmp, seed);
+  const env = { ...envFor(tmp, root), ...over };
+  const { child, port, fill } = await startServer(serverEnv(env, seed));
+  return { root, env, child, port, fill };
 }
 
 /** Who a test's pages are opened as: someone who has used Wit since before 2.12 and dismissed its merge notice, or someone on their first visit. */
@@ -175,11 +212,14 @@ export function visitorScript(kind: Visitor): string {
   return `if (!localStorage.getItem("wit-e2e-visitor")) { localStorage.setItem("wit-e2e-visitor", ${JSON.stringify(kind)}); ${apply}; }`;
 }
 
-/** One worker's seeded project and server (its fields), plus a browser that opens pages in the test's own context. */
-export type Suite = { tmp: string; root: string; base: string; env: Record<string, string>; browser: { newPage: () => Promise<Page> } };
+/** One worker's seeded project and server (its fields, and S.fill, its History fill), plus a browser that opens pages in the test's own context. */
+export type Suite = { tmp: string; root: string; base: string; env: Record<string, string>; fill: FillClient; browser: { newPage: () => Promise<Page> } };
 type Served = Omit<Suite, "browser">;
 /** How a test's pages keep time: fixed at NOW (timers still run), or starting at NOW and running on. */
 export type ClockMode = "fixed" | "running";
+
+/** S.fill when no server was started (no Chrome: every test is skipped). */
+const unserved: FillClient = { until: async () => {}, resume: async () => {}, reset: async () => {}, refs: async () => {} };
 
 /**
  * The `test` for one spec file: before its first test a worker seeds a project in a throwaway folder
@@ -195,16 +235,14 @@ export function uiTest(prefix: string, seed: SeedOptions = {}, clock: ClockMode 
       await use();
     }, { auto: true }],
     served: [async ({ browser }, use) => {
-      if (!CHROME) return use({ tmp: "", root: "", base: "", env: {} });
+      if (!CHROME) return use({ tmp: "", root: "", base: "", env: {}, fill: unserved });
       const tmp = realpathSync(mkdtempSync(join(tmpdir(), `${prefix}-`)));
-      const root = await seedProject(tmp, seed);
-      const env = envFor(tmp, root);
+      const { root, env, child, port, fill } = await serveSeed(tmp, seed, seed.env?.(tmp));
       // The worker reads the same store for the tests' own checks (exports, files, answers).
       Object.assign(process.env, env);
       delete process.env.WIT_PROJECT;
-      const { child, port } = await startServer(env);
       if (shots) mkdirSync(shots, { recursive: true });
-      const served = { tmp, root, base: `http://localhost:${port}/`, env };
+      const served = { tmp, root, base: `http://localhost:${port}/`, env, fill };
       await warm(browser, served, clock);
       await use(served);
       child.kill();
@@ -310,7 +348,8 @@ export async function axe(page: Page, exclude: string[] = [], include = "html"):
   }, [exclude, include] as [string[], string])) as string[];
 }
 
-export type OpenOptions = { width?: number; height?: number; dark?: boolean; motion?: boolean; paradigm?: string };
+/** host: the page opened as a desktop-app page (UI-32; host.ts's shim, no live stream). */
+export type OpenOptions = { width?: number; height?: number; dark?: boolean; motion?: boolean; paradigm?: string; host?: boolean };
 /** A page with what it logged and asked for: console errors, every request, the API reads still in flight. */
 export type Opened = { page: Page; errors: string[]; requests: string[]; inflight: Set<unknown> };
 
@@ -372,6 +411,7 @@ export async function openPage(s: Suite, hash: string, opts: OpenOptions = {}): 
   const watched = watch(page);
   await page.setViewportSize({ width: opts.width ?? 1440, height: opts.height ?? 900 });
   await media(page, opts);
+  if (opts.host) await asHost(page);
   const link = opts.paradigm ? `${hash}${hash.includes("?") ? "&" : "?"}paradigm=${opts.paradigm}` : hash;
   await page.goto(s.base + link, { waitUntil: "domcontentloaded" });
   await ready(page, viewOf(hash), opts.paradigm);
@@ -383,6 +423,20 @@ export async function openPage(s: Suite, hash: string, opts: OpenOptions = {}): 
  * the live stream go on in real time, so settle (page timers) can't be used. These helpers move the
  * page's time themselves and wait on what the page is doing, never on a fixed sleep.
  */
+
+/**
+ * Pauses a page's running clock a millisecond after its now. Under load the page's now can pass that instant before
+ * the pause reaches it, which Playwright refuses ("Cannot fast-forward to the past"): the now is then read again.
+ */
+export async function pauseNow(page: Page): Promise<void> {
+  for (;;) {
+    try {
+      return await page.clock.pauseAt((await page.evaluate(() => Date.now())) + 1);
+    } catch (e) {
+      if (!/fast-forward to the past/i.test(String(e))) throw e;
+    }
+  }
+}
 
 /** One look at a paused page: mutation records since the last look, API reads in flight, and whether the stage is buffering. */
 export type Round = { records: number; inflight: number; buffering: boolean };
@@ -467,19 +521,20 @@ export function nudgeLine(root: string, n: number, at: number): string {
   });
 }
 
-/** What reaches a page on the live stream: `changed` from 2.12 (a transcript line), `history` from 2.13. */
-export type NudgeKind = "changed";
+/** What reaches a page on the live stream: `changed` from 2.12 (a transcript line), `history` from 2.13 (History's fill moved on). */
+export type NudgeKind = "changed" | "history";
 /** How many of `kind` the nudge's page-side counter has seen. */
 const heard = (page: Page, kind: NudgeKind) => page.evaluate((k) => (window as unknown as { __witNudge?: Record<string, number> }).__witNudge?.[k] ?? 0, kind);
 
 /**
  * Readies a live-stream nudge on a page whose clock still runs (call it before pauseAt): a page-side
- * counter of the stream's `changed` and `history` events on S's project, and a warm-up that waits for
- * the server's transcript watcher to report a change (a file that is not a transcript, so nothing is
- * read). The function it returns, called after pauseAt, appends a transcript line, waits for the
- * event to reach the page, then runs the page past its debounce and settles it (settlePaused).
+ * counter of the stream's `changed` and `history` events on S's project and, for `changed`, a warm-up
+ * that waits for the server's transcript watcher to report a change (a file that is not a transcript,
+ * so nothing is read). The function it returns, called after pauseAt, makes the event (`changed`:
+ * appends a transcript line; `history`: S.fill.resume(), which tells the pages even with nothing left
+ * to fill), waits for it to reach the page, then runs the page past its debounce and settles it (settlePaused).
  */
-export async function nudge(page: Page, S: Pick<Suite, "tmp" | "root">, kind: NudgeKind): Promise<(w: Pick<Opened, "inflight">) => Promise<void>> {
+export async function nudge(page: Page, S: Pick<Suite, "tmp" | "root" | "fill">, kind: NudgeKind): Promise<(w: Pick<Opened, "inflight">) => Promise<void>> {
   await page.evaluate(() => new Promise<void>((ok, fail) => {
     const g = window as unknown as { __witNudge?: Record<string, number> };
     if (g.__witNudge) return ok();
@@ -491,15 +546,17 @@ export async function nudge(page: Page, S: Pick<Suite, "tmp" | "root">, kind: Nu
     g.__witNudge = counts;
   }));
   const dir = join(S.tmp, "claude", "projects", slug(S.root));
-  const arrived = async (write: () => void) => {
+  /** Makes the event and waits for the page to hear one more; the making (S.fill.resume) may settle after. */
+  const arrived = async (make: () => unknown) => {
     const before = await heard(page, kind);
-    write();
+    const made = make();
     await expect.poll(() => heard(page, kind), { timeout: 20_000, message: `a ${kind} event on the live stream` }).toBeGreaterThan(before);
+    await made;
   };
-  await arrived(() => writeFileSync(join(dir, "nudge-warm-up.txt"), String(Date.now())));
+  if (kind === "changed") await arrived(() => writeFileSync(join(dir, "nudge-warm-up.txt"), String(Date.now())));
   let n = 0;
   return async (w) => {
-    await arrived(() => appendFileSync(join(dir, "s1.jsonl"), `${nudgeLine(S.root, ++n, NOW)}\n`));
+    await arrived(kind === "changed" ? () => appendFileSync(join(dir, "s1.jsonl"), `${nudgeLine(S.root, ++n, NOW)}\n`) : () => S.fill.resume());
     // The page's own stream may hear it a moment after the counter's: settle first, so its debounce has started.
     await settlePaused(page, w);
     await page.clock.runFor(NUDGE_MS);
@@ -510,8 +567,9 @@ export async function nudge(page: Page, S: Pick<Suite, "tmp" | "root">, kind: Nu
 /** Requests that left Wit's own server (data: URLs are inline). */
 export const offsite = (s: Suite, requests: string[]) => requests.filter((u) => !u.startsWith(s.base) && !u.startsWith("data:"));
 
-/** Tool answers computed apart from the page: a child process under the same frozen clock and store as the server. */
-export function answersFor(s: Suite, asks: [string, Record<string, unknown>][]): unknown[] {
-  const out = execFileSync(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "clock.ts"), join(import.meta.dirname, "answers.ts"), JSON.stringify(asks)], { env: s.env, maxBuffer: 64 << 20 });
+/** Tool answers computed apart from the page: a child process under the same frozen clock and store as the server, once History has filled to the end. */
+export function answersFor(s: Pick<Suite, "env">, asks: [string, Record<string, unknown>][]): unknown[] {
+  const env = { ...s.env, WIT_HISTORY_FILL: "complete" };
+  const out = execFileSync(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "clock.ts"), join(import.meta.dirname, "answers.ts"), JSON.stringify(asks)], { env, maxBuffer: 64 << 20 });
   return JSON.parse(String(out));
 }

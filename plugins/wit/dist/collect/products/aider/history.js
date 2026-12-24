@@ -9,7 +9,6 @@
  * millisecond apart from it. Ids follow from that order, so reading the file again changes nothing.
  * Test runs aren't recorded with their outcome, so none are counted.
  */
-import { editKind } from "../../../core/code.js";
                                               
 
 const AIDER = "product:aider";
@@ -84,7 +83,7 @@ export function historyEvents(text        )                {
       s.events.push({ type: "usage", usage: { session: s.id, messageId: `aider:${s.id}:${s.seq}`, at, model: s.model, input: Math.max(0, sent - written - hit), output: received, cacheRead: hit, cacheWrite: written, cacheWrite1h: 0, toolId: null } });
     } else if (applied) {
       const { id, at } = call(s, "edit");
-      s.events.push({ type: "edit", edit: { id, session: s.id, at, path: applied[1] , kind: editKind(applied[1] ) } });
+      s.events.push({ type: "edit", edit: { id, session: s.id, at, path: applied[1]  } });
     } else if (COMMIT.test(line)) call(s, "commit");
   }
   close();

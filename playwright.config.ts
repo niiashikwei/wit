@@ -7,6 +7,10 @@
  */
 import { defineConfig } from "@playwright/test";
 import { CHROME, E2E_DIR, LAUNCH, NO_CHROME } from "./plugins/wit/test/e2e/launch.ts";
+import { isolateGit } from "./plugins/wit/test/helpers/gitIsolation.ts";
+
+// Workers inherit this environment: a run from a git hook or `git bisect run` must not reach the repository GIT_DIR names.
+isolateGit();
 
 if (!CHROME) console.log(`# Browser tests skipped: ${NO_CHROME}.`);
 

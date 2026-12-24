@@ -46,7 +46,8 @@ export interface Tool {
    * is defined.
    */
   metrics?: Record<string, string>;
-  run: (p: Project, input: Record<string, unknown>, now: number) => unknown;
+  /** Its answer, or a promise of it (History's reads await an in-process fill): every surface awaits it. */
+  run: (p: Project, input: Record<string, unknown>, now: number) => unknown | Promise<unknown>;
   /**
    * Changes something or spends tokens: the web server takes it only as a same-origin POST (never a
    * GET a link or an image could send), and it is not read-only over MCP.
@@ -56,7 +57,12 @@ export interface Tool {
   mcp?: false;
   /** The answer as MCP sends it, when an agent needs less than the page (wit_codebase's Map as a summary, PERF-8). */
   mcpAnswer?: (answer: any) => unknown;
+  /** Served to the page alone (History's page and frames): lazy, listed in nav.js's LAZY_TOOLS, never listed over MCP, but answered on MCP's tools/call for the desktop app's page (UI-32). */
+  app?: true;
 }
+
+/** Every tool's `project` input: the one schema for it. */
+export const PROJECT_PROP = { type: "string", description: "The project's folder; default the one Wit was started in." };
 
 /**
  * A product named in a question (the lens, a compare side): a product id such as claude-code or

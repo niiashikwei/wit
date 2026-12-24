@@ -1,7 +1,7 @@
 // What a live answer does to the page, by tool (web/src/liveroutes.js): a fake page records every hook.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure } from "../web/src/liveroutes.js";
+import { CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, teaserReached } from "../web/src/liveroutes.js";
 
 const VIEW_ARGS = { range: "7d" };
 /** Setup's panels and the inputs they read with, as the page's panelArgs() gives them. */
@@ -133,4 +133,18 @@ test("a failure: a connection problem is the page's; a Setup panel's shows on it
   const u = page();
   liveFailure(u, "wit_health", VIEW_ARGS, new Error("x"));
   assert.deepEqual(u.did, [], "another view's tool: nothing now");
+});
+
+// @req ARCH-25 UI-26
+test("History's teaser (wit_evolution, its teaser detail): kept for the Code tab whatever the views read, drawn again on the Code tab only; its until is reached once it is ready or can't be", () => {
+  const p = page("code", ["wit_codebase", "wit_definitions"]);
+  const teaser = { ready: false, reason: null, range: { from: null } };
+  liveAnswer(p, "wit_evolution", { detail: "teaser" }, teaser);
+  assert.equal(p.state.teaser, teaser);
+  assert.deepEqual(p.did, ["connected", "redraw"]);
+  const off = page("flow");
+  liveAnswer(off, "wit_evolution", { detail: "teaser" }, teaser);
+  assert.deepEqual(off.did, ["connected"], "kept, not drawn, off the Code tab");
+  assert.equal(off.state.sdlc.wit_evolution, undefined, "never one of the views' answers");
+  assert.deepEqual([teaserReached(teaser), teaserReached({ ready: true, reason: null }), teaserReached({ ready: false, reason: "no_history" }), teaserReached(undefined)], [false, true, true, false]);
 });

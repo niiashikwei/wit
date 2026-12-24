@@ -14,6 +14,7 @@ import { execFileSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { projectHash } from "../../src/collect/products/gemini-cli/source.ts";
+import { isolatedGitEnv } from "../../src/core/gitenv.ts";
 import { coachSeed, holdoutSeed } from "../e2e/req-coach-seed.ts";
 import { projectDir, reviewRun, Session, writeSession } from "../e2e/req-flow-seed.ts";
 import { richSessions } from "../e2e/req-cost-seed.ts";
@@ -24,21 +25,27 @@ import { type Call, claudeSession, codexSession, DAY, HOUR, hookRuns, MIN, NOW }
 import { uiSeed } from "../e2e/req-shell-ui-seed.ts";
 import { build } from "./build/scenario.ts";
 import type { Truth } from "./scenario-types.ts";
-import { XL, xlScenario } from "./scenarios/xl.ts";
+import { headTruth } from "./truth.ts";
+import { XL, XL4, type XlSize, xlScenario } from "./scenarios/xl.ts";
 
 export type { Truth };
 
-export type Size = "small" | "large" | "xl";
+export type Size = "small" | "large" | "xl" | "xl/4";
 /**
  * How big each size is: days of history, sessions, commits, and source modules (each with a test).
- * xl is HEAD at scale: its `tree` (code files and paths, scenarios/xl.ts) is written in a few commits
- * through the fast-import stream, in place of the modules and their history.
+ * xl is history at scale: its `tree` (code files, paths, commits and a flat folder, scenarios/xl.ts) is
+ * written through the fast-import stream, in place of the modules and their history; xl/4 is the same
+ * tree over a quarter of the commits, for PERF-8's linearity row.
  */
-export const SIZES: Record<Size, { days: number; sessions: number; commits: number; modules: number; tree?: { code: number; paths: number } }> = {
+export const SIZES: Record<Size, { days: number; sessions: number; commits: number; modules: number; tree?: XlSize }> = {
   small: { days: 30, sessions: 40, commits: 120, modules: 24 },
   large: { days: 365, sessions: 3000, commits: 5000, modules: 700 },
-  xl: { days: 30, sessions: 40, commits: 3, modules: 100, tree: XL },
+  xl: { days: 30, sessions: 40, commits: XL.commits, modules: 100, tree: XL },
+  "xl/4": { days: 30, sessions: 40, commits: XL4.commits, modules: 100, tree: XL4 },
 };
+
+/** A size as part of a folder's name: xl/4 → xl-4. */
+export const folderName = (size: Size) => size.replace("/", "-");
 
 /** A size named on a command line (`fallback` when none is), or an error naming the sizes there are. */
 export function parseSize(arg: string | undefined, fallback: Size): Size {
@@ -227,7 +234,7 @@ const KINDS = ["feat", "fix", "refactor", "test", "docs", "chore"] as const;
  */
 function history(root: string, tmp: string, size: (typeof SIZES)[Size], files: string[], rnd: ReturnType<typeof random>, truth: Truth): string[] {
   rmSync(join(root, ".git"), { recursive: true, force: true });
-  const base = { ...process.env, HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1" };
+  const base = { ...isolatedGitEnv(process.env), HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1" };
   const git = (args: string[], at: number, who: (typeof AUTHORS)[number] = AUTHORS[0]) => {
     const when = new Date(at).toISOString();
     // No background gc or maintenance: thousands of quick commits would start one that races the next command.
@@ -308,18 +315,18 @@ function filesIn(root: string, dir = ""): string[] {
 }
 
 /**
- * xl's history, HEAD only: the declared tree (scenarios/xl.ts) in a few commits, written by one
- * fast-import stream, with the checkout's own files (the seeds' settings) in the first commit, as
- * history() commits them. Returns the code files.
+ * xl's history: the declared tree and commits (scenarios/xl.ts), written by one fast-import stream,
+ * with the checkout's own files (the seeds' settings) in the first commit, as history() commits them.
+ * Returns the code files.
  */
-function headOnly(root: string, tree: { code: number; paths: number }, truth: Truth): string[] {
+function declaredHistory(root: string, tree: XlSize, truth: Truth): string[] {
   const s = xlScenario(tree);
   const own = Object.fromEntries(filesIn(root).map((p) => [p, readFileSync(join(root, p), "utf8")]));
   const [first, ...rest] = s.steps;
   rmSync(join(root, ".git"), { recursive: true, force: true });
   build({ ...s, steps: [{ ...first!, files: { ...own, ...first!.files } }, ...rest] }, root);
-  truth.mainCommits.push(...s.steps.map((st) => ({ at: st.at, ai: null })));
-  return Object.keys(first!.files).filter((p) => p.endsWith(".ts"));
+  for (const st of s.steps) truth.mainCommits.push({ at: st.at, ai: null });
+  return headTruth(s).files.filter((p) => p.endsWith(".ts"));
 }
 
 const TOOLS: Call[] = [
@@ -525,7 +532,7 @@ export function simulate(root: string, tmp: string, size: Size = "small", seeds 
   // Releases are the deploys; GitHub is read through the stand-in.
   writeFileSync(join(root, ".claude", "wit.json"), JSON.stringify(merge(readJson(join(root, ".claude", "wit.json")), { gh: true, deploy: "auto" })));
   const truth = emptyTruth();
-  const branches = s.tree ? (files.push(...headOnly(root, s.tree, truth)), []) : history(root, tmp, s, files, rnd, truth);
+  const branches = s.tree ? (files.push(...declaredHistory(root, s.tree, truth)), []) : history(root, tmp, s, files, rnd, truth);
   const routed = sessions(root, tmp, s, branches, rnd, truth);
   const bin = ci(root, tmp, s, branches, rnd, truth);
   witState(root, tmp, s, rnd, routed);

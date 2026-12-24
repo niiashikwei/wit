@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 159 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 161 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -515,6 +515,28 @@ Folders the code is grouped into for the Code view. The folders at the depth bel
 - **Bands:** –
 - **Group:** Code structure
 - **Related:** `arch.instability`, `arch.cycles`, `code.hotspots`
+
+### Flags held (`history.flagsHeld`)
+
+Flags a section held at the range's start and at its end. In History, each section (Architecture, Design, Tests, API, Data, Infra) counts the flags its families held at A and at B: cycles, layer breaks, complexity, hubs, coupling and test flags, or for API, Data and Infra the files of that kind. Read with the flags introduced, worse and fixed in between, it says whether the range left the code better or worse.
+
+- **Formula:** flags whose lifetime holds at A (and at B), per section; API, Data, Infra: files of the class
+- **Source:** the project's git history, folded commit by commit (History)
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Code structure
+- **Related:** `history.regressions`, `arch.cycles`
+
+### Regressions in a range (`history.regressions`)
+
+Flags introduced, reintroduced or made worse in the range. The flags History classes as introduced (first held after A), reintroduced (held again after a fix in the range) or worse (a higher severity at B than at A), each blamed on the commit that brought it. Fewer is better; compare with the flags fixed in the same range.
+
+- **Formula:** count of range flags whose class is introduced, reintroduced or worse
+- **Source:** the project's git history, folded commit by commit (History)
+- **Unit:** count · **Better:** lower
+- **Bands:** good ≤ 0, needs a look ≤ 3, else bad
+- **Group:** Code structure
+- **Related:** `history.flagsHeld`, `arch.cycles`, `code.complexity`
 
 ### Import cycles (`arch.cycles`)
 

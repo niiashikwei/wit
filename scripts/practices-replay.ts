@@ -18,6 +18,7 @@ import { measure, practicesReport, RESEARCH_CAP } from "../plugins/wit/src/analy
 import { median } from "../plugins/wit/src/improve/compare.ts";
 import { EDIT_TOOLS, READ_TOOLS } from "../plugins/wit/src/analyze/tasks.ts";
 import { isTestCode } from "../plugins/wit/src/core/code.ts";
+import { classifyPath } from "../plugins/wit/src/core/paths.ts";
 
 const dir = process.argv[2] ?? join(process.env.WIT_HOME ?? join(homedir(), ".claude", "wit"), "db");
 const now = Date.now();
@@ -60,7 +61,7 @@ for (const f of readdirSync(dir).filter((x) => x.endsWith(".db"))) {
         uiTasks++;
         if (before.some((e) => /Artifact|artifacts__/.test(e.name))) uiWithArtifact++;
       }
-      if (work.some((e) => EDIT_TOOLS.has(e.name) && e.trigger && isTestCode(e.trigger))) {
+      if (work.some((e) => EDIT_TOOLS.has(e.name) && e.trigger && isTestCode(classifyPath(root, e.trigger)))) {
         testsEdited++;
         if (p.values.requirements === 0) testsNotNamed++;
       }

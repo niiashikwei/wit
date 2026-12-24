@@ -19,12 +19,14 @@ export type Message = {
   params?: any;
 };
 
-/** Answers one request; notifications get no answer. */
+type Reply = { jsonrpc: "2.0"; id: number | string | null; result?: unknown; error?: { code: number; message: string } };
+
+/** Answers one request (later, as a promise, when the tool's answer is one); notifications get no answer. */
 export function handle(
   msg: Message,
   ctx: { call: (name: string, input: Record<string, unknown>) => unknown },
 ) {
-  const reply = (result: unknown) => ({ jsonrpc: "2.0" as const, id: msg.id ?? null, result });
+  const reply = (result: unknown): Reply => ({ jsonrpc: "2.0" as const, id: msg.id ?? null, result });
   const fail = (code: number, message: string) => ({
     jsonrpc: "2.0" as const,
     id: msg.id ?? null,
@@ -55,11 +57,7 @@ export function handle(
       });
     case "tools/call": {
       const name = String(msg.params?.name ?? "");
-      try {
-        const tool = TOOLS.find((t) => t.name === name);
-        if (tool?.mcp === false) throw new Error(`${name} is not offered over MCP`);
-        const raw = ctx.call(name, msg.params?.arguments ?? {});
-        const data = tool?.mcpAnswer ? tool.mcpAnswer(raw) : raw;
+      const answered = (data: unknown) => {
         // MCP's structured result must be an object: a table (a list) goes back as text only.
         const structured =
           data && typeof data === "object" && !Array.isArray(data) ? data : undefined;
@@ -67,8 +65,20 @@ export function handle(
           content: [{ type: "text", text: JSON.stringify(data) }],
           ...(structured ? { structuredContent: structured } : {}),
         });
+      };
+      // A refusal (`Invalid: …` names what the tool takes) or a failure is the tool's answer, not the protocol's.
+      const failed = (e: unknown) => reply({ content: [{ type: "text", text: (e as Error).message }], isError: true });
+      try {
+        const tool = TOOLS.find((t) => t.name === name);
+        // An app-only tool (History's page and frames) is never listed for the model, but the desktop app's page asks it (UI-32).
+        if (tool?.mcp === false && !tool.app) throw new Error(`${name} is not offered over MCP`);
+        // A tool whose page answer is too big for MCP gives MCP its own shape of it (wit_codebase's Map summary).
+        const shaped = (raw: unknown) => (tool?.mcpAnswer ? tool.mcpAnswer(raw) : raw);
+        const data = ctx.call(name, msg.params?.arguments ?? {});
+        // A read that answers later (History's in-process fill) is awaited.
+        return data instanceof Promise ? data.then(shaped).then(answered, failed) : answered(shaped(data));
       } catch (e) {
-        return reply({ content: [{ type: "text", text: (e as Error).message }], isError: true });
+        return failed(e);
       }
     }
     default:
@@ -81,8 +91,8 @@ export function serveMcp(
   root: string,
   input: NodeJS.ReadableStream = process.stdin,
   output: NodeJS.WritableStream = process.stdout,
+  { call = (name: string, args: Record<string, unknown>) => answer(name, args, { root }) }: { call?: (name: string, args: Record<string, unknown>) => unknown } = {},
 ) {
-  const call = (name: string, args: Record<string, unknown>) => answer(name, args, { root });
   const rl = createInterface({ input });
   rl.on("line", (line) => {
     if (!line.trim()) return;
@@ -96,7 +106,11 @@ export function serveMcp(
       return;
     }
     const out = handle(msg, { call });
-    if (out) output.write(`${JSON.stringify(out)}\n`);
+    const write = (o: Reply | null) => {
+      if (o) output.write(`${JSON.stringify(o)}\n`);
+    };
+    if (out instanceof Promise) void out.then(write);
+    else write(out);
   });
   return rl;
 }

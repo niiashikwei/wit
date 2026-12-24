@@ -14,6 +14,10 @@
 //   that is found nowhere is null; else the first path part.
 // - Rust: `mod x;` beside its module file, and `crate::`, `self::` and `super::` paths inside the crate.
 // - C#: a namespace is not a file, so every using is external, by its first name.
+//
+// A context's `probe` is told of every lookup a resolution makes (a file, a folder's first file of a kind,
+// Java's class and package names, the include folders), as the keys `probeKeysOf` gives for a path: History
+// re-resolves an importer only when a path whose keys it looked up comes or goes.
 import type { ImportScan, Resolved, ResolveContext } from "../codebaseTypes.ts";
 import { languageOf } from "./languages.ts";
 
@@ -118,6 +122,22 @@ export function resolveImport(fromPath: string, imp: Pick<ImportScan, "spec" | "
 
 type Req = { from: string; spec: string; ctx: ResolveContext; idx: Index };
 
+/** The lookups whose answer a path's arrival or departure changes: the file itself, its folder's first
+ *  files, Java's and Kotlin's class and package names, and the include folders when it is under one. */
+export function probeKeysOf(path: string): string[] {
+  const dir = dirOf(path);
+  const keys = [`f:${path}`, `d:${dir}`];
+  if (isJvm(path)) keys.push(`jf:${lastTwo(inDir(dir, stemOf(path)))}`, `jd:${lastTwo(dir)}`);
+  if (dir.split("/").includes("include")) keys.push("inc");
+  return keys;
+}
+
+/** Whether a path is tracked, as a lookup the probe is told of. */
+function has(r: Req, path: string): boolean {
+  r.ctx.probe?.(`f:${path}`);
+  return r.ctx.files.has(path);
+}
+
 /** The first file in folder `dir` of a kind, in path order (Go: test files last); cached, so an import costs
  *  a lookup however large the folder. */
 const KINDS: Record<"py" | "go" | "jvm", (list: string[]) => string | undefined> = {
@@ -126,13 +146,14 @@ const KINDS: Record<"py" | "go" | "jvm", (list: string[]) => string | undefined>
   jvm: (list) => list.find(isJvm),
 };
 function firstIn(r: Req, dir: string, kind: keyof typeof KINDS): string | null {
+  r.ctx.probe?.(`d:${dir}`);
   const key = `${kind}:${dir}`;
   if (!r.idx.firsts.has(key)) r.idx.firsts.set(key, KINDS[kind](r.idx.dirs.get(dir) ?? []) ?? null);
   return r.idx.firsts.get(key)!;
 }
 
 /** The first candidate that is a tracked file. */
-const first = (r: Req, candidates: string[]) => candidates.find((c) => r.ctx.files.has(c)) ?? null;
+const first = (r: Req, candidates: string[]) => candidates.find((c) => has(r, c)) ?? null;
 
 // ---------------------------------------------------------------- JS/TS
 
@@ -234,6 +255,7 @@ function jvm(r: Req): Resolved {
   if (!wildcard)
     for (let k = segs.length; k >= Math.max(1, segs.length - 2); k--) {
       const suffix = segs.slice(0, k).join("/");
+      r.ctx.probe?.(`jf:${lastTwo(suffix)}`);
       const hit = (r.idx.jvmFiles.get(lastTwo(suffix)) ?? []).find((f) => {
         const bare = f.slice(0, f.lastIndexOf("."));
         return bare === suffix || bare.endsWith("/" + suffix);
@@ -241,6 +263,7 @@ function jvm(r: Req): Resolved {
       if (hit) return local(hit);
     }
   const pkg = (wildcard ? segs : segs.slice(0, -1)).join("/");
+  if (pkg) r.ctx.probe?.(`jd:${lastTwo(pkg)}`);
   const dir = pkg ? (r.idx.jvmDirs.get(lastTwo(pkg)) ?? []).find((d) => d === pkg || d.endsWith("/" + pkg)) : undefined;
   if (dir !== undefined) return local(firstIn(r, dir, "jvm")!);
   return external(segs.slice(0, 2).join("."));
@@ -286,7 +309,7 @@ function rustUse(r: Req): Resolved {
 /** The nearest folder at or above the file's holding lib.rs or main.rs; null when there is none. */
 function crateRoot(r: Req): string | null {
   for (let d: string | null = dirOf(r.from); d !== null; d = d ? dirOf(d) : null)
-    if (r.ctx.files.has(inDir(d, "lib.rs")) || r.ctx.files.has(inDir(d, "main.rs"))) return d;
+    if (has(r, inDir(d, "lib.rs")) || has(r, inDir(d, "main.rs"))) return d;
   return null;
 }
 
@@ -294,6 +317,7 @@ function crateRoot(r: Req): string | null {
 
 function include(r: Req): Resolved {
   const { spec } = r;
+  r.ctx.probe?.("inc");
   const hit = first(r, [dirOf(r.from), ...r.idx.includeRoots].map((d) => join(d, spec)).filter((p): p is string => p !== null));
   if (hit) return local(hit);
   return isRelative(spec) ? null : external(spec.split("/")[0]!);

@@ -64,10 +64,50 @@ export type Step = {
   sessions?: unknown[];
   ci?: unknown[];
   rewrite?: "amend" | "force-push" | "shallow";
+  /** Findings the commit makes hold, each by its declared id (the fid); an id that held before and ended reopens: reintroduced. */
+  introduces?: Flag[];
+  /** Findings whose severity or subjects the commit changes, keeping their ids (worse, better, a cycle that grows or shrinks). */
+  updates?: FlagUpdate[];
+  /** Findings the commit ends, by id: fixed. */
+  removes?: string[];
+  /** SCCs the commit splits or merges, each naming the id that survives. */
+  regroups?: Regroup[];
+  /** Event findings the commit is (git-proxy TDD, the design breach): they occur in it and never close. */
+  events?: Flag[];
+  /** Entities (2.14: endpoints, tables, columns, CI jobs) the commit adds or removes, each by declared id. */
+  entities?: { adds?: Entity[]; removes?: string[] };
 };
 
 /** The structural families of flags a module carries (the Map's legend). */
 export type Family = "tdd" | "solid" | "coupling" | "cycles" | "complexity" | "hotspot" | "temporal";
+
+/**
+ * A finding as a scenario declares it (§3). Its id is its fid: what Wit's id for it must stay mapped to
+ * through renames, moves, growth, splits and merges, so the right answer never depends on how Wit
+ * detects it.
+ */
+export type Flag = {
+  id: string;
+  family: Family;
+  rule: string;
+  /** The rule's ordinal bucket of the ratio to its limit (1 at 1×, 2 at 1.5×, 3 at 2×): 1 when not named. */
+  severity?: number;
+  /** What it is on: an SCC's member files or modules, a rule break's two ends, a file rule's file. */
+  subjects: string[];
+  /** Proxy evidence, shown "likely" (hollow); observed otherwise. */
+  likely?: boolean;
+};
+/** A finding's state, defaults filled in. */
+export type FlagState = Required<Flag>;
+export type FlagUpdate = { id: string; severity?: number; subjects?: string[] };
+/**
+ * SCCs regrouped in one commit: every `from` id ends but the survivor, every `into` group holds after it.
+ * The survivor is one of `from` and the id of one `into` group: in a split it is the part that keeps the
+ * id, in a merge the whole; the other parts are new ids, the other merged ones end.
+ */
+export type Regroup = { from: string[]; into: Flag[]; survivor: string };
+/** An entity (2.14) by declared id: its eid. */
+export type Entity = { id: string; kind: string; name: string };
 /** HEAD as the scenario declares it: each module's flag counts per family, and the regular files it puts outside the Map's universe (lockfiles, binaries, generated files). */
 export type HeadExpect = { modules?: Record<string, Partial<Record<Family, number>>>; outside?: string[] };
 export type Expect = {
@@ -78,7 +118,26 @@ export type Expect = {
   stateOf?: Record<string, string | null>;
   /** Per first-parent step: how many tests failed in its newest report, or null with none (QUAL-5). */
   failing?: Record<string, number | null>;
+  /** Hand-written lifecycle truth for ranges (A, B] on main's first-parent line (§3), checked against the oracle (lifecycle.ts). */
+  ranges?: RangeExpect[];
+  /** The default range: its rule and its ends (Time model). */
+  defaultRange?: { rule: 1 | 2 | 3; from: string; to: string };
+  /** Release names (`v2.11`, `v2.10.1`, `compare v2.10 to v2.11`) and the steps each resolves to, or null: "No release <name>". */
+  releases?: Record<string, { from: string; to: string } | null>;
+  /** Hand-written answers to the named-range insight tasks (2.13 acceptance). */
+  asks?: {
+    /** "Which commit introduced the cycle in X?": per module, the step. */
+    cycleIntroducedIn?: Record<string, string>;
+    /** "Which module has the most TDD breaks in <release>?": TDD events per module in that release. */
+    tddBreaksByModule?: { range: string; modules: Record<string, number> };
+    /** "What was <release>'s first chapter?": its step. */
+    firstChapter?: { range: string; step: string };
+  };
 };
+/** A finding's class in a range (§3); a worse one's latest rise is its "worse since". */
+export type LifecycleClass = "introduced" | "reintroduced" | "worse" | "carried" | "fixed";
+/** Every finding in (from, to] by id with its class; the blame and worse-since steps and the rank order (tiers) where named. */
+export type RangeExpect = { from: string; to: string; classes: Record<string, LifecycleClass>; blame?: Record<string, string>; worseSince?: Record<string, string>; order?: string[][] };
 /** Scale constants a scenario runs small with (§2's `limits`). */
 export type Limits = Record<string, number>;
 export type Scenario = { name: string; steps: Step[]; expect: Expect; limits?: Limits; head?: string };
@@ -104,6 +163,78 @@ export function problems(s: Scenario): string[] {
       reports.add(r.id);
     }
   }
+  return out.length ? out : declaredProblems(s);
+}
+
+/** Where a scenario's declared findings, events and entities don't hold together, step by step. */
+function declaredProblems(s: Scenario): string[] {
+  const out: string[] = [];
+  const kinds = new Map<string, string>();
+  const events = new Set<string>();
+  const kindOf = (st: Step, f: Flag) => {
+    const was = kinds.get(f.id);
+    const now = `${f.family}/${f.rule}`;
+    if (was !== undefined && was !== now) out.push(`${st.id}: ${f.id} was ${was}, now ${now}`);
+    kinds.set(f.id, now);
+  };
+  fold<FlagState>(s, (st, before) => {
+    for (const f of [...(st.introduces ?? []), ...(st.regroups ?? []).flatMap((r) => r.into)]) kindOf(st, f);
+    for (const e of st.events ?? []) {
+      if (events.has(e.id)) out.push(`${st.id}: event ${e.id} named twice`);
+      events.add(e.id);
+    }
+    return flagChanges(st, before, (why) => out.push(`${st.id}: ${why}`));
+  });
+  fold<Entity>(s, (st, before) => {
+    const delta: Record<string, Entity | null> = {};
+    for (const id of st.entities?.removes ?? []) {
+      if (!before.has(id)) out.push(`${st.id}: removes entity ${id}, which doesn't exist`);
+      delta[id] = null;
+    }
+    for (const e of st.entities?.adds ?? []) {
+      if (before.has(e.id) && delta[e.id] !== null) out.push(`${st.id}: adds entity ${e.id}, which exists`);
+      delta[e.id] = e;
+    }
+    return delta;
+  });
+  return out;
+}
+
+const stateOf = (f: Flag): FlagState => ({ id: f.id, family: f.family, rule: f.rule, subjects: f.subjects, severity: f.severity ?? 1, likely: f.likely ?? false });
+
+/**
+ * What a step's declarations change in the findings that hold before it: its regroups, then updates,
+ * removals and introductions, each against what holds after the ones before; `wrong` hears of each that
+ * doesn't hold together.
+ */
+function flagChanges(st: Step, before: ReadonlyMap<string, FlagState>, wrong: (why: string) => void = () => {}): Record<string, FlagState | null> {
+  const out: Record<string, FlagState | null> = {};
+  const held = (id: string) => (id in out ? out[id] : before.get(id)) ?? null;
+  for (const r of st.regroups ?? []) {
+    const into = r.into.map((f) => f.id);
+    if (!r.from.includes(r.survivor)) wrong(`a regroup's survivor ${r.survivor} is not one of the ids it regroups`);
+    else if (!into.includes(r.survivor)) wrong(`a regroup's survivor ${r.survivor} is not one of its groups`);
+    for (const id of r.from) {
+      if (!held(id)) wrong(`regroups ${id}, which doesn't hold`);
+      if (id !== r.survivor && into.includes(id)) wrong(`a regroup keeps ${id} as well as its survivor ${r.survivor}`);
+    }
+    for (const id of into) if (!r.from.includes(id) && held(id)) wrong(`regroups into ${id}, which already holds`);
+    for (const id of r.from) out[id] = null;
+    for (const f of r.into) out[f.id] = stateOf(f);
+  }
+  for (const u of st.updates ?? []) {
+    const cur = held(u.id);
+    if (!cur) wrong(`updates ${u.id}, which doesn't hold`);
+    else out[u.id] = { ...cur, ...(u.severity === undefined ? {} : { severity: u.severity }), ...(u.subjects === undefined ? {} : { subjects: u.subjects }) };
+  }
+  for (const id of st.removes ?? []) {
+    if (!held(id)) wrong(`removes ${id}, which doesn't hold`);
+    out[id] = null;
+  }
+  for (const f of st.introduces ?? []) {
+    if (held(f.id)) wrong(`introduces ${f.id}, which already holds`);
+    out[f.id] = stateOf(f);
+  }
   return out;
 }
 
@@ -112,6 +243,11 @@ export function scenario(s: Scenario): Scenario {
   const wrong = problems(s);
   if (wrong.length) throw new Error(`scenario ${s.name}: ${wrong.join("; ")}`);
   return s;
+}
+
+/** Each tag, in declaration order, with the commit it names: its own step, or the step its `on` names. */
+export function taggedSteps(s: Scenario): { name: string; commit: string }[] {
+  return s.steps.flatMap((st) => (st.tag === undefined ? [] : typeof st.tag === "string" ? [{ name: st.tag, commit: st.id }] : [{ name: st.tag.name, commit: st.tag.on ?? st.id }]));
 }
 
 /** Each step's parents, defaults filled in: the newest step on its branch, else main's newest (none for the first step). */
@@ -129,38 +265,88 @@ export function parentsOf(s: Scenario): Map<string, string[]> {
 
 /** A commit's files: path to content (or content with a mode). */
 export type Tree = Map<string, Exclude<FileValue, null>>;
-const same = (a: FileValue | undefined, b: FileValue | undefined) => JSON.stringify(a) === JSON.stringify(b);
+const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 
 /**
- * Each step's tree, from the declarations alone: its first parent's tree, plus what each merged
- * parent changed since its newest common ancestor with the first, plus the step's own files.
+ * Each step's keyed state, from the declarations alone: its first parent's, plus what each merged
+ * parent changed since its newest common ancestor with the first, plus the step's own changes (`own`,
+ * given the state so far; null removes a key). Returns the `want`ed steps' states (every step's when
+ * not named); any other state is dropped once no later step reads it, and a step that is the last to
+ * read its first parent's state takes it over, so a long line of commits holds one state at a time.
+ * `onStep` hears each step's changes against its first parent.
  */
-export function trees(s: Scenario): Map<string, Tree> {
+export function fold<V>(
+  s: Scenario,
+  own: (st: Step, before: ReadonlyMap<string, V>) => Record<string, V | null>,
+  { want, onStep }: { want?: Iterable<string>; onStep?: (st: Step, delta: Record<string, V | null>) => void } = {},
+): Map<string, Map<string, V>> {
   const parents = parentsOf(s);
   const index = new Map(s.steps.map((st, i) => [st.id, i]));
-  const ancestors = new Map<string, Set<string>>();
-  const out = new Map<string, Tree>();
-  for (const st of s.steps) {
+  const keep = want === undefined ? null : new Set(want);
+  const wanted = (id: string) => keep === null || keep.has(id);
+  const ancestorsOf = (id: string) => {
+    const seen = new Set<string>();
+    for (const todo = [id]; todo.length; ) {
+      const x = todo.pop()!;
+      if (!seen.has(x)) (seen.add(x), todo.push(...parents.get(x)!));
+    }
+    return seen;
+  };
+  // Each merge's bases, and the last step that reads each state.
+  const bases = new Map<string, (string | undefined)[]>();
+  const lastRead = new Map<string, number>();
+  s.steps.forEach((st, i) => {
     const [first, ...merged] = parents.get(st.id)!;
-    const tree: Tree = new Map(first === undefined ? [] : out.get(first));
-    for (const m of merged) {
-      const base = [...ancestors.get(first!)!].filter((a) => ancestors.get(m)!.has(a)).sort((a, b) => index.get(b)! - index.get(a)!)[0];
-      const from = base === undefined ? new Map() : out.get(base)!;
-      const to = out.get(m)!;
-      for (const p of new Set([...from.keys(), ...to.keys()])) {
-        if (same(from.get(p), to.get(p))) continue;
-        if (to.has(p)) tree.set(p, to.get(p)!);
-        else tree.delete(p);
-      }
+    if (first !== undefined) lastRead.set(first, i);
+    if (!merged.length) return;
+    const mine = ancestorsOf(first!);
+    bases.set(st.id, merged.map((m) => {
+      lastRead.set(m, i);
+      const base = [...ancestorsOf(m)].filter((a) => mine.has(a)).sort((a, b) => index.get(b)! - index.get(a)!)[0];
+      if (base !== undefined) lastRead.set(base, i);
+      return base;
+    }));
+  });
+  const states = new Map<string, Map<string, V>>();
+  s.steps.forEach((st, i) => {
+    const [first, ...merged] = parents.get(st.id)!;
+    // What each merged branch changed since it parted from the first parent, read before anything is written.
+    const brought: [string, V | undefined][] = [];
+    merged.forEach((m, k) => {
+      const base = bases.get(st.id)![k];
+      const from = base === undefined ? new Map<string, V>() : states.get(base)!;
+      const to = states.get(m)!;
+      for (const p of new Set([...from.keys(), ...to.keys()])) if (!same(from.get(p), to.get(p))) brought.push([p, to.get(p)]);
+    });
+    const start = first === undefined ? new Map<string, V>() : states.get(first)!;
+    const state = first !== undefined && lastRead.get(first) === i && !wanted(first) ? start : new Map(start);
+    const before = new Map<string, V | undefined>();
+    const set = (p: string, v: V | null | undefined) => {
+      if (!before.has(p)) before.set(p, state.get(p));
+      if (v === null || v === undefined) state.delete(p);
+      else state.set(p, v);
+    };
+    for (const [p, v] of brought) set(p, v);
+    for (const [p, v] of Object.entries(own(st, state))) set(p, v);
+    if (onStep) {
+      const delta: Record<string, V | null> = {};
+      for (const [p, was] of before) if (!same(was, state.get(p))) delta[p] = state.get(p) ?? null;
+      onStep(st, delta);
     }
-    for (const [p, v] of Object.entries(st.files)) {
-      if (v === null) tree.delete(p);
-      else tree.set(p, v);
-    }
-    out.set(st.id, tree);
-    ancestors.set(st.id, new Set([st.id, ...parents.get(st.id)!.flatMap((p) => [...ancestors.get(p)!])]));
-  }
-  return out;
+    for (const id of [first, ...merged, ...(bases.get(st.id) ?? [])]) if (id !== undefined && lastRead.get(id) === i && !wanted(id)) states.delete(id);
+    if (lastRead.has(st.id) || wanted(st.id)) states.set(st.id, state);
+  });
+  return keep === null ? states : new Map(s.steps.filter((st) => keep.has(st.id)).map((st) => [st.id, states.get(st.id)!]));
+}
+
+/** Each step's tree (or only the `want`ed steps'), from the declarations alone (`fold`). */
+export function trees(s: Scenario, want?: Iterable<string>): Map<string, Tree> {
+  return fold<Exclude<FileValue, null>>(s, (st) => st.files, { want });
+}
+
+/** The findings that hold after each step (or only the `want`ed steps), by declared id, from the declarations alone (`fold`). */
+export function flagStates(s: Scenario, want?: Iterable<string>): Map<string, Map<string, FlagState>> {
+  return fold<FlagState>(s, (st, before) => flagChanges(st, before), { want });
 }
 
 /** What changes `from` into `to`: the paths added or changed, and null for each removed. */

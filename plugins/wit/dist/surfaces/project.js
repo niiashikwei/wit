@@ -46,7 +46,8 @@
                 
      
                                    
-                                                                            
+                                                                                                            
+                                                                                               
      
                                                                                                     
                                                                           
@@ -56,7 +57,12 @@
               
                                                                                                                       
                                        
+                                                                                                                                                                                               
+             
  
+
+/** Every tool's `project` input: the one schema for it. */
+export const PROJECT_PROP = { type: "string", description: "The project's folder; default the one Wit was started in." };
 
 /**
  * A product named in a question (the lens, a compare side): a product id such as claude-code or

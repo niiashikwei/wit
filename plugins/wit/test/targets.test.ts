@@ -97,6 +97,23 @@ test("the measures come from the sessions, git and usage of the window; unpriced
   assert.equal(targetsReport(db, root, NOW).sentence, "1 of 1 targets met.");
 });
 
+// @req TARGET-2 PROD-9
+test("the TDD targets judge each edit by its path in the project, so a test folder inside it counts as tests", () => {
+  const root = tmp();
+  mkdirSync(join(root, ".claude", "wit"), { recursive: true });
+  writeFileSync(join(root, ".claude", "wit", "goals.yml"), "tdd_test_first: 0.8\n");
+  const db = openStore(":memory:");
+  db.prepare("insert into prompts (session, at, text) values ('s', ?, 'change a')").run(NOW - DAY);
+  const run = db.prepare("insert into runs (id, kind, name, session, started_at, duration_ms, outcome, trigger) values (?, 'tool', ?, 's', ?, 5, ?, ?)");
+  // A test helper (a test by its folder alone) fails first, then the source change makes it pass.
+  run.run("e1", "Edit", NOW - DAY + 1000, "ok", join(root, "test", "helpers.ts"));
+  run.run("e2", "Bash", NOW - DAY + 2000, "error", "npm test");
+  run.run("e3", "Edit", NOW - DAY + 3000, "ok", join(root, "src", "a.ts"));
+  run.run("e4", "Bash", NOW - DAY + 4000, "ok", "npm test");
+  const r = targetsReport(db, root, NOW);
+  assert.equal(r.sentence, "1 of 1 targets met.", "test-first: the helper was the failing test");
+});
+
 // @req TARGET-3
 test("a target grades the health metric it covers in place of the default threshold", () => {
   const db = openStore(":memory:");

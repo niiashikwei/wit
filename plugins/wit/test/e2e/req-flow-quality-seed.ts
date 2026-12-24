@@ -12,6 +12,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { isolatedGitEnv } from "../../src/core/gitenv.ts";
 import { MIN } from "../sim/time.ts";
 import { NOW } from "./now.ts";
 
@@ -96,7 +97,7 @@ const REPORTS: Record<string, [string, number]> = {
 
 /** The seed: run as uiTest's `extra`, after the fixture's four commits. */
 export function seedQuality(root: string, tmp: string) {
-  const env = { ...process.env, HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" };
+  const env = { ...isolatedGitEnv(process.env), HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x" };
   const put = (p: string, text: string) => {
     mkdirSync(dirname(join(root, p)), { recursive: true });
     writeFileSync(join(root, p), text);

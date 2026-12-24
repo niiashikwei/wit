@@ -5,7 +5,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { readSnapshots, type Snapshot } from "../collect/snapshots.ts";
-import { PRODUCT_LABEL, type Family } from "../collect/products/port.ts";
+import { type Family, productLabel } from "../collect/products/port.ts";
 import { readState, type PracticeState } from "../hooks/practices.ts";
 import { loadTuning } from "../hooks/store.ts";
 
@@ -65,7 +65,7 @@ export function firstUse(db: DatabaseSync): { at: number; id: string; label: str
   const products = db.prepare("select product, min(at) as at from usage group by product").all() as { product: Family; at: number }[];
   return [
     ...runs.map((r) => ({ at: r.at, id: `${r.kind === "tool" ? "mcp" : r.kind}:${r.name}`, label: r.name })),
-    ...products.map((p) => ({ at: p.at, id: `product:${p.product}`, label: PRODUCT_LABEL[p.product] ?? p.product })),
+    ...products.map((p) => ({ at: p.at, id: `product:${p.product}`, label: productLabel(p.product) })),
   ];
 }
 

@@ -45,10 +45,11 @@ test("a tool it ran is a call to Copilot, or to an MCP server for mcp_<server>_<
   assert.deepEqual(times, [T0 + 1, T0 + 2, T0 + 3, T0 + 4, T0 + 5], "in order, after the prompt");
 });
 
-// @req PROD-6
+// @req PROD-6 PROD-9
 test("an edit group edits its file", () => {
   const events = chatEvents(session([request("go", [edit("/p/src/a.ts"), { kind: "textEditGroup", uri: { path: "/p/test/a.test.ts" } }, { kind: "textEditGroup" }])]));
-  assert.deepEqual(of(events, "edit").map((e) => [e.edit.id, e.edit.path, e.edit.kind]), [[`copilot:${S}:request_2:0`, "/p/src/a.ts", "code"], [`copilot:${S}:request_2:1`, "/p/test/a.test.ts", "test"]]);
+  // The path as recorded, unclassified: it may be absolute, and only the analysis knows the project (PROD-9).
+  assert.deepEqual(of(events, "edit").map((e) => [e.edit.id, e.edit.path, "kind" in e.edit]), [[`copilot:${S}:request_2:0`, "/p/src/a.ts", false], [`copilot:${S}:request_2:1`, "/p/test/a.test.ts", false]]);
 });
 
 // @req PROD-6

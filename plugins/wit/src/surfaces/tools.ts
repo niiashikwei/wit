@@ -8,7 +8,7 @@ import { budgetStatus, overhead, PERIODS, readBudget, readSpend, selfCost, setBu
 import { mostUsedModel, witReads } from "../analyze/witReads.ts";
 import { initTargets } from "../core/targets.ts";
 import { detectProducts } from "../collect/inventory.ts";
-import { PRODUCT_LABEL, type Family } from "../collect/products/port.ts";
+import { productLabel } from "../collect/products/port.ts";
 import { pastedPath, pickFolder, projectChoices } from "../collect/workspace.ts";
 import { byProduct, mostUsed } from "../analyze/products.ts";
 import { whatChanged } from "../analyze/timeline.ts";
@@ -20,7 +20,6 @@ const DAY = 86_400_000;
 const project = { type: "string", description: "The project's folder; default the one Wit was started in." };
 const days = { type: "number", description: "The range: the last N days (1–365); default 30." };
 export const daysOf = (input: Record<string, unknown>) => Math.min(365, Math.max(1, Math.round(Number(input.days)) || 30));
-const label = (f: string) => PRODUCT_LABEL[f as Family] ?? f;
 
 /** A moment from a date (2026-11-20) or epoch milliseconds; an error naming the form when neither. */
 export function atOf(v: unknown): number {
@@ -51,7 +50,7 @@ export function compareView(p: Project, input: Record<string, unknown>, now: num
   const a = productInput(input.a) ?? active[0]?.family;
   const b = productInput(input.b) ?? active.find((x) => x.family !== a)?.family;
   if (!a || !b) return { mode: "products", verdict: "early", note: "Comparing products needs sessions in two of them in the range.", products: active.map((x) => x.family) };
-  return { mode: "products", ...compareProducts(p.db, a, b, from, now, { a: label(a), b: label(b) }) };
+  return { mode: "products", ...compareProducts(p.db, a, b, from, now, { a: productLabel(a), b: productLabel(b) }) };
 }
 
 export const MORE_TOOLS: Tool[] = [

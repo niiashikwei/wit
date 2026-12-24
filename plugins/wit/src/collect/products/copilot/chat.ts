@@ -8,7 +8,6 @@
  * Copilot records no token counts, and no times inside a response, so a response's parts keep their
  * order a millisecond apart after its prompt.
  */
-import { editKind } from "../../../core/code.ts";
 import type { ParsedEvent } from "../port.ts";
 
 const COPILOT = "product:copilot";
@@ -40,7 +39,7 @@ export function chatEvents(doc: unknown): ParsedEvent[] {
       } else if (p?.kind === "textEditGroup") {
         const path = p.uri?.fsPath ?? p.uri?.path;
         if (typeof path !== "string") continue;
-        events.push({ type: "edit", edit: { id: `copilot:${session}:${r.requestId}:${edits++}`, session, at: at + ++seq, path, kind: editKind(path) } });
+        events.push({ type: "edit", edit: { id: `copilot:${session}:${r.requestId}:${edits++}`, session, at: at + ++seq, path } });
       }
     }
     if (events.length > before) times.push(at);

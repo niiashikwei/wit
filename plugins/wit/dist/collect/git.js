@@ -10,8 +10,9 @@ import { createHash } from "node:crypto";
                                                 
 import { globRe,                } from "../core/config.js";
 import { stmt } from "./write.js";
-import { getMeta, LINES_KEY, MAIN_BRANCH_KEY, setMeta } from "../core/store.js";
+import { getMeta, LINES_KEY, MAIN_BRANCH_KEY, overlaid, setMeta } from "../core/store.js";
 import { runGit,                             } from "./gitrun.js";
+import { pruneLinks } from "./tasklink.js";
 
                              
                
@@ -174,6 +175,41 @@ export function mainBranch(root        , cfg                               , run
   return null;
 }
 
+/** Where a ref's first-parent chain leaves what is stored: its tip, F, and the chain commits above F. */
+                                                                    
+/** What is stored of a first-parent chain: its newest commit and the pos of any stored commit. */
+                                                                                                              
+
+/**
+ * The one rewrite detector (§1's fork point): F is the pos of the newest stored commit still on
+ * `ref`'s first-parent chain, and `above` how many chain commits sit above it. F is null when none is
+ * (nothing stored yet, or history rewritten below the stored base, within `window` commits). An amend,
+ * a force-push and a foxtrot merge (the old tip brought in as a second parent) each fork below the old
+ * tip; checking out a branch is never a rewrite, since the chain is `ref`'s. Null when git fails: a
+ * failed command is never read as "not on the chain", so nothing is deleted on a failure.
+ */
+export function forkPoint(root        , ref        , { top, posOf }        , run         = runGit, window = 20_000)              {
+  const tipR = run(root, ["rev-parse", "--verify", "--quiet", `${ref}^{commit}`]);
+  if (!tipR.ok) return null;
+  const tip = tipR.stdout.trim();
+  if (!top) return { tip, F: null, above: 0 };
+  if (tip === top.sha) return { tip, F: top.pos, above: 0 };
+  // The chain down to the first commit the old tip can reach: the new commits, then where they start.
+  const r = run(root, ["rev-list", "--first-parent", "--parents", tip, `^${top.sha}`]);
+  if (!r.ok) return null;
+  const lines = r.stdout.split("\n").filter(Boolean);
+  const from = lines.length ? lines.at(-1) .split(" ")[1] : tip;
+  if (from === undefined) return { tip, F: null, above: 0 };
+  const at = posOf(from);
+  if (at !== undefined) return { tip, F: at, above: lines.length };
+  // It starts on a commit that isn't stored (a side commit): walk its first parents to a stored one.
+  const walk = run(root, ["rev-list", "--first-parent", `--max-count=${window}`, from]);
+  if (!walk.ok) return null;
+  const chain = walk.stdout.split("\n").filter(Boolean);
+  const i = chain.findIndex((sha) => posOf(sha) !== undefined);
+  return i < 0 ? { tip, F: null, above: 0 } : { tip, F: posOf(chain[i] ) , above: lines.length + i };
+}
+
 /** A tag that names a release: v1.2, 1.2.3, release-4. */
 const RELEASE_TAG = /^(v|release[-/]?)?\d+(\.\d+)+$|^release[-/]?\d+$/i;
 
@@ -203,14 +239,17 @@ export function isRelease(name        , cfg                           )         
  * Turns "auto" into a deploy rule: release tags when the project has at least two (each tag is a
  * release), else each change landing on the main branch. A rule set in wit.json is kept as is.
  */
-export function resolveDeploy(cfg           , tagRefs                             )            {
-  if (cfg.deploy !== "auto") return cfg;
+export function resolveDeploy                                     (cfg   , tagRefs                             )    {
+  return cfg.deploy === "auto" ? { ...cfg, deploy: autoDeploy(tagRefs), deployDetected: true } : cfg;
+}
+
+/** The rule "auto" stands for: the commonest naming of the release tags when there are at least two, else "main". */
+function autoDeploy(tagRefs                             )         {
   const tags = tagRefs.map((t) => t.name).filter((t) => RELEASE_TAG.test(t));
-  if (tags.length < 2) return { ...cfg, deploy: "main", deployDetected: true };
+  if (tags.length < 2) return "main";
   const v = tags.filter((t) => /^v/i.test(t)).length;
   const rel = tags.filter((t) => /^release/i.test(t)).length;
-  const glob = v >= tags.length / 2 ? "v*" : rel >= tags.length / 2 ? "release*" : "[0-9]*";
-  return { ...cfg, deploy: `tag:${glob}`, deployDetected: true };
+  return `tag:${v >= tags.length / 2 ? "v*" : rel >= tags.length / 2 ? "release*" : "[0-9]*"}`;
 }
 
 /**
@@ -223,13 +262,9 @@ export function deployFor(base           , refs             , prev              
   return resolveDeploy(base, []);
 }
 
-/**
- * When the work in a landed commit started: for a merge, the earliest author time among the
- * commits it brought in (walking its other parents until the main line); else its own author time.
- */
-export function leadFrom(c        , bySha                     , landed             )         {
-  if (c.parents.length < 2) return c.authoredAt;
-  let first = c.authoredAt;
+/** The commits a landed merge brought in: walking its other parents until the main line; none for any other commit. */
+export function broughtIn(c        , bySha                     , landed             )           {
+  const out           = [];
   const seen = new Set        ();
   const stack = c.parents.slice(1);
   while (stack.length) {
@@ -238,18 +273,31 @@ export function leadFrom(c        , bySha                     , landed          
     seen.add(sha);
     const p = bySha.get(sha);
     if (!p) continue;
-    first = Math.min(first, p.authoredAt);
+    out.push(p);
     stack.push(...p.parents);
   }
-  return first;
+  return out;
+}
+
+/**
+ * When the work in a landed commit started: for a merge, the earliest author time among the
+ * commits it brought in; else its own author time.
+ */
+export function leadFrom(c        , bySha                     , landed             )         {
+  return Math.min(c.authoredAt, ...broughtIn(c, bySha, landed).map((p) => p.authoredAt));
 }
 
 const MAX_COMMITS = "20000";
 
 /** Meta key set once paths are read with -z: a store read before that is read again from the start. */
 const PATHS_Z = "git:paths-z";
+/** Meta key set once a landed merge's files are stored (merge_files): a store read before that is read again from the start. */
+const MERGE_FILES = "git:merge-files";
 /** Meta key holding the hash of the tags last stored. */
 const REFS = "git:refs";
+
+/** What ingest writes that History's overlay reads: a change to either raises overlay:seq in the same transaction. */
+const REFS_ROWS = ["tags", "deploys"]         ;
 
 /** A git read that failed part-way through a write: the write is rolled back and nothing changes. */
 class GitFailed extends Error {}
@@ -275,10 +323,11 @@ export function ingestGit(db              , root        , config           , opt
   setMeta(db, MAIN_BRANCH_KEY, main.replace(/^refs\/(heads|remotes\/origin)\//, ""));
   const head = tip.stdout.trim();
   // Paths stored before they were read with -z may be quoted: read everything again, once.
-  const last = getMeta(db, PATHS_Z) ? getMeta(db, "git:head") : null;
+  // So are a landed merge's files, stored from 2.13.
+  const last = getMeta(db, PATHS_Z) && getMeta(db, MERGE_FILES) ? getMeta(db, "git:head") : null;
   if (last === head) {
     if (getMeta(db, REFS) === refs.hash && getMeta(db, "git:deploy") === cfg.deploy) return 0;
-    return write(db, () => (storeRefs(db, root, cfg, refs, run), 0));
+    return write(db, () => overlaid(db, REFS_ROWS, () => (storeRefs(db, root, cfg, refs, run), 0)));
   }
   // Read only what's new, unless history was rewritten: only exit 1 means "no longer an ancestor".
   let known = false;
@@ -289,25 +338,30 @@ export function ingestGit(db              , root        , config           , opt
   }
   const h = readHistory(root, known ? `${last}..${head}` : head, run);
   if (!h) return 0;
-  return write(db, () => {
+  return write(db, () => overlaid(db, REFS_ROWS, () => {
     if (!known) {
-      db.exec("delete from commits; delete from commit_files; delete from deploys where source = 'git'");
+      db.exec("delete from commits; delete from commit_files; delete from merge_files; delete from deploys where source = 'git'");
     }
     storeHistory(db, h);
+    // The commits a rewrite left behind take their task links with them (collect/tasklink.ts).
+    if (!known) pruneLinks(db);
     storeRefs(db, root, cfg, refs, run);
     setMeta(db, "git:head", head);
     setMeta(db, PATHS_Z, "1");
+    setMeta(db, MERGE_FILES, "1");
     // Zeros from a partial clone stay flagged until a counted read of the whole history replaces them.
     if (!h.counted) setMeta(db, LINES_KEY, "not counted");
     else if (!last) db.prepare("delete from meta where key = ?").run(LINES_KEY);
     return h.commits.length;
-  });
+  }));
 }
 
 /** A range of history as git gives it: its commits, the ones on the first-parent line, and whether their lines were counted. */
                                                                                    
 
-const LOG = ["log", "-z", "--no-color", "--no-decorate", "--no-notes", "--no-show-signature", "--no-ext-diff", "--no-textconv", `--max-count=${MAX_COMMITS}`, `--format=${LOG_FORMAT}`];
+/** The flags every machine-read `git log` passes (ingest's and History's alike), so no config changes what it prints. */
+export const MACHINE_LOG                    = ["--no-color", "--no-decorate", "--no-notes", "--no-show-signature", "--no-ext-diff", "--no-textconv"];
+const LOG = ["log", "-z", ...MACHINE_LOG, `--max-count=${MAX_COMMITS}`, `--format=${LOG_FORMAT}`];
 
 /**
  * Reads a range of history (`a..b`, or everything up to `b`) with its files and line counts. In a
@@ -326,12 +380,17 @@ export function readHistory(root        , range        , run        )           
   return { commits: parseLog(log.stdout, counted ? "numstat" : "raw"), landed: new Set(chain.stdout.split("\n").filter(Boolean)), counted };
 }
 
-/** Stores a history's commits and their files: which landed, who co-wrote them, what they revert, and each landed one's lead time. */
+/**
+ * Stores a history's commits and their files: which landed, who co-wrote them, what they revert, and each
+ * landed one's lead time; and each landed merge's files, the paths of the side commits it brought in (git
+ * lists none for a merge), so work that lands by a merge links to it (collect/tasklink.ts).
+ */
 function storeHistory(db              , { commits, landed }         )       {
   const bySha = new Map(commits.map((c) => [c.sha, c]));
   const put = stmt(db, `insert or replace into commits (sha, at, authored_at, author, subject, ai, is_merge, revert_of, landed, lead_from, added, deleted, files, products, tests)
     values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`);
   const putFile = stmt(db, "insert or replace into commit_files (sha, path, added, deleted) values (?, ?, ?, ?)");
+  const putMerged = stmt(db, "insert or replace into merge_files (sha, path) values (?, ?)");
   for (const c of commits) {
     const isLanded = landed.has(c.sha);
     const by = aiProducts(c.body, c.author);
@@ -343,6 +402,7 @@ function storeHistory(db              , { commits, landed }         )       {
       by.join(","), c.files.some((f) => isTestFile(f.path)) ? 1 : 0,
     );
     for (const f of c.files) putFile.run(c.sha, f.path, f.added, f.deleted);
+    if (isLanded && c.parents.length > 1) for (const path of new Set(broughtIn(c, bySha, landed).flatMap((p) => p.files.map((f) => f.path)))) putMerged.run(c.sha, path);
   }
 }
 
@@ -350,7 +410,7 @@ function storeHistory(db              , { commits, landed }         )       {
  * Whether the checkout is a partial clone: a promisor remote, named by `extensions.partialclone` or a
  * `remote.<name>.promisor` set to true. False when there is none, or when the config can't be read.
  */
-function partialClone(root        , run        )          {
+export function partialClone(root        , run        )          {
   const r = run(root, ["config", "--get-regexp", "^(extensions\\.partialclone|remote\\..*\\.promisor)$"]);
   if (!r.ok) return false;
   return r.stdout.split("\n").some((l) => /^extensions\.partialclone \S/.test(l) || /^remote\..*\.promisor( (true|yes|on|1))?$/i.test(l));

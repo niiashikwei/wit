@@ -7,6 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isolatedGitEnv } from "../../src/core/gitenv.ts";
 import { slug } from "../../src/core/paths.ts";
 import { DAY, HOUR, MIN, NOW } from "../sim/time.ts";
 
@@ -92,7 +93,7 @@ export function commit(root: string, tmp: string, at: number, subject: string, b
     writeFileSync(join(root, f), text);
   }
   const when = new Date(at).toISOString();
-  const env = { ...process.env, HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x", GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when };
+  const env = { ...isolatedGitEnv(process.env), HOME: join(tmp, "home"), GIT_CONFIG_NOSYSTEM: "1", GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@x", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@x", GIT_AUTHOR_DATE: when, GIT_COMMITTER_DATE: when };
   execFileSync("git", ["add", "."], { cwd: root, env });
   execFileSync("git", ["commit", "-q", "-m", subject, "-m", body], { cwd: root, env });
 }

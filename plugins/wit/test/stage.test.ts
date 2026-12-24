@@ -91,9 +91,9 @@ test("scMorph: matches children by id, else by place and tag; a node whose text 
 });
 
 // @req UX-22
-test("a link change of only the stage's own keys (sel, zoom, colour, d3) on the Code tab's Map is the stage's; anything else, another View or another tab is not", () => {
+test("a link change of only the stage's own keys (sel, zoom, colour, d3, the playhead at) on the Code tab's Map is the stage's; anything else, another View or another tab is not", () => {
   const at = { view: "code", focus: "src", pic: null, colour: null, sel: null, zoom: null, d3: null, range: "7d" };
-  assert.deepEqual(SC_STAGE_KEYS, ["sel", "zoom", "colour", "d3"]);
+  assert.deepEqual(SC_STAGE_KEYS, ["sel", "zoom", "colour", "d3", "at"]);
   for (const k of SC_STAGE_KEYS) assert.equal(scStageOnly(at, { ...at, [k]: "1" }), true, k);
   assert.equal(scStageOnly(at, { ...at, sel: "a", zoom: "2_1_1", colour: "size", d3: "90" }), true);
   assert.equal(scStageOnly(at, at), false, "nothing changed");

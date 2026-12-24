@@ -28,37 +28,60 @@ import { editKind,               } from "../core/code.js";
                               
  
 
-/** One thing a session did: an edit of a kind, or a test run that passed or failed. */
-                                                                                 
+/** One thing a session did: an edit of a file of a kind, or a test run that passed or failed. */
+                                                                                                                                        
 
-export const editStep = (at        , path        )       => ({ at, edit: editKind(path), passed: null });
-export const runStep = (at        , passed         )       => ({ at, edit: null, passed });
+export const editStep = (at        , path        )       => ({ at, edit: editKind(path), passed: null, path });
+export const runStep = (at        , passed         )       => ({ at, edit: null, passed, path: null });
+
+/**
+ * One episode: its first and last code edit, the code it changed (each path once, in the order first
+ * changed), and how it went (see above). History links it to the commits that landed its code.
+ */
+                                                                                                                                                       
 
 /** The episodes in steps already in time order. */
-export function tddOf(steps                 )           {
-  const s           = { episodes: 0, testFirst: 0, redFirst: 0, verified: 0, refactors: 0 };
-  let testEdited = false, red = false, inEpisode = false, awaitingGreen = false, green = false, refactoring = false;
+export function episodesOf(steps                 )            {
+  const out            = [];
+  let testEdited = false, red = false, green = false, underGreen = false;
+  // The episode still taking code edits, and the latest one, until a passing run verifies it.
+  let open                 = null, awaiting                 = null;
   for (const step of steps) {
-    if (step.edit === "test") {
-      testEdited = true;
-      inEpisode = false;
-    } else if (step.passed !== null) {
+    if (step.edit === null) {
       if (!step.passed && testEdited) red = true;
-      if (step.passed && awaitingGreen) {
-        s.verified++;
-        if (refactoring) s.refactors++;
-        awaitingGreen = false;
+      if (step.passed && awaiting) {
+        awaiting.verified = true;
+        awaiting.refactor = underGreen;
+        awaiting = null;
       }
       green = step.passed;
-      inEpisode = false;
-    } else if (step.edit === "code" && !inEpisode) {
-      s.episodes++;
-      if (testEdited) s.testFirst++;
-      if (testEdited && red) s.redFirst++;
-      refactoring = green && !testEdited;
-      testEdited = red = green = false;
-      inEpisode = awaitingGreen = true;
+      open = null;
+    } else if (step.edit === "test") {
+      testEdited = true;
+      open = null;
+    } else if (step.edit === "code") {
+      if (!open) {
+        open = awaiting = { start: step.at, end: step.at, codePaths: [], testFirst: testEdited, redFirst: testEdited && red, refactor: false, verified: false };
+        out.push(open);
+        underGreen = green && !testEdited;
+        testEdited = red = green = false;
+      }
+      open.end = step.at;
+      if (!open.codePaths.includes(step.path)) open.codePaths.push(step.path);
     }
+  }
+  return out;
+}
+
+/** The counts over steps already in time order: a fold over their episodes. */
+export function tddOf(steps                 )           {
+  const s           = { episodes: 0, testFirst: 0, redFirst: 0, verified: 0, refactors: 0 };
+  for (const e of episodesOf(steps)) {
+    s.episodes++;
+    s.testFirst += +e.testFirst;
+    s.redFirst += +e.redFirst;
+    s.verified += +e.verified;
+    s.refactors += +e.refactor;
   }
   return s;
 }

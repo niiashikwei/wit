@@ -5,7 +5,7 @@
  */
 import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { changes, type Files, parentsOf, type Report, type Scenario, trees } from "../scenario-types.ts";
+import { type Files, fold, parentsOf, type Report, type Scenario } from "../scenario-types.ts";
 import { CACHE_DIR, cached, contentKey } from "./cache.ts";
 import { fastImport, runGit, type StreamCommit, type StreamTag, stream } from "./fastimport.ts";
 
@@ -17,7 +17,9 @@ const MARKS = ".git/sim-marks";
 /** The commits and tags of a scenario, as the fast-import stream takes them. */
 export function compile(s: Scenario): { commits: StreamCommit[]; tags: StreamTag[] } {
   const parents = parentsOf(s);
-  const tree = trees(s);
+  // Each step's changes against its first parent, from one pass that holds only the trees later steps read.
+  const delta = new Map<string, Files>();
+  fold(s, (st) => st.files, { want: [], onStep: (st, d) => delta.set(st.id, d) });
   const mark = new Map(s.steps.map((st, i) => [st.id, i + 1]));
   const tags: StreamTag[] = [];
   const commits = s.steps.map((st): StreamCommit => {
@@ -35,7 +37,7 @@ export function compile(s: Scenario): { commits: StreamCommit[]; tags: StreamTag
       at: st.at,
       msg: `${st.msg}\n\n${trailers}\n`,
       parents: ps.map((p) => mark.get(p)!),
-      files: changes(ps[0] === undefined ? new Map() : tree.get(ps[0])!, tree.get(st.id)!),
+      files: delta.get(st.id)!,
     };
   });
   return { commits, tags };

@@ -101,7 +101,7 @@ test("events become Wit's rows: a result takes its batch's latest time, and only
     { type: "call", call: { id: "c", session: "s", at: 3, toolId: "product:x", component: "Read", ok: true, resultChars: 0 } },
     { type: "usage", usage },
     { type: "result", callId: "c", chars: 9, ok: true },
-    { type: "edit", edit: { id: "e", session: "s", at: 4, path: "a.ts", kind: "code" } },
+    { type: "edit", edit: { id: "e", session: "s", at: 4, path: "a.ts" } },
     { type: "testrun", run: { id: "t", session: "s", at: 4, passed: true } },
     { type: "session", session: { id: "s", startedAt: 7 } },
     { type: "session", session: { id: "s", title: "Fix it" } },

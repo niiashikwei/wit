@@ -36,7 +36,8 @@ export function testCountHolds(before          , after          , declaredDuplic
   return [{ rule: "tests.count", ok: after.testCount >= before.testCount - declaredDuplicates, detail: `${before.testCount} -> ${after.testCount} (declared duplicates: ${declaredDuplicates})` }];
 }
 
-const SKIP_PATTERNS = [/\b(it|test|describe)\.skip\s*\(/, /\bx(it|test|describe)\s*\(/, /@(Ignore|Disabled)\b/, /@pytest\.mark\.skip/, /\{\s*skip\s*:\s*true/];
+/** A line that skips or disables a test, in any of the runners Wit reads. */
+export const SKIP_PATTERNS = [/\b(it|test|describe)\.skip\s*\(/, /\bx(it|test|describe)\s*\(/, /@(Ignore|Disabled)\b/, /@pytest\.mark\.skip/, /\{\s*skip\s*:\s*true/];
 const ASSERT_PATTERN = /\b(assert|expect|should|verify|XCTAssert)\w*\s*[.(]|^-\s*assert\s+\S/;
 
 /** Disabled tests or removed assertions in test files, one failure per line; else one pass. */

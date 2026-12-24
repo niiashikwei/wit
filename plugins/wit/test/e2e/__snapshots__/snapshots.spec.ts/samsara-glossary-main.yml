@@ -772,6 +772,40 @@
         - link "Show in Code › Map":
           - /url: "#code?metric=arch.modules"
       - term:
+        - text: Flags held
+        - code: history.flagsHeld
+      - definition:
+        - paragraph: "In History, each section (Architecture, Design, Tests, API, Data, Infra) counts the flags its families held at A and at B: cycles, layer breaks, complexity, hubs, coupling and test flags, or for API, Data and Infra the files of that kind. Read with the flags introduced, worse and fixed in between, it says whether the range left the code better or worse."
+        - paragraph:
+          - text: "Formula:"
+          - code: "flags whose lifetime holds at A (and at B), per section; API, Data, Infra: files of the class"
+          - text: "· Source: the project's git history, folded commit by commit (History) · Better: lower"
+        - paragraph:
+          - link "Regressions in a range":
+            - /url: "#glossary?metric=history.regressions"
+          - link "Import cycles":
+            - /url: "#glossary?metric=arch.cycles"
+        - link "Show in Code › Map":
+          - /url: "#code?metric=history.flagsHeld"
+      - term:
+        - text: Regressions in a range
+        - code: history.regressions
+      - definition:
+        - paragraph: The flags History classes as introduced (first held after A), reintroduced (held again after a fix in the range) or worse (a higher severity at B than at A), each blamed on the commit that brought it. Fewer is better; compare with the flags fixed in the same range.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of range flags whose class is introduced, reintroduced or worse
+          - text: "· Source: the project's git history, folded commit by commit (History) · Better: lower"
+        - paragraph:
+          - link "Flags held":
+            - /url: "#glossary?metric=history.flagsHeld"
+          - link "Import cycles":
+            - /url: "#glossary?metric=arch.cycles"
+          - link "Complex functions":
+            - /url: "#glossary?metric=code.complexity"
+        - link "Show in Code › Map":
+          - /url: "#code?metric=history.regressions"
+      - term:
         - text: Import cycles
         - code: arch.cycles
       - definition:

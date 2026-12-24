@@ -19,6 +19,8 @@ export const PRODUCT_LABEL: Record<Family, string> = {
   aider: "Aider",
   copilot: "GitHub Copilot",
 };
+/** A product's name as people know it; one with no name yet is named by its id. */
+export const productLabel = (family: string): string => PRODUCT_LABEL[family as Family] ?? family;
 
 /** Where to look: the project, and the user's home folder (where every product keeps its data). */
 export interface ProductContext {
@@ -74,7 +76,8 @@ export type ParsedEvent =
   | { type: "call"; call: ToolCall }
   | { type: "result"; callId: string; chars: number; ok: boolean }
   | { type: "prompt"; session: string; at: number; chars: number; text: string }
-  | { type: "edit"; edit: { id: string; session: string; at: number; path: string; kind: "test" | "code" | "other" } }
+  /** A file the product edited, its path as recorded (often absolute) and left unclassified: only the analysis knows the project (PROD-9). */
+  | { type: "edit"; edit: { id: string; session: string; at: number; path: string } }
   | { type: "testrun"; run: { id: string; session: string; at: number; passed: boolean } }
   | { type: "session"; session: { id: string; family?: Family; startedAt?: number; endedAt?: number; title?: string | null } };
 

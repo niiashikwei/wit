@@ -10,7 +10,8 @@ import { stmt } from "../core/store.ts";
 import { buildTasks, isCorrection } from "./tasks.ts";
 import { type Cuts, DEFAULT_CUTS, DEMANDS, type Demand, type Fit, fitAll, fitView, type Judged as TaskFit, learnCuts, modelFitReport, type ModelFitReport } from "./modelFit.ts";
 import { existsSync, readFileSync } from "node:fs";
-import { join, relative } from "node:path";
+import { join } from "node:path";
+import { relPath } from "../core/paths.ts";
 import { estimateTokens, judgePrompt, type Judged } from "../improve/promptJudge.ts";
 import { COST_SIZES, sizeCounts, taskSize } from "./costSize.ts";
 import { type Range, since } from "./metrics.ts";
@@ -249,8 +250,8 @@ export function rewriteContext(db: DatabaseSync, root: string, now: number): Rew
   const files = buildTasks(db, { range: "7d" }, now)
     .reverse()
     .flatMap((t) => t.files)
-    .map((f) => (f.startsWith("/") ? relative(root, f) : f))
-    .filter((f, i, xs) => !f.startsWith("..") && xs.indexOf(f) === i && existsSync(join(root, f)));
+    .flatMap((f) => relPath(root, f) ?? [])
+    .filter((f, i, xs) => xs.indexOf(f) === i && existsSync(join(root, f)));
   const failing = db.prepare("select name from test_cases where status = 'failed' order by at desc limit 1").get() as { name: string } | undefined;
   return { testCommand: testCommandOf(pkg, text("Makefile")), recentFiles: files.slice(0, 5), failingTest: failing?.name ?? null };
 }

@@ -27,6 +27,7 @@ import {                     cohesionOf } from "./cohesion.js";
 import { importsOf } from "./imports.js";
 import { languageOf, SPECS,           } from "./languages.js";
 import { assertions } from "./measure.js";
+import {                   structureOf,                      } from "./structure.js";
 import { symbolsOf } from "./symbols.js";
 import { ownersOf } from "./owners.js";
 import { lex, OP,                     } from "./tokenize.js";
@@ -43,11 +44,31 @@ export { languageOf } from "./languages.js";
                                                                
   
 
+/** What History's blob scans carry (DATA-15): the file's scan with each function's owner, decorators and
+ *  fingerprint, and each symbol's base types, members and decorators (structure.ts). */
+                                                                                                                                                    
+
 const NONE      = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 
 /** Scans one file. `work` counts the steps taken (the tests' linear-work guard); leave it out otherwise. */
 export function scanSource(path        , text        , opts                  = {})                  {
-  const work = opts.work ?? { n: 0 };
+  return read(path, text, opts.work ?? { n: 0 })?.scan ?? null;
+}
+
+/** Scans one blob as History reads it: scanSource's scan plus its structure, from the same tokens. */
+export function scanBlob(path        , text        , opts                  = {})                  {
+  const r = read(path, text, opts.work ?? { n: 0 });
+  if (!r) return null;
+  const s = structureOf(r.spec, r.parts);
+  return {
+    ...r.scan,
+    functions: r.scan.functions.map((f, i) => ({ ...f, ...s.fns[i]  })),
+    symbols: r.scan.symbols.map((y, i) => ({ ...y, ...s.symbols[i]  })),
+  };
+}
+
+/** One file's scan, with the parts its structure is read from. */
+function read(path        , text        , work      ) {
   const language = languageOf(path);
   const spec = language ? SPECS[language] : undefined;
   if (!language || !spec) return null;
@@ -68,13 +89,14 @@ export function scanSource(path        , text        , opts                  = {
   });
   const imports = importsOf(language, toks, T, src, work);
   const symbols = symbolsOf(language, path, toks, T, match, work, src);
-  return {
+  const scan           = {
     language, nloc: prefix[lines] , functions, imports, symbols,
     fingerprints: fingerprints(toks, { keywords: spec.keywords, work }),
     classes: cohesionOf(spec, { toks, T, match, fns, owner, symbols, work }),
     asserts: assertions(toks, spec, T, match, work),
     approximate: true,
   };
+  return { scan, spec, parts: { toks, T, match, fns, symbols, work } };
 }
 
 /** Matching bracket for every ( [ {, both ways; -1 when unmatched. One pass with a stack (bounded look-down). */

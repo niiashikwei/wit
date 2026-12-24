@@ -4,13 +4,16 @@
  * with no prompts and no fetching of missing objects (PRIV-5), and reports whether it succeeded: a
  * failed command is never mistaken for empty output (DATA-3).
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { readFileSync, statSync } from "node:fs";
+import { join, resolve } from "node:path";
+import { isolatedGitEnv } from "../core/gitenv.ts";
 
 export type GitVersion = [number, number, number];
 export type GitCaps = { version: GitVersion | null };
 export type GitResult = { ok: boolean; code: number | null; stdout: string };
-/** A git runner: what ingest calls, so a test can make git fail on purpose. */
-export type GitRun = (root: string, args: string[]) => GitResult;
+/** A git runner: what ingest calls, so a test can make git fail on purpose. `input` is git's standard input (none: it reads nothing). */
+export type GitRun = (root: string, args: string[], opts?: { input?: string }) => GitResult;
 
 /** `git version 2.39.5 (Apple Git-154)` and `git version 2.45.1.windows.1` → [major, minor, patch]. */
 export function parseGitVersion(text: string): GitVersion | null {
@@ -18,8 +21,8 @@ export function parseGitVersion(text: string): GitVersion | null {
   return m ? [+m[1]!, +m[2]!, +(m[3] ?? 0)] : null;
 }
 
-/** At least `min`, comparing major, minor, then patch. */
-const atLeast = (v: GitVersion, min: GitVersion) => v[0] - min[0] || v[1] - min[1] || v[2] - min[2];
+/** How `v` compares with `min`, major, then minor, then patch: at least `min` when it is 0 or more. */
+export const atLeast = (v: GitVersion, min: GitVersion) => v[0] - min[0] || v[1] - min[1] || v[2] - min[2];
 
 /** Config that would change what git prints, pinned on every call. External diff and textconv tools are
  * turned off per command (`--no-ext-diff --no-textconv`): an empty `diff.external` would make git run nothing and fail. */
@@ -50,10 +53,10 @@ export function gitArgv(args: string[], caps: GitCaps): string[] {
   return [...lazy, ...PINS.flatMap((p) => ["-c", p]), ...args];
 }
 
-/** The environment git runs in: the caller's, in the C locale, unable to prompt or fetch. */
+/** The environment git runs in: the caller's, with no git variable that could point it at another repository, in the C locale, unable to prompt or fetch. */
 export function gitEnv(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   return {
-    ...base,
+    ...isolatedGitEnv(base),
     LC_ALL: "C",
     GIT_NO_LAZY_FETCH: "1",
     GIT_TERMINAL_PROMPT: "0",
@@ -62,20 +65,139 @@ export function gitEnv(base: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
   };
 }
 
-type RunOptions = { bin?: string; caps?: GitCaps };
+type RunOptions = { bin?: string; caps?: GitCaps; input?: string };
+/** What one git call gave: its result, plus its stderr (when kept) and whether git wasn't there at all. */
+export type GitOutput = GitResult & { stderr: string; missing: boolean };
 
-/** Runs one git command with no output cap; the exit code says what happened. */
-export function runGit(root: string, args: string[], opts: RunOptions = {}): GitResult {
-  const bin = opts.bin ?? "git";
-  const caps = opts.caps ?? gitCaps(bin);
+/**
+ * Spawns one git command with the pins, in `gitEnv`, with no output cap. Its stderr is kept only when
+ * asked for (the preflight reads why git refused); every other read discards it.
+ */
+export function spawnGit(root: string, args: string[], { bin = "git", caps = gitCaps(bin), stderr = false, input }: RunOptions & { stderr?: boolean } = {}): GitOutput {
   const r = spawnSync(bin, gitArgv(args, caps), {
     cwd: root,
     env: gitEnv(process.env),
     encoding: "utf8",
     maxBuffer: Infinity,
-    stdio: ["ignore", "pipe", "ignore"],
+    stdio: [input === undefined ? "ignore" : "pipe", "pipe", stderr ? "pipe" : "ignore"],
+    ...(input === undefined ? {} : { input }),
   });
-  return { ok: r.status === 0, code: r.status, stdout: r.stdout ?? "" };
+  return { ok: r.status === 0, code: r.status, stdout: r.stdout ?? "", stderr: r.stderr ?? "", missing: (r.error as NodeJS.ErrnoException | undefined)?.code === "ENOENT" };
+}
+
+/** Runs one git command with no output cap; the exit code says what happened. */
+export function runGit(root: string, args: string[], opts: RunOptions = {}): GitResult {
+  const { ok, code, stdout } = spawnGit(root, args, opts);
+  return { ok, code, stdout };
+}
+
+/**
+ * `run` with its answers kept: the same question (no input) asked again within `ms` of git's answer, in the same
+ * scope, gets that answer (a no, exit 1, among them); git given input, a failure, a later time or a new scope asks git again, and `ms` 0 keeps
+ * nothing. The filler's pieces each read the main branch, the refs and HEAD in the metadata pass, Tier 0 and Tier 2
+ * (some 20 gits a piece): at xl, Tier 2's 400 pieces spent 40 s starting them (PERF-8).
+ */
+export function keptGit(run: GitRun, ms: number, now: () => number): { git: GitRun; scope(s: string): void } {
+  let kept = new Map<string, { at: number; r: GitResult }>();
+  let scope: string | null = null;
+  return {
+    git: (root, args, opts) => {
+      if (opts?.input !== undefined || ms <= 0) return run(root, args, opts);
+      const key = JSON.stringify([root, args]);
+      const hit = kept.get(key);
+      if (hit && now() - hit.at < ms) return hit.r;
+      const r = run(root, args, opts);
+      // A no (exit 1: `--verify --quiet`, `--is-ancestor`) is an answer; any other exit is a failure, asked again.
+      if (r.ok || r.code === 1) kept.set(key, { at: now(), r });
+      return r;
+    },
+    scope(s) {
+      if (s === scope) return;
+      scope = s;
+      kept = new Map();
+    },
+  };
+}
+
+/** HEAD as git names it in `root`, or null when it can't (no repository, no commit yet): what the filler's failure backoff is judged against. */
+export function headSha(git: GitRun, root: string): string | null {
+  const r = git(root, ["rev-parse", "HEAD"]);
+  return r.ok ? r.stdout.trim() : null;
+}
+
+/**
+ * What HEAD points at in `root` ("ref: refs/heads/<branch>", or the commit when detached), read from the
+ * checkout's HEAD file (through a worktree's .git file) with no git process; git is asked only where root
+ * holds no .git of its own, null when it names no branch.
+ */
+export function headRef(git: GitRun, root: string): string | null {
+  try {
+    const dot = join(root, ".git");
+    const dir = statSync(dot).isDirectory() ? dot : resolve(root, readFileSync(dot, "utf8").replace(/^gitdir:/, "").trim());
+    return readFileSync(join(dir, "HEAD"), "utf8").trim();
+  } catch {
+    const r = git(root, ["symbolic-ref", "-q", "HEAD"]);
+    return r.ok ? `ref: ${r.stdout.trim()}` : null;
+  }
+}
+
+/**
+ * Blobs' bytes exactly as git stores them, from one `cat-file --batch` fed their ids (with the pins and
+ * environment of every read, so a blob a partial clone lacks is never fetched): each id's bytes, or null
+ * when git doesn't have it; null for the whole when git fails.
+ */
+export function catBlobs(root: string, oids: string[], { bin = "git", caps = gitCaps(bin) }: RunOptions = {}): Map<string, Buffer | null> | null {
+  const out = new Map<string, Buffer | null>();
+  if (!oids.length) return out;
+  const r = spawnSync(bin, gitArgv(["cat-file", "--batch"], caps), {
+    cwd: root,
+    env: gitEnv(process.env),
+    input: oids.map((o) => `${o}\n`).join(""),
+    maxBuffer: Infinity,
+    stdio: ["pipe", "pipe", "ignore"],
+  });
+  if (r.status !== 0) return null;
+  const bytes = r.stdout;
+  // Each answer: "<oid> <type> <size>\n<bytes>\n", or "<oid> missing\n".
+  for (let i = 0; i < bytes.length; ) {
+    const nl = bytes.indexOf(10, i);
+    const [oid, type, size] = bytes.subarray(i, nl).toString("latin1").split(" ");
+    if (type === "missing") {
+      out.set(oid!, null);
+      i = nl + 1;
+    } else {
+      out.set(oid!, bytes.subarray(nl + 1, nl + 1 + Number(size)));
+      i = nl + 1 + Number(size) + 1;
+    }
+  }
+  return out;
+}
+
+/** A streaming git run: `done` settles once git has exited and all its output was handed over. */
+export interface GitStreaming {
+  done: Promise<{ ok: boolean; code: number | null }>;
+  /** Kills git: what it read so far stays read. */
+  stop(): void;
+  /** Holds git's output back while the reader catches up (git waits on the full pipe), then lets it go on. */
+  pause(): void;
+  resume(): void;
+}
+/** A streaming git runner, which a test can replace. */
+export type GitStream = (root: string, args: string[], onData: (text: string) => void) => GitStreaming;
+
+/**
+ * Runs one git command with the pins, in `gitEnv`, handing its output to `onData` as it comes (whole
+ * UTF-8 characters), so a long read neither holds everything in memory nor blocks the event loop.
+ */
+export function streamGit(root: string, args: string[], onData: (text: string) => void, { bin = "git", caps = gitCaps(bin) }: RunOptions = {}): GitStreaming {
+  const child = spawn(bin, gitArgv(args, caps), { cwd: root, env: gitEnv(process.env), stdio: ["ignore", "pipe", "ignore"] });
+  child.stdout.setEncoding("utf8");
+  child.stdout.on("data", onData);
+  const done = new Promise<{ ok: boolean; code: number | null }>((resolve) => {
+    child.on("error", () => resolve({ ok: false, code: null }));
+    child.on("close", (code) => resolve({ ok: code === 0, code }));
+  });
+  return { done, stop: () => void child.kill(), pause: () => void child.stdout.pause(), resume: () => void child.stdout.resume() };
 }
 
 const capsByBin = new Map<string, GitCaps>();

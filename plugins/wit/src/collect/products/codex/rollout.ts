@@ -7,7 +7,7 @@
  * - function_call and custom_tool_call are tool calls, settled by their *_output. In code mode the
  *   `exec` tool runs a script whose `tools.<name>(…)` calls say what it did.
  */
-import { editKind, isTestCommand, patchedPaths, testRunFailed, writtenByShell } from "../../../core/code.ts";
+import { isTestCommand, patchedPaths, testRunFailed, writtenByShell } from "../../../core/code.ts";
 import type { ParsedEvent } from "../port.ts";
 import type { LineParser } from "../port.ts";
 
@@ -47,7 +47,7 @@ export function createRolloutParser(opts: RolloutOptions): LineParser {
     const w = watching.get(id);
     watching.delete(id);
     if (!w) return events;
-    if (ok) w.paths.forEach((path, i) => events.push({ type: "edit", edit: { id: w.paths.length > 1 ? `${id}#${i}` : id, session, at, path, kind: editKind(path) } }));
+    if (ok) w.paths.forEach((path, i) => events.push({ type: "edit", edit: { id: w.paths.length > 1 ? `${id}#${i}` : id, session, at, path } }));
     if (w.test) events.push({ type: "testrun", run: { id, session, at, passed: !testRunFailed(text, !ok) } });
     return events;
   }
