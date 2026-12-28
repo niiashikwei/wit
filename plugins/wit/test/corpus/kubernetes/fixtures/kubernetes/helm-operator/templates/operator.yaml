@@ -1,0 +1,14 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-operator
+  namespace: {{ .Release.Namespace }}
+spec:
+  template:
+    spec:
+      serviceAccountName: legacy-operator
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: legacy-operator

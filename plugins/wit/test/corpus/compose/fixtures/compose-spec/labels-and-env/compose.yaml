@@ -1,0 +1,24 @@
+services:
+  web:
+    image: nginx:1.27
+    depends_on:
+      - api
+    deploy:
+      replicas: 2
+      labels:
+        services: api
+  api:
+    image: example/api:9
+    labels:
+      depends_on: "cache"
+      com.example.services.web: "true"
+    environment:
+      DEPENDS_ON: cache
+      SERVICES: "worker"
+  cache:
+    image: valkey/valkey:8
+profiles_doc:
+  services:
+    worker:
+      image: example/worker:9
+      depends_on: [api]

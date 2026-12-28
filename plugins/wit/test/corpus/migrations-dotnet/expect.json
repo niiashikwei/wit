@@ -1,0 +1,3278 @@
+{
+  "family": "migrations-dotnet",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "table Blogs"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Blogs.BlogId"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Blogs.Url"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Blogs.Rating"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "table Posts"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.PostId"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.Title"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.Content"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.BlogId"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "fk Posts.BlogId -> Blogs"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "index Posts(BlogId)"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "column Blogs.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "key": "rename column Posts.Title -> Headline"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "table Course"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Course.CourseID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Course.Title"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Course.Credits"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "table Student"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Student.ID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Student.LastName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Student.FirstMidName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Student.EnrollmentDate"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "table Enrollment"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.EnrollmentID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.CourseID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.StudentID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.Grade"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk Enrollment.CourseID -> Course"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk Enrollment.StudentID -> Student"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "index Enrollment(CourseID)"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "index Enrollment(StudentID)"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "rename column Student.FirstMidName -> FirstName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "table Instructor"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Instructor.ID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Instructor.LastName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Instructor.FirstName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Instructor.HireDate"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "table Department"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Department.DepartmentID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Department.Name"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Department.Budget"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Department.StartDate"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Department.InstructorID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk Department.InstructorID -> Instructor"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "table OfficeAssignment"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column OfficeAssignment.InstructorID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column OfficeAssignment.Location"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk OfficeAssignment.InstructorID -> Instructor"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "table CourseAssignment"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column CourseAssignment.InstructorID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column CourseAssignment.CourseID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk CourseAssignment.CourseID -> Course"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk CourseAssignment.InstructorID -> Instructor"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Course.DepartmentID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "index Course(DepartmentID)"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "index CourseAssignment(InstructorID)"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "index Department(InstructorID)"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk Course.DepartmentID -> Department"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Department.RowVersion"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "rename table Instructor -> Person"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Person.EnrollmentDate"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Person.Discriminator"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "column Person.OldId"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "drop column Person.OldId"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "drop table Student"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "key": "fk Enrollment.StudentID -> Person"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "table shop.customers"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.customers.id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.customers.email"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.customers.display_name"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.customers.created_at"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "table shop.products"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.products.id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.products.sku"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.products.name"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.products.price"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.products.is_active"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "table shop.orders"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.orders.id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.orders.customer_id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.orders.placed_at"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.orders.status"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "fk shop.orders.customer_id -> shop.customers"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "table shop.order_lines"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.order_lines.order_id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.order_lines.line_no"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.order_lines.product_id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.order_lines.quantity"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.order_lines.unit_price"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "fk shop.order_lines.order_id -> shop.orders"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "fk shop.order_lines.product_id -> shop.products"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "index shop.customers(email)"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "index shop.products(sku)"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "index shop.orders(customer_id,placed_at)"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "index shop.order_lines(product_id)"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "table audit.change_log"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column audit.change_log.id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column audit.change_log.entity"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column audit.change_log.entity_id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column audit.change_log.changed_at"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column audit.change_log.changed_by"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "index audit.change_log(entity,entity_id)"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "table shop.categories"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.categories.id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.categories.slug"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.categories.parent_id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "fk shop.categories.parent_id -> shop.categories"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.products.category_id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "index shop.products(category_id)"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "fk shop.products.category_id -> shop.categories"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "rename table audit.change_log -> shop.audit_entries"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "rename column shop.audit_entries.changed_by -> actor"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "drop column shop.customers.display_name"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.customers.given_name"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "key": "column shop.customers.family_name"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table AspNetRoles"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoles.Id"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoles.Name"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoles.NormalizedName"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoles.ConcurrencyStamp"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.Id"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.UserName"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.NormalizedUserName"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.Email"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.NormalizedEmail"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.EmailConfirmed"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.PasswordHash"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.SecurityStamp"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.ConcurrencyStamp"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.PhoneNumber"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.PhoneNumberConfirmed"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.TwoFactorEnabled"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.LockoutEnd"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.LockoutEnabled"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.AccessFailedCount"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table AspNetRoleClaims"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoleClaims.Id"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoleClaims.RoleId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoleClaims.ClaimType"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetRoleClaims.ClaimValue"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk AspNetRoleClaims.RoleId -> AspNetRoles"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table AspNetUserClaims"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserClaims.Id"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserClaims.UserId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserClaims.ClaimType"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserClaims.ClaimValue"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk AspNetUserClaims.UserId -> AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table AspNetUserLogins"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserLogins.LoginProvider"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserLogins.ProviderKey"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserLogins.ProviderDisplayName"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserLogins.UserId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk AspNetUserLogins.UserId -> AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table AspNetUserRoles"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserRoles.UserId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserRoles.RoleId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk AspNetUserRoles.RoleId -> AspNetRoles"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk AspNetUserRoles.UserId -> AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table AspNetUserTokens"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserTokens.UserId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserTokens.LoginProvider"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserTokens.Name"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUserTokens.Value"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk AspNetUserTokens.UserId -> AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index AspNetRoleClaims(RoleId)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index AspNetRoles(NormalizedName)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index AspNetUserClaims(UserId)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index AspNetUserLogins(UserId)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index AspNetUserRoles(RoleId)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index AspNetUsers(NormalizedEmail)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index AspNetUsers(NormalizedUserName)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.DisplayName"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column AspNetUsers.AvatarUrl"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table UserPreferences"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPreferences.UserId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPreferences.Theme"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPreferences.Language"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPreferences.EmailDigest"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk UserPreferences.UserId -> AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "drop column AspNetUsers.AvatarUrl"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "table UserPasskeys"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPasskeys.Id"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPasskeys.UserId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPasskeys.CredentialId"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPasskeys.PublicKey"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPasskeys.SignCount"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "column UserPasskeys.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "fk UserPasskeys.UserId -> AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index UserPasskeys(UserId)"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "key": "index UserPasskeys(CredentialId)"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "table TodoLists"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoLists.Id"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoLists.Title"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoLists.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "table TodoItems"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItems.Id"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItems.Title"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItems.IsDone"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItems.ListId"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "fk TodoItems.ListId -> TodoLists"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "index TodoItems(ListId)"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItems.DueAt"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItems.Priority"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "index TodoItems(DueAt)"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "rename table TodoLists -> Lists"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "table Tags"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column Tags.Id"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column Tags.Label"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "table TodoItemTags"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItemTags.ItemId"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "column TodoItemTags.TagId"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "fk TodoItemTags.ItemId -> TodoItems"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "fk TodoItemTags.TagId -> Tags"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "index TodoItemTags(TagId)"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "key": "index Tags(Label)"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "table Venues"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Venues.Id"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Venues.Name"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Venues.City"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "table Events"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Events.Id"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Events.Title"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Events.StartsAt"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Events.EndsAt"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Events.VenueId"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Events.Capacity"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "fk Events.VenueId -> Venues"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "table Tickets"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Tickets.Id"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Tickets.EventId"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Tickets.Holder"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Tickets.Seat"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Tickets.Price"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "fk Tickets.EventId -> Events"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "index Events(VenueId,StartsAt)"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "index Tickets(EventId)"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "table Speakers"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Speakers.Id"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Speakers.FullName"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Speakers.Bio"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "table Sessions"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Sessions.Id"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Sessions.EventId"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Sessions.SpeakerId"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Sessions.Title"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "fk Sessions.EventId -> Events"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "fk Sessions.SpeakerId -> Speakers"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "index Sessions(EventId)"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "index Sessions(SpeakerId)"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "drop column Events.VenueId"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "drop table Venues"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "column Events.StreamUrl"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "rename column Events.Capacity -> MaxAttendees"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "key": "index Events(StartsAt)"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "table admin.Tenants"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "column admin.Tenants.Id"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "column admin.Tenants.Slug"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "column admin.Tenants.Plan"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "column admin.Tenants.CreatedUtc"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "column admin.Tenants.Region"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "table admin.Regions"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "column admin.Regions.Code"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "column admin.Regions.DisplayName"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "fk admin.Tenants.Region -> admin.Regions"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "key": "rename column admin.Tenants.Plan -> Tier"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "table Queues"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Queues.Id"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Queues.Name"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "table Tickets"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.Id"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.QueueId"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.Subject"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.Body"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.Status"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "fk Tickets.QueueId -> Queues"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "index Tickets(QueueId)"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.CreatedUtc"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.CreatedBy"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "table Agents"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Agents.Id"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Agents.Email"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Agents.OnCall"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column Tickets.AssigneeId"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "fk Tickets.AssigneeId -> Agents"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "index Tickets(AssigneeId)"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "rename column Tickets.Body -> Description"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "drop column Agents.OnCall"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "table OutboxMessages"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column OutboxMessages.Id"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "key": "column OutboxMessages.Payload"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "table billing.Accounts"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Accounts.Id"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Accounts.Name"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Accounts.Currency"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Accounts.OpenedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "table billing.Invoices"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Invoices.AccountId"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Invoices.Number"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Invoices.IssuedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Invoices.DueOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Invoices.TotalAmount"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "fk billing.Invoices.AccountId -> billing.Accounts"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "table billing.InvoiceLines"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.InvoiceLines.Id"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.InvoiceLines.AccountId"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.InvoiceLines.InvoiceNumber"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.InvoiceLines.Description"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.InvoiceLines.Amount"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "fk billing.InvoiceLines.AccountId,InvoiceNumber -> billing.Invoices"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "index billing.InvoiceLines(AccountId,InvoiceNumber)"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "table billing.Payments"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Payments.Id"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Payments.AccountId"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Payments.InvoiceNumber"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Payments.ReceivedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Payments.Amount"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "index billing.Payments(AccountId,InvoiceNumber)"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "fk billing.Payments.AccountId,InvoiceNumber -> billing.Invoices"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "fk billing.Payments.AccountId -> billing.Accounts"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "rename table billing.Payments -> ledger.Receipts"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "rename column ledger.Receipts.ReceivedOn -> BookedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "drop column billing.Accounts.OpenedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.Accounts.ClosedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "table billing.CreditNotes"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.CreditNotes.Id"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.CreditNotes.AccountId"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.CreditNotes.InvoiceNumber"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "column billing.CreditNotes.Reason"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "fk billing.CreditNotes.AccountId,InvoiceNumber -> billing.Invoices"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "index billing.CreditNotes(AccountId,InvoiceNumber)"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "index billing.Accounts(Name)"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "key": "drop table billing.InvoiceLines"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "table tbl Customer"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Customer.CustID"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Customer.Customer Name"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Customer.class"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Customer.default"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Customer.Region-Code"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "table tbl Order"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Order.OrderNo"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Order.CustID"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Order.Order Date"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Order.object"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "fk tbl Order.CustID -> tbl Customer"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "index tbl Order(Order Date)"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "column tbl Customer.Credit Limit"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "rename column tbl Customer.Region-Code -> Region Code"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "key": "rename table tbl Order -> tbl SalesOrder"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "table StockMovements"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "column StockMovements.Id"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "column StockMovements.BinId"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "column StockMovements.Sku"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "column StockMovements.Delta"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "column StockMovements.At"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "fk StockMovements.BinId -> Bins"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "index StockMovements(BinId,At)"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "index StockMovements(Sku)"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "column Bins.Reserved"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "key": "column StockMovements.Reason"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "table Notes"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "column Notes.Id"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "column Notes.Text"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "column Notes.UpdatedAt"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "table AuditTrail"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "column AuditTrail.Id"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "column AuditTrail.Table"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "column AuditTrail.Key"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "column AuditTrail.At"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "key": "index AuditTrail(Table,Key)"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "table Müşteriler"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column Müşteriler.Kimlik"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column Müşteriler.Ad"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column Müşteriler.E-posta"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "table 顧客"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column 顧客.番号"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column 顧客.名前"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "table Étudiants"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column Étudiants.Id"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column Étudiants.Nom complet"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "table __proto__"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column __proto__.constructor"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column __proto__.toString"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column __proto__.hasOwnProperty"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "fk __proto__.constructor -> Müşteriler"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "column Müşteriler.Şehir"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "key": "rename column 顧客.名前 -> 氏名"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "table Pages"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column Pages.Id"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column Pages.Slug"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column Pages.Title"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column Pages.Body"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column Pages.PublishedAt"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "table Tags"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column Tags.Id"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column Tags.Name"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "table PageTag"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column PageTag.PagesId"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column PageTag.TagsId"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "fk PageTag.PagesId -> Pages"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "fk PageTag.TagsId -> Tags"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "index PageTag(TagsId)"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "index Pages(Slug)"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "column PageTag.Id"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "key": "index PageTag(PagesId,TagsId)"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "InitialCreate's Down DropTable of Posts"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "InitialCreate's Down DropTable of Blogs"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "table.PrimaryKey(\"PK_Blogs\") in CreateTable's constraints is no index"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "the SqlServer:Identity annotation on BlogId is no column"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "the InitialCreate Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "AddBlogCreatedTimestamp's Down DropColumn of Blogs.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "the AddBlogCreatedTimestamp Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "RenamePostTitle's Down RenameColumn of Posts.Headline back to Title"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "the RenamePostTitle Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "the BloggingContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m01-blogging",
+      "framework": "efcore",
+      "what": "the BloggingContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "InitialCreate's Down DropTable of Enrollment"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "InitialCreate's Down DropTable of Student"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "InitialCreate's Down DropTable of Course"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the InitialCreate Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "MaxLengthOnNames's Down AlterColumn of Student.FirstMidName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "MaxLengthOnNames's Down AlterColumn of Student.LastName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "MaxLengthOnNames's AlterColumn of Student.LastName is no new column"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "MaxLengthOnNames's AlterColumn of Student.FirstMidName is no new column"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the MaxLengthOnNames Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "ColumnFirstName's Down RenameColumn of Student.FirstName back to FirstMidName"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the ColumnFirstName Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "ComplexDataModel's Down DropColumn of Course.DepartmentID"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "ComplexDataModel's Down DropTable of CourseAssignment"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "ComplexDataModel's Down DropTable of OfficeAssignment"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "ComplexDataModel's Down DropTable of Department"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "ComplexDataModel's Down DropTable of Instructor"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the Sql INSERT of a Temp department is partly read and names no table"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the comment after the Sql call names the Department FK but is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "CourseAssignment's composite PrimaryKey is no index"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the ComplexDataModel Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "RowVersion's Down DropColumn of Department.RowVersion"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the RowVersion Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "Inheritance's Down CreateTable re-creating Student"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "Inheritance's Down AlterColumn of Person.HireDate"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "Inheritance's Down DropColumn of Person.Discriminator"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "Inheritance's Down DropColumn of Person.EnrollmentDate"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "Inheritance's Down RenameTable of Person back to Instructor"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the Sql copying Student rows into Person is partly read"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the Sql fixing Enrollment's StudentId is partly read"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "Inheritance's DropForeignKey of FK_Enrollment_Student_StudentID is no foreign key"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "Inheritance's AlterColumn of Person.HireDate is no new column"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the Inheritance Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the SchoolContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m02-school",
+      "framework": "efcore",
+      "what": "the SchoolContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "Init's Down DropTable of shop.order_lines"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "Init's Down DropTable of shop.orders"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "Init's Down DropTable of shop.products"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "Init's Down DropTable of shop.customers"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "EnsureSchema(\"shop\") is no table"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the IdentityByDefaultColumn annotations are no columns"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "order_lines' composite PrimaryKey is no index"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the Init Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "AuditTrail's Down DropTable of audit.change_log"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "EnsureSchema(\"audit\") is no table"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the AuditTrail Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "ProductCatalog's Down DropColumn of shop.products.category_id"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "ProductCatalog's Down DropTable of shop.categories"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the InsertData seeding shop.categories is no column"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the SetNull onDelete of fk_products_categories_category_id is no column"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the ProductCatalog Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "MoveChangeLog's Down DropColumn of shop.customers.family_name"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "MoveChangeLog's Down DropColumn of shop.customers.given_name"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "MoveChangeLog's Down AddColumn re-adding shop.customers.display_name"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "MoveChangeLog's Down RenameColumn of shop.audit_entries.actor back to changed_by"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "MoveChangeLog's Down RenameTable of shop.audit_entries back to audit.change_log"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "DropSchema(\"audit\") is no drop table"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the MoveChangeLog Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the ShopDbContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m03-shop-npgsql",
+      "framework": "efcore",
+      "what": "the ShopDbContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "CreateIdentitySchema's Down DropTable of AspNetUserTokens"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "CreateIdentitySchema's Down DropTable of AspNetUserRoles"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "CreateIdentitySchema's Down DropTable of AspNetUserLogins"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "CreateIdentitySchema's Down DropTable of AspNetUserClaims"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "CreateIdentitySchema's Down DropTable of AspNetRoleClaims"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "CreateIdentitySchema's Down DropTable of AspNetUsers"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "CreateIdentitySchema's Down DropTable of AspNetRoles"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "AspNetUserTokens' three-column PrimaryKey is no index"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "the filter on RoleNameIndex names NormalizedName but is no column"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "the CreateIdentitySchema Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "AddUserProfile's Down DropTable of UserPreferences"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "AddUserProfile's Down DropColumn of AspNetUsers.AvatarUrl"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "AddUserProfile's Down DropColumn of AspNetUsers.DisplayName"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "the AddUserProfile Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "PasskeyLogins's Down DropTable of UserPasskeys"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "PasskeyLogins's Down AddColumn re-adding AspNetUsers.AvatarUrl"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "the PasskeyLogins Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "the ApplicationDbContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "the ApplicationDbContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m04-identity",
+      "framework": "efcore",
+      "what": "Database.Migrate() in Program.cs runs migrations but is none"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "InitialCreate's Down DropTable of TodoItems"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "InitialCreate's Down DropTable of TodoLists"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the Sqlite:Autoincrement annotations are no columns"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the InitialCreate Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the PRAGMA foreign_keys = 0 Sql is partly read"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the PRAGMA foreign_keys = 1 Sql is partly read"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "AddDueDates's Down RenameTable of Lists back to TodoLists"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "AddDueDates's Down DropColumn of TodoItems.Priority"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "AddDueDates's Down DropColumn of TodoItems.DueAt"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the comment naming a table rename is no operation"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "Tags's Down DropTable of TodoItemTags"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "Tags's Down DropTable of Tags"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the composite PrimaryKey PK_TodoItemTags is no index"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the TodoContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m05-sqlite-todo",
+      "framework": "efcore",
+      "what": "the TodoContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of Tickets"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of Events"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of Venues"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "AlterDatabase().Annotation(\"MySql:CharSet\") is no table"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "the MySql:CharSet annotations on CreateTable and columns are no columns"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "the Initial Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "SpeakersAndSessions's Down DropTable of Sessions"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "SpeakersAndSessions's Down DropTable of Speakers"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "the SpeakersAndSessions Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "OnlineEvents's Down RenameColumn of Events.MaxAttendees back to Capacity"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "OnlineEvents's Down DropColumn of Events.StreamUrl"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "OnlineEvents's Down CreateTable re-creating Venues"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "OnlineEvents's Down AddColumn re-adding Events.VenueId"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "OnlineEvents's DropForeignKey of FK_Events_Venues_VenueId is no foreign key"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "the OnlineEvents Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "the EventsDbContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m06-mysql-events",
+      "framework": "efcore",
+      "what": "the EventsDbContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "EnsureSchema of the tenant's run-time schema is no table"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "CreateTable of Invoices in the run-time schema is partly read: no table or column key"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "Invoices' Number column, in the run-time schema, gives no column key"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "CreateIndex on Invoices in the run-time schema gives no index key"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "the AK_Tenants_Slug UniqueConstraint is no index"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "the defaultValue \"free\" on Plan is no name"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "TenantTables's Down DropTable of the tenant's Invoices"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "TenantTables's Down DropTable of admin.Tenants"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "the constructor's ArgumentNullException is no operation"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "TenantRegions's Down RenameColumn of admin.Tenants.Tier back to Plan"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "TenantRegions's Down DropTable of admin.Regions"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "TenantRegions's Down DropColumn of admin.Tenants.Region"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "the private const strings Schema and Regions are no tables"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "the Tenant class and ITenantSchema are no operation"
+    },
+    {
+      "fixture": "fixtures/m07-tenant-schemas",
+      "framework": "efcore",
+      "what": "the context's ToTable(\"Tenants\", \"admin\") is no operation"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "what": "the base class's doc comment naming CreateTable(\"Tickets\") is no operation"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "what": "the forward-only Down in the base class is no operation"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "what": "the defaultValue (byte)0 on Status is no column"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "what": "the IsSqlServer property comparing ActiveProvider is no operation"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "what": "the verbatim Sql string holding a DropTable of Tickets is partly read and drops nothing"
+    },
+    {
+      "fixture": "fixtures/m08-helpdesk-handwritten",
+      "framework": "efcore",
+      "what": "the HelpdeskDb's DbSets and records are no operation"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of billing.InvoiceLines"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of billing.Invoices"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of billing.Accounts"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "EnsureSchema(\"billing\") is no table"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Invoices' composite PrimaryKey on AccountId and Number is no index"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "the Initial Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Payments's Down DropTable of billing.Payments"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "the Payments Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Ledger's Down DropColumn of billing.Accounts.ClosedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Ledger's Down AddColumn re-adding billing.Accounts.OpenedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Ledger's Down RenameColumn of ledger.Receipts.BookedOn back to ReceivedOn"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "Ledger's Down RenameTable of ledger.Receipts back to billing.Payments"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "EnsureSchema(\"ledger\") is no table"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "the Ledger Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "CreditNotes's Down DropTable of billing.CreditNotes"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "the CreditNotes migration's Down leaves InvoiceLines dropped: no CreateTable of it anywhere in Down"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "the BillingDbContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m09-billing",
+      "framework": "efcore",
+      "what": "the BillingDbContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the doc comment's CreateTable of tblCustomerOld is no table"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the line comment's DropTable of tblCustomerOld is no drop"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the block comment's CreateTable of tblScratch is no table"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the string holding an AddColumn of Legacy is no column"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the member name CustomerName is no column: name: \"Customer Name\" names it"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the member name Region_Code is no column"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "Baseline's Down DropTable of tbl Order"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "Baseline's Down DropTable of tbl Customer"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the Baseline Designer's HasColumnName and ToTable are no operation"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "AddCreditLimit's AlterColumn of tbl Customer.class is no new column"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "AddCreditLimit's Down RenameTable of tbl SalesOrder back to tbl Order"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "AddCreditLimit's Down RenameColumn of tbl Customer.Region Code back to Region-Code"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "AddCreditLimit's Down DropColumn of tbl Customer.Credit Limit"
+    },
+    {
+      "fixture": "fixtures/m10-legacy-names",
+      "framework": "efcore",
+      "what": "the ErpContext's fluent ToTable and HasColumnName are no operation"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "FluentMigrator's Create.Table(\"Bins\") in an Up() without a MigrationBuilder is no EF table"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "FluentMigrator's WithColumn calls are no EF columns"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "FluentMigrator's Create.Index on Bins is no EF index"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "FluentMigrator's Delete.Table in Down() is no drop"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "FluentMigrator's Rename.Column of Bins.Zone is no EF rename"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "FluentMigrator's Alter.Table AddColumn of Capacity is no EF column"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the DbUp SQL script's CREATE TABLE Pallets is not read by the EF detector"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the DbUp runner is no operation"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "AdoptLegacySchema's Down DropTable of StockMovements"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the Sql creating dbo.Bins on fresh databases is partly read and names no table"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the AdoptLegacySchema Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "BinCapacityChecks's Down DropColumn of StockMovements.Reason"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "BinCapacityChecks's Down DropColumn of Bins.Reserved"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "AddCheckConstraint CK_Bins_Capacity is no column"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the BinCapacityChecks Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the WarehouseContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m11-mixed-tools",
+      "framework": "efcore",
+      "what": "the WarehouseContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the SQL generator's Generate(CreateTableOperation) override is no operation"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "new CreateTableOperation { Name = \"AuditTrail\" } is no table"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "new AddColumnOperation { Name = \"Id\" } is no column"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "a test's new MigrationBuilder(...).CreateTable of Widgets, outside any migration, is no table"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "a test's AddColumn of Widgets.Colour is no column"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the nested FakeMigration's CreateTable of Gadgets is no table: EF never discovers it"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the nested FakeMigration's DropTable of Sprockets is no drop"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "StubMigration, with no [Migration] attribute, renames no table"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "StubMigration's CreateIndex on Gizmos is no index"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the abstract MigrationTestBase's CreateTable of __TestMarker is no table: it has no [Migration] attribute"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "SampleInitial's Down DropTable of AuditTrail"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "SampleInitial's Down DropTable of Notes"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the SampleInitial Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the SampleContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m12-tooling-tests",
+      "framework": "efcore",
+      "what": "the SampleContext's DbSets and connection string are no operation"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the column comment holding a live token is no name"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the defaultValue holding credentials is no name"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the table comment holding a password is no name"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the defaultValueSql holding a secret is no name"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the CREATE LOGIN Sql with a password is partly read"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the computedColumnSql holding a secret is no name"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "Intl's Down DropTable of __proto__"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "Intl's Down DropTable of Étudiants"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "Intl's Down DropTable of 顧客"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "Intl's Down DropTable of Müşteriler"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the Intl Designer's ToTable and HasComment are no operation"
+    },
+    {
+      "fixture": "fixtures/m13-hostile-names",
+      "framework": "efcore",
+      "what": "the connection string in appsettings.json is no operation"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of PageTag"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of Tags"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "Initial's Down DropTable of Pages"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the Initial Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "CreateSequence PageNumbers is no table"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "RenameIndex IX_Pages_Slug to UX_Pages_Slug is no rename of a table or column"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "AddUniqueConstraint AK_Tags_Name is no index"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "AlterTable's comment on Pages is no table"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "InsertData into Tags names columns Id and Name but adds none"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "UpdateData's column Name is no column"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "DeleteData from Tags drops nothing"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the Down's DropSequence of PageNumbers is no drop table"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the Down's DropUniqueConstraint is no drop column"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the Housekeeping Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "SurrogateKeys's DropPrimaryKey of PK_PageTag is no drop column"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "SurrogateKeys's AddPrimaryKey on Id is no index"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "SurrogateKeys's Down DropColumn of PageTag.Id"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "SurrogateKeys's Down AddPrimaryKey over PagesId and TagsId is no index"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the SurrogateKeys Designer's target model (Property, HasKey, HasIndex, ToTable) is no operation"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the CmsDbContextModelSnapshot's model of every current table and column is no operation"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the entity classes in Models/Entities.cs are no operation"
+    },
+    {
+      "fixture": "fixtures/m14-cms-housekeeping",
+      "framework": "efcore",
+      "what": "the CmsDbContext's DbSets and connection string are no operation"
+    }
+  ]
+}

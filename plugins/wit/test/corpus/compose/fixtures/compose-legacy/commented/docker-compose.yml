@@ -1,0 +1,18 @@
+version: "2"
+# services:
+#   legacy:
+#     image: example/legacy
+services:
+  api:
+    image: example/api:1
+    depends_on:
+      - db
+      # - cache
+  db:
+    image: mysql:5.6
+  # cache:
+  #   image: redis:3
+  worker:
+    image: example/api:1
+    command: "python worker.py --depends_on=db"
+    depends_on: [db]   # depends_on: [api]

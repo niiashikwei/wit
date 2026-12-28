@@ -1,7 +1,8 @@
 /**
- * History's evidence overlay, read per request (ARCH-30, §4, §6): over a range (A, B], the event
- * findings the fold stored (guardrails and proxies) with the report-based refactor exclusion and the
- * observed TDD of the sessions task_commits links to each commit, resolved by precedence (evidence.ts).
+ * History's evidence overlay, read per request (ARCH-30, PRAC-31, §4, §6): over a range (A, B], the
+ * event findings the fold stored (guardrails and proxies) with the report-based refactor exclusion, the
+ * replayed TDD of each commit's newest finished Replay run (replay_runs), and the observed TDD of the
+ * sessions task_commits links to each commit, resolved by precedence (evidence.ts).
  * Indexed reads of history.db and the main store; it writes nothing, so nothing of it is ever in
  * finding_events. An answer keyed by `inputs_version` (inputs.ts) is re-read when what it reads moves.
  */
@@ -11,7 +12,8 @@ import { CHANGED_FILES, relPath } from "../../collect/tasklink.js";
 import {            stepsOf } from "../practices.js";
 import { EDIT_NAMES, taskOf } from "../tasks.js";
                                       
-import { asOfCoverage,                            newestFirst, noRed, observedAt, refactorOf,                     resolve,               withoutRefactors, workItem } from "./evidence.js";
+import { decidedRuns } from "../../core/replayRuns.js";
+import { asOfCoverage,                            newestFirst, noRed, observedAt, refactorOf,              replayed,                     resolve,               withoutRefactors, workItem } from "./evidence.js";
 import { isSource } from "./findings.js";
 import { identities } from "./fold.js";
 
@@ -88,9 +90,34 @@ export function evidenceOf(store              , history              , root     
     return refactors.get(pos) ;
   };
   const kept = withoutRefactors([...flags.values()], refactor);
+  // Replayed: each commit's newest finished run. (A test-after's origin is a no-test commit, which changed no test: its replay is never one that speaks.)
+  const replays = replayed(kept, replaysOf(store, history, { from, to }));
   // Observed: the sessions linked to each commit of the range, and to each test-after's origin.
   const { flags: seen, verdicts } = observed(store, history, root, { from, to }, [...shaAt].filter(([pos]) => pos <= from));
-  return resolve([...kept, ...seen], verdicts);
+  return resolve([...replays.flags, ...seen], [...replays.verdicts, ...verdicts]);
+}
+
+/** The identity of a path's file at a commit (its position), or null where it doesn't exist (the commit deleted it). */
+function identityAt(history              )                                               {
+  const lineage = history.prepare("select f.lineage from file_spans f join paths p on p.id = f.path_id where p.path = ? and f.from_pos <= ? and (f.to_pos is null or f.to_pos > ?)");
+  const identity = identities(history);
+  return (path, pos) => {
+    const l = lineage.get(path, pos, pos)                                   ;
+    return l ? identity(l.lineage) : null;
+  };
+}
+
+/** The range's finished replays, each with the identities of the code its commit changed. */
+function replaysOf(store              , history              , { from, to }                              )           {
+  const files = store.prepare(`select path from ${CHANGED_FILES} where sha = ?`);
+  const at = identityAt(history);
+  return decidedRuns(history, from, to).map((r) => ({
+    ...r,
+    subjects: (files.all(r.sha)                      ).map((f) => f.path).filter(isSource).flatMap((p) => {
+      const id = at(p, r.pos);
+      return id === null ? [] : [id];
+    }),
+  }));
 }
 
 /**
@@ -109,8 +136,7 @@ function observed(store              , history              , root        , { fr
   // A landed merge's files are its side commits' (merge_files), as the task linker reads them.
   const files = store.prepare(`select path from ${CHANGED_FILES} where sha = ?`);
   const prev = store.prepare(`select max(c.at) as at from ${CHANGED_FILES} f join commits c on c.sha = f.sha where f.path = ? and c.landed = 1 and c.at < ?`);
-  const lineage = history.prepare("select f.lineage from file_spans f join paths p on p.id = f.path_id where p.path = ? and f.from_pos <= ? and (f.to_pos is null or f.to_pos > ?)");
-  const identity = identities(history);
+  const identity = identityAt(history);
   const sessions = new Map                                              ();
   for (const { sha, task } of links) {
     const pos = commits.get(sha) ;
@@ -120,10 +146,9 @@ function observed(store              , history              , root        , { fr
     const seen = observedAt(workItem(work.steps, work.prompts, at), c, (path) => (prev.get(path, c.at)                         ).at ?? -Infinity);
     const flagged           = [];
     for (const v of seen) {
-      const l = lineage.get(v.path, pos, pos)                                   ;
+      const s = identity(v.path, pos);
       // A file the commit deleted has no identity there to speak of.
-      if (!l) continue;
-      const s = identity(l.lineage);
+      if (s === null) continue;
       verdicts.push({ pos, family: "tdd", subject: s, source: "observed" });
       if (v.flagged) flagged.push(s);
     }

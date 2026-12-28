@@ -1,0 +1,41 @@
+services:
+  keycloak:
+    image: quay.io/keycloak/keycloak:25.0
+    command: start-dev
+    secrets:
+      - kc_admin_password
+    depends_on:
+      keycloak-db:
+        condition: service_healthy
+  keycloak-db:
+    image: postgres:16
+    secrets:
+      - kc_db_password
+    volumes:
+      - kc-data:/var/lib/postgresql/data
+    networks:
+      - idp
+
+secrets:
+  kc_admin_password:
+    file: ./secrets/admin.txt
+  kc_db_password:
+    environment: KC_DB_PASSWORD
+  keycloak:
+    external: true
+
+volumes:
+  kc-data:
+  kc-backups:
+    driver: local
+
+networks:
+  idp:
+    internal: true
+  public:
+
+configs:
+  realm_json:
+    file: ./realm.json
+  theme:
+    content: "depends_on: keycloak"

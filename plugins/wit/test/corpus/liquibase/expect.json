@@ -1,0 +1,2168 @@
+{
+  "family": "liquibase",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "include src/main/resources/db/changelog/db.changelog-master.xml 1 src/main/resources/db/changelog/changes/001-customers.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "include src/main/resources/db/changelog/db.changelog-master.xml 2 src/main/resources/db/changelog/changes/002-orders.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "include src/main/resources/db/changelog/db.changelog-master.xml 3 src/main/resources/db/changelog/changes/003-reporting.sql"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "table customers"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column customers.id"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column customers.email"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column customers.full_name"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column customers.created_at"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "index customers(email)"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "table addresses"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column addresses.id"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column addresses.customer_id"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column addresses.line1"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column addresses.city"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column addresses.postcode"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "fk addresses.customer_id -> customers"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "table orders"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column orders.id"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column orders.customer_id"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column orders.status"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column orders.total_cents"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "fk orders.customer_id -> customers"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "table order_lines"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column order_lines.order_id"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column order_lines.line_no"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column order_lines.sku"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column order_lines.quantity"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "fk order_lines.order_id -> orders"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "index order_lines(sku)"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column orders.currency"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column orders.placed_at"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "rename column orders.total_cents -> amount_cents"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "table daily_sales"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column daily_sales.sale_date"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column daily_sales.store_id"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column daily_sales.revenue_cents"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "index daily_sales(store_id)"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "key": "column daily_sales.refunds_cents"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "include db/master.xml 1 db/changes/2024-01-10-invoices.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "include db/master.xml 2 db/changes/2024-02-01-payments.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "include db/master.xml 3 db/changes/2024-03-15-taxes.sql"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "include db/master.xml 4 db/changes/archive/2023-12-01-plans.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "include db/master.xml 5 db/views/reporting-views.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "table billing.invoices"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.invoices.id"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.invoices.account_id"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.invoices.issued_on"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.invoices.amount"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "index billing.invoices(account_id,issued_on)"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.invoices.due_on"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "drop column billing.invoices.issued_on"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "table billing.payments"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.payments.id"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.payments.invoice_id"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.payments.paid_at"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.payments.method"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "fk billing.payments.invoice_id -> billing.invoices"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "table billing.refunds"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.refunds.id"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.refunds.payment_id"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.refunds.reason"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "fk billing.refunds.payment_id -> billing.payments"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "rename table billing.refunds -> payment_refunds"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "table billing.tax_rates"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.tax_rates.code"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.tax_rates.rate"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.tax_rates.valid_from"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "table billing.tax_fixtures"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.tax_fixtures.id"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column billing.invoices.tax_code"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "fk billing.invoices.tax_code -> billing.tax_rates"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "table plans"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column plans.code"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "column plans.monthly_cents"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "key": "drop table plans"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "table pages"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column pages.id"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column pages.slug"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column pages.title"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column pages.body"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "index pages(slug)"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "table revisions"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column revisions.id"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column revisions.page_id"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column revisions.edited_at"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "fk revisions.page_id -> pages"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column pages.search_vector"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "index pages(search_vector)"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "drop column pages.title"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "rename column revisions.edited_at -> revised_at"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "table menus"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column menus.id"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column menus.label"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "key": "column menus.position"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "include changelog/master.xml 1 changelog/release-1.0/changelog.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "include changelog/master.xml 2 changelog/release-1.0/tables.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "include changelog/master.xml 3 changelog/release-1.0/data.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "include changelog/master.xml 4 changelog/release-2.0/changelog.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "include changelog/master.xml 5 changelog/release-2.0/changes.xml"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "table employees"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column employees.emp_id"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column employees.first_name"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column employees.last_name"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column employees.dept_id"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "table departments"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column departments.dept_id"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column departments.dept_name"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "fk employees.dept_id -> departments"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "index employees(last_name,first_name)"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "rename table employees -> staff"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "rename column staff.dept_id -> department_id"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column staff.hire_date"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "column staff.termination_date"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "key": "drop column departments.dept_name"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "include src/main/resources/db/changelog.xml 1 src/main/resources/db/sql/widgets-extra.sql"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "table widgets"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widgets.id"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widgets.color"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widgets.weight_g"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "drop table tmp_import"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widgets.sku"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "index widgets(sku)"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "table widget_tags"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widget_tags.widget_id"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widget_tags.tag"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "fk widget_tags.widget_id -> widgets"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "index widget_tags(tag)"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "table widget_stats"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widget_stats.widget_id"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "column widget_stats.views"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "key": "rename column widget_stats.views -> view_count"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "table audit"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit.id"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit.at"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit.note"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit.actor"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "index audit(at)"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit.ip"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "table audit_daily"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit_daily.day"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit_daily.n"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "table audit_archive"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "key": "column audit_archive.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "include src/main/resources/db/changelog/db.changelog-master.yaml 1 src/main/resources/db/changelog/changes/01-products.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "include src/main/resources/db/changelog/db.changelog-master.yaml 2 src/main/resources/db/changelog/changes/02-categories.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "include src/main/resources/db/changelog/db.changelog-master.yaml 3 src/main/resources/db/changelog/changes/03-prices.sql"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "table products"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column products.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column products.name"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column products.price_cents"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column products.sku"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "index products(name)"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column products.archived"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "table categories"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column categories.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column categories.parent_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column categories.title"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "fk categories.parent_id -> categories"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "table product_categories"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column product_categories.product_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column product_categories.category_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "fk product_categories.product_id -> products"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "fk product_categories.category_id -> categories"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "table price_history"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column price_history.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column price_history.product_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column price_history.price_cents"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "column price_history.valid_from"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "fk price_history.product_id -> products"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "key": "index price_history(product_id,valid_from)"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "include db/changelog.yml 1 db/migrations/001_accounts.yml"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "include db/changelog.yml 2 db/migrations/002_ledger.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "include db/changelog.yml 3 db/migrations/003_cleanup.sql"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "include db/changelog.yml 4 db/migrations/v2/001_fx.yml"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "include db/changelog.yml 5 db/seed/seed.yml"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "table pay.accounts"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.accounts.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.accounts.owner_email"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.accounts.balance_minor"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.accounts.opened_on"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "table pay.ledger_entries"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.ledger_entries.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.ledger_entries.account_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.ledger_entries.amount_minor"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.ledger_entries.memo"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "fk pay.ledger_entries.account_id -> pay.accounts"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "index pay.ledger_entries(account_id)"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.ledger_entries.posted_at"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "rename column pay.ledger_entries.memo -> description"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "drop table pay.tmp_settlements"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "drop column pay.accounts.opened_on"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "table pay.fx_rates"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.fx_rates.base"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.fx_rates.quote"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "column pay.fx_rates.rate"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "key": "index pay.fx_rates(base,quote)"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "table posts"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column posts.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column posts.author_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column posts.title"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column posts.published"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "table comments"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column comments.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column comments.post_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column comments.body"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "fk comments.post_id -> posts"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "index comments(post_id)"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column comments.created_at"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "drop column posts.published"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "drop column posts.author_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "rename table comments -> post_comments"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "table tags"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column tags.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column tags.label"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "drop table tags"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "column posts.slug"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "key": "rename column posts.title -> headline"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "include src/main/resources/db/changelog/master.yaml 1 src/main/resources/db/changelog/tenants.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "include src/main/resources/db/changelog/master.yaml 2 src/main/resources/db/changelog/eu.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "table tenants"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column tenants.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column tenants.slug"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column tenants.plan"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "table tenant_users"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column tenant_users.tenant_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column tenant_users.user_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column tenant_users.role"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "fk tenant_users.tenant_id -> tenants"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "index tenant_users(user_id)"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column tenants.billing_email"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "table gdpr_requests"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column gdpr_requests.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column gdpr_requests.tenant_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "column gdpr_requests.kind"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "key": "fk gdpr_requests.tenant_id -> tenants"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "include liquibase/changelog-root.yaml 1 liquibase/v1/index.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "include liquibase/changelog-root.yaml 2 liquibase/v1/warehouses.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "include liquibase/changelog-root.yaml 3 liquibase/v1/stock.xml"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "include liquibase/changelog-root.yaml 4 liquibase/v2/index.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "include liquibase/changelog-root.yaml 5 liquibase/v2/moves.yaml"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "table inv.warehouses"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.warehouses.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.warehouses.code"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.warehouses.city"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "table inv.stock_levels"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.stock_levels.warehouse_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.stock_levels.sku"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.stock_levels.on_hand"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "fk inv.stock_levels.warehouse_id -> inv.warehouses"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "index inv.stock_levels(warehouse_id,sku)"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "rename column inv.stock_levels.on_hand -> quantity"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.stock_levels.reserved"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.stock_levels.updated_at"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "drop column inv.warehouses.city"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "rename table inv.stock_levels -> stock"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "table inv.transfers"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.transfers.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.transfers.from_wh"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "column inv.transfers.to_wh"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "fk inv.transfers.from_wh -> inv.warehouses"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "fk inv.transfers.to_wh -> inv.warehouses"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "key": "drop table inv.transfers_draft"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "table jobs"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "column jobs.id"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "column jobs.queue"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "column jobs.payload"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "column jobs.attempts"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "index jobs(queue)"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "column jobs.finished_at"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "table job_runs"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "column job_runs.job_id"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "column job_runs.started_at"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "key": "fk job_runs.job_id -> jobs"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "an include of 004-wishlist.xml inside an XML comment"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a dropTable of customers inside a rollback block"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a comment element whose text names a createTable for customers_archive"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a preCondition's tableExists of legacy_orders is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "addPrimaryKey on order_lines is no index or column"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a renameColumn of amount_cents back to total_cents inside a rollback block"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a dropColumn of orders.currency inside a rollback block"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a dropColumn of orders.placed_at inside a rollback block"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a formatted SQL rollback comment that drops daily_sales"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "a formatted SQL rollback comment that drops daily_sales.refunds_cents"
+    },
+    {
+      "fixture": "fixtures/xml/p01-shop",
+      "framework": "xml",
+      "what": "CREATE VIEW v_sales_by_store is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "a changeSet marked ignore=\"true\" that adds billing.invoices.legacy_ref"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "an ALTER TABLE adding approved_by inside an SQL comment"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "CREATE TABLE fake written inside an INSERT's string"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "a DROP TABLE of billing.refunds inside a rollback's sql"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "a column remark that mentions dropTable"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "an INSERT of a seed row into billing.tax_rates is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "a formatted SQL rollback comment that drops billing.invoices.tax_code"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "a loadData column price is no column of plans"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "a CSV file in the includeAll folder is no changelog"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "a README in the includeAll folder is no changelog"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "createView v_open_invoices is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p02-billing",
+      "framework": "xml",
+      "what": "CREATE OR REPLACE VIEW billing.v_payments in a sql change is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "a changelog property's value is no column"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "the changelog's preConditions (dbms and runningAs) are no change"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "a changeSet in context test, excluded when the declared contexts are prod"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "a changeSet in contexts dev or test, excluded when the declared contexts are prod"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "a changeSet labelled experimental, excluded by the declared label filter !experimental"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "a dropTable of revisions inside an XML comment"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "a dropTable of pages whose context (dev or test) and prod is false for prod"
+    },
+    {
+      "fixture": "fixtures/xml/p03-cms",
+      "framework": "xml",
+      "what": "a changeSet labelled experimental and search, excluded by the label filter !experimental"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "an include of release-3.0, a file that isn't there"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "an include back to the master changelog, a cycle that runs nothing again"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "a second include of release-1.0/tables.xml, which runs only once"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "createSequence EMP_SEQ is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "an insert's column BUDGET_CODE is no column"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "an update's column MANAGER_FLAG is no column"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "dropForeignKeyConstraint FK_EMP_DEPT is no foreign key"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "modifyDataType of STAFF.FIRST_NAME adds no column"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "addNotNullConstraint on STAFF.LAST_NAME adds no column"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "addUniqueConstraint on DEPARTMENTS is no index"
+    },
+    {
+      "fixture": "fixtures/xml/p04-legacy",
+      "framework": "xml",
+      "what": "dropDefaultValue on STAFF.HIRE_DATE drops no column"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a Maven pom with a createTable element is no changelog"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a JPA orm.xml table and column are no change"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a Hibernate hbm.xml class table and property are no change"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a plain SQL file no changelog includes or runs"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a DROP TABLE inside a createProcedure body"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "an output change's text naming createTable"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "an extension change ext:createSomething with a tableName"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a customChange with a tableName"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "an executeCommand's argument naming createTable"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a formatted SQL changeset marked ignore:true that creates widget_stats_old"
+    },
+    {
+      "fixture": "fixtures/xml/p05-mixed",
+      "framework": "xml",
+      "what": "a formatted SQL block rollback comment that drops widget_stats"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a createTable written in a DOCTYPE entity's value"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a changelog-level sqlCheck whose string holds CREATE TABLE audit2"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a preCondition's columnExists of audit.actor_v0"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a preCondition's indexExists of ix_audit_v0"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a preCondition's foreignKeyConstraintExists of fk_audit_user"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a preCondition's sqlCheck naming audit_shadow"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a column default whose text names createTable"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a dropTable of audit inside a rollback block"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a createTable of audit_restore inside a rollback block"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a sql CREATE TABLE audit_restore_sql inside a rollback block"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a changeSet in context legacy, excluded when the declared context is main"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a changeSet in context !main, excluded when the declared context is main"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a dropTable in context main and test, false for main"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a renameTable in context not main, false for main"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a dropColumn of audit.note in a changeSet marked ignore=\"true\""
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a comment element naming dropColumn audit.at"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a modifySql replacement holding CREATE INDEX audit_extra"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "DROP TABLE audit inside a line comment in a sql change"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "CREATE TABLE audit_tmp inside a block comment in a sql change"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "ALTER TABLE audit ADD COLUMN leaked inside a SELECT's string"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "DROP TABLE audit inside an INSERT's string"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "createView audit_recent is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "CREATE TABLE fn_table inside a createProcedure's function body"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "createSequence audit_seq is no table"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "addAutoIncrement on audit.id_seq adds no column"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "addDefaultValue on audit.note_default adds no column"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "dropAllForeignKeyConstraints drops no table"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "setTableRemarks whose remarks name createTable"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "CREATE TABLE audit_dyn executed dynamically inside a function body"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a dropTable in a changeSet inside an XML comment"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "an include inside an XML comment"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a createTable outside any changeSet"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a dropColumn of audit.at whose context legacy or (test and !main) is false for main"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "an XML file whose root isn't databaseChangeLog holding a changeSet"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a logback.xml naming createTable is no changelog"
+    },
+    {
+      "fixture": "fixtures/xml/p06-lookalikes",
+      "framework": "xml",
+      "what": "a hibernate.cfg.xml with hbm2ddl create is no changelog"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "what": "an include of 04-reviews.yaml inside a YAML comment"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "what": "a dropTable of products in a rollback list"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "what": "a preCondition's tableExists of categories_legacy"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "what": "addPrimaryKey on product_categories is no index or column"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "what": "a formatted SQL rollback comment that drops price_history"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "what": "a formatted SQL precondition-sql-check naming price_history_old"
+    },
+    {
+      "fixture": "fixtures/yaml/p11-catalog",
+      "framework": "yaml",
+      "what": "a Spring application.yml naming the changelog is no changelog"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "what": "a dropTable of pay.accounts in a changeSet marked ignore: true"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "what": "CREATE TABLE pay.ledger_archive inside an SQL line comment"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "what": "CREATE TABLE nope inside an UPDATE's string"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "what": "a DROP COLUMN of posted_at in a rollback's sql"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "what": "an insert's column api_key is no column"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "what": "a loadData column inverse_rate is no column"
+    },
+    {
+      "fixture": "fixtures/yaml/p12-payments",
+      "framework": "yaml",
+      "what": "a notes.txt in the includeAll folder is no changelog"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "what": "a changelog property's value is no column"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "what": "a changeSet comment naming createTable and addColumn"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "what": "ALTER TABLE comments ADD COLUMN spam_score inside an SQL block comment"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "what": "a renameTable back to comments in a rollback list"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "what": "an addColumn of posts.published in a rollback list"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "what": "a dropTable of posts in a changeSet inside YAML comments"
+    },
+    {
+      "fixture": "fixtures/yaml/p13-blog",
+      "framework": "yaml",
+      "what": "a column remark naming renameColumn slug -> permalink"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "what": "a changeSet in context dev, excluded when Spring's declared contexts are prod and eu"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "what": "a changeSet labelled experimental and ai, excluded by the declared label filter core or billing"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "what": "a changeSet in context !eu, excluded when eu is a declared context"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "what": "a dropTable whose contextFilter test, dev is excluded for prod and eu"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "what": "an include in context test, excluded for prod and eu"
+    },
+    {
+      "fixture": "fixtures/yaml/p14-tenant",
+      "framework": "yaml",
+      "what": "the createTable of fake_tenants in the excluded test-only changelog"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "what": "an include of v3/index.yaml, a file that isn't there"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "what": "a second include of v1/stock.xml, which runs only once"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "what": "an include back to the root changelog, a cycle"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "what": "a dropTable of inv.transfers in a rollback list"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "what": "a docker-compose.yml running liquibase is no changelog"
+    },
+    {
+      "fixture": "fixtures/yaml/p15-inventory",
+      "framework": "yaml",
+      "what": "a GitHub workflow naming createTable and dropTable is no changelog"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a changelog-level sqlCheck naming jobs_v0"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a preCondition's tableExists of jobs_legacy"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a preCondition's columnExists of jobs.payload_v0"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a column default whose text names createTable"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a dropTable of jobs in a rollback list"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a createTable of jobs_restore in a rollback list"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a changeSet in context test, excluded when the declared context is prod"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a dropColumn in context !prod, false for prod"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a renameTable labelled wip, excluded by the declared label filter !wip"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "an addColumn labelled wip and beta, excluded by the label filter !wip"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a dropTable of jobs in a changeSet marked ignore: true"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a comment change naming createIndex"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "createView jobs_pending is no table"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "createSequence jobs_seq is no table"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "addNotNullConstraint on jobs.queue_v2 adds no column"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "addUniqueConstraint on jobs.queue_key is no index"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "addPrimaryKey on jobs is no index or column"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "dropForeignKeyConstraint fk_jobs_old is no foreign key"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "modifyDataType of jobs.payload_text adds no column"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "an insert's column queue_seed is no column"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "an update's column retried is no column"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a delete from jobs_archive drops no table"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a customChange with a tableName"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "an output change's message naming createTable"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "CREATE TABLE jobs_commented inside an SQL line comment"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "DROP TABLE jobs inside a SELECT's string"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "CREATE TABLE jobs_dyn executed dynamically inside a DO body"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "CREATE OR REPLACE VIEW jobs_view is no table"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "CREATE TEMP TABLE jobs_tmp is no table"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a dropTable of jobs in a changeSet inside YAML comments"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "an include of a file that isn't there"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "an includeAll of a folder that isn't there"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a createTable outside any changeSet"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a YAML file with changeSet but no databaseChangeLog root"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "an OpenAPI operation named createTable"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a docker-compose.yml running liquibase is no changelog"
+    },
+    {
+      "fixture": "fixtures/yaml/p16-lookalikes",
+      "framework": "yaml",
+      "what": "a GitHub workflow step naming dropTable and createTable"
+    }
+  ]
+}

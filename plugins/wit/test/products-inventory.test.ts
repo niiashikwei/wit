@@ -124,7 +124,7 @@ test("an async SessionStart hook records the toolset in the background: never wa
   assert.equal(w.hook("snapshot", { session_id: "s" }), null);
   assert.equal(w.hook("snapshot", { session_id: "s", cwd: join(root, "gone") }), null);
   const hooks = JSON.parse(readFileSync(join(PLUGIN, "hooks", "hooks.json"), "utf8")).hooks.SessionStart.flatMap((g: { hooks: unknown[] }) => g.hooks);
-  assert.deepEqual(hooks.find((h: { command: string }) => / snapshot$/.test(h.command)), { type: "command", command: 'node "${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js" snapshot', timeout: 5, async: true });
+  assert.deepEqual(hooks.find((h: { command: string }) => / snapshot$/.test(h.command)), { type: "command", command: 'sh "${CLAUDE_PLUGIN_ROOT}/bin/wit-node" "${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js" snapshot', timeout: 5, async: true });
 });
 
 // @req TIME-1

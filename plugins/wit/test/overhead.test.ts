@@ -3,11 +3,11 @@
 import assert from "node:assert/strict";
 import { appendFileSync, mkdtempSync, readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { after, before, beforeEach, test } from "node:test";
 import { overhead, PARTS, readSpend, recordSpend, tokensFromUsd, WINDOWS } from "../src/core/budget.ts";
 import { witHome } from "../src/core/paths.ts";
-import { emit } from "../src/hooks/store.ts";
+import { emit, projectSlug } from "../src/hooks/store.ts";
 import { Wit } from "./hooks-helpers.ts";
 
 const HOUR = 3_600_000;
@@ -73,7 +73,7 @@ test("the rolling hour, day and 30 days include their edges, leave out older and
   assert.deepEqual(o.parts, o.month.parts);
   assert.equal(o.usd, o.month.usd);
   assert.equal(o.estimated, true);
-  assert.equal(o.since, NOW - 30 * DAY - 1, "the oldest line, so a short history says so");
+  assert.equal(o.start.from, NOW - 30 * DAY - 1, "since the oldest line, with no project to start it");
   assert.deepEqual(o.month.parts.map((p) => p.part), PARTS.map((p) => p.id));
   const by = Object.fromEntries(o.day.parts.map((p) => [p.part, p]));
   assert.deepEqual([by.inject!.tokens, by.inject!.count, by.inject!.est, by.inject!.unpriced], [30, 2, true, 2]);
@@ -91,7 +91,7 @@ test("the rolling hour, day and 30 days include their edges, leave out older and
 // @req BUD-9
 test("with nothing recorded every window is 0, measured, and there is no start", () => {
   const o = overhead(NOW, [], []);
-  assert.deepEqual([o.hour.tokens, o.day.tokens, o.month.tokens, o.usd, o.estimated, o.since], [0, 0, 0, 0, false, null]);
+  assert.deepEqual([o.hour.tokens, o.day.tokens, o.month.tokens, o.start.tokens, o.usd, o.estimated, o.first.at, o.start.from], [0, 0, 0, 0, 0, false, null, NOW]);
   assert.ok(o.month.parts.every((p) => p.tokens === 0 && p.count === 0 && !p.est));
   assert.deepEqual(overhead(NOW).month.tokens, 0, "reads the spend log by default");
 });
@@ -101,17 +101,17 @@ test("the pinned fixture: a day of mixed old and new lines gives the pinned wind
   writeFileSync(join(witHome(), "spend.jsonl"), readFileSync(FIXTURE, "utf8"));
   const o = overhead(NOW);
   assert.deepEqual(
-    { hour: o.hour.tokens, day: o.day.tokens, month: o.month.tokens, estimated: o.estimated, since: o.since },
+    { hour: o.hour.tokens, day: o.day.tokens, month: o.month.tokens, estimated: o.estimated, since: o.start.from },
     { hour: 1712, day: 157_212, month: 1_157_212, estimated: true, since: NOW - 20 * DAY },
   );
   assert.deepEqual(o.day.parts.filter((p) => p.count).map((p) => [p.part, p.tokens, p.count, p.est]), [
+    ["inject", 5712, 4, true],
     ["judge", 1500, 1, true],
     ["bench", 150_000, 1, false],
-    ["inject", 5712, 4, true],
   ]);
 });
 
-// @req BUD-8 PRIV-1
+// @req BUD-8 PRIV-1 BUD-16
 test("a hook answer the model reads is recorded as Wit's own tokens, never its text; a message only you see is not", () => {
   const w = new Wit();
   const spend = () => { try { return readFileSync(join(w.home, "spend.jsonl"), "utf8").trim().split("\n").filter(Boolean).map((l) => JSON.parse(l)); } catch { return []; } };
@@ -119,7 +119,7 @@ test("a hook answer the model reads is recorded as Wit's own tokens, never its t
   const ctx = out!.hookSpecificOutput.additionalContext as string;
   const lines = spend();
   assert.equal(lines.length, 1);
-  assert.deepEqual({ ...lines[0], at: 0 }, { at: 0, part: "inject", usd: null, count: 1, tokens: Math.ceil(ctx.length / 4), est: true, event: "SessionStart" });
+  assert.deepEqual({ ...lines[0], at: 0 }, { at: 0, part: "inject", usd: null, count: 1, tokens: Math.ceil(ctx.length / 4), est: true, event: "SessionStart", project: projectSlug(w.work) }, "tagged with the project the hook ran in (BUD-16)");
   assert.ok(Math.abs(lines[0].at - Date.now()) < 60_000);
   assert.doesNotMatch(readFileSync(join(w.home, "spend.jsonl"), "utf8"), /etiquette|Grep/, "only a count, never the text");
   // A read the guard denies: its reason goes to the model too.
@@ -158,8 +158,8 @@ test("emit records only what the model reads, and a home it can't write never br
   }
 });
 
-// @req BUD-9 DEF-3 SNAP-1
-test("wit_overhead answers the three windows read-only, over the API and MCP, with its metrics defined, and a snapshot keeps it", async () => {
+// @req BUD-9 DEF-3 SNAP-1 BUD-13
+test("wit_overhead answers the four windows read-only, over the API and MCP, with its metrics defined, and a snapshot keeps it", async () => {
   const { execFileSync } = await import("node:child_process");
   const { answer, project, TOOLS } = await import("../src/surfaces/api.ts");
   const { handle } = await import("../src/surfaces/mcp.ts");
@@ -168,10 +168,13 @@ test("wit_overhead answers the three windows read-only, over the API and MCP, wi
   const root = realpathSync(mkdtempSync(join(tmpdir(), "wit-overhead-p-")));
   execFileSync("git", ["init", "-q", root]);
   project(root, { db: ":memory:", projectsDir: mkdtempSync(join(tmpdir(), "wit-overhead-t-")) });
-  writeFileSync(join(witHome(), "spend.jsonl"), readFileSync(FIXTURE, "utf8"));
+  // The fixture's lines, tagged for this project (BUD-16).
+  const { slug } = await import("../src/core/paths.ts");
+  writeFileSync(join(witHome(), "spend.jsonl"), readFileSync(FIXTURE, "utf8").split("\n").map((l) => (l.startsWith("{") ? JSON.stringify({ ...JSON.parse(l), project: slug(root) }) : l)).join("\n"));
   const o = answer("wit_overhead", {}, { root, now: NOW }) as ReturnType<typeof overhead>;
   assert.deepEqual([o.now, o.hour.tokens, o.day.tokens, o.month.tokens, o.estimated], [NOW, 1712, 157_212, 1_157_212, true]);
-  assert.deepEqual(Object.keys(o).sort(), ["day", "estimated", "hour", "injectPrice", "month", "now", "parts", "since", "usd"]);
+  assert.deepEqual(Object.keys(o).sort(), ["day", "estimated", "first", "hour", "injectPrice", "month", "name", "now", "parts", "project", "start", "taggedFrom", "usd"]);
+  assert.deepEqual([o.project, (o as unknown as { name: string }).name, o.first], [slug(root), basename(root), { at: null, partial: false }], "a project with no runs has no first session");
   assert.equal(o.injectPrice, null, "no usage in this project: no model to price the injections at");
   assert.deepEqual(answer("wit_overhead", {}, { root, now: NOW }), o, "the same data, the same answer");
   const tool = TOOLS.find((t) => t.name === "wit_overhead")!;
@@ -181,7 +184,7 @@ test("wit_overhead answers the three windows read-only, over the API and MCP, wi
   assert.match(definition("budget.witTokens")!.definition, /≈/);
   assert.equal(definition("budget.injected")!.unit, "tokens");
   const list = handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as { result: { tools: { name: string; description: string }[] } };
-  assert.match(list.result.tools.find((t) => t.name === "wit_overhead")!.description, /last hour, day and 30 days/);
+  assert.match(list.result.tools.find((t) => t.name === "wit_overhead")!.description, /last hour, day and 30 days and since the project began/);
   assert.ok(SNAPSHOT_TOOLS.includes("wit_overhead"));
 });
 
@@ -236,7 +239,8 @@ test("wit_overhead prices the injections at the model used most in this project,
   const root = realpathSync(mkdtempSync(join(tmpdir(), "wit-overhead-m-")));
   execFileSync("git", ["init", "-q", root]);
   const p = project(root, { db: ":memory:", projectsDir: mkdtempSync(join(tmpdir(), "wit-overhead-mt-")) });
-  writeFileSync(join(witHome(), "spend.jsonl"), `${JSON.stringify({ at: NOW - 1000, part: "inject", usd: null, count: 1, tokens: 1_000_000, est: true })}\n`);
+  const { slug } = await import("../src/core/paths.ts");
+  writeFileSync(join(witHome(), "spend.jsonl"), `${JSON.stringify({ at: NOW - 1000, part: "inject", usd: null, count: 1, tokens: 1_000_000, est: true, project: slug(root) })}\n`);
   const none = answer("wit_overhead", {}, { root, now: NOW }) as ReturnType<typeof overhead>;
   assert.deepEqual([none.injectPrice, none.hour.usd, none.hour.unpriced], [null, 0, 1]);
   p.db.prepare("insert into usage (session, message_id, at, model, tokens_in) values ('s', 'm', ?, 'claude-sonnet-4-5', 10)").run(NOW - HOUR);

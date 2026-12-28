@@ -1,0 +1,10 @@
+# A path item split out of the main spec; the root document $refs it.
+get:
+  summary: List reports
+  responses:
+    '200':
+      description: OK
+post:
+  responses:
+    '201':
+      description: Created

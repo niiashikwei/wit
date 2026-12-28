@@ -36,14 +36,20 @@ import type { WitConfig } from "../../core/config.ts";
 import { getMeta } from "../../core/store.ts";
 import { advancer, type Changed, type CommitAt, emptyState, type FileAt, type State } from "./advance.ts";
 import { type CommitRows, FOLD_BASE, FOLDED, MODULE_KEY, type ModuleKey, SEAM_BASE, SEAM_POS, type SeamPlan, startFold, startSegment, writeCommit, writeSeam } from "./fold-rows.ts";
-import { type Need, scanKey, scanOf, type StoredScan } from "./scans.ts";
-import { type Change, type Config, configAt, type Edge, edgeIndex } from "./edges.ts";
+import { type Need, scanKey, scanOf, staleOf, type StoredScan } from "./scans.ts";
+import { SCAN_PASS } from "./detectors.ts";
+import { type Change, type Config, configAt, type Edge, edgeIndex, configAfter } from "./edges.ts";
 import type { Seen } from "./events.ts";
 import { complexityAt, type Found, moduleKey, RULES } from "./findings.ts";
 import { modulesAt } from "./module-sweep.ts";
 import { memberKey, sccIndex } from "./scc.ts";
+import { detectorRead, openEntities } from "./entity-read.ts";
+import { emptyEntities } from "./entity-fold.ts";
+import type { Run } from "./hunks.ts";
 
 export { FOLD_BASE, FOLDED, MODULE_KEY, SEAM_BASE, SEAM_POS };
+/** What a fold reads beyond history.db: a file's text, for the schema replay (none read without it). */
+export type FoldOpts = { text?: (f: FileAt) => string | null };
 
 /** Blobs one scan step asks for, at most, past the next commit's own. */
 const AHEAD = 200;
@@ -159,8 +165,12 @@ type Fold = Extract<Step, { kind: "fold" }> & { cur: Cursor; joined?: true };
 
 type Key = ModuleKey;
 
-/** A folder over history.db: `step` works out the next commit's fold (or what to scan first), with the module sweep under `cfg`'s rules and depth. */
-export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = { architecture: { depth: null, rules: [] } }) {
+/**
+ * A folder over history.db: `step` works out the next commit's fold (or what to scan first), with the
+ * module sweep under `cfg`'s rules and depth, and entities from each blob's detector output (and, with
+ * `opts.text`, the schema replay over the files' texts).
+ */
+export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = { architecture: { depth: null, rules: [] } }, opts: FoldOpts = {}) {
   let state: State | null = null;
   const num = (key: string) => {
     const v = getMeta(db, key);
@@ -171,10 +181,10 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
     return key === null || f.missing ? undefined : scanOf(db, f.blob, key);
   };
   const needs = (files: FileAt[]): Need[] =>
-    files.filter((f) => scanKey(f.path) !== null && !f.missing && scanOf(db, f.blob, scanKey(f.path)!) === undefined).map((f) => ({ blob: f.blob, oid: f.oid, path: f.path }));
+    files.filter((f) => scanKey(f.path) !== null && !f.missing && staleOf(db, f.blob, scanKey(f.path)!) !== null).map((f) => ({ blob: f.blob, oid: f.oid, path: f.path }));
   /** A need scanned, or found missing, since it was listed. */
   const gone = db.prepare("select available = 'missing' as gone from blobs where id = ?");
-  const settled = (n: Need) => scanOf(db, n.blob, scanKey(n.path)!) !== undefined || !!(gone.get(n.blob) as { gone: number }).gone;
+  const settled = (n: Need) => staleOf(db, n.blob, scanKey(n.path)!) === null || !!(gone.get(n.blob) as { gone: number }).gone;
   /** The file rows and the tip as they are: a list of needs is kept only while they are as they were. */
   const rows = db.prepare("select (select count(*) from file_spans) as n, (select max(rowid) from file_spans) as m, (select sha from commits_pos order by pos desc limit 1) as tip");
   let kept: { key: string; left: Need[] } | null = null;
@@ -195,16 +205,23 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
     kept = { key, left: needs(filesWhere(db, live, pos, pos)) };
     return kept.left;
   };
-  const { code, hubOf, treeOf, matchFunctions, settleFindings, eventsAt: eventsOf } = advancer(scanned);
+  const { code, hubOf, treeOf, matchFunctions, settleFindings, settleEntities, rebuildEntities, eventsAt: eventsOf } = advancer(scanned, { readOf: (f) => detectorRead(db, f.blob), text: opts.text });
   const imports = (f: FileAt) => code(f)?.imports.map((i) => ({ spec: i.spec, kind: i.kind })) ?? [];
-  const configOf = (files: Iterable<FileAt>): Config => {
-    const at = new Map([...files].map((f) => [f.path, f]));
-    return configAt(at.keys(), (path) => {
-      const f = at.get(path);
-      const s = f ? scanned(f) : undefined;
-      return s && "config" in s ? s.config : null;
-    });
+  /** The config file at `path` among `files`, as its scan read it (null: none, or not scanned). */
+  const configIn = (files: Map<number, FileAt>) => (path: string) => {
+    let f: FileAt | undefined;
+    for (const g of files.values()) {
+      if (g.path !== path) continue;
+      f = g;
+      break;
+    }
+    const s = f ? scanned(f) : undefined;
+    return s && "config" in s ? s.config : null;
   };
+  const pathsIn = function* (files: Map<number, FileAt>) {
+    for (const f of files.values()) yield f.path;
+  };
+  const configOf = (files: Map<number, FileAt>): Config => configAt(pathsIn(files), configIn(files));
 
   /** The module key HEAD gives (the tip History holds), worked out once per tip commit: a rewrite can leave as many commits with another tip. */
   let keyed: { sha: string; key: Key } | null = null;
@@ -213,7 +230,8 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
     if (keyed?.sha !== tip.sha) keyed = { sha: tip.sha, key: moduleKey([...filesAt(db, tip.pos).values()], cfg) };
     return keyed.key;
   };
-  const keyText = (k: Key) => JSON.stringify([k.root, k.depth, k.hash]);
+  // The scan pass's signature is part of the key: a fold made under another scan pass (an older Wit's) is made again.
+  const keyText = (k: Key) => JSON.stringify([k.root, k.depth, k.hash, SCAN_PASS]);
 
   /**
    * What the events up to `at` leave, from the rows: each live file's last blob change (the base at the
@@ -243,7 +261,7 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
   const rebuild = (at: number, base: number): State => {
     const id = identities(db);
     const files = new Map(filesWhere(db, live, at, at).map((f) => [id(f.lineage), f]));
-    const config = configOf(files.values());
+    const config = configOf(files);
     const fns = new Map<number, number[]>();
     for (const r of db.prepare("select symbol_lineage as l, file_lineage as f, fn_idx as i from symbol_spans where from_pos <= ? and (to_pos is null or to_pos > ?)").all(at, at) as { l: number; f: number; i: number }[]) {
       const list = fns.get(r.f) ?? [];
@@ -263,9 +281,17 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
     const modules = modulesAt(keyNow(), cfg.architecture.rules, treeOf(files, graph), files.keys(), edges, moduleFindingsAt(db, at));
     const s: State = {
       at, id, files, index, config: JSON.stringify(config), fns, next, graph, cycles, open, complexity, hubs: new Set(), modules, cycleNext: Math.max(0, ...fids) + 1,
-      seen: seenAt(at, base, id, files),
+      seen: seenAt(at, base, id, files), entities: emptyEntities(),
+      ages: new Map(),
     };
     for (const c of files.keys()) if (hubOf(s, c) !== null) s.hubs.add(c);
+    rebuildEntities(s, openEntities(db, at));
+    // Each code file's line ages: its newest row at or before `at`.
+    const age = db.prepare("select runs from line_age where lineage = ? and pos_b <= ? order by pos_b desc limit 1");
+    for (const [i, f] of files) {
+      const row = code(f) && (age.get(i, at) as { runs: string } | undefined);
+      if (row) s.ages.set(i, JSON.parse(row.runs) as Run[]);
+    }
     return s;
   };
 
@@ -289,18 +315,21 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
       if (after) s.files.set(id, after);
       else s.files.delete(id);
     }
-    const config = configOf(s.files.values());
+    const moves = [...changed.values()].map(({ before, after }): [string | null, string | null] => [before?.path ?? null, after?.path ?? null]);
+    const config = configAfter(JSON.parse(s.config) as Config, moves, () => pathsIn(s.files), configIn(s.files));
     const cfgText = JSON.stringify(config);
     const { opened, closed } = s.index.update(changes_, cfgText !== s.config ? config : null);
     s.config = cfgText;
-    const fns = matchFunctions(s, changed);
+    const fns = matchFunctions(s, changed, { pos, base });
     s.at = pos;
-    const dirty = new Set([...changed.keys(), ...[...opened, ...closed].flatMap((e) => [e.src, e.dst])]);
+    const ents = settleEntities(s, changed);
+    // The files a changed mount reaches are dirty too (§3): their routers' paths changed.
+    const dirty = new Set([...changed.keys(), ...[...opened, ...closed].flatMap((e) => [e.src, e.dst]), ...ents.reached]);
     const findings = settleFindings(s, changed, opened, closed, dirty);
     const key = s.modules.key;
     const { sha, events } = eventsAt(s, pos, changed, base);
 
-    const rows: CommitRows = { pos, sha, seam, key, opened, closed, ...fns, ...findings, events };
+    const rows: CommitRows = { pos, sha, seam, key, opened, closed, ...fns, ...findings, events, entities: ents.entities, mounts: ents.mounts };
     const next: Cursor = seam === null
       ? { ...cur, folded: pos, ...(base ? { from: pos, key: keyText(key), seam: null, seamPos: null } : {}) }
       : { ...cur, seam: base ? pos : cur.seam, seamPos: pos };
@@ -339,7 +368,7 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
       };
       match("finding_spans", findingsAt(db, s), "members", seg.graph.cyclic(), seg.cycles);
       match("module_finding_spans", moduleFindingsAt(db, s), "modules", seg.modules.graph.cyclic(), seg.modules.cycles);
-      return { s, base: seamBase, symbols, cycles, sha: rows.sha, events: rows.events };
+      return { s, base: seamBase, symbols, cycles, sha: rows.sha, events: rows.events, changes: rows.changes };
     };
     const write = () => {
       writeSeam(db, plan());
@@ -369,7 +398,7 @@ export function folder(db: DatabaseSync, cfg: Pick<WitConfig, "architecture"> = 
   const blank = (pos: number, key: Key, again: boolean): State => {
     const most = (q: string) => (again ? 0 : ((db.prepare(q).get() as { n: number | null }).n ?? 0));
     return emptyState(
-      pos, identities(db), configOf([]), key, cfg.architecture.rules,
+      pos, identities(db), configOf(new Map()), key, cfg.architecture.rules,
       most("select max(id) as n from symbol_lineages") + 1,
       most("select max(cast(substr(fid, 2) as integer)) as n from (select fid from finding_spans union select fid from module_finding_spans) where fid like 's%'") + 1,
     );

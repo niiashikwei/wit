@@ -1,0 +1,32 @@
+{
+  "family": "models-python",
+  "files": {
+    "expect.json": "bdbb464929125028ce8d1cdb02d5fdc24fd21714f5370d468778ecd375df8047",
+    "fixtures/django/accounts/models.py": "b2b9b7c4f2ede0dc17ae7819b59978eaf17add29b9fe770da7fc543c9375f5d6",
+    "fixtures/django/api/serializers.py": "a7d66f9204f58c81c7cbbb90d27170e246cd4478ec5cb1218b399451d7365108",
+    "fixtures/django/billing/models.py": "32872a48d739581f0fe9dbf812013d575085d57d1fa42c1fafb6c9fce2dd8612",
+    "fixtures/django/blog/models.py": "2d325d498d44e0d7b786492519a0365132bdcc092f8ca9d3a991d0fac56b183b",
+    "fixtures/django/core/mixins.py": "b6a1b8fbe43b18be74134d796171afcd82ada8b9bf6684a9d97c5b2407f57d98",
+    "fixtures/django/events/models.py": "9374c68ec280371bdabde23a7f12297cd1fd0f86f8295d92e943a5ff81bc9aa8",
+    "fixtures/django/library/models/__init__.py": "bb23e74fec9724d9d556b9fbf71f5991d74f68ae614d08c1f2550d87db862819",
+    "fixtures/django/library/models/author.py": "722e0fb686a71c31e4a07baf0d465c3d8205bc2de6486ca4b48767749433fad4",
+    "fixtures/django/library/models/book.py": "cf33433d422a311b785a5f1087d87b7e8bd3835a379c2aeb3e228232133f6157",
+    "fixtures/django/ninja/schemas.py": "a041120b64353953eee6510b77968990cfbd6274a599cc688e68ee17aebfc549",
+    "fixtures/django/notes/models.py": "c1317a658d2ab031b27901ffb86a2616c61dd3e69663f91ed3551db31eb9b1bd",
+    "fixtures/django/places/models.py": "438e20d5be0afe399b35fbb81bbe0003d814c2d1303116b87d6a8bc064d0e06e",
+    "fixtures/django/shop/admin.py": "ded61713a577bbba9dc8c455015b442aa15d32298bd250f657eac34a295ca1ff",
+    "fixtures/django/shop/migrations/0001_initial.py": "539596b67de73d7e27ce5bea1987538fce7719eeae0c35160f58ad4e0e706bf6",
+    "fixtures/django/shop/models.py": "80bcf0a0efd9fd1dbd9d576f034f83ca0d6cfe87ec381e9dcbcc1237e2410131",
+    "fixtures/sqlalchemy/blog/models.py": "744e58e964ee57a986f50e74cf172ccf67951a7852924d2964317cea0834cb9d",
+    "fixtures/sqlalchemy/core/tables.py": "8c27048d5c273e541029c9d09458d1fd20d2b619912a303081786198795937cc",
+    "fixtures/sqlalchemy/dto/records.py": "692cd55562c6c18c69a71027905d388c3a9c1fbd91a7ccdaaba1ff4db61250c0",
+    "fixtures/sqlalchemy/fastapi_app/models.py": "7af0e100e1222a607221896884823f1e04daf1820c483407064a90d076661077",
+    "fixtures/sqlalchemy/fastapi_app/schemas.py": "c53c35d534663dc1c72e9b5c9b1b3abef63767287332d6a250e49d364354afae",
+    "fixtures/sqlalchemy/flaskr/models.py": "1e3f1991e0c519464af2d142b5204ba3cef93419bd8ce42d1fb5c2b5846bd08a",
+    "fixtures/sqlalchemy/hr/models.py": "129bada41789a8713236df42cb2d159477868ca724a502a386cabfafec9e1174",
+    "fixtures/sqlalchemy/migrations/versions/3b1c2f_create_tables.py": "3e126e97a463753ff83692d92e127ae5b6fc4a64653581a5b68d12491027e170",
+    "fixtures/sqlalchemy/orders/models.py": "d9af3923abe34154d88893c296fffa987e38a6312340ca6b0fb70cd3b2f92a3e",
+    "fixtures/sqlalchemy/schemas/marshmallow_schemas.py": "c6a8725941fd0ed37d8e7bc2939f1567bc9acab0b8b000d137ff182253db5b74",
+    "fixtures/sqlalchemy/shop/models.py": "1bf1f66041a46d06c0d2c9da12df2292b0cd2c068e7fffe04e6eef03c80664d6"
+  }
+}

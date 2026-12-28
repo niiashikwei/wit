@@ -1,0 +1,39 @@
+name: Reusable build
+on:
+  workflow_call:
+    inputs:
+      build:
+        type: string
+        required: true
+      test:
+        type: boolean
+        default: true
+    outputs:
+      deploy:
+        description: Whether to deploy
+        value: ${{ jobs.build.outputs.deploy }}
+    secrets:
+      token:
+        required: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      deploy: ${{ steps.decide.outputs.deploy }}
+    steps:
+      - uses: actions/checkout@v4
+      - run: make ${{ inputs.build }}
+      - id: decide
+        run: echo "deploy=true" >> "$GITHUB_OUTPUT"
+      - run: echo done
+        env:
+          TOKEN: ${{ secrets.token }}
+
+  test:
+    if: inputs.test
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test

@@ -1,0 +1,71 @@
+openapi: '3.0.3'
+info:
+  title: Catalog
+  version: '1.0.0'
+tags:
+- name: products
+paths:
+  /products:
+    get:
+      summary: Get products
+      operationId: getProducts
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post products
+      operationId: postProducts
+      tags:
+      - products
+      responses:
+        200:
+          description: OK
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                get:
+                  type: string
+                delete:
+                  type: boolean
+            examples:
+              sample:
+                value:
+                  get:
+                    path: /products
+                  post:
+                    name: Lamp
+  /products/{productId}:
+    get:
+      summary: Get product
+      operationId: getProduct
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete product
+      operationId: deleteProduct
+      parameters:
+      - name: productId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        204:
+          description: Deleted
+  /products/{productId}/reviews:
+    get:
+      summary: Get reviews
+      operationId: getReviews
+      responses:
+        200:
+          description: OK

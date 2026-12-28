@@ -1,0 +1,32 @@
+version: "3"
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+
+x-app: &app
+  image: example/rails:6
+  depends_on:
+    - postgres
+    - redis
+  environment:
+    RAILS_ENV: development
+
+services:
+  rails:
+    image: example/rails:6
+    command: bundle exec rails s -b 0.0.0.0
+    depends_on:
+      - postgres
+      - redis
+      - webpacker
+    logging: *default-logging
+  webpacker:
+    image: example/rails:6
+    command: ./bin/webpack-dev-server
+    logging: *default-logging
+  postgres:
+    image: postgres:13
+  redis:
+    image: redis:6

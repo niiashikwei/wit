@@ -28,11 +28,11 @@ const test = uiTest("wit-req-setup", {
 
 type Found = { family: string; label: string; scope: string; markers: string[]; standingTokens: number };
 type Products = { found: Found[]; ranking: { kind: string; name: string; products: string[]; uses: number; lastAt: number }[] };
-// The Setup page reads products over its default 7 days.
+// Practices › Products (Setup's, 2.16) reads products over its default 7 days.
 const products = (S: Suite) => answersFor(S, [["wit_products", { days: 7 }]])[0] as Products;
 
 // @req INV-1
-test("Setup lists the AI products found from their files: in the project, or the home folder only for all projects, each with about a token per four characters of its rule files", async ({ S }) => {
+test("Practices › Products lists the AI products found from their files: in the project, or the home folder only for all projects, each with about a token per four characters of its rule files", async ({ S }) => {
   const d = products(S);
   const by = (f: string) => d.found.find((x) => x.family === f)!;
   // From the files alone: Claude Code and Cursor in the project, Gemini CLI only in the home folder.
@@ -43,7 +43,7 @@ test("Setup lists the AI products found from their files: in the project, or the
   assert.deepEqual(by("cursor").markers, [".cursorrules", ".cursor"]);
   assert.deepEqual(by("gemini-cli").markers, ["~/.gemini", "~/.gemini/GEMINI.md"]);
   assert.equal(d.found.some((f) => f.family === "windsurf"), false, "nothing found, nothing listed");
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=products");
   await page.waitForSelector("#prod-h", { state: "attached", timeout: 20_000 });
   const items = await page.$$eval('section[aria-labelledby="prod-h"] ul.plain li', (l) => l.map((x) => (x.textContent ?? "").replace(/\s+/g, " ").trim()));
   assert.deepEqual(items, [
@@ -60,7 +60,7 @@ test("Most used: one ranking of the tools, skills, agents, hooks and MCP servers
   const d = products(S);
   // The seed's two sessions: the ship skill 8 times, the reviewer agent 4.
   assert.deepEqual(d.ranking.map((r) => [r.kind, r.name, r.products, r.uses]), [["skill", "ship", ["claude-code"], 8], ["agent", "reviewer", ["claude-code"], 4]]);
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=products");
   await page.waitForSelector("#rank-h", { state: "attached", timeout: 20_000 });
   const sec = 'section[aria-labelledby="rank-h"]';
   assert.deepEqual(await page.$$eval(`${sec} thead th`, (t) => t.map((x) => x.textContent)), ["Rank", "Name", "Kind", "Used from", "Uses", "Last used"], "the rank column, then the rest");

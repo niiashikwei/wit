@@ -2,7 +2,7 @@
   - navigation "Breadcrumb":
     - list:
       - listitem: Code
-  - heading "Code" [level=1]
+  - heading "Code › Tests" [level=1]
   - paragraph: How is the code put together, is it tested, and where is it tangled?
   - group "Scope":
     - 'button "Project: proj. Switch project"': "Project: proj ▾"
@@ -28,8 +28,8 @@
     - paragraph: 2 helping 2 not judged
     - paragraph: What changed No key number moved by 5% or more over the range.
     - navigation "Turn the wheel":
-      - link "Flow":
-        - /url: "#flow"
+      - link "Delivery":
+        - /url: "#code?pic=delivery"
       - link "Cost":
         - /url: "#cost"
     - button "Failing tests – No data yet Why?"
@@ -49,6 +49,8 @@
         - /url: "#code?paradigm=samsara&pic=matrix"
       - link "Tests":
         - /url: "#code?paradigm=samsara&pic=tests"
+      - link "Delivery":
+        - /url: "#code?paradigm=samsara&pic=delivery"
     - button "Show details"
     - paragraph:
       - link "Code analysis":

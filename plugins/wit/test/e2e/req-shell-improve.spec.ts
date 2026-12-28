@@ -15,6 +15,7 @@ import { range } from "../../src/analyze/modelFit.ts";
 import { checkSmallBatch, scoreOf } from "../../src/improve/backlog.ts";
 import { slug } from "../../src/core/paths.ts";
 import { fmtMoney, fmtMs, fmtNum } from "../../web/src/format.js";
+import { nextHeadline } from "../../web/src/improvements.js";
 import { answersFor, NOW, openPage, ready, uiTest, type Page, type Suite } from "./fixtures.ts";
 import { improveSeed } from "./req-shell-improve-seed.ts";
 import { claudeSession } from "./req-shell-seed.ts";
@@ -114,8 +115,9 @@ test("every score is minutes a week (plus 30 a point of risk) × confidence ÷ (
   // Nothing here is too big for one change, so nothing is held back.
   assert.deepEqual(d.backlog.held, []);
   assert.doesNotMatch(await page.$eval("#v-improvements", (v) => v.textContent ?? ""), /Held back/);
-  // The headline and the top tile follow the first.
-  assert.equal(await page.$eval("#sum-improvements .headline", (h) => h.textContent), `${d.backlog.ranked.length} improvements ranked; start with “${d.backlog.ranked[0]!.title}”.`);
+  // The headline is Improvements › Next's, from the briefing the page read (since 2.16 the backlog is in the details).
+  const [brief] = answersFor(S, [["wit_briefing", { full: true, range: "7d" }]]);
+  assert.equal(await page.$eval("#sum-improvements .headline", (h) => h.textContent), nextHeadline(brief));
   assert.deepEqual(errors, []);
   await page.close();
 });

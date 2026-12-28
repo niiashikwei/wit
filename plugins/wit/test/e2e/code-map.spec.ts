@@ -26,8 +26,8 @@ function seedMap(root: string) {
 
 const test = uiTest("wit-codemap", { extra: seedMap });
 const TRUTH = headTruth(mapTruth);
-/** The families 2.13 draws, as the legend lists them (test-first is History's: in Now it folds, at 0). */
-const FAMILIES = ["solid", "coupling", "cycles", "complexity", "hotspot", "tdd"];
+/** The families the Map draws, as the legend lists them: 2.13's, with 2.14's SOLID L and I (test-first is History's: in Now it folds, at 0). */
+const FAMILIES = ["solid", "solid-l", "solid-i", "coupling", "cycles", "complexity", "hotspot", "tdd"];
 
 /** Waits for the Map to be drawn. */
 async function mapReady(page: Page) {
@@ -53,7 +53,7 @@ async function read(page: Page) {
     const families = [...document.querySelectorAll<HTMLElement>("#sum-code .hx-legend [data-family]")].map((e) => ({ family: e.dataset.family!, count: Number(e.querySelector(".hx-n")?.textContent), href: e.querySelector("a")?.getAttribute("href") ?? null, pressed: e.querySelector("a")?.getAttribute("aria-current") === "true" }));
     const fold = document.querySelector("#sum-code .hx-legend .hx-fold")?.textContent?.trim() ?? null;
     const how = !!document.querySelector("#sum-code .hx-legend details.hx-how summary");
-    const rows = [...document.querySelectorAll<HTMLAnchorElement>("#sum-code .hx-map table.hx-tbl tbody th a")].map((a) => ({ path: a.dataset.focus!, href: a.getAttribute("href") }));
+    const rows = [...document.querySelectorAll<HTMLAnchorElement>("#sum-code .hx-map table.hx-tbl:not(.hx-etbl) tbody th a")].map((a) => ({ path: a.dataset.focus!, href: a.getAttribute("href") }));
     const all = document.querySelector<HTMLAnchorElement>("#sum-code .hx-map a.hx-all")?.getAttribute("href") ?? null;
     const colour = document.querySelector<HTMLElement>('#sum-code .cv-colour a[aria-current="true"]')?.dataset.colour ?? null;
     return { cells, families, fold, how, rows, all, colour };
@@ -67,7 +67,9 @@ test("the Map draws HEAD's universe sized by blob bytes, coloured by Flags; the 
     await mapReady(page);
     const m = await read(page);
     assert.equal(m.colour, "flags", "Flags is the default colour");
-    assert.deepEqual(m.cells.map((c) => c.path).sort(), TRUTH.universe, "one cell per universe file, nothing outside it");
+    // The schema's table is an entity cell in the Data root after the files (2.14, ARCH-36), and the Dockerfile's an
+    // Infra cell in the ci: root (2.15, ARCH-41), not files.
+    assert.deepEqual(m.cells.map((c) => c.path).filter((p) => !/^(api|db|ci):/.test(p)).sort(), TRUTH.universe, "one cell per universe file, nothing outside it");
     // Within a module, cells share its box: their areas stand as their bytes do.
     for (const [mod, t] of Object.entries(TRUTH.modules)) {
       const inside = m.cells.filter((c) => c.path.startsWith(`${mod}/`));
@@ -92,7 +94,7 @@ test("the Map draws HEAD's universe sized by blob bytes, coloured by Flags; the 
     assert.match(m.cells.find((c) => c.path === "src/core/big.ts")!.name, /single responsibility \(likely\)/);
     assert.match(m.cells.find((c) => c.path === "src/ui/theme.ts")!.name, /no flags/);
     assert.ok(m.cells.filter((c) => c.flags.length).every((c) => c.sev > 0) && m.cells.filter((c) => !c.flags.length).every((c) => c.sev === 0), "severity follows the flags");
-    // The table twin: every file of the level, each a real link to its level.
+    // The table twin: every file of the level, each a real link to its level (the entities have a table of their own).
     assert.deepEqual(m.rows.map((r) => r.path).sort(), TRUTH.universe);
     assert.ok(m.rows.every((r) => r.href?.startsWith("#code?") && r.href.includes("focus=")), "each row is a link to its file");
     assert.match(m.all ?? "", /details=1/, "Show all as table");
@@ -100,6 +102,20 @@ test("the Map draws HEAD's universe sized by blob bytes, coloured by Flags; the 
     assert.deepEqual(errors, []);
     await page.close();
   }
+});
+
+// @req ARCH-22
+test("a module's legend counts only its files' families and folds the rest into one line", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#code?focus=src%2Fui");
+  await mapReady(page);
+  const m = await read(page);
+  const t = TRUTH.modules["src/ui"]!;
+  assert.deepEqual(Object.fromEntries(m.families.map((f) => [f.family, f.count])), t.families, "src/ui's families, each counted");
+  const folded = FAMILIES.filter((f) => !t.families[f as keyof typeof t.families]).length;
+  assert.ok(folded > 0, "the truth leaves families at 0 in src/ui");
+  assert.equal(m.fold, `${folded} more ${folded === 1 ? "kind" : "kinds"}, none here`);
+  assert.deepEqual(errors, []);
+  await page.close();
 });
 
 // @req ARCH-22
@@ -175,7 +191,8 @@ test("under forced colours Who wrote it draws each product and No AI mark as a p
   await settle(page);
   const pairs = await page.evaluate(() => {
     const fill = (e: Element | null) => (e ? getComputedStyle(e).fill : null);
-    return [...document.querySelectorAll("#sum-code .hx-legend .hx-ramp .hx-sw rect")].map((r) => {
+    // The products' swatches (the schema's table, an entity cell since 2.14, adds Not measured: it has no author).
+    return [...document.querySelectorAll("#sum-code .hx-legend .hx-ramp .hx-sw rect")].filter((r) => [...r.classList].some((c) => /^hx-w/.test(c))).map((r) => {
       const cls = [...r.classList].find((c) => /^hx-w/.test(c))!;
       return { cls, swatch: fill(r), cell: fill(document.querySelector(`#sum-code .hx-map a.hx-cell.${cls} > rect`)) };
     });

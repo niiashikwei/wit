@@ -1,0 +1,1 @@
+createTable pay.notes is planned for v3; dropTable pay.accounts never.

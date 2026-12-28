@@ -8,7 +8,7 @@
  * for it. A read records Tier 2 intent inside its run, so answer(), HTTP and MCP behave the same, and
  * only when that changes something: the range is below complete, or the repo's intent flag is not yet
  * set (a teaser or version probe never does). Answers are kept per process, by their resolved inputs,
- * `inputs_version` and the head, while history.db is unchanged (storeMemo's `changes()`, which an
+ * `inputs_version`, the head and wit.json's `"roles"` (the role layers read the current config), while history.db is unchanged (storeMemo's `changes()`, which an
  * in-process fill moves); they sit outside PERF-5's result cache.
  */
 import { failuresPath, readRecord } from "../collect/fillBlocked.js";
@@ -20,16 +20,16 @@ import { fillReading } from "../collect/lease.js";
 import { PASS } from "../collect/history-meta.js";
 import {                heldRefs } from "../collect/history-tier0.js";
 import { HEAD_KEY } from "../collect/signal.js";
-import { authorsOf, flagsNamed, framesOf, rangeItems, summaryInputOf } from "../analyze/history/answer.js";
+import { authorsOf, commitPanel, flagsNamed, framesOf, rangeItems, summaryInputOf } from "../analyze/history/answer.js";
 import { blameOf } from "../analyze/history/blame.js";
 import { mapAt, packCommits } from "../analyze/history/map.js";
-import { compactOf,             pageOf, picked,                 versionOf } from "../analyze/history/evolution.js";
+import { compactOf,             markdownOf, pageOf, picked,                 versionOf } from "../analyze/history/evolution.js";
 import { FOLDED } from "../analyze/history/fold-rows.js";
 import { inputsVersion } from "../analyze/history/inputs.js";
-import { toMarkdown } from "../analyze/history/markdown.js";
-import { defaultRange } from "../analyze/history/range.js";
+import { multiplesOf, seesoftOf } from "../analyze/history/depth.js";
+import { defaultRange, minorReleases } from "../analyze/history/range.js";
 import {               blockedBy, echoOf, frameOf, requestsFor } from "../analyze/history/read.js";
-import { horizonProgress,                 readiness } from "../analyze/history/readiness.js";
+import { horizonProgress,                 readiness, readShare } from "../analyze/history/readiness.js";
 import { REF_FORMS, REF_PATTERN,                refInput, resolveRange } from "../analyze/history/refs.js";
 import { commitAt, resolveMutes } from "../analyze/history/mutes.js";
 import { stripOf } from "../analyze/history/strip.js";
@@ -44,7 +44,7 @@ import { PROJECT_PROP,                         } from "./project.js";
 
 /** What each tool's `detail` may be. */
 export const DETAILS = ["compact", "teaser", "state", "version"]         ;
-export const PAGE_DETAILS = ["page", "markdown", "map"]         ;
+export const PAGE_DETAILS = ["page", "markdown", "map", "seesoft", "multiples"]         ;
 /** What `only` may name: a section, a class or a family (summary.ts's tables). */
 export const ONLY = [...new Set([...SECTIONS.map((s) => s.id), ...CLASSES, ...FAMILIES])];
 /** A flag's fid: 16 hex characters, or a cycle's `s<n>` (the fold mints those). */
@@ -156,6 +156,7 @@ function readOf(p         , q       , teaser         )       {
     stop,
     range,
     ready,
+    read: range && range.n > 0 ? readShare(h .db, { from: range.from.pos, to: range.to.pos }) : null,
     teaser,
     intent: built && hasIntent(h.db),
     head: refs ? { sha: sha(refs.b0), refsHash: refs.refsHash, branch: refs.branch, aheadOfMain: refs.aheadOfMain } : null,
@@ -198,7 +199,8 @@ function served(p         , input                         , now        , details
   const answer = () => {
     const r = readOf(p, q, q.detail === "teaser");
     if (!memo || !r.h || !r.range || r.h.state !== "ready") return shape(r, q, p);
-    const key = JSON.stringify([details[0], q, r.echo, r.frame]);
+    // wit.json's roles too: the role layers read the current config (ARCH-39), which can change while history.db doesn't.
+    const key = JSON.stringify([details[0], q, r.echo, r.frame, p.cfg.roles]);
     return kept(r.h.db, key, now, () => shape(r, q, p));
   };
   if (fillMode() === "complete" && (started === "filling" || started === "running")) return settled(p.root).then(answer);
@@ -226,16 +228,22 @@ function summaryOf(r      , p         ) {
 const tagNames = (r      ) => (r.refs?.releases ?? []).map((t) => t.name);
 
 /**
- * The flags held at `at` that `focus` and `only` ask for (the state detail: one indexed span query, never kept), their fid, rule, family,
- * severity and subjects: `held`, what Colour by Flags paints, and `muted`, the muted ones it leaves out.
+ * The flags held at `at` that `focus` and `only` ask for (one indexed span query, never kept), their fid, rule, family, severity and
+ * subjects: `held`, what Colour by Flags paints, and `muted`, the muted ones it leaves out. None until the fold reaches B.
  */
-function stateOf(r      , q       , p         ) {
-  const all = r.range && r.ready === "complete" ? rangeItems({ history: r.h .db, store: p.db, root: p.root }, { from: r.range.from.pos, to: r.range.at }, { reading: false }) : [];
+function flagsAt(r      , q       , p         , at        ) {
+  const all = r.range && r.ready === "complete" ? rangeItems({ history: r.h .db, store: p.db, root: p.root }, { from: r.range.from.pos, to: at }, { reading: false }) : [];
   const items = all.filter((f) => !f.event && f.class !== "fixed" && picked({ ...f, section: sectionOf(f.family) }, q));
   const { fids } = mutesOf(r, p);
   const flag = (f                        ) => ({ fid: f.fid, family: f.family, rule: f.rule, severity: f.severity, subjects: f.subjects });
-  return { ...r.frame, range: r.echo, held: items.filter((f) => !fids.has(f.fid)).map(flag), muted: items.filter((f) => fids.has(f.fid)).map(flag) };
+  return { held: items.filter((f) => !fids.has(f.fid)).map(flag), muted: items.filter((f) => fids.has(f.fid)).map(flag) };
 }
+
+/** The state detail: the flags held at the range's `at` (flagsAt), with the frame, the range and the commit panel. */
+const stateOf = (r      , q       , p         ) => ({ ...r.frame, range: r.echo, commit: panelOf(r, p), ...flagsAt(r, q, p, r.range?.at ) });
+
+/** The commit at `at` with its prompt excerpt (ARCH-44), for the page and the state detail alone; null before History holds the range. */
+const panelOf = (r      , p         ) => (r.range && r.ready !== null ? commitPanel({ history: r.h .db, store: p.db }, r.range.at) : null);
 
 const evolution        = (r, q, p) => {
   if (q.detail === "version") return versionOf(r.frame, r.echo, r.h && r.h.state === "ready" ? numberOr(getMeta(r.h.db, FOLDED)) : null);
@@ -246,22 +254,41 @@ const numberOr = (v               ) => (v === null ? null : Number(v));
 
 /**
  * The Map at the playhead (ARCH-29): changes in (A, at], the range's files HEAD lacks, the flags held at `at` and those fixed,
- * muted ones marked, and the range's edges; bounded blame says whether a filler reads now. The page's alone, never over MCP.
+ * muted ones marked, and the range's edges; bounded blame says whether a filler reads now; the role layers with wit.json's
+ * current `"roles"` (ARCH-39). The page's alone, never over MCP.
  */
 function mapOf(r      , p         ) {
   if (!r.range || r.ready === null || !r.h) return { ...r.frame, range: r.echo, map: null };
-  const m = mapAt({ history: r.h.db, store: p.db, root: p.root }, { from: r.range.from.pos, to: r.range.to.pos, at: r.range.at, b0: r.refs .b0 }, { cap: MAP_MAX_BYTES, reading: fillReading(r.h.db), folded: r.ready === "complete" });
+  const m = mapAt({ history: r.h.db, store: p.db, root: p.root }, { from: r.range.from.pos, to: r.range.to.pos, at: r.range.at, b0: r.refs .b0 }, { cap: MAP_MAX_BYTES, reading: fillReading(r.h.db), folded: r.ready === "complete", roles: p.cfg.roles });
   const { fids } = mutesOf(r, p);
   const mark = (f           )            => (fids.has(f.fid) ? { ...f, muted: true } : f);
   return { ...r.frame, range: r.echo, map: packCommits({ ...m, flags: m.flags.map(mark), fixed: m.fixed.map(mark) }) };
 }
 
+/** Seesoft (ARCH-46): the lines of the files in focus at `at`, by the commit that last changed each; null until the fold reaches B. */
+function seesoftAnswer(r      , q       ) {
+  const s = r.range && r.ready === "complete" ? seesoftOf(r.h .db, { from: r.range.from.pos, at: r.range.at }, q.focus ) : null;
+  return { ...r.frame, range: r.echo, seesoft: s };
+}
+
+/** Small multiples (ARCH-47): the state at each minor release's last patch inside A..B, the latest 12; none until the fold reaches B. */
+function multiplesAnswer(r      , q       , p         ) {
+  const sha = r.h && r.h.state === "ready" ? r.h.db.prepare("select sha from commits_pos where pos = ?") : null;
+  const minors = r.range && r.ready === "complete" ? minorReleases(r.refs .releases, r.range.from.pos, r.range.to.pos) : [];
+  const states = multiplesOf(minors, (end) => {
+    return { sha: (sha .get(end.pos)                   ).sha, ...flagsAt(r, q, p, end.pos) };
+  });
+  return { ...r.frame, range: r.echo, ...states };
+}
+
 const page        = (r, q, p) => {
   if (q.detail === "map") return mapOf(r, p);
+  if (q.detail === "seesoft") return seesoftAnswer(r, q);
+  if (q.detail === "multiples") return multiplesAnswer(r, q, p);
   const s = summaryOf(r, p);
-  if (q.detail === "markdown") return { ...r.frame, range: r.echo, markdown: s ? toMarkdown(s) : null };
+  if (q.detail === "markdown") return { ...r.frame, range: r.echo, markdown: markdownOf(r.frame, s) };
   // Every mute with how History reads it ("muted", "pending" or "mute target gone"): the page's alone, never over MCP.
-  return { ...pageOf(r.frame, r.echo, s, tagNames(r)), mutes: mutesOf(r, p).mutes };
+  return { ...pageOf(r.frame, r.echo, s, tagNames(r)), commit: panelOf(r, p), mutes: mutesOf(r, p).mutes };
 };
 
 const frames        = (r, _q, p) => {
@@ -279,13 +306,13 @@ const MARK_WORDS = 'Each commit is "AI (<product>)" or "no AI mark" with its bas
 export const EVOLUTION_TOOLS         = [
   {
     name: "wit_evolution",
-    description: `History: what changed in a range of commits (by default since the last release, else the last release, else recently). The compact answer has a headline, the six sections (Architecture, Design, Tests, API, Data, Infra) with their flag counts at A and B (metric history.flagsHeld), coverage, the top ${10} flags by rank (introduced, reintroduced, worse, carried, fixed, each with its fid and blame; history.regressions counts the new ones) and "+N more" (call again with offset), and the newest release tags. ready is false with a reason (rebuilding, needs_newer_wit, empty_repo, single_commit, empty_range, git_too_old, fill_failed:<class>) or null while History is still reading, with retry_after_s. focus filters by path or module, only by section, class or family; flag=<fid>, or a focus naming a flag's file or module, reads its earlier history; detail state lists the flags held at \`at\`, version is a small probe. ${RANGE_WORDS} ${MARK_WORDS}`,
+    description: `History: what changed in a range of commits (by default since the last release, else the last release, else recently). The compact answer has a headline, the six sections (Architecture, Design, Tests, API, Data, Infra) with their flag counts at A and B (metric history.flagsHeld), coverage, the top ${10} flags by rank (introduced, reintroduced, worse, carried, fixed, each with its fid and blame; history.regressions counts the new ones) and "+N more" (call again with offset), the top 5 entities changed (endpoints, tables, columns, CI jobs, Docker stages, compose services and Terraform resources added, changed or removed, an OpenAPI operation and its code endpoint as one; API counts endpoints, Data tables, Infra the four infra kinds), read the share of the range read so far, and the newest release tags. ready is false with a reason (rebuilding, needs_newer_wit, empty_repo, single_commit, empty_range, git_too_old, fill_failed:<class>) or null while History is still reading, with retry_after_s. focus filters by path or module, or entities by api:, db: or a key (api:GET /users, db:<namespace>.<table>), only by section, class or family; flag=<fid>, or a focus naming a flag's file or module, reads its earlier history; detail state lists the flags held at \`at\`, version is a small probe. ${RANGE_WORDS} ${MARK_WORDS}`,
     inputSchema: {
       type: "object",
       properties: {
         ...RANGE_PROPS,
         at: ref("A commit in [from, to] to read the flags held at (default to)"),
-        focus: { type: "string", maxLength: 300, description: "Only flags in this path or module." },
+        focus: { type: "string", maxLength: 300, description: "Only flags in this path or module; or only entities under api:, db: or ci:, or a key such as api:GET /users, db:<namespace>.<table> or ci:<infra file>, which names no flag." },
         detail: { type: "string", enum: [...DETAILS], description: "compact (default), teaser, state or version." },
         flag: { type: "string", pattern: FID.source, description: "A flag's fid: read its earlier history when it was there before the range." },
         only: { type: "string", enum: ONLY, description: "Only this section, class or family." },
@@ -297,12 +324,16 @@ export const EVOLUTION_TOOLS         = [
   },
   {
     name: "wit_evolution_page",
-    description: `History's page: the whole summary of a range (every section's flags and files, coverage, the headline), or it as Markdown (detail markdown, escaped, prompt text hidden, home as ~). ${RANGE_WORDS} ${MARK_WORDS}`,
+    description: `History's page: the whole summary of a range (every section's flags and files, coverage, the headline), or it as Markdown (detail markdown, escaped, prompt text hidden, home as ~); seesoft, with focus, draws each line of the files in focus at \`at\` by the commit that last changed it (at most 64 KB, figures only, with a table twin); multiples lists the flags held at each minor release inside the range (the latest 12, "+k earlier"). ${RANGE_WORDS} ${MARK_WORDS}`,
     inputSchema: {
       type: "object",
-      properties: { ...RANGE_PROPS, at: ref("A commit in [from, to]"), focus: { type: "string", maxLength: 300, description: "The path or module in view." }, detail: { type: "string", enum: [...PAGE_DETAILS], description: "page (default), markdown, or map: the Map at `at` (each file's change in (from, at], the range's files HEAD doesn't have, the flags held at `at` and those fixed, and the import edges)." } },
+      properties: { ...RANGE_PROPS, at: ref("A commit in [from, to]"), focus: { type: "string", maxLength: 300, description: "The path or module in view." }, detail: { type: "string", enum: [...PAGE_DETAILS], description: "page (default), markdown, map: the Map at `at` (each file's change in (from, at], the range's files HEAD doesn't have, the flags held at `at` and those fixed, the import edges, and the range's endpoints, tables and columns with their change in (from, at], and the entity graphs at `at`: tables and their foreign keys, endpoint → module → table, and Layers by role), seesoft (needs focus) or multiples." } },
     },
-    run: (p, input, now) => served(p, input, now, PAGE_DETAILS, page),
+    run: (p, input, now) => {
+      const q = queryOf(input, PAGE_DETAILS);
+      if (q.detail === "seesoft" && q.focus === null) throw new Error("Invalid: seesoft takes focus, the path, module or path#Owner.name in view");
+      return served(p, input, now, PAGE_DETAILS, page);
+    },
     mcp: false,
     app: true,
   },

@@ -48,8 +48,8 @@ async function hostPage(S: { base: string; browser: { newPage: () => Promise<Pag
 }
 const asked = (page: Page) => page.evaluate(() => (window as any).__inputs as [string, Record<string, unknown>][]);
 
-// @req UI-32 ARCH-25
-test("in the desktop app History is read over MCP through the app-only _page and _frames, with no stream: the summary fills in, marks are \"AI (<product>)\" or \"no AI mark\" with no author named, no Mute is drawn, and a link to HEAD names its commit", async ({ S }) => {
+// @req UI-32 ARCH-25 PRAC-31
+test("in the desktop app History is read over MCP through the app-only _page and _frames, with no stream: the summary fills in, marks are \"AI (<product>)\" or \"no AI mark\" with no author named, no Mute or Replay is drawn, and a link to HEAD names its commit", async ({ S }) => {
   const { page, errors, requests } = await hostPage(S, "#code?focus=src%2Fapi&from=v1.0.0&to=HEAD&sel=src%2Fapi%2Fa.ts");
   const tools = new Set((await asked(page)).map(([t]) => t));
   for (const t of ["wit_evolution_frames", "wit_evolution_page"]) assert.ok(tools.has(t), `${t} over MCP`);
@@ -60,6 +60,7 @@ test("in the desktop app History is read over MCP through the app-only _page and
   assert.ok(!/\bAda\b|ada@/.test(panel), "no author named");
   for (const m of panel.matchAll(/· (AI \([^)]*\)|no AI mark|[A-Z][a-z]+ [A-Z][a-z]+)/g)) assert.match(m[1]!, /^(AI \(.+\)|no AI mark)$/);
   assert.equal(await page.locator("#hx-panel .hm-mute").count(), 0, "nothing can be changed here: no Mute");
+  assert.equal(await page.locator("#hx-panel .rp").count(), 0, "nor Replay (PRAC-31): nothing runs from the desktop app");
   assert.ok(await page.locator("#hx-panel .hm-flag .hm-why").count(), "the flags are listed, with their rule and evidence");
   await page.waitForFunction((b) => location.hash.includes(`to=${b}`), sha("c3").slice(0, 12));
   assert.deepEqual(errors.filter((e) => !/Failed to load resource/.test(e)), []);

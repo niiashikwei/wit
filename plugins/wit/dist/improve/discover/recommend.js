@@ -48,6 +48,8 @@ import { beforeAfter, EFFORTS,              effortOf, evidence,             grad
                                                                                             
                              
                        
+                                                                                                                     
+                                           
  
 
 /**
@@ -65,7 +67,7 @@ import { beforeAfter, EFFORTS,              effortOf, evidence,             grad
               
                
                                                 
-                                                                      
+                                                                                                               
                                                                                             
                                                                            
                                                                                                                   
@@ -147,6 +149,7 @@ function own(x                , byTool                      )          {
       evidence: evidence("A", `Not used in the last ${x.days} days.`), trust: null,
       switching: switching("minute", i.steps, ["Git keeps what you take out: restore it from history."]),
       value: { monthly: null, low: null, high: null, basis: "Less standing context on every turn; not priced." }, trial: null,
+      tools: i.tools,
     });
   for (const t of x.tools) {
     if (trialled.has(t.id)) continue;

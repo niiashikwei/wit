@@ -1,0 +1,20 @@
+- navigation "Practices views":
+  - link "By practice":
+    - /url: "#practices"
+  - link "Tools":
+    - /url: "#practices?pic=tools"
+  - link "Products":
+    - /url: "#practices?pic=products"
+  - link "Machine":
+    - /url: "#practices?pic=machine"
+- paragraph: Is this machine keeping up?
+- paragraph: This machine is at #% load, #% of its disk free; tests take – at the median.
+- button "CPU use #%"
+- button "What is CPU use?": ⓘ
+- button "Memory in use #"
+- button "What is Memory in use?": ⓘ
+- button "Free disk #% Bad"
+- button "What is Free disk?": ⓘ
+- button "Test command time – No data yet"
+- paragraph: # runs, # failed
+- button "What is Test command time?": ⓘ

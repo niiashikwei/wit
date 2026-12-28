@@ -1,0 +1,76 @@
+openapi: '3.0.3'
+info:
+  title: IoT
+  version: '1.0.0'
+paths:
+  /v2/devices:
+    get:
+      summary: Get devices
+      operationId: getDevices
+      responses:
+        200:
+          description: OK
+      description: "Lists devices.
+        get: this continuation line is text,
+        post: and so is this one"
+    post:
+      summary: Post devices
+      operationId: postDevices
+      responses:
+        200:
+          description: OK
+  /v2/devices/{deviceId}:
+    get:
+      summary: Get device
+      operationId: getDevice
+      tags:
+        - device
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put device
+      operationId: putDevice
+      tags:
+        - device
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete device
+      operationId: deleteDevice
+      tags:
+        - device
+      parameters:
+        - name: deviceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    summary: "One device
+      delete: text in a quoted scalar"
+  /v2/devices/{deviceId}/readings:
+    get:
+      summary: Get readings
+      operationId: getReadings
+      responses:
+        200:
+          description: OK
+      description: Readings over time;
+        get one device's readings
+        and post none

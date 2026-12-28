@@ -8,7 +8,8 @@ import { parseTranscriptLine } from "../src/collect/parse.ts";
 import { quality } from "../src/analyze/quality.ts";
 import { openStore } from "../src/core/store.ts";
 import { DEFAULTS } from "../src/core/config.ts";
-import { renderAI, renderDelivery } from "../web/src/views.js";
+import { renderAI } from "../web/src/views.js";
+import { deploySub, renderDelivery } from "../web/src/code/delivery.js";
 import { tmp } from "./sdlc-helpers.ts";
 
 const NOW = Date.UTC(2026, 10, 16, 15, 0);
@@ -63,6 +64,11 @@ test("the steps a command runs are named by its script or tool and subcommand, a
   assert.equal(stepOf("cd app && git checkout -q x && rm -rf out && bash scripts/ship.sh merge a b > log"), "ship.sh merge", "set-up before the step is skipped");
   assert.equal(stepOf("set -e; (bash scripts/mutation.sh core src/a.ts)"), "mutation.sh core");
   assert.equal(stepOf("caffeinate -i bash -lc ./run.sh"), "run.sh");
+  // Wit's Node launcher runs the script it is given, as node does: the script is the step (PKG-15).
+  assert.equal(stepOf('sh "/p/wit/bin/wit-node" --disable-warning=ExperimentalWarning "/p/wit/dist/surfaces/cli.js" report --project .'), "cli.js report");
+  assert.equal(stepOf("sh /p/wit/bin/wit-node --recheck /p/wit/dist/hooks/run.js session_start"), "run.js session_start");
+  assert.equal(stepOf("node /p/wit/dist/surfaces/cli.js report"), "cli.js report", "as node runs it");
+  assert.equal(stepOf("bash ./wit-node-setup.sh"), "wit-node-setup.sh", "only the launcher itself is a wrapper");
   assert.equal(stepOf("git pull && emulator -avd x"), "git pull", "no script or build tool: the first command that is not set-up");
   assert.equal(stepOf("cd x && echo hi && date"), null, "only set-up");
   assert.equal(stepOf("bash"), null);
@@ -238,8 +244,12 @@ test("the AI tab shows time waited on you, the main session's share and the revi
   const db = openStore(":memory:");
   const q = quality(db, tmp(), "7d", NOW);
   assert.deepEqual([q.waiting.blocking, q.orchestration.mainShare, q.reviewers], [0, null, []], "quality carries the flow numbers");
-  const base = renderAI(q, null);
+  // The task list not read yet (undefined, as the page holds it until wit_tasks answers; null is no report, insight.test.ts):
+  // waiting, never "No tasks in this range." before the answer arrives.
+  const base = renderAI(q, undefined);
   has(base, "Sessions waited on you", "Main session and agents", "No sessions started agents", "No review agents ran");
+  assert.ok(base.includes("By task category") && base.includes("Waiting for the first numbers…") && !base.includes("No tasks in this range."));
+  assert.ok(renderAI(q, { byCategory: [] } as never).includes("No tasks in this range."), "read, and empty");
   const full = renderAI(
     {
       ...q,
@@ -260,11 +270,12 @@ test("the AI tab shows time waited on you, the main session's share and the revi
 });
 
 // @req FLOW-6 FLOW-7
-test("the Delivery tab shows the local pipeline by step and Claude's cost per deploy", () => {
+test("Code › Delivery shows the local pipeline by step; Claude's cost per deploy is deploy frequency's subtitle", () => {
   const db = openStore(":memory:");
   const cfg = { ...DEFAULTS, deploy: "merge-to-main" };
   const d = dora(db, "30d", NOW, cfg);
-  has(renderDelivery(d), "Local pipeline", "No background commands in this range", "Claude cost per deploy");
+  const page = (x: unknown) => renderDelivery({ wit_dora: x }, "");
+  has(page(d), "Local pipeline", "No background commands in this range");
   const pipeline = {
     runs: 40, failed: 6, stopped: 2, failRate: 6 / 38, ms: 20 * HOUR, lostMs: 3 * HOUR,
     steps: [
@@ -273,15 +284,10 @@ test("the Delivery tab shows the local pipeline by step and Claude's cost per de
       { step: "npm test", label: "Tests", runs: 5, failed: 0, stopped: 0, ms: HOUR, lostMs: 0, p50: MIN },
     ],
   };
-  const html = renderDelivery({ ...d, deploys: 7, pipeline, cost: { total: 781, perDeploy: 111.6 } });
-  has(html, "Run the suite", "npm run dev", "Tests", "$112", "$781 over 7 deploys", "30 min", "2.0 h", "16%", "6 failed · 2 stopped by hand");
-  assert.ok(html.includes("p-bad") && html.includes("p-warn"), "a step failing a fifth of its runs or more stands out");
-  const good = renderDelivery({ ...d, pipeline: { ...pipeline, failRate: 0.01, lostMs: 0 } });
-  assert.ok(good.includes('class="kpi good"'));
-  const mid = renderDelivery({ ...d, pipeline: { ...pipeline, failRate: 0.1 } });
-  assert.ok(mid.includes('class="kpi warn"'));
-  assert.equal(renderDelivery({ ...d, pipeline: undefined }).includes("Local pipeline"), false, "older numbers without the pipeline still render");
-  has(renderDelivery({ ...d, pipeline, cost: undefined }), "$0 over");
+  const html = page({ ...d, deploys: 7, pipeline, cost: { total: 781, perDeploy: 111.6 } });
+  has(html, "Run the suite", "npm run dev", "Tests", "10 · 4 · 0", "10 · 1 · 2", "40 · 6 · 2", "time lost to failed runs: <b>3.0 h</b>", "failing <b>16%</b>");
+  assert.equal(deploySub({ ...d, cost: { total: 781, perDeploy: 111.6 } }), "≈$112 per deploy · no deploys in range");
+  has(page({ ...d, pipeline: undefined }), "No background commands", "Practices › Machine");
 });
 
 // @req FLOW-6

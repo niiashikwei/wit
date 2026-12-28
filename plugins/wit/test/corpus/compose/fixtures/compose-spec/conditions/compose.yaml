@@ -1,0 +1,25 @@
+services:
+  frontend:
+    image: example/frontend:7
+    depends_on:
+      backend:
+        condition: service_healthy
+      search:
+        condition: service_started
+        required: false
+  backend:
+    image: example/backend:7
+    depends_on: {db: {condition: service_healthy}, migrate: {condition: service_completed_successfully}}
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/ready"]
+  migrate:
+    image: example/backend:7
+    command: ["npm", "run", "migrate"]
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16
+  search:
+    image: opensearchproject/opensearch:2
+    profiles: [search]

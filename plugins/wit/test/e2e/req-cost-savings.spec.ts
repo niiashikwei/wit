@@ -54,7 +54,7 @@ type Improvements = { experiments: { name: string; verdict: { kind: string; befo
 
 // @req SAVE-3
 test("Developer hours saved count only the adopted CI experiment (seconds saved a run × runs a week since the change), shown beside the tokens saved", async ({ S }) => {
-  const o = await view(S, "#improvements?metric=savings.developerHours&details=1");
+  const o = await view(S, "#improvements?metric=savings.developerHours&pic=trials&details=1");
   const [imp] = answers<Improvements>(S, o, "wit_improvements");
   const [adopted, none] = imp.experiments;
   assert.deepEqual([adopted!.name, adopted!.verdict.kind, none!.name, none!.verdict.kind], ["cache deps", "adopt", "faster lint", "inconclusive"]);
@@ -65,7 +65,7 @@ test("Developer hours saved count only the adopted CI experiment (seconds saved 
   assert.ok(perWeek > 0);
   // The key number, and its Why?: the tokens saved beside the developer hours.
   const tile = squash(await o.page.locator('#sum-improvements button[data-act=why][data-metric="savings.developerHours"]').innerText());
-  const shown = (keyNumbers("improvements", { wit_improvements: imp }, DEFINITIONS) as { id: string; display: string }[]).find((n) => n.id === "savings.developerHours")!.display;
+  const shown = (keyNumbers("improvements", { wit_improvements: imp }, DEFINITIONS, "trials") as { id: string; display: string }[]).find((n) => n.id === "savings.developerHours")!.display;
   assert.equal(shown, `${perWeek.toFixed(2)} h`);
   assert.ok(tile.startsWith(`Developer hours saved ${shown}`), tile);
   await expect(o.page.locator("#why-panel")).toBeVisible();

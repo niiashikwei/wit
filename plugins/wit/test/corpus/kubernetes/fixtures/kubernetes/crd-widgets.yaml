@@ -1,0 +1,60 @@
+apiVersion: apiextensions.k8s.io/v1
+kind: CustomResourceDefinition
+metadata:
+  name: widgets.example.com
+spec:
+  group: example.com
+  scope: Namespaced
+  names:
+    plural: widgets
+    singular: widget
+    kind: Widget
+    listKind: WidgetList
+    shortNames:
+    - wg
+  versions:
+  - name: v1
+    served: true
+    storage: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          apiVersion:
+            type: string
+          kind:
+            type: string
+          metadata:
+            type: object
+          spec:
+            type: object
+            properties:
+              kind:
+                type: string
+                enum: [Gadget, Gizmo]
+              name:
+                type: string
+                default: sprocket
+              target:
+                type: object
+                properties:
+                  apiVersion: {type: string}
+                  kind: {type: string, default: Deployment}
+                  name: {type: string}
+    additionalPrinterColumns:
+    - name: Kind
+      type: string
+      jsonPath: .spec.kind
+---
+apiVersion: example.com/v1
+kind: Widget
+metadata:
+  name: sample-widget
+  namespace: demo
+spec:
+  kind: Gadget
+  name: sprocket-7
+  target:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: gadget-runner

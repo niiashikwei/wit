@@ -11,7 +11,7 @@ import { test } from "node:test";
 import { horizonProgress, readiness } from "../src/analyze/history/readiness.ts";
 import { startFill } from "../src/collect/filler.ts";
 import { ingestGit, readRefs } from "../src/collect/git.ts";
-import { type GitRun, runGit } from "../src/collect/gitrun.ts";
+import { type GitRun, type GitStream, runGit } from "../src/collect/gitrun.ts";
 import { BEFORE } from "../src/collect/history-lives.ts";
 import { GitReadFailed, metadataPass } from "../src/collect/history-meta.ts";
 import { currentRange, historyWork } from "../src/collect/history-tier0.ts";
@@ -34,21 +34,41 @@ let roots = 0;
 const historyDb = () => openHistory(`/work/tier0-${roots++}`, { path: null, filler: true }).db;
 const JOB: Job = { kind: "background", tier: 0, ids: [], payload: {} };
 
-/** Every git call the work makes, with its standard input. */
-function recorder(run: GitRun = runGit) {
-  const calls: { args: string[]; input?: string }[] = [];
+/**
+ * `run`'s answer as git streams it: handed over in pieces of `size` characters (a tree entry cut anywhere), each
+ * on a later turn of the loop, as a pipe gives it; stopped, it hands over no more.
+ */
+function streamOf(run: GitRun, size = 1 << 16): GitStream {
+  return (root, args, onData) => {
+    let stopped = false;
+    const done = (async () => {
+      const r = run(root, args);
+      for (let i = 0; i < r.stdout.length && !stopped; i += size) {
+        await new Promise((ok) => setImmediate(ok));
+        onData(r.stdout.slice(i, i + size));
+      }
+      return { ok: r.ok, code: r.code };
+    })();
+    return { done, stop: () => void (stopped = true), pause: () => {}, resume: () => {} };
+  };
+}
+
+/** Every git call the work makes, with its standard input, and whether it was streamed (`stream`) or answered whole (`git`). */
+function recorder(run: GitRun = runGit, size?: number) {
+  const calls: { args: string[]; input?: string; streamed?: true }[] = [];
   const git: GitRun = (root, args, opts) => {
     calls.push({ args, ...(opts?.input === undefined ? {} : { input: opts.input }) });
     return run(root, args, opts);
   };
-  return { git, calls, of: (cmd: string) => calls.filter((c) => c.args[0] === cmd) };
+  const stream = streamOf((root, args) => (calls.push({ args, streamed: true }), run(root, args)), size);
+  return { git, stream, calls, of: (cmd: string) => calls.filter((c) => c.args[0] === cmd) };
 }
 
 /** Runs the filler's work on `db` as the filler would, each piece in a transaction, until it is done. */
 async function fill(
   db: DatabaseSync,
   root: string,
-  { limits = LIMITS, git = runGit as GitRun, cfg = normalise({}), work = historyWork({ root, db, git, cfg }) }: { limits?: Limits; git?: GitRun; cfg?: ReturnType<typeof normalise>; work?: ReturnType<typeof historyWork> } = {},
+  { limits = LIMITS, git = runGit as GitRun, cfg = normalise({}), work = historyWork({ root, db, git, stream: streamOf(git), cfg }) }: { limits?: Limits; git?: GitRun; cfg?: ReturnType<typeof normalise>; work?: ReturnType<typeof historyWork> } = {},
 ) {
   try {
     for (;;) {
@@ -106,7 +126,7 @@ test("Tier 0 for the default range: once the pass holds the horizon it lists the
   const db = historyDb();
   const limits = { ...LIMITS, horizon: 12 };
   const rec = recorder();
-  await fill(db, r.root, { limits, git: rec.git });
+  await fill(db, r.root, { limits, git: rec.git, work: historyWork({ root: r.root, db, git: rec.git, stream: rec.stream, cfg: normalise({}) }) });
   // Since v1.0.0 (c2): 11 commits, at least max(10, 5% of 12).
   const range = currentRange({ root: r.root, db, git: runGit, cfg: normalise({}) }, limits)!;
   assert.deepEqual(range, {
@@ -121,8 +141,8 @@ test("Tier 0 for the default range: once the pass holds the horizon it lists the
   const blobs = blobsIn(db, 2, 13);
   assert.equal(blobs.length, 14);
   for (const b of blobs) assert.deepEqual([b.size, b.available], [size(r, b.oid), "unread"], b.oid);
-  // The trees at A, B and HEAD, then one batch-check for the ten blobs between them; no content read.
-  assert.deepEqual(rec.of("ls-tree").map((x) => x.args.at(-1)), [c[2], c[13], c[13]], "HEAD by its commit, read once");
+  // The trees at A, B and HEAD, each commit's listed once (B is HEAD here) and streamed; then one batch-check for the ten blobs between them; no content read.
+  assert.deepEqual(rec.of("ls-tree").map((x) => [x.args.at(-1), x.streamed]), [[c[2], true], [c[13], true]], "HEAD by its commit, the same as B's: read once");
   assert.deepEqual(rec.of("cat-file").map((x) => [x.args.slice(1), x.input!.trim().split("\n").length]), [[["--batch-check"], 10]]);
   const reads = new Set(rec.calls.map((x) => x.args[0]));
   for (const cmd of ["show", "diff", "blame", "archive", "checkout"]) assert.equal(reads.has(cmd), false, cmd);
@@ -132,6 +152,57 @@ test("Tier 0 for the default range: once the pass holds the horizon it lists the
   const again = recorder();
   await fill(db, r.root, { limits, git: again.git });
   assert.deepEqual([again.of("ls-tree").length, again.of("cat-file").length], [0, 0]);
+});
+
+// @req DATA-15 PERF-8
+test("Tier 0 reads each tree as git streams it, its entries parsed as they come (one cut anywhere), never as one whole answer: xl's listing is 8.5 MB, and read whole its buffers stayed in the filler's RSS", async () => {
+  const { r, c } = project();
+  const db = historyDb();
+  const limits = { ...LIMITS, horizon: 12 };
+  const rec = recorder(runGit, 7);
+  await fill(db, r.root, { limits, git: rec.git, work: historyWork({ root: r.root, db, git: rec.git, stream: rec.stream, cfg: normalise({}) }) });
+  assert.deepEqual(rec.of("ls-tree").map((x) => [x.args.at(-1), x.streamed]), [[c[2], true], [c[13], true]]);
+  const blobs = blobsIn(db, 2, 13);
+  assert.equal(blobs.length, 14);
+  for (const b of blobs) assert.deepEqual([b.size, b.available], [size(r, b.oid), "unread"], b.oid);
+  for (const path of ["keep.ts", "README.md"]) assert.deepEqual(livesAt(db, path).map((l) => [l.born, l.to]), [[BEFORE, null]], path);
+  assert.deepEqual(livesAt(db, "link.ts"), []);
+  // Streamed over several steps: HEAD moving meanwhile stops the listing for one of the new HEAD's; the work closed
+  // while git lists (the fill ending: SIGTERM, the lease lost) stops it and waits for git; nothing is written.
+  const held: { rev: string; stopped: boolean }[] = [];
+  const hanging: GitStream = (root, args, onData) => {
+    if (args[0] !== "ls-tree") return streamOf(runGit)(root, args, onData);
+    const h = { rev: args.at(-1)!, stopped: false };
+    held.push(h);
+    let end!: (e: { ok: boolean; code: number | null }) => void;
+    const done = new Promise<{ ok: boolean; code: number | null }>((ok) => (end = ok));
+    return { done, stop: () => ((h.stopped = true), end({ ok: false, code: null })), pause: () => {}, resume: () => {} };
+  };
+  const work = historyWork({ root: r.root, db, git: runGit, stream: hanging, cfg: normalise({}) });
+  /** Runs the work's steps until it waits on `n` trees' listings in all. */
+  const untilListing = async (n: number) => {
+    for (;;) {
+      const piece = work.run({ ...JOB, tier: 2 }, { git: runGit, limits, now: Date.now() });
+      assert.equal(piece.done, false);
+      if (held.length === n && !piece.write) return;
+      db.exec("begin immediate");
+      piece.write?.();
+      db.exec("commit");
+      if (piece.wait) await piece.wait;
+    }
+  };
+  const c14 = r.commit("feat: a14", { "src/b.ts": "b\n" }, T0 + 14 * HOUR);
+  await untilListing(2);
+  assert.deepEqual(held, [{ rev: c[2], stopped: false }, { rev: c14, stopped: false }], "A at v1.0.0, B and HEAD the new commit: its tree listed once");
+  const c15 = r.commit("feat: a15", { "src/c.ts": "c\n" }, T0 + 15 * HOUR);
+  await untilListing(4);
+  assert.deepEqual(held, [{ rev: c[2], stopped: true }, { rev: c14, stopped: true }, { rev: c[2], stopped: false }, { rev: c15, stopped: false }], "HEAD moved: listed again");
+  await work.close();
+  assert.ok(held.every((h) => h.stopped));
+  for (const [sha, path] of [[c14, "src/b.ts"], [c15, "src/c.ts"]]) {
+    const b = db.prepare("select size from blobs where oid = ?").get(r.git("rev-parse", `${sha}:${path}`).trim()) as { size: number | null } | undefined;
+    assert.equal(b?.size ?? null, null, `nothing written: ${path}`);
+  }
 });
 
 // @req DATA-15 PERF-8
@@ -448,7 +519,7 @@ test("HEAD's tree is listed again whenever HEAD moves, in the same filler or a n
   const db = historyDb();
   const limits = { ...LIMITS, horizon: 12 };
   const rec = recorder();
-  const work = historyWork({ root: r.root, db, git: rec.git, cfg: normalise({}) });
+  const work = historyWork({ root: r.root, db, git: rec.git, stream: rec.stream, cfg: normalise({}) });
   await fill(db, r.root, { limits, git: rec.git, work });
   assert.deepEqual(rec.of("ls-tree").map((x) => x.args.at(-1)), [c[2], c[13], f1]);
   const sizeOf = (path: string) => (db.prepare("select size from blobs where oid = ?").get(r.git("rev-parse", `HEAD:${path}`).trim()) as { size: number } | undefined)?.size;
@@ -510,6 +581,69 @@ test("trees Tier 0 listed are listed again after the horizon's GC, which collect
   const after = currentRange({ root: clone.root, db: shallow, git: runGit, cfg: normalise({}) }, limits)!;
   assert.deepEqual([after.from.sha, after.from.pos, after.to.sha, after.to.pos], [oc[2], 2, oc[13], 13]);
   assert.equal(readiness(shallow, { from: 2, to: 13 }), "tier0");
+});
+
+// @req DATA-15 DATA-14
+test("a tree listing under way when a read from the start moves B's position (A, B and HEAD the same commits) is stopped for a new one, and the untouched files are judged at B's new position", async () => {
+  // c14 adds new.ts: at B's old position (one below its commit's new one) no span covers it, so judged there it would get a second, untouched life.
+  const { r: origin, c: oc } = project();
+  const c14 = origin.commit("feat: new", { "new.ts": "new\n" }, T0 + 14 * HOUR);
+  const clone = new Repo();
+  rmSync(join(clone.root, ".git"), { recursive: true });
+  clone.git("clone", "-q", "--depth", "14", `file://${origin.root}`, ".");
+  const db = historyDb();
+  const limits = { ...LIMITS, horizon: 20 };
+  /** Each ls-tree held until released, then answered whole; stopped, it answers nothing. */
+  const held: { rev: string; stopped: boolean; release: () => void }[] = [];
+  const holding: GitStream = (root, args, onData) => {
+    if (args[0] !== "ls-tree") return streamOf(runGit)(root, args, onData);
+    let end!: (e: { ok: boolean; code: number | null }) => void;
+    const done = new Promise<{ ok: boolean; code: number | null }>((ok) => (end = ok));
+    const h = {
+      rev: args.at(-1)!,
+      stopped: false,
+      release: () => {
+        const a = runGit(root, args);
+        onData(a.stdout);
+        end({ ok: a.ok, code: a.code });
+      },
+    };
+    held.push(h);
+    return { done, stop: () => ((h.stopped = true), end({ ok: false, code: null })), pause: () => {}, resume: () => {} };
+  };
+  let tier0Steps = 0;
+  const git: GitRun = (root, args, opts) => {
+    if (args[0] === "rev-parse" && args[1] === "--verify" && args[2] === "HEAD") tier0Steps++;
+    return runGit(root, args, opts);
+  };
+  const work = historyWork({ root: clone.root, db, git, stream: holding, cfg: normalise({}) });
+  /** Runs the work's steps until Tier 0 answers one (it asks for HEAD) with no write: it waits on the listing. */
+  const untilTier0Waits = async () => {
+    for (;;) {
+      const before = tier0Steps;
+      const piece = work.run(JOB, { git, limits, now: Date.now() });
+      assert.equal(piece.done, false);
+      if (tier0Steps > before && !piece.write) return;
+      db.exec("begin immediate");
+      piece.write?.();
+      db.exec("commit");
+      if (piece.wait) await piece.wait;
+    }
+  };
+  await untilTier0Waits();
+  const shallow = currentRange({ root: clone.root, db, git: runGit, cfg: normalise({}) }, limits)!;
+  assert.deepEqual([shallow.from.sha, shallow.from.pos, shallow.to.sha, shallow.to.pos], [oc[2], 1, c14, 13]);
+  assert.deepEqual(held.map((h) => [h.rev, h.stopped]), [[oc[2], false], [c14, false]]);
+  clone.git("fetch", "-q", "--unshallow");
+  await untilTier0Waits();
+  const deep = currentRange({ root: clone.root, db, git: runGit, cfg: normalise({}) }, limits)!;
+  assert.deepEqual([deep.from.sha, deep.from.pos, deep.to.sha, deep.to.pos], [oc[2], 2, c14, 14], "the same commits, a position on");
+  for (const h of held) if (!h.stopped) h.release();
+  await fill(db, clone.root, { limits, git, work });
+  const newTs = origin.git("rev-parse", `${c14}:new.ts`).trim();
+  assert.deepEqual(livesAt(db, "new.ts"), [{ born: 14, died: null, from: 14, to: null, oid: newTs }], "one life, from its commit: judged at B's new position");
+  assert.deepEqual(held.map((h) => [h.rev, h.stopped]), [[oc[2], true], [c14, true], [oc[2], false], [c14, false]], "the listing at the old positions stopped, the same trees listed again");
+  assert.equal(readiness(db, { from: 2, to: 14 }), "tier0");
 });
 
 // @req DATA-15

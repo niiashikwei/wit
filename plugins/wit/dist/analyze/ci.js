@@ -119,6 +119,16 @@ export function rankBottlenecks(paths                    , from        , to     
     .sort((x, y) => y.minutesPerWeek - x.minutesPerWeek);
 }
 
+/**
+ * A window's runs a week and mean critical path (CI-9), over the same weeks rankBottlenecks reads: its
+ * stages' minutes a week add up to the mean path × runs a week (the median is a tile, never a sum's basis).
+ */
+export function weekly(paths                    , from        , to        ) {
+  const inWindow = paths.filter((p) => p.startedAt >= from && p.startedAt < to);
+  const weeks = Math.max(1, (to - from) / WEEK);
+  return { runsPerWeek: inWindow.length / weeks, meanPathMs: inWindow.length ? inWindow.reduce((s, p) => s + p.totalMs, 0) / inWindow.length : null };
+}
+
 /** Stage × period critical-path minutes, hottest stage first. */
 export function heatMap(paths                    , granularity                ) {
   const cells = new Map                ();
@@ -161,11 +171,16 @@ export function ciView(db              , range       , now        , overrides   
     .prepare("select id, workflow, at, duration_ms as durationMs, conclusion, sha, branch from ci_runs where at >= ? order by at desc limit 20")
     .all(from)                                               ;
   const byRun = new Map(paths.map((p) => [p.runId, p]));
+  const start = Math.max(from, paths[0]?.startedAt ?? from);
+  // The last 7 days as Improvements' CI rule reads them (surfaces/improvements.ts: ciView over 7d).
+  const lastWeek = paths.filter((p) => p.startedAt >= since("7d", now));
   return {
     range,
     runs: paths.length,
     medianPathMs: paths.length ? [...paths].sort((a, b) => a.totalMs - b.totalMs)[Math.floor(paths.length / 2)] .totalMs : null,
-    bottlenecks: rankBottlenecks(paths, Math.max(from, paths[0]?.startedAt ?? from), now + 1),
+    ...weekly(paths, start, now + 1),
+    bottlenecks: rankBottlenecks(paths, start, now + 1),
+    week: rankBottlenecks(lastWeek, Math.max(since("7d", now), lastWeek[0]?.startedAt ?? now), now + 1),
     heatmap: heatMap(paths, "day"),
     paths: paths.slice(-10).reverse(),
     recentRuns: runs.map((r) => ({ ...r, criticalPath: byRun.get(r.id)?.segments ?? null })),

@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+    <changeSet id="002-orders" author="tom">
+        <preConditions onFail="MARK_RAN">
+            <not><tableExists tableName="legacy_orders"/></not>
+        </preConditions>
+        <createTable tableName="orders">
+            <column name="id" type="BIGINT"><constraints primaryKey="true"/></column>
+            <column name="customer_id" type="BIGINT"/>
+            <column name="status" type="VARCHAR(30)" defaultValue="NEW"/>
+            <column name="total_cents" type="INT"/>
+        </createTable>
+        <addForeignKeyConstraint baseTableName="orders" baseColumnNames="customer_id"
+            constraintName="fk_orders_customer"
+            referencedTableName="customers" referencedColumnNames="id"
+            onDelete="CASCADE"/>
+    </changeSet>
+
+    <changeSet id="002-order-lines" author="tom">
+        <createTable tableName="order_lines">
+            <column name="order_id" type="BIGINT"/>
+            <column name="line_no" type="INT"/>
+            <column name="sku" type="VARCHAR(64)"/>
+            <column name="quantity" type="INT"/>
+        </createTable>
+        <addPrimaryKey tableName="order_lines" columnNames="order_id, line_no" constraintName="pk_order_lines"/>
+        <addForeignKeyConstraint baseTableName="order_lines" baseColumnNames="order_id"
+            constraintName="fk_lines_order" referencedTableName="orders" referencedColumnNames="id"/>
+        <createIndex indexName="idx_lines_sku" tableName="order_lines">
+            <column name="sku"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="002-orders-currency" author="tom">
+        <addColumn tableName="orders">
+            <column name="currency" type="CHAR(3)" defaultValue="EUR"/>
+            <column name="placed_at" type="TIMESTAMP"/>
+        </addColumn>
+        <renameColumn tableName="orders" oldColumnName="total_cents" newColumnName="amount_cents" columnDataType="INT"/>
+        <rollback>
+            <renameColumn tableName="orders" oldColumnName="amount_cents" newColumnName="total_cents"/>
+            <dropColumn tableName="orders" columnName="currency"/>
+            <dropColumn tableName="orders" columnName="placed_at"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

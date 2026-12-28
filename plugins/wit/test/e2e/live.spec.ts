@@ -128,21 +128,21 @@ test("once prefetched, every tab shows its content within one animation frame of
 test("a changed event on the live stream reads a tab that is not on screen again, before it is opened", async ({ S }) => {
   const w = await openDelayed(S, "#overview", "classic");
   await prefetched(w);
-  const flow = () => w.api.filter((r) => r.tool === "wit_dora").length;
-  const before = flow();
-  assert.ok(before >= 1, "Flow's own tool was prefetched");
-  // Past the background's minimum age, a change on disk: Flow is read again while Overview stays on screen.
+  const dora = () => w.api.filter((r) => r.tool === "wit_dora").length;
+  const before = dora();
+  assert.ok(before >= 1, "Code's wit_dora (Code › Delivery's, Flow's until 2.16) was prefetched");
+  // Past the background's minimum age, a change on disk: wit_dora is read again while Overview stays on screen.
   const last = w.api.filter((r) => r.tool === "wit_dora").at(-1)!.at;
   await new Promise((r) => setTimeout(r, Math.max(0, last + 10_500 - Date.now())));
   const end = Date.now() + 20_000;
-  for (let n = 0; flow() === before && Date.now() < end; n++) {
+  for (let n = 0; dora() === before && Date.now() < end; n++) {
     await grow(S, n);
     await new Promise((r) => setTimeout(r, 500));
   }
-  assert.ok(flow() > before, "Flow's data was read again after the change");
-  assert.equal(await w.page.evaluate(() => location.hash.split("?")[0]), "#overview", "while Flow was not open");
+  assert.ok(dora() > before, "Code's data was read again after the change");
+  assert.equal(await w.page.evaluate(() => location.hash.split("?")[0]), "#overview", "while Code was not open");
   await prefetched(w, 500);
-  const r = await clickTab(w.page, "flow");
+  const r = await clickTab(w.page, "code");
   assert.ok(r.atClick && r.atFrame, "and it shows at once");
   assert.match(r.stamp, /^Updated \d+ s ago$/);
   await w.page.close();
@@ -202,7 +202,8 @@ test("an exported snapshot stays static: every tab shows from the page itself an
   const { answer } = await import("../../src/surfaces/api.ts");
   const at = NOW;
   const file = join(S.env.WIT_HOME!, "live-snapshot.html");
-  writeFileSync(file, exportPage(await snapshot((n, i) => answer(n, i, { root: S.root, now: at })), { project: S.root, at }));
+  const snap = await snapshot((n, i) => answer(n, i, { root: S.root, now: at }));
+  writeFileSync(file, exportPage(snap.answers, { project: S.root, at, evolution: snap.meta }));
   const page = await S.browser.newPage();
   const requests: string[] = [];
   const errors: string[] = [];

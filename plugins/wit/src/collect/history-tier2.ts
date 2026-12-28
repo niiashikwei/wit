@@ -20,7 +20,7 @@ import type { Limits } from "../core/limits.ts";
 import type { Chunk, Job } from "./fill.ts";
 import { FillBlocked } from "./fillBlocked.ts";
 import { catBlobs } from "./gitrun.ts";
-import { dropOldScans, scanPiece } from "./history-scan.ts";
+import { dropOldScans, scanPiece, schemaText } from "./history-scan.ts";
 import type { CurrentRange, Tier0Deps } from "./history-tier0.ts";
 
 /** Commits a flag request's first segment folds backward from A; later ones fold as many as are folded already. */
@@ -40,8 +40,9 @@ export function freeBytesBeside(db: DatabaseSync): number | null {
 /** Tier 2's pieces over `d`, with the default range as `rangeOf` gives it (Tier 0's `currentRange`). */
 export function tier2(d: Tier0Deps, rangeOf: (limits: Limits) => CurrentRange | null) {
   const { db, root } = d;
-  const fold = folder(db, d.cfg);
   const read = d.readBlobs ?? ((oids) => catBlobs(root, oids));
+  // The schema replay reads the texts a schema reader keeps (ARCH-35), through the same reader.
+  const fold = folder(db, d.cfg, { text: schemaText(db, read) });
   const free = d.freeBytes ?? (() => freeBytesBeside(db));
   const need = d.minFreeBytes ?? MIN_FREE_BYTES;
   return {

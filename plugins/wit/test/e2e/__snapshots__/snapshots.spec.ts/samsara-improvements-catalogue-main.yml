@@ -1,0 +1,69 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Improvements
+  - heading "Improvements › Catalogue" [level=1]
+  - paragraph: What should I change next, and what is it worth?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - paragraph: The next turn · Improvements
+    - navigation "Improvements views":
+      - link "Next":
+        - /url: "#improvements?paradigm=samsara"
+      - link "Trials":
+        - /url: "#improvements?paradigm=samsara&pic=trials"
+      - link "Guardrails":
+        - /url: "#improvements?paradigm=samsara&pic=guardrails"
+      - link "Catalogue":
+        - /url: "#improvements?paradigm=samsara&pic=catalogue"
+    - paragraph: What does this project need, and what exists?
+    - paragraph: "Nothing to recommend yet: scan the registries, or come back after more sessions."
+    - paragraph: 4 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Coach":
+        - /url: "#coach"
+      - link "Glossary":
+        - /url: "#glossary"
+    - button "Catalogue's value Not priced No data yet Why?"
+    - button "What is Catalogue's value?": ⓘ
+    - button "Needs 0 Why?"
+    - button "What is Needs?": ⓘ
+    - button "Last scan Never No data yet Why?"
+    - button "What is Last scan?": ⓘ
+    - button "Recommendations 0 Why?"
+    - button "What is Recommendations?": ⓘ
+    - region "What this project could use":
+      - heading "What this project could use" [level=2]
+      - status:
+        - text: No gaps found
+        - paragraph: "Needs come from this project's files and sessions: languages read without a language server, TDD below target, low cache use, services it depends on."
+    - paragraph: "Catalog: 6 listings from this machine only. Nothing has been asked of the registries yet."
+    - button "Scan the registries…"
+    - region "Benchmarks":
+      - heading "Benchmarks" [level=2]
+      - status:
+        - text: No benchmark suite
+        - paragraph:
+          - code: wit bench init
+          - text: writes an example to
+          - code: .claude/wit/bench.json
+          - text: ": tasks (a prompt and a check command) and arms (a product, model or files) to run each with."
+    - button "Show details"

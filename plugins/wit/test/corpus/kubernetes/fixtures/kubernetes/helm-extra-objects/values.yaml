@@ -1,0 +1,11 @@
+extraObjects:
+  - apiVersion: v1
+    kind: ConfigMap
+    metadata:
+      name: extra-from-values
+    data:
+      a: "1"
+  - apiVersion: policy/v1
+    kind: PodDisruptionBudget
+    metadata:
+      name: extra-pdb

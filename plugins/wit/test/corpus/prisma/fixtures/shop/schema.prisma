@@ -1,0 +1,79 @@
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+  relationMode = "prisma"
+}
+
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["fullTextIndex"]
+}
+
+model Customer {
+  id        Int      @default(autoincrement()) @id
+  email     String   @unique(map: "customer_email_key")
+  fullName  String   @map(name: "full_name")
+  orders    Order[]
+  createdAt DateTime @map("created_at") @default(now())
+
+  @@map("customers")
+}
+
+model Category {
+  id       Int        @default(autoincrement()) @id
+  slug     String     @unique
+  parentId Int?       @map("parent_id")
+  parent   Category?  @relation("CategoryTree", fields: [parentId], references: [id])
+  children Category[] @relation("CategoryTree")
+  products Product[]
+
+  @@index([parentId])
+  @@map("categories")
+}
+
+model Product {
+  id          Int         @id @default(autoincrement())
+  sku         String      @db.VarChar(64) @unique
+  title       String      @db.VarChar(255)
+  description String      @db.Text
+  priceCents  Int         @map("price_cents")
+  categoryId  Int         @map("category_id")
+  category    Category    @relation(fields: [categoryId], references: [id])
+  items       OrderItem[]
+
+  @@fulltext([title, description])
+  @@index([categoryId])
+  @@map("products")
+}
+
+model Order {
+  id         Int         @id @default(autoincrement())
+  customerId Int         @map("customer_id")
+  status     OrderStatus @default(PENDING)
+  placedAt   DateTime    @default(now()) @map("placed_at")
+  customer   Customer    @relation(fields: [customerId], references: [id])
+  items      OrderItem[]
+
+  @@index([customerId, placedAt(sort: Desc)])
+  @@map("orders")
+}
+
+model OrderItem {
+  id        Int     @id @default(autoincrement())
+  orderId   Int     @map("order_id")
+  productId Int     @map("product_id")
+  quantity  Int     @default(1)
+  order     Order   @relation(fields: [orderId], references: [id], onDelete: Cascade, onUpdate: NoAction)
+  product   Product @relation(fields: [productId], references: [id])
+
+  @@unique([orderId, productId], name: "order_product")
+  @@map("order_items")
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  SHIPPED
+  CANCELLED
+  @@map("order_status")
+}

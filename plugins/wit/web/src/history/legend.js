@@ -14,13 +14,16 @@ const HX_SEV_WORDS = ["No flags", "Low", "Medium", "High", "Severe"];
  * or hollow), hatch (not measured), ring (selected), opacity (filtered out); in History (2.13) outline (the outer
  * stroke: changed, a dashed ghost removed, dotted not yet added), arrow (from a renamed file's old place), pip (a
  * flag new, worse or reintroduced in (A, playhead]), check (a flag fixed there) and tick (a file the last step of
- * the transport touched, under reduced motion; with motion it pulses instead) and slash (a muted flag's glyph, ARCH-31). A family
+ * the transport touched, under reduced motion; with motion it pulses instead) and slash (a muted flag's glyph, ARCH-31); in 2.14
+ * keyline (a kind: an entity's, or a DDD role a type's methods carry, each with its own dash and label). A family
  * has its group (HX_GROUPS), whether Wit observes it (its sample glyph filled) or finds it likely (hollow) and the
  * short word its count strip says; a mark has the words the legend shows it with.
  */
 export const HX_LEGEND = [
   ...HX_SEV_WORDS.map((word, i) => ({ id: `sev${i}`, channel: "fill", colour: "flags", value: `hx-s${i}`, word, from: "2.12" })),
   { id: "solid", channel: "glyph", value: "solid", short: "S", word: "single responsibility", label: "Single responsibility", group: "solid", observed: false, from: "2.12", about: "A source file of 400 or more code lines that grew in the range: likely doing more than one job." },
+  { id: "solid-l", channel: "glyph", value: "solid-l", short: "L", word: "Liskov substitution", label: "Liskov substitution", group: "solid", observed: false, from: "2.14", about: "A subtype that overrides a member its base implements with a body that only refuses or is empty: likely breaking code written for the base." },
+  { id: "solid-i", channel: "glyph", value: "solid-i", short: "I", word: "interface segregation", label: "Interface segregation", group: "solid", observed: false, from: "2.14", about: "A class that stubs some of an interface's members while it implements others: the interface is likely wider than it needs." },
   { id: "coupling", channel: "glyph", value: "coupling", short: "D", word: "coupling and layering", label: "Coupling and layering", group: "solid", observed: true, from: "2.12", about: "An import that breaks one of the layering rules in .claude/wit.json (architecture.rules)." },
   { id: "cycles", channel: "glyph", value: "cycles", short: "cycles", word: "import cycle", label: "Import cycles", group: "design", observed: true, from: "2.12", about: "The file is in a ring of files that import each other." },
   { id: "complexity", channel: "glyph", value: "complexity", short: "complexity", word: "complexity and change risk", label: "Complexity and change risk", group: "design", observed: true, from: "2.12", about: "A function over cyclomatic complexity 10, or with a CRAP score of 30 or more (complex and little tested)." },
@@ -31,7 +34,7 @@ export const HX_LEGEND = [
   { id: "selected", channel: "ring", value: "hx-sel", word: "selected", mark: "Ringed: selected", from: "2.12" },
   { id: "filtered", channel: "opacity", value: "hx-dim", word: "filtered", mark: "Faded: filtered out", from: "2.12" },
   { id: "tdd", channel: "glyph", value: "tdd", short: "TDD", word: "test-first broken", label: "Test-first broken", group: "tdd", observed: false, from: "2.13", about: "A commit that changed source without a test (read from git: likely), or code a session wrote before its test (a guardrail saw it: observed)." },
-  { id: "temporal", channel: "glyph", value: "temporal", short: "temporal", word: "temporal coupling", label: "Temporal coupling", group: "design", observed: true, from: "2.14" },
+  { id: "temporal", channel: "glyph", value: "temporal", short: "temporal", word: "temporal coupling", label: "Temporal coupling", group: "design", observed: true, from: "2.14", waits: "its detector" },
   { id: "changed", channel: "outline", value: "hx-chg", word: "changed in range", mark: "Changed in range", from: "2.13" },
   { id: "gone", channel: "outline", value: "hx-gone", word: "removed in range", mark: "Removed in range", from: "2.13" },
   { id: "later", channel: "outline", value: "hx-later", word: "not yet added", mark: "Not yet added", from: "2.13" },
@@ -40,6 +43,27 @@ export const HX_LEGEND = [
   { id: "fixed", channel: "check", value: "sc-g-fixed", word: "fixed in range", mark: "Fixed", from: "2.13" },
   { id: "touched", channel: "tick", value: "hx-tick", word: "changed at this step", mark: "Ticked: changed at this step", from: "2.13" },
   { id: "muted", channel: "slash", value: "sc-muted", word: "muted", mark: "Muted", from: "2.13" },
+  // 2.14's kinds (ARCH-36, ARCH-37): a 1 px inner keyline inset 4 px, one dash pattern each, never the outer stroke or
+  // the ring. An entity's kind, then each DDD role a type's methods carry.
+  ...[
+    ["endpoint", "endpoint", "Endpoint", "6 3"],
+    ["table", "table", "Table", "1 0"],
+    ["column", "column", "Column", "2 2"],
+    ["aggregate-root", "aggregate root", "Aggregate root", "8 2 2 2"],
+    ["entity", "entity", "Entity", "4 2"],
+    ["value-object", "value object", "Value object", "1 3"],
+    ["repository", "repository", "Repository", "6 2 1 2"],
+    ["domain-service", "domain service", "Domain service", "3 3 1 3"],
+    ["application-service", "application service", "Application service", "10 3"],
+  ].map(([id, word, label, dash]) => ({ id, channel: "keyline", value: `hx-k-${id}`, word, label, dash, from: "2.14" })),
+  // 2.15's Infra kinds (ARCH-41): an Infra file, and the jobs, stages, services and resources it holds.
+  ...[
+    ["infra-file", "infra file", "Infra file", "12 2"],
+    ["job", "CI job", "CI job", "5 1"],
+    ["stage", "Docker stage", "Docker stage", "3 1 1 1"],
+    ["service", "compose service", "Compose service", "2 1"],
+    ["resource", "Terraform resource", "Terraform resource", "7 2 1 2 1 2"],
+  ].map(([id, word, label, dash]) => ({ id, channel: "keyline", value: `hx-k-${id}`, word, label, dash, from: "2.15" })),
 ];
 
 /** The legend's family headings, in order; SOLID's O is a summary number only, never painted. */
@@ -49,12 +73,12 @@ export const HX_GROUPS = [
   { id: "design", label: "Good design" },
 ];
 
-/** The families in glyph order: the legend's headings in order, then each heading's families as the table lists them (TDD, S, D, cycles, complexity, hotspot, temporal). */
+/** The families in glyph order: the legend's headings in order, then each heading's families as the table lists them (TDD, S, L, I, D, cycles, complexity, hotspot, temporal). */
 const HX_GLYPH_ORDER = HX_GROUPS.flatMap((g) => HX_LEGEND.filter((e) => e.channel === "glyph" && e.group === g.id));
 
 /**
  * The family count strip (ARCH-22) of a set of flags (a module's files'): one segment per family with a count, in
- * glyph order, so at most 7: { family, short, n (its files), observed (any of them observed) }; a muted flag isn't painted.
+ * glyph order, so at most 9: { family, short, n (its files), observed (any of them observed) }; a muted flag isn't painted.
  */
 export function hxStrip(flags) {
   return HX_GLYPH_ORDER.map((e) => {
@@ -70,13 +94,22 @@ const hxRel = (v) => v.split(".").reduce((n, x) => n * 1000 + Number(x), 0);
 /** The entries a release draws: those from it and before. */
 export const hxEntries = (release) => HX_LEGEND.filter((e) => hxRel(e.from) <= hxRel(release));
 /** The release the Map draws. */
-export const HX_RELEASE = "2.13";
+export const HX_RELEASE = "2.14";
 /** Each family's word, as a cell's name says it. */
 export const HX_FAMILY_WORDS = Object.fromEntries(HX_LEGEND.filter((e) => e.channel === "glyph").map((e) => [e.value, e.word]));
-/** The families this release draws, in the legend's order. */
-export const HX_FAMILIES = hxEntries(HX_RELEASE).filter((e) => e.channel === "glyph");
+/** The families this release draws, in the legend's order: none that still waits for what finds it (temporal coupling, its detector). */
+export const HX_FAMILIES = hxEntries(HX_RELEASE).filter((e) => e.channel === "glyph" && !e.waits);
 /** The words the legend shows a mark with (observed, likely, unmeasured, selected, filtered; in History changed, gone, later, renamed, new, fixed). */
 export const hxMark = (id) => HX_LEGEND.find((e) => e.id === id).mark;
+/** The kinds (2.14), in the Kinds legend's order: entities' first, then the DDD roles. */
+export const HX_KINDS = HX_LEGEND.filter((e) => e.channel === "keyline");
+/** A node's kind entry id: its type's DDD role when it has one an entry names, else its own kind when an entry names it; null for none. */
+export function hxKeyline(node) {
+  const id = node.role ? node.role.role : node.kind;
+  return HX_KINDS.some((e) => e.id === id) ? id : null;
+}
+/** A role's words in a name or the legend: its word, "(likely)" when folder and name conventions alone give it. */
+export const hxRoleWords = (role, word) => `${word}${role.confidence === "likely" ? " (likely)" : ""}`;
 /** A node's flags in words, each family's with observed or likely, and muted (ARCH-31) ("" with none): one wording for names and tables. */
 export const hxFlagWords = (flags) => flags.map((x) => `${HX_FAMILY_WORDS[x.family] ?? x.family} (${x.observed ? "observed" : "likely"}${x.muted ? ", muted" : ""})`).join(", ");
 
@@ -159,11 +192,14 @@ export const hxChangeWords = (c) => (c.change ? HX_CHANGES[c.change].words(c) : 
 /**
  * Every node's accessible name (UX-23), one function for all: its name (a file's path, a module's, a function's
  * Owner.name label) and kind, then for a module its files, how many are flagged with each family's count (a module
- * has no Colour by fill of its own, so no figure) and how many are too small to draw; for a file or function the Colour by's figure, each flag (observed or likely), not measured by the scan;
+ * has no Colour by fill of its own, so no figure) and how many are too small to draw; for a file, function or entity (its kind
+ * word: endpoint, table, column) a method's DDD role (2.14), the Colour by's figure, each flag (observed or likely), not measured by the scan;
  * then filtered out (opts.only, a family) or selected (opts.sel, its path).
  */
 export function hxNodeName(f, colour, opts = {}) {
   const sel = opts.sel === f.path ? "selected" : null;
+  // An entity root (ARCH-36): its name and what it holds.
+  if (f.kind === "root") return `${f.label}, root: ${[f.holds, sel].filter(Boolean).join(", ")}`;
   if (f.kind === "module") {
     // A module has no fill of its own: its files are coloured. Its name counts each family they hold instead.
     const fams = Object.keys(HX_FAMILY_WORDS).map((fam) => {
@@ -177,6 +213,10 @@ export function hxNodeName(f, colour, opts = {}) {
   const flags = n ? `${n} ${n === 1 ? "flag" : "flags"}: ${hxFlagWords(f.flags)}` : "no flags";
   const out = hxOut(f, opts.only) ? `filtered out: only ${opts.only === "new" ? "new in range" : HX_FAMILY_WORDS[opts.only]} shown` : null;
   const fresh = f.flags.filter((x) => x.new).length;
-  const parts = [...hxChangeWords(f), hxValue(colour, f), flags, fresh ? `${fmtNum(fresh)} new in range` : null, f.fixed ? `${fmtNum(f.fixed)} fixed in range` : null, f.touched ? "changed at this step" : null, f.scanned === false ? "not measured by the scan" : null, out, sel];
-  return `${f.label ?? f.path}, ${f.kind ?? "file"}: ${parts.filter(Boolean).join(", ")}`;
+  const kind = f.role ? hxKeyline(f) : null;
+  const role = kind ? hxRoleWords(f.role, HX_KINDS.find((e) => e.id === kind).word) : null;
+  const parts = [role, ...hxChangeWords(f), hxValue(colour, f), flags, fresh ? `${fmtNum(fresh)} new in range` : null, f.fixed ? `${fmtNum(f.fixed)} fixed in range` : null, f.touched ? "changed at this step" : null, f.scanned === false ? "not measured by the scan" : null, out, sel];
+  // A kind the Kinds legend names is said by its word (an infra file, a Docker stage); any other as it is.
+  const word = HX_KINDS.find((e) => e.id === f.kind)?.word ?? f.kind ?? "file";
+  return `${f.label ?? f.path}, ${word}: ${parts.filter(Boolean).join(", ")}`;
 }

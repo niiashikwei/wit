@@ -1,0 +1,4 @@
+apiVersion: v2
+name: extra-objects
+version: 3.1.0
+kubeVersion: ">=1.25.0-0"

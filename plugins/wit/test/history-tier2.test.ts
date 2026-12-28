@@ -64,7 +64,7 @@ test("a Tier 2 job scans and folds from the default range's A to the tip, and it
   const { r } = project();
   const { db } = await run(r.root, job("background", 2), (db) => {
     db.prepare("insert into blobs (oid, size, available) values ('old', 1, 'read')").run();
-    db.prepare("insert into scans (blob_id, history_scan_version, payload) values ((select id from blobs where oid = 'old'), ?, '{}')").run(HISTORY_SCAN_VERSION - 1);
+    db.prepare("insert into scans (blob_id, history_scan_version, payload) values ((select id from blobs where oid = 'old'), 2, '{}')").run();
   });
   const range = currentRange({ root: r.root, db, git: runGit, cfg: normalise({}) }, LIM)!;
   assert.equal(range.from.tag, "v1.0.0");
@@ -149,5 +149,5 @@ test("with no main branch there is no range, and a Tier 2 job is done with nothi
 
 // @req DATA-14 QUAL-14
 test("History's version is raised for the fold, so what slice 2's empty work marked done at Tier 2 is done again", () => {
-  assert.equal(HISTORY_VERSION, 3);
+  assert.equal(HISTORY_VERSION, 4, "4 (2.15): the fold writes symbol_changes and line_age (ARCH-45), so a fold made before is made again; the blobs it names are scanned again under HISTORY_SCAN_VERSION 5 (line hashes and ARCH-9's owner as each function's type), which SCAN_PASS names");
 });

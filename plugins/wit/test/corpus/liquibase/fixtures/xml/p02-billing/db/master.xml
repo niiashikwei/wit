@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <includeAll path="db/changes/"/>
+  <include file="db/views/reporting-views.xml"/>
+</databaseChangeLog>

@@ -1,0 +1,84 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Files",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/files": {
+      "$ref": "paths/files.json"
+    },
+    "/files/{fileId}": {
+      "get": {},
+      "delete": {
+        "responses": {}
+      }
+    },
+    "/files/{fileId}/content": {
+      "get": {
+        "summary": "Get content",
+        "operationId": "getContent",
+        "tags": [
+          "content"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "summary": "Put content",
+        "operationId": "putContent",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "head": {
+        "summary": "Head content",
+        "operationId": "headContent",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "files-legacy": {
+      "get": {
+        "summary": "Get legacy",
+        "operationId": "getLegacy",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/folders": {
+      "get": {
+        "summary": "Get folders",
+        "operationId": "getFolders",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Post folders",
+        "operationId": "postFolders",
+        "tags": [
+          "folders"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

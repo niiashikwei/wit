@@ -1,5 +1,5 @@
 // The Map's glyphs (ARCH-22): one shared SVG set, drawn in a 12-unit square and scaled to size. A family is a
-// letter shape (S single responsibility, D coupling and layering, T test-first; drawn as paths, never text, so a
+// letter shape (S single responsibility, L Liskov substitution, I interface segregation, D coupling and layering, T test-first; drawn as paths, never text, so a
 // cell's visible text is only its name) or a small line drawing (a cycle's arrow, a complexity zigzag, a
 // hotspot's flame, temporal coupling's two rings), and History's check for a flag fixed in the range. Filled (sc-obs) is observed,
 // hollow (sc-lik) is likely; the page's CSS colours them, so forced colours and every design restyle them
@@ -8,6 +8,8 @@
 /** Each family's glyph: the paths of its drawing (12 × 12), and the letter it shows when it is one. */
 export const SC_GLYPHS = {
   solid: { letter: "S", d: ["M8.4 3.7C7.9 3 7.1 2.6 6 2.6c-1.4 0-2.4.7-2.4 1.7 0 2.4 5 1.2 5 3.7 0 1-1 1.8-2.6 1.8-1.1 0-2-.4-2.6-1.1"] },
+  "solid-l": { letter: "L", d: ["M4.2 2.6v6.8h4.2"] },
+  "solid-i": { letter: "I", d: ["M6 2.6v6.8", "M4.2 2.6h3.6M4.2 9.4h3.6"] },
   coupling: { letter: "D", d: ["M3.6 2.6v6.8h1.9a3.4 3.4 0 0 0 0-6.8z"] },
   cycles: { d: ["M9.6 4.4A4 4 0 1 0 10 7", "M10 1.8v2.8H7.2"] },
   complexity: { d: ["M1.5 8.5l2.5-5 2.5 5 2.5-5 1.5 3"] },

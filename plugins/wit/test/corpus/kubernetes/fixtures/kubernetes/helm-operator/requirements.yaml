@@ -1,0 +1,4 @@
+dependencies:
+- name: common
+  version: 1.x.x
+  repository: https://charts.example.com

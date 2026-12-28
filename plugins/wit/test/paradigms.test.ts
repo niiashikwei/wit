@@ -50,14 +50,14 @@ test("the paradigm lives in the URL as `paradigm`: Classic is left out, a bad va
   assert.equal(paradigmFrom("#cost?paradigm=neon", "matrix"), "classic", "a bad value is Classic");
   assert.equal(toHash({ ...parseHash("#cost"), paradigm: "classic" }), "#cost");
   assert.equal(toHash({ ...parseHash("#cost?range=30d&details=1"), paradigm: "samsara" }), "#cost?range=30d&details=1&paradigm=samsara");
-  assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "flow", paradigm: "matrix" })), { ...DEFAULTS, view: "flow", paradigm: "matrix" });
+  assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "coach", paradigm: "matrix" })), { ...DEFAULTS, view: "coach", paradigm: "matrix" });
   // A link with a paradigm wins; a link without one (a tab, a chip) keeps the saved choice.
-  assert.equal(paradigmFrom("#flow?paradigm=matrix", "samsara"), "matrix");
+  assert.equal(paradigmFrom("#coach?paradigm=matrix", "samsara"), "matrix");
   // A design that never shipped (an early link, an old saved choice) is Classic.
-  assert.equal(paradigmFrom("#flow?paradigm=earth", "samsara"), "classic", "a stale link");
-  assert.equal(paradigmFrom("#flow", "earth"), "classic", "a stale saved choice");
-  assert.equal(paradigmFrom("#flow?paradigm=bogus", "samsara"), "classic");
-  assert.equal(paradigmFrom("#flow", "samsara"), "samsara");
+  assert.equal(paradigmFrom("#coach?paradigm=earth", "samsara"), "classic", "a stale link");
+  assert.equal(paradigmFrom("#coach", "earth"), "classic", "a stale saved choice");
+  assert.equal(paradigmFrom("#coach?paradigm=bogus", "samsara"), "classic");
+  assert.equal(paradigmFrom("#coach", "samsara"), "samsara");
   assert.equal(paradigmFrom("", "nonsense"), "classic");
   assert.equal(paradigmFrom(undefined, null), "classic");
 });
@@ -162,16 +162,16 @@ test("nav is a pure string function in every paradigm: it touches no page, even 
 // @req UX-5 UI-9
 test("frame is optional with a pass-through default; a paradigm that has one gets the view, the html, the ctx and the model", () => {
   const bare = { id: "bare", present: () => "<p>mine</p>", nav: () => "" };
-  assert.equal(presentView(bare, "flow", {}, [], {}), "<p>mine</p>", "no frame: the html as it is");
+  assert.equal(presentView(bare, "coach", {}, [], {}), "<p>mine</p>", "no frame: the html as it is");
   assert.equal((paradigmOf("classic") as any).frame, undefined, "Classic is the pass-through: it has no frame");
   const seen: any[] = [];
   const framed = { ...bare, frame: (...a: any[]) => { seen.push(a); return "framed"; } };
-  assert.equal(presentView(framed, "flow", {}, [], {}), "framed");
+  assert.equal(presentView(framed, "coach", {}, [], {}), "framed");
   const [view, html, ctx, model] = seen[0];
-  assert.equal(view, "flow");
+  assert.equal(view, "coach");
   assert.equal(html, "<p>mine</p>");
-  assert.equal(ctx.view, "flow");
-  assert.equal(model.view, "flow");
+  assert.equal(ctx.view, "coach");
+  assert.equal(model.view, "coach");
   assert.equal(model.loading, true, "the model says when the view is still loading: no need to read the html");
 });
 
@@ -183,8 +183,8 @@ test("ctx: nav gets only {view, defs}; present and frame get the page state plus
   navFor(spy, VIEWS, state);
   assert.deepEqual(Object.keys(got.nav).sort(), ["defs", "view"]);
   assert.deepEqual(got.nav, { view: "cost", defs: DEFS_STUB });
-  navFor(spy, VIEWS, { view: "flow" });
-  assert.deepEqual(got.nav, { view: "flow", defs: [] }, "before the registry loads, no defs");
+  navFor(spy, VIEWS, { view: "coach" });
+  assert.deepEqual(got.nav, { view: "coach", defs: [] }, "before the registry loads, no defs");
   const page = { metric: "x", details: true, product: "codex", canApply: false, discover: {}, coachLine: null };
   presentView(spy, "cost", {}, DEFS_STUB, page);
   assert.deepEqual(got.present, { ...page, defs: DEFS_STUB, view: "cost" });
@@ -259,8 +259,8 @@ test("`alt` is a paradigm's own place in the URL (Matrix's depth and focus): kep
   assert.equal(parseHash("#cost").alt, null);
   assert.equal(parseHash("#cost?alt=3:cost.estimated&paradigm=matrix").alt, "3:cost.estimated");
   for (const bad of ["", "<x>", "a b", "x".repeat(61), "-1"]) assert.equal(parseHash(`#cost?alt=${encodeURIComponent(bad)}`).alt, null, bad);
-  assert.equal(toHash({ ...parseHash("#flow"), alt: "4" }), "#flow?alt=4");
-  assert.equal(toHash({ ...parseHash("#flow?details=1&paradigm=matrix"), alt: "1,2.5" }), "#flow?details=1&paradigm=matrix&alt=1%2C2.5");
+  assert.equal(toHash({ ...parseHash("#coach"), alt: "4" }), "#coach?alt=4");
+  assert.equal(toHash({ ...parseHash("#coach?details=1&paradigm=matrix"), alt: "1,2.5" }), "#coach?details=1&paradigm=matrix&alt=1%2C2.5");
   assert.deepEqual(parseHash(toHash({ ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "matrix" })), { ...DEFAULTS, view: "cost", alt: "2:x", paradigm: "matrix" });
 });
 
@@ -287,9 +287,9 @@ test("mount gets the page: the stage hands every mount the same page API, and Cl
 
 // @req UX-15
 test("answers: a paradigm's Ask answer joins the list newest first with its question and evidence; null or a malformed one is no answer", () => {
-  const a1 = { answer: "<p>Cost is up.</p>", evidence: [{ view: "cost", metric: "cost.estimated" }, { view: "nowhere" }, { view: "flow", metric: 7 }, null, { view: "flow" }] };
+  const a1 = { answer: "<p>Cost is up.</p>", evidence: [{ view: "cost", metric: "cost.estimated" }, { view: "nowhere" }, { view: "coach", metric: 7 }, null, { view: "coach" }] };
   const one = addAnswer([], " why is cost up? ", a1, 5);
-  assert.deepEqual(one, [{ q: "why is cost up?", answer: "<p>Cost is up.</p>", evidence: [{ view: "cost", metric: "cost.estimated" }, { view: "flow" }], at: 5 }], "evidence names known views (a metric only as text)");
+  assert.deepEqual(one, [{ q: "why is cost up?", answer: "<p>Cost is up.</p>", evidence: [{ view: "cost", metric: "cost.estimated" }, { view: "coach" }], at: 5 }], "evidence names known views (a metric only as text)");
   const two = addAnswer(one, "and flow?", { answer: "<p>Flow.</p>" }, 6);
   assert.deepEqual(two.map((x: any) => [x.q, x.evidence]), [["and flow?", []], ["why is cost up?", one[0]!.evidence]]);
   for (const bad of [null, undefined, {}, { answer: 3 }, { answer: "" }, "text"]) assert.equal(addAnswer(two, "q", bad as any, 7), two, JSON.stringify(bad));

@@ -1,0 +1,1989 @@
+{
+  "family": "terraform",
+  "gate": "detector",
+  "rule": "A fixture is one Terraform module directory under fixtures/<provider>/ (its .tf files, with any .tfvars and .tf.json files beside them); a nested module (modules/<name>/ inside another fixture) is its own fixture, and its files belong to it alone. A positive is each top-level `resource \"<type>\" \"<name>\" {` block of the module's own .tf files (labels quoted or bare identifiers, a valid Terraform identifier each), keyed `resource <type>.<name>`, whatever count, for_each, dynamic blocks, lifecycle, nested blocks, strings and heredocs it holds. Nothing else is one: data, module, variable, output, locals, provider, terraform, moved (its from address included), import (its to address with no resource block), removed and check blocks (a check's scoped data block too); resource text in #, // and /* */ comments, quoted strings (escaped quotes and ${} interpolation included) and <<EOT or <<-EOT heredocs; attributes and object keys named resource; another module's resources; and every resource in a .tfvars or .tf.json file, which the reader does not read (a .tf.json resource is real to Terraform but out of this reader's scope).",
+  "positives": [
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "key": "resource aws_vpc.main"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "key": "resource aws_subnet.public"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "key": "resource aws_subnet.private"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "key": "resource aws_internet_gateway.gw"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "key": "resource aws_route_table.public"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "key": "resource aws_route_table_association.public"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "key": "resource aws_security_group.web"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "key": "resource aws_launch_template.web"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "key": "resource aws_autoscaling_group.web"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "key": "resource aws_lb.web"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "key": "resource aws_lb_target_group.web"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "key": "resource aws_lb_listener.http"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "key": "resource aws_s3_bucket.site"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "key": "resource aws_s3_bucket_website_configuration.site"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "key": "resource aws_s3_bucket_policy.site"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "key": "resource aws_cloudfront_origin_access_control.oac"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "key": "resource aws_cloudfront_distribution.cdn"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "key": "resource aws_iam_role.lambda"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "key": "resource aws_iam_role_policy_attachment.logs"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "key": "resource aws_lambda_function.api"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "key": "resource aws_apigatewayv2_api.http"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "key": "resource aws_apigatewayv2_integration.lambda"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "key": "resource aws_apigatewayv2_route.any"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "key": "resource aws_lambda_permission.apigw"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "key": "resource random_password.master"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "key": "resource aws_db_subnet_group.main"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "key": "resource aws_db_parameter_group.pg"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "key": "resource aws_db_instance.main"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "key": "resource aws_secretsmanager_secret.db"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "key": "resource aws_secretsmanager_secret_version.db"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "key": "resource aws_iam_role.cluster"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "key": "resource aws_iam_role_policy_attachment.cluster"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "key": "resource aws_cloudwatch_log_group.eks"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "key": "resource aws_eks_cluster.main"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "key": "resource aws_iam_role.node"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "key": "resource aws_eks_node_group.default"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "key": "resource aws_dynamodb_table.orders"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "key": "resource aws_sqs_queue.dlq"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "key": "resource aws_sqs_queue.orders"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "key": "resource aws_sns_topic.orders"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "key": "resource aws_sns_topic_subscription.sqs"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "key": "resource aws_sqs_queue_policy.orders"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "key": "resource tls_private_key.ops"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "key": "resource aws_key_pair.ops"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "key": "resource aws_instance.bastion"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "key": "resource aws_eip.bastion"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "key": "resource aws_security_group_rule.ssh"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "key": "resource aws_iam_group.ops"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "key": "resource aws_iam_user.ci"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "key": "resource aws_iam_access_key.ci"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "key": "resource aws_iam_policy.deploy"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "key": "resource aws_iam_user_policy_attachment.ci"
+    },
+    {
+      "fixture": "fixtures/aws/cloudwatch-alarms",
+      "framework": "aws",
+      "key": "resource aws_sns_topic.alerts"
+    },
+    {
+      "fixture": "fixtures/aws/cloudwatch-alarms",
+      "framework": "aws",
+      "key": "resource aws_cloudwatch_metric_alarm.cpu"
+    },
+    {
+      "fixture": "fixtures/aws/cloudwatch-alarms",
+      "framework": "aws",
+      "key": "resource aws_cloudwatch_log_metric_filter.errors"
+    },
+    {
+      "fixture": "fixtures/aws/cloudwatch-alarms",
+      "framework": "aws",
+      "key": "resource aws_cloudwatch_dashboard.main"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root",
+      "framework": "aws",
+      "key": "resource aws_kms_key.main"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root",
+      "framework": "aws",
+      "key": "resource aws_kms_alias.main"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root/modules/storage",
+      "framework": "aws",
+      "key": "resource aws_s3_bucket.this"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root/modules/storage",
+      "framework": "aws",
+      "key": "resource aws_s3_bucket_versioning.this"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root/modules/storage",
+      "framework": "aws",
+      "key": "resource aws_s3_bucket_server_side_encryption_configuration.this"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root/modules/storage",
+      "framework": "aws",
+      "key": "resource aws_s3_bucket_public_access_block.this"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "key": "resource aws_route53_zone.main"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "key": "resource aws_acm_certificate.main"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "key": "resource aws_route53_record.validation"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "key": "resource aws_acm_certificate_validation.main"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "key": "resource aws_route53_record.ns"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "key": "resource aws_ecs_cluster.main"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "key": "resource aws_cloudwatch_log_group.app"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "key": "resource aws_ecs_task_definition.app"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "key": "resource aws_ecs_service.app"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "key": "resource aws_appautoscaling_target.ecs"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "key": "resource aws_appautoscaling_policy.cpu"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "key": "resource aws_security_group.endpoints"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "key": "resource aws_vpc_endpoint.s3"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "key": "resource aws_vpc_endpoint.dynamodb"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "key": "resource aws_vpc_endpoint.interface"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "key": "resource aws_ssm_parameter.app"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "key": "resource aws_ssm_parameter.hash"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "key": "resource aws_ssm_parameter.template"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "key": "resource aws_ssm_parameter.after_tricks"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "key": "resource aws_ssm_document.runbook"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "key": "resource azurerm_resource_group.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "key": "resource azurerm_virtual_network.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "key": "resource azurerm_subnet.app"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "key": "resource azurerm_subnet.data"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "key": "resource azurerm_network_security_group.app"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "key": "resource azurerm_subnet_network_security_group_association.app"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "key": "resource azurerm_log_analytics_workspace.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "key": "resource azurerm_kubernetes_cluster.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "key": "resource azurerm_kubernetes_cluster_node_pool.user"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "key": "resource azurerm_role_assignment.acr_pull"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "key": "resource azurerm_service_plan.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "key": "resource azurerm_application_insights.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "key": "resource azurerm_linux_web_app.api"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "key": "resource azurerm_linux_web_app_slot.staging"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "key": "resource random_password.sql"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_mssql_server.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_mssql_database.app"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_mssql_firewall_rule.azure"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_key_vault_secret.sql_password"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "key": "resource azurerm_storage_account.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "key": "resource azurerm_storage_container.data"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "key": "resource azurerm_storage_queue.jobs"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "key": "resource azurerm_storage_management_policy.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "key": "resource azurerm_key_vault.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "key": "resource azurerm_key_vault_access_policy.app"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "key": "resource azurerm_key_vault_key.cmk"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "key": "resource azurerm_private_endpoint.kv"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "key": "resource azurerm_public_ip.vm"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "key": "resource azurerm_network_interface.vm"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "key": "resource azurerm_linux_virtual_machine.vm"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "key": "resource azurerm_managed_disk.data"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "key": "resource azurerm_virtual_machine_data_disk_attachment.data"
+    },
+    {
+      "fixture": "fixtures/azurerm/functions-bare",
+      "framework": "azurerm",
+      "key": "resource random_string.suffix"
+    },
+    {
+      "fixture": "fixtures/azurerm/functions-bare",
+      "framework": "azurerm",
+      "key": "resource azurerm_storage_account.fn"
+    },
+    {
+      "fixture": "fixtures/azurerm/functions-bare",
+      "framework": "azurerm",
+      "key": "resource azurerm_service_plan.fn"
+    },
+    {
+      "fixture": "fixtures/azurerm/functions-bare",
+      "framework": "azurerm",
+      "key": "resource azurerm_linux_function_app.api"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "key": "resource azurerm_monitor_action_group.ops"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "key": "resource azurerm_monitor_metric_alert.cpu"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "key": "resource azurerm_monitor_diagnostic_setting.kv"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "key": "resource azurerm_monitor_scheduled_query_rules_alert_v2.errors"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "key": "resource azurerm_resource_group.hub"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "key": "resource azurerm_virtual_network.hub"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "key": "resource azurerm_public_ip.fw"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "key": "resource azurerm_firewall.hub"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone/modules/peered-net",
+      "framework": "azurerm",
+      "key": "resource azurerm_virtual_network.spoke"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone/modules/peered-net",
+      "framework": "azurerm",
+      "key": "resource azurerm_virtual_network_peering.to_hub"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone/modules/peered-net",
+      "framework": "azurerm",
+      "key": "resource azurerm_virtual_network_peering.from_hub"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone/modules/peered-net",
+      "framework": "azurerm",
+      "key": "resource azurerm_route_table.spoke"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_cosmosdb_account.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_cosmosdb_sql_database.app"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_cosmosdb_sql_container.items"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "key": "resource azurerm_private_dns_zone.cosmos"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "key": "resource azurerm_cdn_frontdoor_profile.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "key": "resource azurerm_cdn_frontdoor_endpoint.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "key": "resource azurerm_cdn_frontdoor_origin_group.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "key": "resource azurerm_cdn_frontdoor_origin.app"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "key": "resource azurerm_cdn_frontdoor_route.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "key": "resource azurerm_servicebus_namespace.main"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "key": "resource azurerm_servicebus_queue.this"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "key": "resource azurerm_servicebus_topic.events"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "key": "resource azurerm_servicebus_subscription.audit"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "key": "resource azurerm_servicebus_namespace_authorization_rule.send"
+    },
+    {
+      "fixture": "fixtures/azurerm/unicode-tags",
+      "framework": "azurerm",
+      "key": "resource azurerm_resource_group.team"
+    },
+    {
+      "fixture": "fixtures/azurerm/unicode-tags",
+      "framework": "azurerm",
+      "key": "resource azurerm_user_assigned_identity.team"
+    },
+    {
+      "fixture": "fixtures/azurerm/unicode-tags",
+      "framework": "azurerm",
+      "key": "resource azurerm_role_assignment.team_reader"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "key": "resource google_compute_network.vpc"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "key": "resource google_compute_subnetwork.app"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "key": "resource google_compute_router.nat"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "key": "resource google_compute_router_nat.nat"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "key": "resource google_compute_firewall.allow_ssh"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "key": "resource google_service_account.gke"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "key": "resource google_project_iam_member.gke"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "key": "resource google_container_cluster.primary"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "key": "resource google_container_node_pool.primary"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "key": "resource google_service_account.run"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "key": "resource google_artifact_registry_repository.images"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "key": "resource google_cloud_run_v2_service.api"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "key": "resource google_cloud_run_v2_service_iam_member.public"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "key": "resource random_password.db"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "key": "resource google_sql_database_instance.main"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "key": "resource google_sql_database.app"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "key": "resource google_sql_user.app"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "key": "resource google_secret_manager_secret.db"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "key": "resource google_secret_manager_secret_version.db"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "key": "resource google_storage_bucket.data"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "key": "resource google_storage_bucket.logs"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "key": "resource google_storage_bucket_iam_member.reader"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "key": "resource google_storage_bucket_object.readme"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "key": "resource google_pubsub_topic.events"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "key": "resource google_pubsub_topic.dead_letter"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "key": "resource google_pubsub_subscription.worker"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "key": "resource google_pubsub_subscription_iam_member.sub"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "key": "resource google_storage_bucket.source"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "key": "resource google_storage_bucket_object.archive"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "key": "resource google_cloudfunctions2_function.handler"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "key": "resource google_cloud_scheduler_job.nightly"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "key": "resource google_folder.team"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "key": "resource google_project.project"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "key": "resource random_id.suffix"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "key": "resource google_project_service.apis"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "key": "resource google_project_iam_binding.owners"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "key": "resource google_monitoring_notification_channel.email"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "key": "resource google_logging_metric.errors"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "key": "resource google_monitoring_alert_policy.cpu"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "key": "resource google_monitoring_dashboard.main"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc",
+      "framework": "google",
+      "key": "resource google_compute_shared_vpc_host_project.host"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc",
+      "framework": "google",
+      "key": "resource google_compute_shared_vpc_service_project.svc"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc/modules/zone-dns",
+      "framework": "google",
+      "key": "resource google_dns_managed_zone.private"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc/modules/zone-dns",
+      "framework": "google",
+      "key": "resource google_dns_record_set.api"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc/modules/zone-dns",
+      "framework": "google",
+      "key": "resource google_dns_record_set.db"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "key": "resource google_bigquery_dataset.analytics"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "key": "resource google_bigquery_table.events"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "key": "resource google_bigquery_table.daily"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "key": "resource google_bigquery_dataset_iam_member.viewer"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "key": "resource google_compute_global_address.lb"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "key": "resource google_compute_managed_ssl_certificate.app"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "key": "resource google_compute_backend_service.app"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "key": "resource google_compute_url_map.app"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "key": "resource google_compute_target_https_proxy.app"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "key": "resource google_compute_global_forwarding_rule.https"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "key": "resource google_kms_key_ring.main"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "key": "resource google_kms_crypto_key.app"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "key": "resource google_kms_crypto_key_iam_member.encrypter"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "key": "resource google_service_account.ci"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "key": "resource google_service_account_key.ci"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "key": "resource google_compute_instance.web"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "key": "resource google_compute_disk.data"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "key": "resource google_compute_attached_disk.data"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "what": "a resource block in a # comment"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "what": "output blocks"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "what": "a terraform block with required_providers"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-network",
+      "framework": "aws",
+      "what": "a provider block"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "what": "a data block (aws_ami)"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "what": "a locals block"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "what": "resource text in a quoted string with escaped quotes"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "what": "a resource block in a <<-EOT user_data heredoc"
+    },
+    {
+      "fixture": "fixtures/aws/web-asg",
+      "framework": "aws",
+      "what": "a dynamic block named like a resource argument"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "what": "a resource block in a // comment"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "what": "a resource block in a <<POLICY heredoc"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "what": "an output block"
+    },
+    {
+      "fixture": "fixtures/aws/static-site",
+      "framework": "aws",
+      "what": "a /* lookalike inside a quoted string"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "what": "a resource block in a /* */ comment"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "what": "a data block (archive_file)"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "what": "a moved block's from address"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "what": "a variable block with a default"
+    },
+    {
+      "fixture": "fixtures/aws/lambda-api",
+      "framework": "aws",
+      "what": "a route key's {proxy+} braces in a string"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "what": "a terraform.tfvars file"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "what": "a resource block in a .tfvars file"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/aws/rds-postgres",
+      "framework": "aws",
+      "what": "a jsonencode object of secret fields"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "what": "a data block (aws_caller_identity)"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "what": "a module block"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "what": "an import block to an address with no resource block"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "what": "data blocks (aws_iam_policy_document)"
+    },
+    {
+      "fixture": "fixtures/aws/eks-cluster",
+      "framework": "aws",
+      "what": "a resource address in depends_on"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "what": "a removed block"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "what": "a check block with a scoped data block"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "what": "resource text in a jsonencode string"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "what": "an output block"
+    },
+    {
+      "fixture": "fixtures/aws/dynamo-sqs",
+      "framework": "aws",
+      "what": "resource text in a check's error_message"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "what": "a data block with bare identifier labels"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "what": "a provider block with an alias"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "what": "a resource key in a tags map"
+    },
+    {
+      "fixture": "fixtures/aws/bastion-host",
+      "framework": "aws",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "what": "a resource block in a // comment with CRLF"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "what": "a locals block"
+    },
+    {
+      "fixture": "fixtures/aws/iam-users-crlf",
+      "framework": "aws",
+      "what": "a sensitive output block"
+    },
+    {
+      "fixture": "fixtures/aws/cloudwatch-alarms",
+      "framework": "aws",
+      "what": "a resource line in a <<EOT dashboard heredoc"
+    },
+    {
+      "fixture": "fixtures/aws/cloudwatch-alarms",
+      "framework": "aws",
+      "what": "resource text in a string with escaped quotes and braces"
+    },
+    {
+      "fixture": "fixtures/aws/cloudwatch-alarms",
+      "framework": "aws",
+      "what": "variable blocks with object types"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root",
+      "framework": "aws",
+      "what": "a terraform block with an s3 backend"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root",
+      "framework": "aws",
+      "what": "a provider block"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root",
+      "framework": "aws",
+      "what": "a module block"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root",
+      "framework": "aws",
+      "what": "the nested module's resources, which are its own fixture's"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root",
+      "framework": "aws",
+      "what": "an output of a module value"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root/modules/storage",
+      "framework": "aws",
+      "what": "a child module's variable blocks"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root/modules/storage",
+      "framework": "aws",
+      "what": "a child module's output block"
+    },
+    {
+      "fixture": "fixtures/aws/platform-root/modules/storage",
+      "framework": "aws",
+      "what": "the root module's resources, which are its parent fixture's"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "what": "a data block (aws_route53_zone)"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "what": "a resource block in a multi-line /* */ comment"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "what": "a moved block's from address"
+    },
+    {
+      "fixture": "fixtures/aws/route53-acm",
+      "framework": "aws",
+      "what": "resource_record attribute names in a for expression"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "what": "a resource in a .tf.json file"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "what": "resource text in a container command string"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "what": "resource_id arguments"
+    },
+    {
+      "fixture": "fixtures/aws/ecs-service",
+      "framework": "aws",
+      "what": "a dynamic block"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "what": "a provider block with default_tags"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "what": "a resource block in a <<-EOT heredoc with an indented closing marker"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "what": "an import block to an address with no resource block"
+    },
+    {
+      "fixture": "fixtures/aws/vpc-endpoints",
+      "framework": "aws",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "what": "a resource block in a # comment inside locals"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "what": "a // lookalike in a URL string"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "what": "a <<EOT lookalike in a quoted string"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "what": "resource text in a <<DOC heredoc"
+    },
+    {
+      "fixture": "fixtures/aws/ssm-params",
+      "framework": "aws",
+      "what": "a locals block"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "what": "a terraform block with required_providers"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "what": "a provider block with features {}"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "what": "a resource block in a # comment"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/azurerm/rg-network",
+      "framework": "azurerm",
+      "what": "resource_group_name arguments"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "what": "a data block (azurerm_client_config)"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "what": "a locals block of node pools"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "what": "a module block"
+    },
+    {
+      "fixture": "fixtures/azurerm/aks-cluster",
+      "framework": "azurerm",
+      "what": "resource text in a quoted string with escaped quotes"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "what": "resource text in an app_settings string"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "what": "a moved block's from address"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "what": "an output block"
+    },
+    {
+      "fixture": "fixtures/azurerm/app-service",
+      "framework": "azurerm",
+      "what": "a /* lookalike in a quoted string"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "what": "a terraform.tfvars file"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "what": "a resource block in a multi-line /* */ comment"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/azurerm/sql-db",
+      "framework": "azurerm",
+      "what": "a lifecycle block"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "what": "a data block (azurerm_resource_group)"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "what": "a resource block in a // comment"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "what": "a removed block"
+    },
+    {
+      "fixture": "fixtures/azurerm/storage-account",
+      "framework": "azurerm",
+      "what": "an output block"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "what": "a data block (azurerm_client_config)"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "what": "an import block to an address with no resource block"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "what": "a check block"
+    },
+    {
+      "fixture": "fixtures/azurerm/key-vault",
+      "framework": "azurerm",
+      "what": "a private_connection_resource_id argument"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "what": "a variable block with CRLF endings"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "what": "a locals block"
+    },
+    {
+      "fixture": "fixtures/azurerm/vm-linux-crlf",
+      "framework": "azurerm",
+      "what": "a resource block in a <<-EOF cloud-init heredoc"
+    },
+    {
+      "fixture": "fixtures/azurerm/functions-bare",
+      "framework": "azurerm",
+      "what": "a data block with bare identifier labels"
+    },
+    {
+      "fixture": "fixtures/azurerm/functions-bare",
+      "framework": "azurerm",
+      "what": "an output block with a URL string"
+    },
+    {
+      "fixture": "fixtures/azurerm/functions-bare",
+      "framework": "azurerm",
+      "what": "a resource_group_name argument"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "what": "a variable block of targets"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "what": "resource text in a <<-QUERY KQL heredoc"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "what": "a dynamic enabled_log block"
+    },
+    {
+      "fixture": "fixtures/azurerm/monitor-alerts",
+      "framework": "azurerm",
+      "what": "a target_resource_id argument"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "what": "a provider block with nested features"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "what": "a module block"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "what": "the nested module's resources, which are its own fixture's"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone",
+      "framework": "azurerm",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone/modules/peered-net",
+      "framework": "azurerm",
+      "what": "a child module's variable blocks"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone/modules/peered-net",
+      "framework": "azurerm",
+      "what": "a child module's output block"
+    },
+    {
+      "fixture": "fixtures/azurerm/landing-zone/modules/peered-net",
+      "framework": "azurerm",
+      "what": "the root module's resources, which are its parent fixture's"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "what": "a data block (azurerm_resource_group)"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "what": "a locals block"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "what": "a moved block's from address"
+    },
+    {
+      "fixture": "fixtures/azurerm/cosmos-db",
+      "framework": "azurerm",
+      "what": "a resource in a .tf.json file"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "what": "a terraform block with required_version"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "what": "an import block to an address with no resource block"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "what": "a /* */ comment before a block on its line"
+    },
+    {
+      "fixture": "fixtures/azurerm/afd-edge",
+      "framework": "azurerm",
+      "what": "a /* lookalike in a patterns string"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "what": "a resource block in a .tfvars file"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "what": "a removed block"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "what": "a sensitive output block"
+    },
+    {
+      "fixture": "fixtures/azurerm/sb-messaging",
+      "framework": "azurerm",
+      "what": "a // comment before a resource"
+    },
+    {
+      "fixture": "fixtures/azurerm/unicode-tags",
+      "framework": "azurerm",
+      "what": "a resource block in a # comment with Unicode"
+    },
+    {
+      "fixture": "fixtures/azurerm/unicode-tags",
+      "framework": "azurerm",
+      "what": "resource text in a Unicode tag value"
+    },
+    {
+      "fixture": "fixtures/azurerm/unicode-tags",
+      "framework": "azurerm",
+      "what": "a resource block in a <<-TEXT heredoc with Unicode"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "what": "a terraform block with required_providers"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "what": "a provider block"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "what": "a resource block in a # comment"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/google/vpc-network",
+      "framework": "google",
+      "what": "a dynamic allow block"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "what": "a data block (google_client_config)"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "what": "a locals block"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "what": "resource text in a quoted string with escaped quotes"
+    },
+    {
+      "fixture": "fixtures/google/gke-cluster",
+      "framework": "google",
+      "what": "a module block with a // in its source"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "what": "a moved block's from address"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "what": "a check block with a scoped data block"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "what": "an output block"
+    },
+    {
+      "fixture": "fixtures/google/cloud-run",
+      "framework": "google",
+      "what": "a resource line in an output's <<EOT heredoc"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "what": "a terraform.tfvars file"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "what": "a resource block in a /* */ comment"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/google/cloud-sql",
+      "framework": "google",
+      "what": "a database_flags block"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "what": "a resource block in a <<-EOT object content heredoc"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "what": "a removed block"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "what": "an output block"
+    },
+    {
+      "fixture": "fixtures/google/gcs-buckets",
+      "framework": "google",
+      "what": "lifecycle_rule blocks"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "what": "a data block (google_project)"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "what": "a locals block"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "what": "a resource block in a // comment"
+    },
+    {
+      "fixture": "fixtures/google/event-bus",
+      "framework": "google",
+      "what": "an import block to an address with no resource block"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "what": "a data block (archive_file) with CRLF endings"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "what": "a variable block with a cron default"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "what": "an output block"
+    },
+    {
+      "fixture": "fixtures/google/functions-crlf",
+      "framework": "google",
+      "what": "a JSON body string naming resource"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "what": "a terraform block with a gcs backend"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "what": "a provider block with an alias"
+    },
+    {
+      "fixture": "fixtures/google/project-factory",
+      "framework": "google",
+      "what": "a data block with bare identifier labels"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "what": "a variable block"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "what": "resource text in a filter string with escaped quotes"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "what": "a resource line in a markdown <<-EOT heredoc with a %{ } directive"
+    },
+    {
+      "fixture": "fixtures/google/ops-alerting",
+      "framework": "google",
+      "what": "resource.type text in a filter string"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc",
+      "framework": "google",
+      "what": "a provider block"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc",
+      "framework": "google",
+      "what": "a module block"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc",
+      "framework": "google",
+      "what": "the nested module's resources, which are its own fixture's"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc",
+      "framework": "google",
+      "what": "variable blocks"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc/modules/zone-dns",
+      "framework": "google",
+      "what": "a child module's variable blocks"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc/modules/zone-dns",
+      "framework": "google",
+      "what": "a child module's output block"
+    },
+    {
+      "fixture": "fixtures/google/shared-vpc/modules/zone-dns",
+      "framework": "google",
+      "what": "the root module's resources, which are its parent fixture's"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "what": "a data block (google_project)"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "what": "a resource line in a <<EOF schema heredoc"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "what": "a resource line in a <<-SQL heredoc"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "what": "a moved block's from address"
+    },
+    {
+      "fixture": "fixtures/google/warehouse",
+      "framework": "google",
+      "what": "a resource in a .tf.json file"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "what": "a terraform block with required_version"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "what": "a check block"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "what": "an interpolated string holding a } in a nested string"
+    },
+    {
+      "fixture": "fixtures/google/load-balancer",
+      "framework": "google",
+      "what": "/* lookalikes in path strings"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "what": "a resource block in a .tfvars file"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "what": "an import block to an address with no resource block"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "what": "a removed block"
+    },
+    {
+      "fixture": "fixtures/google/kms-iam",
+      "framework": "google",
+      "what": "a sensitive output block"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "what": "a locals attribute named resource"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "what": "a module argument named resource"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "what": "a metadata key named resource"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "what": "a labels key named resource"
+    },
+    {
+      "fixture": "fixtures/google/attr-named-resource",
+      "framework": "google",
+      "what": "resource text in a startup-script string"
+    }
+  ]
+}

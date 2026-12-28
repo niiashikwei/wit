@@ -1,0 +1,1718 @@
+{
+  "family": "endpoints-python",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /health"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /users/"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /users/me"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /users/{username}"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /items/"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /items/{item_id}"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "PUT /items/{item_id}"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "DELETE /items/{item_id}"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "POST /api/orders"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /api/orders"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "GET /api/orders/{order_id}/lines/{line_no}"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "PATCH /api/orders/{order_id}"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "key": "POST /admin/"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "GET /todos"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "POST /todos"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "GET /todos/{todo_id}"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "PUT /todos/{todo_id}"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "PATCH /todos/{todo_id}"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "DELETE /todos/{todo_id}"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "HEAD /todos"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "OPTIONS /todos"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "GET /files/{file_path}"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "key": "GET /search"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/login/access-token"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/login/test-token"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/password-recovery/{email}"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/reset-password/"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "GET /api/v1/users/"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/users/"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "PATCH /api/v1/users/me"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "GET /api/v1/users/me"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "DELETE /api/v1/users/me"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/users/signup"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "GET /api/v1/users/{user_id}"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "PATCH /api/v1/users/{user_id}"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/utils/test-email/"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "GET /api/v1/utils/health-check/"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "GET /api/v1/items/"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "GET /api/v1/items/{id}"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "POST /api/v1/items/"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "PUT /api/v1/items/{id}"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "key": "DELETE /api/v1/items/{id}"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "GET /ping"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "GET /ready"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "GET /echo"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "POST /echo"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "GET /anything"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "GET /v2/status"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "GET /v2/reports/r/daily"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "GET /v2/reports/r/monthly/{year}/{month}"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "POST /v2/reports/r/export"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "POST /hooks/github"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "key": "POST /hooks/stripe"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "key": "GET /pets/"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "key": "POST /pets/"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "key": "GET /pets/{pet_id}"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "key": "TRACE /debug"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "key": "GET /health"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "key": "POST /echo"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "GET /v1/accounts"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "GET /v1/accounts/{account_id}"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "POST /v1/accounts/{account_id}/close"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "GET /v1/accounts/{account_id}/statements/{year}"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "GET /v2/accounts"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "GET /v2/accounts/{account_id}"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "POST /v2/accounts/{account_id}/close"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "key": "GET /v2/accounts/{account_id}/statements/{year}"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /hello"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /auth/register"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "POST /auth/register"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /auth/login"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "POST /auth/login"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /auth/logout"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /create"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "POST /create"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /{id}/update"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "POST /{id}/update"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "POST /{id}/delete"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "GET /api/v1/posts"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "POST /api/v1/posts"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "key": "DELETE /api/v1/posts/{post_id}"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "GET /notes"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "POST /notes"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "GET /notes/{note_id}"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "PUT /notes/{note_id}"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "DELETE /notes/{note_id}"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "POST /notes/{note_id}/share"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "GET /users/{username}"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "PATCH /users/{username}"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "GET /files/{subpath}"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "key": "GET /search"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "GET /api/products/"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "GET /api/products/{pid}"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "POST /api/products/"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "PUT /api/products/{pid}"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "DELETE /api/products/{pid}"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "GET /api/carts/{cart_id}"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "POST /api/carts/{cart_id}/items"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "DELETE /api/carts/{cart_id}/items/{line}"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "GET /api/status"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "GET /admin/"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "GET /admin/users"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "key": "POST /admin/users"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "GET /index"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "GET /about/"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "GET /contact"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "POST /contact"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "GET /legal"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "GET /api/v1/ping"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "GET /api/v1/time"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "key": "HEAD /api/v1/time"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "key": "POST /items"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "key": "POST /upload"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /polls/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /polls/{pk}/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /polls/{pk}/results/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /polls/{question_id}/vote/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /blog/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /blog/{year}/{month}/{slug}/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /blog/tag/{tag}/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /blog/archive/{year}/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /blog/feed/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /about/"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "key": "ANY /contact/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /accounts/login/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /accounts/logout/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /accounts/signup/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /accounts/profile/{username}/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /accounts/reset/{uidb64}/{token}/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /api/{version}/items/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /api/{version}/items/{pk}/"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "key": "ANY /api/{version}/items/{pk}/history/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /credit/reports/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /credit/charge/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /api/health/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /community/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /community/threads/{thread_id}/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /community/threads/{thread_id}/reply/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /community/u/{name}/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /community/search/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /shop/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /shop/p/{slug}/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /shop/cart/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /shop/checkout/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /api/v1/products/"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "key": "ANY /api/v1/products/{pk}/"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "key": "ANY /api/notes/"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "key": "ANY /api/notes/{pk}/"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "key": "ANY /api/notes/{pk}/export.{fmt}"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "key": "ANY /api/stats/"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "key": "ANY /api/tags/"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "key": "ANY /robots.txt"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "key": "ANY /sitemap.xml"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "key": "ANY /café/"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "key": "ANY /😀/"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "key": "ANY /{pk}/"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "key": "ANY /print/{pk}.pdf"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /cart/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /cart/add/{product_id}/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /cart/remove/{product_id}/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /orders/create/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /orders/admin/order/{order_id}/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /orders/admin/order/{order_id}/pdf/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /payment/process/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /payment/completed/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /payment/canceled/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /payment/webhook/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /coupons/apply/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /{category_slug}/"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "key": "ANY /{id}/{slug}/"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "app.mount of StaticFiles is a mount, not an endpoint"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "a route decorator inside a docstring (@router.patch /orders/{order_id}/notes)"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "a commented-out @router.delete(\"/purge\")"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "requests.post to a payments API"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "requests.get to a payments API"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "test client call client.get(\"/items/\")"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "test client call client.post(\"/api/orders\")"
+    },
+    {
+      "fixture": "fixtures/fa01-shop",
+      "framework": "fastapi",
+      "what": "test client call client.delete(\"/items/nope\")"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "what": "a route decorator in the module docstring (@app.get /todos/archived)"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "what": "@app.on_event(\"startup\") is a lifecycle hook"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "what": "@app.middleware(\"http\") is middleware"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "what": "@app.exception_handler is an error handler"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "what": "a commented-out @app.get(\"/search/legacy\")"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "what": "a string literal holding @app.post('/not-a-route')"
+    },
+    {
+      "fixture": "fixtures/fa02-single",
+      "framework": "fastapi",
+      "what": "a project decorator @some_cache(ttl=60) under a route"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "what": "httpx.post to a mail API"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "what": "test client call client.get(\"/api/v1/users/me\")"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "what": "test client call client.post(\"/api/v1/users/\")"
+    },
+    {
+      "fixture": "fixtures/fa03-nested",
+      "framework": "fastapi",
+      "what": "test client call client.delete(\"/api/v1/users/me\")"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "what": "requests session.post to a CI server"
+    },
+    {
+      "fixture": "fixtures/fa04-routes",
+      "framework": "fastapi",
+      "what": "requests session.get to a payments API"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "a Typer app's @app.command()"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "a Typer app's @app.callback()"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "a route decorator in a docstring (@app.get /users)"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "@celery.task is a task"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "requests.get inside a task"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "@cache.get(\"/users/{id}\") on an object that is no app or router"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "pytest.fixture decorator"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "pytest.mark.anyio decorator"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "async test client call ac.get(\"/\")"
+    },
+    {
+      "fixture": "fixtures/fa05-decoys",
+      "framework": "fastapi",
+      "what": "async test client call ac.post(\"/pets/\")"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a route decorator in the module docstring (@app.get /items/{item_id})"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "app.include_router in the module docstring"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "@app.on_event(\"shutdown\") is a lifecycle hook"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a route decorator in a function docstring (@app.get /healthz)"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "aiohttp http.get to a status page"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "@legacy.get on a vendor message Router that is not FastAPI's"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "functools.lru_cache decorator"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "requests.put to a cache"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a commented-out @app.post(\"/items\")"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a commented-out #@app.delete with no space"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a class method named get"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a class method named delete"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "repo.get(\"/health\") call"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "requests.delete"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "requests.patch"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "requests.head"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "requests.options"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "httpx.get"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "httpx client c.put"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "repo.delete(\"/health\") call"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a triple-quoted string holding @app.put"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "a string literal holding @router.get('/users')"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "the vendor Router's own get method"
+    },
+    {
+      "fixture": "fixtures/fa06-lookalikes",
+      "framework": "fastapi",
+      "what": "settings.get(path) on a dict"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "what": "test client call client.get(\"/v1/accounts\")"
+    },
+    {
+      "fixture": "fixtures/fa07-versions",
+      "framework": "fastapi",
+      "what": "test client call client.post(\"/v2/accounts/1/close\")"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "what": "@bp.before_app_request is a hook"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "what": "functools.wraps decorator"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "what": "url_for(\"auth.login\") builds a URL"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "what": "a project decorator @login_required under a route"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "what": "@bp.app_template_filter is a template filter"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "what": "@api_bp.errorhandler(404) is an error handler"
+    },
+    {
+      "fixture": "fixtures/fl01-blog",
+      "framework": "flask",
+      "what": "the blueprint's own url_prefix /api, overridden where it is registered"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "a route decorator in the module docstring (@app.route /v0/notes)"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "a commented-out @app.route(\"/admin\")"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "@app.before_request is a hook"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "@app.after_request is a hook"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "@app.errorhandler(404) is an error handler"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "@app.template_filter is a template filter"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "requests.post to a share API"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "request.args.get reads a query argument"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "requests.get to a search API"
+    },
+    {
+      "fixture": "fixtures/fl02-single",
+      "framework": "flask",
+      "what": "a string built to look like @app.route"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "what": "the carts blueprint's own url_prefix /cart, overridden where it is registered"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "what": "@admin.context_processor is a template hook"
+    },
+    {
+      "fixture": "fixtures/fl03-nested",
+      "framework": "flask",
+      "what": "@admin.app_errorhandler(500) is an error handler"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "what": "test client call c.get(\"/index\")"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "what": "test client call c.post(\"/contact\")"
+    },
+    {
+      "fixture": "fixtures/fl04-views",
+      "framework": "flask",
+      "what": "test client call c.head(\"/api/v1/time\")"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "requests.get to a users API"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "requests session s.post to a users API"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "requests.delete to a users API"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "pytest.fixture decorator"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "test client call client.get(\"/\")"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "test client call client.post(\"/items\")"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "test client call client.put(\"/items/1\")"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "@app.cli.command(\"seed\") is a CLI command"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "a route decorator in a docstring (@app.route /seed)"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "@app.teardown_appcontext is a hook"
+    },
+    {
+      "fixture": "fixtures/fl05-decoys",
+      "framework": "flask",
+      "what": "@app.shell_context_processor is a shell hook"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "a route decorator in the module docstring (@app.route /admin)"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "a Blueprint with url_prefix in the module docstring"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "a werkzeug Rule(\"/raw/<id>\") never added to the app"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "@app.before_first_request is a hook"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "requests.get to a cache"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "@app.url_value_preprocessor is a hook"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "@app.url_defaults is a hook"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "@app.teardown_request is a hook"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "@app.context_processor is a template hook"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "@bus.route on a message bus that is no app or blueprint"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "a commented-out @app.route(\"/secret\")"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "url_for(\"index\") builds a URL"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "request.files.get reads an upload"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "requests.post to a blob store"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "requests.put to an index"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "requests.request to an upstream"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "a string literal holding @app.route(\"/help\")"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "a triple-quoted string holding @bp.route(\"/b\")"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "the message bus's own route method"
+    },
+    {
+      "fixture": "fixtures/fl06-lookalikes",
+      "framework": "flask",
+      "what": "g.get(\"user\")"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "what": "path('home/', ...) in the URLconf's docstring"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "what": "path('news/', include(...)) in the URLconf's docstring"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "what": "admin.site.urls is Django's admin URLconf, not this project's"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "what": "reverse(\"polls:results\") builds a URL"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "what": "test client call self.client.get"
+    },
+    {
+      "fixture": "fixtures/dj01-mysite",
+      "framework": "django",
+      "what": "test client call self.client.post(\"/polls/1/vote/\")"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "what": "static() serves media files, it adds no endpoint of this project"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "what": "include(debug_toolbar.urls) is a third-party URLconf"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "what": "os.path.join for an uploads folder"
+    },
+    {
+      "fixture": "fixtures/dj02-legacy",
+      "framework": "django",
+      "what": "os.path.join for an avatar file"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "what": "path(\"old-checkout/\") in a list no urlpatterns includes"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "what": "Path(__file__) from pathlib"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "what": "path(\"generated/\") built in a helper function, outside urlpatterns"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "what": "reverse(\"shop:product\") builds a URL"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "what": "test client call self.c.get(\"/shop/\")"
+    },
+    {
+      "fixture": "fixtures/dj03-nested",
+      "framework": "django",
+      "what": "test client call self.c.post(\"/shop/checkout/\")"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "what": "include(\"django.contrib.auth.urls\") is Django's own URLconf"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "what": "a class-based view's get method"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "what": "a class-based view's post method"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "what": "@require_http_methods decorator"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "what": "requests.get to a metrics API"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "what": "test client call self.client.get(\"/api/notes/\")"
+    },
+    {
+      "fixture": "fixtures/dj04-api",
+      "framework": "django",
+      "what": "test client call self.client.post(\"/api/notes/\")"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "what": "a commented-out urlpatterns list"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "what": "urlpatterns inside a triple-quoted string"
+    },
+    {
+      "fixture": "fixtures/dj05-unicode",
+      "framework": "django",
+      "what": "handler404 names an error view, not a URL"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "path(\"drafts/\") in the module docstring"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "a commented-out path(\"trash/\")"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "a commented-out path(\"archive/\") inside urlpatterns"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "draft_patterns is a list no urlpatterns includes"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "Path(settings.BASE_DIR) from pathlib"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "reverse_lazy(\"index\") builds a URL"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "@cache_page(60) decorator"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "@require_GET decorator"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "@require_POST decorator"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "os.path.join for an export file"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "osp.exists (os.path aliased as osp)"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "requests.post to a render API"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "reverse(\"index\") inside redirect"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "url_path(\"generated/\") (path aliased) built in a function, outside urlpatterns"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "test client call self.client.get(\"/\")"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "test client call self.client.get(reverse(\"detail\"))"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "test client call Client().post(\"/print/1.pdf\")"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "resolve(\"/1/\") matches a URL"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "@admin.register(Note) decorator"
+    },
+    {
+      "fixture": "fixtures/dj06-lookalikes",
+      "framework": "django",
+      "what": "path(\"stats/\") in a ModelAdmin's get_urls, outside urlpatterns"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "what": "admin.site.urls is Django's admin URLconf, not this project's"
+    },
+    {
+      "fixture": "fixtures/dj07-ecommerce",
+      "framework": "django",
+      "what": "@csrf_exempt decorator"
+    }
+  ]
+}

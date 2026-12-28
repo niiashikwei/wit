@@ -1,0 +1,27 @@
+name: "Déploiement 🚀"
+run-name: "Deploy by @${{ github.actor }}: build"
+on:
+  push:
+    branches: ["main", "release/**"]
+
+jobs:
+  build:
+    name: "🏗️ Build & test"
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@v4
+      - name: 依存関係をインストール
+        run: npm ci
+      - name: "Тесты: needs"
+        run: npm test
+
+  ship:
+    name: "🚀 Ship: build"
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: "Déployer"
+        run: ./deploy.sh
+      - name: 通知
+        run: ./notify.sh "✅ shipped"

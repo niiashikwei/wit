@@ -1,0 +1,41 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model tbl_cust {
+  cust_no   Int                   @id
+  cust_nm   String                @db.VarChar(40)
+  region_cd String?               @db.Char(2)
+  geo       Unsupported("point")?
+  tbl_ord   tbl_ord[]
+
+  @@index([region_cd], map: "ix_region")
+}
+
+model tbl_ord {
+  ord_no   Int      @id
+  cust_no  Int
+  ord_dt   DateTime @db.DateTime(0)
+  tbl_cust tbl_cust @relation(fields: [cust_no], references: [cust_no], onDelete: Restrict, onUpdate: Restrict, map: "fk_ord_cust")
+
+  @@index([cust_no], map: "fk_ord_cust")
+}
+
+model SalesRep {
+  repId    Int       @map("REP_ID") @id
+  repName  String    @map("REP_NAME")
+  hireDate DateTime? @map("HIRE_DT")
+
+  @@map("T_SALES_REP")
+}
+
+// model tbl_audit {
+//   audit_id Int @id
+//   payload  String
+//   @@index([payload])
+// }

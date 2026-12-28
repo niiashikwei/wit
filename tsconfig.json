@@ -14,5 +14,6 @@
     "checkJs": false,
     "types": ["node"]
   },
-  "include": ["plugins/wit/src", "plugins/wit/test", "plugins/wit/build", "scripts", "playwright.config.ts"]
+  "include": ["plugins/wit/src", "plugins/wit/test", "plugins/wit/build", "scripts", "playwright.config.ts"],
+  "exclude": ["plugins/wit/test/corpus"]
 }

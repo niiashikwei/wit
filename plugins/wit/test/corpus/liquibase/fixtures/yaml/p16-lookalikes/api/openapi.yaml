@@ -1,0 +1,12 @@
+openapi: 3.0.3
+info: {title: Jobs, version: "1"}
+paths:
+  /tables:
+    post:
+      operationId: createTable
+      requestBody:
+        content:
+          application/json:
+            schema:
+              properties:
+                tableName: {type: string, example: jobs_api}

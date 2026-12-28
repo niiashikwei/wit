@@ -8,6 +8,8 @@
 // from-scratch resolution, and the opened and closed edges are exactly the difference.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
 import type { ImportKind, ResolveContext } from "../src/analyze/codebaseTypes.ts";
 import { probeKeysOf, resolveContext, resolveImport } from "../src/analyze/code/resolve.ts";
 import { type Config, edgeIndex, type FileState } from "../src/analyze/history/edges.ts";
@@ -142,4 +144,22 @@ test("a resolution reports every lookup it made, and a path's probe keys name th
   assert.deepEqual(probeKeysOf("java/com/y/K.kt"), ["f:java/com/y/K.kt", "d:java/com/y", "jf:y/K", "jd:com/y"]);
   assert.deepEqual(probeKeysOf("a/include/x.h"), ["f:a/include/x.h", "d:a/include", "inc"]);
   assert.deepEqual(probeKeysOf("top.ts"), ["f:top.ts", "d:"]);
+});
+
+// @req DATA-15 PERF-8
+test("the edge index keeps nothing for a file whose resolution looked nothing up (no imports: most of xl's 100,000 files), where it kept an empty set each, 19 MB of the filler's heap at xl's base (PERF-8's filler RSS)", () => {
+  setFlagsFromString("--expose-gc");
+  const gc = runInNewContext("gc") as () => void;
+  const files = (n: number) => Array.from({ length: n }, (_, i) => ({ id: i + 1, state: { path: `assets/f${i}.png`, imports: [] } }));
+  // Warmed first, so the code it compiles isn't counted.
+  edgeIndex(files(100), {});
+  const many = files(20_000);
+  gc();
+  const before = process.memoryUsage().heapUsed;
+  const index = edgeIndex(many, {});
+  gc();
+  const each = (process.memoryUsage().heapUsed - before) / many.length;
+  assert.equal(index.edges().length, 0);
+  // Its file, path and the resolver's file set alone: some 130 bytes a file (with an empty set each, 330).
+  assert.ok(each < 200, `${each.toFixed(0)} bytes a file`);
 });

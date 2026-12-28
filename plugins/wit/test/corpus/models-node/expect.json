@@ -1,0 +1,2198 @@
+{
+  "family": "models-node",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "table user"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column user.id"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column user.firstName"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column user.lastName"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column user.email"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column user.passwordHash"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column user.createdAt"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "table post"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post.id"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post.title"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post.body"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post.published"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post.authorId"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "fk post.authorId -> user"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post.updatedAt"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "table post_categories_category"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post_categories_category.postId"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "fk post_categories_category.postId -> post"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column post_categories_category.categoryId"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "fk post_categories_category.categoryId -> category"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "table category"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column category.id"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column category.name"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "table comment"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column comment.id"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column comment.text"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column comment.postId"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "fk comment.postId -> post"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "column comment.written_by"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "key": "fk comment.written_by -> user"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "table catalog.products"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.products.product_id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.products.sku"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.products.display_name"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.products.unit_price"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.products.is_active"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.products.brand_id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "fk catalog.products.brand_id -> catalog.brands"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "table catalog.brands"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.brands.brand_id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column catalog.brands.brand_name"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "table orders"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column orders.id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column orders.placed_at"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column orders.status"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column orders.customer_id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "fk orders.customer_id -> customers"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column orders.total_cents"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "table order_lines"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column order_lines.order_id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column order_lines.line_no"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "fk order_lines.order_id -> orders"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column order_lines.product_id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "fk order_lines.product_id -> catalog.products"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column order_lines.quantity"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "table customers"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column customers.id"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column customers.email_address"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "key": "column customers.phone"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "table employee"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.id"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.nameFirst"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.nameLast"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.homeStreet"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.homeCity"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.homePostcode"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.homeCountry"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.workStreet"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.workCity"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.workPostcode"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.workCountry"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column employee.salary"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "table suppliers"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.id"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.company"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.addressStreet"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.addressCity"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.addressPostcode"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.addressCountry"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.contactEmail"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "key": "column suppliers.contactPhone"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "table content"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.id"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.title"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.description"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.kind"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.size"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.duration"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.answers_count"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column content.authorUuid"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "fk content.authorUuid -> author"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "table author"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column author.uuid"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column author.handle"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "table payments"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column payments.id"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column payments.amount"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column payments.type"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column payments.last4"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "key": "column payments.iban"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "table projects"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.id"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.created_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.updated_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.deleted_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.version"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.owner_id"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.name"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column projects.summary"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "table archived_projects"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.id"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.created_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.updated_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.deleted_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.version"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.owner_id"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.name"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.summary"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column archived_projects.archived_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "table tasks"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.id"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.created_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.updated_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.deleted_at"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.version"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.title"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.due_on"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.projectId"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "fk tasks.projectId -> projects"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column tasks.parentId"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "fk tasks.parentId -> tasks"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "table label"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column label.id"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "key": "column label.color"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "table report_runs"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column report_runs.id"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column report_runs.report"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column report_runs.params"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column report_runs.ran_at"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column report_runs.row_count"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "table api_key_usage"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column api_key_usage.id"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column api_key_usage.route"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "table user"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column user.id"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column user.email"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "key": "column user.active"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "table users"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column users.id"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column users.username"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column users.password"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column users.is_admin"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "table profiles"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column profiles.id"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column profiles.bio"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column profiles.avatar_url"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column profiles.userId"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "fk profiles.userId -> users"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "table photo"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column photo.id"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column photo.url"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "column photo.ownerId"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "key": "fk photo.ownerId -> users"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "table invoices"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "column invoices.id"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "column invoices.invoice_number"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "column invoices.total"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "table receipt"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "column receipt.code"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "column receipt.till"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "key": "column receipt.invoiceId"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "table account"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column account.id"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column account.handle"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column account.wallet_ref"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "fk account.wallet_ref -> wallet"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column account.settingsId"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "fk account.settingsId -> account_settings"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "table wallet"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column wallet.id"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column wallet.balance"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "table account_settings"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column account_settings.id"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column account_settings.locale"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column account_settings.dark_mode"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "table regions"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column regions.country"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column regions.code"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column regions.label"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "table stores"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column stores.id"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column stores.region_country"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "fk stores.region_country -> regions"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column stores.region_code"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "fk stores.region_code -> regions"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column stores.manager_handle"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "fk stores.manager_handle -> account"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "table depots"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column depots.id"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column depots.regionCountry"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "fk depots.regionCountry -> regions"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "column depots.regionCode"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "key": "fk depots.regionCode -> regions"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "table notes"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notes.id"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notes.title"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notes.content"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notes.notebookId"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "fk notes.notebookId -> notebook"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "table notes_tags_tag"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notes_tags_tag.notesId"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "fk notes_tags_tag.notesId -> notes"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notes_tags_tag.tagId"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "fk notes_tags_tag.tagId -> tag"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "table notebook"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notebook.id"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column notebook.name"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "table tag"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column tag.id"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "key": "column tag.label"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "table teams"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "column teams.id"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "column teams.team_name"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "table members"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "column members.id"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "column members.nickname"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "column members.team_id"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "fk members.team_id -> teams"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "table mixed"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "key": "column mixed.id"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "table students"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column students.id"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column students.name"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "table enrollments"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column enrollments.student_id"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "fk enrollments.student_id -> students"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column enrollments.course_id"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "fk enrollments.course_id -> courses"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "table students_clubs_club"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column students_clubs_club.studentsId"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "fk students_clubs_club.studentsId -> students"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column students_clubs_club.clubId"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "fk students_clubs_club.clubId -> club"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "table courses"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column courses.id"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column courses.title"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "table course_teachers"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column course_teachers.coursesId"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "fk course_teachers.coursesId -> courses"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column course_teachers.teacherId"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "fk course_teachers.teacherId -> teacher"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "table club"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column club.id"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column club.name"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "table teacher"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column teacher.id"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "key": "column teacher.full_name"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "table order_records"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_records.id"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_records.customer_ref"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_records.sequence"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_records.snapshot"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "table order_line_records"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_line_records.id"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_line_records.order_id"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "fk order_line_records.order_id -> order_records"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_line_records.sku"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "key": "column order_line_records.qty"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "table events"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "column events.id"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "column events.name"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "column events.props"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "column events.occurred_at"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "table größe"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "column größe.id"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "column größe.wert"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "table setting"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "key": "column setting.key"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "key": "table ship"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "key": "column ship.id"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "key": "column ship.name"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "key": "column ship.ports"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "key": "column ship.specs"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "User.posts is a OneToMany, the inverse side, so no column"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "the User.fullName getter is no column"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "the commented-out @Column() slug on Post is no column"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "Post.cachedExcerpt is an undecorated property, no column"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "Post.comments is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "the Post.excerpt method is no column"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "Category.posts is the inverse ManyToMany side without @JoinTable, so no second join table"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "Comment.postIdValue is a @RelationId, not a column"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "CreatePostDto is a class-validator DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "CreatePostDto.title, body and published are validated fields, not columns"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "the DataSource options (host, username, password, database) are neither tables nor columns"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "the migration class Init1700000000000 is not an entity"
+    },
+    {
+      "fixture": "fixtures/tn01-blog",
+      "framework": "typeorm",
+      "what": "the migration's new Table audit_log and its columns id and event are a migration's, not a model's"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "the class-level @Index([\"sku\"]) on Product is neither a table nor a column"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "the @Unique constraint uq_products_sku is not a table"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "Product's own property names name, price and active are renamed columns, not columns of their own"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "Brand.products is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "the OrderStatus enum is not a table"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "Order.lines is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "Customer.orders is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "OrderService imports typeorm but is not an entity"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "the query builder aliases order and line are not tables"
+    },
+    {
+      "fixture": "fixtures/tn02-shop",
+      "framework": "typeorm",
+      "what": "the raw SQL's invoices table in OrderService is no model"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "the embeddable Name is not a table"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "Name's first and last are embedded columns, not columns of a name table"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "the embeddable Address is not a table"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "Address's street, city, postcode and country are embedded columns, not columns of an address table"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "the Address.oneLine method is no column"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "Employee.name, home and office are embeddeds, not columns themselves"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "the prefix option work is not a column"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "the embeddable Contact is not a table"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "Supplier.primaryContact is an embedded, not a column; its columns take the contact prefix"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "the EmployeeView interface is not a table"
+    },
+    {
+      "fixture": "fixtures/tn03-embedded",
+      "framework": "typeorm",
+      "what": "the EmployeeSummary class with constructor properties is not a table"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "what": "the @ChildEntity Photo adds no photo table"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "what": "the @ChildEntity Video adds no video table, and its discriminator value clip is not a table"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "what": "the @ChildEntity Question adds no question table"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "what": "Question.author's join column is in the content table, not a question table"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "what": "the @ChildEntity CardPayment adds no card_payment table"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "what": "the @ChildEntity BankPayment adds no bank_payment table"
+    },
+    {
+      "fixture": "fixtures/tn04-sti",
+      "framework": "typeorm",
+      "what": "PaymentFactory is a plain class, not a table"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "what": "the abstract AuditedEntity base is not a table"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "what": "the abstract OwnedEntity base is not a table"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "what": "typeorm's BaseEntity adds no table and no column"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "what": "the AuditedEntity.touch method is no column"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "what": "Task.subtasks is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "what": "the Task.overdue getter is no column"
+    },
+    {
+      "fixture": "fixtures/tn05-base",
+      "framework": "typeorm",
+      "what": "the static Label.findByColor and its findOneBy({ color }) are no column"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "the @ViewEntity sales_by_month is a view, not a table"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "SalesByMonth.month is a @ViewColumn, not a column"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "SalesByMonth.total is a @ViewColumn, not a column"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "the orders table named in the view's SQL is no model here"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "the @ViewEntity ActiveUser is a view, not a table"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "ActiveUser.id is a @ViewColumn, not a column"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "ActiveUser.emailAddress, named email, is a @ViewColumn, not a column"
+    },
+    {
+      "fixture": "fixtures/tn06-reporting",
+      "framework": "typeorm",
+      "what": "the query builder's select aliases id and email are not columns"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "User.profile is the inverse OneToOne side without @JoinColumn, so no column"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "User.photos is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "the @ApiProperty and @Exclude decorators on User add no column"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "CreateUserDto is a class-validator DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "CreateUserDto.username and password are validated fields, not columns"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "UpdateUserDto (a PartialType) is not a table"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "UsersService imports typeorm's Repository but is not an entity"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "@InjectRepository(User) is a parameter decorator, no column"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "UsersController and its @Get, @Post, @Param and @Body decorators are no table"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "UsersModule and TypeOrmModule.forFeature are no table"
+    },
+    {
+      "fixture": "fixtures/tn07-nest",
+      "framework": "typeorm",
+      "what": "AppModule's TypeOrmModule.forRoot options are no table"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the @Entity(\"legacy_invoices\") in a JSDoc comment is no table"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "LegacyInvoice.ref in a JSDoc comment is no column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the commented-out @Column po_number is no column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the block-commented @Column() internalNote is no column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "Invoice.note holds the text of a decorator, not a column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the commented-out @Entity(\"drafts\") class is no table"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the commented-out Draft.id is no column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the template literal's @Entity(\"generated\") is no table"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the template literal's Generated.field is no column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the quoted @Entity(\"quoted\") class is no table"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the quoted Quoted.inner is no column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the regex literal's @Entity(\"regex\") is no table"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "calling Entity(name) in makeEntity decorates no class"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "Receipt.invoice has createForeignKeyConstraints false, so its column has no foreign key"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the column comment's @Column() is no column"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the README's example_rows code block is no table"
+    },
+    {
+      "fixture": "fixtures/tn08-lookalikes",
+      "framework": "typeorm",
+      "what": "the README's ExampleRow.id and label are no columns"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "what": "Wallet.account is the inverse OneToOne side, so no column"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "what": "Account.wallet's own name is not a column: its join column is wallet_ref"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "what": "Store.region adds no regionId column: its join columns are named"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "what": "Store.manager adds no managerId column: its join column is manager_handle"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "what": "Depot.region adds no regionId column: Region's key is country and code"
+    },
+    {
+      "fixture": "fixtures/tn09-relations",
+      "framework": "typeorm",
+      "what": "the settings class name gives no settings table: it is named account_settings"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the MikroORM @Entity Book is not a TypeORM table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "MikroORM's @PrimaryKey Book.id is not a TypeORM column"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "MikroORM's @Property Book.title is not a TypeORM column"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "MikroORM's @ManyToOne Book.writer gives no TypeORM join column"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the MikroORM @Entity writers is not a TypeORM table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "MikroORM's pen_name field is not a TypeORM column"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the sequelize-typescript @Table players is not a TypeORM table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "sequelize-typescript's @Column Player.name is not a TypeORM column"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "sequelize-typescript's @ForeignKey Player.teamId is not a TypeORM column"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the sequelize-typescript @Table Team is not a TypeORM table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the type-graphql @ObjectType Recipe is not a table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the type-graphql @Field Recipe.id and title are not columns"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the Mongoose @Schema Cat (collection cats) is not a table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the Mongoose @Prop Cat.name and age are not columns"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the Objection model persons is not a TypeORM table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the Drizzle pgTable accounts is not a TypeORM entity"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the Drizzle columns id and name are not TypeORM columns"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the local Entity decorator's widgets is not a TypeORM table"
+    },
+    {
+      "fixture": "fixtures/tn10-other-orms",
+      "framework": "typeorm",
+      "what": "the local Column decorator's Widget.size is not a TypeORM column"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "what": "Notebook.notes is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "what": "the Note.wordCount method is no column"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "what": "the plain Formatter class is not a table"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "what": "Formatter.title holds the text @Column, not a column"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "what": "the template @Entity in Formatter.decorate is no table"
+    },
+    {
+      "fixture": "fixtures/tn11-js",
+      "framework": "typeorm",
+      "what": "the legacy object's notes_archive and its column list are no table"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "what": "Mixed.notReally's Column comes from ./fake-column, not typeorm, so no column"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "what": "the fake-column helper decorator is no table"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "what": "the abstract Unused class no entity extends is no table"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "what": "Unused.key and payload are columns of no table"
+    },
+    {
+      "fixture": "fixtures/tn12-aliases",
+      "framework": "typeorm",
+      "what": "the import aliases Table and Field name no table or column of their own"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "what": "Course.students is the inverse ManyToMany side, so no second join table"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "what": "Student.courses and clubs are relations, not columns of students"
+    },
+    {
+      "fixture": "fixtures/tn13-m2m",
+      "framework": "typeorm",
+      "what": "Course.teachers is a relation, not a column of courses"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "the domain OrderId value object is not a table"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "the domain OrderLine is not a table"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "the domain Order aggregate is not a table"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "Order's constructor properties id and lines are not columns"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "the @Index ix_order_records_customer is not a table"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "OrderRecord.lineCount is a @VirtualColumn, not a column"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "OrderRecord.lines is a OneToMany, no column"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "OrderLineRecord.orderId is a @RelationId, not a column"
+    },
+    {
+      "fixture": "fixtures/tn14-ddd",
+      "framework": "typeorm",
+      "what": "the toDomain mapper is no table"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the database option analytics is neither a table nor a schema"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the @Check constraint on Event is no column"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the @BeforeInsert method normalizeName is no column"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the @AfterLoad method defaultProps is no column"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the EventRow type alias is not a table"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the @EventSubscriber EventAuditSubscriber imports typeorm but is not an entity"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the seed's getRepository(\"Event\") and its inserted object are no table"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the JSX Table and Column components are not a table and columns"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the JSX <Table name=\"users\"> is no table"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the JSX <Column field=\"email\"> is no column"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the UserRow interface is not a table"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the spec's describe text \"@Entity() Event\" is no table"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the spec's \"@Column() name\" text is no column"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "Setting.value's column name comes from the environment, so it is not given as value"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "the class-transformer UserView is not a table"
+    },
+    {
+      "fixture": "fixtures/tn15-misc",
+      "framework": "typeorm",
+      "what": "UserView's @Expose id and @Exclude password are not columns"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "what": "the ShipSpecs interface is not a table"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "what": "ShipSpecs.length and beam, stored inside specs, are not columns"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "what": "the abstract BaseRepository imports typeorm but is not a table"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "what": "BaseRepository.repo is a field, not a column"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "what": "ShipRepository extends a class with no columns and is not a table"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "what": "the query builder alias vessel is not a table"
+    },
+    {
+      "fixture": "fixtures/tn16-repositories",
+      "framework": "typeorm",
+      "what": "the extended repository's findByName is no column"
+    }
+  ]
+}

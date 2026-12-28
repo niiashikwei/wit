@@ -1,0 +1,1848 @@
+{
+  "family": "endpoints-node",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /health"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /api/users"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "POST /api/users"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "PUT /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "DELETE /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /api/users/:id/orders"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /api/products"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "POST /api/products"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /api/products/:sku"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "PATCH /api/products/:sku"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "DELETE /api/products/:sku"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /api/products/:sku/reviews"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "HEAD /api/products/:sku"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "GET /api/orders"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "POST /api/orders/:id/refund"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "key": "OPTIONS /api/orders"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /status"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /v1/ping"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /v1/widgets"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "POST /v1/widgets"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /v1/widgets/:widgetId"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "PATCH /v1/widgets/:widgetId"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "DELETE /v1/widgets/:widgetId"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "POST /v1/widgets/:widgetId/duplicate"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /v1/invoices"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /v1/invoices/:invoiceId/pdf"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "POST /v1/invoices/:invoiceId/send"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /admin/users"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "POST /admin/users/:id/ban"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "key": "GET /admin/metrics"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "GET /accounts"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "POST /accounts"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "GET /accounts/:id"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "GET /me"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "GET /accounts/me"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "ALL /accounts/:id/*"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "GET /v0/accounts"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "key": "GET /v0/accounts/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "GET /api/todos"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "POST /api/todos"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "GET /api/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "PUT /api/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "PATCH /api/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "DELETE /api/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "POST /api/todos/:id/complete"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "GET /api/v2/todos"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "POST /api/v2/todos"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "GET /api/v2/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "PUT /api/v2/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "PATCH /api/v2/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "DELETE /api/v2/todos/:id"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "POST /api/v2/todos/:id/complete"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "GET /api/admin/stats"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "DELETE /api/admin/todos"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "GET /login"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "POST /login"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "key": "GET /logout"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "GET /users"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "GET /users/:id"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "POST /users"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "PUT /users/:id"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "DELETE /users/:id"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "GET /posts"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "GET /posts/:slug"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "POST /posts"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "GET /posts/:slug/comments"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "HEAD /posts/:slug/comments"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "key": "PATCH /posts/:slug"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "GET /v1/ping"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "GET /v1/time"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "GET /api/users"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "GET /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "POST /api/users"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "DELETE /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "GET /healthz"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "GET /readyz"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "GET /api/admin/audit"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "POST /api/admin/flags/:name"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "PUT /api/admin/flags/:name"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "key": "DELETE /api/admin/sessions/:sid"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "GET /items"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "GET /items/:id"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "POST /items"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "PUT /items/:id"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "PATCH /items/:id"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "DELETE /items/:id"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "OPTIONS /items"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "ALL /echo"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "GET /legacy/items"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "key": "GET /search"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "GET /api/books"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "GET /api/books/:id"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "POST /api/books"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "PUT /api/books/:id"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "DELETE /api/books/:id"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "GET /api/authors"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "GET /api/authors/:id"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "POST /api/authors"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "key": "GET /api/authors/:id/books"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "GET /api/posts"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "POST /api/posts"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "GET /api/posts/:id{[0-9]+}"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "PATCH /api/posts/:id"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "DELETE /api/posts/:id"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "PURGE /api/cache"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "GET /api/form"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "POST /api/form"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "ALL /api/proxy/*"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "key": "GET /api/me"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "GET /v1/status"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "GET /health"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "GET /v1/users"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "GET /v1/users/:id"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "POST /v1/users"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "DELETE /v1/users/:id"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "GET /v2/users"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "GET /v2/users/:id"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "POST /v2/users"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "DELETE /v2/users/:id"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "POST /hooks/stripe"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "POST /hooks/github"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "key": "GET /hooks/last"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "GET /api"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "GET /api/users"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "GET /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "POST /api/users"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "PUT /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "DELETE /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "PATCH /api/users/:id/password"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "GET /api/projects"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "POST /api/projects"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "GET /api/projects/:pid"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "DELETE /api/projects/:pid"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "ALL /api/projects/:pid/hooks"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "GET /healthz"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "key": "HEAD /healthz"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "GET /v2/articles"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "GET /v2/articles/:slug"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "POST /v2/articles"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "PUT /v2/articles/:slug"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "DELETE /v2/articles/:slug"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "GET /v2/tags"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "GET /v2/admin/reports"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "key": "POST /v2/admin/reindex"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api/version"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api/users"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "POST /api/users"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "PATCH /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "DELETE /api/users/:id"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api/cats/all"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api/cats/list"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api/cats/breeds/:breed"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "POST /api/cats"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "PUT /api/cats/:id"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "ALL /api/cats/legacy/*"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "HEAD /api/cats/:id"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "OPTIONS /api/cats"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "key": "GET /api/events/health"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "GET /orders"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "GET /orders/:orderId"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "POST /orders"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "POST /orders/:orderId/cancel"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "DELETE /orders/:orderId"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "GET /admin/reports/daily"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "GET /admin/reports/monthly/:month"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "PATCH /admin/reports/settings"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "GET /health"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "key": "GET /health/live"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "a commented-out app.use('/api/legacy', legacyRouter) mount"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "app.get('env') with one argument reads a setting"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "app.get('port') with one argument reads a setting"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "req.get('host') reads a request header"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "app.set('view engine', 'pug') sets a setting"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "app.use(express.static('public')) serves files, not an endpoint"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "a block-commented router.get('/:id/avatar', ...)"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "cache.get(key) on a Map"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "axios.get to a payments URL inside a handler"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "axios.post to a refunds URL inside a handler"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "res.set('Allow', ...) sets a response header"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "db.get(sql, id) with a string first argument"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "supertest request(app).get('/api/users')"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "supertest request(app).post('/api/users')"
+    },
+    {
+      "fixture": "fixtures/ex01-shop",
+      "framework": "express",
+      "what": "supertest agent.delete('/api/users/1')"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "what": "app.get('/v1/widgets', listWidgets) inside a template literal"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "what": "api.get('/invoices', { params }) on an axios instance"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "what": "api.post(`/invoices/${id}/send`) on an axios instance"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "what": "fetch('/v1/ping', { method: 'GET' })"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "what": "map.get(k) on a Map parameter"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "what": "app.disable('x-powered-by') sets a setting"
+    },
+    {
+      "fixture": "fixtures/ex02-ts-api",
+      "framework": "express",
+      "what": "widgets.get(id) on a service module"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "what": "store.get(id) on a Map"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "what": "store.set(key, body) on a Map"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "what": "res.set('Allow', 'GET') sets a response header"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "what": "app.get('/accounts', handler) inside a string"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "what": "a commented-out app.delete('/accounts/:id', remove)"
+    },
+    {
+      "fixture": "fixtures/ex03-registrar",
+      "framework": "express",
+      "what": "res.redirect(301, '/accounts') names a path"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "what": "app.set('trust proxy', 1) sets a setting"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "what": "app.get('trust proxy') with one argument reads a setting"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "what": "app.post(\"/todos\", createTodo) inside a string"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "what": "a commented-out app.get('/debug', debugHandler)"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "what": "req.get('x-admin') reads a request header"
+    },
+    {
+      "fixture": "fixtures/ex04-single",
+      "framework": "express",
+      "what": "app.use(cors()) is middleware, not an endpoint"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "axios.get('/api/users')"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "axios.post('/api/users', body)"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "axios.delete('/api/users/1', config)"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "http.put('/users/1', body) on an axios instance"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "http.patch('/users/1', body) on an axios instance"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "fetch('/api/orders', { method: 'POST' })"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "ky.get('api/products', options)"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "jQuery $.get('/api/legacy', callback)"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "navigator.sendBeacon('/api/events', data)"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "app.set('json spaces', 2) sets a setting"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "app.enable('trust proxy') sets a setting"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "app.get('env') with one argument reads a setting"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "app.get('json spaces') with one argument reads a setting"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "cache.get('/users/:id') on a Map with a path-like key"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "settings.set('/admin', true) on a Map"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "app.get('/title', h) inside a string"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "router.post('/users', create) inside a template literal"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "a line-commented app.post('/users', create)"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "a block-commented app.delete('/users/:id', remove)"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "app.param('id', loadUser) is a parameter hook"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "router.get('/fake', fn) on a plain object named router"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "app.get inside a regex literal"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "fakeReq.get('host') on a plain object"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "supertest request(app).get('/users')"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "supertest request(app).put('/users/1')"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "supertest request(app).delete('/users/1')"
+    },
+    {
+      "fixture": "fixtures/ex05-decoys",
+      "framework": "express",
+      "what": "supertest request(app).options('/users')"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "register(require('@fastify/cors'), options) is a plugin, not routes"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "fastify.decorate('config', ...)"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "fastify.addHook('onRequest', ...)"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "reply.header('x-request-id', ...) sets a response header"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "fastify.decorate('db', { get }) in a fastify-plugin"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "pool.get(k) on a Map"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "fastify.addHook('onClose', ...)"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "fastify.db.get('users') inside a handler"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "app.inject({ method: 'GET', url: '/users' }) in a test"
+    },
+    {
+      "fixture": "fixtures/fa01-plugins",
+      "framework": "fastify",
+      "what": "app.inject().get('/users/1') in a test"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "what": "app.setErrorHandler(...)"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "what": "undici request(url, { method: 'GET' })"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "what": "got.get(url, options)"
+    },
+    {
+      "fixture": "fixtures/fa02-ts",
+      "framework": "fastify",
+      "what": "got.post(url, options)"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "what": "server.decorateRequest('user', null)"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "what": "server.get('/secret', handler) inside a string"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "what": "a commented-out server.post('/import', importItems)"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "what": "server.inject({ method: 'GET', url: '/items' })"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "what": "items.get(id) on a Map"
+    },
+    {
+      "fixture": "fixtures/fa03-single",
+      "framework": "fastify",
+      "what": "reply.header('Allow', ...) sets a response header"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "fastify.decorate('get', fn) names a decorator get"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "fastify.decorateRequest('user', null)"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "fastify.addHook('preHandler', ...)"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "fastify.addContentTypeParser('text/csv', ...)"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "fastify.setNotFoundHandler(...)"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "register(require('@fastify/static'), { prefix: '/public/' }) serves files"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "fastify.get('/docs', handler) inside a string"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "a commented-out fastify.post('/disabled', handler)"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "a block-commented fastify.route({ method: 'GET', url: '/hidden' })"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "a route-shaped object literal never passed to route()"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "app.inject({ method: 'GET', url: '/users' }) in a test"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "app.inject({ method: 'POST', url: '/users' }) in a test"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "app.inject().get('/users/1') in a test"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "undici request('http://localhost:3000/users', { method: 'GET' })"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "got.post(url, options)"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "got.delete(url)"
+    },
+    {
+      "fixture": "fixtures/fa04-decoys",
+      "framework": "fastify",
+      "what": "reply.header('x-a', 'b') on a plain object"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "app.use('*', logger()) is middleware"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "app.use('/api/*', fn) is middleware"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "c.header('x-api', '1') sets a response header"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "app.notFound(fn)"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "app.onError(fn)"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "c.req.param('id')"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "shelf.get(id) on a Map"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "zValidator('json', schema)"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "the hc client's books.$get()"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "the hc client's books[':id'].$get(...)"
+    },
+    {
+      "fixture": "fixtures/ho01-books",
+      "framework": "hono",
+      "what": "fetch(url, { method: 'POST' })"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "what": "app.use('/*', cors()) is middleware"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "what": "c.get('user') reads a context variable"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "what": "c.set('seen', true) sets a context variable"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "what": "c.header('Cache-Control', 'private') sets a response header"
+    },
+    {
+      "fixture": "fixtures/ho02-chained",
+      "framework": "hono",
+      "what": "c.req.json<Post>() reads the body"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "what": "a commented-out v2.get('/status', ...)"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "what": "kv.get('last') on a Map"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "what": "kv.set('last', ...) on a Map"
+    },
+    {
+      "fixture": "fixtures/ho03-versions",
+      "framework": "hono",
+      "what": "app.fetch exported as a property"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.use('*', fn) is middleware"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "c.set('requestId', ...) sets a context variable"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "c.req.query('q')"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "c.req.header('authorization')"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.use('/admin/*', basicAuth(...)) is middleware"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.notFound(fn)"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.onError(fn)"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.mount('/legacy', legacyApp.fetch) mounts a non-Hono app"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "the hc client's posts.$post(...)"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "the hc client's posts[':id'].$get(...)"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.request('/posts', { method: 'POST' }) is a test request"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.request('/posts/1') is a test request"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "app.get('/hidden', ...) inside a string"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "a commented-out app.get('/commented', ...)"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "headers.get('content-type') on Headers"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "headers.set('x-trace', '1') on Headers"
+    },
+    {
+      "fixture": "fixtures/ho04-decoys",
+      "framework": "hono",
+      "what": "url.searchParams.get('q')"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "app.use(bodyParser()) is middleware"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "app.use(api.allowedMethods()) is middleware"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "ctx.set('X-Response-Time', ...) sets a response header"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "ctx.get('x-debug') reads a request header"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "users.allowedMethods() beside a mount"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "ctx.db.all('users')"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "ctx.db.get('users', id) with a string first argument"
+    },
+    {
+      "fixture": "fixtures/ko01-api",
+      "framework": "koa",
+      "what": "ctx.assert(user, 404)"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "what": "app.use(router.allowedMethods()) is middleware"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "what": "ctx.set('Vary', 'Accept') sets a response header"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "what": "ctx.get('Authorization') reads a request header"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "what": "ctx.throw(404, 'GET /v2/missing') names a route in a message"
+    },
+    {
+      "fixture": "fixtures/ko02-single",
+      "framework": "koa",
+      "what": "ctx.redirect('/v2/articles') names a path"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "ctx.get('Authorization') reads a request header"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "ctx.set('X-Powered-By', 'koa') sets a response header"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "ctx.cookies.get('sid')"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "ctx.cookies.set('sid', 'x', options)"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "ctx.throw(403)"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "ctx.request.get('x-forwarded-for')"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "ctx.redirect('/login')"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "app.on('error', fn) is an event listener"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "router.get('/fake', fn) on a plain object named router"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "routesByPath.get('/x') on a Map"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "a commented-out router.post('/commented', create)"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "router.get(\"/in-string\", handler) inside a string"
+    },
+    {
+      "fixture": "fixtures/ko03-decoys",
+      "framework": "koa",
+      "what": "undici request(url, { method: 'GET' })"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "a line-commented @Get(':id/avatar')"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "@Get('export') inside a doc comment"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "this.usersService.get(id) calls a service"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "@UseGuards(AuthGuard) is not a route decorator"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "@HttpCode(204) is not a route decorator"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "a get(id) method on an @Injectable service"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "this.cache.get(id) on a Map"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "@Cron('0 * * * *') schedules a job"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "@Header('Cache-Control', 'none') sets a header"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "@MessagePattern({ cmd: 'get_user' }) is a microservice handler"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "@EventPattern('user_created') is a microservice handler"
+    },
+    {
+      "fixture": "fixtures/ne01-app",
+      "framework": "nestjs",
+      "what": "app.enableCors()"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@ApiTags('orders') is not a controller"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@ApiOkResponse({ description: 'GET /orders lists orders' })"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@HttpCode(200) is not a route decorator"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "supertest request(server).get('/orders') in a spec"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "supertest request(server).post('/orders/1/cancel') in a spec"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@Resolver(() => Order) is GraphQL"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@Query(() => [Order]) is GraphQL"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@Mutation(() => Order) is GraphQL"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@UseGuards(AdminGuard) after @Controller"
+    },
+    {
+      "fixture": "fixtures/ne02-shop",
+      "framework": "nestjs",
+      "what": "@HealthCheck() is not a route decorator"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "this.http.get(url) on HttpService"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "this.http.post(url, body) on HttpService"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "@Get('orphan') on a class with no @Controller"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "a commented-out @Controller('disabled')"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "a commented-out @Get('x')"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "\"@Get('in-a-string')\" inside a string"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "@Post('in-a-template') inside a template literal"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "@WebSocketGateway() is not a controller"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "@SubscribeMessage('events') is a websocket handler"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "@Processor('audio') is a queue processor"
+    },
+    {
+      "fixture": "fixtures/ne03-decoys",
+      "framework": "nestjs",
+      "what": "@Process('transcode') is a queue handler"
+    }
+  ]
+}

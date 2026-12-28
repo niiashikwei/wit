@@ -119,7 +119,7 @@ test("compare with and without a tool: the tool asked for, else the one with mos
 // @req SNAP-1
 test("a snapshot answers every dashboard tool, each kind of item, and keeps a failing tool's error", async () => {
   const asked: string[] = [];
-  const data = await snapshot(async (name, input) => {
+  const { answers: data, meta } = await snapshot(async (name, input) => {
     asked.push(input.kind ? `${name}:${input.kind}` : name);
     if (name === "wit_ci") throw new Error("no CI");
     return { name };
@@ -127,7 +127,12 @@ test("a snapshot answers every dashboard tool, each kind of item, and keeps a fa
   assert.ok(SNAPSHOT_TOOLS.every((n) => n in data));
   assert.deepEqual(data.wit_ci, { error: "no CI" });
   assert.deepEqual(data["wit_items?kind=skill"], { name: "wit_items" });
-  assert.equal(asked.length, SNAPSHOT_TOOLS.length + 5 + RANGED_TOOLS.length * 2 + 3, "each ranged tool for 30 and 90 days too, and per range Compare's tool mode");
+  // The plan's keys, summed: the {} loop, each kind of item, each ranged tool for 30 and 90 days, Compare's tool mode per range, then History's page (SNAP-5: here not complete, so its reading state and no more).
+  assert.equal(asked.length, SNAPSHOT_TOOLS.length + 5 + RANGED_TOOLS.length * 2 + 3 + 1);
+  assert.deepEqual(Object.keys(data).length, asked.length - 1, "one key an ask but History's page");
+  assert.deepEqual(meta, { refs: {}, history: { reading: 0 } }, "History's reading state, beside the answers");
+  assert.ok(!SNAPSHOT_TOOLS.some((t) => t.startsWith("wit_evolution")), "History is asked outside the {} loop");
+  assert.ok(!asked.includes("wit_evolution_authors") && !asked.includes("wit_replay_status"), "the authors tool (PRIV-8) and wit_replay_status (PRAC-31) are left out by name");
 });
 
 // @req SNAP-1
@@ -141,7 +146,7 @@ test("the offline page holds an answer for every tool a dashboard view reads, th
 test("a snapshot keeps 7, 30 and 90 days, bench rounds, and Compare for the top products and tools; the page finds each by the same key", async () => {
   const { snapshotKey: pageKey, snapshotAnswer } = await import("../web/src/lens.js");
   const inputs: [string, Record<string, unknown>][] = [];
-  const data = await snapshot(async (name, input) => {
+  const { answers: data } = await snapshot(async (name, input) => {
     inputs.push([name, input]);
     return name === "wit_compare" && input.mode === "tool" && !input.tool ? { tools: [{ id: "mcp:docs" }, { id: "skill:ship" }, { id: "agent:scout" }, { id: "skill:extra" }], days: input.days } : { name, ...input };
   });
@@ -151,8 +156,10 @@ test("a snapshot keeps 7, 30 and 90 days, bench rounds, and Compare for the top 
   assert.deepEqual((data["wit_discover@90d"] as any).days, 90);
   assert.deepEqual((data["wit_overview@30d"] as any).range, "30d");
   // What the page asks, mapped back to what the snapshot holds.
-  for (const [name, input] of inputs) assert.ok(pageKey(name, input) in data, `${name} ${JSON.stringify(input)}`);
-  for (const [name, input] of inputs) assert.equal(pageKey(name, input), snapshotKey(name, input));
+  // (History's own keys are export-evolution.test.ts's: here it has no range.)
+  const asks = inputs.filter(([name]) => !name.startsWith("wit_evolution"));
+  for (const [name, input] of asks) assert.ok(pageKey(name, input) in data, `${name} ${JSON.stringify(input)}`);
+  for (const [name, input] of asks) assert.equal(pageKey(name, input), snapshotKey(name, input));
   const matrix: [string, Record<string, unknown>][] = [["wit_items", {}], ["wit_items", { kind: "skill" }], ["wit_overview", {}], ["wit_overview", { range: "1h" }], ["wit_discover", { days: 365 }], ["wit_tests", { grouping: "layer" }],
     ["wit_compare", { days: 30, a: "codex", b: "claude-code" }], ["wit_compare", { a: "codex" }], ["wit_compare", { b: "codex" }], ["wit_compare", { days: 30, at: "5" }], ["wit_compare", { tool: "mcp:x" }], ["wit_compare", { mode: "tool" }], ["wit_compare", {}]];
   for (const [name, input] of matrix) assert.equal(snapshotKey(name, input), pageKey(name, input), `${name} ${JSON.stringify(input)}`);
@@ -177,7 +184,7 @@ test("the home folder is shown as ~, even escaped inside JSON text; nothing can 
   assert.equal(tildeHome('"C:\\\\Users\\\\me\\\\y"', "C:\\Users\\me"), '"~\\\\y"');
   const page = exportPage({ wit_overview: { project: "/Users/me/app", note: "</script><b>" } }, { project: "/Users/me/app", at: 5 }, "<html><head></head><body></body></html>", "/Users/me");
   assert.doesNotMatch(page, /\/Users\/me/);
-  assert.match(page, /window\.WIT_SNAPSHOT = \{"project":"~\/app","at":5,"answers":\{"wit_projects":\[\{"root":"~\/app"/);
+  assert.match(page, /window\.WIT_SNAPSHOT = \{"project":"~\/app","at":5,"refs":\{\},"history":null,"answers":\{"wit_projects":\[\{"root":"~\/app"/);
   assert.match(page, /\\u003c\/script>/);
   assert.match(page, /<\/script>\n<\/head>/);
   assert.match(exportPage({}, { project: "/p", at: 1 }, "<body>$&</body>", "/h"), /^<script>window.WIT_SNAPSHOT[^]*<body>\$&<\/body>$/);
@@ -188,8 +195,10 @@ test("the home folder is shown as ~, even escaped inside JSON text; nothing can 
 test("prompt text is left out unless asked for", async () => {
   const a = { prompts: [{ excerpt: "fix the bug", score: 80, prompt: "x", nested: { text: "t", before: "b" } }], title: "kept", count: 3, text: 5 };
   assert.deepEqual(withoutPrompts(a), { prompts: [{ excerpt: HIDDEN, score: 80, prompt: HIDDEN, nested: { text: HIDDEN, before: HIDDEN } }], title: "kept", count: 3, text: 5 });
-  const keep = await snapshot(() => a, { withPrompts: true });
+  const { answers: keep } = await snapshot(() => a, { withPrompts: true });
   assert.equal((keep.wit_overview as any).prompts[0].excerpt, "fix the bug");
+  // 2.15: a list of prompt texts under a prompt key is hidden too, each one; other lists are kept.
+  assert.deepEqual(withoutPrompts({ text: ["a", "b"], prompt: [1, "c"], excerpt: [], tags: ["v1"], before: [{ text: "d" }] }), { text: [HIDDEN, HIDDEN], prompt: [1, HIDDEN], excerpt: [], tags: ["v1"], before: [{ text: HIDDEN }] });
 });
 
 // @req UI-17 SNAP-1

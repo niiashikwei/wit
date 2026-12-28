@@ -85,24 +85,18 @@ function storeGh(db: DatabaseSync, cfg: WitConfig, runs: any[], deployments: { d
       r.status === "completed" ? String(r.conclusion ?? "") : String(r.status ?? "running"), r.headSha ?? null, r.headBranch ?? null, r.event ?? null, Number(r.attempt) > 0 ? Number(r.attempt) : 1);
     n++;
   }
-  const putDeploy = stmt(db, "insert or replace into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'gh', ?, ?, ?)");
+  const found: GhDeploy[] = [];
   if (cfg.deploy === "gh-deployments") {
-    db.exec("delete from deploys where source = 'gh'");
-    for (const { d, st } of deployments) {
-      const at = time(d.created_at)!;
-      putDeploy.run(`gh:${d.id}`, at, d.sha ?? null, normaliseStatus(st?.state), leadFor(db, d.sha, at));
-      n++;
-    }
+    for (const { d, st } of deployments) found.push({ id: `gh:${d.id}`, at: time(d.created_at)!, sha: d.sha ?? null, status: normaliseStatus(st?.state) });
   } else if (cfg.deploy.startsWith("gh-workflow:")) {
-    db.exec("delete from deploys where source = 'gh'");
     const name = cfg.deploy.slice("gh-workflow:".length);
     for (const r of runs) {
       const at = time(r.updatedAt) ?? time(r.createdAt);
       if (r.workflowName !== name || r.status !== "completed" || at == null) continue;
-      putDeploy.run(`gh:run:${r.databaseId}`, at, r.headSha ?? null, normaliseStatus(r.conclusion), leadFor(db, r.headSha, at));
-      n++;
+      found.push({ id: `gh:run:${r.databaseId}`, at, sha: r.headSha ?? null, status: normaliseStatus(r.conclusion) });
     }
   }
+  if (cfg.deploy.startsWith("gh-")) n += storeGhDeploys(db, found);
   return n;
 }
 
@@ -114,9 +108,34 @@ export function normaliseStatus(s: unknown): string {
   return "pending";
 }
 
-/** A deploy's lead time from the commit it shipped, when git knows that commit. */
-function leadFor(db: DatabaseSync, sha: unknown, at: number): number | null {
-  if (typeof sha !== "string") return null;
-  const c = db.prepare("select coalesce(lead_from, authored_at) as t from commits where sha = ?").get(sha) as { t: number } | undefined;
-  return c ? Math.max(0, at - c.t) : null;
+type GhDeploy = { id: string; at: number; sha: unknown; status: string };
+
+/**
+ * Stores GitHub's deploys, each with its own commits (FLOW-15): the landed commits after the commit the
+ * deploy before it shipped, up to its own (its own alone when git read it but not as landed), and as its
+ * lead time their median from each one's start (its first commit, else its authoring). A commit git
+ * hasn't read has none, and no lead time.
+ */
+function storeGhDeploys(db: DatabaseSync, found: GhDeploy[]): number {
+  db.exec("delete from deploys where source = 'gh'; delete from deploy_commits where deploy_id like 'gh:%'");
+  const put = stmt(db, "insert or replace into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'gh', ?, ?, ?)");
+  const own = stmt(db, "insert or replace into deploy_commits (deploy_id, sha) values (?, ?)");
+  const atOf = stmt(db, "select at from commits where sha = ?");
+  const between = stmt(db, "select sha, coalesce(lead_from, authored_at) as t from commits where landed = 1 and at > ? and at <= ? order by at");
+  const self = stmt(db, "select sha, coalesce(lead_from, authored_at) as t from commits where sha = ?");
+  let prevAt = -Infinity;
+  for (const d of [...found].sort((a, b) => a.at - b.at)) {
+    const sha = typeof d.sha === "string" ? d.sha : null;
+    const at = sha ? (atOf.get(sha) as { at: number } | undefined)?.at : undefined;
+    let shipped: { sha: string; t: number }[] = [];
+    if (at != null) {
+      shipped = between.all(prevAt, at) as { sha: string; t: number }[];
+      if (!shipped.length) shipped = [self.get(sha) as { sha: string; t: number }];
+      prevAt = Math.max(prevAt, at);
+    }
+    for (const c of shipped) own.run(d.id, c.sha);
+    const leads = shipped.map((c) => Math.max(0, d.at - c.t)).sort((a, b) => a - b);
+    put.run(d.id, d.at, sha, d.status, leads.length ? leads[Math.floor((leads.length - 1) / 2)]! : null);
+  }
+  return found.length;
 }

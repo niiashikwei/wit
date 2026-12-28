@@ -3,6 +3,7 @@
 // cycles, instability) folded in. Each value is null when there is nothing to measure (ARCH-17).
 import type { DatabaseSync } from "node:sqlite";
 import { CYCLOMATIC_LIMIT } from "./codeAnalysis.ts";
+import { RISK_LIMIT } from "./code/risk.ts";
 import { duplicated, type Duplication } from "./code/clones.ts";
 import { maintainability } from "./code/measure.ts";
 
@@ -10,8 +11,6 @@ import { maintainability } from "./code/measure.ts";
 export const COMPLEX = CYCLOMATIC_LIMIT;
 export const COGNITIVE = 15;
 export const NESTING = 4;
-/** A file whose worst function scores this much or more is risky to change (the CRAP score's usual line). */
-export const RISK_LIMIT = 30;
 /** How many of the riskiest files and least cohesive classes the page lists. */
 const SHOWN = 10;
 

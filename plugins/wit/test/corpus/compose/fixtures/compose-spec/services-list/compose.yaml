@@ -1,0 +1,12 @@
+# Not a compose file: services: is a list here, as CI configs write it.
+image: node:20
+services:
+  - postgres:16
+  - name: redis:7
+    alias: cache
+variables:
+  POSTGRES_DB: test
+test:
+  script:
+    - npm test
+  needs: [build]

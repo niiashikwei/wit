@@ -136,8 +136,9 @@ test("matrix by buttons: the blue pill goes up and back to the summary, the red 
   await press("#mx-blue", 2);
   assert.equal(await page.evaluate(() => /metric=|details=|alt=/.test(location.hash)), false, "the blue pill from the Wire: straight back to the summary");
   await press('.mx-rung-b[data-mx-to="1"]', 1);
-  await press('.mx-go[data-mx-focus="flow"]', 2);
-  assert.match(await page.evaluate(() => location.hash), /^#flow/, "a terminal goes into that view");
+  // A view whose panel comes before Cost's: at() reads the first scene in the page.
+  await press('.mx-go[data-mx-focus="overview"]', 2);
+  assert.match(await page.evaluate(() => location.hash), /^#overview/, "a terminal goes into that view");
   await press('.mx-rung-b[data-mx-to="4"]', 4);
   await press('.mx-crumb[data-mx-to="0"]', 0);
   await press('.mx-rung-b[data-mx-to="2"]', 2);
@@ -175,9 +176,9 @@ test("a design that never shipped (`earth`), by link or saved, opens Classic", a
   await page.waitForFunction(() => !!document.querySelector("#sum-cost [data-act=why]"));
   assert.equal(await page.evaluate(() => document.documentElement.dataset.paradigm), "classic", "a stale link");
   await page.evaluate(() => localStorage.setItem("wit-paradigm", "earth"));
-  await page.goto(`${S.base}#flow`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${S.base}#coach`, { waitUntil: "domcontentloaded" });
   await page.reload({ waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => !!document.querySelector("#sum-flow [data-act=why]"));
+  await page.waitForFunction(() => !!document.querySelector("#sum-coach [data-act=why]"));
   assert.equal(await page.evaluate(() => document.documentElement.dataset.paradigm), "classic", "a stale saved choice");
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   assert.deepEqual(errors, []);
@@ -365,7 +366,7 @@ test("matrix at 360 px: every level stacks (picture band, pills and gauge as but
       if (rungs !== 6) problems.push(`${at2}: ${rungs} gauge buttons`);
       const pills = await page.$$eval("#sum-cost .mx-pill", (bs) => bs.filter((b) => (b as HTMLElement).checkVisibility() && b.getBoundingClientRect().height >= 24).length);
       if (pills !== 2) problems.push(`${at2}: ${pills} pills`);
-      for (const b of await axe(page, level === 4 ? [".details"] : [])) problems.push(`${at2}: ${b}`);
+      for (const b of await axe(page)) problems.push(`${at2}: ${b}`);
       for (const e of errors) problems.push(`${at2}: console ${e}`);
       if (shots) await page.screenshot({ path: join(shots, `matrix-cost-l${level}-${LEVELS[level]!.toLowerCase()}-${dark ? "dark" : "light"}-360.png`), fullPage: true });
       await page.close();

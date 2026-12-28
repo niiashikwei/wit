@@ -1,0 +1,7 @@
+- op: add
+  path: /metadata/annotations
+  value:
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: in-a-json-patch

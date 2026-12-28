@@ -1,0 +1,16 @@
+services:
+  loop:
+    image: example/loop:1
+    depends_on:
+      - loop
+      - sidecar
+  sidecar:
+    image: example/sidecar:1
+    depends_on:
+      - - loop
+      - name: loop
+      - ""
+  probe:
+    image: example/probe:1
+    depends_on: sidecar
+  notes: just text

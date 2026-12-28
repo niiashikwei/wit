@@ -5,7 +5,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { after, before, test } from "node:test";
-import { type Io, main, report } from "../src/surfaces/cli.ts";
+import { type Io, main, parseArgs, report } from "../src/surfaces/cli.ts";
+import { closeHistories } from "../src/surfaces/evolution.ts";
+import { project } from "../src/surfaces/api.ts";
+import { buildCached } from "./sim/build/scenario.ts";
+import { releases } from "./sim/scenarios/releases.ts";
 import { VERSION } from "../src/surfaces/mcp.ts";
 import { slug } from "../src/core/paths.ts";
 
@@ -89,7 +93,7 @@ function repo(name: string, tokens: number, hooks = true) {
   return root;
 }
 
-// @req UI-6
+// @req UI-6 UI-35
 test("the CLI prints its version and help, and refuses an unknown command with exit code 2", async () => {
   const c = io();
   await main(["--version"], c.io);
@@ -98,6 +102,8 @@ test("the CLI prints its version and help, and refuses an unknown command with e
   assert.equal(c.out[0], VERSION);
   assert.match(c.out[1]!, /^wit .*\n\nUsage:/);
   assert.equal(c.out[2], c.out[1]);
+  // 2.16 (UI-35): the help names the commands, never a removed tab; Discover's recommendations are Improvements' and its scan the Catalogue's.
+  assert.doesNotMatch(c.out[1]!, /\b(Discover|Setup|Flow|Quality)\b/);
   await main(["bogus", "--project", tmp], c.io);
   assert.deepEqual(c.codes, [2]);
   assert.match(c.err[0]!, /^Unknown command bogus\n\nwit/);
@@ -238,4 +244,39 @@ test("wit serve reads the transcripts, listens, and opens the browser with --ope
   } catch (err) {
     assert.equal((err as NodeJS.ErrnoException).code, "EADDRINUSE");
   }
+});
+
+// @req SNAP-6 SNAP-5
+test("wit export takes --from and --to as values (--from v2.10 is --from=v2.10; a bare --from is refused with exit 2), and --md writes History's summary as Markdown", async () => {
+  assert.deepEqual(parseArgs(["export", "--from", "v2.10", "--to=v2.11", "--md"]), parseArgs(["export", "--from=v2.10", "--to", "v2.11", "--md"]));
+  assert.deepEqual(parseArgs(["export", "--from", "v2.10"]).flags, { from: "v2.10" });
+  for (const bad of [["--from"], ["--to"], ["--from", "--md"]]) {
+    const c = io();
+    await main(["export", ...bad], c.io);
+    assert.deepEqual([c.err.at(-1), c.codes], ["Usage: wit export [--md] [--from <ref>] [--to <ref>] [--out <file>] [--with-prompts] [--with-authors]", [2]], bad.join(" "));
+  }
+  const { dir, shas } = buildCached(releases);
+  // A prompt whose task is linked to c13, in the store the CLI opens.
+  const ASKED = "make the invoices total right";
+  const store = project(dir).db;
+  store.prepare("insert into prompts (session, at, text) values ('cli', 1000, ?)").run(ASKED);
+  store.prepare("insert into task_commits (task, sha, confidence, rule) values ('cli:1000', ?, 0.9, 'seeded')").run(shas.c13!);
+  const c = io();
+  const file = join(tmp, "v2.11.md");
+  await main(["export", "--md", "--from", "v2.10", "--to", "v2.11", "--out", file, "--with-authors", "--project", dir], c.io);
+  assert.deepEqual(c.codes, []);
+  assert.match(c.out.at(-1)!, /^Wrote .*v2\.11\.md: History v2\.10\.1 → v2\.11\.1 \(10 commits\) as Markdown, home shown as ~, without prompt text, with authors\.$/);
+  const md = readFileSync(file, "utf8");
+  assert.match(md, /^# v2\.10\.1 → v2\.11\.1 \(10 commits\)\n/);
+  assert.match(md, new RegExp(`\\(${shas.c13!.slice(0, 7)}, AI \\(Claude Code\\), by Ada\\)`), "marked by the linked task's session");
+  assert.ok(!md.includes(ASKED), "no prompt text without --with-prompts");
+  // Without --out it goes to Wit's data home; without --with-authors no one is named; --with-prompts adds each commit's prompt excerpt.
+  const d = io();
+  await main(["export", "--md", "--with-prompts", "--from", "v2.10", "--to", "v2.11", "--project", dir], d.io);
+  assert.match(d.out.at(-1)!, /with prompt text\.$/);
+  const wrote = /^Wrote (.*\.md):/.exec(d.out.at(-1)!)![1]!;
+  const told = readFileSync(wrote, "utf8");
+  assert.ok(wrote.startsWith(join(process.env.WIT_HOME!, "exports")) && !/\bAda\b/.test(told));
+  assert.match(told, new RegExp(`\\(${shas.c13!.slice(0, 7)}, [^)]*\\).*; prompt “${ASKED}”$`, "m"));
+  closeHistories();
 });

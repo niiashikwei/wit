@@ -1,0 +1,2623 @@
+{
+  "family": "models-jvm",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "table owners"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column owners.id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column owners.first_name"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column owners.last_name"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column owners.address"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column owners.city"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column owners.telephone"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "table pets"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column pets.id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column pets.name"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column pets.birth_date"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column pets.type_id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "fk pets.type_id -> types"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column pets.owner_id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "fk pets.owner_id -> owners"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "table types"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column types.id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column types.name"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "table visits"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column visits.id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column visits.visit_date"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column visits.description"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column visits.pet_id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "fk visits.pet_id -> pets"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "table vets"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column vets.id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column vets.first_name"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column vets.last_name"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "table specialties"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column specialties.id"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "key": "column specialties.name"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "table customers"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.id"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.email"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.display_name"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.billing_street"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.billing_city"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.billing_postcode"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.ship_street"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.ship_city"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.ship_postcode"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column customers.created_at"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "table orders"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column orders.id"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column orders.customer_id"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "fk orders.customer_id -> customers"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column orders.status"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column orders.amount_cents"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column orders.currency"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column orders.version"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column orders.placed_at"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "table order_lines"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column order_lines.id"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column order_lines.order_id"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "fk order_lines.order_id -> orders"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column order_lines.product_sku"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "fk order_lines.product_sku -> products"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column order_lines.quantity"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column order_lines.unit_price_cents"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "table products"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column products.sku"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column products.title"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column products.description"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column products.price_cents"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column products.price_currency"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "table Category"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column Category.id"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column Category.name"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "column Category.parent_id"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "key": "fk Category.parent_id -> Category"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "table employees"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column employees.employee_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column employees.full_name"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column employees.email"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column employees.hired_on"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column employees.department_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk employees.department_id -> departments"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column employees.mentor_employee_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk employees.mentor_employee_id -> employees"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "table managers"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column managers.manager_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk managers.manager_id -> employees"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column managers.budget_cents"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "table Engineer"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column Engineer.employee_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk Engineer.employee_id -> employees"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column Engineer.level"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "table contractors"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column contractors.employee_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk contractors.employee_id -> Engineer"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column contractors.agency"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column contractors.day_rate"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "table departments"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column departments.id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column departments.code"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column departments.name"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column departments.parent_department_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk departments.parent_department_id -> departments"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column departments.head_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk departments.head_id -> managers"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "table Badge"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column Badge.serial"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column Badge.holder_id"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "fk Badge.holder_id -> employees"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "key": "column Badge.issued_at"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "table payments"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.amount_cents"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.currency"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.invoice_id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "fk payments.invoice_id -> invoices"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.created_at"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.payment_type"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.card_last4"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.brand"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.iban"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.bank_reference"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.original_payment_id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "fk payments.original_payment_id -> payments"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column payments.reason"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "table invoices"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column invoices.id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column invoices.invoice_no"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column invoices.due_on"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column invoices.account_id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "fk invoices.account_id -> BillingAccount"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "table BillingAccount"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column BillingAccount.id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column BillingAccount.name"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column BillingAccount.tax_id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "table subscriptions"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column subscriptions.id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column subscriptions.account_id"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "fk subscriptions.account_id -> BillingAccount"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column subscriptions.plan"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column subscriptions.DTYPE"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "key": "column subscriptions.trial_ends_on"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "table Item"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column Item.id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column Item.title"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column Item.published_year"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column Item.publisher_id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "fk Item.publisher_id -> publishers"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "table books"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column books.id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column books.title"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column books.published_year"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column books.publisher_id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "fk books.publisher_id -> publishers"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column books.isbn_13"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column books.pages"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "table dvds"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column dvds.id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column dvds.title"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column dvds.published_year"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column dvds.publisher_id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "fk dvds.publisher_id -> publishers"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column dvds.runtime_minutes"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column dvds.region"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "table publishers"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column publishers.id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column publishers.name"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column publishers.country_code"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "table loans"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column loans.id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column loans.member_id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "fk loans.member_id -> members"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column loans.book_id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "fk loans.book_id -> books"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column loans.due_on"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column loans.returned_at"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "table members"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column members.id"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column members.card_no"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column members.name"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "key": "column members.email"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "table T_ACCOUNT"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column T_ACCOUNT.ACCOUNT_ID"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column T_ACCOUNT.LOGIN_NAME"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column T_ACCOUNT.PWD_HASH"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column T_ACCOUNT.failedLogins"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "table Ledger"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column Ledger.id"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column Ledger.order"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column Ledger.memo"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column Ledger.category"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column Ledger.checksum"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column Ledger.ACCOUNT_ID"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "fk Ledger.ACCOUNT_ID -> T_ACCOUNT"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "table AuditRecord"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column AuditRecord.id"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column AuditRecord.actor"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column AuditRecord.WHEN"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "key": "column AuditRecord.detail"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "table event_store"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column event_store.stream_id"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column event_store.sequence"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column event_store.event_type"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column event_store.payload"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column event_store.recorded_at"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column event_store.version"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "table snapshots"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column snapshots.stream_id"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column snapshots.version"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column snapshots.state"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "table subscribers"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column subscribers.id"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column subscribers.endpoint"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column subscribers.cursor_id"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "fk subscribers.cursor_id -> cursors"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column subscribers.status"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column subscribers.active"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "table cursors"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column cursors.id"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column cursors.last_sequence"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column cursors.moved_at"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "table OutboxMessage"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column OutboxMessage.id"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column OutboxMessage.topic"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column OutboxMessage.message_key"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column OutboxMessage.body"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column OutboxMessage.created_at"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "key": "column OutboxMessage.sent_at"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "table Article"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column Article.title"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column Article.headline"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column Article.content"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column Article.author_id"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "fk Article.author_id -> users"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column Article.slug"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column Article.added_at"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column Article.id"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "table users"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column users.login"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column users.first_name"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column users.last_name"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column users.description"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column users.id"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "table comments"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column comments.article_id"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "fk comments.article_id -> Article"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column comments.body"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column comments.id"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column comments.author_id"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "fk comments.author_id -> users"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column comments.likes"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "key": "column comments.moderatedBy"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "table vehicles"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.id"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.version"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.createdAt"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.plate_no"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.depot_id"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "fk vehicles.depot_id -> depots"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.lat"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.lng"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.home_lat"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.home_lng"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.DTYPE"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.payload_kg"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column vehicles.seats"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "table depots"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column depots.id"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column depots.version"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column depots.createdAt"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column depots.name"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column depots.lat"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column depots.lng"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "table Trip"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column Trip.id"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column Trip.vehicle_id"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "fk Trip.vehicle_id -> vehicles"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column Trip.started_at"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column Trip.ended_at"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "key": "column Trip.distanceKm"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "table people"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column people.id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column people.given_name"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column people.family_name"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column people.phone"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "table doctors"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column doctors.person_id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "fk doctors.person_id -> people"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column doctors.licence"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column doctors.speciality"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "table patients"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column patients.id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "fk patients.id -> people"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column patients.born_on"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column patients.gp_id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "fk patients.gp_id -> doctors"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column patients.record_id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "fk patients.record_id -> medical_records"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "table medical_records"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column medical_records.id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column medical_records.notes"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "table Appointment"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column Appointment.id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column Appointment.patient_id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "fk Appointment.patient_id -> patients"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column Appointment.doctor_id"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "fk Appointment.doctor_id -> doctors"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column Appointment.startsAt"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "key": "column Appointment.duration_min"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "table lg_entries"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_entries.id"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_entries.from"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_entries.to"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_entries.amount"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_entries.book_id"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "fk lg_entries.book_id -> lg_books"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "table lg_books"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_books.id"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_books.title"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column lg_books.opened_on"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "table accounts"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column accounts.number"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column accounts.holder"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column accounts.kind"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column accounts.daily_limit"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column accounts.monthly_limit"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "table postings"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column postings.id"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column postings.account_number"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "fk postings.account_number -> accounts"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column postings.entry_id"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "fk postings.entry_id -> lg_entries"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column postings.amount"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "key": "column postings.posted_at"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "table Warehouse"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column Warehouse.code"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column Warehouse.city"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column Warehouse.capacity_m3"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "table inventory_items"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column inventory_items.id"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column inventory_items.sku"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column inventory_items.quantity"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column inventory_items.warehouse_code"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "fk inventory_items.warehouse_code -> Warehouse"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column inventory_items.supplier_ref"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "fk inventory_items.supplier_ref -> suppliers"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column inventory_items.tags"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "table suppliers"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column suppliers.id"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column suppliers.ref"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column suppliers.name"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column suppliers.contact_email"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "table supplier_contacts"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column supplier_contacts.id"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column supplier_contacts.supplier_id"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "fk supplier_contacts.supplier_id -> suppliers"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column supplier_contacts.phone"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "table stock_movements"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column stock_movements.id"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column stock_movements.item_id"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "fk stock_movements.item_id -> inventory_items"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column stock_movements.from_code"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "fk stock_movements.from_code -> Warehouse"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column stock_movements.to_code"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "fk stock_movements.to_code -> Warehouse"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column stock_movements.delta"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "key": "column stock_movements.moved_at"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "BaseEntity, a @MappedSuperclass alone: no table"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "NamedEntity, a @MappedSuperclass alone: no table"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "Person, a @MappedSuperclass alone: no table"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "serialVersionUID, a static final field of the mapped superclass"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "isNew(), a getter-shaped method of a field-access mapped superclass"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "Vet.specialties, a @ManyToMany with a @JoinTable (join tables are not read)"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "Owner.pets, a @OneToMany collection: no column of owners"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "Pet.visits, a @OneToMany collection: no column of pets"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "OwnerRepository's JPQL @Query strings naming PetType and Owner"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "Vets, a plain XML wrapper class holding a list of Vet"
+    },
+    {
+      "fixture": "fixtures/petclinic",
+      "framework": "jpa",
+      "what": "a Javadoc that mentions @Entity on the Vets class"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Address, an @Embeddable alone: no table"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Money, an @Embeddable alone: no table"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Customer.cachedOrderCount, a @Transient field"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Customer.orders, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Order.log, a static final Logger"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Order.isOpen(), a @Transient method"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Order.lines, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "OrderLine.lineTotal, a transient field"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Product.categories, a @ManyToMany with a @JoinTable"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Product.imageUrls, an @ElementCollection with its own @Column"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "Category.children, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "OrderStatus, an enum with a field"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "OrderDto, a record with a static constant"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "CustomerForm, a validated form class with fields"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "OrderRepository's native SQL and JPQL query strings"
+    },
+    {
+      "fixture": "fixtures/storefront",
+      "framework": "jpa",
+      "what": "the @SequenceGenerator's sequence name customer_seq"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "Employee.tenure, a @Transient field"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "Employee.mentees, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "Employee.badge, a @OneToOne(mappedBy): the inverse side has no column"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "Manager.departments, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "Engineer.skills, an @ElementCollection"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "Department.staff, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "EmployeeSummary, a Spring Data projection interface with getters"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "EmployeeSummary.DepartmentName, a nested projection interface"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "PayrollRow, a record"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "HrService.entityManager, a @PersistenceContext field of a service"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "HrService.lookups, a plain field of a service"
+    },
+    {
+      "fixture": "fixtures/staffing",
+      "framework": "jpa",
+      "what": "HrService's JPQL query string"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "CardPayment, a single-table subclass: no table of its own"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "BankTransfer, a single-table subclass: no table of its own"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "Refund, a single-table subclass of a subclass: no table of its own"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "TrialSubscription, a single-table subclass: no table of its own"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "CardPayment.pan, a @Transient field"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "Invoice.paidCents, a Hibernate @Formula"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "Invoice.payments, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "Account.MAX_NAME, a static final field"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "Bill, the entity name of Invoice, which has its own @Table name"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "LedgerEntry, a Spring Data JDBC @Table class"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "LedgerEntry's Spring Data @Id and @Column fields"
+    },
+    {
+      "fixture": "fixtures/payments-svc",
+      "framework": "jpa",
+      "what": "InvoiceResponse, a Jackson DTO with @JsonProperty names"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "Book.TABLE, a static final String constant"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "Book.ISBN_COLUMN, a static final String constant"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "a comment naming @Table(name = \"old_books\")"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "Tables, a constants class holding table names"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "Member.loans, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "LoanReport, a plain class with final fields"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "ItemSearch, a criteria query helper with an EntityManager field"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "ItemSearch.lastTitle, a plain field"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "a Javadoc that mentions @Entity in ItemSearch"
+    },
+    {
+      "fixture": "fixtures/library",
+      "framework": "jpa",
+      "what": "the criteria query's root.get(\"title\") string"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "Account's private fields, under property access: the getters are mapped"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "Account.getCachedDisplay(), a @Transient getter"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "Account.isLocked(), a @Transient boolean getter"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "Account's setters"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "AuditRecord.counter, a static field"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "LegacyDao's CREATE TABLE string"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "LegacyDao.ds, a DataSource field"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "CachedAccount, an in-house @Entity annotation that isn't JPA's"
+    },
+    {
+      "fixture": "fixtures/legacy",
+      "framework": "jpa",
+      "what": "CachedAccount's @Field fields"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "EventKey, an @Embeddable alone: no table"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "SnapshotId, an @IdClass key class: no table"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "StoredEvent.tags, an @ElementCollection with a @CollectionTable and @JoinColumns"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "Cursor.subscriber, a @OneToOne(mappedBy)"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "Subscriber.Status, a nested enum with a field"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "EventPublisher, a component with a KafkaTemplate field"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "EventPublisher.published, a plain field"
+    },
+    {
+      "fixture": "fixtures/events",
+      "framework": "jpa",
+      "what": "EventView, a record"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "User.displayName, a @Transient property"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "User.initials, a property with a getter and no backing field"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "User.articles, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "Comment's constructor parameter author, which is no property"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "Comment.excerpt, a lazy delegated property"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "Comment.MAX_BODY, a const in a companion object"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "Comment.log, a property of a companion object"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "ArticleRepository and UserRepository, repository interfaces"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "BlogProperties, a @ConfigurationProperties data class"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "BlogProperties.Banner, a nested data class"
+    },
+    {
+      "fixture": "fixtures/kt-blog",
+      "framework": "jpa",
+      "what": "RenderedArticle, a view data class"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "AbstractEntity, a @MappedSuperclass alone: no table"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "GeoPoint, an @Embeddable data class alone: no table"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "Truck, a single-table subclass: no table of its own"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "Van, a single-table subclass: no table of its own"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "the plate constructor parameters of Truck and Van, which are no properties"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "Depot.vehicles, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "Depot, the entity name of a class with its own @Table name"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "TelemetryPoint, a @Serializable data class"
+    },
+    {
+      "fixture": "fixtures/kt-fleet",
+      "framework": "jpa",
+      "what": "FleetStats, an object with mutable properties"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Clinician, an interface"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Speciality, an enum class"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "MedicalRecord.patient, a @OneToOne(mappedBy)"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "MedicalRecord.allergies, an @ElementCollection"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Appointment.reminderSent, a @Transient property"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Rooms, an Exposed Table object"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Rooms.id and Rooms.label, Exposed column properties"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Rooms.primaryKey, an Exposed override"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Ward, a Room @Entity named by its qualified annotation"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "Ward's Room @PrimaryKey and name properties"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "PatientDto, a data class"
+    },
+    {
+      "fixture": "fixtures/kt-clinic",
+      "framework": "jpa",
+      "what": "PatientId, a value class"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Entry.note, a @Transient constructor property"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "SCHEMA_PREFIX, a top-level const"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "ENTRIES, a private top-level const"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Book.TABLE, a const in a companion object"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Account.Kind, a nested enum class"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Limits, an @Embeddable data class alone: no table"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Posting.isDebit, a property with a getter and no backing field"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Posting.preview, a @Transient property"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Posting.reverse(), a function"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "TrialBalance, a data class"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "LedgerEvent and its nested data classes, a sealed interface"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Formats, an object with a const"
+    },
+    {
+      "fixture": "fixtures/kt-ledger",
+      "framework": "jpa",
+      "what": "Formats.example, a raw string holding an @Entity class"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "Warehouse.items, a @OneToMany(mappedBy) collection"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "Item, the entity name of StockItem, which has its own @Table name"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "the @Index named ix_sku in StockItem's @Table"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "Supplier.Draft, a nested class that is no entity"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "StockMovement.COUNTER, a static final field"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "StockMovement.label, a @Transient field"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "StockMovement.magnitude, a Hibernate @Formula"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "TagsConverter, an AttributeConverter with a static constant"
+    },
+    {
+      "fixture": "fixtures/warehouse-app",
+      "framework": "jpa",
+      "what": "InventoryQueries, a class of JPQL string constants"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "NoteEntity, a Room @Entity data class"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "NoteEntity's @PrimaryKey and @ColumnInfo properties"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "TagEntity, a Room @Entity Java class"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "TagEntity's public fields"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "NoteDao, a Room DAO with a @Query string"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "UserDoc, a Morphia @Entity document"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "UserDoc's Morphia @Id and name fields"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "Profile, a Spring Data MongoDB @Document"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "Profile's @Id and handle properties"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "CachedSession, a Spring Data Redis @RedisHash"
+    },
+    {
+      "fixture": "fixtures/notes-android",
+      "framework": "jpa",
+      "what": "CachedSession's properties"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserDto, a Lombok @Data class"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserDto's fields"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserRecord, a record annotated @Entity"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserRecord's @Id and @Column components"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "User_, a JPA static metamodel class"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "User_'s static volatile attributes"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "User_'s static final name constants"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "a line comment holding an @Entity class"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "a block comment holding an @Entity class"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "a text block holding an @Entity class and CREATE TABLE"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "a string holding an @Entity class"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserMapper, a MapStruct mapper with @Mapping targets"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "PersistenceConfig, a configuration class with a DataSource field"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserRepositoryTest, a test with a TestEntityManager field"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserView, a data class"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserJson, a @Serializable data class with @SerialName names"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "UserId, a value class"
+    },
+    {
+      "fixture": "fixtures/dto-layer",
+      "framework": "jpa",
+      "what": "Users, an Exposed table object and its columns"
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+databaseChangeLog:
+  # the catalog, one file per change
+  - include:
+      file: db/changelog/changes/01-products.yaml
+  - include:
+      file: changes/02-categories.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: classpath:db/changelog/changes/03-prices.sql
+  # - include:
+  #     file: db/changelog/changes/04-reviews.yaml

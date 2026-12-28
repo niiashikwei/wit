@@ -2,16 +2,18 @@
 // records what it wrote (test/sim/project.ts), test/sim/truth.ts works out the right answers from
 // the metric definitions, and Wit must give the same.
 import assert from "node:assert/strict";
-import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test, { after, before } from "node:test";
 import { answersFor, envFor, seedProject } from "./e2e/fixtures.ts";
 import { NOW } from "./e2e/now.ts";
 import { TOOLS } from "../src/surfaces/api.ts";
-import { emptyTruth, simulate } from "./sim/project.ts";
+import { emptyTruth, PROMPTS, simulate } from "./sim/project.ts";
 import type { Truth } from "./sim/scenario-types.ts";
 import { check, expected, hasValue, median, valuesAt } from "./sim/truth.ts";
+import { MAX_BYTES } from "../src/analyze/briefing.ts";
 
 const DAY = 86_400_000;
 
@@ -96,6 +98,7 @@ const NO_VALUE: Record<string, string> = {
   // History reads coverage as of the report at or before each end of its range (§Time model); the simulated project's one coverage report is written after HEAD's last commit, past the default range's end (its last release).
   "coverage.lines": "wit_evolution: no coverage report at or before the default range's end",
   "coverage.changedCode": "wit_evolution: no coverage report at or before the default range's end",
+  "discover.lastScan": "a scan reads the registries over the network, which a simulated project never does: the catalog has no fetch time until one runs",
 };
 
 // @req DEF-6 DEF-3
@@ -117,4 +120,40 @@ test("a metric path's values: each row of a list, the rows a field picks, nothin
   assert.deepEqual(valuesAt(v, "e[]"), []);
   assert.deepEqual(valuesAt(null, "a"), []);
   assert.deepEqual([hasValue(v, "a[id=x.y].b"), hasValue(v, "a[id=z].b"), hasValue(v, "c.d"), hasValue(v, "e")], [true, false, false, true], "0 is a value; an empty list isn't");
+});
+
+// @req SNAP-3
+test("on a simulated project, an export made without --with-prompts holds none of its sessions' prompt text; one made with it does", () => {
+  const out = (name: string, ...flags: string[]) => {
+    const file = join(tmp, `${name}.html`);
+    execFileSync(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "e2e", "clock.ts"), join(import.meta.dirname, "..", "src", "surfaces", "cli.ts"), "export", "--out", file, ...flags], { env: { ...env, WIT_HISTORY_FILL: "complete" }, cwd: join(tmp, "work", "proj"), maxBuffer: 64 << 20 });
+    return readFileSync(file, "utf8");
+  };
+  const hidden = out("without");
+  for (const p of PROMPTS) assert.ok(!hidden.includes(p), `"${p}" is in the export`);
+  assert.ok(hidden.includes("prompt hidden"));
+  const shown = out("with", "--with-prompts");
+  assert.ok(PROMPTS.some((p) => shown.includes(p)), "with --with-prompts, the prompts are there");
+});
+
+// @req OVER-1
+test("on a simulated project, wit_briefing's answer is at most 8 KB, every item opens an MCP-listed tool whose answer names it, and no prompt text or commit author reaches it", () => {
+  const out = execFileSync(process.execPath, ["--no-warnings", "--import", join(import.meta.dirname, "e2e", "clock.ts"), join(import.meta.dirname, "e2e", "briefing-answers.ts")], { env, maxBuffer: 512 << 20 });
+  const r = JSON.parse(String(out)) as { compact: unknown; full: { items: { id: string }[] }; drills: { id: string; tool: string; metric: string | null; text: string }[]; prompts: string[]; authors: string[] };
+  const size = Buffer.byteLength(JSON.stringify(r.compact));
+  assert.ok(size <= MAX_BYTES, `${size} bytes`);
+  assert.ok(r.full.items.length > 10 && r.drills.length === r.full.items.length, `${r.full.items.length} items`);
+  const listed = new Set(TOOLS.filter((t) => t.mcp !== false).map((t) => t.name));
+  // An item is named by its id, by the key after its prefix (waiting:<session>, target:<id>, hotspot:<file>…), or, for a metric, by the tool's own metric map.
+  const unnamed = r.drills.filter((d) => {
+    const key = d.id.slice(d.id.indexOf(":") + 1);
+    const metrics = Object.values(TOOLS.find((t) => t.name === d.tool)?.metrics ?? {});
+    return !listed.has(d.tool) || !(d.text.includes(d.id) || d.text.includes(key) || (d.metric !== null && metrics.includes(d.metric)));
+  });
+  assert.deepEqual(unnamed.map((d) => `${d.id} → ${d.tool}`), []);
+  assert.ok(new Set(r.drills.map((d) => d.tool)).size >= 8, "the drills reach many tools");
+  // Privacy: the seeded prompts' text and the commits' authors appear nowhere in the briefing, in full or cut.
+  assert.ok(r.prompts.length > 10 && r.authors.length > 0);
+  const text = JSON.stringify([r.compact, r.full]);
+  assert.deepEqual([...r.prompts, ...r.authors].filter((s) => text.includes(s)), []);
 });

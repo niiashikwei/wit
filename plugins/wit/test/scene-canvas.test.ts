@@ -6,7 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { readFileSync } from "node:fs";
-import { SC_DIM, SC_FORCED_HATCH, SC_HATCH, SC_OUTLINE, SC_TOKENS, SC_WHO_HATCH, SC_XRAY, scDraw, scForcedPalette, scHeight, scHit, scIso as isoOf, scPalette, scPoint, scXray } from "../web/src/scene/canvas.js";
+import { SC_DIM, SC_FORCED_HATCH, SC_HATCH, SC_OUTLINE, SC_TOKENS, SC_WHO_HATCH, SC_XRAY, scDraw, scForcedPalette, scHeight, scHit, scIso as isoOf, scPalette, scPoint, scStrips, scXray } from "../web/src/scene/canvas.js";
 import { HX_FIT } from "../web/src/history/gestures.js";
 import { ctx2d, makeDoc } from "./helpers/standinDom.ts";
 
@@ -110,6 +110,25 @@ test("the family count strip on the canvas: in 2D a module's leading segments th
   scDraw(tiny, { ...withStrip({ w: 30, h: 30 }), mode: "3d" }, pal, SIZE);
   assert.deepEqual(texts(tiny), [], "a roof too small for it");
   assert.equal(scForcedPalette({ canvas: "#000001", text: "#ffff01", highlight: "#00ff01" }).ink, "#ffff01", "forced colours: CanvasText");
+});
+
+// @req ARCH-22 ARCH-43
+test("the WebGL2 city's strips (scStrips, on a 2D overlay over its canvas): only the modules' strips, on a cleared canvas, where and as the 2.5D canvas writes them on their roofs; the overlay lies over the city, lets clicks through to it and hides while a turn is under way", () => {
+  const strip = ["S 2", "cycles 1"];
+  const three = scene({ mode: "3d", yaw: 90, boxes: [{ ...boxes[0]!, strip }, boxes[1]!, { ...boxes[3]!, kind: "module", strip: ["cycles 3"], z: undefined }] });
+  const texts = (ctx: { calls: unknown[][] }) => ctx.calls.filter((c: unknown[]) => ["fillText", "font=", "textAlign=", "fillStyle="].includes(c[0] as string));
+  const city = canvas();
+  scDraw(city, three, pal, SIZE);
+  const over = canvas();
+  scStrips(over, three, pal, SIZE);
+  assert.deepEqual(calls(over, "fillText").map((c) => c[1]), ["S 2 · cycles 1", "cycles 3"]);
+  assert.deepEqual(texts(over), texts(city).slice(-texts(over).length), "as the 2.5D canvas writes them, last, over its buildings");
+  assert.deepEqual(over.calls.slice(0, 2), [["setTransform", 1, 0, 0, 1, 0, 0], ["clearRect", 0, 0, SIZE.w, SIZE.h]], "a cleared canvas");
+  assert.deepEqual([...new Set(over.calls.map((c: unknown[]) => c[0]))].sort(), ["clearRect", "fillStyle=", "fillText", "font=", "setTransform", "textAlign=", "textBaseline="], "nothing but the strips");
+  const css = readFileSync(new URL("../web/src/shell.html", import.meta.url), "utf8");
+  assert.ok(css.includes(".hx-tree{position:relative;"), "the tree holds the overlay");
+  assert.ok(css.includes(".hx-over{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}"), "the overlay lies over the city's canvas, its size, and lets clicks through");
+  assert.ok(css.includes("#code-stage[data-turn] .hx-over{visibility:hidden}"), "hidden while a turn eases: its strips are at the link's yaw");
 });
 
 // @req ARCH-24
@@ -318,4 +337,61 @@ test("the step's tick is drawn: a box the last step touched, with no pip, gets a
   const flat = canvas();
   scDraw(flat, scene({ mode: "3d", boxes: [{ ...touched, touched: false }] }), pal, SIZE);
   assert.equal(pathFrom(flat, x, y - 6), null, "2.5D, not touched: no tick");
+});
+
+// @req ARCH-36 ARCH-37
+test("2D: a box with a kind (an entity's, or a method's role) draws its keyline as the SVG does: 1 unit wide in ink, inset 4, in its kind's dash, the dash cleared after; none on a box too small for it, an unknown kind or in 2.5D", () => {
+  const kinded = [
+    { key: "api:GET /a", kind: "file", x: 0, y: 0, w: 100, h: 60, tone: "hx-s0", keyline: "endpoint" },
+    { key: "db:t", kind: "file", x: 100, y: 0, w: 11, h: 60, tone: "hx-s0", keyline: "table" },
+    { key: "x", kind: "file", x: 200, y: 0, w: 100, h: 60, tone: "hx-s0", keyline: "nope" },
+  ];
+  const ctx = canvas();
+  scDraw(ctx, scene({ boxes: kinded }), pal, SIZE);
+  const at = ctx.calls.findIndex((c: unknown[]) => c[0] === "setLineDash" && JSON.stringify(c[1]) === "[6,3]");
+  assert.ok(at > 0, "the endpoint's dash");
+  const after = ctx.calls.slice(at, at + 4);
+  assert.deepEqual(after.find((c: unknown[]) => c[0] === "strokeRect")?.slice(1), [4.5, 4.5, 91, 51], "inset 4 (and the stroke's half)");
+  const before = ctx.calls.slice(0, at).reverse();
+  assert.equal(before.find((c: unknown[]) => c[0] === "strokeStyle=")?.[1], pal.ink);
+  assert.equal(before.find((c: unknown[]) => c[0] === "lineWidth=")?.[1], 1);
+  assert.deepEqual(ctx.calls.slice(at).find((c: unknown[]) => c[0] === "setLineDash" && JSON.stringify(c[1]) !== "[6,3]")?.[1], [], "the dash cleared");
+  assert.equal(calls(ctx, "setLineDash").length, 2, "only the endpoint: the table is too narrow, the unknown kind has none");
+  const d3 = canvas();
+  scDraw(d3, scene({ mode: "3d", boxes: kinded }), pal, SIZE);
+  assert.equal(calls(d3, "setLineDash").length, 0, "2.5D draws no keyline");
+});
+
+// @req ARCH-43 ARCH-22 ARCH-24
+test("2.5D under forced colours hatches each building's roof by its class's pattern, as 2D does: clipped to the roof, in CanvasText, drawn with its building so the buildings in front still cover it; denser is worse; a plain class and a module's plate are not hatched, nor any roof unforced", () => {
+  const sys = { canvas: "#000001", text: "#ffff01", highlight: "#00ff01" };
+  const fp = scForcedPalette(sys) as never;
+  const ctx = canvas();
+  scDraw(ctx, scene({ mode: "3d" }), fp, SIZE);
+  const iso = scIso(scene({ mode: "3d" }), SIZE);
+  const hatched = iso.filter((b) => b.kind === "file" && (SC_FORCED_HATCH as Record<string, unknown>)[boxes.find((x) => x.key === b.key)!.tone]);
+  assert.deepEqual(hatched.map((b) => b.key).sort(), ["c.ts", "src/a.ts", "src/b.ts"], "Medium, not measured and a product's slot; the module's plate is plain");
+  const clips = ctx.calls.flatMap((c: unknown[], i: number) => (c[0] === "clip" ? [i] : []));
+  assert.equal(clips.length, hatched.length, "one clipped hatch a hatched roof");
+  // Each hatch follows its building's roof (the third face it closes) and comes before the next building's faces.
+  const closes = ctx.calls.flatMap((c: unknown[], i: number) => (c[0] === "closePath" ? [i] : []));
+  hatched.forEach((b, n) => {
+    const at = iso.indexOf(b);
+    assert.ok(clips[n]! > closes[at * 3 + 2]! && (closes[(at + 1) * 3] ?? Infinity) > clips[n]!, `${b.key}: hatched after its roof, before what stands in front`);
+    // The clip is the roof: its path's four points.
+    const path = ctx.calls.slice(0, clips[n]).reverse();
+    const pts = path.slice(0, path.findIndex((c: unknown[]) => c[0] === "beginPath")).filter((c: unknown[]) => c[0] === "moveTo" || c[0] === "lineTo").reverse().map((c: unknown[]) => [c[1], c[2]]);
+    assert.deepEqual(pts, b.roof, `${b.key}: clipped to its roof`);
+    const strokes = ctx.calls.slice(clips[n]).findIndex((c: unknown[]) => c[0] === "stroke");
+    assert.ok(ctx.calls.slice(clips[n], clips[n]! + strokes).some((c: unknown[]) => c[0] === "strokeStyle=" && c[1] === sys.text), `${b.key}: in CanvasText`);
+  });
+  const lines = (tone: string) => {
+    const one = canvas();
+    scDraw(one, scene({ mode: "3d", boxes: [{ key: "a", kind: "file", x: 100, y: 100, w: 200, h: 200, tone, z: 10 }] }), fp, SIZE);
+    return calls(one, "lineTo").length;
+  };
+  assert.ok(lines("hx-s1") > lines("hx-s0") && lines("hx-s4") > lines("hx-s1") * 2, "denser is worse");
+  const plain = canvas();
+  scDraw(plain, scene({ mode: "3d" }), pal, SIZE);
+  assert.equal(calls(plain, "clip").length, 0, "unforced: the roofs are their fills");
 });

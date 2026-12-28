@@ -1,0 +1,1733 @@
+{
+  "family": "endpoints-go",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "GET /ping"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "GET /healthz"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "GET /api/v1/books"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "GET /api/v1/books/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "POST /api/v1/books"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "PUT /api/v1/books/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "PATCH /api/v1/books/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "DELETE /api/v1/books/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "GET /api/v1/authors"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "GET /api/v1/authors/{authorId}/books"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "key": "HEAD /api/v1/authors/{authorId}"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "GET /api/products"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "GET /api/products/{sku}"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "POST /api/products"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "PUT /api/products/{sku}"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "DELETE /api/products/{sku}"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "GET /api/products/{sku}/reviews"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "POST /api/products/{sku}/reviews"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "GET /api/orders"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "POST /api/orders"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "GET /api/orders/{orderID}"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "POST /api/orders/{orderID}/cancel"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "GET /api/orders/{orderID}/invoice.pdf"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "GET /api/admin/stats"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "POST /api/admin/reindex"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "key": "ANY /api/admin/debug/{action}"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "POST /auth/login"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "POST /auth/logout"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "POST /auth/tokens"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "DELETE /auth/tokens/{jti}"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "GET /.well-known/jwks.json"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "HEAD /.well-known/jwks.json"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "ANY /oauth/callback"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "GET /admin/sessions"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "key": "DELETE /admin/sessions/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "GET /feed"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "POST /"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "PUT /{slug}"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "DELETE /{slug}"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "POST /{slug}/favorite"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "DELETE /{slug}/favorite"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "POST /{slug}/comments"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "DELETE /{slug}/comments/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "GET /{slug}"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "key": "GET /{slug}/comments"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "key": "GET /api/ping/"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "key": "POST /"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "key": "POST /login"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "key": "PUT /"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "key": "GET /{username}"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "key": "POST /{username}/follow"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "key": "DELETE /{username}/follow"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "GET /healthz"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "GET /items"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "POST /items"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "GET /items/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "PATCH /items/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "DELETE /items/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "POST /items/{id}/adjust"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "key": "GET /warehouses/{code}/items"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "GET /v1/payments"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /v1/payments"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "GET /v1/payments/{paymentId}"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /v1/payments/{paymentId}/refunds"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "GET /v1/customers"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /v1/customers"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "GET /v2/payments"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /v2/payments"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "GET /v2/payments/{paymentId}"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /v2/payments/{paymentId}/refunds"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "GET /v2/customers"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /v2/customers"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /webhooks/stripe"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "key": "POST /webhooks/adyen"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "key": "GET /rooms"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "key": "POST /rooms"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "key": "GET /rooms/{room}/ws"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "key": "GET /rooms/{room}/stream"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "key": "GET /rooms/{room}/history/{cursor}"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "key": "GET /devices"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "key": "POST /devices"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "key": "OPTIONS /devices"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "key": "POST /telemetry/{deviceId}/readings"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "key": "POST /telemetry/batch"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "key": "GET /telemetry/batch/{batchId}"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "key": "GET /über/status"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /posts/{slug}"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /tags/{tag}"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /feed.xml"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /sitemap.xml"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /auth/login"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "POST /auth/login"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "POST /auth/logout"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /admin/"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /admin/posts"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /admin/posts/new"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "POST /admin/posts"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "GET /admin/posts/{id}/edit"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "POST /admin/posts/{id}"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "POST /admin/posts/{id}/delete"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "key": "POST /admin/uploads"
+    },
+    {
+      "fixture": "fixtures/gin/gateway/main.go",
+      "framework": "gin",
+      "key": "GET /version"
+    },
+    {
+      "fixture": "fixtures/gin/gateway/main.go",
+      "framework": "gin",
+      "key": "ANY /proxy/{path}"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "GET /todos"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "POST /todos"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "GET /todos/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "PUT /todos/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "DELETE /todos/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "PATCH /todos/{id}/done"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "key": "GET /static/{path}"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "key": "ANY /hello"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "key": "ANY /headers"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "key": "ANY /metrics"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "key": "ANY /upload"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "GET /books"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "POST /books"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "GET /books/{isbn}"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "DELETE /books/{isbn}"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "POST /books/{isbn}/loans"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "DELETE /books/{isbn}/loans/{loanID}"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "GET /admin/stats"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "POST /admin/reindex"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "key": "GET /status"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "key": "ANY /debug/vars"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "key": "ANY /healthz"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "ANY /forecast/"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "GET /current/{city}"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "GET /alerts"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "POST /alerts/subscriptions"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "DELETE /alerts/subscriptions/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "ANY /v2/forecast/"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "GET /v2/current/{city}"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "GET /v2/alerts"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "POST /v2/alerts/subscriptions"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "key": "DELETE /v2/alerts/subscriptions/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "ANY /assets/"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "GET /downloads/"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "GET /robots.txt"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "HEAD /ping"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "OPTIONS /"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "GET /browse"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "key": "GET /files/{name}/versions/{version}"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "GET /notes"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "POST /notes"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "GET /notes/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "PUT /notes/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "DELETE /notes/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "GET /notes/{id}/attachments/{file}"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "POST /notes/{id}/share"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "key": "GET /search"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/cmd/main.go",
+      "framework": "nethttp",
+      "key": "GET /v1/healthz"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/cmd/main.go",
+      "framework": "nethttp",
+      "key": "GET /v1/version"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "key": "ANY /api/"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "key": "GET /status"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "key": "PURGE /cache"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "key": "GET /{code}"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "key": "GET /api/links/{code}/stats"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "key": "DELETE /api/links/{code}"
+    },
+    {
+      "fixture": "fixtures/nethttp/mixed/main.go",
+      "framework": "gin",
+      "key": "GET /api/users"
+    },
+    {
+      "fixture": "fixtures/nethttp/mixed/main.go",
+      "framework": "gin",
+      "key": "POST /api/users"
+    },
+    {
+      "fixture": "fixtures/nethttp/mixed/main.go",
+      "framework": "nethttp",
+      "key": "GET /healthz"
+    },
+    {
+      "fixture": "fixtures/nethttp/mixed/main.go",
+      "framework": "nethttp",
+      "key": "ANY /metrics"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "GET /invoices"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "POST /invoices"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "GET /invoices/{id}"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "POST /invoices/{id}/pay"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "POST /invoices/{id}/void"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "GET /customers/{customerID}/invoices"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "POST /webhooks/stripe"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "GET /reports/{year}/{month}"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "GET /reports/{year}/{month}/export.csv"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "key": "GET /plans/"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "what": "r.Group(\"/api\" + apiVersion), a prefix and no endpoint"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "what": "v1.Group(\"/authors\"), a prefix and no endpoint"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "what": "r.NoRoute's fallback handler"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "what": "r.Static(\"/assets\", \"./assets\") file serving"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "what": "r.Run(\":8080\")"
+    },
+    {
+      "fixture": "fixtures/gin/bookstore/main.go",
+      "framework": "gin",
+      "what": "c.JSON in the ping handler"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "what": "@Router /products [get] in a doc comment"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "what": "@Router /products/{sku} [delete] in a doc comment"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "what": "engine.Use(gin.Logger(), gin.Recovery())"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "what": "api.Use(middleware.RequestID())"
+    },
+    {
+      "fixture": "fixtures/gin/shop/router/router.go",
+      "framework": "gin",
+      "what": "api.Group(\"/admin\", middleware.AdminOnly()), a prefix with middleware"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "@Router /products [get] on a handler"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "@Router /products/{sku} [get] on a handler"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "c.Param(\"sku\")"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "c.Get(\"tenant\") on a gin.Context"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "http.Get to the pricing service"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "c.Redirect(http.StatusFound, \"/products\")"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "\"GET /api/admin/debug%s\" in a response string"
+    },
+    {
+      "fixture": "fixtures/gin/shop/handler/product.go",
+      "framework": "gin",
+      "what": "c.DefaultQuery(\"page\", \"1\")"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "what": "gin.BasicAuth accounts holding passwords"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "what": "os.Getenv(\"PORT\")"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "what": "router.Use(gin.Recovery()) in init"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "what": "router.Run(\":\" + port)"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "what": "the maxRetries constant beside the path constants"
+    },
+    {
+      "fixture": "fixtures/gin/auth-service/main.go",
+      "framework": "gin",
+      "what": "router.Group(\"/\", gin.BasicAuth(...)), a prefix and no endpoint"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "what": "articleModelValidator.Bind(c)"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "what": "c.MustGet(\"my_user_model\")"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "what": "c.Param(\"id\") in a handler"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/articles/routers.go",
+      "framework": "gin",
+      "what": "c.JSON(http.StatusCreated, ...)"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "users.UsersRegister(v1.Group(\"/users\")), a group handed to another package"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "articles.ArticlesAnonymousRegister(v1.Group(\"/articles\"))"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "articles.TagsAnonymousRegister(v1.Group(\"/tags\"))"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "users.UserRegister(v1.Group(\"/user\"))"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "users.ProfileRegister(v1.Group(\"/profiles\"))"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "articles.ArticlesRegister(v1.Group(\"/articles\"))"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "v1.Use(users.AuthMiddleware(true))"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/hello.go",
+      "framework": "gin",
+      "what": "r.Run() with its listen comment"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "what": "c.Set(\"my_user_id\", ...)"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "what": "userModel.checkPassword(...)"
+    },
+    {
+      "fixture": "fixtures/gin/realworld/users/routers.go",
+      "framework": "gin",
+      "what": "loginValidator.Bind(c)"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "what": "s.cache.GET(\"items/\" + ...) on a cache, not a router"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "what": "s.cache.PUT(\"items/\"+...) on a cache, not a router"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "what": "s.srv.ListenAndServe()"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/server.go",
+      "framework": "gin",
+      "what": "http.Server{Handler: s.router}"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/cache.go",
+      "framework": "gin",
+      "what": "func (c *Cache) GET(key string), a method named like a verb"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/cache.go",
+      "framework": "gin",
+      "what": "func (c *Cache) PUT"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/cache.go",
+      "framework": "gin",
+      "what": "func (c *Cache) DELETE"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/cache.go",
+      "framework": "gin",
+      "what": "c.PUT(\"/items/featured\", ...) on a cache"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/cache.go",
+      "framework": "gin",
+      "what": "c.DELETE(\"/items/stale\") on a cache"
+    },
+    {
+      "fixture": "fixtures/gin/inventory/cache.go",
+      "framework": "gin",
+      "what": "c.GET(\"/items/featured\") on a cache"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "what": "registerVersion(r.Group(v1), h), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/gin/payments/routes.go",
+      "framework": "gin",
+      "what": "webhooks(r.Group(\"/webhooks\"), h), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "what": "engine.LoadHTMLGlob(\"templates/*\")"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "what": "engine.StaticFile(\"/favicon.ico\", ...)"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "what": "rooms.GET(fmt.Sprintf(\"/%s/count\", kind), ...), a computed path"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "what": "engine.GET(legacy, ...), a path held in a variable"
+    },
+    {
+      "fixture": "fixtures/gin/chat/ws.go",
+      "framework": "gin",
+      "what": "upgrader.Upgrade(c.Writer, c.Request, nil)"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "what": "Routes(e), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "what": "e.Group(\"/telemetry\"), a prefix"
+    },
+    {
+      "fixture": "fixtures/gin/iot/api.go",
+      "framework": "gin",
+      "what": "c.Status(201)"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "what": "r.LoadHTMLGlob(\"views/**/*\")"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "what": "r.Static(\"/public\", \"./public\")"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "what": "admin.Use(middleware.RequireAdmin())"
+    },
+    {
+      "fixture": "fixtures/gin/blog/main.go",
+      "framework": "gin",
+      "what": "r.Run(\":3000\")"
+    },
+    {
+      "fixture": "fixtures/gin/gateway/main.go",
+      "framework": "gin",
+      "what": "gin.SetMode(gin.ReleaseMode)"
+    },
+    {
+      "fixture": "fixtures/gin/gateway/main.go",
+      "framework": "gin",
+      "what": "os.Getenv(\"GIT_SHA\")"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "r.GET(\"/commented\", ...) in a line comment"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "v1.POST(\"/block-commented\", ...) in a block comment"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "r.GET(\"/in-raw-string\", ...) in a raw string"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "router.DELETE(\\\"/in-string\\\", ...) in a quoted string"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "d.GET(\"/reports/daily\", ...) on a job dispatcher"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "d.POST(\"/reports/rebuild\", ...) on a job dispatcher"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "a resty client.R().Get(\"/users/me\")"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "a resty client ... .Post(\"/users\")"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "echo e.GET(\"/echo/users\", ...)"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "echo e.POST(\"/echo/users\", ...)"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "echo g.DELETE(\"/cache\", ...) on an echo group"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "http.NewRequestWithContext to an upstream URL"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "c.Header(\"Link\", ...) with a path in it"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/client.go",
+      "framework": "gin",
+      "what": "gin.RoutesInfo{{Method: \"GET\", Path: ...}} literal"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/router_test.go",
+      "framework": "gin",
+      "what": "r.GET(\"/ping\", ...) on a test router in a _test.go file"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/router_test.go",
+      "framework": "gin",
+      "what": "r.POST(\"/echo\", ...) on a test router in a _test.go file"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/router_test.go",
+      "framework": "gin",
+      "what": "http.NewRequest(http.MethodGet, \"/ping\", nil) in a test"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/router_test.go",
+      "framework": "gin",
+      "what": "httptest.NewRequest(\"POST\", \"/echo?v=1\", nil)"
+    },
+    {
+      "fixture": "fixtures/gin/lookalikes/router_test.go",
+      "framework": "gin",
+      "what": "router.ServeHTTP(w, req)"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "what": "http.ListenAndServe(\":8080\", mux)"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "what": "log.Println(\"listening on :8080\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "what": "r.PathValue(\"id\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "what": "store.Get(id) on a store"
+    },
+    {
+      "fixture": "fixtures/nethttp/todo/main.go",
+      "framework": "nethttp",
+      "what": "http.NotFound(w, r)"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "what": "http.Error(w, \"method not allowed\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "what": "r.Method != http.MethodPost, a method check in a handler"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "what": "r.URL.Path != \"/\", manual routing in a handler"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "what": "os.Getenv(\"ADDR\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/legacy/server.go",
+      "framework": "nethttp",
+      "what": "http.ListenAndServe(addr, nil)"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "what": "a.mux.Handle(\"/admin/\", http.StripPrefix(\"/admin\", requireAdmin(admin))), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "what": "a.mux.ServeHTTP(w, r)"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/routes.go",
+      "framework": "nethttp",
+      "what": "func (a *API) ServeHTTP, a handler method"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/middleware.go",
+      "framework": "nethttp",
+      "what": "http.HandlerFunc(func(...)) middleware"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/middleware.go",
+      "framework": "nethttp",
+      "what": "r.Header.Get(\"X-Admin-Token\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/middleware.go",
+      "framework": "nethttp",
+      "what": "os.Getenv(\"ADMIN_TOKEN\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/middleware.go",
+      "framework": "nethttp",
+      "what": "next.ServeHTTP(w, r) in middleware"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/api/middleware.go",
+      "framework": "nethttp",
+      "what": "log.Printf(\"%s %s %s\", r.Method, r.URL.Path, ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "what": "the blank import of net/http/pprof"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "what": "os.Getenv(\"DATABASE_URL\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "what": "root.Handle(\"/debug/\", http.DefaultServeMux), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "what": "srv.ListenAndServe()"
+    },
+    {
+      "fixture": "fixtures/nethttp/library/cmd/server/main.go",
+      "framework": "nethttp",
+      "what": "http.Server{Addr: \":8080\", Handler: root}"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "what": "strings.TrimPrefix(r.URL.Path, \"/forecast/\") in a handler"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "what": "mux.Handle(\"/v2/\", http.StripPrefix(\"/v2\", v2)), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "what": "http.ListenAndServe(\":8000\", &mux)"
+    },
+    {
+      "fixture": "fixtures/nethttp/weather/main.go",
+      "framework": "nethttp",
+      "what": "register(&mux, svc), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "what": "the //go:embed static directive"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "what": "fs.Sub(staticFiles, \"static\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/files/server.go",
+      "framework": "nethttp",
+      "what": "http.ListenAndServeTLS(\":443\", \"cert.pem\", \"key.pem\", mux)"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "what": "r.URL.Query().Get(\"q\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "what": "r.Header.Get(\"Authorization\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/handler.go",
+      "framework": "nethttp",
+      "what": "h.repo.Search(q)"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/cmd/main.go",
+      "framework": "nethttp",
+      "what": "h.Register(mux), a handler from another package"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/cmd/main.go",
+      "framework": "nethttp",
+      "what": "api.Handle(\"/v1/\", http.StripPrefix(\"/v1\", mux)), a mount and no endpoint"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/cmd/main.go",
+      "framework": "nethttp",
+      "what": "logger.Info(\"listening\", \"addr\", \":8080\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/notes/cmd/main.go",
+      "framework": "nethttp",
+      "what": "http.ListenAndServe(\":8080\", withLogging(logger, api))"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "what": "http.Handle(fmt.Sprintf(\"/%s/\", v), proxy), a computed pattern"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "what": "http.HandleFunc(healthPath, health), a pattern from the environment"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "what": "a pattern that is a URL with user info"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "what": "url.Parse(os.Getenv(\"UPSTREAM_URL\"))"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "what": "httputil.NewSingleHostReverseProxy(target)"
+    },
+    {
+      "fixture": "fixtures/nethttp/proxy/main.go",
+      "framework": "nethttp",
+      "what": "http.ListenAndServe(\":9000\", nil)"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "what": "\"GET /links\" in a table of routes registered in a loop"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "what": "\"POST /links\" in a table of routes registered in a loop"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "what": "a.mux.HandleFunc(rt.pattern, rt.h), a pattern from a variable"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "what": "http.Redirect(w, r, \"/not-found\", http.StatusFound)"
+    },
+    {
+      "fixture": "fixtures/nethttp/shortener/app.go",
+      "framework": "nethttp",
+      "what": "http.Redirect(w, r, link.URL, ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/mixed/main.go",
+      "framework": "nethttp",
+      "what": "mux.Handle(\"/api/\", http.StripPrefix(\"/api\", engine)), a gin engine mounted on a mux"
+    },
+    {
+      "fixture": "fixtures/nethttp/mixed/main.go",
+      "framework": "nethttp",
+      "what": "http.ListenAndServe(\":8080\", mux)"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "what": "r.Header.Get(\"Stripe-Signature\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/billing/server.go",
+      "framework": "nethttp",
+      "what": "http.Error(w, \"bad signature\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "mux.HandleFunc(\"GET /v0/users\", ...) in a line comment"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.HandleFunc(\"/v0/health\", ...) in a line comment"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.Handle(\"/v0/static/\", ...) in a block comment"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.HandleFunc(\\\"/in-a-string\\\", h) in a quoted string"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "mux.HandleFunc(\"POST /in-a-raw-string\", h) in a raw string"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.Get(base + \"/v1/users\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.Post(base+\"/v1/events\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.PostForm(base+\"/login\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.Head(base + \"/healthz\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.NewRequestWithContext(ctx, \"DELETE\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.DefaultClient.Do(req)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "gorilla r.HandleFunc(\"/products\", ...).Methods(\"GET\")"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "gorilla r.HandleFunc(\"/products/{id}\", ...).Methods(http.MethodGet)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "gorilla r.Handle(\"/files/\", http.FileServer(...))"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "chi r.Get(\"/articles\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "chi r.Post(\"/articles\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "chi r.Route(\"/articles/{id}\", ...)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "chi r.Get(\"/\", ...) inside r.Route"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "func (rt *Router) HandleFunc, a custom router's method"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "rt.HandleFunc(\"GET /custom\", ...) on a custom router"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "httptest.NewRequest(http.MethodGet, \"/todos\", nil)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "httptest.NewServer(h)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/clients.go",
+      "framework": "nethttp",
+      "what": "http.Redirect(rec, ..., \"/login\", http.StatusFound)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/server_test.go",
+      "framework": "nethttp",
+      "what": "mux.HandleFunc(\"GET /items/{id}\", ...) in a _test.go file"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/server_test.go",
+      "framework": "nethttp",
+      "what": "http.HandleFunc(\"/test-only\", ...) in a _test.go file"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/server_test.go",
+      "framework": "nethttp",
+      "what": "httptest.NewRequest(\"GET\", \"/items/7\", nil)"
+    },
+    {
+      "fixture": "fixtures/nethttp/lookalikes/server_test.go",
+      "framework": "nethttp",
+      "what": "r.PathValue(\"id\") in a test handler"
+    }
+  ]
+}

@@ -83,7 +83,7 @@ test("wit quality prints the code section as short text", async () => {
   assert.match(text, /Hotspots: 1\n {2}src\/router\.ts: relative churn [\d.]+, max cyclomatic 26, coverage 75%/);
   assert.match(text, /Complexity: 2 functions, 50% over 10 · p50 1 · p90 26 · max 26/);
   assert.match(text, /Patch coverage: 75% of \d+ changed lines measured \(estimated/);
-  assert.match(text, /Test pyramid: 1 tests · unit 100% · integration 0% · e2e 0% \(classic\)/);
+  assert.match(text, /Test pyramid: 1 test · unit 100% · integration 0% · e2e 0% \(classic\)/);
   assert.deepEqual(c.err, []);
 });
 
@@ -149,7 +149,7 @@ test("the Code analysis metrics are defined under Code (hotspots and complexity 
   assert.equal(definition("code.pyramidShape")!.bands, undefined);
   assert.equal(definition("code.pyramidShape")!.direction, "neutral");
   for (const id of ["code.hotspots", "code.complexity", "code.patchCoverage"]) assert.match(definition(id)!.definition, /provisional/i, id);
-  assert.equal(DEFINITIONS.filter((d) => d.group === "Code analysis").length, 4);
+  assert.equal(DEFINITIONS.filter((d) => d.group === "Code analysis").length, 5, "2.14 adds code.designBreaks, SOLID's likely L and I");
   assert.deepEqual(
     Object.entries(quality.metrics!).filter(([, id]) => id.startsWith("code.")),
     [["code.hotspots", "code.hotspots"], ["code.complexity.over10Share", "code.complexity"], ["code.patchCoverage.value", "code.patchCoverage"], ["code.pyramid.unitShare", "code.pyramidShape"]],

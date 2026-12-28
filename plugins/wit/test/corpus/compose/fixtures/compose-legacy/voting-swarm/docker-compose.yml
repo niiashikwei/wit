@@ -1,0 +1,50 @@
+version: "3"
+services:
+  visualizer:
+    image: dockersamples/visualizer:stable
+    deploy:
+      placement:
+        constraints: [node.role == manager]
+  vote:
+    image: dockersamples/examplevotingapp_vote:before
+    depends_on:
+      - redis
+    deploy:
+      replicas: 2
+      update_config:
+        parallelism: 2
+      restart_policy:
+        condition: on-failure
+    networks:
+      - frontend
+  result:
+    image: dockersamples/examplevotingapp_result:before
+    depends_on:
+      - db
+    networks:
+      - backend
+  worker:
+    image: dockersamples/examplevotingapp_worker
+    depends_on:
+      - db
+      - redis
+    networks:
+      - frontend
+      - backend
+  redis:
+    image: redis:alpine
+    networks:
+      - frontend
+  db:
+    image: postgres:9.4
+    volumes:
+      - db-data:/var/lib/postgresql/data
+    networks:
+      - backend
+
+networks:
+  frontend:
+  backend:
+
+volumes:
+  db-data:

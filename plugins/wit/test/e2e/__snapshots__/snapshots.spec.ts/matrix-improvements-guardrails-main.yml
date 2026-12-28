@@ -1,0 +1,94 @@
+- main:
+  - heading "Improvements › Guardrails" [level=1]
+  - paragraph: What should I change next, and what is it worth?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - 'region "Depth: Operator, Improvements"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "proj"
+          - listitem: / Improvements
+      - paragraph: "Depth: Operator, Improvements"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Improvements
+      - navigation "Improvements views":
+        - link "Next":
+          - /url: "#improvements?paradigm=matrix"
+        - link "Trials":
+          - /url: "#improvements?paradigm=matrix&pic=trials"
+        - link "Guardrails":
+          - /url: "#improvements?paradigm=matrix&pic=guardrails"
+        - link "Catalogue":
+          - /url: "#improvements?paradigm=matrix&pic=catalogue"
+      - paragraph: Is anything getting worse?
+      - paragraph: The guardrails hold at 66b4ec8.
+      - paragraph: 4 signals · 1 good
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The seven views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Guardrails Holding Good"
+          - button "What is Guardrails?": ⓘ
+        - listitem:
+          - button "Last trial's verdict None yet No data yet"
+          - button "What is Last trial's verdict?": ⓘ
+        - listitem:
+          - button "Test coverage (lines) – No data yet"
+          - button "What is Test coverage (lines)?": ⓘ
+        - listitem:
+          - button "Tests 0"
+          - button "What is Tests?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Guardrails Holding Good
+          - listitem: Last trial's verdict None yet Not judged
+          - listitem: Test coverage (lines) – Not judged
+          - listitem: Tests 0 Not judged
+          - listitem: "Have Claude verify with `npm run verify` (success checks 0% → 70%+)"
+      - paragraph: At 66b4ec8, the latest report (HEAD)
+      - list:
+        - listitem "tests.not-weakened": Holds Tests not weakened no skipped tests or removed assertions
+      - paragraph: Held back appears only when the small-batch rule keeps an improvement out of Next.
+      - button "Read the code · Show details"

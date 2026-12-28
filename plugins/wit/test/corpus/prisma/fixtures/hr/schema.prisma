@@ -1,0 +1,36 @@
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Department {
+  id         Int        @default(autoincrement()) @id
+  name       String     @unique
+  costCenter String?    @map("cost_center")
+  employees  Employee[]
+}
+
+model Employee {
+  id           Int        @id @default(autoincrement())
+  firstName    String
+  lastName     String
+  email        String     @unique
+  managerId    Int?
+  departmentId Int
+  hiredOn      DateTime   @db.Date
+  manager      Employee?  @relation(name: "ManagerReports", fields: [managerId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  reports      Employee[] @relation(name: "ManagerReports")
+  department   Department @relation(fields: [departmentId], references: [id])
+
+  @@index([lastName, firstName], name: "employee_name")
+  @@index([departmentId], clustered: false)
+}
+
+// model Contractor {
+//   id    Int    @id
+//   email String @unique
+// }

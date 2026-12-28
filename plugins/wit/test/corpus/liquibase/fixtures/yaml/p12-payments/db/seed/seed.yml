@@ -1,0 +1,19 @@
+databaseChangeLog:
+  - changeSet:
+      id: seed-1
+      author: raj
+      context: test
+      changes:
+        - insert:
+            schemaName: pay
+            tableName: accounts
+            columns:
+              - column: {name: id, value: 00000000-0000-0000-0000-000000000001}
+              - column: {name: owner_email, value: test@example.com}
+              - column: {name: api_key, value: sk_test_Pl4nted}
+        - loadData:
+            schemaName: pay
+            tableName: fx_rates
+            file: fx.csv
+            columns:
+              - column: {name: inverse_rate, type: numeric}

@@ -201,14 +201,20 @@ export type Visitor = "returning" | "first";
 export const MERGE_NOTICE = "wit-merge-notice";
 /** The localStorage key holding the dismissal of the notice a removed design's link or saved choice shows (UX-29). */
 export const DESIGN_NOTICE = "wit-design-notice";
+/** The localStorage key holding 2.16's notice: its standing ("owed", "new") or its dismissal ("1"). */
+export const MERGE_NOTICE_216 = "wit-merge-notice-216";
 /** The notices a returning visitor has dismissed and a first visitor has not. */
 const NOTICES = [MERGE_NOTICE, DESIGN_NOTICE];
 /**
  * The init script that makes a context's pages a `kind` of visitor. It runs before every document the
  * context loads, so it acts only on the first (marked under wit-e2e-visitor) and leaves the keys to the page after.
+ * A returning visitor isn't owed 2.16's line (its own tests make one who is), and still sees an old link's 2.16 variant.
  */
 export function visitorScript(kind: Visitor): string {
-  const apply = NOTICES.map((k) => (kind === "returning" ? `localStorage.setItem(${JSON.stringify(k)}, "1")` : `localStorage.removeItem(${JSON.stringify(k)})`)).join("; ");
+  const apply = [
+    ...NOTICES.map((k) => (kind === "returning" ? `localStorage.setItem(${JSON.stringify(k)}, "1")` : `localStorage.removeItem(${JSON.stringify(k)})`)),
+    kind === "returning" ? `localStorage.setItem(${JSON.stringify(MERGE_NOTICE_216)}, "new")` : `localStorage.removeItem(${JSON.stringify(MERGE_NOTICE_216)})`,
+  ].join("; ");
   return `if (!localStorage.getItem("wit-e2e-visitor")) { localStorage.setItem("wit-e2e-visitor", ${JSON.stringify(kind)}); ${apply}; }`;
 }
 
@@ -270,7 +276,7 @@ async function warm(browser: Browser, served: Served, clock: ClockMode) {
   const page = await context.newPage();
   const watched = watch(page);
   await page.goto(`${served.base}#overview`, { waitUntil: "domcontentloaded" });
-  await ready(page, "overview");
+  await ready(page, "overview", undefined, 60_000);
   await apiQuiet(watched, 500, 60_000);
   await context.close();
 }
@@ -349,19 +355,36 @@ export async function axe(page: Page, exclude: string[] = [], include = "html"):
 }
 
 /** host: the page opened as a desktop-app page (UI-32; host.ts's shim, no live stream). */
-export type OpenOptions = { width?: number; height?: number; dark?: boolean; motion?: boolean; paradigm?: string; host?: boolean };
+export type OpenOptions = { width?: number; height?: number; dark?: boolean; motion?: boolean; paradigm?: string; host?: boolean; webgl?: boolean };
+
+/**
+ * The forced no-WebGL fixture (ARCH-43): a page whose canvases give no WebGL2 context, as a browser or
+ * machine without it does (`getContext('webgl2')` is null; every other context is the browser's own).
+ */
+export function noWebgl(page: Page) {
+  return page.addInitScript(() => {
+    const get = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (this: HTMLCanvasElement, type: string, ...rest: unknown[]) {
+      return type === "webgl2" ? null : (get as (...a: unknown[]) => RenderingContext | null).call(this, type, ...rest);
+    } as typeof get;
+  });
+}
 /** A page with what it logged and asked for: console errors, every request, the API reads still in flight. */
 export type Opened = { page: Page; errors: string[]; requests: string[]; inflight: Set<unknown> };
 
 /** The view a hash names (Overview when none). */
 export const viewOf = (hash: string) => hash.replace(/^#/, "").split("?")[0] || "overview";
 
-/** Waits for a view to fill in the page's paradigm: its headline and an ⓘ (the Glossary: an entry), then for the page to settle. */
-export async function ready(page: Page, view: string, paradigm?: string) {
+/**
+ * Waits for a view to fill in the page's paradigm: its headline and an ⓘ (the Glossary: an entry), with no part still
+ * waiting for its answer (Overview's briefing placeholders, PERF-6), then for the page to settle. `timeout`: how long
+ * to wait for that (the warm-up gives a fresh server's cold briefing as long as its API reads, 60 s).
+ */
+export async function ready(page: Page, view: string, paradigm?: string, timeout = 20_000) {
   await page.waitForFunction(
-    ([v, p]) => (!p || document.documentElement.dataset.paradigm === p) && (v === "glossary" ? !!document.querySelector("#v-glossary .g-item") : !!document.querySelector(`#sum-${v} .headline`) && !!document.querySelector(`#sum-${v} .info`)),
+    ([v, p]) => (!p || document.documentElement.dataset.paradigm === p) && (v === "glossary" ? !!document.querySelector("#v-glossary .g-item") : !!document.querySelector(`#sum-${v} .headline`) && !!document.querySelector(`#sum-${v} .info`) && !document.querySelector(`#sum-${v} .pending, #sum-${v} .brief-wait`)),
     [view, paradigm ?? null] as const,
-    { timeout: 20_000 },
+    { timeout },
   );
   await settle(page);
 }
@@ -404,7 +427,7 @@ export const media = (page: Page, opts: { dark?: boolean; motion?: boolean }) =>
 
 /**
  * Opens a hash (in `paradigm` when given: it goes in the link, so it is also the saved choice),
- * motion reduced unless asked, and waits for the view to be ready. Collects console errors and every request.
+ * motion reduced unless asked (and with no WebGL2 when `webgl` is false), and waits for the view to be ready. Collects console errors and every request.
  */
 export async function openPage(s: Suite, hash: string, opts: OpenOptions = {}): Promise<Opened> {
   const page = await s.browser.newPage();
@@ -412,6 +435,7 @@ export async function openPage(s: Suite, hash: string, opts: OpenOptions = {}): 
   await page.setViewportSize({ width: opts.width ?? 1440, height: opts.height ?? 900 });
   await media(page, opts);
   if (opts.host) await asHost(page);
+  if (opts.webgl === false) await noWebgl(page);
   const link = opts.paradigm ? `${hash}${hash.includes("?") ? "&" : "?"}paradigm=${opts.paradigm}` : hash;
   await page.goto(s.base + link, { waitUntil: "domcontentloaded" });
   await ready(page, viewOf(hash), opts.paradigm);
@@ -444,7 +468,7 @@ export type Round = { records: number; inflight: number; buffering: boolean };
 export const QUIET_ROUNDS = 3;
 /** How long settlePaused waits, in real time, before it fails. */
 export const SETTLE_CAP_MS = 10_000;
-/** The page time each round moves on: one frame. */
+/** The time each round moves on: one frame (of page time, or of real time while an API read is in flight). */
 export const FRAME_MS = 16;
 /** One playback step at 1× (2 steps a second). */
 export const STEP_MS = 500;
@@ -482,12 +506,27 @@ const pageRound = () => {
   return { records, buffering: !!document.querySelector("#code-stage[data-buffering]:not([data-buffering='false'])") };
 };
 
-/** Waits until a paused page has settled: one frame of page time a round, until 3 quiet rounds in a row (see settleRounds). */
+/** A frame of the machine's own time (the page's clock is paused). */
+const realFrame = (ms: number) => new Promise<void>((ok) => setTimeout(ok, ms));
+
+/**
+ * One round of a paused page: a frame of page time when no API read is in flight, else a frame of real time, then a
+ * look. A read's answer comes in real time: page time moved on while it is in flight lets a timer fire before it (a
+ * play step finding its frame not read yet, on a busy machine), so page time waits for it.
+ */
+export async function pausedRound(
+  clock: { runFor(ms: number): Promise<void> },
+  look: () => Promise<Omit<Round, "inflight">>,
+  inflight: () => number,
+  wait: (ms: number) => Promise<void> = realFrame,
+): Promise<Round> {
+  await (inflight() ? wait(FRAME_MS) : clock.runFor(FRAME_MS));
+  return { ...(await look()), inflight: inflight() };
+}
+
+/** Waits until a paused page has settled: a round at a time (pausedRound), until 3 quiet rounds in a row (see settleRounds). */
 export function settlePaused(page: Page, w: Pick<Opened, "inflight">, capMs = SETTLE_CAP_MS): Promise<number> {
-  return settleRounds(async () => {
-    await page.clock.runFor(FRAME_MS);
-    return { ...(await page.evaluate(pageRound)), inflight: w.inflight.size };
-  }, Date.now, capMs);
+  return settleRounds(() => pausedRound(page.clock, () => page.evaluate(pageRound), () => w.inflight.size), Date.now, capMs);
 }
 
 /** Steps `n` times, each one advance then settle then a read of where the page is; returns the reads in order. */

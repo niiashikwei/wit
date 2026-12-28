@@ -119,7 +119,8 @@ test("the switcher lists this project, its sibling git repositories and recent p
   // The new project's overview is held back, to see what the page shows until it comes.
   let release!: () => void;
   const held = new Promise<void>((r) => (release = r));
-  await page.route((u) => u.pathname === "/api/wit_overview" && u.searchParams.get("project") === app, async (r) => { await held; await r.continue(); });
+  // Overview's briefing too: until it answers, its parts wait as placeholders (PERF-6).
+  await page.route((u) => (u.pathname === "/api/wit_overview" || u.pathname === "/api/wit_briefing") && u.searchParams.get("project") === app, async (r) => { await held; await r.continue(); });
   await page.fill("#proj-path", "~/code/app");
   await page.click("#proj-dlg [data-act=proj-paste]");
   await page.waitForFunction(() => !document.querySelector("#proj-dlg[open]"));
@@ -129,8 +130,9 @@ test("the switcher lists this project, its sibling git repositories and recent p
   await page.waitForFunction(() => document.getElementById("toast")?.textContent === "Now showing app.", undefined, { timeout: 20_000 });
   assert.deepEqual(await page.$eval("#proj-switch", (b) => [b.textContent, b.getAttribute("title"), b.getAttribute("aria-label")]), ["Project: app ▾", app, "Project: app. Switch project"]);
   assert.equal(await page.title(), "Overview · app · Wit");
-  // The old project's numbers are gone at once: the view shows it is loading until the new ones come.
-  assert.ok(await page.$("#sum-overview [aria-busy=true]"), "loading, not the old project's numbers");
+  // The old project's numbers are gone at once: the view shows it is loading until the new ones come (the whole view
+  // busy, or, once the new project's first answers are in, the briefing's placeholders, PERF-6).
+  assert.ok(await page.$("#sum-overview [aria-busy=true], #sum-overview .brief-wait"), "loading, not the old project's numbers");
   release();
   await page.waitForSelector("#sum-overview .headline", { state: "attached", timeout: 20_000 });
   assert.ok(await page.evaluate((root) => new URLSearchParams(location.hash.split("?")[1]).get("project") === root, app), "in the link");
@@ -179,11 +181,14 @@ test("the project and range chosen stay as you move through every view by its ta
   for (const v of (VIEWS as { key: string; label: string }[]).filter((x) => x.key !== "overview")) {
     const before = requests.length;
     await page.click(`#tab-${v.key}`);
-    // Once the page has taken the link in, its title names the view.
-    await page.waitForFunction((t) => document.title.startsWith(t), `${v.label} ·`, { timeout: 20_000 });
+    // Once the page has taken the link in, its title names the view (a page with Views, its default View first: "Map · Code",
+    // UI-34; "By practice · Practices" and "Next · Improvements", 2.16's UI-35).
+    const DEFAULT_VIEW: Record<string, string> = { code: "Map", practices: "By practice", improvements: "Next" };
+    const name = DEFAULT_VIEW[v.key] ? `${DEFAULT_VIEW[v.key]} · ${v.label}` : v.label;
+    await page.waitForFunction((t) => document.title.startsWith(t), `${name} ·`, { timeout: 20_000 });
     const now = await scope();
     assert.ok([app, JSON.stringify(app)].includes(now.stored!), `${v.key}: kept for the next visit (${now.stored})`);
-    assert.deepEqual({ ...now, stored: null }, { project: app, range: "30d", title: `${v.label} · app · Wit`, button: "Project: app ▾", stored: null }, v.key);
+    assert.deepEqual({ ...now, stored: null }, { project: app, range: "30d", title: `${name} · app · Wit`, button: "Project: app ▾", stored: null }, v.key);
     // Whatever the view asks for now is that project's.
     await page.waitForTimeout(300);
     const asked = requests.slice(before).filter((u) => u.includes("/api/wit_") && !/wit_(definitions|project_choices|live)/.test(u));
@@ -202,15 +207,15 @@ test("in every design, a view link that doesn't name the project, range or AI pr
   for (const { id } of PARADIGMS as { id: string }[]) {
     const { page, errors } = await openPage(S, `#overview?range=30d&project=${encodeURIComponent(app)}&product=claude-code&paradigm=${id}`);
     await page.waitForFunction(() => document.title.includes("· app ·"), undefined, { timeout: 20_000 });
-    // The design's own link to Flow, bare as every design draws its navigation.
-    assert.ok(await page.$('a[href="#flow"]'), `${id} draws a bare link to Flow`);
-    await page.$eval('a[href="#flow"]', (a) => (a as HTMLAnchorElement).click());
-    await page.waitForFunction(() => document.title.startsWith("Flow ·"), undefined, { timeout: 20_000 });
+    // The design's own link to Cost, bare as every design draws its navigation.
+    assert.ok(await page.$('a[href="#cost"]'), `${id} draws a bare link to Cost`);
+    await page.$eval('a[href="#cost"]', (a) => (a as HTMLAnchorElement).click());
+    await page.waitForFunction(() => document.title.startsWith("Cost ·"), undefined, { timeout: 20_000 });
     const q = await page.evaluate(() => {
       const p = new URLSearchParams(location.hash.split("?")[1]);
       return [p.get("project"), p.get("range"), p.get("product"), document.title];
     });
-    assert.deepEqual(q, [app, "30d", "claude-code", "Flow · app · Wit"], id);
+    assert.deepEqual(q, [app, "30d", "claude-code", "Cost · app · Wit"], id);
     assert.deepEqual(errors, [], id);
     await page.close();
   }

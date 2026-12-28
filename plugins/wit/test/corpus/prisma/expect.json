@@ -1,0 +1,4558 @@
+{
+  "family": "prisma",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "table:User"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:User.id"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:User.email"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:User(email)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:User.name"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:User.createdAt"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Profile"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Profile.id"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Profile.bio"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Profile.userId"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Profile(userId)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Profile(userId)->User(id)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Post"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Post.id"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Post.title"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Post.content"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Post.published"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Post.authorId"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Post(authorId)->User(id)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Post(authorId)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Comment"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Comment.id"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Comment.body"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Comment.postId"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Comment.authorId"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Comment(postId)->Post(id)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Comment(authorId)->User(id)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Comment(postId,authorId)"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Tag"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Tag.id"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Tag.name"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Tag(name)"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "table:accounts"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.id"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.user_id"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.type"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.provider"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.provider_account_id"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.refresh_token"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.access_token"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.expires_at"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.token_type"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.scope"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.id_token"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.session_state"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:accounts(user_id)->users(id)"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:accounts(provider,provider_account_id)"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "table:sessions"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:sessions.id"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:sessions.session_token"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:sessions(session_token)"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:sessions.user_id"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:sessions.expires"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:sessions(user_id)->users(id)"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "table:users"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.id"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.name"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.email"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:users(email)"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.email_verified"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.image"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "table:verification_tokens"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:verification_tokens.identifier"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:verification_tokens.token"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "column:verification_tokens.expires"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:verification_tokens(identifier,token)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "table:customers"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:customers.id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:customers.email"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:customers(email)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:customers.full_name"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:customers.created_at"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "table:categories"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:categories.id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:categories.slug"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:categories(slug)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:categories.parent_id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:categories(parent_id)->categories(id)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "index:categories(parent_id)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "table:products"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.sku"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:products(sku)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.title"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.description"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.price_cents"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.category_id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:products(category_id)->categories(id)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "index:products(title,description)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "index:products(category_id)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "table:orders"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders.id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders.customer_id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders.status"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders.placed_at"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:orders(customer_id)->customers(id)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "index:orders(customer_id,placed_at)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "table:order_items"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:order_items.id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:order_items.order_id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:order_items.product_id"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "column:order_items.quantity"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:order_items(order_id)->orders(id)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:order_items(product_id)->products(id)"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:order_items(order_id,product_id)"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Organization"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Organization.id"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Organization.name"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Organization.slug"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Organization(slug)"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Organization.plan"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Organization.createdAt"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Organization.updatedAt"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "table:User"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:User.id"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:User.email"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:User(email)"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:User.passwordHash"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Membership"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Membership.orgId"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Membership.userId"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Membership.role"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Membership(orgId)->Organization(id)"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Membership(userId)->User(id)"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Membership(userId)"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Invoice"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoice.id"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoice.orgId"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoice.amount"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoice.currency"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoice.paidAt"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Invoice(orgId)->Organization(id)"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Invoice(orgId,paidAt)"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "table:users"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users._id"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.email"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:users(email)"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.address"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.photos"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "table:orders"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders._id"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders.userId"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders.shipping"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:orders.total"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:orders(userId)->users(_id)"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "index:orders(userId)"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "table:products"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products._id"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.name"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.tags"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "column:products.meta"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "key": "index:products(name)"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "table:auth.users"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:auth.users.id"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:auth.users.email"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:auth.users(email)"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "table:public.posts"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:public.posts.id"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:public.posts.title"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:public.posts.author_id"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:public.posts(author_id)->auth.users(id)"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "index:public.posts(author_id)"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "table:billing.Subscription"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:billing.Subscription.id"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:billing.Subscription.user_id"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:billing.Subscription(user_id)"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "column:billing.Subscription.plan"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:billing.Subscription(user_id)->auth.users(id)"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Department"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Department.id"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Department.name"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Department(name)"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Department.cost_center"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Employee"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Employee.id"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Employee.firstName"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Employee.lastName"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Employee.email"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Employee(email)"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Employee.managerId"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Employee.departmentId"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Employee.hiredOn"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Employee(managerId)->Employee(id)"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Employee(departmentId)->Department(id)"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Employee(lastName,firstName)"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Employee(departmentId)"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "table:warehouses"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:warehouses.code"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:warehouses.city"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "table:stock_items"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:stock_items.id"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:stock_items.warehouse_code"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:stock_items.sku"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:stock_items.on_hand"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:stock_items(warehouse_code)->warehouses(code)"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:stock_items(warehouse_code,sku)"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "table:movements"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:movements.id"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:movements.warehouse_code"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:movements.sku"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:movements.delta"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "column:movements.at"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:movements(warehouse_code,sku)->stock_items(warehouse_code,sku)"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "key": "index:movements(warehouse_code,sku,at)"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:pages"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:pages.id"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:pages.path"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:pages(path)"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:pages.title"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:pages.status"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:revisions"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:revisions.id"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:revisions.page_id"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:revisions.body"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:revisions.number"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:revisions(page_id)->pages(id)"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:revisions(page_id,number)"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:media"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:media.id"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:media.url"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:media.alt"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:media.page_id"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:media(page_id)->pages(id)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "table:users"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.id"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.handle"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:users(handle)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:users.display_name"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "table:follows"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:follows.follower_id"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:follows.following_id"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:follows.created_at"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:follows(follower_id)->users(id)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:follows(following_id)->users(id)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "index:follows(following_id)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "table:posts"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:posts.id"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:posts.text"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:posts.user_id"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:posts(user_id)->users(id)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "index:posts(user_id)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "table:likes"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:likes.user_id"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "column:likes.post_id"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:likes(user_id)->users(id)"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:likes(post_id)->posts(id)"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Hotel"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Hotel.id"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Hotel.name"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Hotel.stars"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Room"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Room.id"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Room.hotelId"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Room.number"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Room.rate"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Room(hotelId)->Hotel(id)"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Room(hotelId,number)"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Reservation"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Reservation.id"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Reservation.roomId"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Reservation.guestEmail"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Reservation.checkIn"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Reservation.checkOut"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Reservation(roomId)->Room(id)"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Reservation(roomId,checkIn)"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Reservation(guestEmail)"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "table:accounts"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.id"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.iban"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:accounts(iban)"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.holder"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.balance"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "table:transfers"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:transfers.id"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:transfers.from_id"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:transfers.to_id"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:transfers.amount"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:transfers.memo"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "column:transfers.search"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:transfers(from_id)->accounts(id)"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:transfers(to_id)->accounts(id)"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "index:transfers(from_id)"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "index:transfers(to_id)"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "key": "index:transfers(search)"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "table:devices"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:devices.serial"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:devices.model"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:devices.firmware"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:devices.config"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "table:readings"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:readings.id"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:readings.device_serial"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:readings.taken_at"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:readings.value"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "column:readings.payload"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:readings(device_serial)->devices(serial)"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "index:readings(taken_at)"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "index:readings(payload)"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "key": "index:readings(device_serial,taken_at)"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "table:tbl_cust"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:tbl_cust.cust_no"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:tbl_cust.cust_nm"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:tbl_cust.region_cd"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:tbl_cust.geo"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "index:tbl_cust(region_cd)"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "table:tbl_ord"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:tbl_ord.ord_no"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:tbl_ord.cust_no"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:tbl_ord.ord_dt"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:tbl_ord(cust_no)->tbl_cust(cust_no)"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "index:tbl_ord(cust_no)"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "table:T_SALES_REP"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:T_SALES_REP.REP_ID"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:T_SALES_REP.REP_NAME"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "key": "column:T_SALES_REP.HIRE_DT"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:courses"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:courses.id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:courses.code"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:courses(code)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:courses.title"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:courses.credits"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:lessons"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:lessons.id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:lessons.course_id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:lessons.position"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:lessons.title"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:lessons(course_id)->courses(id)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:lessons(course_id,position)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:quizzes"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:quizzes.id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:quizzes.lesson_id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:quizzes(lesson_id)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:quizzes.pass_mark"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:quizzes(lesson_id)->lessons(id)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:students"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:students.id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:students.email"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:students(email)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:students.name"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "table:enrollments"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:enrollments.student_id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:enrollments.course_id"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "column:enrollments.grade"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:enrollments(student_id)->students(id)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:enrollments(course_id)->courses(id)"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "key": "index:enrollments(course_id)"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "table:rooms"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:rooms.id"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:rooms.title"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:rooms.is_private"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "table:messages"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:messages.id"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:messages.room_id"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:messages.sender_id"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:messages.text"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:messages.sent_at"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:messages(room_id)->rooms(id)"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:messages(sender_id)->participants(id)"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "index:messages(room_id,sent_at)"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "table:participants"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:participants.id"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:participants.room_id"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "column:participants.nickname"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:participants(room_id)->rooms(id)"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:participants(room_id,nickname)"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Agent"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Agent.id"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Agent.email"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Agent(email)"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Agent.name"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Ticket"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Ticket.id"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Ticket.subject"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Ticket.priority"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Ticket.state"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Ticket.agentId"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Ticket(agentId)->Agent(id)"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Ticket.createdAt"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Ticket(state,priority)"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "table:recettes"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recettes.id"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recettes.titre"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recettes.portions"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recettes.prénom_du_chef"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "table:zutaten"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:zutaten.id"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:zutaten.nom"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:zutaten(nom)"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:zutaten.größe"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "table:recette_zutat"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recette_zutat.recette_id"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recette_zutat.zutat_id"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recette_zutat.amount"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "column:recette_zutat.unit"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:recette_zutat(recette_id)->recettes(id)"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:recette_zutat(zutat_id)->zutaten(id)"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "table:companies"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:companies.id"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:companies.name"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:companies.domain"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:companies(domain)"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:companies.employees"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "table:contacts"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:contacts.id"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:contacts.company_id"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:contacts.email"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:contacts.phone"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:contacts(company_id)->companies(id)"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:contacts(company_id,email)"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "table:deals"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:deals.id"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:deals.company_id"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:deals.stage"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:deals.value"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:deals.closed_at"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:deals(company_id)->companies(id)"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "index:deals(stage,closed_at)"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "table:leads"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:leads.id"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:leads.source"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:leads.email"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:leads(email)"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "key": "column:leads.score"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "table:events"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.id"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.name"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.props"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.user_agent"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.occurred_at"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "index:events(name,occurred_at)"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "index:events(user_agent)"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "table:funnels"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:funnels.id"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:funnels.name"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:funnels(name)"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "key": "column:funnels.steps"
+    },
+    {
+      "fixture": "fixtures/minimal/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Note"
+    },
+    {
+      "fixture": "fixtures/minimal/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Note.id"
+    },
+    {
+      "fixture": "fixtures/minimal/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Note.text"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Customers"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Customers.id"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Customers.name"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Customers.vat_number"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:Customers(vat_number)"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "table:Invoices"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoices.id"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoices.CustomerId"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "column:Invoices.total"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:Invoices(CustomerId)->Customers(id)"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "key": "index:Invoices(CustomerId)"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:libraries"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:libraries.id"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:libraries.name"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:books"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:books.id"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:books.isbn"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:books(isbn)"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:books.title"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:books.library_id"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:books(library_id)->libraries(id)"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "index:books(library_id)"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:loans"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:loans.id"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:loans.book_id"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:loans.borrower"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:loans.due_on"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:loans(book_id)->books(id)"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "key": "index:loans(due_on)"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "table:settings"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:settings.id"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:settings.key"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:settings(key)"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:settings.value"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:settings.homepage"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:settings.pattern"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:settings.note"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "table:webhooks"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:webhooks.id"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:webhooks.url"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:webhooks.secret"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "column:webhooks.events"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "key": "index:webhooks(url)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "table:players"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:players.id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:players.tag"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:players(tag)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:players.elo"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "table:matches"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:matches.id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:matches.player_a_id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:matches.player_b_id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:matches.winner_id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:matches.played_at"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:matches(player_a_id)->players(id)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:matches(player_b_id)->players(id)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:matches(winner_id)->players(id)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "index:matches(played_at)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "table:items"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:items.id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:items.name"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:items(name)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:items.rarity"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "table:inventory_items"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:inventory_items.player_id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:inventory_items.item_id"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "column:inventory_items.count"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:inventory_items(player_id)->players(id)"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:inventory_items(item_id)->items(id)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "table:patients"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:patients.id"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:patients.mrn"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:patients(mrn)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:patients.dob"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "table:medical_records"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:medical_records.id"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:medical_records.patient_id"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:medical_records(patient_id)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:medical_records.allergies"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:medical_records(patient_id)->patients(id)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "table:doctors"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:doctors.id"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:doctors.license"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:doctors(license)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:doctors.specialty"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "table:appointments"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:appointments.id"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:appointments.patient_id"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:appointments.doctor_id"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "column:appointments.starts_at"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:appointments(patient_id)->patients(id)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:appointments(doctor_id)->doctors(id)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:appointments(doctor_id,starts_at)"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "key": "index:appointments(patient_id)"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "key": "table:features"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "key": "column:features.id"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "key": "column:features.key"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:features(key)"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "key": "column:features.enabled"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "table:streams"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:streams.id"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:streams.type"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:streams.version"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "table:events"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.seq"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.stream_id"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.version"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.type"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.data"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:events.meta"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:events(stream_id)->streams(id)"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:events(stream_id,version)"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "index:events(type)"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "table:snapshots"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:snapshots.stream_id"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:snapshots.version"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "key": "column:snapshots.state"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:jobs"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:jobs.id"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:jobs.queue"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:jobs.state"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:jobs.payload"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:jobs.attempts"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:jobs.run_at"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:jobs.locked_by"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "index:jobs(queue,state,run_at)"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:job_logs"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:job_logs.id"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:job_logs.job_id"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:job_logs.line"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:job_logs(job_id)->jobs(id)"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "key": "index:job_logs(job_id)"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "table:places"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "column:places.id"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "column:places.name"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "column:places.location"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "column:places.kind"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "index:places(location)"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "table:areas"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "column:areas.id"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "column:areas.name"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:areas(name)"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "key": "column:areas.shape"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:folders"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:folders.id"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:folders.name"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:folders.parent_id"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:folders(parent_id)->folders(id)"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:folders(parent_id,name)"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:documents"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:documents.id"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:documents.folder_id"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:documents.title"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:documents.owner_id"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:documents.editor_id"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:documents(folder_id)->folders(id)"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:documents(owner_id)->members(id)"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:documents(editor_id)->members(id)"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "index:documents(owner_id)"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "index:documents(editor_id)"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "table:members"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:members.id"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "column:members.email"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:members(email)"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "table:surveys"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "column:surveys._id"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "column:surveys.title"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "column:surveys.questions"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "table:responses"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "column:responses._id"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "column:responses.surveyId"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "column:responses.answers"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:responses(surveyId)->surveys(_id)"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "key": "index:responses(surveyId)"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "table:accounts"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.id"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.email"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:accounts(email)"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.legacy_id"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:accounts(legacy_id)"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:accounts.created_at"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "table:audit_logs"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:audit_logs.id"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:audit_logs.account_id"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:audit_logs.action"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "column:audit_logs.at"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "fk:audit_logs(account_id)->accounts(id)"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "key": "index:audit_logs(account_id,at)"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "table:listings"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.id"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.street"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.city"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.region"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.postal_code"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.country"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.bedrooms"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.bathrooms"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.areaSqm"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.priceCents"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.currency"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.listedAt"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "column:listings.agentEmail"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "index:listings(city,priceCents)"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "index:listings(listedAt)"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "key": "unique:listings(street,postal_code,country)"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.posts is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.profile is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.comments is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Profile.user is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Post.author is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Post.tags is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Post.comments is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Comment.post is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Comment.author is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Tag.posts is not a column"
+    },
+    {
+      "fixture": "fixtures/blog/schema.prisma",
+      "framework": "prisma",
+      "what": "enum Role is not a table"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Account.user is not a column"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Session.user is not a column"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.accounts is not a column"
+    },
+    {
+      "fixture": "fixtures/nextauth/prisma/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.sessions is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Customer.orders is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Category.parent is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Category.children is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Category.products is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Product.category is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Product.items is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Order.customer is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Order.items is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field OrderItem.order is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field OrderItem.product is not a column"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "enum OrderStatus is not a table"
+    },
+    {
+      "fixture": "fixtures/shop/schema.prisma",
+      "framework": "prisma",
+      "what": "enum OrderStatus's @@map(\"order_status\") is not a table name"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "enum Plan is not a table"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "enum MemberRole is not a table"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Organization.members is not a column"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Organization.invoices is not a column"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.memberships is not a column"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Membership.org is not a column"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Membership.user is not a column"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "@@id([orgId, userId]) on Membership is a primary key, not an index"
+    },
+    {
+      "fixture": "fixtures/saas/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Invoice.org is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type Address is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Address.street is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Address.city is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Address.zip is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type Photo is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Photo.height is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Photo.width is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Photo.url is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.orders is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-store/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Order.user is not a column"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.posts is not a column"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.subscription is not a column"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Post.author is not a column"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Subscription.user is not a column"
+    },
+    {
+      "fixture": "fixtures/multi-schema/schema.prisma",
+      "framework": "prisma",
+      "what": "enum Tier (with @@schema) is not a table"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Department.employees is not a column"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Employee.manager is not a column"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Employee.reports is not a column"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Employee.department is not a column"
+    },
+    {
+      "fixture": "fixtures/hr/schema.prisma",
+      "framework": "prisma",
+      "what": "commented-out model Contractor"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Warehouse.stock is not a column"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field StockItem.warehouse is not a column"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field StockItem.movements is not a column"
+    },
+    {
+      "fixture": "fixtures/inventory/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Movement.item is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Page.revisions is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Page.media is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Revision.page is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Media.page is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "enum PageStatus is not a table"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "view PublishedPage is not a table"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "view field PublishedPage.id is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "view field PublishedPage.path is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "view field PublishedPage.title is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "view RevisionCount is not a table"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "view field RevisionCount.pageId is not a column"
+    },
+    {
+      "fixture": "fixtures/cms/schema.prisma",
+      "framework": "prisma",
+      "what": "view field RevisionCount.revisions is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.followers is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.following is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.likes is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field User.posts is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Follow.follower is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Follow.following is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "@@id([followerId, followingId]) on Follow is a primary key, not an index"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Post.user is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Post.likes is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Like.user is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Like.post is not a column"
+    },
+    {
+      "fixture": "fixtures/social/schema.prisma",
+      "framework": "prisma",
+      "what": "@@id([userId, postId]) on Like is a primary key, not an index"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Hotel.rooms is not a column"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Room.hotel is not a column"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Room.reservations is not a column"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Reservation.room is not a column"
+    },
+    {
+      "fixture": "fixtures/booking/schema.prisma",
+      "framework": "prisma",
+      "what": "enum Channel is not a table"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Account.debits is not a column"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Account.credits is not a column"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Transfer.from is not a column"
+    },
+    {
+      "fixture": "fixtures/finance/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Transfer.to is not a column"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Device.readings is not a column"
+    },
+    {
+      "fixture": "fixtures/iot/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Reading.device is not a column"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field tbl_cust.tbl_ord is not a column"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field tbl_ord.tbl_cust is not a column"
+    },
+    {
+      "fixture": "fixtures/legacy-erp/schema.prisma",
+      "framework": "prisma",
+      "what": "commented-out model tbl_audit"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Course.lessons is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Course.enrollments is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Lesson.course is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Lesson.quiz is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Quiz.lesson is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Student.enrollments is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Enrollment.student is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Enrollment.course is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "@@id([studentId, courseId]) on Enrollment is a primary key, not an index"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type Rubric is not a table"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Rubric.criterion is not a column"
+    },
+    {
+      "fixture": "fixtures/lms/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Rubric.weight is not a column"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Room.messages is not a column"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Room.participants is not a column"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Message.room is not a column"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Message.sender is not a column"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Participant.room is not a column"
+    },
+    {
+      "fixture": "fixtures/chat/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Participant.messages is not a column"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "enum Priority is not a table"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "enum TicketState is not a table"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "enum TicketState's @@map(\"ticket_state\") is not a table name"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Agent.tickets is not a column"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Ticket.agent is not a column"
+    },
+    {
+      "fixture": "fixtures/ticketing/schema.prisma",
+      "framework": "prisma",
+      "what": "commented-out model SlaPolicy"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Recipe.ingredients is not a column"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Ingredient.recipes is not a column"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field RecipeIngredient.recipe is not a column"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field RecipeIngredient.ingredient is not a column"
+    },
+    {
+      "fixture": "fixtures/recipes/schema.prisma",
+      "framework": "prisma",
+      "what": "@@id([recipeId, ingredientId]) on RecipeIngredient is a primary key, not an index"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Company.contacts is not a column"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Company.deals is not a column"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Contact.company is not a column"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Deal.company is not a column"
+    },
+    {
+      "fixture": "fixtures/crm/schema.prisma",
+      "framework": "prisma",
+      "what": "enum DealStage is not a table"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/analytics/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/minimal/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/minimal/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Customer.invoices is not a column"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Invoice.customer is not a column"
+    },
+    {
+      "fixture": "fixtures/windows-crlf/schema.prisma",
+      "framework": "prisma",
+      "what": "enum InvoiceKind is not a table"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Library.books is not a column"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Book.library is not a column"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Book.loans is not a column"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Loan.book is not a column"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "view OverdueLoan is not a table"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "view field OverdueLoan.id is not a column"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "view field OverdueLoan.borrower is not a column"
+    },
+    {
+      "fixture": "fixtures/tabs/schema.prisma",
+      "framework": "prisma",
+      "what": "view field OverdueLoan.dueOn is not a column"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "what": "commented-out model NotReal"
+    },
+    {
+      "fixture": "fixtures/tricky-strings/schema.prisma",
+      "framework": "prisma",
+      "what": "doc comment mentioning model AlsoNotReal"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Player.matchesA is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Player.matchesB is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Player.won is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Player.inventory is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Match.playerA is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Match.playerB is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Match.winner is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Item.owners is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field InventoryItem.player is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field InventoryItem.item is not a column"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "@@id([playerId, itemId]) on InventoryItem is a primary key, not an index"
+    },
+    {
+      "fixture": "fixtures/game/schema.prisma",
+      "framework": "prisma",
+      "what": "enum Rarity is not a table"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Patient.record is not a column"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Patient.appointments is not a column"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field MedicalRecord.patient is not a column"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Doctor.appointments is not a column"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Appointment.patient is not a column"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Appointment.doctor is not a column"
+    },
+    {
+      "fixture": "fixtures/clinic/schema.prisma",
+      "framework": "prisma",
+      "what": "commented-out model Prescription"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "what": "generator erd block is not a table"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "what": "generator zod block is not a table"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type Settings is not a table"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Settings.theme is not a column"
+    },
+    {
+      "fixture": "fixtures/generators/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Settings.locale is not a column"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Stream.events is not a column"
+    },
+    {
+      "fixture": "fixtures/events/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field StoredEvent.stream is not a column"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "enum JobState is not a table"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Job.logs is not a column"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field JobLog.job is not a column"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "view QueueDepth is not a table"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "view field QueueDepth.queue is not a column"
+    },
+    {
+      "fixture": "fixtures/jobs/schema.prisma",
+      "framework": "prisma",
+      "what": "view field QueueDepth.depth is not a column"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block with extensions is not a table"
+    },
+    {
+      "fixture": "fixtures/geo/schema.prisma",
+      "framework": "prisma",
+      "what": "enum PlaceKind is not a table"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Folder.parent is not a column"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Folder.children is not a column"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Folder.documents is not a column"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Document.folder is not a column"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Document.owner is not a column"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Document.editor is not a column"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Member.owned is not a column"
+    },
+    {
+      "fixture": "fixtures/docs/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Member.edited is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type Choice is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Choice.label is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Choice.value is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type Question is not a table"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Question.prompt is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "composite type field Question.choices is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Survey.responses is not a column"
+    },
+    {
+      "fixture": "fixtures/mongo-surveys/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Response.survey is not a column"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "what": "commented-out model OldUser"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "what": "commented-out enum OldRole"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field Account.logs is not a column"
+    },
+    {
+      "fixture": "fixtures/migrating/schema.prisma",
+      "framework": "prisma",
+      "what": "relation field AuditLog.account is not a column"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "what": "datasource block is not a table"
+    },
+    {
+      "fixture": "fixtures/wide/schema.prisma",
+      "framework": "prisma",
+      "what": "generator client block is not a table"
+    }
+  ]
+}

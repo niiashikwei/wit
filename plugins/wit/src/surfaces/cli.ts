@@ -35,10 +35,10 @@ import { serveMcp, VERSION } from "./mcp.ts";
 import { env, listProjects, projectRoot } from "../core/paths.ts";
 import { serveWeb } from "./server.ts";
 import { runMore } from "./commands.ts";
-import { historyFill, parseTake } from "../collect/filler.ts";
 import { routerSummary, setRouter } from "./router.ts";
 import { practicesSummary, setAllPractices, setPractice } from "./practices.ts";
 import { itemsSummary, itemsView } from "./items.ts";
+import { plural } from "../analyze/architecture.ts";
 import type { practicesReport } from "../analyze/practices.ts";
 import type { routerReport } from "../analyze/router.ts";
 
@@ -67,12 +67,16 @@ Usage:
   wit items [list|on|off <id>]        every hook, skill and agent for this project, on or off; switch Wit's and the project's
   wit targets [init]                  your targets and how many are met; init writes .claude/wit/goals.yml
   wit budget [<dollars> [period]|off] what Wit itself spends, and a budget for it
-  wit ask [--range 7d]                the overview, prompts and Discover as one small JSON answer
+  wit ask [--range 7d]                the overview, prompts and recommendations as one small JSON answer
   wit compare [<a> <b> | --tool <id> | --at <date>] one AI product against another, a tool with and without, or before and after a moment
-  wit export [--out f] [--with-prompts] one offline HTML page of this project's dashboard
+  wit export [--out f] [--with-prompts] [--with-authors] [--from <ref> --to <ref>]
+                                      one offline HTML page of this project's dashboard, with History's range
+                                      (default the default range; filled first, for up to 2 minutes)
+  wit export --md [--from --to] [--out f] [--with-prompts] [--with-authors]
+                                      History's summary of the range as Markdown
   wit discover                 Recommendations: what to remove, keep, reconsider, switch to or try
-  wit scan                     ask the public registries (MCP registry, npm, GitHub) for Discover
-  wit trial start <id> | end <id> keep|revert   trial a tool Discover suggests
+  wit scan                     ask the public registries (MCP registry, npm, GitHub) for the Catalogue
+  wit trial start <id> | end <id> keep|revert   trial a tool the Catalogue suggests
   wit bench [init | plan | run --yes]           benchmark arms on your own tasks
 
 The project defaults to the git repository you're in (its main checkout), else this folder.`;
@@ -88,7 +92,7 @@ export function parseArgs(argv: string[]) {
     }
     const [k, v] = a.slice(2).split("=", 2) as [string, string | undefined];
     if (v !== undefined) flags[k] = v;
-    else if (argv[i + 1] && !argv[i + 1]!.startsWith("--") && ["port", "project", "range", "at", "out", "days", "round", "tool"].includes(k))
+    else if (argv[i + 1] && !argv[i + 1]!.startsWith("--") && ["port", "project", "range", "at", "out", "days", "round", "tool", "from", "to"].includes(k))
       flags[k] = argv[++i]!;
     else flags[k] = true;
   }
@@ -143,7 +147,7 @@ export function codeSummary(c: ReturnType<typeof codeView>): string {
   lines.push(
     py.unitShare == null
       ? `Test pyramid: ${not(py.reason)}`
-      : `Test pyramid: ${py.tests} tests · ${py.layers.map((l) => `${l.layer} ${pct(l.share!)}`).join(" · ")} (${py.inversion ? "differs from the classic pyramid" : "classic"})`,
+      : `Test pyramid: ${plural(py.tests, "test")} · ${py.layers.map((l) => `${l.layer} ${pct(l.share!)}`).join(" · ")} (${py.inversion ? "differs from the classic pyramid" : "classic"})`,
   );
   for (const n of c.notes) lines.push(`- ${n}`);
   return lines.join("\n");
@@ -348,9 +352,6 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
         return exit(1);
       }
     }
-    case "history-fill":
-      // The detached History filler that the server and MCP start (DATA-15); not a command you run.
-      return exit(await historyFill(root, { take: parseTake(flags.take) }));
     case "projects":
       for (const p of listProjects())
         log(`${new Date(p.lastAt).toISOString().slice(0, 10)}  ${String(p.sessions).padStart(5)} sessions  ${p.root}`);
@@ -370,7 +371,8 @@ export async function main(argv = process.argv.slice(2), io: Partial<Io> = {}) {
         log(line);
       return;
     default:
-      if (await runMore(cmd, args, flags, root, { log, error, exit })) return;
+      // Progress (an export's History fill) only to a terminal or a caller's own io: a command Claude runs answers with nothing on stderr.
+      if (await runMore(cmd, args, flags, root, { log, error, exit, status: io.status !== undefined || process.stderr.isTTY ? status : undefined })) return;
       error(`Unknown command ${cmd}\n\n${HELP}`);
       exit(2);
   }

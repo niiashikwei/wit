@@ -384,6 +384,8 @@ test("DORA bands follow the State of DevOps thresholds", () => {
   assert.equal(doraRange("today"), "7d");
   assert.equal(doraRange("30d"), "30d");
   assert.deepEqual(histogram([HOUR / 2, 2 * HOUR, 2 * DAY, 9 * DAY, 99 * DAY]).map((b) => b.count), [1, 1, 1, 1, 1]);
+  // Each bucket carries its upper bound (null for the open-ended last), so the page can mark the median and p90 (FLOW-14).
+  assert.deepEqual(histogram([]).map((b) => b.upTo), [HOUR, DAY, 7 * DAY, 30 * DAY, null]);
 });
 
 function seed(db: ReturnType<typeof openStore>) {

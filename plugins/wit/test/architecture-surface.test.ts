@@ -13,6 +13,7 @@ import { definition } from "../src/core/definitions.ts";
 import { normalise } from "../src/core/config.ts";
 import type { CodebaseAnswer } from "../src/analyze/codebaseTypes.ts";
 import { DAY, Repo, tmp } from "./sdlc-helpers.ts";
+import { runGit } from "../src/collect/gitrun.ts";
 
 const NOW = Date.now();
 const tool = TOOLS.find((t) => t.name === "wit_codebase")!;
@@ -54,7 +55,7 @@ test("wit_codebase answers from the store after a scan (at most one per 15 s, sh
   const f = fakeScan();
   const a = codebaseView(p, { range: "30d" }, NOW, { scan: f.scan, clock: () => 42 });
   assert.deepEqual(f.calls, [42]);
-  assert.deepEqual([a.level, a.depth, a.key], ["system", 1, { modules: 4, cycles: 1, ruleBreaks: 1, hotspots: 0, hubs: 0, orphans: 2 }]);
+  assert.deepEqual([a.level, a.depth, a.key], ["system", 1, { modules: 4, cycles: 1, ruleBreaks: 1, hotspots: 0, hubs: 0, orphans: 2, designBreaks: 0 }]);
   assert.deepEqual(a.cycles, [{ members: ["src/a", "src/b"], edges: 2 }]);
   codebaseView(p, { focus: "src/a" }, NOW + 5_000, { scan: f.scan });
   assert.equal(f.calls.length, 1, "not rescanned within 15 s");
@@ -81,6 +82,14 @@ test("wit_codebase is read-only over MCP, names its metrics, and is kept and war
   assert.deepEqual(WARM_INPUTS.find(([n]) => n === "wit_codebase"), ["wit_codebase", { range: "7d" }]);
 });
 
+// @req ARCH-36
+test("wit_codebase's focus names the entity grammar: api: and db: alone are the roots, followed by an endpoint's or a table's or column's display key", () => {
+  const focus = (tool.inputSchema as { properties: { focus: { description: string } } }).properties.focus.description;
+  assert.match(focus, /api: or db: alone \(the endpoints' or tables' root\)/);
+  assert.match(focus, /api:GET \/users/);
+  assert.match(focus, /db:<namespace>\.<table>\[\.<column>\]/);
+});
+
 // @req ARCH-22 PERF-8
 test("over MCP wit_codebase gives the Map as a summary, within PERF-7's size at 20,000 files: its files, how many are flagged, each family's count, the files left out and the 50 with the most observed flags; the page's answer keeps every file", () => {
   const families = ["solid", "coupling", "cycles", "complexity", "hotspot"] as const;
@@ -94,7 +103,8 @@ test("over MCP wit_codebase gives the Map as a summary, within PERF-7's size at 
   const flagged = files.filter((f) => f.flags.length);
   assert.equal(typeof map.files, "number", "a count, not the files");
   assert.deepEqual([map.files, map.flagged, map.other, map.capped], [20_000, flagged.length, 12, 0]);
-  assert.deepEqual(map.families, Object.fromEntries(families.map((fam) => [fam, files.filter((f) => f.flags.some((x) => x.family === fam)).length])));
+  // Every family the Map draws is counted, one with no file too (2.14's L and I here).
+  assert.deepEqual(map.families, { ...Object.fromEntries(families.map((fam) => [fam, files.filter((f) => f.flags.some((x) => x.family === fam)).length])), "solid-l": 0, "solid-i": 0 });
   const observed = (f: (typeof files)[number]) => f.flags.filter((x) => x.observed).length;
   assert.equal(map.worst.length, 50);
   assert.ok(map.worst.every((f, i) => i === 0 || observed(map.worst[i - 1]!) > observed(f) || (observed(map.worst[i - 1]!) === observed(f) && (map.worst[i - 1]!.flags.length > f.flags.length || (map.worst[i - 1]!.flags.length === f.flags.length && map.worst[i - 1]!.path < f.path)))), "most observed flags first, then most flags, then path");
@@ -159,4 +169,15 @@ test("wit_codebase's Map reads HEAD's tree: the universe's files with their byte
   assert.equal(codebaseView(p, { focus: "src/a/x.ts" }, NOW, { scan: fakeScan().scan }).map, undefined, "a file has no Map");
   const empty = new Repo();
   assert.equal(codebaseView(project(empty.root, { db: ":memory:", projectsDir: tmp() }), {}, NOW, { scan: fakeScan().scan }).map, null);
+});
+
+// @req ARCH-11
+test("the Map's tree is listed through the project's git runner, as its SDLC read is", () => {
+  const r = new Repo();
+  r.commit("init", { "src/a/x.ts": "export const x = 1;\n" }, NOW - DAY);
+  const p = project(r.root, { db: ":memory:", projectsDir: tmp() });
+  const asked: string[] = [];
+  p.git = (root, args, opts) => (asked.push(args[0]!), runGit(root, args, opts));
+  assert.deepEqual(codebaseView(p, {}, NOW, { scan: fakeScan().scan }).map!.files.map((f) => f.path), ["src/a/x.ts"]);
+  assert.ok(asked.includes("ls-tree"), asked.join(", "));
 });

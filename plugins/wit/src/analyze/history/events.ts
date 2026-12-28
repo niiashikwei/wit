@@ -37,8 +37,10 @@ export type Graph = { testsOf: (id: number) => number[]; importsOf: (id: number)
 export const REFACTOR = /^refactor(\(.+\))?!?:/i;
 const isTest = (s: Side | null) => s !== null && s.scan !== null && isTestFile(s.path);
 const isCode = (s: Side | null) => s !== null && s.scan !== null && isSource(s.path);
+/** A file's change as `see` reads it: its blob on each side (null: added, or deleted). */
+export type BlobChange = { before: { blob: number } | null; after: { blob: number } | null };
 /** Whether the commit changed the file's blob (added counts). */
-const changed = (t: Touch) => t.after !== null && (t.before === null || t.before.blob !== t.after.blob);
+const changed = (t: BlobChange) => t.after !== null && (t.before === null || t.before.blob !== t.after.blob);
 
 /** The events of commit `c`, whose changes are `touches`, after `seen`, over the import graph as it now is. */
 export function eventsOf(c: Commit, touches: Map<number, Touch>, seen: Seen, g: Graph): Event[] {
@@ -67,7 +69,7 @@ export function eventsOf(c: Commit, touches: Map<number, Touch>, seen: Seen, g: 
 }
 
 /** `seen` after commit `c`: each changed file's last change is `c`, and its no-test state is this commit's. */
-export function see(seen: Seen, c: Commit, touches: Map<number, Touch>, events: Event[]): void {
+export function see(seen: Seen, c: Commit, touches: Map<number, BlobChange>, events: Event[]): void {
   for (const [id, t] of touches) {
     if (t.after === null) seen.last.delete(id);
     else if (changed(t)) seen.last.set(id, c.pos);

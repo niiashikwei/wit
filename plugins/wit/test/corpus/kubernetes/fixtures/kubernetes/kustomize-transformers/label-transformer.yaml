@@ -1,0 +1,9 @@
+apiVersion: builtin
+kind: LabelTransformer
+metadata:
+  name: add-team-label
+labels:
+  team: platform
+fieldSpecs:
+- path: metadata/labels
+  create: true

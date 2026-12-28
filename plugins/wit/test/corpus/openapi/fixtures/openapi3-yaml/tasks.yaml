@@ -1,0 +1,12 @@
+openapi: "3.0.0"
+info: {title: Flow, version: "1"}
+paths: {
+    "/tasks": {get: {responses: {"200": {description: ok}}}, post: {responses: {"201": {description: created}}}},
+    "/tasks/{id}": {
+      parameters: [{name: id, in: path, required: true}],
+      get: {responses: {"200": {description: ok}}},
+      delete: {responses: {"204": {description: gone}}}
+    },
+    "/tasks/{id}/done": {put: {responses: {"204": {description: done}}}, summary: "get: not an op"}
+  }
+components: {schemas: {Task: {properties: {get: {type: string}}}}}

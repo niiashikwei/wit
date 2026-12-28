@@ -1,0 +1,30 @@
+databaseChangeLog:
+  - changeSet:
+      id: acc-1
+      author: raj
+      changes:
+        - createTable:
+            schemaName: pay
+            tableName: accounts
+            columns:
+              - column:
+                  name: id
+                  type: uuid
+              - column:
+                  name: owner_email
+                  type: varchar(320)
+              - column:
+                  name: balance_minor
+                  type: bigint
+                  defaultValueNumeric: 0
+              - column:
+                  name: opened_on
+                  type: date
+  - changeSet:
+      id: acc-2
+      author: raj
+      ignore: true
+      changes:
+        - dropTable:
+            schemaName: pay
+            tableName: accounts

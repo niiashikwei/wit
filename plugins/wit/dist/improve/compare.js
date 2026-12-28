@@ -113,6 +113,12 @@ function clustersOf(units        )         {
   return [...out.values()];
 }
 
+/**
+ * Every unit counts none of its den, or all of it: any resample's sums are then 0 over its dens, or the same sum twice,
+ * so it is that ratio (0 or 1) exactly, as the side's own is. A side with no units draws 0/0, no number, so it is drawn.
+ */
+const drawsOne = (units        ) => units.length > 0 && (units.every((u) => u.num === 0) || units.every((u) => u.num === u.den));
+
 /** The difference B − A between two ratios of sums, with its bootstrap interval, resampling clusters. */
 export function bootstrap(A        , B        , o                                                                        = {})           {
   const { seed = 1, resamples = 1000, minUnits = 5, minObs = 0, level = 0.9 } = o;
@@ -121,6 +127,10 @@ export function bootstrap(A        , B        , o                               
   const ra = ratio(a), rb = ratio(b);
   const out           = { a: ra, b: rb, delta: ra !== null && rb !== null ? rb - ra : null, lo: null, hi: null, rlo: null, rhi: null, nA: ua.length, nB: ub.length, kA: a.length, kB: b.length };
   if (a.length < minUnits || b.length < minUnits || ua.length < minObs || ub.length < minObs) return out;
+  const point = out.delta ;
+  const r = ra ? rb  / ra : rb ? Infinity : 1;
+  // Each side draws one ratio every time (0, or exactly 1): every resample is the estimate, so none is drawn.
+  if (drawsOne(a) && drawsOne(b)) return { ...out, lo: point, hi: point, rlo: r, rhi: r };
   const rand = seeded(seed);
   const draw = (units        ) => {
     let num = 0, den = 0;
@@ -141,8 +151,6 @@ export function bootstrap(A        , B        , o                               
   const lowAt = Math.floor(tail * (resamples - 1)), highAt = Math.ceil((1 - tail) * (resamples - 1));
   diffs.sort((x, y) => x - y);
   ratios.sort((x, y) => x - y);
-  const point = out.delta ;
-  const r = ra ? rb  / ra : rb ? Infinity : 1;
   // The interval always holds the estimate it is around.
   out.lo = Math.min(diffs[lowAt] , point);
   out.hi = Math.max(diffs[highAt] , point);
@@ -298,17 +306,21 @@ function sessions(db              , product               , from        , to    
 function commits(db              , product               , from        , to        )               {
   // A revert names what it reverts by a full or short sha ("?" when it doesn't say).
   const reverts = (db.prepare("select revert_of from commits where length(revert_of) >= 7").all()                           ).map((r) => r.revert_of);
-  const rows = db.prepare("select sha, at, products, tests from commits where is_merge = 0 and at >= ? and at <= ? order by at").all(from, to)                                                                  ;
-  const files = db.prepare("select path from commit_files where sha = ?");
-  return rows
-    .map((c) => ({
-      at: c.at,
-      codeFiles: (files.all(c.sha)                      ).filter((f) => isCodeFile(f.path) && !isTestFile(f.path)).length,
-      tests: c.tests === 1,
-      reverted: reverts.some((r) => c.sha.startsWith(r)),
-      products: c.products ? c.products.split(",") : [],
-    }))
-    .filter((c) => product === null || c.products.includes(product));
+  // Only the product's own commits (its name one of the trailer's comma-separated list), and their files in one read:
+  // a read per commit, or of every commit's files, took most of Discover's time on a long history.
+  const mine = "c.is_merge = 0 and c.at >= :from and c.at <= :to and (:product is null or instr(',' || c.products || ',', ',' || :product || ',') > 0)";
+  const q = { from, to, product };
+  const rows = db.prepare(`select c.sha, c.at, c.products, c.tests from commits c where ${mine} order by c.at`).all(q)                                                                  ;
+  const codeFiles = new Map                ();
+  for (const f of db.prepare(`select f.sha, f.path from commit_files f join commits c on c.sha = f.sha where ${mine}`).all(q)                                   )
+    if (isCodeFile(f.path) && !isTestFile(f.path)) codeFiles.set(f.sha, (codeFiles.get(f.sha) ?? 0) + 1);
+  return rows.map((c) => ({
+    at: c.at,
+    codeFiles: codeFiles.get(c.sha) ?? 0,
+    tests: c.tests === 1,
+    reverted: reverts.some((r) => c.sha.startsWith(r)),
+    products: c.products ? c.products.split(",") : [],
+  }));
 }
 
 function topModel(facts               )                                          {

@@ -1,0 +1,90 @@
+swagger: '2.0'
+info:
+  title: Petstore
+  version: '1.0.0'
+host: api.example.com
+basePath: /v1
+schemes:
+  - https
+paths:
+  /pets:
+    get:
+      summary: Get pets
+      operationId: getPets
+      responses:
+        200:
+          description: OK
+  /pets/{petId}:
+    get:
+      summary: Get pet
+      operationId: getPet
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put pet
+      operationId: putPet
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete pet
+      operationId: deletePet
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    parameters:
+      - name: tenant
+        in: header
+        required: true
+        schema:
+          type: string
+  /pets/{petId}/tags:
+    get:
+      summary: Get tags
+      operationId: getTags
+      tags:
+        - tags
+      responses:
+        200:
+          description: OK
+  /stores:
+    get:
+      summary: Get stores
+      operationId: getStores
+      responses:
+        200:
+          description: OK
+  /stores/{storeId}:
+    get:
+      summary: Get store
+      operationId: getStore
+      tags:
+        - store
+      parameters:
+        - name: storeId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK

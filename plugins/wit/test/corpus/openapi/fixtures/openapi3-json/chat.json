@@ -1,0 +1,167 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Chat",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/threads": {
+      "get": {
+        "summary": "Get threads",
+        "operationId": "getThreads",
+        "tags": [
+          "threads"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Post threads",
+        "operationId": "postThreads",
+        "tags": [
+          "threads"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/threads/{threadId}": {
+      "get": {
+        "summary": "Get thread",
+        "operationId": "getThread",
+        "tags": [
+          "thread"
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Patch thread",
+        "operationId": "patchThread",
+        "tags": [
+          "thread"
+        ],
+        "parameters": [
+          {
+            "name": "threadId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/threads/{threadId}/replies": {
+      "get": {
+        "summary": "Get replies",
+        "operationId": "getReplies",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "threadCreated": {
+      "post": {
+        "summary": "Post created",
+        "operationId": "postCreated",
+        "tags": [
+          "created"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "threadClosed": {
+      "post": {
+        "summary": "Post closed",
+        "operationId": "postClosed",
+        "tags": [
+          "closed"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete closed",
+        "operationId": "deleteClosed",
+        "tags": [
+          "closed"
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "pathItems": {
+      "/threads/archive": {
+        "get": {
+          "summary": "Get archive",
+          "operationId": "getArchive",
+          "responses": {
+            "200": {
+              "description": "OK"
+            }
+          }
+        }
+      }
+    },
+    "callbacks": {
+      "Notify": {
+        "{$url}": {
+          "post": {
+            "summary": "Post notify",
+            "operationId": "postNotify",
+            "tags": [
+              "notify"
+            ],
+            "responses": {
+              "200": {
+                "description": "OK"
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

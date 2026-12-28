@@ -1,7 +1,8 @@
 /**
  * Claude Code statusline: model · context used · cache hit · tokens saved · session cost. Reads
  * only usage numbers. Set it with
- * `"statusLine": {"type": "command", "command": "node /path/to/wit/plugins/wit/dist/surfaces/statusline.js"}`.
+ * `"statusLine": {"type": "command", "command": "sh /path/to/wit/plugins/wit/bin/wit-node /path/to/wit/plugins/wit/dist/surfaces/statusline.js"}`
+ * (through Wit's Node launcher, PKG-15, so a project's old Node first on the PATH never runs it).
  */
 import { readFileSync } from "node:fs";
 import { floorDiv, get, lines, num, pyFixed, pyText, truthy } from "../hooks/compat.ts";

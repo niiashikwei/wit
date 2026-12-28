@@ -36,14 +36,20 @@
 import { getMeta } from "../../core/store.js";
 import { advancer,                              emptyState,                         } from "./advance.js";
 import {                  FOLD_BASE, FOLDED, MODULE_KEY,                 SEAM_BASE, SEAM_POS,                startFold, startSegment, writeCommit, writeSeam } from "./fold-rows.js";
-import {            scanKey, scanOf,                 } from "./scans.js";
-import {                           configAt,            edgeIndex } from "./edges.js";
+import {            scanKey, scanOf, staleOf,                 } from "./scans.js";
+import { SCAN_PASS } from "./detectors.js";
+import {                           configAt,            edgeIndex, configAfter } from "./edges.js";
                                         
 import { complexityAt,             moduleKey, RULES } from "./findings.js";
 import { modulesAt } from "./module-sweep.js";
 import { memberKey, sccIndex } from "./scc.js";
+import { detectorRead, openEntities } from "./entity-read.js";
+import { emptyEntities } from "./entity-fold.js";
+                                      
 
 export { FOLD_BASE, FOLDED, MODULE_KEY, SEAM_BASE, SEAM_POS };
+/** What a fold reads beyond history.db: a file's text, for the schema replay (none read without it). */
+                                                               
 
 /** Blobs one scan step asks for, at most, past the next commit's own. */
 const AHEAD = 200;
@@ -159,8 +165,12 @@ const fresh = (c        , now        ) => c.folded === null || c.from === null |
 
                      
 
-/** A folder over history.db: `step` works out the next commit's fold (or what to scan first), with the module sweep under `cfg`'s rules and depth. */
-export function folder(db              , cfg                                  = { architecture: { depth: null, rules: [] } }) {
+/**
+ * A folder over history.db: `step` works out the next commit's fold (or what to scan first), with the
+ * module sweep under `cfg`'s rules and depth, and entities from each blob's detector output (and, with
+ * `opts.text`, the schema replay over the files' texts).
+ */
+export function folder(db              , cfg                                  = { architecture: { depth: null, rules: [] } }, opts           = {}) {
   let state               = null;
   const num = (key        ) => {
     const v = getMeta(db, key);
@@ -171,10 +181,10 @@ export function folder(db              , cfg                                  = 
     return key === null || f.missing ? undefined : scanOf(db, f.blob, key);
   };
   const needs = (files          )         =>
-    files.filter((f) => scanKey(f.path) !== null && !f.missing && scanOf(db, f.blob, scanKey(f.path) ) === undefined).map((f) => ({ blob: f.blob, oid: f.oid, path: f.path }));
+    files.filter((f) => scanKey(f.path) !== null && !f.missing && staleOf(db, f.blob, scanKey(f.path) ) !== null).map((f) => ({ blob: f.blob, oid: f.oid, path: f.path }));
   /** A need scanned, or found missing, since it was listed. */
   const gone = db.prepare("select available = 'missing' as gone from blobs where id = ?");
-  const settled = (n      ) => scanOf(db, n.blob, scanKey(n.path) ) !== undefined || !!(gone.get(n.blob)                    ).gone;
+  const settled = (n      ) => staleOf(db, n.blob, scanKey(n.path) ) === null || !!(gone.get(n.blob)                    ).gone;
   /** The file rows and the tip as they are: a list of needs is kept only while they are as they were. */
   const rows = db.prepare("select (select count(*) from file_spans) as n, (select max(rowid) from file_spans) as m, (select sha from commits_pos order by pos desc limit 1) as tip");
   let kept                                       = null;
@@ -195,16 +205,23 @@ export function folder(db              , cfg                                  = 
     kept = { key, left: needs(filesWhere(db, live, pos, pos)) };
     return kept.left;
   };
-  const { code, hubOf, treeOf, matchFunctions, settleFindings, eventsAt: eventsOf } = advancer(scanned);
+  const { code, hubOf, treeOf, matchFunctions, settleFindings, settleEntities, rebuildEntities, eventsAt: eventsOf } = advancer(scanned, { readOf: (f) => detectorRead(db, f.blob), text: opts.text });
   const imports = (f        ) => code(f)?.imports.map((i) => ({ spec: i.spec, kind: i.kind })) ?? [];
-  const configOf = (files                  )         => {
-    const at = new Map([...files].map((f) => [f.path, f]));
-    return configAt(at.keys(), (path) => {
-      const f = at.get(path);
-      const s = f ? scanned(f) : undefined;
-      return s && "config" in s ? s.config : null;
-    });
+  /** The config file at `path` among `files`, as its scan read it (null: none, or not scanned). */
+  const configIn = (files                     ) => (path        ) => {
+    let f                    ;
+    for (const g of files.values()) {
+      if (g.path !== path) continue;
+      f = g;
+      break;
+    }
+    const s = f ? scanned(f) : undefined;
+    return s && "config" in s ? s.config : null;
   };
+  const pathsIn = function* (files                     ) {
+    for (const f of files.values()) yield f.path;
+  };
+  const configOf = (files                     )         => configAt(pathsIn(files), configIn(files));
 
   /** The module key HEAD gives (the tip History holds), worked out once per tip commit: a rewrite can leave as many commits with another tip. */
   let keyed                                   = null;
@@ -213,7 +230,8 @@ export function folder(db              , cfg                                  = 
     if (keyed?.sha !== tip.sha) keyed = { sha: tip.sha, key: moduleKey([...filesAt(db, tip.pos).values()], cfg) };
     return keyed.key;
   };
-  const keyText = (k     ) => JSON.stringify([k.root, k.depth, k.hash]);
+  // The scan pass's signature is part of the key: a fold made under another scan pass (an older Wit's) is made again.
+  const keyText = (k     ) => JSON.stringify([k.root, k.depth, k.hash, SCAN_PASS]);
 
   /**
    * What the events up to `at` leave, from the rows: each live file's last blob change (the base at the
@@ -243,7 +261,7 @@ export function folder(db              , cfg                                  = 
   const rebuild = (at        , base        )        => {
     const id = identities(db);
     const files = new Map(filesWhere(db, live, at, at).map((f) => [id(f.lineage), f]));
-    const config = configOf(files.values());
+    const config = configOf(files);
     const fns = new Map                  ();
     for (const r of db.prepare("select symbol_lineage as l, file_lineage as f, fn_idx as i from symbol_spans where from_pos <= ? and (to_pos is null or to_pos > ?)").all(at, at)                                         ) {
       const list = fns.get(r.f) ?? [];
@@ -263,9 +281,17 @@ export function folder(db              , cfg                                  = 
     const modules = modulesAt(keyNow(), cfg.architecture.rules, treeOf(files, graph), files.keys(), edges, moduleFindingsAt(db, at));
     const s        = {
       at, id, files, index, config: JSON.stringify(config), fns, next, graph, cycles, open, complexity, hubs: new Set(), modules, cycleNext: Math.max(0, ...fids) + 1,
-      seen: seenAt(at, base, id, files),
+      seen: seenAt(at, base, id, files), entities: emptyEntities(),
+      ages: new Map(),
     };
     for (const c of files.keys()) if (hubOf(s, c) !== null) s.hubs.add(c);
+    rebuildEntities(s, openEntities(db, at));
+    // Each code file's line ages: its newest row at or before `at`.
+    const age = db.prepare("select runs from line_age where lineage = ? and pos_b <= ? order by pos_b desc limit 1");
+    for (const [i, f] of files) {
+      const row = code(f) && (age.get(i, at)                                );
+      if (row) s.ages.set(i, JSON.parse(row.runs)         );
+    }
     return s;
   };
 
@@ -289,18 +315,21 @@ export function folder(db              , cfg                                  = 
       if (after) s.files.set(id, after);
       else s.files.delete(id);
     }
-    const config = configOf(s.files.values());
+    const moves = [...changed.values()].map(({ before, after })                                 => [before?.path ?? null, after?.path ?? null]);
+    const config = configAfter(JSON.parse(s.config)          , moves, () => pathsIn(s.files), configIn(s.files));
     const cfgText = JSON.stringify(config);
     const { opened, closed } = s.index.update(changes_, cfgText !== s.config ? config : null);
     s.config = cfgText;
-    const fns = matchFunctions(s, changed);
+    const fns = matchFunctions(s, changed, { pos, base });
     s.at = pos;
-    const dirty = new Set([...changed.keys(), ...[...opened, ...closed].flatMap((e) => [e.src, e.dst])]);
+    const ents = settleEntities(s, changed);
+    // The files a changed mount reaches are dirty too (§3): their routers' paths changed.
+    const dirty = new Set([...changed.keys(), ...[...opened, ...closed].flatMap((e) => [e.src, e.dst]), ...ents.reached]);
     const findings = settleFindings(s, changed, opened, closed, dirty);
     const key = s.modules.key;
     const { sha, events } = eventsAt(s, pos, changed, base);
 
-    const rows             = { pos, sha, seam, key, opened, closed, ...fns, ...findings, events };
+    const rows             = { pos, sha, seam, key, opened, closed, ...fns, ...findings, events, entities: ents.entities, mounts: ents.mounts };
     const next         = seam === null
       ? { ...cur, folded: pos, ...(base ? { from: pos, key: keyText(key), seam: null, seamPos: null } : {}) }
       : { ...cur, seam: base ? pos : cur.seam, seamPos: pos };
@@ -339,7 +368,7 @@ export function folder(db              , cfg                                  = 
       };
       match("finding_spans", findingsAt(db, s), "members", seg.graph.cyclic(), seg.cycles);
       match("module_finding_spans", moduleFindingsAt(db, s), "modules", seg.modules.graph.cyclic(), seg.modules.cycles);
-      return { s, base: seamBase, symbols, cycles, sha: rows.sha, events: rows.events };
+      return { s, base: seamBase, symbols, cycles, sha: rows.sha, events: rows.events, changes: rows.changes };
     };
     const write = () => {
       writeSeam(db, plan());
@@ -369,7 +398,7 @@ export function folder(db              , cfg                                  = 
   const blank = (pos        , key     , again         )        => {
     const most = (q        ) => (again ? 0 : ((db.prepare(q).get()                        ).n ?? 0));
     return emptyState(
-      pos, identities(db), configOf([]), key, cfg.architecture.rules,
+      pos, identities(db), configOf(new Map()), key, cfg.architecture.rules,
       most("select max(id) as n from symbol_lineages") + 1,
       most("select max(cast(substr(fid, 2) as integer)) as n from (select fid from finding_spans union select fid from module_finding_spans) where fid like 's%'") + 1,
     );

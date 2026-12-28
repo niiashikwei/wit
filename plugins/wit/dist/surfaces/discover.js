@@ -7,7 +7,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { budgetStatus } from "../core/budget.js";
-import { claudeHome, witHome } from "../core/paths.js";
+import { claudeHome, slug, witHome } from "../core/paths.js";
 import { detectProducts } from "../collect/inventory.js";
 import { productLabel } from "../collect/products/port.js";
 import { toolset } from "../collect/snapshots.js";
@@ -19,9 +19,9 @@ import { keptTargets } from "../analyze/targets.js";
 import { firstUse, whatChanged } from "../analyze/timeline.js";
 import { comparePeriods, compareProducts } from "../improve/compare.js";
 import {              } from "../improve/discover/listing.js";
-import { detectNeeds, projectFacts } from "../improve/discover/needs.js";
+import { detectNeeds, projectFacts,           } from "../improve/discover/needs.js";
 import { candidates, recommend,            } from "../improve/discover/recommend.js";
-import { endTrial, readTrials, startTrial, trialView } from "../improve/discover/trials.js";
+import { endTrial, readTrials, startTrial, trialView,            } from "../improve/discover/trials.js";
 import { BENCH_PRODUCTS, RUNNERS } from "../improve/bench/runners.js";
 import { benchResults, planBench, readRounds, runBench } from "../improve/bench/run.js";
 import { gitSandbox, nodeRunner,                    } from "../improve/bench/sandbox.js";
@@ -62,6 +62,13 @@ const scopeOf = (rows                   , days        )        => ({
   days,
 });
 
+/** A need as the page shows it: its candidates counted, and the open trial of one of them (in trial), or null. */
+const needView = ({ terms: _t, topics: _p, ...n }      , fits           , trials         ) => ({
+  ...n,
+  candidates: fits.length,
+  trial: trials.find((t) => t.endedAt === null && fits.some((l) => l.id === t.listing))?.id ?? null,
+});
+
 export const localListings = (home = claudeHome())              => [productListings(), marketplaceListings(home)];
 
 /** Discover's report: needs, ranked Recommendations and trials, from this machine and the cached scan. */
@@ -89,7 +96,7 @@ export function discoverView(p         , input                         , now    
   const trials = readTrials().filter((t) => t.root === p.root);
   const recommendations = recommend({
     now, days,
-    idle: improvements(p, now).filter((i) => /^(idle-product-|unused-skills|unused-agents)/.test(i.id)).map((i) => ({ id: i.id, title: i.title, why: i.evidence, steps: [i.how] })),
+    idle: improvements(p, now).filter((i) => /^(idle-product-|unused-skills|unused-agents)/.test(i.id)).map((i) => ({ id: i.id, title: i.title, why: i.evidence, steps: [i.how], tools: i.items ?? [] })),
     // A tool's value counts the sessions since it arrived (at least a day's worth); a switch's, the busiest product's.
     tools: arrived.map((e) => ({ id: e.id, label: e.label, compared: comparePeriods(p.db, e.at, e.at - Math.max(14 * DAY, now - e.at), now), scope: scopeOf(byProduct(p.db, e.at, now), Math.max(1, (now - e.at) / DAY)) })),
     products: active.slice(1).map((a) => ({
@@ -103,7 +110,7 @@ export function discoverView(p         , input                         , now    
     days,
     catalog: { ...freshness(scanned, now, topics), sources: scanned?.sources ?? [], listings: listings.length, requests: scanned?.requests ?? 0 },
     topics,
-    needs: needs.map(({ terms: _t, topics: _p, ...n }) => ({ ...n, candidates: candidates({ ...n, terms: _t, topics: _p }, listings, ids, now).length })),
+    needs: needs.map((n) => needView(n, candidates(n, listings, ids, now), trials)),
     recommendations,
     trials: trials.map((t) => trialView(t, p.db, events, now)),
     openTrials: trials.filter((t) => t.endedAt === null).length,
@@ -128,7 +135,7 @@ export async function scanView(p         , input                         , now  
   const topics = discoverView(p, input, now, home).topics;
   // The repositories of what Discover would suggest trying, given what the registries listed.
   const pick = (found           ) => [...new Set(discoverView(p, input, now, home, found).recommendations.flatMap((x) => (x.kind === "try" && x.listing?.repository ? [x.listing.repository] : [])))];
-  await scan(topics, { sources: SCAN_SOURCES.map((source) => source(get)), repos: githubFacts(get), pick, now, requests: () => requests });
+  await scan(topics, { sources: SCAN_SOURCES.map((source) => source(get)), repos: githubFacts(get), pick, now, requests: () => requests, project: slug(p.root) });
   return discoverView(p, input, now, home);
 }
 
@@ -176,7 +183,7 @@ export function discoverTools()         {
     name: "wit_discover",
     description: "Discover: what this project could use more of (each need with its evidence) and ranked Recommendations to remove, keep, reconsider, switch to or try a tool, each with its evidence grade (A measured here … D claims only), trust checks, what switching takes and how to undo it, and its value a month; plus trials and their verdicts, and openTrials, the count not ended. Reads this machine and the last scan only.",
     inputSchema: { type: "object", properties: { days, project } },
-    metrics: { "recommendations": "discover.recommendations", "recommendations[].value.monthly": "discover.value", "recommendations[].evidence.grade": "discover.grade", "recommendations[].trust.score": "discover.trust", "openTrials": "trials.open" },
+    metrics: { "recommendations": "discover.recommendations", "recommendations[].value.monthly": "discover.value", "recommendations[].evidence.grade": "discover.grade", "recommendations[].trust.score": "discover.trust", "openTrials": "trials.open", "trials[].decision": "trials.finished", "trials[].sessions.since": "trials.sessionsSince", "trials[].endedAt": "trials.lastVerdict", "needs": "discover.needs", "catalog.fetchedAt": "discover.lastScan" },
     run: (p, input, now) => discoverView(p, input, now),
   },
   {
@@ -189,7 +196,7 @@ export function discoverTools()         {
   },
   {
     name: "wit_trial_start",
-    description: "Starts a trial of a listing Discover suggests (you install it yourself).",
+    description: "Starts a trial of a listing the Catalogue suggests (you install it yourself).",
     inputSchema: { type: "object", properties: { listing: { type: "string" }, project }, required: ["listing"] },
     write: true,
     mcp: false,
@@ -205,7 +212,12 @@ export function discoverTools()         {
     inputSchema: { type: "object", properties: { id: { type: "number" }, decision: { type: "string", enum: ["keep", "revert"] }, project }, required: ["id", "decision"] },
     write: true,
     mcp: false,
-    run: (_p, input, now) => endTrial(Number(input.id), input.decision, now),
+    // The verdict and figures as they stand when it ends are saved with it (TRIAL-4).
+    run(p, input, now) {
+      const t = readTrials().find((x) => x.id === Number(input.id) && x.endedAt === null);
+      const v = t ? trialView(t, p.db, whatChanged(p.db), now) : null;
+      return endTrial(Number(input.id), input.decision, now, { verdict: v?.verdict ?? null, rows: v?.rows ?? [] });
+    },
   },
   {
     name: "wit_bench",

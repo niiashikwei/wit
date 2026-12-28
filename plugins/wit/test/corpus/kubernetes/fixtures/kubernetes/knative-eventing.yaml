@@ -1,0 +1,44 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: hello
+  namespace: serverless
+spec:
+  template:
+    metadata:
+      name: hello-v2
+      annotations:
+        autoscaling.knative.dev/target: "10"
+    spec:
+      containers:
+      - image: ghcr.io/knative/helloworld-go:latest
+        env:
+        - name: TARGET
+          value: "World"
+  traffic:
+  - revisionName: hello-v1
+    percent: 20
+  - latestRevision: true
+    percent: 80
+---
+apiVersion: eventing.knative.dev/v1
+kind: Broker
+metadata:
+  name: default
+  namespace: serverless
+---
+apiVersion: eventing.knative.dev/v1
+kind: Trigger
+metadata:
+  name: hello-on-order
+  namespace: serverless
+spec:
+  broker: default
+  filter:
+    attributes:
+      type: com.example.order.created
+  subscriber:
+    ref:
+      apiVersion: serving.knative.dev/v1
+      kind: Service
+      name: hello-subscriber

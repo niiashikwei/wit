@@ -48,6 +48,25 @@ export interface WitConfig {
   architecture: { depth: number | null; rules: LayerRule[] };
   /** History (DATA-15): `background: false` keeps the whole-history fill to Tier 0, reading blobs only for the ranges you open. */
   history: { background: boolean };
+  /** Replay TDD (PRAC-31): the test command, else the stack's default. */
+  replay: ReplayConfig;
+  /** DDD roles you set (DATA-16, plan §5): a type's name, or `<path>#<name>`, to one of DDD_ROLES, over what the detectors read. */
+  roles: Record<string, string>;
+}
+
+/** The DDD roles a type can have. */
+export const DDD_ROLES = ["aggregate-root", "entity", "value-object", "repository", "domain-service", "application-service"];
+
+/**
+ * `replay`: `command` is an argv run with no shell (null: the stack's default), `report` where it
+ * writes its report, relative to the clone (null: the default's own, or its output), `env` the
+ * variables passed through beyond the allowlist, `timeoutS` the time limit.
+ */
+export interface ReplayConfig {
+  command: string[] | null;
+  report: string | null;
+  env: string[];
+  timeoutS: number;
 }
 
 /**
@@ -84,6 +103,8 @@ export const DEFAULTS: WitConfig = {
   experiments: [],
   architecture: { depth: null, rules: [] },
   history: { background: true },
+  replay: { command: null, report: null, env: [], timeoutS: 600 },
+  roles: {},
 };
 
 const isGlobMap = (v: unknown): v is Record<string, string[]> =>
@@ -125,6 +146,8 @@ export function normalise(raw: unknown): WitConfig {
     );
   out.architecture = architectureOf(c.architecture);
   out.history = historyOf(c.history);
+  out.replay = replayOf(c.replay);
+  out.roles = c.roles && typeof c.roles === "object" && !Array.isArray(c.roles) ? Object.fromEntries(Object.entries(c.roles).filter(([, v]) => DDD_ROLES.includes(v as string))) : {};
   return out;
 }
 
@@ -144,6 +167,23 @@ function architectureOf(v: unknown): WitConfig["architecture"] {
 function historyOf(v: unknown): WitConfig["history"] {
   const h: Record<string, unknown> = v && typeof v === "object" && !Array.isArray(v) ? (v as never) : {};
   return { background: h.background !== false };
+}
+
+const DAY_S = 86_400;
+const word = (x: unknown): x is string => typeof x === "string" && x.length > 0 && !x.includes("\0");
+/** A path inside the clone: relative, forward or back slashes, no `..` step. */
+const inside = (p: string) => !/^([a-z]:)?[\\/]/i.test(p) && !p.split(/[\\/]/).includes("..");
+
+/** `replay`: each field checked on its own, a wrong one its default; a fresh object every time. */
+function replayOf(v: unknown): ReplayConfig {
+  const r: Record<string, unknown> = v && typeof v === "object" && !Array.isArray(v) ? (v as never) : {};
+  const t = r.timeoutS;
+  return {
+    command: Array.isArray(r.command) && r.command.length > 0 && r.command.every(word) ? [...r.command] : null,
+    report: word(r.report) && inside(r.report) ? r.report : null,
+    env: Array.isArray(r.env) ? r.env.filter((n): n is string => typeof n === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) : [],
+    timeoutS: typeof t === "number" && t > 0 && t <= DAY_S ? t : DEFAULTS.replay.timeoutS,
+  };
 }
 
 /** The project's settings: `.claude/wit.json` over the defaults. */

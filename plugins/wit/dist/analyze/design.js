@@ -48,12 +48,26 @@ export function largeChanges                                                    
   return large;
 }
 
-/** The proxies over commits in [from, to]; `sizeOf` gives a file's lines today (0 when gone). */
-export function designProxies(db              , root        , from        , to        , sizeOf                           = (p) => linesIn(root, p))                {
+/**
+ * What every window reads from all of history, read once: each non-merge change to a source file (oldest first), each
+ * file's first change, and the changes to a file already LARGE_FILE lines long; `sizeOf` gives a file's lines today
+ * (0 when gone), asked once a file.
+ */
+                                
+              
+                              
+                  
+ 
+
+export function designHistory(db              , root        , sizeOf                           = (p) => linesIn(root, p))                {
   const rows = (db.prepare("select f.sha, f.path, f.added, f.deleted, c.at, c.ai from commit_files f join commits c using (sha) where c.is_merge = 0 order by c.at, f.sha").all()                    ).filter((r) => isSource(r.path));
   const firstSeen = new Map             ();
   for (const r of rows) if (!firstSeen.has(r.path)) firstSeen.set(r.path, r);
-  const large = largeChanges(rows, sizeOf);
+  return { rows, firstSeen, large: largeChanges(rows, sizeOf) };
+}
+
+/** The proxies over the commits in [from, to] of a history read once. */
+export function designIn({ rows, firstSeen, large }               , from        , to        )                {
   const inWindow = rows.filter((r) => r.at >= from && r.at <= to);
   const commits = new Map                                                                          ();
   for (const r of inWindow) {
@@ -75,4 +89,9 @@ export function designProxies(db              , root        , from        , to  
     survivalAi: redo.ai.rate === null ? null : 1 - redo.ai.rate,
     survivalOther: redo.human.rate === null ? null : 1 - redo.human.rate,
   };
+}
+
+/** The proxies over commits in [from, to]; `sizeOf` gives a file's lines today (0 when gone). */
+export function designProxies(db              , root        , from        , to        , sizeOf                           = (p) => linesIn(root, p))                {
+  return designIn(designHistory(db, root, sizeOf), from, to);
 }

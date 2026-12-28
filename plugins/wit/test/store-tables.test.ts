@@ -127,3 +127,22 @@ test("mutes comes in with no version raise and is kept: a 2.12 store gains it em
   assert.equal((again.prepare("select count(*) as n from commits").get() as { n: number }).n, 0, "the rebuild dropped what can be read again");
   again.close();
 });
+
+// @req QUAL-10 DATA-16
+test("code_entities comes in with no version raise: a 2.13 store without it gains it empty, keeps every row it had, and the code scan fills it once (SCAN_VERSION 4)", () => {
+  assert.equal(VERSION, 16, "2.14's table adds no raise");
+  assert.ok(TABLES.includes("code_entities") && !KEPT.includes("code_entities"), "scan output: re-read on a version bump");
+  const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
+  const old = openStore(path);
+  old.exec("drop table code_entities");
+  old.prepare("insert into meta (key, value) values ('code_scan_version', '3')").run();
+  old.prepare("insert into code_files (path, blob, language, is_test, nloc, functions, skipped, scanned_at, asserts) values ('a.ts', 'b', 'typescript', 0, 1, 0, null, 0, 0)").run();
+  old.close();
+  const db = openStore(path);
+  assert.deepEqual((db.prepare("pragma table_info(code_entities)").all() as { name: string; type: string; pk: number }[]).map((c) => [c.name, c.type, c.pk]), [
+    ["kind", "TEXT", 1], ["eid", "TEXT", 2], ["path", "TEXT", 0], ["attrs_json", "TEXT", 0],
+  ]);
+  assert.equal((db.prepare("select count(*) as n from code_entities").get() as { n: number }).n, 0);
+  assert.equal((db.prepare("select count(*) as n from code_files").get() as { n: number }).n, 1, "every row kept");
+  db.close();
+});

@@ -1,0 +1,8 @@
+{{- define "common-lib.deployment" -}}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ .Values.name }}
+spec:
+  replicas: {{ .Values.replicas | default 1 }}
+{{- end -}}

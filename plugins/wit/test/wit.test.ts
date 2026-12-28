@@ -499,6 +499,7 @@ test("counts read right for one: a single unused skill or agent is named, never 
   assert.equal(one.find((i) => i.id === "unused-agents")?.title, "Project agent solo never ran");
   const two = rank({ ...quiet, defined: { hooks: ["h", "g"], skills: ["a", "b"], agents: ["c", "d"], where: { "skill:a": "project", "skill:b": "project", "agent:c": "project", "agent:d": "project" } } });
   assert.equal(two.find((i) => i.id === "unused-agents")?.title, "2 project agents never ran");
+  assert.deepEqual(two.find((i) => i.id === "unused-agents")?.items, [{ kind: "agent", name: "c" }, { kind: "agent", name: "d" }], "the agents it is about");
   assert.equal(two.find((i) => i.id === "unused-skills")?.title, "2 project skills were never loaded");
 });
 

@@ -1,0 +1,58 @@
+{
+	"openapi": "3.0.3",
+	"info": {
+		"title": "\u00dcn\u00efcode",
+		"version": "1.0.0"
+	},
+	"paths": {
+		"/gr\u00f6\u00dfen/{id}": {
+			"get": {
+				"summary": "Get size",
+				"operationId": "getSize",
+				"tags": [
+					"size"
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			},
+			"put": {
+				"summary": "Put size",
+				"operationId": "putSize",
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			}
+		},
+		"/citt\u00e0": {
+			"get": {
+				"summary": "Get cities",
+				"operationId": "getCities",
+				"tags": [
+					"cities"
+				],
+				"description": "\"get\": not a key",
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			}
+		},
+		"/\u65e5\u672c/{code}": {
+			"delete": {
+				"summary": "Delete code",
+				"operationId": "deleteCode",
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			}
+		}
+	}
+}

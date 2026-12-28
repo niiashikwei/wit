@@ -1,0 +1,9 @@
+# AWS API Gateway export settings, not a spec
+x-amazon-apigateway-policy:
+  Statement:
+    - Action: execute-api:Invoke
+      Resource: ["execute-api:/*/GET/pets", "execute-api:/*/POST/pets"]
+swaggerish: '2.0'
+paths:
+  /pets:
+    get: {}

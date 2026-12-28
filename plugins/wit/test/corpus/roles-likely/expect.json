@@ -1,0 +1,1668 @@
+{
+  "family": "roles-likely",
+  "gate": "proxy",
+  "positives": [
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/order.ts",
+      "framework": "node",
+      "key": "entity OrderLine"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/order.ts",
+      "framework": "node",
+      "key": "entity Order"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/order-id.ts",
+      "framework": "node",
+      "key": "value-object OrderId"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/customer.ts",
+      "framework": "node",
+      "key": "entity Customer"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/customer-id.ts",
+      "framework": "node",
+      "key": "value-object CustomerId"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/money.ts",
+      "framework": "node",
+      "key": "value-object Money"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/repositories/order-repository.ts",
+      "framework": "node",
+      "key": "repository OrderRepository"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/repositories/customer-repository.ts",
+      "framework": "node",
+      "key": "repository CustomerRepository"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/services/pricing-service.ts",
+      "framework": "node",
+      "key": "domain-service PricingService"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/application/place-order.service.ts",
+      "framework": "node",
+      "key": "application-service PlaceOrderService"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/application/order-query.service.ts",
+      "framework": "node",
+      "key": "application-service OrderQueryService"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/infrastructure/persistence/pg-order-repository.ts",
+      "framework": "node",
+      "key": "repository PgOrderRepository"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/infrastructure/persistence/pg-customer-repository.ts",
+      "framework": "node",
+      "key": "repository PgCustomerRepository"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/domain/invoice.entity.ts",
+      "framework": "node",
+      "key": "entity Invoice"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/domain/invoice-id.ts",
+      "framework": "node",
+      "key": "value-object InvoiceId"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/domain/value-objects/invoice-number.ts",
+      "framework": "node",
+      "key": "value-object InvoiceNumber"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/domain/value-objects/tax-rate.ts",
+      "framework": "node",
+      "key": "value-object TaxRate"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/domain/invoice.repository.ts",
+      "framework": "node",
+      "key": "repository InvoiceRepository"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/domain/tax-calculator.service.ts",
+      "framework": "node",
+      "key": "domain-service TaxCalculatorService"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/application/issue-invoice.service.ts",
+      "framework": "node",
+      "key": "application-service IssueInvoiceService"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/application/invoices.service.ts",
+      "framework": "node",
+      "key": "application-service InvoicesService"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/infrastructure/typeorm-invoice.repository.ts",
+      "framework": "node",
+      "key": "repository TypeOrmInvoiceRepository"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/customers/customers.service.ts",
+      "framework": "node",
+      "key": "application-service CustomersService"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/customers/customer.entity.ts",
+      "framework": "node",
+      "key": "entity Customer"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/vehicle/vehicle.js",
+      "framework": "node",
+      "key": "entity Vehicle"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/vehicle/vehicle-id.js",
+      "framework": "node",
+      "key": "value-object VehicleId"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/vehicle/vehicle-repository.js",
+      "framework": "node",
+      "key": "repository VehicleRepository"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/vehicle/registration-plate.js",
+      "framework": "node",
+      "key": "value-object RegistrationPlate"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/trip/trip.js",
+      "framework": "node",
+      "key": "value-object Waypoint"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/trip/trip.js",
+      "framework": "node",
+      "key": "entity Trip"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/trip/route-planner.js",
+      "framework": "node",
+      "key": "domain-service RoutePlanner"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/app/services/dispatch-service.js",
+      "framework": "node",
+      "key": "application-service DispatchService"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/infra/mongo-vehicle-repository.js",
+      "framework": "node",
+      "key": "repository MongoVehicleRepository"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/infra/mongo-trip-repository.js",
+      "framework": "node",
+      "key": "repository MongoTripRepository"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/entities/account.ts",
+      "framework": "node",
+      "key": "entity Account"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/entities/journal-entry.ts",
+      "framework": "node",
+      "key": "entity JournalEntry"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/entities/transaction.ts",
+      "framework": "node",
+      "key": "entity Transaction"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/value-objects/account-number.ts",
+      "framework": "node",
+      "key": "value-object AccountNumber"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/value-objects/amount.ts",
+      "framework": "node",
+      "key": "value-object Amount"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/value-objects/currency.ts",
+      "framework": "node",
+      "key": "value-object Currency"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/value-objects/ids.ts",
+      "framework": "node",
+      "key": "value-object AccountId"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/value-objects/ids.ts",
+      "framework": "node",
+      "key": "value-object EntryId"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/ports/account-repository.ts",
+      "framework": "node",
+      "key": "repository AccountRepository"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/ports/journal-repository.ts",
+      "framework": "node",
+      "key": "repository JournalRepository"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/services/balance-service.ts",
+      "framework": "node",
+      "key": "domain-service BalanceService"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/application/use-cases/post-entry.ts",
+      "framework": "node",
+      "key": "application-service PostEntryUseCase"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/application/use-cases/open-account.ts",
+      "framework": "node",
+      "key": "application-service OpenAccountUseCase"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/application/ledger-service.ts",
+      "framework": "node",
+      "key": "application-service LedgerService"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/infrastructure/prisma-account-repository.ts",
+      "framework": "node",
+      "key": "repository PrismaAccountRepository"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/infrastructure/prisma-journal-repository.ts",
+      "framework": "node",
+      "key": "repository PrismaJournalRepository"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/model.py",
+      "framework": "python",
+      "key": "value-object OrderLine"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/model.py",
+      "framework": "python",
+      "key": "entity Batch"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/model.py",
+      "framework": "python",
+      "key": "entity Product"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/adapters/repository.py",
+      "framework": "python",
+      "key": "repository AbstractRepository"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/adapters/repository.py",
+      "framework": "python",
+      "key": "repository SqlAlchemyRepository"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/patient.py",
+      "framework": "python",
+      "key": "value-object PatientId"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/patient.py",
+      "framework": "python",
+      "key": "entity Patient"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/appointment.py",
+      "framework": "python",
+      "key": "value-object AppointmentId"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/appointment.py",
+      "framework": "python",
+      "key": "value-object TimeSlot"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/appointment.py",
+      "framework": "python",
+      "key": "entity Appointment"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/doctor.py",
+      "framework": "python",
+      "key": "value-object DoctorId"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/doctor.py",
+      "framework": "python",
+      "key": "entity Doctor"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/repositories.py",
+      "framework": "python",
+      "key": "repository PatientRepository"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/repositories.py",
+      "framework": "python",
+      "key": "repository AppointmentRepository"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/repositories.py",
+      "framework": "python",
+      "key": "repository DoctorRepository"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/services/scheduling_service.py",
+      "framework": "python",
+      "key": "domain-service SchedulingService"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/services/billing_rules.py",
+      "framework": "python",
+      "key": "domain-service CopayCalculator"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/application/booking_service.py",
+      "framework": "python",
+      "key": "application-service BookingService"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/application/patient_service.py",
+      "framework": "python",
+      "key": "application-service PatientService"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/infrastructure/sql_patient_repository.py",
+      "framework": "python",
+      "key": "repository SqlPatientRepository"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/infrastructure/sql_appointment_repository.py",
+      "framework": "python",
+      "key": "repository SqlAppointmentRepository"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/inventory/item.py",
+      "framework": "python",
+      "key": "value-object Sku"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/inventory/item.py",
+      "framework": "python",
+      "key": "entity Item"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/inventory/stock_level.py",
+      "framework": "python",
+      "key": "value-object StockLevel"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/inventory/item_id.py",
+      "framework": "python",
+      "key": "value-object ItemId"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/inventory/repository.py",
+      "framework": "python",
+      "key": "repository ItemRepository"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/inventory/restock_service.py",
+      "framework": "python",
+      "key": "domain-service RestockService"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/shipping/shipment.py",
+      "framework": "python",
+      "key": "value-object ShipmentId"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/shipping/shipment.py",
+      "framework": "python",
+      "key": "entity Shipment"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/services/fulfilment_service.py",
+      "framework": "python",
+      "key": "application-service FulfilmentService"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/repositories/sqlalchemy_item_repository.py",
+      "framework": "python",
+      "key": "repository SqlAlchemyItemRepository"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/repositories/shipment_repository.py",
+      "framework": "python",
+      "key": "repository ShipmentRepository"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/domain/payment.py",
+      "framework": "python",
+      "key": "value-object PaymentId"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/domain/payment.py",
+      "framework": "python",
+      "key": "value-object Money"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/domain/payment.py",
+      "framework": "python",
+      "key": "entity Payment"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/domain/payment_method.py",
+      "framework": "python",
+      "key": "entity PaymentMethod"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/domain/payment_repository.py",
+      "framework": "python",
+      "key": "repository PaymentRepository"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/application/payment_service.py",
+      "framework": "python",
+      "key": "application-service PaymentService"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/application/refund_service.py",
+      "framework": "python",
+      "key": "application-service RefundService"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/application/payout_service.py",
+      "framework": "python",
+      "key": "application-service PayoutService"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/infrastructure/payment_repository.py",
+      "framework": "python",
+      "key": "repository PostgresPaymentRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/Order.java",
+      "framework": "jvm",
+      "key": "entity Order"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/OrderId.java",
+      "framework": "jvm",
+      "key": "value-object OrderId"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/CustomerId.java",
+      "framework": "jvm",
+      "key": "value-object CustomerId"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/OrderLine.java",
+      "framework": "jvm",
+      "key": "entity OrderLine"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/Money.java",
+      "framework": "jvm",
+      "key": "value-object Money"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/OrderRepository.java",
+      "framework": "jvm",
+      "key": "repository OrderRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/service/OrderPricingService.java",
+      "framework": "jvm",
+      "key": "domain-service OrderPricingService"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/service/StockReservationService.java",
+      "framework": "jvm",
+      "key": "domain-service StockReservationService"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/application/OrderApplicationService.java",
+      "framework": "jvm",
+      "key": "application-service OrderApplicationService"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/application/CheckoutService.java",
+      "framework": "jvm",
+      "key": "application-service CheckoutService"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/infrastructure/persistence/JpaOrderRepository.java",
+      "framework": "jvm",
+      "key": "repository JpaOrderRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/infrastructure/persistence/OrderJpaEntity.java",
+      "framework": "jvm",
+      "key": "entity OrderJpaEntity"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/infrastructure/persistence/OrderRepositoryAdapter.java",
+      "framework": "jvm",
+      "key": "repository OrderRepositoryAdapter"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/Book.kt",
+      "framework": "jvm",
+      "key": "value-object BookId"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/Book.kt",
+      "framework": "jvm",
+      "key": "value-object Isbn"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/Book.kt",
+      "framework": "jvm",
+      "key": "entity Book"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/BookRepository.kt",
+      "framework": "jvm",
+      "key": "repository BookRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/Author.kt",
+      "framework": "jvm",
+      "key": "value-object AuthorId"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/Author.kt",
+      "framework": "jvm",
+      "key": "entity Author"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/domain/Loan.kt",
+      "framework": "jvm",
+      "key": "value-object LoanId"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/domain/Loan.kt",
+      "framework": "jvm",
+      "key": "entity Loan"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/domain/LoanRepository.kt",
+      "framework": "jvm",
+      "key": "repository LoanRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/domain/LateFeeService.kt",
+      "framework": "jvm",
+      "key": "domain-service LateFeeService"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/application/LendingService.kt",
+      "framework": "jvm",
+      "key": "application-service LendingService"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/application/ReturnBookService.kt",
+      "framework": "jvm",
+      "key": "application-service ReturnBookService"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/infrastructure/ExposedLoanRepository.kt",
+      "framework": "jvm",
+      "key": "repository ExposedLoanRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/infrastructure/ExposedBookRepository.kt",
+      "framework": "jvm",
+      "key": "repository ExposedBookRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/entity/Employee.java",
+      "framework": "jvm",
+      "key": "entity Employee"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/entity/Department.java",
+      "framework": "jvm",
+      "key": "entity Department"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/repository/EmployeeRepository.java",
+      "framework": "jvm",
+      "key": "repository EmployeeRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/repository/DepartmentRepository.java",
+      "framework": "jvm",
+      "key": "repository DepartmentRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/service/EmployeeService.java",
+      "framework": "jvm",
+      "key": "application-service EmployeeService"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/service/impl/EmployeeServiceImpl.java",
+      "framework": "jvm",
+      "key": "application-service EmployeeServiceImpl"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/service/PayrollService.java",
+      "framework": "jvm",
+      "key": "application-service PayrollService"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/domain/model/Parcel.kt",
+      "framework": "jvm",
+      "key": "value-object ParcelId"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/domain/model/Parcel.kt",
+      "framework": "jvm",
+      "key": "value-object Dimensions"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/domain/model/Parcel.kt",
+      "framework": "jvm",
+      "key": "entity Parcel"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/domain/model/TrackingNumber.kt",
+      "framework": "jvm",
+      "key": "value-object TrackingNumber"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/domain/repository/ParcelRepository.kt",
+      "framework": "jvm",
+      "key": "repository ParcelRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/domain/service/RoutingService.kt",
+      "framework": "jvm",
+      "key": "domain-service RoutingService"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/application/ShipParcelService.kt",
+      "framework": "jvm",
+      "key": "application-service ShipParcelService"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/adapters/MongoParcelRepository.kt",
+      "framework": "jvm",
+      "key": "repository MongoParcelRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs",
+      "framework": "dotnet",
+      "key": "entity Order"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs",
+      "framework": "dotnet",
+      "key": "entity OrderItem"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/Address.cs",
+      "framework": "dotnet",
+      "key": "value-object Address"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/IOrderRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IOrderRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/Buyer.cs",
+      "framework": "dotnet",
+      "key": "entity Buyer"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs",
+      "framework": "dotnet",
+      "key": "entity PaymentMethod"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/IBuyerRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IBuyerRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/IRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/Repositories/OrderRepository.cs",
+      "framework": "dotnet",
+      "key": "repository OrderRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/Repositories/BuyerRepository.cs",
+      "framework": "dotnet",
+      "key": "repository BuyerRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Commands/CreateOrderCommandHandler.cs",
+      "framework": "dotnet",
+      "key": "application-service CreateOrderCommandHandler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Queries/OrderQueries.cs",
+      "framework": "dotnet",
+      "key": "application-service OrderQueries"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Entities/Account.cs",
+      "framework": "dotnet",
+      "key": "entity Account"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Entities/Customer.cs",
+      "framework": "dotnet",
+      "key": "entity Customer"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Entities/Transfer.cs",
+      "framework": "dotnet",
+      "key": "entity Transfer"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/ValueObjects/Iban.cs",
+      "framework": "dotnet",
+      "key": "value-object Iban"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/ValueObjects/Money.cs",
+      "framework": "dotnet",
+      "key": "value-object Money"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/ValueObjects/AccountId.cs",
+      "framework": "dotnet",
+      "key": "value-object AccountId"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/ValueObjects/CustomerId.cs",
+      "framework": "dotnet",
+      "key": "value-object CustomerId"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/ValueObjects/TransferId.cs",
+      "framework": "dotnet",
+      "key": "value-object TransferId"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Repositories/IAccountRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IAccountRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Repositories/ICustomerRepository.cs",
+      "framework": "dotnet",
+      "key": "repository ICustomerRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Services/TransferDomainService.cs",
+      "framework": "dotnet",
+      "key": "domain-service TransferDomainService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Services/OverdraftPolicyService.cs",
+      "framework": "dotnet",
+      "key": "domain-service OverdraftPolicyService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Application/Interfaces/ITransferService.cs",
+      "framework": "dotnet",
+      "key": "application-service ITransferService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Application/Services/TransferService.cs",
+      "framework": "dotnet",
+      "key": "application-service TransferService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Application/Services/AccountService.cs",
+      "framework": "dotnet",
+      "key": "application-service AccountService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Infrastructure/Persistence/AccountRepository.cs",
+      "framework": "dotnet",
+      "key": "repository AccountRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Infrastructure/Persistence/CustomerRepository.cs",
+      "framework": "dotnet",
+      "key": "repository CustomerRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/Model/Product.cs",
+      "framework": "dotnet",
+      "key": "entity Product"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/Model/ProductId.cs",
+      "framework": "dotnet",
+      "key": "value-object ProductId"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/Model/WarehouseId.cs",
+      "framework": "dotnet",
+      "key": "value-object WarehouseId"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/Model/Warehouse.cs",
+      "framework": "dotnet",
+      "key": "entity Warehouse"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/Model/StockQuantity.cs",
+      "framework": "dotnet",
+      "key": "value-object StockQuantity"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/Model/Sku.cs",
+      "framework": "dotnet",
+      "key": "value-object Sku"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/IProductRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IProductRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/StockAllocationService.cs",
+      "framework": "dotnet",
+      "key": "domain-service StockAllocationService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Application/ReceiveStockService.cs",
+      "framework": "dotnet",
+      "key": "application-service ReceiveStockService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Application/ProductCatalogService.cs",
+      "framework": "dotnet",
+      "key": "application-service ProductCatalogService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Application/StockQueryService.cs",
+      "framework": "dotnet",
+      "key": "application-service StockQueryService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Data/EfProductRepository.cs",
+      "framework": "dotnet",
+      "key": "repository EfProductRepository"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/order-status.ts",
+      "framework": "node",
+      "what": "OrderStatus: an enum in domain/model is no entity"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/order-placed.ts",
+      "framework": "node",
+      "what": "OrderPlaced: a domain event in domain/model, named in the past tense"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/errors.ts",
+      "framework": "node",
+      "what": "OrderNotFoundError: an error class under domain/"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/errors.ts",
+      "framework": "node",
+      "what": "InsufficientStockError: an error class under domain/"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/shared/aggregate-root.ts",
+      "framework": "node",
+      "what": "AggregateRoot: the base class aggregates extend, no entity itself"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/shared/entity.ts",
+      "framework": "node",
+      "what": "Entity: the base class entities extend"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/application/commands/place-order.command.ts",
+      "framework": "node",
+      "what": "PlaceOrderCommand: a command DTO in application/"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/infrastructure/http/payment-gateway.service.ts",
+      "framework": "node",
+      "what": "PaymentGatewayService: a *Service that is an HTTP client (axios)"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/infrastructure/http/shipping-rates.service.ts",
+      "framework": "node",
+      "what": "ShippingRatesService: a *Service that is an HTTP client (fetch)"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/__tests__/fakes.ts",
+      "framework": "node",
+      "what": "FakeOrderRepository: a test double under domain/__tests__"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/__tests__/fakes.ts",
+      "framework": "node",
+      "what": "StubPricingService: a test double under domain/__tests__"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/order.test.ts",
+      "framework": "node",
+      "what": "OrderBuilder: a test-data builder in a test file under domain/"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/domain/model/order.test.ts",
+      "framework": "node",
+      "what": "FixedClock: a test double in a test file under domain/"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/generated/api/orders.service.ts",
+      "framework": "node",
+      "what": "OrdersService: an OpenAPI-generated client service"
+    },
+    {
+      "fixture": "fixtures/node/shop/src/generated/api/model/order-id.ts",
+      "framework": "node",
+      "what": "OrderId: an OpenAPI-generated model named *Id"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/infrastructure/stripe.service.ts",
+      "framework": "node",
+      "what": "StripeService: a *Service that is an HTTP client (@nestjs/axios)"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/invoices.controller.ts",
+      "framework": "node",
+      "what": "InvoicesController: a controller, an endpoint rather than a role"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/invoices.module.ts",
+      "framework": "node",
+      "what": "InvoicesModule: a Nest module"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/dto/create-invoice.dto.ts",
+      "framework": "node",
+      "what": "CreateInvoiceDto: a request DTO"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoices/domain/testing/in-memory-invoice.repository.ts",
+      "framework": "node",
+      "what": "InMemoryInvoiceRepository: a test double under domain/testing"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/exchange-rates/exchange-rates.service.ts",
+      "framework": "node",
+      "what": "ExchangeRatesService: a *Service that is an HTTP client (got)"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/generated/graphql.ts",
+      "framework": "node",
+      "what": "InvoiceId: a GraphQL-codegen scalar named *Id"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/generated/graphql.ts",
+      "framework": "node",
+      "what": "InvoiceNode: a GraphQL-codegen type"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/trip/trip-events.js",
+      "framework": "node",
+      "what": "TripStarted: a domain event under domain/"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/trip/trip-events.js",
+      "framework": "node",
+      "what": "TripEnded: a domain event under domain/"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/app/services/telematics-service.js",
+      "framework": "node",
+      "what": "TelematicsService: a *Service that is an HTTP client (node-fetch)"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/vehicle/__mocks__/vehicle-repository.js",
+      "framework": "node",
+      "what": "VehicleRepository: a Jest manual mock under domain/vehicle/__mocks__"
+    },
+    {
+      "fixture": "fixtures/node/fleet/test/domain/vehicle.test.js",
+      "framework": "node",
+      "what": "FakeVehicleRepository: a test double in test/domain"
+    },
+    {
+      "fixture": "fixtures/node/fleet/lib/domain/trip/trip.spec.js",
+      "framework": "node",
+      "what": "TripFixture: a test fixture in a spec file under domain/"
+    },
+    {
+      "fixture": "fixtures/node/storefront-web/src/app/services/product.service.ts",
+      "framework": "node",
+      "what": "ProductService: an Angular *Service that is an HTTP client"
+    },
+    {
+      "fixture": "fixtures/node/storefront-web/src/app/services/cart.service.ts",
+      "framework": "node",
+      "what": "CartService: an Angular *Service that is an HTTP client"
+    },
+    {
+      "fixture": "fixtures/node/storefront-web/src/app/core/auth.service.ts",
+      "framework": "node",
+      "what": "AuthService: an Angular *Service that is an HTTP client"
+    },
+    {
+      "fixture": "fixtures/node/storefront-web/src/app/services/order-api.service.ts",
+      "framework": "node",
+      "what": "OrderApiService: a *Service that is an HTTP client (fetch)"
+    },
+    {
+      "fixture": "fixtures/node/storefront-web/src/app/models/product.ts",
+      "framework": "node",
+      "what": "Product: a front-end view type in models/"
+    },
+    {
+      "fixture": "fixtures/node/storefront-web/src/app/state/cart-state.service.ts",
+      "framework": "node",
+      "what": "CartStateService: front-end UI state held in a *Service"
+    },
+    {
+      "fixture": "fixtures/node/storefront-web/src/app/services/product.service.spec.ts",
+      "framework": "node",
+      "what": "ProductServiceStub: a test stub in a spec file"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/services/fx-rate-service.ts",
+      "framework": "node",
+      "what": "FxRateService: a *Service under domain/ that is an HTTP client (axios)"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/infrastructure/clients/bank-feed.service.ts",
+      "framework": "node",
+      "what": "BankFeedService: a *Service that is an HTTP client (got)"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/value-objects/amount.spec.ts",
+      "framework": "node",
+      "what": "AmountMother: an object mother in a spec file under domain/"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/domain/testing/account-builder.ts",
+      "framework": "node",
+      "what": "AccountBuilder: a test-data builder under domain/testing"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/__generated__/schema.ts",
+      "framework": "node",
+      "what": "AccountId: a generated alias named *Id"
+    },
+    {
+      "fixture": "fixtures/node/ledger/src/__generated__/schema.ts",
+      "framework": "node",
+      "what": "AccountSchemaRegistry: a generated schema class"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/model.py",
+      "framework": "python",
+      "what": "OutOfStock: an exception in domain/model.py"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/events.py",
+      "framework": "python",
+      "what": "Event: the domain events' base class"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/events.py",
+      "framework": "python",
+      "what": "Allocated: a domain event"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/events.py",
+      "framework": "python",
+      "what": "Deallocated: a domain event"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/commands.py",
+      "framework": "python",
+      "what": "Command: the commands' base class under domain/"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/commands.py",
+      "framework": "python",
+      "what": "Allocate: a command under domain/"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/commands.py",
+      "framework": "python",
+      "what": "CreateBatch: a command under domain/"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/service_layer/unit_of_work.py",
+      "framework": "python",
+      "what": "AbstractUnitOfWork: a unit of work in the service layer"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/service_layer/unit_of_work.py",
+      "framework": "python",
+      "what": "SqlAlchemyUnitOfWork: a unit of work in the service layer"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/service_layer/messagebus.py",
+      "framework": "python",
+      "what": "MessageBus: a message bus in the service layer"
+    },
+    {
+      "fixture": "fixtures/python/allocation/tests/unit/test_services.py",
+      "framework": "python",
+      "what": "FakeRepository: a test double in tests/"
+    },
+    {
+      "fixture": "fixtures/python/allocation/tests/unit/test_services.py",
+      "framework": "python",
+      "what": "FakeUnitOfWork: a test double in tests/"
+    },
+    {
+      "fixture": "fixtures/python/allocation/tests/unit/domain/test_product.py",
+      "framework": "python",
+      "what": "FakeProductRepository: a test double under tests/unit/domain"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/doctor.py",
+      "framework": "python",
+      "what": "Specialty: an enum in domain/model"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/events.py",
+      "framework": "python",
+      "what": "AppointmentBooked: a domain event in domain/model"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/domain/model/events.py",
+      "framework": "python",
+      "what": "AppointmentCancelled: a domain event in domain/model"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/application/dto.py",
+      "framework": "python",
+      "what": "BookingRequest: a request DTO in application/"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/application/dto.py",
+      "framework": "python",
+      "what": "PatientView: a view DTO in application/"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/infrastructure/insurance_service.py",
+      "framework": "python",
+      "what": "InsuranceService: a *Service that is an HTTP client (requests)"
+    },
+    {
+      "fixture": "fixtures/python/clinic/clinic/infrastructure/sms_service.py",
+      "framework": "python",
+      "what": "SmsService: a *Service that is an HTTP client (httpx)"
+    },
+    {
+      "fixture": "fixtures/python/clinic/tests/domain/test_appointment.py",
+      "framework": "python",
+      "what": "StubDoctorRepository: a test double in tests/domain"
+    },
+    {
+      "fixture": "fixtures/python/clinic/tests/domain/test_appointment.py",
+      "framework": "python",
+      "what": "FakeClock: a test double in tests/domain"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/shipping/carrier_service.py",
+      "framework": "python",
+      "what": "CarrierService: a *Service under domain/ that is an HTTP client (aiohttp)"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/services/shipping_label_service.py",
+      "framework": "python",
+      "what": "ShippingLabelService: a *Service that is an HTTP client (httpx)"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/repositories/base.py",
+      "framework": "python",
+      "what": "RepositoryError: an exception in repositories/"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/api/schemas.py",
+      "framework": "python",
+      "what": "ItemCreate: a pydantic request schema"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/api/schemas.py",
+      "framework": "python",
+      "what": "ItemOut: a pydantic response schema"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/generated/carrier_client/api/default_api.py",
+      "framework": "python",
+      "what": "DefaultApi: an OpenAPI-generated client"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/generated/carrier_client/models/shipment_id.py",
+      "framework": "python",
+      "what": "ShipmentId: an OpenAPI-generated model named *Id"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/generated/models.py",
+      "framework": "python",
+      "what": "ItemId: a datamodel-codegen model named *Id"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/generated/models.py",
+      "framework": "python",
+      "what": "Item: a datamodel-codegen model"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/domain/inventory/tests/test_item.py",
+      "framework": "python",
+      "what": "InMemoryItemRepository: a test double in a tests folder under domain/"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/proto/payments_pb2_grpc.py",
+      "framework": "python",
+      "what": "PaymentServiceStub: a gRPC-generated client stub"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/proto/payments_pb2_grpc.py",
+      "framework": "python",
+      "what": "PaymentServiceServicer: a gRPC-generated servicer"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/proto/payments_pb2_grpc.py",
+      "framework": "python",
+      "what": "PaymentService: a gRPC-generated service class"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/infrastructure/stripe_service.py",
+      "framework": "python",
+      "what": "StripeService: a *Service that is an HTTP client (requests)"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/infrastructure/fx_service.py",
+      "framework": "python",
+      "what": "FxService: a *Service that is an HTTP client (urllib)"
+    },
+    {
+      "fixture": "fixtures/python/payments/payments/domain/test_payment.py",
+      "framework": "python",
+      "what": "PaymentFactoryForTests: a test helper in a test file under domain/"
+    },
+    {
+      "fixture": "fixtures/python/warehouse/app/settings.py",
+      "framework": "python",
+      "what": "Settings: application settings"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/OrderStatus.java",
+      "framework": "jvm",
+      "what": "OrderStatus: an enum in domain/model"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/model/OrderPlacedEvent.java",
+      "framework": "jvm",
+      "what": "OrderPlacedEvent: a domain event in domain/model"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/domain/exception/OrderNotFoundException.java",
+      "framework": "jvm",
+      "what": "OrderNotFoundException: an exception under domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/application/command/PlaceOrderCommand.java",
+      "framework": "jvm",
+      "what": "PlaceOrderCommand: a command record in application/"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/application/command/PlaceOrderCommand.java",
+      "framework": "jvm",
+      "what": "Line: a nested command record"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/infrastructure/client/InventoryService.java",
+      "framework": "jvm",
+      "what": "InventoryService: a *Service that is an HTTP client (RestTemplate)"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/infrastructure/client/PaymentService.java",
+      "framework": "jvm",
+      "what": "PaymentService: a *Service that is an HTTP client (WebClient)"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/web/OrderController.java",
+      "framework": "jvm",
+      "what": "OrderController: a controller, an endpoint rather than a role"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/main/java/com/acme/ordering/web/dto/OrderResponse.java",
+      "framework": "jvm",
+      "what": "OrderResponse: a response DTO"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/test/java/com/acme/ordering/domain/model/OrderTest.java",
+      "framework": "jvm",
+      "what": "OrderTest: a unit test class under domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/test/java/com/acme/ordering/domain/FakeOrderRepository.java",
+      "framework": "jvm",
+      "what": "FakeOrderRepository: a test double under the test tree's domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/src/test/java/com/acme/ordering/domain/service/OrderPricingServiceTest.java",
+      "framework": "jvm",
+      "what": "OrderPricingServiceTest: a unit test class under domain/service"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/target/generated-sources/openapi/src/main/java/com/acme/inventory/api/InventoryApi.java",
+      "framework": "jvm",
+      "what": "InventoryApi: an OpenAPI-generated client"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/target/generated-sources/openapi/src/main/java/com/acme/inventory/model/ItemId.java",
+      "framework": "jvm",
+      "what": "ItemId: an OpenAPI-generated model named *Id"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/build/generated/source/proto/main/grpc/com/acme/pricing/PricingServiceGrpc.java",
+      "framework": "jvm",
+      "what": "PricingServiceGrpc: gRPC-generated code"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/build/generated/source/proto/main/grpc/com/acme/pricing/PricingServiceGrpc.java",
+      "framework": "jvm",
+      "what": "PricingServiceImplBase: a gRPC-generated server base"
+    },
+    {
+      "fixture": "fixtures/jvm/ordering/build/generated/source/proto/main/grpc/com/acme/pricing/PricingServiceGrpc.java",
+      "framework": "jvm",
+      "what": "PricingServiceStub: a gRPC-generated client stub"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/CatalogEvents.kt",
+      "framework": "jvm",
+      "what": "BookAdded: a domain event under domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/CatalogEvents.kt",
+      "framework": "jvm",
+      "what": "BookRemoved: a domain event under domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/domain/BookNotFound.kt",
+      "framework": "jvm",
+      "what": "BookNotFound: an exception under domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/catalog/infrastructure/OpenLibraryService.kt",
+      "framework": "jvm",
+      "what": "OpenLibraryService: a *Service that is an HTTP client (OkHttp)"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/main/kotlin/org/library/lending/infrastructure/NotificationService.kt",
+      "framework": "jvm",
+      "what": "NotificationService: a *Service that is an HTTP client (java.net.http)"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/test/kotlin/org/library/lending/domain/InMemoryLoanRepository.kt",
+      "framework": "jvm",
+      "what": "InMemoryLoanRepository: a test double under the test tree's domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/library/src/test/kotlin/org/library/lending/domain/LoanTest.kt",
+      "framework": "jvm",
+      "what": "LoanTest: a unit test class under domain/"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/repository/RepositoryConfig.java",
+      "framework": "jvm",
+      "what": "RepositoryConfig: Spring configuration in repository/"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/service/TaxApiService.java",
+      "framework": "jvm",
+      "what": "TaxApiService: a *Service in service/ that is an HTTP client (RestTemplate)"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/controller/EmployeeController.java",
+      "framework": "jvm",
+      "what": "EmployeeController: a controller"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/dto/EmployeeDto.java",
+      "framework": "jvm",
+      "what": "EmployeeDto: a DTO"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/main/java/com/corp/hr/mapper/EmployeeMapper.java",
+      "framework": "jvm",
+      "what": "EmployeeMapper: a MapStruct mapper"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/target/generated-sources/annotations/com/corp/hr/mapper/EmployeeMapperImpl.java",
+      "framework": "jvm",
+      "what": "EmployeeMapperImpl: MapStruct-generated code"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/test/java/com/corp/hr/service/EmployeeServiceTest.java",
+      "framework": "jvm",
+      "what": "EmployeeServiceTest: a unit test class"
+    },
+    {
+      "fixture": "fixtures/jvm/hr/src/test/java/com/corp/hr/repository/StubDepartmentRepository.java",
+      "framework": "jvm",
+      "what": "StubDepartmentRepository: a test double under the test tree's repository/"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/domain/model/Parcel.kt",
+      "framework": "jvm",
+      "what": "ParcelState: an enum in domain/model"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/adapters/CarrierService.kt",
+      "framework": "jvm",
+      "what": "CarrierService: a Feign HTTP client named *Service"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/adapters/GeocodingService.kt",
+      "framework": "jvm",
+      "what": "GeocodingService: a *Service that is an HTTP client (WebClient)"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/main/kotlin/io/ship/adapters/WeatherService.kt",
+      "framework": "jvm",
+      "what": "WeatherService: a Retrofit HTTP client named *Service"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/test/kotlin/io/ship/domain/model/ParcelTest.kt",
+      "framework": "jvm",
+      "what": "ParcelTest: a unit test class under domain/model"
+    },
+    {
+      "fixture": "fixtures/jvm/shipping/src/test/kotlin/io/ship/domain/FakeParcelRepository.kt",
+      "framework": "jvm",
+      "what": "FakeParcelRepository: a test double under the test tree's domain/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderStatus.cs",
+      "framework": "dotnet",
+      "what": "OrderStatus: an enum in an aggregate folder"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/CardType.cs",
+      "framework": "dotnet",
+      "what": "CardType: an enumeration class in an aggregate folder"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/Entity.cs",
+      "framework": "dotnet",
+      "what": "Entity: the base class entities extend"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/ValueObject.cs",
+      "framework": "dotnet",
+      "what": "ValueObject: the base class value objects extend"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/IAggregateRoot.cs",
+      "framework": "dotnet",
+      "what": "IAggregateRoot: a marker interface"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/Events/OrderStartedDomainEvent.cs",
+      "framework": "dotnet",
+      "what": "OrderStartedDomainEvent: a domain event"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/Exceptions/OrderingDomainException.cs",
+      "framework": "dotnet",
+      "what": "OrderingDomainException: an exception under the domain project"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/OrderingContext.cs",
+      "framework": "dotnet",
+      "what": "OrderingContext: an EF DbContext"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/Migrations/20240101120000_Initial.Designer.cs",
+      "framework": "dotnet",
+      "what": "Initial: an EF-generated migration designer"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/Migrations/OrderingContextModelSnapshot.cs",
+      "framework": "dotnet",
+      "what": "OrderingContextModelSnapshot: an EF-generated model snapshot"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Commands/CreateOrderCommand.cs",
+      "framework": "dotnet",
+      "what": "CreateOrderCommand: a command record in Application/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Commands/CreateOrderCommand.cs",
+      "framework": "dotnet",
+      "what": "OrderItemDto: a DTO record in Application/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Controllers/OrdersController.cs",
+      "framework": "dotnet",
+      "what": "OrdersController: a controller"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Infrastructure/Services/CatalogService.cs",
+      "framework": "dotnet",
+      "what": "CatalogService: a *Service that is an HTTP client (HttpClient)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/tests/Ordering.UnitTests/Domain/OrderAggregateTest.cs",
+      "framework": "dotnet",
+      "what": "OrderAggregateTest: a unit test class under Domain/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/tests/Ordering.UnitTests/Domain/Builders/OrderBuilder.cs",
+      "framework": "dotnet",
+      "what": "OrderBuilder: a test-data builder under Domain/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Exceptions/InsufficientFundsException.cs",
+      "framework": "dotnet",
+      "what": "InsufficientFundsException: an exception in the domain project"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Events/TransferCompleted.cs",
+      "framework": "dotnet",
+      "what": "TransferCompleted: a domain event in the domain project"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Common/AggregateRoot.cs",
+      "framework": "dotnet",
+      "what": "AggregateRoot: the base class aggregates extend"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Domain/Entities/Account.g.cs",
+      "framework": "dotnet",
+      "what": "Account: a source-generated partial of an entity"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Application/DTOs/AccountDto.cs",
+      "framework": "dotnet",
+      "what": "AccountDto: a DTO in Application/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Infrastructure/External/ExchangeRateService.cs",
+      "framework": "dotnet",
+      "what": "ExchangeRateService: a *Service that is an HTTP client (IHttpClientFactory)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Infrastructure/External/CreditScoreService.cs",
+      "framework": "dotnet",
+      "what": "CreditScoreService: a *Service wrapping a Refit HTTP client"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Infrastructure/External/ICreditScoreApi.cs",
+      "framework": "dotnet",
+      "what": "ICreditScoreApi: a Refit HTTP API interface"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/src/Banking.Infrastructure/ServiceCollectionExtensions.cs",
+      "framework": "dotnet",
+      "what": "ServiceCollectionExtensions: DI registration extensions"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/tests/Banking.Domain.Tests/AccountTests.cs",
+      "framework": "dotnet",
+      "what": "AccountTests: a unit test class for the domain"
+    },
+    {
+      "fixture": "fixtures/dotnet/Banking/tests/Banking.Domain.Tests/Fakes/FakeAccountRepository.cs",
+      "framework": "dotnet",
+      "what": "FakeAccountRepository: a test double in the domain tests"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core/Domain/Model/ProductCreated.cs",
+      "framework": "dotnet",
+      "what": "ProductCreated: a domain event in Domain/Model"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Data/InventoryDbContext.cs",
+      "framework": "dotnet",
+      "what": "InventoryDbContext: an EF DbContext"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Web/Models/ErrorViewModel.cs",
+      "framework": "dotnet",
+      "what": "ErrorViewModel: an MVC view model in Models/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Web/Models/ProductViewModel.cs",
+      "framework": "dotnet",
+      "what": "ProductViewModel: an MVC view model in Models/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Web/Services/SupplierService.cs",
+      "framework": "dotnet",
+      "what": "SupplierService: a *Service that is an HTTP client (HttpClient)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Web/Services/ShippingQuoteService.cs",
+      "framework": "dotnet",
+      "what": "ShippingQuoteService: a *Service that is an HTTP client (RestSharp)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Web/Services/IdentityProviderService.cs",
+      "framework": "dotnet",
+      "what": "IdentityProviderService: a *Service that is an HTTP client (HttpClient)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Grpc/obj/Debug/net8.0/Protos/InventoryGrpc.cs",
+      "framework": "dotnet",
+      "what": "InventoryService: gRPC-generated code"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Grpc/obj/Debug/net8.0/Protos/InventoryGrpc.cs",
+      "framework": "dotnet",
+      "what": "InventoryServiceBase: a gRPC-generated server base"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Grpc/obj/Debug/net8.0/Protos/InventoryGrpc.cs",
+      "framework": "dotnet",
+      "what": "InventoryServiceClient: a gRPC-generated client"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core.Tests/Domain/ProductTests.cs",
+      "framework": "dotnet",
+      "what": "ProductTests: a unit test class under Domain/"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory/Inventory.Core.Tests/Domain/StubProductRepository.cs",
+      "framework": "dotnet",
+      "what": "StubProductRepository: a test double under Domain/ in the tests"
+    }
+  ]
+}

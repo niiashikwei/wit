@@ -1,7 +1,7 @@
 // Matrix: follow the code down, green on black. Six levels, each showing more going in and more
 // context going out:
 //   0 Construct  every project as a terminal on an empty floor, its health in cells
-//   1 Mainframe  the project's ten views as a grid of terminals, each with its headline and verdict
+//   1 Mainframe  the project's views (seven) as a grid of terminals, each with its headline and verdict
 //   2 Operator   the view's key numbers as signal columns and cards (the default: what Classic shows)
 //   3 Source     one metric opened: its Why?, definition, bands and trend
 //   4 Code       its series and tables (Classic's details), as blocks of code
@@ -18,17 +18,23 @@
 // always a glyph and a word, never a colour alone. The page bundle shares one scope, and
 // build/inline.ts lists one file per paradigm: every top-level name here starts with `matrix` or `MATRIX_`.
 import { esc } from "../format.js";
+import { briefFor, briefTabParts } from "../briefing.js";
 import { byId, fmtMetric, numberTile, pageKey, VIEWS } from "../nav.js";
 import { PICS } from "../code/pics.js";
 import { clamp, pathNum } from "./geometry.js";
 import { BAND_WORD, cvFrameCss, cvFramed, pctText, SEVERITY, tallyOf } from "./shared.js";
 import { scOutside } from "../scene/stage.js";
 
+/** A count as a word, "One" to "Twenty" (the figure past that): the Mainframe counts its views with it. */
+export const matrixCountWord = (n) => ["One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten", "Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"][n - 1] ?? String(n);
+/** How many views there are, as a word (2.16's seven tabs: "Seven"), from VIEWS, so the Mainframe never says a stale count. */
+const MATRIX_COUNT = matrixCountWord(VIEWS.length);
+
 // ---------- the six levels ----------
 /** Each level: its name, its depth on the gauge and what it shows. */
 export const MATRIX_LEVELS = [
   { key: "construct", label: "Construct", depth: "00", hint: "Every project" },
-  { key: "mainframe", label: "Mainframe", depth: "01", hint: "The ten views" },
+  { key: "mainframe", label: "Mainframe", depth: "01", hint: `The ${MATRIX_COUNT.toLowerCase()} views` },
   { key: "operator", label: "Operator", depth: "02", hint: "Key numbers" },
   { key: "source", label: "Source", depth: "03", hint: "One metric" },
   { key: "code", label: "Code", depth: "04", hint: "Series and tables" },
@@ -362,18 +368,19 @@ export const matrixCamOf = (key) => matrixWorld.cams.get(key) ?? matrixCamRest()
 /** The worst verdict among key numbers (bad, warn, good, else unknown). */
 export const matrixWorst = (nums) => nums.reduce((w, k) => (SEVERITY[k.verdict] > SEVERITY[w] ? k.verdict : w), "unknown");
 
-/** Remembers a page's answer for the Mainframe and the Construct: headline, verdicts, worst; a Code View's under "code:<pic>". */
+/** Remembers a page's answer for the Mainframe and the Construct: headline, verdicts, worst; a View's under "<view>:<pic>". */
 export function matrixRemember(view, m) {
   matrixWorld.memo.set(`${matrixState().project ?? ""}|${pageKey(view, m.pic)}`, { headline: m.headline, verdicts: m.keyNumbers.map((k) => k.verdict), worst: matrixWorst(m.keyNumbers) });
 }
 const matrixMemoAt = (key) => matrixWorld.memo.get(`${matrixState().project ?? ""}|${key}`) ?? null;
 /**
- * A view's remembered answer for its terminal: the view's own, or on Code the worst of the Views
- * read so far (its headline with it), so one terminal stands for the tab.
+ * A view's remembered answer for its terminal: the view's own, or on a tab with Views (Code,
+ * Practices, Improvements) the worst of the Views read so far (its headline with it), so one
+ * terminal stands for the tab.
  */
 function matrixMemoOf(view) {
-  if (view !== "code") return matrixMemoAt(view);
-  const read = PICS.map((p) => matrixMemoAt(pageKey("code", p.key))).filter(Boolean);
+  if (!PICS[view]) return matrixMemoAt(view);
+  const read = PICS[view].map((p) => matrixMemoAt(pageKey(view, p.key))).filter(Boolean);
   return read.reduce((w, r) => (!w || SEVERITY[r.worst] > SEVERITY[w.worst] ? r : w), null);
 }
 
@@ -461,19 +468,17 @@ export function matrixConstructPanel() {
 // ---------- level 1: the Mainframe ----------
 /**
  * A view's verdict on the Mainframe: what was read for it (the open view live), else not read yet.
- * On Code the open View live, unless another View read this visit needs a look more.
+ * On a tab with Views the open View live, unless another View read this visit needs a look more.
  */
 function matrixTermOf(view, current, m) {
   const memo = matrixMemoOf(view);
   if (view === current && m && !m.loading) {
     const live = { headline: m.headline, worst: matrixWorst(m.keyNumbers), read: true };
-    return view === "code" && memo && SEVERITY[memo.worst] > SEVERITY[live.worst] ? { headline: memo.headline, worst: memo.worst, read: true } : live;
+    return PICS[view] && memo && SEVERITY[memo.worst] > SEVERITY[live.worst] ? { headline: memo.headline, worst: memo.worst, read: true } : live;
   }
   return memo ? { headline: memo.headline, worst: memo.worst, read: true } : { headline: null, worst: "unknown", read: false };
 }
 
-/** How many views there are, as a word (the Mainframe's line under its title); a thirteenth view adds its word here. */
-const MATRIX_COUNT = ["Ten", "Eleven", "Twelve"][VIEWS.length - 10];
 
 /** Level 1's picture: every view as a grid of terminals, a signal bar per step of how much each needs a look. */
 export function matrixMainframeMap(view, m) {
@@ -491,14 +496,28 @@ export function matrixMainframeMap(view, m) {
   return `<svg class="mx-mainframe" viewBox="0 0 800 ${h}" aria-hidden="true" focusable="false"><g class="mx-field">${matrixField(21, 800, h, 34)}</g>${terms}</svg>`;
 }
 
-/** Level 1's text: each view as a terminal to enter, with its verdict (glyph and word) and headline (or its question, not read yet). */
+/**
+ * A terminal as the briefing reads it (OVER-1): the tab whose page is this view, its band (none is
+ * good: nothing to act on), its line as text, and below the button its parts (briefTabParts): the #n
+ * links made from the tab's item ids and what it can't rank. Null when the briefing isn't read or
+ * names no tab for the view.
+ */
+function matrixBriefTerm(key, b) {
+  const t = b?.tabs.find((x) => x.page.view === key);
+  if (!t) return null;
+  const parts = briefTabParts(b, t);
+  const refs = parts.items.length ? `In the briefing: ${parts.refs}` : "";
+  return { headline: t.line, worst: t.band ?? "good", read: true, brief: refs || parts.why ? `<p class="mx-brief">${refs}${parts.why}</p>` : "" };
+}
+
+/** Level 1's text: each view as a terminal to enter, with its verdict (glyph and word) and headline (or its question, not read yet); on Overview, each read from the briefing where it names the view. */
 export function matrixMainframePanel(view, m) {
   const items = VIEWS.map((v) => {
-    const r = matrixTermOf(v.key, view, m);
+    const r = matrixBriefTerm(v.key, m?.briefing) ?? matrixTermOf(v.key, view, m);
     const word = r.read ? BAND_WORD[r.worst] ?? "Read in context" : "Not read yet";
-    return `<li class="mx-card mx-t-${r.worst}${v.key === view ? " mx-here" : ""}"><button type="button" class="mx-go" data-mx-to="2" data-mx-focus="${v.key}"${v.key === view ? ' aria-current="true"' : ""}><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">${MATRIX_MARK[r.worst]}</span>${esc(v.label)} <span class="mx-go-v">${esc(word)}</span></span><span class="mx-go-s">${esc(r.headline ?? v.question)}</span></button></li>`;
+    return `<li class="mx-card mx-t-${r.worst}${v.key === view ? " mx-here" : ""}"><button type="button" class="mx-go" data-mx-to="2" data-mx-focus="${v.key}"${v.key === view ? ' aria-current="true"' : ""}><span class="mx-go-t"><span class="mx-mark" aria-hidden="true">${MATRIX_MARK[r.worst]}</span>${esc(v.label)} <span class="mx-go-v">${esc(word)}</span></span><span class="mx-go-s">${esc(r.headline ?? v.question)}</span></button>${r.brief ?? ""}</li>`;
   }).join("");
-  return `<section class="mx-panel" aria-labelledby="mx-ch"><h2 id="mx-ch">The project's ten views</h2><ul class="mx-cards mx-terms">${items}</ul><p class="meta mx-note">Views you have not opened this visit show their question; enter one to read it.</p></section>`;
+  return `<section class="mx-panel" aria-labelledby="mx-ch"><h2 id="mx-ch">The project's ${MATRIX_COUNT.toLowerCase()} views</h2><ul class="mx-cards mx-terms">${items}</ul><p class="meta mx-note">Views you have not opened this visit show their question; enter one to read it.</p></section>`;
 }
 
 // ---------- level 2: the Operator (Classic's level, as signals) ----------
@@ -526,8 +545,13 @@ export function matrixSignal(view, m) {
 export function matrixTrace(view, m) {
   if (!m.keyNumbers.length) return "";
   const first = m.actions[0];
-  const lines = m.keyNumbers.map((k, i) => `<li class="mx-line mx-p-${esc(k.verdict)}"><span class="mx-ln" aria-hidden="true">${matrixPad(i + 1)}</span><span class="mx-lk">${esc(k.label)}</span><span class="mx-lv">${esc(k.display)}</span><span class="mx-lw"><span aria-hidden="true">${MATRIX_MARK[k.verdict]}</span> ${esc(BAND_WORD[k.verdict] ?? "Not judged")}</span></li>`).join("");
-  const next = `<li class="mx-line mx-next"><span class="mx-ln" aria-hidden="true">&gt;</span><span class="mx-lk">Next</span><span class="mx-lv">${first ? `${esc(first.what)} (${esc(first.impact)})` : "Read the code for the full detail."}</span></li>`;
+  // On Overview the next thing is the briefing's #1, as every design ranks it.
+  const top = m.briefing?.items[0];
+  const brief = top ? `Briefing #1: ${top.title} (${top.tier === 1 ? top.impact : top.expectedUsdMonth != null ? `≈$${Math.round(top.expectedUsdMonth)} a month expected` : "not priced"})` : null;
+  // A signal still waiting for its answer (Overview's briefing tiles, PERF-6) is not read yet, as its tile says: no value, no band word.
+  const said = (k) => (k.pending ? '<span class="mx-lv">Not read yet</span>' : `<span class="mx-lv">${esc(k.display)}</span><span class="mx-lw"><span aria-hidden="true">${MATRIX_MARK[k.verdict]}</span> ${esc(BAND_WORD[k.verdict] ?? "Not judged")}</span>`);
+  const lines = m.keyNumbers.map((k, i) => `<li class="mx-line mx-p-${esc(k.verdict)}"><span class="mx-ln" aria-hidden="true">${matrixPad(i + 1)}</span><span class="mx-lk">${esc(k.label)}</span>${said(k)}</li>`).join("");
+  const next = `<li class="mx-line mx-next"><span class="mx-ln" aria-hidden="true">&gt;</span><span class="mx-lk">Next</span><span class="mx-lv">${brief ? esc(brief) : first ? `${esc(first.what)} (${esc(first.impact)})` : "Read the code for the full detail."}</span></li>`;
   return `<section class="mx-trace" aria-labelledby="mx-trace-${esc(view)}"><h2 id="mx-trace-${esc(view)}">Trace</h2><ol class="mx-lines">${lines}${next}</ol></section>`;
 }
 
@@ -549,7 +573,8 @@ function matrixTally(nums) {
 
 /** The key numbers as numbered cards (the columns' text equivalent, and the Why? and ⓘ controls); each carries its value for the decode. */
 function matrixCards(m, compact = false) {
-  const cards = m.keyNumbers.map((k, i) => `<li class="mx-pm" data-mx-display="${esc(k.display)}"><span class="mx-badge mx-b-${esc(k.verdict)}" aria-hidden="true">${i + 1}</span>${numberTile({ id: k.id, name: k.label, display: k.display, status: k.verdict, trend: k.trend, value: k.value }, k.open)}</li>`).join("");
+  // A number still waiting for its answer (PERF-6) carries no value to decode.
+  const cards = m.keyNumbers.map((k, i) => `<li class="mx-pm"${k.pending ? "" : ` data-mx-display="${esc(k.display)}"`}><span class="mx-badge mx-b-${esc(k.verdict)}" aria-hidden="true">${i + 1}</span>${numberTile({ id: k.id, name: k.label, display: k.display, status: k.verdict, trend: k.trend, value: k.value, pending: k.pending }, k.open)}</li>`).join("");
   return `<ol class="mx-pms${compact ? " mx-pms-s" : ""}" aria-label="${compact ? "Nearby: the view's key numbers" : "Signals: the key numbers"}">${cards}</ol>`;
 }
 
@@ -559,11 +584,11 @@ function matrixDetailsBtn(view, m) {
   const open = m.details.open;
   return `<button type="button" class="btn mx-descend" data-act="details" aria-expanded="${open}" aria-controls="det-${esc(view)}">${open ? `Back to ${m.why.metric ? "the Source" : "the Operator"} · Hide details` : "Read the code · Show details"}</button>`;
 }
-const matrixNotes = (m) => (m.extraHtml ? `<div class="mx-notes">${cvFramed("matrix", m)}</div>` : "");
+const matrixNotes = (m) => (m.briefingParts ? `<div class="mx-notes">${briefFor(m.briefingParts, MATRIX_BRIEF)}</div>` : m.extraHtml ? `<div class="mx-notes">${cvFramed("matrix", m)}</div>` : "");
 
 /** The terminal card over the picture: prompt line, lens note, headline, a line of context and the coach line. */
 function matrixLoc(eyebrow, m, extra = "") {
-  return `<div class="mx-loc"><p class="mx-eyebrow"><span class="mx-cur" aria-hidden="true"></span>${esc(eyebrow)}</p>${m.lens}<p class="headline">${esc(m.headline)}</p>${extra}${m.coachLine ? `<p class="coach-line"><a href="#coach">${esc(m.coachLine)}</a></p>` : ""}</div>`;
+  return `<div class="mx-loc"><p class="mx-eyebrow"><span class="mx-cur" aria-hidden="true"></span>${esc(eyebrow)}</p>${m.lens}<p class="headline">${m.headlineHtml}</p>${m.alert}${extra}${m.coachLine ? `<p class="coach-line"><a href="#coach">${esc(m.coachLine)}</a></p>` : ""}</div>`;
 }
 
 // ---------- level 3: the Source ----------
@@ -1260,6 +1285,12 @@ const matrixCss = [
   matrixRule(".mx-go-t", "display:flex;align-items:center;gap:8px;flex-wrap:wrap;font:700 14.5px var(--mono)"),
   matrixRule(".mx-go-v", "font:600 11px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)"),
   matrixRule(".mx-go-s", "font-size:13px;color:var(--muted);line-height:1.45"),
+  // A terminal the briefing names: its #n links and what it can't rank, below its button (links can't sit in a button).
+  matrixRule(".mx-terms>.mx-card", "display:flex;flex-direction:column;gap:6px"),
+  matrixRule(".mx-terms .mx-go", "flex:1;height:auto"),
+  matrixRule(".mx-brief", "margin:0;padding:0 4px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;font:13px var(--mono);color:var(--muted)"),
+  matrixRule(".mx-brief a", "display:inline-flex;align-items:center;min-height:24px;min-width:24px;justify-content:center"),
+  matrixMedia("(pointer:coarse)", [matrixRule(".mx-brief a", "min-height:44px;min-width:44px")]),
   matrixRule(".mx-mark", "display:inline-grid;place-items:center;width:18px;height:18px;border-radius:2px;font-size:12px;background:var(--code-bg);color:var(--muted)"),
   matrixRule(".mx-t-good .mx-mark", "color:var(--ok);background:var(--ok-bg)"),
   matrixRule(".mx-t-warn .mx-mark", "color:var(--part);background:var(--part-bg)"),
@@ -1408,13 +1439,15 @@ const matrixCss = [
     matrixRule("#ranges button", "padding:5px 6px;font-size:12px"),
     matrixRule(".ltbl table,.tbl table", "min-width:0;table-layout:auto"),
     matrixRule(".ltbl th,.ltbl td,.tbl th,.tbl td", "padding:8px 6px;overflow-wrap:anywhere"),
-    matrixRule(".chart svg", "min-width:0"),
     matrixRule(".mx-items", "font-size:12px"),
     matrixRule(".mx-items th,.mx-items td", "padding:6px"),
   ]),
   // Reduced motion: no dissolve, no pulse, no blink; every level change is a jump.
   `@media (prefers-reduced-motion:reduce){${matrixRule("*,*::before,*::after", "animation:none!important;transition:none!important")}}`,
 ].join("\n");
+
+/** The briefing in Matrix's words: commands and levels. */
+export const MATRIX_BRIEF = { words: { cards: "> wit_briefing --top 5", index: "L1 · each terminal, read from the briefing", flagged: "> also flagged, not priced", all: "> more: All of it" }, nextApart: false };
 
 export const matrixParadigm = {
   id: "matrix",
@@ -1427,4 +1460,5 @@ export const matrixParadigm = {
   nav: matrixNav,
   present: matrixPresent,
   mount: matrixMount,
+  brief: MATRIX_BRIEF,
 };

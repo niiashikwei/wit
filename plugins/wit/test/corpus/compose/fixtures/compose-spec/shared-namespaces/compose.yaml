@@ -1,0 +1,30 @@
+services:
+  vpn:
+    image: example/vpn:1
+    cap_add: [NET_ADMIN]
+  torrent:
+    image: example/torrent:4
+    network_mode: "service:vpn"
+    depends_on:
+      - vpn
+  data:
+    image: busybox
+    volumes:
+      - shared:/data
+  backup:
+    image: example/backup:1
+    volumes_from:
+      - data
+    network_mode: service:vpn
+  web:
+    image: nginx:1.27
+    volumes:
+      - type: volume
+        source: shared
+        target: /usr/share/nginx/html
+
+volumes:
+  shared: {}
+  media:
+    external: true
+    name: media-library

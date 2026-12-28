@@ -1,0 +1,26 @@
+version: "2"
+services:
+  app:
+    image: example/app:2
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+  db:
+    image: postgres:12
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+  redis:
+    image: redis:6
+  sidekiq:
+    image: example/app:2
+    command: bundle exec sidekiq
+    depends_on:
+      - db
+      - redis
+    extends:
+      service: app

@@ -1,0 +1,20 @@
+# the user service
+openapi: '3.0.1'
+info:
+  title: Users
+  version: '1.0.0'
+# paths below
+paths:
+  /users:
+    # get: is coming in v2
+    post: {summary: Create a user, responses: {"201": {description: Created}}}
+  /users/{userId}:
+    get: {operationId: getUser, responses: {"200": {description: OK}}}
+    #  delete:
+    #    summary: removed for now
+    patch: {responses: {"200": {description: OK}}}
+  /users/{userId}/avatar:
+    put: {requestBody: {content: {image/png: {schema: {type: string, format: binary}}}}, responses: {"204": {description: Stored}}}
+    get: {responses: {"200": {description: OK}}}
+  /users/me:
+    get: {}

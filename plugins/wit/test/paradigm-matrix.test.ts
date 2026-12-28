@@ -42,6 +42,7 @@ import {
   matrixHealth,
   matrixLevelAt,
   matrixLevelOf,
+  matrixCountWord,
   matrixMainframePanel,
   matrixMount,
   matrixNodePlace,
@@ -174,7 +175,7 @@ test("one step in or out: towards the terminal chosen on the Mainframe or the si
   const s = (level: number, more: Record<string, any> = {}) => ({ view: "cost", level, metric: null, first: "tokens.cacheHitRate", focus: null, ...more });
   assert.deepEqual(matrixStepPatch(1, s(0)), { alt: "l1", metric: null, details: false });
   assert.deepEqual(matrixStepPatch(1, s(1)), { view: "cost", alt: null, metric: null, details: false });
-  assert.deepEqual(matrixStepPatch(1, s(1, { focus: "flow" })), { view: "flow", alt: null, metric: null, details: false });
+  assert.deepEqual(matrixStepPatch(1, s(1, { focus: "coach" })), { view: "coach", alt: null, metric: null, details: false });
   assert.deepEqual(matrixStepPatch(1, s(2)), { view: "cost", alt: null, metric: "tokens.cacheHitRate", details: false });
   assert.deepEqual(matrixStepPatch(1, s(2, { focus: "cost.perTask" })), { view: "cost", alt: null, metric: "cost.perTask", details: false });
   assert.deepEqual(matrixStepPatch(1, s(3, { metric: "cost.perTask" })), { view: "cost", alt: null, details: true });
@@ -434,8 +435,8 @@ test("the breadcrumb: Construct › Project › View › Metric › Code › Wir
   assert.equal(count(matrixBreadcrumb("cost", 0, m, {}), /<li>/g), 1);
   assert.match(matrixBreadcrumb("cost", 2, model("cost"), {}), /<span aria-current="location">Cost<\/span>/);
   assert.match(matrixBreadcrumb("cost", 4, model("cost", { details: true }), {}), /data-mx-to="3">Source</, "no Why? open: the level is named");
-  assert.match(matrixBreadcrumb("flow", 3, model("flow", { metric: "dora.timeToRestore" }), { defs: DEFS }), /data-mx-to="2">Flow<\/button><\/li><li><span aria-current="location">Time to restore</, "a Why? that is not a key number is named from the registry");
-  assert.match(matrixBreadcrumb("flow", 3, { keyNumbers: [], why: { metric: "x.y" } }, {}), /aria-current="location">x\.y</, "or by its id");
+  assert.match(matrixBreadcrumb("cost", 3, model("cost", { metric: "cost.byBranch" }), { defs: DEFS }), /data-mx-to="2">Cost<\/button><\/li><li><span aria-current="location">Cost by branch</, "a Why? that is not a key number is named from the registry");
+  assert.match(matrixBreadcrumb("cost", 3, { keyNumbers: [], why: { metric: "x.y" } }, {}), /aria-current="location">x\.y</, "or by its id");
   assert.match(matrixBreadcrumb("nowhere", 2, null, {}), /aria-current="location">nowhere</);
   matrixWorld.projects = [{ root: "/a", name: "alpha", sessions: 3, current: true }];
   assert.match(matrixBreadcrumb("cost", 1, model("cost"), {}), /data-mx-to="0">Construct<\/button><\/li><li><span aria-current="location">alpha</);
@@ -484,7 +485,7 @@ test("the status line reads the depth in words, and the scene is a region labell
   assert.equal(matrixStatusText("cost", 1, null), "Depth: Mainframe, this project");
   assert.equal(matrixStatusText("cost", 2, model("cost")), "Depth: Operator, Cost");
   assert.equal(matrixStatusText("cost", 3, model("cost", { metric: "cost.perTask" })), "Depth: Source, Cost, Cost per task");
-  assert.equal(matrixStatusText("flow", 3, model("flow", { metric: "dora.timeToRestore" })), "Depth: Source, Flow, dora.timeToRestore");
+  assert.equal(matrixStatusText("cost", 3, model("cost", { metric: "cost.byBranch" })), "Depth: Source, Cost, cost.byBranch");
   assert.equal(matrixStatusText("cost", 3, model("cost")), "Depth: Source, Cost");
   assert.equal(matrixStatusText("odd", 5, null), "Depth: Wire, odd");
   const html = render("cost");
@@ -507,12 +508,12 @@ test("Operator: the headline over the signal, the key numbers as numbered cards 
   assert.match(html, /<ol class="mx-pms" aria-label="Signals: the key numbers">/);
   assert.match(html, /<div class="mx-notes">/);
   assert.match(html, /class="btn mx-descend" data-act="details" aria-expanded="false" aria-controls="det-overview">Read the code · Show details</);
-  assert.ok(!render("flow").includes("mx-notes"), "no empty notes");
+  assert.ok(!render("practices", { pic: "tools" }).includes("mx-notes"), "no empty notes");
   assert.ok(!render("practices").includes("mx-descend"), "Practices has no details toggle");
-  assert.match(render("flow", { product: "codex" }), /<div class="mx-loc">[^]*lens-note[^]*class="headline"/, "the lens note sits with the headline");
+  assert.match(render("code", { pic: "delivery", product: "codex" }), /<div class="mx-loc">[^]*lens-note[^]*class="headline"/, "the lens note sits with the headline");
   assert.match(render("code", { pic: "tests" }), /<p class="mx-tally">4 signals · 1 bad · 3 need a look<\/p>/);
-  assert.match(render("overview"), /<p class="mx-tally">4 signals · 1 needs a look<\/p>/);
-  assert.match(render("setup"), /<p class="mx-tally">4 signals<\/p>/);
+  assert.match(render("overview"), /<p class="mx-tally">4 signals · 1 bad · 2 need a look<\/p>/, "the briefing's key numbers (OVER-1)");
+  assert.match(render("practices", { pic: "tools" }), /<p class="mx-tally">4 signals<\/p>/, "Practices › Tools, where Setup was (2.16)");
   assert.match(html, /class="mx-viewport mx-vp-operator"/);
   assert.match(html, /<div class="mx-ctl"><div class="mx-pills"/);
 });
@@ -528,7 +529,7 @@ test("the signal is decoration with a text equivalent: aria-hidden, one numbered
     assert.ok(!/data-act|tabindex|<a /.test(g), `${v}: nothing in the picture is a control`);
     assert.equal(g, matrixSignal(v, m), `${v}: the same picture every time (seeded)`);
   }
-  assert.match(matrixSignal("flow", model("flow", { metric: "dora.leadTime" })), /<g class="mx-sig mx-p-good mx-open"/, "an open signal is lit");
+  assert.match(matrixSignal("code", model("code", { pic: "delivery", metric: "dora.leadTime" })), /<g class="mx-sig mx-p-good mx-open"/, "an open signal is lit");
   const g = matrixSignal("code", model("code", { pic: "tests" }));
   const len = (verdict: string) => (g.match(new RegExp(`<g class="mx-sig mx-p-${verdict}"[^>]*><text class="mx-col mx-sig-col"[^>]*>([^<]*)<`)) ?? [])[1]!.length;
   assert.ok(len("bad") > len("warn"), "a bad number's column is longer");
@@ -544,14 +545,14 @@ test("Operator extras: the trace (each key number as a terminal line, glyph and 
   for (const k of m.keyNumbers) assert.ok(t.includes(`<span class="mx-lw"><span aria-hidden="true">${MATRIX_MARK[k.verdict as keyof typeof MATRIX_MARK]}</span> ${k.verdict === "bad" ? "Bad" : k.verdict === "warn" ? "Needs a look" : k.verdict === "good" ? "Good" : "Not judged"}</span>`), k.id);
   assert.match(t, /<li class="mx-line mx-next"><span class="mx-ln" aria-hidden="true">&gt;<\/span><span class="mx-lk">Next<\/span>/);
   assert.match(matrixTrace("coach", model("coach")), /Run x on Haiku/);
-  assert.match(matrixTrace("discover", { ...model("discover"), actions: [] }), /Read the code for the full detail\./);
+  assert.match(matrixTrace("improvements", { ...model("improvements"), actions: [] }), /Read the code for the full detail\./);
   assert.equal(matrixTrace("x", { keyNumbers: [], actions: [] }), "");
   assert.deepEqual(Object.keys(MATRIX_MARK).sort(), ["bad", "good", "unknown", "warn"]);
   assert.equal(new Set(Object.values(MATRIX_MARK)).size, 4, "a different glyph for each band: never colour alone");
   const pm = matrixAnomalies("cost", model("cost"));
   assert.match(pm, /<section class="mx-flags" aria-labelledby="mx-flags-cost"><h2 id="mx-flags-cost">Anomalies<\/h2>/);
   assert.match(pm, /Suggested[^]*on Estimated cost/);
-  for (const v of ["overview", "improvements", "flow"]) assert.equal(matrixAnomalies(v, model(v)), "", v);
+  for (const [v, more] of [["overview", {}], ["improvements", {}], ["code", { pic: "delivery" }]] as const) assert.equal(matrixAnomalies(v, model(v, more)), "", v);
   const odd = { ...model("cost"), actions: [{ id: "z", what: "Do <b>it</b>", status: "weird", impact: "<i>", metric: "nope" }, { id: "y", what: "w", status: "worked", impact: "i" }, { id: "x", what: "w", status: "didnt", impact: "i" }, { id: "v", what: "w", status: "measuring", impact: "i" }] };
   const h = matrixAnomalies("cost", odd);
   assert.ok(h.includes("Do &lt;b&gt;it&lt;/b&gt;") && h.includes("&lt;i&gt;") && h.includes(">weird<") && h.includes("on nope"));
@@ -577,7 +578,7 @@ test("Source: one metric opened (value, verdict in glyph and word, trend, defini
   assert.match(html, /data-act="details" aria-expanded="false"[^>]*>Read the code · Show details</);
   assert.match(html, /<g class="mx-core mx-p-bad">/);
   assert.equal(count(html, /<g class="mx-near /g), 3, "the neighbours on the picture");
-  const other = render("flow", { metric: "dora.timeToRestore" });
+  const other = render("cost", { metric: "cost.byBranch" });
   assert.match(other, /mx-l3/);
   assert.match(other, /Not a key number of this view/);
   assert.match(other, /<g class="mx-core mx-p-unknown">/);
@@ -650,7 +651,7 @@ test("Wire items: read once per view, metric and scope through ctx.items; loadin
   assert.equal(e.status, "ok");
   assert.equal((e as any).list, ITEMS);
   assert.equal(redraws, 1);
-  const bad = matrixWireEntry("flow", "ci.criticalPath", () => Promise.reject(new Error("Wit isn't connected yet.")));
+  const bad = matrixWireEntry("code", "ci.criticalPath", () => Promise.reject(new Error("Wit isn't connected yet.")));
   await new Promise((r) => setTimeout(r, 0));
   assert.deepEqual(bad, { status: "error", error: "Wit isn't connected yet." });
   const odd = matrixWireEntry("code", null, () => Promise.reject("offline"));
@@ -667,7 +668,7 @@ test("Wire items: read once per view, metric and scope through ctx.items; loadin
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(calls.length, 3);
   matrixWorld.page = null;
-  matrixWireEntry("discover", null, load);
+  matrixWireEntry("improvements", null, load);
   await new Promise((r) => setTimeout(r, 0));
 });
 
@@ -730,9 +731,9 @@ test("Wire level in a page: the log picture and the table at alt=l5, the row fro
   assert.equal(calls.length, 3, "leaving the Wire and coming back reads afresh");
   assert.match(render("cost", { alt: "l5", details: true }), /can't reach it/, "no ctx.items: not connected");
   const single = () => Promise.resolve({ ...ITEMS, rows: [ITEMS.rows[0]], more: 0 });
-  render("flow", { alt: "l5", details: true, items: single });
+  render("code", { pic: "delivery", alt: "l5", details: true, items: single });
   await new Promise((r) => setTimeout(r, 0));
-  assert.match(render("flow", { alt: "l5", details: true, items: single }), /Tasks: 1 item</);
+  assert.match(render("code", { pic: "delivery", alt: "l5", details: true, items: single }), /Tasks: 1 item</);
   assert.match(matrixWireMap(30), /^<svg class="mx-wire-map"/);
   assert.equal(count(matrixWireMap(30), /class="mx-wl"/g), 12, "at most a dozen lines");
   assert.equal(count(matrixWireMap(0), /class="mx-wl"/g), 0);
@@ -759,12 +760,12 @@ test("Construct: the shell's projects as nodes (name, sessions, which is open), 
   assert.match(p, /gamma<\/span><span class="mx-go-s">Health not read/);
   assert.ok(!p.includes("Only this project"), "several projects: no note");
   matrixRemember("cost", model("cost"));
-  matrixRemember("flow", model("flow"));
+  matrixRemember("code", model("code", { pic: "delivery" }));
   assert.deepEqual(matrixHealth(), { good: 2, judged: 5, regions: 2 });
   p = matrixConstructPanel();
   assert.match(p, /2 of 5 judged numbers good, across 2 views read/);
   matrixWorld.memo.clear();
-  matrixRemember("flow", model("flow"));
+  matrixRemember("code", model("code", { pic: "delivery" }));
   assert.match(matrixConstructPanel(), /2 of 3 judged numbers good, across 1 view read/);
   const html = render("cost", { alt: "l0" });
   assert.match(html, /mx-scene mx-l0" data-mx-view="cost" data-mx-level="0"/);
@@ -795,15 +796,16 @@ test("Construct with only this project: one node, a plain note, and the Construc
 
 // @req UX-12 UX-7
 test("Mainframe: every view as a grid of terminals, a signal bar per step of how much each needs a look, each a button with glyph, word and headline (or its question)", () => {
-  matrixRemember("flow", model("flow"));
+  matrixRemember("coach", model("coach"));
   const html = render("cost", { alt: "l1" });
   assert.match(html, /mx-scene mx-l1/);
   assert.match(html, /<svg class="mx-mainframe"[^>]*aria-hidden="true"/);
   assert.equal(count(html, /<g class="mx-term /g), VIEWS.length);
   assert.match(html, /viewBox="0 0 800 440"/, "two rows of terminals for ten views, the picture as tall as they need");
-  assert.match(html, /Ten views, ten terminals/);
+  assert.match(html, /Seven views, seven terminals/, "Setup is a Practices View and Flow a Code View now (2.16)");
+  assert.match(matrixMainframePanel("cost", model("cost")), /<h2 id="mx-ch">The project's seven views<\/h2>/, "the list's heading counts them too");
   assert.match(html, /<g class="mx-term mx-t-bad mx-here" data-mx-focus="cost">/, "the open view, live");
-  assert.match(html, /<g class="mx-term mx-t-bad" data-mx-focus="flow">/, "a view read before");
+  assert.match(html, /<g class="mx-term mx-t-bad" data-mx-focus="coach">/, "a view read before");
   assert.match(html, /<g class="mx-term mx-t-unknown mx-unread" data-mx-focus="code">/, "not read yet");
   assert.equal(count(html, /<rect class="mx-bar"/g), 4 + 4 + (VIEWS.length - 2) * 1, "a bar per step of how much it needs a look");
   const panel = matrixMainframePanel("cost", model("cost"));
@@ -819,8 +821,10 @@ test("Mainframe: every view as a grid of terminals, a signal bar per step of how
   assert.ok(matrixWorld.memo.has("|code:tests"));
   const esc = (x: string) => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   assert.match(matrixMainframePanel("cost", model("cost")), new RegExp(`Code <span class="mx-go-v">Bad</span></span><span class="mx-go-s">${esc(tests.headline)}</span>`), "Tests' bad signal outranks the Map's good ones");
-  matrixRemember("setup", model("setup"));
-  assert.match(matrixMainframePanel("cost", model("cost")), /Setup <span class="mx-go-v">Read in context<\/span>/);
+  // Setup's terminal is Practices' now (2.16): its Tools View is remembered under its own key, as Code's are.
+  matrixRemember("practices", model("practices", { pic: "tools" }));
+  assert.ok(matrixWorld.memo.has("|practices:tools"));
+  assert.doesNotMatch(matrixMainframePanel("cost", model("cost")), /Practices <span class="mx-go-v">Not read yet/, "a Practices View read stands for the tab");
   matrixWorld.memo.clear();
   assert.match(matrixMainframePanel("cost", model("cost", {}, {})), /Cost <span class="mx-go-v">Not read yet/, "the open view still loading");
   assert.equal(matrixWorst([]), "unknown");
@@ -831,10 +835,10 @@ test("Mainframe: every view as a grid of terminals, a signal bar per step of how
 
 // @req UX-2 UI-13
 test("the frame: a numbers level still loading shows the decoding overlay over Classic's skeleton; the Glossary is Classic's; every view at every state renders", () => {
-  assert.equal(P.present("flow", model("flow", {}, {}), {}), null);
+  assert.equal(P.present("cost", model("cost", {}, {}), {}), null);
   assert.equal(P.present("glossary", viewModel("glossary", DATA, { defs: DEFS }), {}), null);
-  const loading = presentView(P, "flow", {}, DEFS, {});
-  assert.match(loading, /^<section class="mx-scene mx-l2" data-mx-view="flow" data-mx-level="2" data-mx-cam="flow\|2\|" aria-labelledby="mx-status-flow">/, "no first key number while loading");
+  const loading = presentView(P, "cost", {}, DEFS, {});
+  assert.match(loading, /^<section class="mx-scene mx-l2" data-mx-view="cost" data-mx-level="2" data-mx-cam="cost\|2\|" aria-labelledby="mx-status-cost">/, "no first key number while loading");
   assert.match(loading, /<div class="mx-acquire" aria-hidden="true">[^]*Decoding the signal…[^]*skel/);
   assert.match(P.frame("glossary", "<p>x</p>", { view: "glossary" }, { loading: false, keyNumbers: [], why: { metric: null } }), /mx-l2" data-mx-view="glossary"[^]*<p>x<\/p>/);
   for (const v of SUMMARY_VIEWS) for (const { s, data } of states(v)) for (const alt of [null, "l0", "l1", "l5"]) assert.match(presentView(P, v, data, DEFS, { ...s, alt }), /^<section class="mx-scene mx-l[0-5]" data-mx-view=/, `${v} ${alt}`);
@@ -1053,8 +1057,8 @@ test("mount: every button goes by the URL (the pills, gauge, breadcrumb, a termi
   // Mainframe: a terminal's button goes into it.
   page.st.alt = "l1";
   draw(doc, win, "cost", { alt: "l1" });
-  click('.mx-go[data-mx-focus="flow"]');
-  assert.deepEqual(page.gos.pop(), { view: "flow", alt: null, metric: null, details: false });
+  click('.mx-go[data-mx-focus="coach"]');
+  assert.deepEqual(page.gos.pop(), { view: "coach", alt: null, metric: null, details: false });
   click('g[data-mx-focus="code"]');
   assert.deepEqual(page.gos.pop(), { view: "code", alt: null, metric: null, details: false }, "a terminal in the picture");
   click('.mx-crumb[data-mx-to="0"]');
@@ -1361,7 +1365,7 @@ test("mount: the Operator's numbers decode from glyphs once when they arrive (fi
   win.timers.length = 0;
   // Reduced motion: never.
   win.reduce = true;
-  draw(doc, win, "flow", {});
+  draw(doc, win, "coach", {});
   assert.equal(doc.body.querySelectorAll(".mx-dec").length, 0);
   dispose();
   // No cards: nothing to decode.
@@ -1469,4 +1473,12 @@ test("untrusted strings stay text: a poisoned headline, key number, coach line, 
     assert.ok(!html.includes("<img"), `${alt}: ${html.slice(0, 120)}`);
   }
   for (const html of [matrixTrace("coach", poisoned), matrixAnomalies("cost", poisoned), matrixMainframePanel("cost", poisoned)]) assert.ok(!html.includes("<img"));
+});
+
+// @req UX-12 UI-35
+test("Matrix's count word comes from the number of views: 2.16's seven tabs read Seven, and any count from one to twenty has its word", () => {
+  assert.equal(matrixCountWord(VIEWS.length), "Seven");
+  assert.deepEqual([1, 6, 7, 10, 11, 12, 13, 20].map(matrixCountWord), ["One", "Six", "Seven", "Ten", "Eleven", "Twelve", "Thirteen", "Twenty"]);
+  assert.equal(matrixCountWord(21), "21", "past twenty, the figure");
+  assert.equal(MATRIX_LEVELS[1]!.hint, "The seven views", "the gauge's Mainframe hint counts them too");
 });

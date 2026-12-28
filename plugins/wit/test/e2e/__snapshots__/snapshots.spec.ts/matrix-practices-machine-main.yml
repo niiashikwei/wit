@@ -1,0 +1,67 @@
+- 'region "Depth: Operator, Practices"':
+  - navigation "Depth path":
+    - list:
+      - listitem:
+        - button "Construct"
+      - listitem:
+        - text: /
+        - button "proj"
+      - listitem: / Practices
+  - paragraph: "Depth: Operator, Practices"
+  - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+  - paragraph: Operator · Practices
+  - navigation "Practices views":
+    - link "By practice":
+      - /url: "#practices?paradigm=matrix"
+    - link "Tools":
+      - /url: "#practices?paradigm=matrix&pic=tools"
+    - link "Products":
+      - /url: "#practices?paradigm=matrix&pic=products"
+    - link "Machine":
+      - /url: "#practices?paradigm=matrix&pic=machine"
+  - paragraph: Is this machine keeping up?
+  - paragraph: This machine is at #% load, #% of its disk free; tests take – at the median.
+  - paragraph: # signals · # bad
+  - group "Choose your depth":
+    - 'button "Blue pill Up: Mainframe"'
+    - 'button "Red pill Deeper: Source"'
+  - group "Pan":
+    - button "Pan up"
+    - button "Pan left"
+    - button "Pan right"
+    - button "Pan down"
+  - paragraph: Depth
+  - list "Depth":
+    - listitem:
+      - 'button "Construct : Every project"'
+    - listitem:
+      - 'button "Mainframe : The seven views"'
+    - listitem:
+      - 'button "Operator : Key numbers"'
+    - listitem:
+      - 'button "Source : One metric"'
+    - listitem:
+      - 'button "Code : Series and tables"'
+    - listitem:
+      - 'button "Wire : The items"'
+  - 'list "Signals: the key numbers"':
+    - listitem:
+      - button "CPU use #%"
+      - button "What is CPU use?": ⓘ
+    - listitem:
+      - button "Memory in use #"
+      - button "What is Memory in use?": ⓘ
+    - listitem:
+      - button "Free disk #% Bad"
+      - button "What is Free disk?": ⓘ
+    - listitem:
+      - button "Test command time – No data yet"
+      - button "What is Test command time?": ⓘ
+  - region "Trace":
+    - heading "Trace" [level=#]
+    - list:
+      - listitem: CPU use #% Not judged
+      - listitem: Memory in use # Not judged
+      - listitem: Free disk #% Bad
+      - listitem: Test command time – Not judged
+      - listitem: Read the code for the full detail.

@@ -1,7 +1,7 @@
 /**
- * The hook, skill and agent switches in the Practices view (PRAC-23..PRAC-28), in headless Chrome
+ * The hook, skill and agent switches on Practices › Tools (PRAC-23..PRAC-28; By practice before 2.16), in headless Chrome
  * against a throwaway project and a throwaway home folder (CLAUDE_CONFIG_DIR, never ~/.claude):
- * three groups; the home folder's switches are disabled and switching them changes nothing; by
+ * three groups; the home folder's items have no switch and say where to change them; by
  * keyboard, a project skill and a project hook switch off (settings.json changes) and back on (the
  * exact bytes come back); `wit_action_undo item:<id>` also puts the bytes back; axe in light and
  * dark; nothing scrolls sideways at 360 px; every design shows the same three groups.
@@ -42,13 +42,18 @@ function setUp(root: string, tmp: string) {
   writeFileSync(join(tmp, "claude", "settings.json"), HOME_SETTINGS);
 }
 
-/** The switch for a group's item by name, as the page shows it now (a fresh lookup each time: the view re-renders). */
+/**
+ * A group's item by name, as the page shows it now (a fresh lookup each time: the view re-renders): its
+ * switch in its scope table's row, if it has one, and its state word in the list under the tables.
+ */
 const sw = (page: Page, group: string, name: string) =>
   page.evaluate(
     ([g, n]) => {
-      const row = [...document.querySelectorAll(`#det-practices .it-group[data-group="${g}"] .it-row`)].find((r) => r.querySelector(".it-name")?.textContent === n);
-      const b = row?.querySelector<HTMLButtonElement>("button.pr-sw");
-      return b ? { id: b.dataset.id!, checked: b.getAttribute("aria-checked"), disabled: b.disabled, word: row!.querySelector(".it-word")!.textContent } : null;
+      const row = [...document.querySelectorAll(`#det-practices .pr-scope[data-group="${g}"] tbody tr`)].find((r) => r.querySelector("[data-act=pr-open]")?.textContent === n);
+      const item = [...document.querySelectorAll(`#det-practices .it-group[data-group="${g}"] .it-row`)].find((r) => r.querySelector(".it-name")?.textContent === n);
+      if (!row || !item) return null;
+      const b = row.querySelector<HTMLButtonElement>("button.pr-sw");
+      return { id: b?.dataset.id ?? null, checked: b?.getAttribute("aria-checked") ?? null, disabled: b ? b.disabled : null, word: item.querySelector(".it-word")!.textContent, cell: row.querySelector("td")!.textContent!.trim(), listSwitch: !!item.querySelector("[role=switch]") };
     },
     [group, name] as const,
   );
@@ -62,25 +67,23 @@ async function pressSpace(page: Page, id: string, want: "true" | "false") {
 }
 
 // @req PRAC-23 PRAC-25 PRAC-26 UI-8
-test("three groups; home switches disabled and unchangeable; a project skill and hook switch off and back on by keyboard, the exact bytes restored", async ({ S }) => {
-  const { page, errors } = await openPage(S, "#practices");
+test("three groups; home items with no switch, where to change them said; a project skill and hook switch off and back on by keyboard, the exact bytes restored", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   await page.waitForFunction(() => document.querySelectorAll("#det-practices .it-group").length === 3, undefined, { timeout: 15_000 });
   assert.deepEqual(await page.$$eval("#det-practices .it-group", (gs) => gs.map((g) => (g as HTMLElement).dataset.group)), ["project", "wit", "home"]);
   assert.deepEqual(await page.$$eval("#det-practices .it-group h4", (hs) => hs.map((h) => h.firstChild!.textContent!.trim())), ["This project", "Wit", "Home directory"]);
 
-  // The home folder's: shown on, disabled, and a click changes neither the switch nor the file.
+  // The home folder's: shown on, never a switch, where to change it said instead.
   const homeBytes = read(homeSettings(S));
   for (const name of ["tidy", "echo"]) {
     const h = await sw(page, "home", name);
     assert.ok(h, `home ${name} listed`);
-    assert.deepEqual([h!.checked, h!.disabled, h!.word], ["true", true, "on"], `home ${name}`);
-    await page.evaluate((i: string) => document.querySelector<HTMLButtonElement>(`#det-practices button[data-id="${i}"]`)!.click(), h!.id);
-    await settle(page);
-    assert.equal((await sw(page, "home", name))!.checked, "true");
+    assert.deepEqual([h!.id, h!.word, h!.cell, h!.listSwitch], [null, "on", "On · set in ~/.claude; change it there", false], `home ${name}`);
   }
   assert.ok(await page.$eval("#det-practices .it-group[data-group=home]", (g) => g.textContent!.includes("Set in your home folder")));
+  const homeId = await page.evaluate(() => [...document.querySelectorAll("#det-practices .it-group[data-group=home] .it-row")].find((r) => r.querySelector(".it-name")?.textContent === "tidy")!.getAttribute("data-id")!);
   // The API refuses a home item too, whatever the page does.
-  const refused = await page.evaluate(async ([id, root]) => (await fetch("/api/wit_item_toggle", { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify({ id, on: false, project: root }) })).status, [(await sw(page, "home", "tidy"))!.id, S.root] as const);
+  const refused = await page.evaluate(async ([id, root]) => (await fetch("/api/wit_item_toggle", { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify({ id, on: false, project: root }) })).status, [homeId, S.root] as const);
   assert.equal(refused, 409, "a refused change is a conflict");
   // The browser logs that deliberate refusal as a failed load: not one of the page's errors.
   const failed = errors.findIndex((e) => e.includes("status of 409"));
@@ -88,8 +91,8 @@ test("three groups; home switches disabled and unchangeable; a project skill and
   assert.equal(read(homeSettings(S)), homeBytes, "the home folder's settings are never written");
 
   // A project skill: off adds the deny rule; on puts the exact bytes back.
-  const skill = (await sw(page, "project", "lint"))!;
-  assert.deepEqual([skill.checked, skill.disabled, skill.word], ["true", false, "on"]);
+  const skill = (await sw(page, "project", "lint"))! as { id: string; checked: string; disabled: boolean; word: string; listSwitch: boolean };
+  assert.deepEqual([skill.checked, skill.disabled, skill.word, skill.listSwitch], ["true", false, "on", false]);
   await pressSpace(page, skill.id, "false");
   assert.equal((await sw(page, "project", "lint"))!.word, "off");
   assert.notEqual(read(settingsFile(S)), PROJECT_SETTINGS);
@@ -98,7 +101,7 @@ test("three groups; home switches disabled and unchangeable; a project skill and
   assert.equal(read(settingsFile(S)), PROJECT_SETTINGS, "the skill's switch back restores the exact bytes");
 
   // A project hook: off moves the entry into the stash; on puts it back, exact bytes, stash gone.
-  const hook = (await sw(page, "project", "echo"))!;
+  const hook = (await sw(page, "project", "echo"))! as { id: string; checked: string; disabled: boolean };
   assert.deepEqual([hook.checked, hook.disabled], ["true", false]);
   await pressSpace(page, hook.id, "false");
   assert.equal(JSON.parse(read(settingsFile(S))!).hooks?.Stop, undefined);
@@ -120,7 +123,7 @@ test("three groups; home switches disabled and unchangeable; a project skill and
 // @req PRAC-23 UI-13
 test("the switches pass axe in light and dark, and nothing scrolls sideways at 360 px", async ({ S }) => {
   for (const dark of [false, true]) {
-    const { page, errors } = await openPage(S, "#practices", { dark });
+    const { page, errors } = await openPage(S, "#practices?pic=tools", { dark });
     await page.waitForFunction(() => document.querySelectorAll("#det-practices .it-group").length === 3, undefined, { timeout: 15_000 });
     assert.deepEqual(await axe(page), [], dark ? "dark" : "light");
     if (shots) {
@@ -132,7 +135,7 @@ test("the switches pass axe in light and dark, and nothing scrolls sideways at 3
     assert.deepEqual(errors, []);
     await page.close();
   }
-  const { page } = await openPage(S, "#practices", { width: 360, height: 780 });
+  const { page } = await openPage(S, "#practices?pic=tools", { width: 360, height: 780 });
   await page.waitForFunction(() => document.querySelectorAll("#det-practices .it-group").length === 3, undefined, { timeout: 15_000 });
   const [w, inner] = (await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])) as [number, number];
   assert.ok(w <= inner, `the page is ${w}px wide in a ${inner}px window`);
@@ -142,13 +145,13 @@ test("the switches pass axe in light and dark, and nothing scrolls sideways at 3
 
 for (const paradigm of ["samsara", "matrix"]) {
   // @req PRAC-28
-  test(`${paradigm}: the Practices view shows the same three groups, the home switches disabled`, async ({ S }) => {
-    const { page, errors } = await openPage(S, "#practices", { paradigm });
+  test(`${paradigm}: the Practices view shows the same three groups, the home items with no switch`, async ({ S }) => {
+    const { page, errors } = await openPage(S, "#practices?pic=tools", { paradigm });
     await page.waitForFunction(() => document.querySelectorAll("#det-practices .it-group").length === 3, undefined, { timeout: 15_000 });
     const groups = await page.$$eval("#det-practices .it-group", (gs) => gs.filter((g) => (g as HTMLElement).checkVisibility()).map((g) => (g as HTMLElement).dataset.group));
     assert.deepEqual(groups, ["project", "wit", "home"]);
-    const home = await page.$$eval("#det-practices .it-group[data-group=home] button.pr-sw", (bs) => bs.map((b) => (b as HTMLButtonElement).disabled));
-    assert.ok(home.length >= 2 && home.every(Boolean), `home switches ${home}`);
+    const home = await page.$$eval('#det-practices .pr-scope[data-group=home] tbody tr td:first-child', (t) => t.map((x) => [x.textContent!.trim(), !!x.querySelector("[role=switch]")]));
+    assert.ok(home.length >= 2 && home.every(([t, s]) => t === "On · set in ~/.claude; change it there" && !s), `home ${JSON.stringify(home)}`);
     assert.equal((await sw(page, "project", "lint"))!.disabled, false);
     assert.deepEqual(errors, []);
     await page.close();

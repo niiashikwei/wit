@@ -1,0 +1,11 @@
+version: "3"
+services: {}
+x-planned:
+  services:
+    search:
+      image: opensearch
+      depends_on: [ingest]
+    ingest:
+      image: example/ingest
+volumes:
+  search-data:

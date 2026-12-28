@@ -1,0 +1,32 @@
+openapi: '3.0.3'
+info:
+  title: Hooks
+  version: '1.0.0'
+paths:
+  /hooks:
+    post:
+      operationId: registerHook
+      callbacks:
+        onEvent:
+          '{$request.body#/callbackUrl}':
+            post:
+              requestBody:
+                content:
+                  application/json:
+                    schema:
+                      type: object
+              responses:
+                200:
+                  description: Received
+      responses: &std
+        200:
+          description: OK
+        default:
+          description: Error
+    get:
+      responses: *std
+  /hooks/{hookId}:
+    delete:
+      responses: *std
+    get:
+      responses: *std

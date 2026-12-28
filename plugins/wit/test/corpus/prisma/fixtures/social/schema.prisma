@@ -1,0 +1,53 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model User {
+  id Int @default(autoincrement()) @id
+  handle String @unique
+  displayName String @map("display_name")
+  followers Follow[] @relation("following")
+  following Follow[] @relation("follower")
+  likes Like[]
+  posts Post[]
+
+  @@map("users")
+}
+
+model Follow {
+  followerId Int @map("follower_id")
+  followingId Int @map("following_id")
+  createdAt DateTime @map("created_at") @default(now())
+  follower User @relation("follower", fields: [followerId], references: [id])
+  following User @relation("following", fields: [followingId], references: [id])
+
+  @@id([followerId, followingId])
+  @@index([followingId])
+  @@map("follows")
+}
+
+model Post {
+  id Int @id @default(autoincrement())
+  text String @db.VarChar(280)
+  userId Int @map("user_id")
+  user User @relation(fields: [userId], references: [id])
+  likes Like[]
+
+  @@index([userId])
+  @@map("posts")
+}
+
+model Like {
+  userId Int @map("user_id")
+  postId Int @map("post_id")
+  user User @relation(fields: [userId], references: [id])
+  post Post @relation(fields: [postId], references: [id])
+
+  @@id([userId, postId])
+  @@map("likes")
+}

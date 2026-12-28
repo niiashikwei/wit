@@ -21,7 +21,7 @@ export const PB_AUTO_STEPS = 80;
 export const PB_GAP_S = 8;
 /** The most chapters a range keeps. */
 export const PB_CHAPTERS = 8;
-/** A chapter's rank: a release tag, then a new cycle or layer break, then (2.14) a new endpoint or table, then any other flag. */
+/** A chapter's rank: a release tag, then a new cycle or layer break, then (2.14) a new endpoint or table (2.15: or Infra entity), then any other flag. */
 export const PB_RANK = { release: 1, structure: 2, surface: 3, flag: 4 };
 
 /** Not playing, nothing local: the link's playhead is the one shown. */
@@ -137,6 +137,11 @@ export function pbRankOf(f) {
   return f.family === "cycles" || f.family === "coupling" ? PB_RANK.structure : PB_RANK.flag;
 }
 
+/** The entity kinds a new one of is a chapter: an endpoint or table (2.14), and Infra's (2.15, ARCH-41). */
+const PB_SURFACES = new Set(["endpoint", "table", "job", "stage", "service", "resource"]);
+/** A rank for an entity the summary lists, as a chapter: a new endpoint, table or Infra entity; null for anything else. */
+export const pbEntityRank = (e) => (e.class === "added" && PB_SURFACES.has(e.kind) ? PB_RANK.surface : null);
+
 /** Each path's state in a Map at the playhead: its change, the flags held on it and those fixed there. */
 function pbSigs(m) {
   const sig = new Map();
@@ -221,12 +226,15 @@ export function pbBar(st, pc, o = {}) {
 
 /**
  * The chapter notice in the panel: persistent and focusable (never a toast), the chapter's card (a release's tag, or the
- * summary's item with its commit and Show me), ▶ Continue and Explore here. o { href(focus, { only, sel }) }.
+ * summary's item, a flag or an entity, with its commit and Show me), ▶ Continue and Explore here. o { href(focus, { only, sel }) }.
  */
 export function pbNotice(ch, o) {
   let card;
   if (ch.kind === "release") card = `<p class="pb-card">Release <strong>${esc(ch.name)}</strong>: ${esc(ch.words)}</p>`;
-  else {
+  else if (ch.kind === "entity") {
+    const e = ch.item;
+    card = `<p class="pb-card"><span class="hs-cls">${esc(e.class)}</span> <span class="hs-story">${esc(e.story)}</span></p><p class="meta">${esc(ch.words)} · ${esc(hsMark(e.commit.attribution))}</p><a class="hs-show" href="${esc(o.href(e.key, { only: null, sel: e.key }))}">Show me</a>`;
+  } else {
     const f = ch.item;
     const s = hsShowOf(f.subjects, f.family);
     card = `<p class="pb-card"><span class="hs-rank">#${f.rank}</span> <span class="hs-cls">${esc(f.class)}</span> <span class="hs-story">${esc(f.story)}</span></p><p class="meta">${esc(ch.words)} · ${esc(hsMark(f.commit.attribution))}</p><a class="hs-show" href="${esc(o.href(s.focus, { only: s.only, sel: s.sel }))}">Show me</a>`;

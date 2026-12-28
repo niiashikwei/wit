@@ -7,7 +7,7 @@ import { test } from "node:test";
 import { cvRenderMap, cvRenderSymbols } from "../web/src/code/map.js";
 import { STRIP_SECTIONS } from "../src/analyze/history/strip.ts";
 import { TL_SECTIONS, tlDay, tlExtendOf, tlInRange, tlIndexOf, tlKey, tlParts, tlPlayCtx, tlRefAt, tlTeaserOf, tlValueText } from "../web/src/history/timeline.js";
-import { PB_IDLE } from "../web/src/history/playback.js";
+import { PB_IDLE, PB_RANK, pbEntityRank } from "../web/src/history/playback.js";
 
 const DAY = 86_400;
 const T0 = Date.UTC(2026, 4, 30) / 1000;
@@ -52,6 +52,13 @@ test("a column's index for a ref (a tag at it, or its SHA or a longer one), the 
   assert.equal(tlValueText(bucketed, 1), `${bucketed.cols.sha[1]!.slice(0, 7)}, 31 May 2026 (4 commits)`);
   assert.equal(tlValueText(bucketed, 0), `${bucketed.cols.sha[0]!.slice(0, 7)}, 30 May 2026 (4 commits)`, "the first bucket counts from the domain's start");
   assert.equal(tlIndexOf(bucketed, "v2.11.0"), 1, "a tag inside a bucket is that bucket");
+});
+
+// @req ARCH-28 UX-26
+test("a bucket's slider text counts one commit as one: (1 commit), (2 commits)", () => {
+  const bucketed = { ...strip, bucket: 4, cols: { ...strip.cols, pos: [10, 12, 16, 24], sha: strip.cols.sha.slice(0, 4), t: strip.cols.t.slice(0, 4), subject: [null, null, null, null] } };
+  assert.equal(tlValueText(bucketed, 0), `${bucketed.cols.sha[0]!.slice(0, 7)}, 30 May 2026 (1 commit)`, "the domain's first commit alone");
+  assert.equal(tlValueText(bucketed, 1), `${bucketed.cols.sha[1]!.slice(0, 7)}, 31 May 2026 (2 commits)`);
 });
 
 // @req ARCH-28 UX-26
@@ -126,16 +133,16 @@ test("History: the strip open with a column per commit, the range shaded, tags, 
   assert.equal(attr(drafted.strip, "tl-at", "aria-valuenow"), "5");
 });
 
-// @req ARCH-28 UX-28 ARCH-27
+// @req ARCH-28 UX-28 ARCH-27 ARCH-38
 test("History's panel: the range's label (the teaser's rule label when it is the teaser's range), its readiness and the server's summary (headline, Play at the range's first commit, sections, drilled as the shell keeps them); while the range is read, the stage says so and the strip keeps the last one drawn", () => {
-  const sec = (id: string, title: string, change: string, byFile = false) => ({ id, title, a: 0, b: 2, muted: { a: 0, b: 0 }, change, byFile, items: [], events: 0, ...(byFile ? { files: [] } : {}) });
+  const sec = (id: string, title: string, change: string, entities = false) => ({ id, title, a: 0, b: 2, muted: { a: 0, b: 0 }, change, items: [], events: 0, ...(entities ? { files: [], entities: [] } : {}) });
   const page = { ready: true, readiness: "complete", range: echo(11, 21), headline: "v2.10.1 → v2.11.1: 2 flags added", summary: { range: echo(11, 21), sections: [sec("tests", "Tests", "No change"), sec("api", "API", "0 → 2", true)] } };
   const teaser = { range: { ...echo(11, 21, "What v2.11 shipped (v2.10.1 → v2.11.1, 10 commits)") } };
   const h = tlParts({ history: true, frames: frames(), page, teaser, at: null, draft: null, sheet: "open", sel: "src/a.ts", drill: ["s:tests"] }, ctx);
   assert.match(h.panel, /<h3 class="tl-label">What v2\.11 shipped \(v2\.10\.1 → v2\.11\.1, 10 commits\)<\/h3>/);
   assert.match(h.panel, /<p class="hs-head">v2\.10\.1 → v2\.11\.1: 2 flags added<\/p><button type="button" id="hs-play" class="btn" data-at="12ab[0-9a-f]{8}">▶ Play the story \(~5 s\)<\/button>/, "Play says how long the story plays: 9 steps of a commit at 1×");
   assert.match(h.panel, /<span class="hs-t">Tests<\/span> <span class="hs-c">No change<\/span><\/button><ul id="hs-tests" class="hs-items plain"><li class="meta">No flags in this range\.<\/li><\/ul>/, "the drill the shell keeps");
-  assert.match(h.panel, /<span class="hs-t">API \(by file\)<\/span> <span class="hs-c">0 → 2<\/span>/);
+  assert.match(h.panel, /<span class="hs-t">API<\/span> <span class="hs-c">0 → 2<\/span>/);
   assert.match(h.panel, /class="tl-ready meta">Complete<\/p>/);
   assert.match(h.panel, /<p class="tl-sel">Selected: src\/a\.ts<\/p>/);
   // With the Map at the playhead read (ARCH-26), the selected file says its change and its flags' lifecycles instead.
@@ -144,9 +151,11 @@ test("History's panel: the range's label (the teaser's rule label when it is the
   assert.match(sel.panel, /<section class="hm-sel" aria-labelledby="hm-sel-h"><h4 id="hm-sel-h">src\/a\.ts<\/h4><p class="meta">changed in range<\/p>/);
   assert.ok(!sel.panel.includes("tl-sel"));
   assert.match(h.panel, /<button type="button" class="tl-grip" aria-expanded="true" aria-controls="hx-panel-more">/);
-  const other = tlParts({ history: true, frames: frames(12, 21), page: { ready: false, readiness: "tier0", summary: null }, teaser, at: null, draft: null, sheet: "peek", sel: null }, ctx);
+  const other = tlParts({ history: true, frames: frames(12, 21), page: { ready: false, readiness: "tier2", read: 35, summary: null }, teaser, at: null, draft: null, sheet: "peek", sel: null }, ctx);
   assert.match(other.panel, /<h3 class="tl-label">12 → 21<\/h3>/);
-  assert.match(other.panel, /class="tl-ready meta">Reading the range: commits listed, flags still being worked out<\/p>/);
+  assert.match(other.panel, /class="tl-ready meta">Reading the range… 35%: commits listed, flags and entities still being worked out<\/p>/);
+  const old = tlParts({ history: true, frames: frames(12, 21), page: { ready: false, readiness: "tier0", summary: null }, teaser, at: null, draft: null, sheet: "peek", sel: null }, ctx);
+  assert.match(old.panel, /Reading the range… 0%: commits listed/, "an answer from before 2.14 reads 0%");
   assert.ok(!other.panel.includes("hs-head"), "no headline before the page has one");
   assert.match(other.panel, /aria-expanded="false"/);
   const reading = tlParts({ history: true, frames: undefined, last: frames(), page: undefined, at: null, draft: null, sheet: "side", sel: null }, ctx);
@@ -194,14 +203,14 @@ const storyPage = {
   summary: {
     range: echo(11, 21),
     sections: [
-      { id: "architecture", title: "Architecture", a: 1, b: 2, muted: { a: 0, b: 0 }, change: "1 → 2", byFile: false, events: 0, items: [
+      { id: "architecture", title: "Architecture", a: 1, b: 2, muted: { a: 0, b: 0 }, change: "1 → 2", events: 0, items: [
         { rank: 1, fid: "k", class: "introduced", family: "cycles", blame: "exact", story: "a cycle between src/a.ts and src/b.ts", subjects: ["src/a.ts", "src/b.ts"], commit: { sha: SHA(13).padEnd(40, "c"), subject: "feat: tax", attribution: none } },
         { rank: 3, fid: "c", class: "carried", family: "cycles", blame: "exact", story: "an old cycle", subjects: ["src/c.ts"], commit: { sha: SHA(5).padEnd(40, "c"), subject: "old", attribution: none } },
       ] },
-      { id: "tests", title: "Tests", a: 0, b: 0, muted: { a: 0, b: 0 }, change: "No change", byFile: false, events: 1, items: [
+      { id: "tests", title: "Tests", a: 0, b: 0, muted: { a: 0, b: 0 }, change: "No change", events: 1, items: [
         { rank: 2, fid: "e", class: "introduced", family: "tdd", blame: "exact", event: true, story: "test-first broken in src/a.ts", subjects: ["src/a.ts"], commit: { sha: SHA(14).padEnd(40, "c"), subject: "fix", attribution: none } },
       ] },
-      { id: "api", title: "API", a: 0, b: 0, muted: { a: 0, b: 0 }, change: "No change", byFile: true, files: [] },
+      { id: "api", title: "API", a: 0, b: 0, muted: { a: 0, b: 0 }, change: "No change", items: [], files: [], entities: [] },
     ],
   },
 };
@@ -218,6 +227,32 @@ test("the play context of History's strip, for the shell's tick: A, B and the pl
   assert.equal(tlPlayCtx({ history: true, frames: frames(), at: null, draft: null, page: storyPage, play: { ...PB_IDLE, col: 6 } })!.at, 6, "while it plays, the play's column");
   assert.deepEqual(tlPlayCtx({ history: true, frames: frames(), at: null, draft: null, page: undefined })!.chapters, [{ col: 7, rank: 1, kind: "release", name: "v2.11.0", title: "v2.11.0", words: tlValueText(strip, 7) }], "before the summary, the tags alone");
   assert.equal(tlPlayCtx({ history: true, frames: undefined, last: undefined, at: null, draft: null }), null, "no strip, no play");
+});
+
+// @req ARCH-28 ARCH-38
+test("a new endpoint or table is a chapter (2.14), at its commit's column, ranked after a release and a new cycle or layer break and before any other flag; a column, or an endpoint changed or removed, is none", () => {
+  const ent = (key: string, kind: string, cls: string, at: number) => ({ rank: 0, section: "api", key, kind, label: key, class: cls, story: `${kind} ${key} ${cls}`, commit: { sha: SHA(at).padEnd(40, "c"), subject: "s", attribution: none } });
+  const sec = (id: string, more: object) => ({ id, title: id, a: 0, b: 0, muted: { a: 0, b: 0 }, change: "1 → 2", events: 0, items: [], files: [], ...more });
+  const page = {
+    ...storyPage,
+    summary: {
+      range: echo(11, 21),
+      sections: [
+        sec("tests", { items: [{ rank: 1, fid: "t", class: "introduced", family: "tdd", blame: "exact", story: "test-first broken", subjects: ["src/a.ts"], commit: { sha: SHA(13).padEnd(40, "c"), subject: "x", attribution: none } }], entities: undefined }),
+        sec("api", { entities: [ent("api:POST /x", "endpoint", "added", 14), ent("api:GET /y", "endpoint", "removed", 19)] }),
+        sec("data", { entities: [ent("db:t.c", "column", "added", 20), ent("db:t", "table", "added", 18)] }),
+      ],
+    },
+  };
+  const pc = tlPlayCtx({ history: true, frames: frames(), at: null, draft: null, page })!;
+  assert.deepEqual(pc.chapters.map((c: any) => [c.col, c.kind, c.rank, c.title]), [[4, "entity", 3, "endpoint api:POST /x added"], [7, "release", 1, "v2.11.0"]], "the endpoint at 14 over the test-first break at 13; the table at 18 too near the release at 17");
+  assert.equal(pc.chapters[0].item.key, "api:POST /x");
+  assert.equal(pc.chapters[0].words, tlValueText(strip, 4));
+  // 2.15 (ARCH-41): a new CI job, Docker stage, compose service or Terraform resource is a chapter too.
+  const infra = { ...page, summary: { ...page.summary, sections: [sec("infra", { entities: [ent("ci:a.yml#build", "job", "added", 14), ent("ci:main.tf#aws_s3_bucket.x", "resource", "changed", 15)] })] } };
+  const ic = tlPlayCtx({ history: true, frames: frames(), at: null, draft: null, page: infra })!;
+  assert.deepEqual(ic.chapters.filter((c: any) => c.kind === "entity").map((c: any) => [c.col, c.title]), [[4, "job ci:a.yml#build added"]], "a changed one is none");
+  for (const kind of ["stage", "service", "resource"]) assert.equal(pbEntityRank({ class: "added", kind }), PB_RANK.surface, kind);
 });
 
 // @req ARCH-28 UX-27 UX-24
@@ -275,4 +310,17 @@ test("the extend line: when B was HEAD as the range was first read and HEAD has 
   const bb = SHA(31).padEnd(40, "c");
   const bucketed = { ...f, head: { sha: SHA(34).padEnd(40, "c") }, range: { ...f.range, to: { sha: bb, tag: null } }, strip: buckets };
   assert.equal(tlExtendOf(bucketed, bb)?.n, 30, "B at position 110, HEAD at 140: 30 commits, though 3 buckets");
+});
+
+// @req PRAC-31
+test("Replay TDD in History's panel: where the page can change things, a section for the commit at the playhead (its strip SHA and subject) after the summary, with the run the page knows of; none in Now, without the right to change, or before the strip", () => {
+  const f = frames(11, 21);
+  const at = f.strip.cols.sha[3]!;
+  const run = { sha: SHA(13).padEnd(40, "c"), state: "done", verdict: "red-then-green", red: 1, green: 1, tests: 1 };
+  const base = { history: true, frames: f, page: undefined, at: SHA(13), draft: null, sheet: "side", sel: null };
+  const { panel } = tlParts({ ...base, canReplay: true, replay: run }, ctx);
+  assert.match(panel, new RegExp(`<p class="tl-ready meta">Complete</p><section class="rp" aria-labelledby="rp-h"><h4 id="rp-h">Commit <code>${at.slice(0, 7)}</code></h4><p class="meta rp-subj">feat: tax &lt;reads&gt; invoices</p><button type="button" class="btn" data-replay="${at}" aria-haspopup="dialog">Replay its tests…</button><p class="rp-run">Replayed ${at.slice(0, 7)}: red-then-green`));
+  assert.ok(!tlParts({ ...base, canReplay: false, replay: run }, ctx).panel.includes('class="rp"'), "a snapshot or the desktop app offers no Replay");
+  assert.ok(!tlParts({ ...base, history: false, canReplay: true }, ctx).panel.includes('class="rp"'), "Now has none");
+  assert.ok(!tlParts({ ...base, frames: undefined, canReplay: true }, ctx).panel.includes('class="rp"'), "none before the range's strip is read");
 });

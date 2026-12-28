@@ -441,8 +441,8 @@ function selected(p: CoachedPrompt, dismissed: boolean, fill: RewriteContext) {
   };
 }
 
-/** Asks the judge about one prompt, unless it answered in the last 24 hours. */
-export function judge(db: DatabaseSync, session: string, at: number, now: number) {
+/** Asks the judge about one prompt, unless it answered in the last 24 hours; its spend is tagged with `project` (BUD-16). */
+export function judge(db: DatabaseSync, session: string, at: number, now: number, project?: string) {
   const r = db.prepare("select s.intent, s.judged, s.judged_at, p.text from prompt_scores s join prompts p using (session, at) where s.session = ? and s.at = ? and s.at > ?").get(session, at, resetPoint(db).at) as
     { intent: string; judged: string | null; judged_at: number | null; text: string | null } | undefined;
   if (!r?.text) throw new Error("No such prompt (it may have been reset).");
@@ -450,7 +450,7 @@ export function judge(db: DatabaseSync, session: string, at: number, now: number
   const j = judgePrompt(r.text, r.intent);
   // Wit's own spend (BUD-2): an estimate at Haiku's list price, as the judge's cost was shown.
   // Its tokens (BUD-7) are the same estimate: the rubric and prompt at about 4 characters a token, plus the reply.
-  recordSpend({ at: now, part: "judge", usd: costOf("claude-haiku-4-5", { tokensIn: estimateTokens(r.text), tokensOut: 300, tokensCached: 0 }), count: 1, tokens: estimateTokens(r.text), est: true });
+  recordSpend({ at: now, part: "judge", usd: costOf("claude-haiku-4-5", { tokensIn: estimateTokens(r.text), tokensOut: 300, tokensCached: 0 }), count: 1, tokens: estimateTokens(r.text), est: true, ...(project ? { project } : {}) });
   db.prepare("update prompt_scores set judged = ?, judged_at = ? where session = ? and at = ?").run(JSON.stringify(j), now, session, at);
   return { cached: false, at: now, ...j };
 }

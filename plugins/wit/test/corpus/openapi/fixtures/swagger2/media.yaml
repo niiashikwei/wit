@@ -1,0 +1,82 @@
+# Swagger 2 spec
+swagger: '2.0'
+info:
+  title: Media
+  version: '1.0.0'
+host: api.example.com
+basePath: /media
+schemes:
+  - https
+paths:
+  /videos:
+    get:
+      summary: Get videos
+      operationId: getVideos
+      responses:
+        200:
+          description: OK
+      description: |
+        Returns videos.
+
+          get: /videos/{id}
+          post: /videos
+
+    post:
+      summary: Post videos
+      operationId: postVideos
+      tags:
+        - videos
+      responses:
+        200:
+          description: OK
+  /videos/{videoId}:
+    get:
+      summary: Get video
+      operationId: getVideo
+      tags:
+        - video
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    patch:
+      summary: Patch video
+      operationId: patchVideo
+      tags:
+        - video
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete video
+      operationId: deleteVideo
+      parameters:
+        - name: videoId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    #  patch:   # not yet
+  /videos/{videoId}/captions:
+    get:
+      summary: Get captions
+      operationId: getCaptions
+      tags:
+        - captions
+      responses:
+        200:
+          description: OK

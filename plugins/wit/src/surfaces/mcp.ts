@@ -40,7 +40,7 @@ export function handle(
         capabilities: { tools: { listChanged: false } },
         serverInfo: { name: "wit", version: VERSION },
         instructions:
-          "Numbers about how a project's Claude Code hooks, skills, agents, tokens and prompts are running. Read-only, except wit_prompt_judge (spends tokens, only when asked), wit_prompt_feedback and wit_model_feedback. Actions are listed by wit_actions; applying one is only from the dashboard or `wit apply`.",
+          "Start with wit_briefing: what matters most right now and what it's worth, each item naming the tool to open next. Numbers about how a project's Claude Code hooks, skills, agents, tokens and prompts are running. Read-only, except wit_prompt_judge (spends tokens, only when asked), wit_prompt_feedback and wit_model_feedback. Actions are listed by wit_actions; applying one is only from the dashboard or `wit apply`.",
       });
     case "ping":
       return reply({});

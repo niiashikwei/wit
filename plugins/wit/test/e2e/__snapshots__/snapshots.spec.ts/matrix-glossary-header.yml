@@ -4,15 +4,12 @@
   - navigation "Views":
     - tablist "Dashboard views":
       - tab "Overview"
-      - tab "Flow"
       - tab "Code"
       - tab "Cost"
       - tab "Practices"
-      - tab "Setup"
       - tab "Coach"
-      - tab "Discover"
       - tab "Improvements"
       - tab "Glossary" [selected]
   - 'button "Colour theme: System. Activate to switch to Light."': "Theme: System"
-  - 'button "Wit''s own tokens: 0 ($0) in the last hour, 0 ($0) in the last day, 0 ($0) in the last 30 days"'
+  - 'button "Wit cost: about 0 tokens ($0) in the last hour, about 0 ($0) in the last day, about 0 ($0) in the last 30 days, and about 0 ($0) since proj''s start on 1 Jun"'
   - button "Search or ask… ⌘K"

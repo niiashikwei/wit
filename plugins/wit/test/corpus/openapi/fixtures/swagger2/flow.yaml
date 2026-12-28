@@ -1,0 +1,7 @@
+swagger: '2.0'
+info: {title: Flow2, version: '1'}
+basePath: /flow
+paths:
+  /a: {get: {responses: {'200': {description: ok}}}, x-get: {responses: {}}}
+  /a/{id}: {put: {responses: {'200': {description: ok}}}, delete: {responses: {'204': {description: gone}}}, parameters: []}
+  /b: {post: {parameters: [{in: body, name: body, schema: {properties: {get: {type: string}}}}], responses: {'201': {description: made}}}}

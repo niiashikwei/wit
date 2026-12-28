@@ -1,0 +1,1839 @@
+{
+  "family": "solid-i",
+  "gate": "proxy",
+  "rule": "A positive is one implementer and one interface it declares, keyed `<Implementer> : <Interface>` by their simple names (no generics, qualifiers or file). The implementer is a named concrete class (a TypeScript, Java, Kotlin or C# class, C# struct or record, Java record, Kotlin class or object, or a Python class) outside test code and generated code, that declares the interface directly: TypeScript and Java `implements`, a Kotlin supertype without a constructor call, a C# base-list interface, or a Python base that is a Protocol, an ABC (abc.ABC, ABCMeta, abstract methods), a collections.abc or typing ABC, or an informal interface (a class whose every method only raises NotImplementedError). Of the members that interface declares (its own and those of the interfaces it extends), the implementer defines at least one as a stub and at least one as real. A stub is an empty body (only comments, `pass`, `...` or a docstring) or one whose first statement unconditionally throws not-implemented or unsupported: NotImplementedError, NotImplementedException, NotSupportedException, UnsupportedOperationException, commons-lang NotImplementedException, Kotlin TODO(), or an Error, RuntimeException, IllegalStateException or TypeError whose message says not implemented, not supported or unsupported. A real member does work: anything but a stub or a lone return of a constant, null, an empty collection, a constant field or a parameter unchanged. Negatives are planted lookalikes: full implementations, abstract partial implementations (abstract classes, Python ABC subclasses still lacking abstract members), null objects that are no-op throughout, generated stubs, test doubles in test code, guard clauses that throw only under a condition, stubs on members the interface does not declare, an interface default method that throws, subclasses of concrete or abstract classes (no interface), structural matches with no declared interface, object literals and lambdas, and not-implemented text in comments and strings.",
+  "positives": [
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "S3BlobStore : BlobStore"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "HttpBlobStore : BlobStore"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "TtlCache : Cache"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "RedisCache : Cache"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "SqsJobQueue : JobQueue"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "FileLogger : Logger"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "SmtpMailer : Mailer"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "CsvProductRepository : Repository"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "key": "ZipFileSystemProvider : FileSystemProvider"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "key": "OutlineProvider : TreeDataProvider"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "key": "TodoCodeLensProvider : CodeLensProvider"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "key": "ReadonlyMemento : Memento"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "key": "StatusBarTerminal : Pseudoterminal"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "key": "StripeGateway : PaymentGateway"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "key": "PaypalGateway : PaymentGateway"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "key": "SmsChannel : NotificationChannel"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "key": "DropshipInventory : InventoryPort"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "key": "ReportExporter : Exporter"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "key": "PostgresIndex : SearchIndex"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "key": "DatePickerComponent : ControlValueAccessor"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "key": "CanvasRenderer : Renderer"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "key": "HtmlAudioBackend : AudioBackend"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "key": "GamepadInput : InputSource"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "key": "BinarySerializer : Serializer"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "key": "SimplePhysics : Physics"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "key": "IndexedDbStorage : SaveStorage"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "key": "EuTaxCalculator : TaxCalculator"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "key": "HtmlInvoiceRenderer : InvoiceRenderer"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "key": "DynamoSubscriptionStore : SubscriptionStore"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "key": "StaticPlanCatalog : PlanCatalog"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "key": "EcbCurrencyConverter : CurrencyConverter"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "key": "GraceDunningPolicy : DunningPolicy"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "key": "AuditHooks : Exportable"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "key": "MarkdownFolderSource : ContentSource"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "key": "LocalDiskMedia : MediaStore"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "key": "JwtAuthProvider : AuthProvider"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "key": "InProcessWebhooks : Webhooks"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "key": "LinkAction : ToolbarAction"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "key": "RedisLock : Lock"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "key": "JsonLinesSource : Source"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "key": "RestApiSource : Source"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "key": "FileCheckpoint : Checkpoint"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "key": "RegexFilter : Transform"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "key": "StdoutSink : Sink"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "LRUDict : MutableMapping"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "ReadOnlyView : MutableMapping"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "AppendOnlyList : MutableSequence"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "DiskStorage : Storage"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "MemcachedStorage : Storage"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "HeapTaskQueue : TaskQueue"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "SqsTaskQueue : TaskQueue"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "key": "SmsNotifier : Notifier"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "key": "EmailNotifier : Notifier"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "key": "StringTemplates : TemplateEngine"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "key": "FixedWindowLimiter : RateLimiter"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "key": "SqlDeliveryLog : DeliveryLog"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "key": "KNNRegressor : Model"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "key": "OnnxModel : Model"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "key": "PretrainedBpeTokenizer : Tokenizer"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "key": "CharTokenizer : Tokenizer"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "key": "StdoutTracker : Tracker"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "key": "StreamingCsvDataset : Dataset"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "key": "ShellPlugin : Plugin"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "key": "TelemetryPlugin : Plugin"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "key": "CliHost : Host"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "key": "ZipFileSystem : FileSystem"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "key": "HttpFileSystem : FileSystem"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "key": "EnvSecretStore : SecretStore"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "key": "YamlFormatter : Formatter"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "key": "SqlArticleRepository : Repository"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "key": "CommentRepository : Repository"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "key": "AutocommitUnitOfWork : UnitOfWork"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "key": "RedisPublisher : EventPublisher"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "key": "FrozenClock : Clock"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "key": "Pbkdf2Hasher : PasswordHasher"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "key": "EnvFeatureFlags : FeatureFlags"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "SocketStream : Stream"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "key": "Paginator : Iterator"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "key": "CsvStockRepository : StockRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "key": "StaticPriceFeed : PriceFeed"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "key": "EmailReorderer : Reorderer"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "key": "LoggingStockEvents : StockEvents"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "key": "CsvExporter : Exporter"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "key": "RangeIterator : Iterator"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "key": "ImmutableBag : Collection"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "key": "ReadOnlyEntry : Entry"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "key": "CursorReader : Reader"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "key": "KafkaReader : Reader"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "key": "ElasticWriter : Writer"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "key": "UpperCaseStep : JobStep"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "key": "AuditListener : JobListener"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "key": "QuartzScheduler : Scheduler"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "key": "FrozenStepContext : StepContext"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "key": "InMemoryNoteRepository : NoteRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "key": "AssetNoteRepository : NoteRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "key": "WebDavSyncClient : SyncClient"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "key": "FirebaseAnalyticsTracker : Analytics"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "key": "SharedPrefsPreferences : Preferences"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "key": "MarkdownExporter : Exporter"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "key": "BankTransferProvider : PaymentProvider"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "key": "CryptoProvider : PaymentProvider"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "key": "RuleBasedFraudCheck : FraudCheck"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "key": "InMemoryLedger : Ledger"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "key": "StripeWebhook : Webhook"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "key": "LocalIdempotencyStore : IdempotencyStore"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "key": "FifoMatchmaker : Matchmaker"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "key": "LocalLeaderboard : Leaderboard"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "key": "DiskReplayStore : ReplayStore"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "key": "FileSettings : Settings"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "key": "SpeedAntiCheat : AntiCheat"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "key": "StaticPageRepository : PageRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "key": "SystemClock : Clock"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "key": "PlainRenderer : MarkdownRenderer"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "key": "S3ImageService : ImageService"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "key": "SqlLikeSearch : Search"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "key": "SmtpMailer : Mailer"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "key": "DapperOrderRepository : IOrderRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "key": "InvoicePaymentService : IPaymentService"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "key": "SignalRNotificationService : INotificationService"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "key": "MemoryCacheService : ICacheService"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "key": "LocalFileStorage : IFileStorage"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "BoolToVisibilityConverter : IValueConverter"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "StatusToBrushConverter : IValueConverter"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "FullNameConverter : IMultiValueConverter"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "OpenUrlCommand : ICommand"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "CustomerViewModel : IDataErrorInfo"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "TitleObserver : IObserver"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "WpfDialogService : IDialogService"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "RegistrySettingsStore : ISettingsStore"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "key": "GitHubUpdateChecker : IUpdateChecker"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "ReadOnlyBag : ICollection"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "ImmutableArrayList : IList"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "RingBuffer : ICollection"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "RangeEnumerator : IEnumerator"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "LineEnumerator : IEnumerator"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "ReferenceComparer : IEqualityComparer"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "EnvironmentDictionary : IDictionary"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "key": "ArrayEnumerator : IEnumerator"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "FileLogger : ILogger"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "FileLoggerProvider : ILoggerProvider"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "WarmupService : IHostedService"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "ServiceBusMessageBus : IMessageBus"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "StatsdMetrics : IMetrics"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "DiskBlobStore : IBlobStore"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "RedisLock : IDistributedLock"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "key": "EnvironmentSecretProvider : ISecretProvider"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "key": "ExplosiveBarrel : IDamageable"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "key": "Door : IInteractable"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "key": "Chest : ISaveable"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "key": "Rifle : IWeapon"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "key": "FmodAudioService : IAudioService"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "key": "KeyboardMouseInput : IInputProvider"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "GiteaHost : IGitHost"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "LocalBareHost : IGitHost"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "JiraTracker : IIssueTracker"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "SlackChatClient : IChatClient"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "TeamsChatClient : IChatClient"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "NominatimGeocoder : IGeocoder"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "TwilioSmsGateway : ISmsGateway"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "key": "DeepLTranslator : ITranslator"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "MemoryBlobStore: a full BlobStore over a Map"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "LruCache: a full Cache"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "NoopCache: a null-object Cache, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "ArrayQueue: a full JobQueue"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "BaseQueue: an abstract partial JobQueue whose size throws not implemented"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "PriorityJobQueue: a subclass that completes the abstract BaseQueue"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "ConsoleLogger: a full Logger"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "SilentLogger: a null-object Logger, every member empty"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "ConsoleMailer: a full Mailer"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "PgUserRepository: a full Repository, inherited members included"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "FakeMailer: a test double under test/fakes stubbing most of Mailer"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "MemFS: a full vscode FileSystemProvider"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "File: a FileStat implemented by fields alone"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "DepNodeProvider: a full TreeDataProvider without the optional getParent"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "SnippetCompletionProvider: a full CompletionItemProvider"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "WordHoverProvider: a full one-member HoverProvider"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "RakeTaskProvider: an optional resolveTask answered with undefined, not a stub"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "DisposableStore: a full Disposable"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "PreviewSerializer: a full WebviewPanelSerializer"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "RuntimeDebugSession: a subclass of a concrete DebugSession refusing restart, no interface"
+    },
+    {
+      "fixture": "fixtures/node/vscode-ext",
+      "framework": "node",
+      "what": "OutlineProvider's Disposable: dispose left empty, the only member of that interface"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "InMemoryPaymentGateway: a test double under a testing folder stubbing most of PaymentGateway"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "EmailChannel: a full NotificationChannel"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "WebhookChannel: a guard clause that refuses batching only when it is off"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "WarehouseInventory: a full InventoryPort that throws on short stock"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "CachedInventory: a not-implemented stub on warmUp, a member InventoryPort doesn't declare"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "LegacyExporter: not implemented only in a comment and a log string"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "ElasticIndex: a full SearchIndex"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "HeroDetailComponent: an empty ngOnDestroy, the only member of OnDestroy"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "CurrencyFormatPipe: a full PipeTransform"
+    },
+    {
+      "fixture": "fixtures/node/nest-shop",
+      "framework": "node",
+      "what": "AuthGuard: a full CanActivate"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "WebGLRenderer: a full Renderer"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "HeadlessRenderer: a null-object Renderer, every member empty"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "WebAudioBackend: a full AudioBackend"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "silentAudio: an object literal typed as AudioBackend, no class"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "KeyboardInput: a full InputSource"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "JsonSerializer: a full Serializer"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "BaseStorage: an abstract partial SaveStorage"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "LocalStorageAdapter: a subclass completing the abstract BaseStorage"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "Box2DPhysics: a full Physics"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "UnimplementedGameServer: a generated server stub (protoc header)"
+    },
+    {
+      "fixture": "fixtures/node/game-engine",
+      "framework": "node",
+      "what": "SpriteLoader: a JavaScript class with a not-implemented method and only a JSDoc @implements"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "what": "UsSalesTaxCalculator: a full TaxCalculator answering validateVatId with false"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "what": "ZeroTaxCalculator: a null-object TaxCalculator returning constants and an empty sum"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "what": "PlainTextRenderer: a full InvoiceRenderer"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "what": "MapSubscriptionStore: a full SubscriptionStore whose Auditable side is all stubs"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "what": "StrictDunningPolicy: a not-supported throw inside an if, not a stub"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "what": "MetricsHooks: a BillingHooks leaving its optional members out"
+    },
+    {
+      "fixture": "fixtures/node/billing-core",
+      "framework": "node",
+      "what": "DynamoSubscriptionStore's Auditable: fully implemented beside the stubbed store"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "HeadlessCmsSource: a full ContentSource"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "CloudinaryMedia: a full MediaStore"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "SessionAuthProvider: a full AuthProvider that throws on an expired session"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "BoldAction: a full ToolbarAction returning constants"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "NotImplementedError: the error class itself, no interface"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "StubSource: a test double under __tests__ stubbing publishing"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "RecordingMedia: a test double under __tests__ stubbing transform"
+    },
+    {
+      "fixture": "fixtures/node/cms-plugins",
+      "framework": "node",
+      "what": "Toolbar: not implemented only in a JSX attribute string"
+    },
+    {
+      "fixture": "fixtures/node/storage-kit",
+      "framework": "node",
+      "what": "ProcessLock: a full Lock whose extend always succeeds"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "CsvSource: a full Source"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "ParquetSource: a full Source"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "KafkaSource: a full Source"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "PostgresSink: a full Sink"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "S3Sink: a full Sink"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "DiscardSink: a null-object Sink, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "RedisCheckpoint: a full Checkpoint"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "RenameColumns: a full Transform"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "FieldTransform: an abstract partial Transform (an abstract method remains)"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "UpperCaseName: a subclass completing the abstract FieldTransform"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "Deduplicate: NotImplementedError raised only inside an if"
+    },
+    {
+      "fixture": "fixtures/python/data-pipeline",
+      "framework": "python",
+      "what": "ListSink: a test double in a test_ module stubbing flush"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "FrozenDict: a full Mapping"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "ChainedConfig: a full MutableMapping raising KeyError inside an if"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "SortedSet: a full MutableSet"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "Countdown: a full Iterator"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "EmptyMapping: a null-object Mapping raising KeyError by design"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "MemoryStorage: a full informal Storage"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "NullStorage: a null-object Storage, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "PrefixedStorage: a wrapper with Storage's method names but no declared base"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "ThreadedTaskQueue: a full TaskQueue"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "Storage: the informal interface itself, every method raising NotImplementedError"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "SlackNotifier: a full Notifier"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "PushNotifier: a structural match for the Notifier Protocol, no declared base"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "LoggingNotifier: a full Notifier that only logs"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "JinjaTemplates: a full TemplateEngine"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "TokenBucketLimiter: a full RateLimiter"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "UnlimitedLimiter: a null-object RateLimiter returning constants"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "MemoryDeliveryLog: a full DeliveryLog"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "AttachmentStorage: a subclass of Django's concrete Storage refusing listdir, no interface"
+    },
+    {
+      "fixture": "fixtures/python/notify-service",
+      "framework": "python",
+      "what": "NotifyServicer: a generated gRPC servicer stub (DO NOT EDIT header)"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "LinearRegression: a full Model"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "MeanBaseline: a full Model whose explain returns an empty dict"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "EnsembleBase: an abstract partial Model (it leaves fit, save and load to subclasses)"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "BaggedLinear: a subclass of the concrete-looking EnsembleBase stubbing save and load, not Model directly"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "WhitespaceTokenizer: a full Tokenizer"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "MlflowTracker: a full Tracker"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "JsonFileTracker: a full Tracker"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "NoopTracker: a null-object Tracker, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/python/ml-toolkit",
+      "framework": "python",
+      "what": "InMemoryDataset: a full Dataset"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "GitPlugin: a full Plugin"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "DisabledPlugin: a null-object Plugin returning constants"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "ServerHost: a full Host"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "LocalFileSystem: a full FileSystem"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "VaultSecretStore: a full SecretStore"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "JsonFormatter: a full Formatter overriding a default method too"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "PassthroughFormatter: an identity Formatter returning its input and an empty list"
+    },
+    {
+      "fixture": "fixtures/python/plugin-host",
+      "framework": "python",
+      "what": "SqlFormatter: NotImplementedError only in a comment"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "what": "SqlUserRepository: a full Repository"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "what": "SqlUnitOfWork: a full UnitOfWork"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "what": "KafkaPublisher: a full EventPublisher"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "what": "SystemClock: a full Clock"
+    },
+    {
+      "fixture": "fixtures/python/web-adapters",
+      "framework": "python",
+      "what": "LaunchDarklyFlags: a full FeatureFlags"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "BufferStream: a full Stream"
+    },
+    {
+      "fixture": "fixtures/python/kv-collections",
+      "framework": "python",
+      "what": "Chunks: a full Iterable"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "JdbcStockRepository: a full StockRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "MarketPriceFeed: a full PriceFeed"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "EdiReorderer: an UnsupportedOperationException thrown only inside an if"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "NoOpStockEvents: a null-object StockEvents, every member empty"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "Exporter: an interface whose own default method throws UnsupportedOperationException"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "InMemoryStockRepository: a test double under src/test stubbing two members"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "StockApiDelegateStub: a generated delegate stub (@Generated, generated-sources)"
+    },
+    {
+      "fixture": "fixtures/jvm/inventory-service",
+      "framework": "jvm",
+      "what": "StockItem: a record implementing nothing"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "what": "FilteringIterator: a full Iterator without the optional remove"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "what": "Iterators.once: an anonymous Iterator refusing remove, no class name"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "what": "FixedSizeList: a subclass of the concrete AbstractList refusing add (L, not I)"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "what": "Closer: a full Closeable"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "what": "ByLength: a full Comparator"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "what": "CountingStream: a subclass of the abstract class InputStream refusing reset, no interface"
+    },
+    {
+      "fixture": "fixtures/jvm/collections-util",
+      "framework": "jvm",
+      "what": "Once: a full Callable whose one-member AutoCloseable close is empty"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "LineReader: a full Reader with AutoCloseable's close"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "CsvWriter: a full Writer"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "DevNullWriter: a null-object Writer, every member empty"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "GeocodeStep: a full JobStep overriding its default name"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "TransactionalStep: an abstract partial JobStep refusing close"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "MetricsListener: a full JobListener"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "ManualScheduler: a null-object Scheduler returning null and Duration.ZERO"
+    },
+    {
+      "fixture": "fixtures/jvm/batch-jobs",
+      "framework": "jvm",
+      "what": "MapStepContext: a full StepContext"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "RoomNoteRepository: a full NoteRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "CachingNoteRepository: an abstract partial NoteRepository with a TODO search"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "RestSyncClient: a full SyncClient"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "OfflineSyncClient: a null-object SyncClient returning emptyList and null"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "LogcatAnalytics: a full Analytics"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "NoAnalytics: a null-object Kotlin object, every member empty"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "PlainExporter: a full Exporter overriding the default exportHtml"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "FakeSyncClient: a test double under src/test with TODO members"
+    },
+    {
+      "fixture": "fixtures/jvm/android-notes",
+      "framework": "jvm",
+      "what": "GeneratedNoteRepository: generated Room code (Generated header and kapt folder)"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "what": "AdyenProvider: a full PaymentProvider"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "what": "SandboxProvider: an UnsupportedOperationException thrown only inside an if"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "what": "SiftFraudCheck: a full FraudCheck by delegation"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "what": "FixedFxRates: a full FxRates that errors on a missing rate"
+    },
+    {
+      "fixture": "fixtures/jvm/payments-kt",
+      "framework": "jvm",
+      "what": "RedisIdempotencyStore: a full IdempotencyStore"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "what": "RatingMatchmaker: a full Matchmaker"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "what": "RedisLeaderboard: a full Leaderboard"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "what": "WordListChatFilter: a full ChatFilter"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "what": "PermissiveChatFilter: a null-object ChatFilter returning its input and true"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "what": "BaseAntiCheat: an abstract partial AntiCheat refusing strikes"
+    },
+    {
+      "fixture": "fixtures/jvm/game-server",
+      "framework": "jvm",
+      "what": "Player: a record implementing nothing"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "what": "ExposedPageRepository: a full PageRepository, inherited members included"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "what": "FixedClock: a full Clock"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "what": "CommonMarkRenderer: a full MarkdownRenderer"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "what": "LuceneSearch: a full Search by delegation"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "what": "kebabSlugs: a fun interface given as a lambda, no class"
+    },
+    {
+      "fixture": "fixtures/jvm/ktor-cms",
+      "framework": "jvm",
+      "what": "LogMailer: a full Mailer that prints"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "EfOrderRepository: a full IOrderRepository, inherited members included"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "StripePaymentService: a full IPaymentService"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "EmailNotificationService: a full INotificationService"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "NullCacheService: a null-object ICacheService, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "SystemDateTimeProvider: a full IDateTimeProvider of properties"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "FlatRateShipping: a NotSupportedException thrown only inside an if"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "FakeOrderRepository: a test double under tests stubbing most members"
+    },
+    {
+      "fixture": "fixtures/dotnet/order-service",
+      "framework": "dotnet",
+      "what": "Order: an entity implementing nothing"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "InverseBoolConverter: a full IValueConverter"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "DateFormatConverter: a full IValueConverter"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "PassThroughConverter: a null-object IValueConverter returning its input both ways"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "RelayCommand: a full ICommand"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "AsyncCommand: a full ICommand"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "ViewModelBase: an abstract INotifyPropertyChanged base"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "SettingsViewModel: a full INotifyDataErrorInfo"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "ShellViewModel: a full IDisposable"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "JsonSettingsStore: a full ISettingsStore"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "DisabledUpdateChecker: a null-object IUpdateChecker, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/dotnet/wpf-desktop",
+      "framework": "dotnet",
+      "what": "MainWindow: generated XAML code-behind (.g.cs, auto-generated header)"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "what": "CaseInsensitiveComparer: a full IEqualityComparer and IComparer"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "what": "LengthThenAlpha: a full IComparer"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "what": "Lease: a full IDisposable and IAsyncDisposable"
+    },
+    {
+      "fixture": "fixtures/dotnet/collections-lib",
+      "framework": "dotnet",
+      "what": "ThrottledStream: a subclass of the abstract class Stream refusing writes and seeks, no interface"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "ConsoleJsonLogger: a full ILogger whose BeginScope returns null"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "NullLogger: a null-object ILogger, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "OutboxRelay: a full IHostedService"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "DatabaseHealthCheck: a full IHealthCheck"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "CorrelationIdMiddleware: a full IMiddleware"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "InProcessBus: a full IMessageBus"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "NoopMetrics: a null-object IMetrics, no-op throughout"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "AzureBlobStore: a full IBlobStore"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "KeyVaultSecretProvider: a full ISecretProvider"
+    },
+    {
+      "fixture": "fixtures/dotnet/platform-infra",
+      "framework": "dotnet",
+      "what": "Release: a record implementing IAsyncDisposable in full"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "Enemy: a full IDamageable and ISaveable MonoBehaviour"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "Chest's IInteractable: fully implemented beside the stubbed ISaveable"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "GrenadeLauncher: a full IWeapon"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "HealthPickupButton: full one-member Unity pointer handlers"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "UnityAudioService: a full IAudioService"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "SilentAudioService: a null-object IAudioService, every member empty"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "TouchInput: a full IInputProvider"
+    },
+    {
+      "fixture": "fixtures/dotnet/unity-game",
+      "framework": "dotnet",
+      "what": "StubDamageable: a test double under Tests stubbing Heal and Kill"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "what": "GitHubHost: a full IGitHost"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "what": "GitHubIssuesTracker: a full IIssueTracker"
+    },
+    {
+      "fixture": "fixtures/dotnet/api-clients",
+      "framework": "dotnet",
+      "what": "EchoTranslator: a null-object ITranslator returning its input and constants"
+    }
+  ]
+}

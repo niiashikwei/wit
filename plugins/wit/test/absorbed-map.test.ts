@@ -41,13 +41,13 @@ test("the rows that were once reconstructed now say what that tool asked for, an
   for (const a of at.values()) if (/deliberate|dropped/i.test(a.how)) assert.match(a.how, /because/, `${a.id} gives its reason`);
 });
 
-// @req PKG-6
+// @req PKG-6 PKG-15
 test("the /wit:* commands cover discover, compare, bench, export and coach, each described and calling Wit's own CLI", () => {
   const dir = join(import.meta.dirname, "..", "commands");
   for (const name of ["discover", "compare", "bench", "export", "coach"]) {
     const md = readFileSync(join(dir, `${name}.md`), "utf8");
     assert.match(md, /^---\ndescription: .{20,}\n(argument-hint: .+\n)?---\n/, `${name} frontmatter`);
-    assert.ok(md.includes('node --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js"'), `${name} calls the CLI`);
+    assert.ok(md.includes('sh "${CLAUDE_PLUGIN_ROOT}/bin/wit-node" --disable-warning=ExperimentalWarning "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js"'), `${name} calls the CLI`);
     assert.ok(!/curl|wget|https?:\/\//.test(md), `${name} names no network call of its own`);
   }
   // Anything that spends tokens or reaches the network waits for the person.

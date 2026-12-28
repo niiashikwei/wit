@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum JobState {
+  queued
+  running
+  done
+  failed
+}
+
+model Job {
+  id String @default(uuid()) @id
+  queue String
+  state JobState @default(queued)
+  payload Json
+  attempts Int @default(0)
+  runAt DateTime @default(now()) @map("run_at")
+  lockedBy String? @map("locked_by")
+  logs JobLog[]
+
+  @@index([
+    queue,
+    state,
+    runAt
+  ])
+  @@map("jobs")
+}
+
+model JobLog {
+  id Int @default(autoincrement()) @id
+  jobId String @map("job_id")
+  line String
+  job Job @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  @@index([jobId])
+  @@map("job_logs")
+}
+
+view QueueDepth {
+  queue String @unique
+  depth Int
+  @@map("queue_depth")
+}

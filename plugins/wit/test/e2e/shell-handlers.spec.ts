@@ -1,8 +1,8 @@
 /**
- * The shell's own handlers that no feature spec reaches, end to end: Setup's timeline (hover, click,
- * Enter, the list, its ranges), coverage rows, the agent chips, the live sessions and feed, the drawer's
- * branch, the scope chip, the improvements' "see" and "explain", the hover tips, a ⌘K result clicked,
- * the folder dialog and its toast, error answers that aren't JSON, Setup's 5-second resource sample,
+ * The shell's own handlers that no feature spec reaches, end to end: Practices › Tools' timeline (hover,
+ * click, Enter, the list, its ranges), its scope tables' names, the agent chips, the drawer's branch, the
+ * scope chip, the hover tips, a ⌘K result clicked, the folder dialog and its toast, error answers that
+ * aren't JSON, Practices › Machine's 5-second resource sample and its pause,
  * the page as a desktop-app (claude.ai) host page, a snapshot switching project with no server, and an
  * item's switch and an action's Copy that succeed (their toasts).
  * Each is checked against the tools' own answers where it shows a number. Seed: req-shell-ui-seed.ts,
@@ -62,7 +62,7 @@ const hashParam = (page: Page, k: string) => page.evaluate((key) => new URLSearc
 // @req UI-2 UI-29
 test("the timeline: hovering or focusing a bar says what ran, a click or Enter opens it, a list entry opens it, and its range buttons read that range", async ({ S }) => {
   const [reviewer, ship] = answersFor(S, [["wit_item", { kind: "agent", name: "reviewer" }], ["wit_item", { kind: "skill", name: "ship-it" }]]) as Item[];
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   await page.waitForSelector("#tl-session option[value=nest]", { state: "attached" });
   await page.selectOption("#tl-session", "nest");
   const bar = page.locator("#tl rect.ev", { has: page.locator("title", { hasText: /^reviewer · / }) }).first();
@@ -86,7 +86,7 @@ test("the timeline: hovering or focusing a bar says what ran, a click or Enter o
   await drawerFor(page, "agent", "reviewer");
   await closeDrawer(page);
   // The same runs as a list: an entry opens its item.
-  await page.locator("#v-setup details summary, .legacy details summary", { hasText: "The same runs as a list" }).first().click();
+  await page.locator("#v-trace details summary", { hasText: "The same runs as a list" }).first().click();
   await page.locator("#tl-list li", { has: page.locator(".k", { hasText: /^skill$/ }) }).filter({ hasText: "ship-it" }).first().click();
   assert.equal(await drawerFor(page, "skill", "ship-it"), ship!.summary.runs.toLocaleString("en-US"));
   await closeDrawer(page);
@@ -102,10 +102,10 @@ test("the timeline: hovering or focusing a bar says what ran, a click or Enter o
 });
 
 // @req UI-2 UI-29
-test("a coverage row opens its item by click or by Enter", async ({ S }) => {
+test("a scope table's name opens its item by click or by Enter", async ({ S }) => {
   const [ship, stop] = answersFor(S, [["wit_item", { kind: "skill", name: "ship-it" }], ["wit_item", { kind: "hook", name: "stop-checks" }]]) as Item[];
-  const { page, errors } = await openPage(S, "#setup?details=1");
-  const row = (name: string) => page.locator("#cov tbody tr[data-n]", { has: page.locator("td:nth-child(2)", { hasText: new RegExp(`^${name}$`) }) });
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
+  const row = (name: string) => page.locator(`.pr-table [data-act=pr-open][data-name="${name}"]`).first();
   await row("ship-it").waitFor({ state: "attached", timeout: 20_000 });
   await settle(page);
   await row("ship-it").click();
@@ -125,7 +125,7 @@ test("a coverage row opens its item by click or by Enter", async ({ S }) => {
 test("an agent chip opens its runs; a run's branch narrows the page to that branch; the session chip in the scope bar clears its session; the agents table shows verdicts", async ({ S }) => {
   const [reviewer, agents] = answersFor(S, [["wit_item", { kind: "agent", name: "reviewer" }], ["wit_items", { kind: "agent" }]]) as [Item & { recent: { branch?: string }[] }, { name: string; verdicts: Record<string, number> }[]];
   const branch = reviewer.recent.find((r) => r.branch)!.branch!;
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   const chip = page.locator("#tok-agents button", { hasText: /^reviewer$/ });
   await chip.waitFor({ state: "attached", timeout: 20_000 });
   await settle(page);
@@ -178,53 +178,6 @@ test("an agent chip opens its runs; a run's branch narrows the page to that bran
   await page.close();
 });
 
-// @req UI-1 UI-29
-test("the live panel: a session's name and branch each narrow the page; a feed entry opens its item by click or Enter", async ({ S }) => {
-  const [live] = answersFor(S, [["wit_live", {}]]) as [{ sessions: { session: string; branch: string }[]; feed: { kind: string; name: string }[] }];
-  assert.deepEqual(live.sessions.map((s) => [s.session, s.branch]), [[BUSY.id, BUSY.branch]]);
-  const { page, errors } = await openPage(S, "#setup?details=1");
-  const s = page.locator("#sessions button[data-s]", { hasText: BUSY.id });
-  await s.waitFor({ state: "attached", timeout: 20_000 });
-  await settle(page);
-  await s.click();
-  await page.waitForFunction((id) => new URLSearchParams(location.hash.split("?")[1]).get("session") === id, BUSY.id, { timeout: 20_000 });
-  await page.locator("#sessions button[data-b]", { hasText: BUSY.branch }).click();
-  await page.waitForFunction((b) => new URLSearchParams(location.hash.split("?")[1]).get("branch") === b, BUSY.branch, { timeout: 20_000 });
-  assert.equal(await hashParam(page, "session"), BUSY.id, "the branch adds to the session");
-  // Back to everything: the feed lists every recent run.
-  await page.goto(`${S.base}#setup?details=1`);
-  await ready(page, "setup");
-  const agent = page.locator("#feed li", { has: page.locator(".k", { hasText: /^agent$/ }) }).filter({ hasText: "reviewer" }).first();
-  await agent.waitFor({ state: "attached", timeout: 20_000 });
-  await settle(page);
-  await agent.click();
-  await drawerFor(page, "agent", "reviewer");
-  await closeDrawer(page);
-  const skill = page.locator("#feed li", { has: page.locator(".k", { hasText: /^skill$/ }) }).filter({ hasText: "ship-it" }).first();
-  await skill.focus();
-  await page.keyboard.press("Enter");
-  await drawerFor(page, "skill", "ship-it");
-  await closeDrawer(page);
-  assert.deepEqual(pageErrors(errors), []);
-  await page.close();
-});
-
-// @req IMPR-1 UI-29
-test("an improvement's “See the data” opens the item it is about", async ({ S }) => {
-  const [o] = answersFor(S, [["wit_overview", {}]]) as [{ improvements: { title: string; link?: { kind: string; name: string } }[] }];
-  const imp = o.improvements.find((i) => i.link)!;
-  const { page, errors } = await openPage(S, "#setup?details=1");
-  const li = page.locator("#next li", { hasText: imp.title });
-  await li.waitFor({ state: "attached", timeout: 20_000 });
-  await settle(page);
-  await li.locator("[data-see]").click();
-  await drawerFor(page, imp.link!.kind, imp.link!.name);
-  // Without a desktop host there is no one to ask: no Explain.
-  assert.equal(await li.locator("[data-explain]").count(), 0);
-  assert.deepEqual(pageErrors(errors), []);
-  await page.close();
-});
-
 // @req UI-31
 test("a chart mark's tip follows the pointer and the keyboard focus, and hides off the marks", async ({ S }) => {
   const { page, errors } = await openPage(S, "#code?pic=tests&details=1");
@@ -264,7 +217,8 @@ test("⌘K: clicking a result goes there, a hook opening its drawer", async ({ S
   await expect(page.locator("#pal")).toBeHidden();
   await drawerFor(page, "hook", "fmt");
   assert.equal(await hashParam(page, "details"), "1");
-  assert.match(await page.evaluate(() => location.hash), /^#setup/);
+  assert.match(await page.evaluate(() => location.hash), /^#practices\?/, "a hook is on Practices › Tools (2.16)");
+  assert.equal(await hashParam(page, "pic"), "tools");
   assert.deepEqual(pageErrors(errors), []);
   await page.close();
 });
@@ -333,65 +287,66 @@ test("with the project list and inventory both failing, the page still opens and
 });
 
 // @req UI-27
-test("Setup samples resource use every 5 s while its details are open", async ({ S }) => {
-  const { page, errors, requests } = await openPage(S, "#setup?details=1");
+test("Practices › Machine samples resource use every 5 s while it is open, and Pause live updates, or leaving it, stops it", async ({ S }) => {
+  // Arriving from another View of the same tab starts the samples too.
+  const { page, errors, requests } = await openPage(S, "#practices");
+  await page.click('nav[aria-label="Practices views"] a[href$="pic=machine"]');
+  await page.waitForSelector(".mc-live", { state: "attached", timeout: 20_000 });
   const reads = () => requests.filter((u) => u.includes("/api/wit_resources")).length;
   const before = reads();
   await page.waitForTimeout(11_000);
   assert.ok(reads() - before >= 2, `${reads() - before} reads in 11 s`);
+  await page.click("[data-act=machine-pause]");
+  await expect(page.locator("[data-act=machine-pause]")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".mc-live p")).toContainText("paused");
+  const paused = reads();
+  await page.waitForTimeout(6_000);
+  assert.ok(reads() - paused <= 1, `${reads() - paused} reads in 6 s while paused`);
+  // Live again, then another View: the 5-second sample stops with the page that asked for it.
+  await page.click("[data-act=machine-pause]");
+  await expect(page.locator("[data-act=machine-pause]")).toHaveAttribute("aria-pressed", "false");
+  await page.click('nav[aria-label="Practices views"] a[href$="pic=tools"]');
+  await page.waitForFunction(() => location.hash.includes("pic=tools"));
+  await page.waitForTimeout(1_000);
+  const left = reads();
+  await page.waitForTimeout(6_000);
+  assert.equal(reads() - left, 0, "no samples on Tools");
   assert.deepEqual(pageErrors(errors), []);
   await page.close();
 });
 
 // @req UI-32 UI-3
-test("as a desktop-app page: the numbers come over MCP, Refresh reads them again, and Explain asks Claude why an improvement matters, saying why when it can't", async ({ S }) => {
-  const [o] = answersFor(S, [["wit_overview", {}]]) as [{ improvements: { title: string; evidence: string }[]; kpis: { hookRuns: number } }];
+test("as a desktop-app page: the numbers come over MCP and Refresh reads them again", async ({ S }) => {
+  const [o] = answersFor(S, [["wit_overview", {}]]) as [{ kpis: { agentRuns: number } }];
   const page = await S.browser.newPage();
   const w = watch(page);
   await asHost(page);
-  await page.goto(`${S.base}#setup?details=1`, { waitUntil: "domcontentloaded" });
-  await ready(page, "setup");
+  await page.goto(`${S.base}#practices?pic=tools`, { waitUntil: "domcontentloaded" });
+  await ready(page, "practices");
   // Over MCP, not the page's own server stream.
   assert.ok(!w.requests.some((u) => u.includes("/api/stream")), "no live stream in the desktop app");
   assert.ok((await page.evaluate(() => (window as any).__asked as string[])).includes("wit_overview"));
-  await expect(page.locator("#kpis .kpi", { hasText: "Hook runs" }).locator("b")).toHaveText(String(o.kpis.hookRuns), { timeout: 20_000 });
+  await expect(page.locator('#sum-practices .num[data-metric="agents.runs"] .num-val')).toHaveText(new RegExp(`^${o.kpis.agentRuns}(\\D|$)`), { timeout: 20_000 });
   // Refresh: everything read again now.
   const n = await page.evaluate(() => (window as any).__asked.length as number);
   await page.click("#refresh");
   await page.waitForFunction((k) => (window as any).__asked.length > k, n, { timeout: 20_000 });
-  // Explain: the improvement, its evidence and this project's numbers go to Claude; its answer streams in.
-  const imp = o.improvements[0]!;
-  const li = page.locator("#next li", { hasText: imp.title });
-  await li.locator("[data-explain]").click();
-  await expect(li.locator(".why")).toHaveText("Because Wit can count verdicts then.");
-  const prompt = await page.evaluate(() => (window as any).__prompt as string);
-  assert.ok(prompt.includes(`Improvement: ${imp.title}`) && prompt.includes(`Evidence: ${imp.evidence}`), prompt);
-  assert.ok(prompt.includes(`${o.kpis.hookRuns} hook runs`), prompt);
-  assert.equal(await li.locator("[data-explain]").isDisabled(), false, "ready to ask again");
-  for (const [mode, says] of [["not_granted", "Explanations need your OK for this page to ask Claude."], ["rate_limited", "Too many requests just now; try again in a minute."], ["overloaded", "Couldn't get an explanation this time."]]) {
-    await page.evaluate((m) => { (window as any).__sampleMode = m; }, mode);
-    await li.locator("[data-explain]").click();
-    await expect(li.locator(".why")).toHaveText(says!);
-    assert.equal(await li.locator(".why").count(), 1, "one answer box");
-  }
   assert.deepEqual(pageErrors(w.errors), []);
   await page.close();
 });
 
 // @req UI-32 UI-12
-test("as a desktop-app page: until the person allows it the page asks, and Allow loads everything; without MCP it says where to open it; without sampling there is no Explain", async ({ S }) => {
+test("as a desktop-app page: until the person allows it the page asks, and Allow loads everything; without MCP it says where to open it", async ({ S }) => {
   const page = await S.browser.newPage();
   const w = watch(page);
   await asHost(page, { approval: true, sample: false });
-  await page.goto(`${S.base}#setup?details=1`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${S.base}#practices?pic=tools`, { waitUntil: "domcontentloaded" });
   await expect(page.locator("#needs-ok")).toBeVisible({ timeout: 20_000 });
   await page.evaluate(() => { (window as any).__approved = true; });
   await page.click("#allow");
   await expect(page.locator("#needs-ok")).toBeHidden({ timeout: 20_000 });
-  await ready(page, "setup");
-  await expect(page.locator("#feed li").first()).toBeAttached({ timeout: 20_000 });
-  await page.waitForSelector("#next li [data-see]", { state: "attached", timeout: 20_000 });
-  assert.equal(await page.locator("#next [data-explain]").count(), 0);
+  await ready(page, "practices");
+  await page.waitForSelector(".pr-scope", { state: "attached", timeout: 20_000 });
   assert.deepEqual(pageErrors(w.errors), []);
   await page.close();
   const none = await S.browser.newPage();
@@ -511,12 +466,27 @@ test("Start fresh that the server refuses says why, and the Coach keeps its prom
   await page.close();
 });
 
+// @req PRAC-39 UI-12
+test("a rate the server refuses says why under Practices and is not called saved", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#practices");
+  await page.route("**/api/wit_rate_set", (r) => r.fulfill({ status: 400, body: JSON.stringify({ error: "A rate is a number of dollars from 1 to 10,000." }), contentType: "application/json" }));
+  await page.waitForSelector(".pr-rate-d summary", { timeout: 30_000 });
+  await settle(page);
+  await page.click(".pr-rate-d summary");
+  await page.fill(".pr-rate-f input", "150");
+  await page.click(".pr-rate-f button[type=submit]");
+  await expect(page.locator("#err-practices")).toHaveText("The server answered with an error: A rate is a number of dollars from 1 to 10,000.", { timeout: 20_000 });
+  assert.notEqual(await page.locator("#toast").textContent(), "Your rate is saved on this machine.");
+  assert.deepEqual(pageErrors(errors), []);
+  await page.close();
+});
+
 // @req UI-1
 test("a time past a minute reads in minutes, past an hour in hours to one decimal, as in every other view", async ({ S }) => {
   const [hooks] = answersFor(S, [["wit_items", { kind: "hook" }]]) as [{ name: string; runs: number; p50: number; p95: number; max: number; totalMs: number }[]];
   const slow = hooks.find((h) => h.name === "slow")!;
   assert.deepEqual([slow.runs, slow.max, slow.totalMs], [2, 4_000_000, 4_090_000]);
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   const row = page.locator('#tbl tbody tr[data-name="slow"]');
   await row.waitFor({ state: "attached", timeout: 20_000 });
   const cells = await row.locator("td").allTextContents();
@@ -528,7 +498,7 @@ test("a time past a minute reads in minutes, past an hour in hours to one decima
 
 // @req UI-29 UI-12
 test("a drawer whose item can't be read says why: the server's error, or that Wit can't be reached", async ({ S }) => {
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   const row = page.locator('#tbl tbody tr[data-name="fmt"]');
   await row.waitFor({ state: "attached", timeout: 20_000 });
   await settle(page);
@@ -565,8 +535,8 @@ test("Compare asked the question it shows reads it again, keeping its link", asy
   await page.close();
 });
 
-// @req PRAC-26 PRAC-14 UI-12
-test("Practices: a switch, the all-switch, an item's switch, the router's switch and Score now that the server refuses each say why in place", async ({ S }) => {
+// @req PRAC-26 PRAC-14 PRAC-38 UI-12
+test("Practices: a switch confirmed in its panel, Turn the other n on, an item's switch on Tools, the router's switch and Score now that the server refuses each say why in place, and the status line says nothing switched", async ({ S }) => {
   const { page, errors } = await openPage(S, "#practices");
   await page.waitForSelector("#v-practices [data-act=practice-toggle]:not([disabled])", { state: "attached", timeout: 20_000 });
   await settle(page);
@@ -577,35 +547,45 @@ test("Practices: a switch, the all-switch, an item's switch, the router's switch
   await refuse("wit_router_toggle", "The router can't start here.");
   await refuse("wit_practice_score", "Nothing to score yet.");
   const err = page.locator("#err-practices");
-  // Score now is inside the SOLID card: open it.
+  // A practice's switch opens its panel; Confirm is what asks the server.
+  const sw = page.locator("#v-practices .pr-card [data-act=practice-toggle]:not([disabled])").first();
+  const id = (await sw.getAttribute("data-id"))!;
+  await sw.click();
+  await page.click(`#pr-panel-${id} [data-act=practice-confirm]`);
+  await expect(err).toHaveText("The server answered with an error: That practice's file changed; reload.", { timeout: 20_000 });
+  assert.equal(await page.$eval("#pr-status", (e) => e.textContent), "", "refused: nothing switched, so nothing said");
+  // Turn the other n on (some are off in this seed), and Score now inside the SOLID card.
+  await page.locator("#v-practices [data-act=practice-all]:not([disabled])").first().click();
+  await expect(err).toHaveText("The server answered with an error: Settings are read-only.", { timeout: 20_000 });
   await page.locator("#v-practices article:has([data-act=practice-score]) [data-act=practice-open]").first().click();
-  for (const [sel, says] of [
-    ["#v-practices [data-act=practice-toggle]:not([disabled])", "That practice's file changed; reload."],
-    ["#v-practices [data-act=practice-all]:not([disabled])", "Settings are read-only."],
-    ["#v-practices [data-act=item-toggle]:not([disabled])", "That item is locked by a rule."],
-    ["#v-practices [data-act=practice-score]", "Nothing to score yet."],
-  ] as const) {
-    await page.locator(sel).first().click();
-    await expect(err).toHaveText(`The server answered with an error: ${says}`, { timeout: 20_000 });
-  }
-  await page.locator("#v-practices [data-act=router-toggle]:not([disabled])").first().click();
-  await expect(page.locator("#err-router")).toHaveText("The server answered with an error: The router can't start here.", { timeout: 20_000 });
-  // Scoring is over: its button is back.
+  await page.locator("#v-practices [data-act=practice-score]").first().click();
+  await expect(err).toHaveText("The server answered with an error: Nothing to score yet.", { timeout: 20_000 });
   await expect(page.locator("#v-practices [data-act=practice-score]")).toHaveText("Score SOLID now");
+  // The router's switch opens its panel too.
+  await page.locator("#v-practices [data-act=router-toggle]:not([disabled])").first().click();
+  await page.click("#pr-panel-router [data-act=practice-confirm]");
+  await expect(page.locator("#err-router")).toHaveText("The server answered with an error: The router can't start here.", { timeout: 20_000 });
+  assert.equal(await page.$eval("#pr-status", (e) => e.textContent), "");
+  // Item switches are on Practices › Tools now (2.16).
+  await page.click('nav[aria-label="Practices views"] a[href$="pic=tools"]');
+  const item = page.locator("#v-prtools [data-act=item-toggle]:not([disabled])").first();
+  await item.waitFor({ state: "attached", timeout: 20_000 });
+  await item.click();
+  await expect(err).toHaveText("The server answered with an error: That item is locked by a rule.", { timeout: 20_000 });
   assert.deepEqual(pageErrors(errors), []);
   await page.close();
 });
 
 // @req PRAC-23 PRAC-25
-test("an item's switch that the server takes says so in a toast, that it takes effect in the next session, and switching it back undoes it", async ({ S }) => {
+test("an item's switch on Practices › Tools that the server takes says so in a toast, that it takes effect in the next session, and switching it back undoes it", async ({ S }) => {
   const settings = join(S.root, ".claude", "settings.json");
   const bytes = readFileSync(settings, "utf8");
-  const { page, errors } = await openPage(S, "#practices");
-  const sw = '#v-practices .it-group[data-group=project] [data-act=item-toggle][data-id^="skill:"]:not([disabled])';
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
+  const sw = '#v-prtools .pr-scope[data-group=project] [data-act=item-toggle][data-id^="skill:"]:not([disabled])';
   await page.waitForSelector(sw, { state: "attached", timeout: 20_000 });
   await settle(page);
   const id = (await page.locator(sw).first().getAttribute("data-id"))!;
-  const mine = page.locator(`#v-practices [data-act=item-toggle][data-id="${id}"]`);
+  const mine = page.locator(`#v-prtools [data-act=item-toggle][data-id="${id}"]`).first();
   for (const [word, checked] of [["Off", "false"], ["On", "true"]] as const) {
     await mine.click();
     await expect(page.locator("#toast")).toHaveText(`${word} for this project; takes effect in your next session. Switch it back to undo.`, { timeout: 20_000 });
@@ -667,14 +647,14 @@ test("the judge that fails says why on the prompt's card, and its button comes b
 });
 
 // @req QUAL-3 FLOW-1
-test("a DORA tile on Overview's scorecard opens Flow's delivery details", async ({ S }) => {
+test("a DORA tile on Overview's scorecard opens Code › Delivery's details", async ({ S }) => {
   const { page, errors } = await openPage(S, "#overview?details=1");
   const tile = page.locator("#v-health [data-action=tab]").first();
   await tile.waitFor({ state: "attached", timeout: 20_000 });
   await settle(page);
   await tile.click();
-  await page.waitForFunction(() => location.hash.startsWith("#flow") && new URLSearchParams(location.hash.split("?")[1]).get("details") === "1", undefined, { timeout: 20_000 });
-  await expect(page.locator("#det-flow")).toBeVisible();
+  await page.waitForFunction(() => { const q = new URLSearchParams(location.hash.split("?")[1]); return location.hash.startsWith("#code") && q.get("pic") === "delivery" && q.get("details") === "1"; }, undefined, { timeout: 20_000 });
+  await expect(page.locator("#det-code #v-cipaths")).toBeVisible();
   assert.deepEqual(pageErrors(errors), []);
   await page.close();
 });

@@ -1,4 +1,5 @@
                                                     
+                                                       
 /**
  * The Code view's shared shapes (ARCH-1..ARCH-14): what the scanner adds per file, how imports resolve,
  * and the wit_codebase answer the view draws. Types only: the scanner (analyze/code), the analysis
@@ -6,6 +7,7 @@
  */
 
 // ---------------------------------------------------------------- (a) scanner output, added to FileScan
+
                                                                                            
 /** One import as written: the specifier text, never resolved here (the scanner is per file and pure). */
                                                                                                                                       
@@ -51,7 +53,7 @@
 /** `muted`: Now's flag for this very cycle or break is muted (ARCH-31); it still counts. */
                                                                          
                                                                                                                
-                                                                                                                               
+                                                                                                                                                        
 /** Where to break a cycle: its lightest edge, with the first import line (null between folders). */
                                                                                        
                           
@@ -67,8 +69,8 @@
                                                                                                                         
  
 
-/** The Map's families of flags in Now (ARCH-22): what the code scan, git and the rules give a file. */
-                                                                                   
+/** The Map's families of flags in Now (ARCH-22): what the code scan, git and the rules give a file; SOLID's L and I (2.14, ARCH-30) from the design proxies. */
+                                                                                                           
 /** A flag on a file: its family, whether it was observed or is only likely, and `muted` when every flag of Now's behind it is muted (ARCH-31). */
                                                                                
 /** A file on the Map (ARCH-11): HEAD's path and blob bytes, the group (module or part) it is drawn in, the scan's
@@ -79,6 +81,11 @@
                                                                                                              
                    
  
+/** An entity on the Map (ARCH-36): its focus key (`api:` or `db:` then its display key), root, kind, the label its
+ *  cell shows and the focus above it (its root, or a column's table). */
+                                                                                                                                                                                                     
+/** A type's DDD role as a method carries it (ARCH-37): the role and its confidence (`likely`: conventions alone; `set`: wit.json). */
+                                                             
 /** The Map's files at a level, the project's other files counted (not code), and how many the cap left out. */
                                                                             
 /**
@@ -96,7 +103,7 @@
                                                                                   
                     
                   
-                                                                                                                                                                                                                                        
+                                                                                                                                                                                                                                                                                                                
                                                                        
                                                      
                   
@@ -111,8 +118,9 @@
                           
                                                                                                                
                                                                                                           
-                                                                                                           
-                                                                                                                                                  
+                                                                                                        
+                                                                
+                                                                                                                                                                        
                                                              
                                              
     
@@ -120,6 +128,12 @@
                        
                                                                                                                                                                              
                  
+                                                                                                                          
+                         
+                                                                                                                                                                
+                                 
+                                                                                                                                       
+                         
                                                                                                  
                                                                                                                                                                                       
  

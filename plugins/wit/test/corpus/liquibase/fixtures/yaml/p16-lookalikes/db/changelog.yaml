@@ -1,0 +1,158 @@
+databaseChangeLog:
+  - preConditions:
+      - onFail: HALT
+      - sqlCheck:
+          expectedResult: 0
+          sql: SELECT COUNT(*) FROM pg_tables WHERE tablename = 'jobs_v0'
+  - changeSet:
+      id: j1
+      author: kai
+      preConditions:
+        - onFail: MARK_RAN
+        - not:
+            - tableExists:
+                tableName: jobs_legacy
+        - not:
+            - columnExists:
+                tableName: jobs
+                columnName: payload_v0
+      changes:
+        - createTable:
+            tableName: jobs
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+              - column:
+                  name: queue
+                  type: varchar(64)
+                  defaultValue: "createTable: queue"
+              - column:
+                  name: payload
+                  type: jsonb
+      rollback:
+        - dropTable:
+            tableName: jobs
+        - createTable:
+            tableName: jobs_restore
+            columns:
+              - column: {name: id, type: bigint}
+  - changeSet:
+      id: j2
+      author: kai
+      context: test
+      changes:
+        - createTable:
+            tableName: jobs_fixture
+            columns:
+              - column: {name: id, type: int}
+  - changeSet:
+      id: j3
+      author: kai
+      context: "prod"
+      changes:
+        - addColumn:
+            tableName: jobs
+            columns:
+              - column: {name: attempts, type: int}
+  - changeSet:
+      id: j4
+      author: kai
+      context: "!prod"
+      changes:
+        - dropColumn: {tableName: jobs, columnName: payload}
+  - changeSet:
+      id: j5
+      author: kai
+      labels: wip
+      changes:
+        - renameTable: {oldTableName: jobs, newTableName: tasks}
+  - changeSet:
+      id: j6
+      author: kai
+      labels: "wip, beta"
+      changes:
+        - addColumn: {tableName: jobs, columns: [{column: {name: beta_flag, type: boolean}}]}
+  - changeSet:
+      id: j7
+      author: kai
+      ignore: true
+      changes:
+        - dropTable: {tableName: jobs}
+  - changeSet:
+      id: j8
+      author: kai
+      changes:
+        - comment: "createIndex on jobs(queue) next"
+        - createIndex:
+            tableName: jobs
+            indexName: ix_jobs_queue
+            columns:
+              - column: {name: queue}
+        - createView:
+            viewName: jobs_pending
+            selectQuery: SELECT * FROM jobs WHERE attempts = 0
+        - createSequence: {sequenceName: jobs_seq}
+        - addNotNullConstraint: {tableName: jobs, columnName: queue_v2}
+        - addUniqueConstraint: {tableName: jobs, columnNames: queue_key, constraintName: uq_jobs}
+        - addPrimaryKey: {tableName: jobs, columnNames: id}
+        - dropForeignKeyConstraint: {baseTableName: jobs, constraintName: fk_jobs_old}
+        - modifyDataType: {tableName: jobs, columnName: payload_text, newDataType: text}
+        - insert:
+            tableName: jobs
+            columns:
+              - column: {name: queue_seed, value: default}
+        - update:
+            tableName: jobs
+            columns:
+              - column: {name: retried, valueNumeric: 0}
+            where: "1 = 1"
+        - delete: {tableName: jobs_archive, where: "1 = 1"}
+        - customChange: {class: com.example.Backfill, tableName: jobs_custom}
+        - output: {message: "createTable jobs_out", target: STDOUT}
+        - tagDatabase: {tag: v1}
+  - changeSet:
+      id: j9
+      author: kai
+      changes:
+        - sql:
+            sql: |
+              -- CREATE TABLE jobs_commented (id int);
+              SELECT 'DROP TABLE jobs' AS warning;
+              DO $$ BEGIN EXECUTE 'CREATE TABLE jobs_dyn (id int)'; END $$;
+              CREATE OR REPLACE VIEW jobs_view AS SELECT id FROM jobs;
+              CREATE TEMP TABLE jobs_tmp (id int);
+  - changeSet:
+      id: j10
+      author: kai
+      changes:
+        - addColumn:
+            tableName: jobs
+            columns:
+              - column:
+                  name: finished_at
+                  type: timestamptz
+  # - changeSet:
+  #     id: j11
+  #     author: kai
+  #     changes:
+  #       - dropTable: {tableName: jobs}
+  - include:
+      file: db/missing.yaml
+  - includeAll:
+      path: db/nowhere/
+  - createTable:
+      tableName: outside_changeset
+      columns:
+        - column: {name: id, type: int}
+  - changeSet:
+      id: j12
+      author: kai
+      labels: core
+      context: "prod, staging"
+      changes:
+        - createTable:
+            tableName: job_runs
+            columns:
+              - column: {name: job_id, type: bigint, constraints: {referencedTableName: jobs, referencedColumnNames: id, foreignKeyName: fk_runs_job}}
+              - column: {name: started_at, type: timestamptz}

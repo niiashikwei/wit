@@ -161,7 +161,7 @@ export async function runBench(suite: BenchSuite, d: BenchDeps, resume?: number)
     round = { ...round, runs: [...round.runs, run] };
     saveRound(d.root, round);
     // The tokens the agent reported, measured (BUD-7); none reported: estimated from its cost when read.
-    recordSpend({ at: run.at, part: "bench", usd: run.cost, count: 1, ...(run.tokens === null ? {} : { tokens: run.tokens, est: false }) });
+    recordSpend({ at: run.at, part: "bench", usd: run.cost, count: 1, ...(run.tokens === null ? {} : { tokens: run.tokens, est: false }), project: slug(d.root) });
     d.onRun?.(run, plan.done + i + 1, total);
   }
   if (round.status === "running") round = { ...round, status: "done" };

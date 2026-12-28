@@ -1,0 +1,17 @@
+{
+  "spec": {
+    "openapi": "3.0.0",
+    "paths": {
+      "/inner": {
+        "get": {}
+      }
+    }
+  },
+  "openapi": {
+    "paths": {
+      "/deeper": {
+        "get": {}
+      }
+    }
+  }
+}

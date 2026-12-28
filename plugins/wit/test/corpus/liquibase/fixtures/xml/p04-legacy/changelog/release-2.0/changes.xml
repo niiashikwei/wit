@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <changeSet id="c1" author="ops">
+    <renameTable oldTableName="EMPLOYEES" newTableName="STAFF"/>
+    <renameColumn tableName="STAFF" oldColumnName="DEPT_ID" newColumnName="DEPARTMENT_ID" columnDataType="NUMBER(10)"/>
+  </changeSet>
+  <changeSet id="c2" author="ops">
+    <sql splitStatements="true" endDelimiter=";">
+      ALTER TABLE staff ADD hire_date DATE;
+      ALTER TABLE staff ADD termination_date DATE;
+    </sql>
+    <dropForeignKeyConstraint baseTableName="STAFF" constraintName="FK_EMP_DEPT"/>
+    <dropColumn tableName="DEPARTMENTS" columnName="DEPT_NAME"/>
+  </changeSet>
+  <changeSet id="c3" author="ops">
+    <modifyDataType tableName="STAFF" columnName="FIRST_NAME" newDataType="VARCHAR2(100)"/>
+    <addNotNullConstraint tableName="STAFF" columnName="LAST_NAME"/>
+    <addUniqueConstraint tableName="DEPARTMENTS" columnNames="DEPT_ID" constraintName="UQ_DEPT"/>
+    <dropDefaultValue tableName="STAFF" columnName="HIRE_DATE"/>
+  </changeSet>
+</databaseChangeLog>

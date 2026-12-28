@@ -1,0 +1,12 @@
+{
+  "name": "api",
+  "scripts": {
+    "get": "node get.js",
+    "/paths": "echo"
+  },
+  "paths": {
+    "/x": {
+      "get": {}
+    }
+  }
+}

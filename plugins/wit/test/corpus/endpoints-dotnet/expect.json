@@ -1,0 +1,1768 @@
+{
+  "family": "endpoints-dotnet",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/Products"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/Products/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/Products/{id}/price"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/Products"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/Products/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "DELETE /api/Products/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PATCH /api/Products/{id}/stock"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/orders"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/orders"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/orders/{orderId}"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/orders/{orderId}"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/v1/orders/{orderId}/cancel"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/orders/{orderId}/cancel"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/order-summaries"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/v1/orders/{orderId}/address"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PATCH /api/v1/orders/{orderId}/address"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/orders/{orderId}/address"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PATCH /api/orders/{orderId}/address"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/Account/Login"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/Account/Logout"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/Account/refresh-token"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/Account/Me"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/Account/External/{provider}"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/Account/ExternalCallback"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/Account/Profile"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/Account/Profile"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /Admin/Users"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /Admin/Users/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /Admin/Users/create"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /Admin/Users/create"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /Admin/Users/{id}/lock"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v2/invoices"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v2/invoices/{invoiceId}"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v2/invoices/{invoiceId}/lines"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/v2/invoices/{invoiceId}/send"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/v2/invoices/{invoiceId}/void"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "DELETE /api/v2/invoices/{invoiceId}"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v2/invoices/Overdue"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "HEAD /api/files/{name}"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "OPTIONS /api/files"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/files/{name}/download"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/files/{name}/meta"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "HEAD /api/files/{name}/meta"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/files/upload"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/files/{path}"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /files/{slug}"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "ANY /api/files/sync"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "key": "ANY /api/files"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "ANY /"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "ANY /home"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "ANY /home/index"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "ANY /about"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /contact"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /contact"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "ANY /error/{code}"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /privacy"
+    },
+    {
+      "fixture": "fixtures/controllers/weather/Controllers/WeatherForecastController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v{version}/WeatherForecast"
+    },
+    {
+      "fixture": "fixtures/controllers/weather/Controllers/WeatherForecastController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v{version}/WeatherForecast/{city}"
+    },
+    {
+      "fixture": "fixtures/controllers/weather/Controllers/WeatherForecastController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v{version}/WeatherForecast/{city}/hourly"
+    },
+    {
+      "fixture": "fixtures/controllers/weather/Controllers/WeatherForecastController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/v{version}/WeatherForecast/{city}/alerts"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/TodoItems"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/TodoItems/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/TodoItems/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/TodoItems"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "DELETE /api/TodoItems/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/payments/Controllers/PaymentMethodsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/payment-methods"
+    },
+    {
+      "fixture": "fixtures/controllers/payments/Controllers/PaymentMethodsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/payment-methods/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/payments/Controllers/PaymentMethodsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/payment-methods"
+    },
+    {
+      "fixture": "fixtures/controllers/payments/Controllers/PaymentMethodsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/payment-methods/{id}/default"
+    },
+    {
+      "fixture": "fixtures/controllers/payments/Controllers/PaymentMethodsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "DELETE /api/payment-methods/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/hooks/Controllers/WebhooksController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /hooks/{provider}"
+    },
+    {
+      "fixture": "fixtures/controllers/hooks/Controllers/WebhooksController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /hooks/{provider}/replay/{eventId}"
+    },
+    {
+      "fixture": "fixtures/controllers/hooks/Controllers/WebhooksController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /hooks/{provider}/status"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /reports/daily"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /reports/monthly/{year}/{month}"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /poco"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/legacy/current"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/legacy/v2/current"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/legacy/doc"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/legacy/deprecated"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/items"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/items/by"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/items/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/items/withname/{name}"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/items/type/{catalogTypeId}/brand/{catalogBrandId}"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/items/type/all/brand/{catalogBrandId}"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/catalogtypes"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Catalog/catalogbrands"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/v1/Catalog/items"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/v1/Catalog/items"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "key": "DELETE /api/v1/Catalog/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Basket.API/Controllers/BasketController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/v1/Basket/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Basket.API/Controllers/BasketController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/v1/Basket"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Basket.API/Controllers/BasketController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/v1/Basket/checkout"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Basket.API/Controllers/BasketController.cs",
+      "framework": "aspnet-controllers",
+      "key": "DELETE /api/v1/Basket/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /Manage/Index"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /Manage/ChangePassword"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /Manage/ChangePassword"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /Manage/SetPassword"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /Manage/TwoFactorAuthentication"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /Manage/ResetAuthenticator"
+    },
+    {
+      "fixture": "fixtures/controllers/people/Controllers/PersonController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/people"
+    },
+    {
+      "fixture": "fixtures/controllers/people/Controllers/PersonController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/people/Search"
+    },
+    {
+      "fixture": "fixtures/controllers/people/Controllers/PersonController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/people/photo/{id}"
+    },
+    {
+      "fixture": "fixtures/controllers/people/Controllers/PersonController.cs",
+      "framework": "aspnet-controllers",
+      "key": "POST /api/people/{id}/Merge"
+    },
+    {
+      "fixture": "fixtures/controllers/i18n/Controllers/LocalizationController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/i18n/cultures"
+    },
+    {
+      "fixture": "fixtures/controllers/i18n/Controllers/LocalizationController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/i18n/cultures/{culture}/strings"
+    },
+    {
+      "fixture": "fixtures/controllers/i18n/Controllers/LocalizationController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/i18n/città/{nome}"
+    },
+    {
+      "fixture": "fixtures/controllers/i18n/Controllers/LocalizationController.cs",
+      "framework": "aspnet-controllers",
+      "key": "GET /api/i18n/übersicht"
+    },
+    {
+      "fixture": "fixtures/controllers/i18n/Controllers/LocalizationController.cs",
+      "framework": "aspnet-controllers",
+      "key": "PUT /api/i18n/cultures/{culture}/strings/{key}"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /todoitems"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /todoitems/complete"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /todoitems/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /todoitems"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "PUT /todoitems/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "DELETE /todoitems/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /weatherforecast"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /echo"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /ping"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "HEAD /ping"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "OPTIONS /options-probe"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items/by"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items/by/{name}"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items/{catalogItemId}/pic"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items/withsemanticrelevance/{text}"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items/type/{typeId}/brand/{brandId}"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/items/type/all/brand/{brandId}"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/catalogtypes"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/catalog/catalogbrands"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "PUT /api/catalog/items"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /api/catalog/items"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "DELETE /api/catalog/items/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /todos"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /todos/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /todos"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "PUT /todos/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "DELETE /todos/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /users/token/{provider}"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /version"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/admin/stats"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /api/admin/cache/clear"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/v1/orders"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/v2/orders"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/v1/orders/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/v2/orders/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /api/v1/orders"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /api/v2/orders"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /api/v1/orders/{id}/cancel"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /api/v2/orders/{id}/cancel"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /billing/customers"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /billing/customers"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /billing/customers/{customerId}"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /billing/customers/{customerId}/invoices"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /billing/customers/{customerId}/invoices/{invoiceId}/pay"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "DELETE /billing/customers/{customerId}"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /billing/payments"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /billing/payments/{paymentId}"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /billing/payments/{paymentId}/refund"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /hello/{name}"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /upload"
+    },
+    {
+      "fixture": "fixtures/minimal/admin-chains/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /health-ui"
+    },
+    {
+      "fixture": "fixtures/minimal/admin-chains/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /admin/users/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/admin-chains/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /admin/reports/daily"
+    },
+    {
+      "fixture": "fixtures/minimal/admin-chains/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /admin/reports/monthly/{year}/{month}"
+    },
+    {
+      "fixture": "fixtures/minimal/admin-chains/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "PATCH /admin/reports/{id}/archive"
+    },
+    {
+      "fixture": "fixtures/minimal/products-carter/ProductModule.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/products"
+    },
+    {
+      "fixture": "fixtures/minimal/products-carter/ProductModule.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /api/products/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/products-carter/ProductModule.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /api/products"
+    },
+    {
+      "fixture": "fixtures/minimal/products-carter/ProductModule.cs",
+      "framework": "aspnet-minimal",
+      "key": "PUT /api/products/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/products-carter/ProductModule.cs",
+      "framework": "aspnet-minimal",
+      "key": "DELETE /api/products/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /users/{userId}"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /users/register"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /users/login"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "PUT /todos/{id}/complete"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "DELETE /todos/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /todos/{id}/copy"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "PATCH /users/{id}/email"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "PUT /users/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "PATCH /users/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "PROPFIND /webdav/{path}"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "MKCOL /webdav/{path}"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /files/{path}"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /search"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "POST /items/{id}"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "GET /ünïcödé/{name}"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "key": "DELETE /verbatim/{id}"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '// GET: api/Products' scaffold comment above an action"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '// GET: api/Products/5' scaffold comment above an action"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "HttpClient.GetAsync to a relative prices URL inside an action"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a public [NonAction] mapping method in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a private helper method in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/catalog/Controllers/ProductsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "CreatedAtAction(nameof(GetProduct), ...) naming an action, not declaring one"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a [FromHeader(Name = \"x-requestid\")] parameter attribute"
+    },
+    {
+      "fixture": "fixtures/controllers/shop/Controllers/OrdersController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a [ProducesResponseType] attribute naming a type and a status"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "what": "Url.Action(nameof(ExternalCallback), ...) building a link to an action"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/AccountController.cs",
+      "framework": "aspnet-controllers",
+      "what": "LocalRedirect(returnUrl ?? \"/\") redirecting to a path"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "what": "RedirectToAction(nameof(Details), ...) naming an action"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "what": "RedirectToAction(\"Index\", \"Users\", ...) naming an action and controller"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a public override of Controller.OnActionExecuting, which the base marks [NonAction]"
+    },
+    {
+      "fixture": "fixtures/controllers/admin/Areas/Admin/Controllers/UsersController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a protected override of Dispose in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a static class of route constants, which is no controller"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a nested static class of route constants"
+    },
+    {
+      "fixture": "fixtures/controllers/billing/Controllers/InvoicesController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a public static helper method in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "what": "Created($\"/api/files/{...}/download\", null) giving a location URL"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "what": "Redirect to a CDN URL"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an Allow response header listing methods"
+    },
+    {
+      "fixture": "fixtures/controllers/storage/Controllers/FilesController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a private static helper in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "what": "View(\"Contact\", model) naming a view"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a [ResponseCache] attribute with named arguments"
+    },
+    {
+      "fixture": "fixtures/controllers/web/Controllers/HomeController.cs",
+      "framework": "aspnet-controllers",
+      "what": "TempData[\"Sent\"] indexing with a string"
+    },
+    {
+      "fixture": "fixtures/controllers/weather/Controllers/WeatherForecastController.cs",
+      "framework": "aspnet-controllers",
+      "what": "[ApiVersion(\"1.0\")] on a controller, which is no route"
+    },
+    {
+      "fixture": "fixtures/controllers/weather/Controllers/WeatherForecastController.cs",
+      "framework": "aspnet-controllers",
+      "what": "[MapToApiVersion(\"2.0\")] on an action, which is no route"
+    },
+    {
+      "fixture": "fixtures/controllers/weather/Controllers/WeatherForecastController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a collection expression of strings in a static field"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '// PUT: api/TodoItems/5' scaffold comment"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '// POST: api/TodoItems' scaffold comment"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '// DELETE: api/TodoItems/5' scaffold comment"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a private bool helper in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/todo/Controllers/TodoItemsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a private static mapping helper in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/payments/Controllers/PaymentMethodsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a [Produces(\"application/json\")] attribute on a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/payments/Controllers/PaymentMethodsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a [Consumes(\"application/json\")] attribute on an action"
+    },
+    {
+      "fixture": "fixtures/controllers/hooks/Controllers/WebhooksController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a private const holding a route parameter, which is no route by itself"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a Refit [Get(\"/users/{user}\")] client method on an interface"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a Refit [Post(...)] client method on an interface"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "[HttpGet] on an interface method, which no controller declares"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a [NonController] class whose name ends in Controller"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an internal controller class, which is not discovered"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a controller class with no access modifier (internal by default)"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an open generic controller, which is not discovered"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an abstract controller base with only a protected helper"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a public static method with [HttpGet], which is no action"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a generic method with [HttpGet], which is no action"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a protected method with [HttpGet], which is no action"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an internal method with [HttpGet], which is no action"
+    },
+    {
+      "fixture": "fixtures/controllers/reports/Controllers/ReportsController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a controller nested in another class, which is not discovered"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a line-commented [HttpGet(\"old\")] action"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a block-commented [HttpPost(\"bulk\")] action"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an [HttpGet(...)] inside an XML doc comment"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an [HttpDelete(...)] inside a string constant"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a commented-out [HttpPut] above a [NonAction] method"
+    },
+    {
+      "fixture": "fixtures/controllers/legacy/Controllers/LegacyController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a commented-out [HttpPatch] above a private method"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '// GET api/v1/[controller]/items[...]' comment with a route token"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '//PUT api/v1/[controller]/items' comment"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '//DELETE api/v1/[controller]/id' comment"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a private async helper returning items in a controller"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Catalog.API/Controllers/CatalogController.cs",
+      "framework": "aspnet-controllers",
+      "what": "ids.Split(',') on a query string"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Basket.API/Controllers/BasketController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a '// DELETE api/values/5' comment from a template"
+    },
+    {
+      "fixture": "fixtures/controllers/eshop/Basket.API/Controllers/BasketController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an event bus Publish call in an action"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a [TempData] property in a controller, which is no action"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a get-only property holding an otpauth URL format"
+    },
+    {
+      "fixture": "fixtures/controllers/identity/Controllers/ManageController.cs",
+      "framework": "aspnet-controllers",
+      "what": "a private AddErrors helper inside a #region"
+    },
+    {
+      "fixture": "fixtures/controllers/people/Controllers/PersonController.cs",
+      "framework": "aspnet-controllers",
+      "what": "File(bytes, \"image/jpeg\") returning a content type"
+    },
+    {
+      "fixture": "fixtures/controllers/i18n/Controllers/LocalizationController.cs",
+      "framework": "aspnet-controllers",
+      "what": "an interpolated greeting string returned by an action"
+    },
+    {
+      "fixture": "fixtures/controllers/tests/Catalog.Tests/ProductsControllerTests.cs",
+      "framework": "aspnet-controllers",
+      "what": "HttpClient.GetAsync(\"/api/Products\") in a test"
+    },
+    {
+      "fixture": "fixtures/controllers/tests/Catalog.Tests/ProductsControllerTests.cs",
+      "framework": "aspnet-controllers",
+      "what": "an [InlineData(\"/api/Products/1\")] test case"
+    },
+    {
+      "fixture": "fixtures/controllers/tests/Catalog.Tests/ProductsControllerTests.cs",
+      "framework": "aspnet-controllers",
+      "what": "an [InlineData(\"/api/Products/2/price\")] test case"
+    },
+    {
+      "fixture": "fixtures/controllers/tests/Catalog.Tests/ProductsControllerTests.cs",
+      "framework": "aspnet-controllers",
+      "what": "PostAsJsonAsync(\"/api/Products\", ...) in a test"
+    },
+    {
+      "fixture": "fixtures/controllers/tests/Catalog.Tests/ProductsControllerTests.cs",
+      "framework": "aspnet-controllers",
+      "what": "DeleteAsync(\"/api/Products/1\") in a test"
+    },
+    {
+      "fixture": "fixtures/controllers/tests/Catalog.Tests/ProductsControllerTests.cs",
+      "framework": "aspnet-controllers",
+      "what": "a test class whose public [Fact] methods are no actions"
+    },
+    {
+      "fixture": "fixtures/controllers/tests/Catalog.Tests/ProductsControllerTests.cs",
+      "framework": "aspnet-controllers",
+      "what": "a controller constructed and called directly in a test"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a SignalR hub method"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a SignalR hub method renamed with [HubMethodName]"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a gRPC service override"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a Razor PageModel OnGet handler"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a Razor PageModel OnPostDelete handler"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a Blazor component's [Route(\"/counter\")]"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a Blazor component's [Route] with a route parameter"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a middleware InvokeAsync method"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "an action filter's OnActionExecuting with an [HttpGet]"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "an action filter's OnActionExecuted"
+    },
+    {
+      "fixture": "fixtures/controllers/realtime/Hubs/ChatHub.cs",
+      "framework": "aspnet-controllers",
+      "what": "a custom HttpMethodAttribute subclass declaration"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "TypedResults.Created($\"/todoitems/{...}\", ...) giving a location URL"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "a local handler function named like a route (GetTodo)"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapHub<ChatHub>(\"/hubs/chat\") maps a SignalR hub"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapHealthChecks(\"/healthz\") maps a health check"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapFallbackToFile(\"index.html\") serves a static file"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapControllers() maps controllers, not a route"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapRazorPages() maps pages, not a route"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseStaticFiles() serves files"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseDefaultFiles() rewrites to default files"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseSwagger() serves the OpenAPI document"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseSwaggerUI() serves the Swagger UI"
+    },
+    {
+      "fixture": "fixtures/minimal/hello/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": ".WithName(\"GetWeatherForecast\") names an endpoint, not a route"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "TypedResults.Created($\"/api/catalog/items/{...}\") giving a location URL"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "TypedResults.PhysicalFile serving a picture file"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "a [Description(...)] attribute on a handler parameter"
+    },
+    {
+      "fixture": "fixtures/minimal/eshop/Catalog.API/Apis/CatalogApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "a '// Routes for querying catalog items.' comment"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "group.MapIdentityApi<TodoUser>() maps the framework's identity endpoints"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "group.WithTags(\"Todos\") tags a group, no route"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "group.WithParameterValidation(...) adds a filter, no route"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "TypedResults.Created($\"/todos/{...}\", ...) giving a location URL"
+    },
+    {
+      "fixture": "fixtures/minimal/todo-api/TodoApi.cs",
+      "framework": "aspnet-minimal",
+      "what": "an OpenAPI response transformer keyed \"401\""
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "v1.MapOrders() calls a route-mapping extension, not a route"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": ".WithGroupName(\"v1\") names a group, no route"
+    },
+    {
+      "fixture": "fixtures/minimal/orders-groups/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": ".RequireAuthorization(\"admin\") names a policy, no route"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "what": "HttpClient.PostAsync to a refunds URL inside a handler"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "what": "HttpClient.GetFromJsonAsync to a refunds URL inside a handler"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "what": "a static class of route constants"
+    },
+    {
+      "fixture": "fixtures/minimal/billing/BillingEndpoints.cs",
+      "framework": "aspnet-minimal",
+      "what": "Results.StatusCode(502) in a handler"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "endpoints.MapControllers() maps controllers, not a route"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "endpoints.MapHub<NotificationHub>(\"/notifications\") maps a hub"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "endpoints.MapGrpcService<GreeterService>() maps a gRPC service"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "endpoints.MapControllerRoute(...) declares a conventional route pattern"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "endpoints.MapFallbackToController(\"Index\", \"Home\") is a fallback"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.Map(\"/legacy\", ...) branches the middleware pipeline"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapWhen(...) branches the middleware pipeline on a predicate"
+    },
+    {
+      "fixture": "fixtures/minimal/startup/Startup.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseExceptionHandler(\"/Home/Error\") names an error path"
+    },
+    {
+      "fixture": "fixtures/minimal/admin-chains/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "Results.Redirect(\"/healthchecks-ui\") redirecting to a path"
+    },
+    {
+      "fixture": "fixtures/minimal/admin-chains/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "an endpoint filter's InvokeAsync"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "HttpClient.GetFromJsonAsync(\"/todos\") in a client"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "HttpClient.PostAsJsonAsync(\"/todos\", ...) in a client"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "HttpClient.PutAsJsonAsync(\"/todos/1\", ...) in a client"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "HttpClient.DeleteAsync(\"/todos/1\") in a client"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "new HttpRequestMessage(HttpMethod.Get, \"/todos/2\")"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "HttpClient.PatchAsync(\"/todos/3\", ...) in a client"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapGet(...) inside a string literal"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapPost(...) inside a verbatim string"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapDelete(...) inside an interpolated string"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "a line-commented app.MapGet(\"/commented\", ...)"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "a block-commented app.MapPut(\"/block\", ...)"
+    },
+    {
+      "fixture": "fixtures/minimal/client-worker/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "a comment saying the client declares no routes"
+    },
+    {
+      "fixture": "fixtures/minimal/products-carter/ProductModule.cs",
+      "framework": "aspnet-minimal",
+      "what": "Results.CreatedAtRoute(nameof(GetProduct), ...) naming a route"
+    },
+    {
+      "fixture": "fixtures/minimal/products-carter/ProductModule.cs",
+      "framework": "aspnet-minimal",
+      "what": ".Produces<ProductResponse>(...) describing a response"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "what": "an IEndpoint interface's MapEndpoint declaration"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "what": "endpoint.MapEndpoint(builder) dispatching to registered endpoints"
+    },
+    {
+      "fixture": "fixtures/minimal/clean-endpoints/Endpoints.cs",
+      "framework": "aspnet-minimal",
+      "what": ".HasPermission(Permissions.UsersAccess) on an endpoint"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "Results.File(path) serving a file from a handler"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "Results.Created($\"/items/{...}\", null) giving a location URL"
+    },
+    {
+      "fixture": "fixtures/minimal/verbs/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "a [FromQuery(Name = \"q\")] parameter attribute"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseRewriter(...AddRedirect(...)) rewrites paths"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseStatusCodePagesWithReExecute(\"/error/{0}\") re-executes a path"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseExceptionHandler(\"/error\") names an error path"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.UseFileServer() serves static files"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapStaticAssets() serves static assets"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapOpenApi() maps the framework's OpenAPI document"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapScalarApiReference() maps an API reference UI"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapSwagger() maps the Swagger document"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapReverseProxy() forwards to other services"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapPrometheusScrapingEndpoint() maps a metrics scrape"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapDefaultControllerRoute() declares the conventional route"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapBlazorHub() maps the Blazor hub"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapRazorComponents<App>() maps components"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapFallback(...) maps a fallback"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapFallbackToPage(\"/_Host\") maps a page fallback"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapGroup(\"/unused\") with no endpoints in it"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapHealthChecks(\"/ready\", ...) maps a health check"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapHub<PresenceHub>(\"/hubs/presence\", ...) maps a hub"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapGrpcService<OrdersGrpc>() maps a gRPC service"
+    },
+    {
+      "fixture": "fixtures/minimal/framework-endpoints/Program.cs",
+      "framework": "aspnet-minimal",
+      "what": "app.MapGrpcReflectionService() maps gRPC reflection"
+    }
+  ]
+}

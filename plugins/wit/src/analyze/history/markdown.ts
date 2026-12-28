@@ -18,16 +18,47 @@ export function mdText(s: string): string {
   return s.replace(/[\\`*_[\]<>|!]/g, (c) => `\\${c}`).replace(/\r\n|\r|\n/g, " ");
 }
 
-type Summary = ReturnType<typeof summarize>;
+export type Summary = ReturnType<typeof summarize>;
 const short = (sha: string) => sha.slice(0, 7);
 const pct = (v: number | null) => (v === null ? "" : ` (${v}%)`);
 const tail = (subject: string | null) => (subject ? `: ${mdText(subject)}` : "");
 
-/** A range's summary as Markdown: its label, the headline, then each section with its count, its flags' stories (or files) and, for Tests, coverage. */
-export function toMarkdown(summary: Summary, home?: string): string {
+/** What an export adds to toMarkdown (SNAP-5, SNAP-6): bounded blame as an export's, History's reading state, and authors and prompt excerpts by 12-character SHA when asked for. */
+export type MarkdownExport = { exported?: boolean; reading?: number | null; authors?: Record<string, string | null>; excerpts?: Record<string, string | null> };
+
+/** Words for a flag found at the start of a range whose earlier history an export didn't read (SNAP-5). */
+export const NOT_READ = "earlier history wasn't read for this export";
+
+/**
+ * Each bounded flag's story, wherever it sits in `v`, as an export reads it: "at or before <A>" (A's
+ * tag, or its short SHA) and that earlier history wasn't read, with no reading progress.
+ */
+export function exportedBlame<T>(v: T, A: string): T {
+  const walk = (x: unknown): unknown => {
+    if (Array.isArray(x)) return x.map(walk);
+    if (!x || typeof x !== "object") return x;
+    const o = Object.fromEntries(Object.entries(x).map(([k, y]) => [k, walk(y)])) as Record<string, unknown>;
+    if (o.blame === "bounded" && typeof o.story === "string") o.story = o.story.replace(/ at or before [0-9a-f]{7,40}/, ` at or before ${A} (${NOT_READ})`);
+    return o;
+  };
+  return walk(v) as T;
+}
+
+/**
+ * A range's summary as Markdown: its label, the headline, then each section with its count, its flags' or entities' stories, its files, Data's last
+ * schema change and, for Tests, coverage. `ex.reading`, below complete, is the share of the range read: every section
+ * says "reading… k%" for its change, never "No change", as the page does, and an export says it first.
+ */
+export function toMarkdown(summary: Summary, home?: string, ex: MarkdownExport = {}): string {
+  const reading = ex.reading ?? null;
+  const from = summary.range.from;
+  const told = ex.exported ? exportedBlame(summary, from.tag ?? short(from.sha)) : summary;
   // The headline is Wit's own sentence (its key is "text", as a prompt's is): taken before prompts are hidden.
-  const s = withoutPrompts(summary) as Summary;
-  const lines = [`# ${mdText(s.range.label)}`, "", mdText(summary.headline.text)];
+  const s = withoutPrompts(told) as Summary;
+  // An export's author (`by <name>`, only from --with-authors) and prompt excerpt (only from --with-prompts), by 12-character SHA.
+  const by = (sha: string) => (ex.authors?.[sha.slice(0, 12)] ? `, by ${mdText(ex.authors[sha.slice(0, 12)]!)}` : "");
+  const asked = (sha: string) => (ex.excerpts?.[sha.slice(0, 12)] ? `; prompt “${mdText(ex.excerpts[sha.slice(0, 12)]!)}”` : "");
+  const lines = [...(reading === null || !ex.exported ? [] : [`History was still being read: ${reading}%`, ""]), `# ${mdText(s.range.label)}`, "", mdText(summary.headline.text)];
   let bytes = Buffer.byteLength(lines.join("\n"));
   const add = (line: string) => {
     if (bytes + Buffer.byteLength(line) + 1 > MD_MAX - RESERVE) return false;
@@ -37,18 +68,20 @@ export function toMarkdown(summary: Summary, home?: string): string {
   };
   for (const sec of s.sections) {
     add("");
-    add(`## ${sec.title}${sec.byFile ? " (by file)" : ""}: ${sec.change}`);
+    add(`## ${sec.title}: ${reading !== null ? `reading… ${reading}%` : sec.change}`);
     let left = 0;
     for (const f of sec.items) {
       const c = f.commit;
-      if (!add(`- ${mdText(f.story)}${c ? ` (${short(c.sha)}, ${mdText(c.attribution.label)})${tail(c.subject)}` : ""}`)) left++;
+      if (!add(`- ${mdText(f.story)}${c ? ` (${short(c.sha)}, ${mdText(c.attribution.label)}${by(c.sha)})${tail(c.subject)}${asked(c.sha)}` : ""}`)) left++;
     }
-    for (const f of sec.files ?? []) if (!add(`- ${f.change} ${mdText(f.path)} in ${short(f.sha)} (${mdText(f.attribution.label)})${tail(f.subject)}`)) left++;
+    for (const e of sec.entities ?? []) if (!add(`- ${mdText(e.story)} (${short(e.commit.sha)}, ${mdText(e.commit.attribution.label)}${by(e.commit.sha)})${tail(e.commit.subject)}${asked(e.commit.sha)}`)) left++;
+    for (const f of sec.files ?? []) if (!add(`- ${f.change} ${mdText(f.path)} in ${short(f.sha)} (${mdText(f.attribution.label)}${by(f.sha)})${tail(f.subject)}${asked(f.sha)}`)) left++;
+    if (sec.last) add(`Schema last changed in ${short(sec.last.sha)} (${mdText(sec.last.attribution.label)}${by(sec.last.sha)})${tail(sec.last.subject)}${asked(sec.last.sha)}`);
     if (sec.coverage) {
       const { lines: l, changedCode: cc } = sec.coverage;
       add(`Coverage: lines ${l.a.label}${pct(l.a.value)} → ${l.b.label}${pct(l.b.value)}; changed code ${cc.label}${pct(cc.value)}`);
     }
-    if (left) lines.push(`- +${left} more ${sec.byFile ? "files" : "flags"}: open the range in Wit`);
+    if (left) lines.push(`- +${left} more ${sec.entities ? "entities and files" : "flags"}: open the range in Wit`);
   }
   return tildeHome(lines.join("\n") + "\n", home);
 }

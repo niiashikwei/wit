@@ -91,6 +91,8 @@ export interface ScanDeps {
   /** Requests made so far. */
   requests: () => number;
   maxLookups?: number;
+  /** The project the scan was for (BUD-16), its slug. */
+  project?: string;
 }
 
 /** Asks every registry about the topics, looks up the picked repositories, saves the cache and records the spend. */
@@ -125,6 +127,6 @@ export async function scan(topics: string[], d: ScanDeps): Promise<Scanned> {
   const out: Scanned = { fetchedAt: d.now, topics: { ...previous?.topics, ...Object.fromEntries(topics.map((t) => [t, d.now])) }, sources: statuses, listings, repos, requests: d.requests() };
   mkdirSync(witHome(), { recursive: true });
   writeFileSync(scanFile(), JSON.stringify(out));
-  recordSpend({ at: d.now, part: "scan", usd: 0, count: out.requests, tokens: 0, est: false });
+  recordSpend({ at: d.now, part: "scan", usd: 0, count: out.requests, tokens: 0, est: false, ...(d.project ? { project: d.project } : {}) });
   return out;
 }

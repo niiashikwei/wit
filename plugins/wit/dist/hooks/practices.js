@@ -34,6 +34,8 @@ import { home, h, loadState, log, recording, saveState } from "./store.js";
                                                                                                        
      
                            
+                                                                                                                                                    
+                       
                                                                                                  
                               
                                                                                                                
@@ -53,7 +55,7 @@ export const HOLDOUT_EVERY = 5;
 const LISTED                    = [
   {
     id: "router", label: "Model router", group: "Cost", agent: "hook", better: "lower", rule: null,
-    subagentRule: null, perRun: false, keyPhrase: null,
+    subagentRule: null, perRun: false, names: /rout/i, keyPhrase: null,
     responsibility: "Sends each prompt to the cheapest model that can do it. Free rules go first, then Haiku classifies.",
     measure: "Spend per task",
   },
@@ -62,7 +64,7 @@ const LISTED                    = [
     perRun: true,
     responsibility: "Write a failing test first, then the code. Measured from the order of edits and test runs in each task.",
     rule: "TDD: write a failing test first and watch it fail, then write the code that makes it pass. When the work is done, run the practice-tests reviewer on the diff.",
-    keyPhrase: /\bfailing tests? first\b|\btests? first\b|\btest-first\b|\bTDD\b|\bred[- ](?:then[- ])?green\b/i,
+    names: /\btdd\b|test-first/i, keyPhrase: /\bfailing tests? first\b|\btests? first\b|\btest-first\b|\bTDD\b|\bred[- ](?:then[- ])?green\b/i,
     measure: "Code episodes (refactors under green tests aside) with a new test seen failing before the code changed",
   },
   {
@@ -70,7 +72,7 @@ const LISTED                    = [
     perRun: true,
     responsibility: "Every change ships with tests covering all its requirements and all logical paths (lines and branches).",
     rule: "Coverage: cover every requirement and every logical path (lines and branches) of the code you change with tests; don't call it done below 100% on that code.",
-    keyPhrase: /\b100\s?%(?:\s+of)?\s+(?:lines?|branch(?:es)?|coverage)\b|\b(?:full|complete)\s+(?:test\s+)?coverage\b|\bcover every\b/i,
+    names: /coverage/i, keyPhrase: /\b100\s?%(?:\s+of)?\s+(?:lines?|branch(?:es)?|coverage)\b|\b(?:full|complete)\s+(?:test\s+)?coverage\b|\bcover every\b/i,
     measure: "Code tasks that end with a passing coverage run, every changed file at 100% where a report shows it",
   },
   {
@@ -78,7 +80,7 @@ const LISTED                    = [
     perRun: true,
     responsibility: "Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task writes or changes.",
     rule: "Testing pyramid: add mostly fast unit tests, fewer integration tests and the fewest end-to-end tests.",
-    keyPhrase: /\btest(?:ing)?[- ]pyramid\b|\bmostly (?:fast )?unit tests\b/i,
+    names: /pyramid/i, keyPhrase: /\btest(?:ing)?[- ]pyramid\b|\bmostly (?:fast )?unit tests\b/i,
     measure: "Tests written or changed that are unit-level",
   },
   {
@@ -86,7 +88,7 @@ const LISTED                    = [
     perRun: false,
     responsibility: "Single responsibility, open/closed, Liskov, interface segregation, dependency inversion. A blind judge scores a sample of tasks.",
     rule: "SOLID: apply the SOLID principles when writing code. When the work is done, run the practice-design reviewer on the diff.",
-    keyPhrase: /\bSOLID\b|\bpractice-design\b/,
+    names: /solid/i, keyPhrase: /\bSOLID\b|\bpractice-design\b/,
     measure: "Average SOLID score (0-100) from a blind-judged sample",
   },
   {
@@ -94,7 +96,7 @@ const LISTED                    = [
     perRun: true,
     responsibility: "Every requirement captured, implemented and tested before a task is called done.",
     rule: "Requirements: before calling work done, confirm every requirement is captured, implemented and tested, and run the practice-requirements reviewer.",
-    keyPhrase: /\bevery requirement\b|\brequirements? (?:are |is )?(?:fully )?met\b|\bpractice-requirements\b/i,
+    names: /requirement/i, keyPhrase: /\bevery requirement\b|\brequirements? (?:are |is )?(?:fully )?met\b|\bpractice-requirements\b/i,
     measure: "Code tasks that end with passing tests named for the files they changed",
   },
   {
@@ -102,7 +104,7 @@ const LISTED                    = [
     perRun: true,
     responsibility: "Read the code and the subject before planning. Measured by research calls before the first edit.",
     rule: "Research first: study the subject and the overall goal (read the code, search) before you plan or edit.",
-    keyPhrase: /\bresearch first\b|\b(?:read|study) (?:the )?(?:code|subject)\b[^.\n]{0,60}\bbefore\b/i,
+    names: /research/i, keyPhrase: /\bresearch first\b|\b(?:read|study) (?:the )?(?:code|subject)\b[^.\n]{0,60}\bbefore\b/i,
     measure: "Research calls before the first edit (up to 10)",
   },
   {
@@ -110,7 +112,7 @@ const LISTED                    = [
     subagentRule: "The main thread has approved the plan; record any decision you make and its reason in your report; do not stop to ask for approval.", perRun: false,
     responsibility: "Plan before editing and clarify the plan before implementing. Measured by a plan and a question before the first edit.",
     rule: "Plan first: write a plan and clarify it with me before implementing; make no edits until I approve it.",
-    keyPhrase: /\bplan first\b|\b(?:write|make) a plan\b[^.\n]{0,60}\b(?:approv|clarif)/i,
+    names: /\bplan/i, keyPhrase: /\bplan first\b|\b(?:write|make) a plan\b[^.\n]{0,60}\b(?:approv|clarif)/i,
     measure: "Tasks planned and clarified before the first edit",
   },
   {
@@ -118,7 +120,7 @@ const LISTED                    = [
     subagentRule: null, perRun: false,
     responsibility: "For visual work, a clickable mockup is approved before any implementation.",
     rule: "Mockups: for visual or UI work, build a playable mockup and get my approval before implementing.",
-    keyPhrase: /\b(?:playable|clickable) mock-?up\b|\bmock-?up\b[^.\n]{0,60}\bapprov/i,
+    names: /mockup/i, keyPhrase: /\b(?:playable|clickable) mock-?up\b|\bmock-?up\b[^.\n]{0,60}\bapprov/i,
     measure: "UI tasks with a mockup shown and then approved (a question or plan approval) before the first edit",
   },
   {
@@ -126,7 +128,7 @@ const LISTED                    = [
     subagentRule: null, perRun: false,
     responsibility: "Run independent tasks side by side when they touch different files. Measured by how much the agents' time overlapped.",
     rule: "Parallel: run independent tasks in parallel (separate subagents) when they touch different files and can't conflict; keep conflicting work sequential.",
-    keyPhrase: /\bin parallel\b|\bparallel(?:ise|ize)\b/i,
+    names: /parallel/i, keyPhrase: /\bin parallel\b|\bparallel(?:ise|ize)\b/i,
     measure: "Wall time of a task's agents as a share of their summed time (lower is more parallel)",
   },
 ];

@@ -89,7 +89,7 @@ test("Flow's details rank the CI stages by critical-path minutes a week, each wi
   const ci = await api(S, request, "api/wit_ci?range=7d");
   assert.deepEqual(ci.bottlenecks, BOTTLENECKS, "the tool ranks the stages as the analysis does on the seeded jobs");
   assert.deepEqual(ci.bottlenecks.map((b: { minutesPerWeek: number }) => b.minutesPerWeek), [...ci.bottlenecks.map((b: { minutesPerWeek: number }) => b.minutesPerWeek)].sort((a, b) => b - a), "most minutes first");
-  const { page, errors } = await openPage(S, "#flow?details=1");
+  const { page, errors } = await openPage(S, "#code?pic=delivery&details=1");
   const sec = page.locator('section:has(> h2:text-is("CI critical path"))');
   await sec.locator(".hbars").waitFor();
   // Tiles: the runs with jobs and the median critical path.
@@ -110,15 +110,15 @@ test("Flow's details rank the CI stages by critical-path minutes a week, each wi
     assert.ok(text.includes(`CI · ${fmtMs(p.totalMs)}`), `path ${i}: ${text}`);
     assert.ok(text.includes(p.segments.map((s) => `${s.job} ${fmtMs(s.ms)}`).join(" › ")), `path ${i} segments: ${text}`);
   }
-  // Flow's key number is the same median.
-  await page.evaluate(() => { location.hash = "#flow"; });
-  await page.locator("#sum-flow").getByRole("button", { name: new RegExp(`^Median critical path ${fmtMs(ci.medianPathMs).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).waitFor();
+  // Code › Delivery's key number is the same median.
+  await page.evaluate(() => { location.hash = "#code?pic=delivery"; });
+  await page.locator("#sum-code").getByRole("button", { name: new RegExp(`^Median critical path ${fmtMs(ci.medianPathMs).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`) }).waitFor();
   assert.deepEqual(errors, []);
   await page.close();
 });
 
 // @req CI-5
-test("the CI heat map in Flow's details has a row per stage, hottest first, and a column per day, each cell saying its minutes", async ({ S, request }) => {
+test("the CI heat map in Code › Delivery's details has a row per stage, hottest first, and a column per day, each cell saying its minutes", async ({ S, request }) => {
   const ci = await api(S, request, "api/wit_ci?range=7d");
   assert.deepEqual(ci.heatmap, HEAT);
   assert.equal(ci.heatmap.granularity, "day");
@@ -127,7 +127,7 @@ test("the CI heat map in Flow's details has a row per stage, hottest first, and 
   assert.deepEqual(totals, [...totals].sort((a: number, b: number) => b - a), "hottest stage first");
   assert.deepEqual([...ci.heatmap.stages].sort(), ["build", "e2e", "install", "queue", "unit"]);
   // On screen: the same rows and columns, every cell's minutes written in it.
-  const { page, errors } = await openPage(S, "#flow?details=1");
+  const { page, errors } = await openPage(S, "#code?pic=delivery&details=1");
   const map = page.getByRole("region", { name: "Critical-path minutes per stage and day" });
   await map.waitFor();
   assert.deepEqual(await map.locator("thead th").allTextContents(), ["Stage", ...HEAT.periods.map((p: string) => p.slice(5))]);

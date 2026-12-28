@@ -2,7 +2,7 @@
 
 <!-- Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand. -->
 
-Every number Wit shows, by dashboard view. 161 metrics. Ask for one with the `wit_definitions` tool.
+Every number Wit shows, by dashboard view. 170 metrics. Ask for one with the `wit_definitions` tool.
 
 ## Overview
 
@@ -38,6 +38,39 @@ Time a suggested fix would give back each week. An estimate of the time an impro
 - **Bands:** –
 - **Group:** Health
 - **Related:** `improvements.score`
+
+### Needs you now (`briefing.critical`)
+
+Briefing items that rank critical, before any dollar figure. An item is critical when one of five rules applies, in this order: a session waiting on you, failing on main (CI or local tests), a guardrail broken at HEAD, a missed target from your goals file, a bad health stage. Critical items rank first, by rule, whatever they are worth.
+
+- **Formula:** count of items under the 5 critical rules
+- **Source:** wit_briefing: Right now, CI on main, local test reports, guardrails, your goals file and Health
+- **Unit:** count · **Better:** lower
+- **Bands:** good ≤ 0, needs a look ≤ 0, else bad
+- **Group:** Briefing
+- **Related:** `status.waiting`, `health.score`, `briefing.flagged`
+
+### Also flagged (`briefing.flagged`)
+
+Unpriced items banded warn or bad: below the cards, or among them. Items the briefing can't put a dollar figure on (a risky file, the change failure rate, rising spend) whose band is needs a look or bad: the Also flagged strip below the top 5 cards (up to 3, one per page), and any that is already one of the cards, as when nothing is critical. They rank after every priced item, by band, then how sure.
+
+- **Formula:** the Also flagged strip's items + the unpriced items banded warn or bad among the top 5
+- **Source:** wit_briefing: Code's scan, DORA, spend and the other unpriced sources
+- **Unit:** count · **Better:** lower
+- **Bands:** good ≤ 0, needs a look ≤ 3, else bad
+- **Group:** Briefing
+- **Related:** `briefing.critical`, `code.changeRisk`, `dora.changeFailureRate`
+
+### Value a month, expected (`briefing.valueUsdMonth`)
+
+What the priced changes are worth a month, weighted by odds. Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum.
+
+- **Formula:** Σ (low + high) ÷ 2 × confidence, per month (× 4.33 weeks)
+- **Source:** wit_briefing: Improvements' rules, actions and the Catalogue's recommendations, each in its own window
+- **Unit:** usd · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Briefing
+- **Related:** `improvements.minutesPerWeek`, `cost.estimated`, `briefing.critical`
 
 ### Waiting on you (`status.waiting`)
 
@@ -105,7 +138,7 @@ How close the project is to all its targets, 0 to 100. Each target's attainment 
 - **Group:** Targets
 - **Related:** `targets.met`, `health.score`
 
-## Flow
+## Code
 
 ### Deploy frequency (`dora.deployFrequency`)
 
@@ -370,8 +403,6 @@ Time hooks make you wait, per prompt. Time spent in hooks that block work (befor
 - **Bands:** good ≤ 10 s, needs a look ≤ 30 s, else bad
 - **Group:** Local pipeline and waiting
 - **Related:** `hooks.p95`, `levers.hotHooks`
-
-## Code
 
 ### Tests (`tests.count`)
 
@@ -724,6 +755,17 @@ Files that change a lot and hold complex code. Source files in the top tenth for
 - **Bands:** good ≤ 0, needs a look ≤ 5, else bad
 - **Group:** Code analysis
 - **Related:** `code.complexity`, `quality.hotspots`, `code.patchCoverage`
+
+### Likely design breaks (`code.designBreaks`)
+
+Overrides that refuse their base's work (L), part-stubbed interfaces (I). SOLID's L and I, each likely: a class that overrides a member its base implements with a body that only refuses or is empty (Liskov substitution), and a class that stubs some of an interface's members while it implements others (interface segregation). Each file is read on its own and the reads are joined across the project by type name, in Now and at each commit History reads.
+
+- **Formula:** count of L flags (Subtype.member) and I flags (Implementer : Interface) over the source files
+- **Source:** Wit's scan of the tracked source (approximate)
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Code analysis
+- **Related:** `history.flagsHeld`, `code.size`
 
 ### Complex functions (`code.complexity`)
 
@@ -1180,10 +1222,10 @@ How much of Wit's own budget is used this period. When you set a budget for Wit'
 
 ### Wit's own tokens (`budget.witTokens`)
 
-Tokens Wit itself added or spent: last hour, day, 30 days. Model tokens that exist because of Wit, over the rolling last hour, day and 30 days: the context its hooks add to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend. Only benchmark runs that report their usage are measured; the rest is an estimate at about 4 characters a token (a line written before 2.5.0 from its dollars at its model's input price), and a figure with any estimate in it is shown with ≈, never as measured. Each figure carries its dollars: the injected context is priced as an estimate (≈) at the input price of the model used most in the last 30 days, and what has no price is shown as unpriced, never as $0.
+What Wit cost this project: last hour, day, 30 days, since start. Model tokens that exist because of Wit, for this project, over the rolling last hour, day and 30 days and since the project began: the context its hooks inject, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend for it. Its tool results are counted from Claude Code's usage (a result alone in its turn as the turn's input growth, priced as a cache write and then a cache read on each later turn until a compaction; results sharing a turn split it by characters, ≈), and the injected context is priced as an estimate (≈) at about 4 characters a token at the input price of the model used most in the last 30 days, with what has no price shown as unpriced, never $0. Spend from before Wit tagged it by project is shown apart, never in the project's figure, so a window with some reads "or more" (+); since start is kept by closed day, so it outlives the transcripts Claude Code deletes.
 
-- **Formula:** Σ tokens recorded in each window, now − 1 h, 24 h or 30 days up to now, by part
-- **Source:** Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans) and this project's transcripts (Wit's tool results)
+- **Formula:** Σ tokens in each window, now − 1 h, 24 h or 30 days (or the project's first session) up to now, by part
+- **Source:** Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans, each tagged with its project), this project's transcripts (Wit's tool results and Claude Code's usage) and the store's kept daily totals
 - **Unit:** tokens · **Better:** lower
 - **Bands:** –
 - **Group:** Wit's own spend
@@ -1201,107 +1243,6 @@ Tokens of context Wit's hooks added to your sessions. Each hook answer the model
 - **Related:** `budget.witTokens`, `tokens.hookContext`
 
 ## Practices
-
-### Practices on (`practices.on`)
-
-How many working practices are switched on. The working practices (TDD, coverage, pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the model router that are switched on. A practice that is off does nothing and adds no rule to your prompts.
-
-- **Formula:** count of switches on ÷ practices
-- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
-- **Unit:** count · **Better:** higher
-- **Bands:** –
-- **Group:** Practices
-- **Related:** `practices.adherence`, `practices.gain`
-
-### Practice adherence (`practices.adherence`)
-
-How often tasks followed the practices that are on. The share of tasks that did what each switched-on practice asks, in sessions that were given its rule. It is measured from what the session did (the order of edits, test runs and reads), not from what it said.
-
-- **Formula:** mean over the percentage practices that are on of tasks that followed the practice ÷ tasks it applied to, in the with arm
-- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
-- **Unit:** percent · **Better:** higher
-- **Bands:** –
-- **Group:** Practices
-- **Related:** `practices.on`, `practices.gain`
-
-### Verified tasks (`tasks.verified`)
-
-Fixes and features Claude checked with a passing run. The share of fix and feature tasks that changed source code where a passing test or check run followed the last source edit. Once the project's check command stands in CLAUDE.md, this is what the success-check action is judged by, not what each prompt says.
-
-- **Formula:** fix and feature tasks with a passing run after their last source edit ÷ fix and feature tasks that changed source
-- **Source:** each task's prompt, edits and test runs in Claude Code's transcripts
-- **Unit:** percent · **Better:** higher
-- **Bands:** –
-- **Group:** Practices
-- **Related:** `coach.successCheckRate`, `practices.adherence`
-
-### Gain so far (`practices.gain`)
-
-What the practices saved, once they are proven. Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost (the same 90% interval as the verdict, resampled by session) times the tasks that ran with the practice. Each task counts once: a task in the with-arm of several helping practices is credited only the largest of their per-task savings. Practices still too early to tell add nothing, and before/after results never claim a saving.
-
-- **Formula:** Σ over tasks with a helping practice of the largest per-task saving among them (the middle of each practice's range)
-- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
-- **Unit:** usd · **Better:** higher
-- **Bands:** –
-- **Group:** Practices
-- **Related:** `practices.on`, `practices.adherence`, `router.saved`
-
-### Hooks, skills and agents on (`practices.itemsOn`)
-
-How many hooks, skills and agents affecting this project are on. Every hook, skill and agent the project sees, in three groups: Wit's own, the project's (.claude/ and plugins enabled for it) and your home folder's (~/.claude and plugins installed for you, shown but never changed). A skill or agent is off when a permissions.deny rule (Skill(name), Agent(name) or its old name Task(name)) in the project's, its local or your settings matches it, or its plugin is off in enabledPlugins; a project hook when Wit moved it into .claude/wit-disabled-hooks.json; one of Wit's hooks when .claude/wit.json lists it in disabled_hooks. Changes take effect in your next session.
-
-- **Formula:** count of items on ÷ items, over the three groups
-- **Source:** the project's .claude/ settings, skills, commands and agents, your ~/.claude ones, installed plugins and Wit's own plugin
-- **Unit:** count · **Better:** higher
-- **Bands:** –
-- **Group:** Practices
-- **Related:** `practices.on`
-
-### Router saved (`router.saved`)
-
-What routing prompts to cheaper models really saved. For each prompt the router sent to Haiku, Sonnet or Opus, the agents that ran for it priced on the session's own model, less what they and the prompt really cost. Only prompts whose route the router logged are counted.
-
-- **Formula:** Σ over rerouted prompts (main + agents priced on the main model − actual cost)
-- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
-- **Unit:** usd · **Better:** higher
-- **Bands:** –
-- **Group:** Router
-- **Related:** `router.wouldSave`, `router.followed`, `model.avoidable`
-
-### Would have saved (`router.wouldSave`)
-
-What today's router would have saved across your past prompts. Every past prompt is run through today's free rules (overrides, system messages, short follow-ups, regex rules) and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. With the session on Sonnet, anything stronger is priced as Sonnet too; it assumes each hint is followed, and Haiku's classifier is not replayed.
-
-- **Formula:** Σ over prompts (actual cost − cost on the replayed route), over the last 7 days here
-- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
-- **Unit:** usd · **Better:** higher
-- **Bands:** –
-- **Group:** Router
-- **Related:** `router.saved`, `model.avoidable`, `model.fit`
-
-### Reroute score (`router.score`)
-
-How well the router's reroutes worked, 0 to 100. Each reroute starts at 100 and loses points for: its hint being ignored (40), escalating to a stronger model (30), you correcting it next (30), you overriding the next prompt (20), a small task sent to Opus (20), a system message sent to Opus (30). 80 or more is good, 50 to 79 mixed, below 50 poor.
-
-- **Formula:** mean of reroute scores
-- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
-- **Unit:** score · **Better:** higher
-- **Bands:** good ≥ 80, needs a look ≥ 50, else bad
-- **Group:** Router
-- **Related:** `router.followed`, `router.saved`
-
-### Router hints followed (`router.followed`)
-
-Reroutes where the main model actually delegated. A routing hint only saves tokens when the main model follows it by starting an agent of the target model. This counts reroutes that were followed.
-
-- **Formula:** reroutes with an agent on the target model ÷ reroutes
-- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
-- **Unit:** count · **Better:** higher
-- **Bands:** –
-- **Group:** Router
-- **Related:** `router.score`, `router.saved`
-
-## Setup
 
 ### Hook runs (`hooks.runs`)
 
@@ -1501,6 +1442,105 @@ Typical time the build commands Claude ran took. Median (and p95) time of Bash c
 - **Group:** Resources
 - **Related:** `commands.testTime`, `ci.medianRun`
 
+### Practices on (`practices.on`)
+
+How many working practices are switched on. The working practices (TDD, coverage, pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the model router that are switched on. A practice that is off does nothing and adds no rule to your prompts.
+
+- **Formula:** count of switches on ÷ practices
+- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.adherence`, `practices.gain`
+
+### Practice adherence (`practices.adherence`)
+
+How often tasks followed the practices that are on. The share of tasks that did what each switched-on practice asks, in sessions that were given its rule. It is measured from what the session did (the order of edits, test runs and reads), not from what it said.
+
+- **Formula:** mean over the percentage practices that are on of tasks that followed the practice ÷ tasks it applied to, in the with arm
+- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
+- **Unit:** percent · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.on`, `practices.gain`
+
+### Verified tasks (`tasks.verified`)
+
+Fixes and features Claude checked with a passing run. The share of fix and feature tasks that changed source code where a passing test or check run followed the last source edit. Once the project's check command stands in CLAUDE.md, this is what the success-check action is judged by, not what each prompt says.
+
+- **Formula:** fix and feature tasks with a passing run after their last source edit ÷ fix and feature tasks that changed source
+- **Source:** each task's prompt, edits and test runs in Claude Code's transcripts
+- **Unit:** percent · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `coach.successCheckRate`, `practices.adherence`
+
+### Gain so far (`practices.gain`)
+
+What the practices saved, once they are proven. Dollars saved by practices whose with-versus-without verdict is Helping, from the per-task difference in cost (the same 90% interval as the verdict, resampled by session) times the tasks that ran with the practice. Each task counts once: a task in the with-arm of several helping practices is credited only the largest of their per-task savings. Practices still too early to tell add nothing, and before/after results never claim a saving.
+
+- **Formula:** Σ over tasks with a helping practice of the largest per-task saving among them (the middle of each practice's range)
+- **Source:** the practice switches, the arms recorded per session (practices/arms.jsonl) and each task's edits, test runs and reads in Claude Code's transcripts
+- **Unit:** usd · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.on`, `practices.adherence`, `router.saved`
+
+### Hooks, skills and agents on (`practices.itemsOn`)
+
+How many hooks, skills and agents affecting this project are on. Every hook, skill and agent the project sees, in three groups: Wit's own, the project's (.claude/ and plugins enabled for it) and your home folder's (~/.claude and plugins installed for you, shown but never changed). A skill or agent is off when a permissions.deny rule (Skill(name), Agent(name) or its old name Task(name)) in the project's, its local or your settings matches it, or its plugin is off in enabledPlugins; a project hook when Wit moved it into .claude/wit-disabled-hooks.json; one of Wit's hooks when .claude/wit.json lists it in disabled_hooks. Changes take effect in your next session.
+
+- **Formula:** count of items on ÷ items, over the three groups
+- **Source:** the project's .claude/ settings, skills, commands and agents, your ~/.claude ones, installed plugins and Wit's own plugin
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Practices
+- **Related:** `practices.on`
+
+### Router saved (`router.saved`)
+
+What routing prompts to cheaper models really saved. For each prompt the router sent to Haiku, Sonnet or Opus, the agents that ran for it priced on the session's own model, less what they and the prompt really cost. Only prompts whose route the router logged are counted.
+
+- **Formula:** Σ over rerouted prompts (main + agents priced on the main model − actual cost)
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** usd · **Better:** higher
+- **Bands:** –
+- **Group:** Router
+- **Related:** `router.wouldSave`, `router.followed`, `model.avoidable`
+
+### Would have saved (`router.wouldSave`)
+
+What today's router would have saved across your past prompts. Every past prompt is run through today's free rules (overrides, system messages, short follow-ups, regex rules) and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. With the session on Sonnet, anything stronger is priced as Sonnet too; it assumes each hint is followed, and Haiku's classifier is not replayed.
+
+- **Formula:** Σ over prompts (actual cost − cost on the replayed route), over the last 7 days here
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** usd · **Better:** higher
+- **Bands:** –
+- **Group:** Router
+- **Related:** `router.saved`, `model.avoidable`, `model.fit`
+
+### Reroute score (`router.score`)
+
+How well the router's reroutes worked, 0 to 100. Each reroute starts at 100 and loses points for: its hint being ignored (40), escalating to a stronger model (30), you correcting it next (30), you overriding the next prompt (20), a small task sent to Opus (20), a system message sent to Opus (30). 80 or more is good, 50 to 79 mixed, below 50 poor.
+
+- **Formula:** mean of reroute scores
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** score · **Better:** higher
+- **Bands:** good ≥ 80, needs a look ≥ 50, else bad
+- **Group:** Router
+- **Related:** `router.followed`, `router.saved`
+
+### Router hints followed (`router.followed`)
+
+Reroutes where the main model actually delegated. A routing hint only saves tokens when the main model follows it by starting an agent of the target model. This counts reroutes that were followed.
+
+- **Formula:** reroutes with an agent on the target model ÷ reroutes
+- **Source:** the log of each routing decision (router/route-prompt.py) and each prompt's cost in Claude Code's transcripts
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Router
+- **Related:** `router.score`, `router.saved`
+
 ### AI products in use (`products.used`)
 
 How many AI coding products worked in this project. Products with a session, prompt or tool call in the range: Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor. Products set up but idle are listed apart.
@@ -1690,17 +1730,17 @@ Prompts where a weaker model struggled, with evidence. Prompts whose model was b
 - **Group:** Model fit
 - **Related:** `model.fit`, `process.corrections`
 
-## Discover
+## Improvements
 
 ### Recommendations (`discover.recommendations`)
 
-Things to remove, keep, reconsider, switch to or try. Discover's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence.
+Things to remove, keep, reconsider, switch to or try. The Catalogue's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence.
 
 - **Formula:** count of recommendations
 - **Source:** this project's store, what is set up here, and the catalog (local, plus the last scan)
 - **Unit:** count · **Better:** neither (read in context)
 - **Bands:** –
-- **Group:** Discover
+- **Group:** Catalogue and trials
 - **Related:** `discover.value`, `discover.grade`, `trials.open`
 
 ### Value a month (`discover.value`)
@@ -1711,7 +1751,7 @@ What acting on the top recommendation is likely worth. Dollars a month, with a l
 - **Source:** the compare engine over this project's sessions
 - **Unit:** usd · **Better:** higher
 - **Bands:** –
-- **Group:** Discover
+- **Group:** Catalogue and trials
 - **Related:** `discover.recommendations`, `discover.grade`
 
 ### Evidence grade (`discover.grade`)
@@ -1722,7 +1762,7 @@ How a recommendation is known: A measured here … D claims. A means measured he
 - **Source:** the compare engine, trials and the catalog's signals
 - **Unit:** status · **Better:** neither (read in context)
 - **Bands:** –
-- **Group:** Discover
+- **Group:** Catalogue and trials
 - **Related:** `discover.trust`, `discover.value`
 
 ### Trust score (`discover.trust`)
@@ -1733,7 +1773,7 @@ How much a listing can be trusted, 0 to 100. The weighted share of trust checks 
 - **Source:** the catalog's listings and, after a scan, the registries and GitHub
 - **Unit:** score · **Better:** higher
 - **Bands:** good ≥ 70, needs a look ≥ 40, else bad
-- **Group:** Discover
+- **Group:** Catalogue and trials
 - **Related:** `discover.grade`
 
 ### Trials running (`trials.open`)
@@ -1744,8 +1784,63 @@ Tools you are trying, judged before and since. Open trials: you installed a sugg
 - **Source:** Wit's trials file and this project's sessions
 - **Unit:** count · **Better:** neither (read in context)
 - **Bands:** –
-- **Group:** Discover
+- **Group:** Catalogue and trials
 - **Related:** `discover.recommendations`, `compare.costPerPrompt`
+
+### Trials finished (`trials.finished`)
+
+Trials you ended, kept or reverted. Trials you ended by choosing keep or revert, each with the verdict it had when you chose. Shown as how many you kept and how many you reverted.
+
+- **Formula:** count of ended trials, by keep and revert
+- **Source:** Wit's trials file
+- **Unit:** count · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Catalogue and trials
+- **Related:** `trials.open`, `trials.lastVerdict`
+
+### Sessions since (`trials.sessionsSince`)
+
+The running trial's sessions since its tool arrived, of those needed. Sessions on this project since the trial's tool arrived. A verdict needs 5 on each side (before and since), or the trial's 14 days; past 5 it says how many beyond.
+
+- **Formula:** sessions since the tool arrived, of the 5 needed
+- **Source:** this project's sessions and Wit's timeline
+- **Unit:** count · **Better:** higher
+- **Bands:** –
+- **Group:** Catalogue and trials
+- **Related:** `trials.open`, `trials.finished`
+
+### Last trial's verdict (`trials.lastVerdict`)
+
+What you chose for the trial you ended last, and why. Kept or reverted, for the trial ended most recently, with the day you ended it and the headline of its comparison then. It shows that a change you tried was judged on its figures, beside the guardrails that say nothing got worse.
+
+- **Formula:** the decision of the trial with the latest end
+- **Source:** Wit's trials file
+- **Unit:** status · **Better:** neither (read in context)
+- **Bands:** –
+- **Group:** Catalogue and trials
+- **Related:** `trials.finished`, `guardrails.ok`
+
+### Needs (`discover.needs`)
+
+What this project could use, found in its files and sessions. Gaps found in this project: languages read without a language server, test-first below its target, low cache use, standing context re-read, services it depends on. Each lists how many catalogue listings fit it.
+
+- **Formula:** count of needs found
+- **Source:** this project's files and sessions
+- **Unit:** count · **Better:** lower
+- **Bands:** –
+- **Group:** Catalogue and trials
+- **Related:** `discover.recommendations`, `discover.lastScan`
+
+### Last scan (`discover.lastScan`)
+
+How long ago the registries were scanned, and the candidates found. Hours since Wit last read the registries (the MCP registry, npm, GitHub) for listings that fit this project's needs; never until you scan. The candidates are the listings the scan kept.
+
+- **Formula:** now − the catalog's fetch time
+- **Source:** the cached catalog in Wit's data folder
+- **Unit:** hours · **Better:** lower
+- **Bands:** –
+- **Group:** Catalogue and trials
+- **Related:** `discover.needs`, `discover.recommendations`
 
 ### Cost per prompt (`compare.costPerPrompt`)
 

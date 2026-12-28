@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?><testsuites><testsuite name="pytest" errors="1" failures="1" skipped="1" tests="6" time="0.051" timestamp="2026-12-23T16:30:02.118203" hostname="Mac"><testcase classname="tests.test_cart" name="test_total" time="0.001" /><testcase classname="tests.test_cart" name="test_discount" time="0.001"><failure message="assert 8 == 9">def test_discount():
+&gt;       assert discount(10, 2) == 9
+E       assert 8 == 9
+
+tests/test_cart.py:9: AssertionError</failure></testcase><testcase classname="tests.test_cart" name="test_tax" time="0.000"><skipped type="pytest.skip" message="pending">tests/test_cart.py:12: pending</skipped></testcase><testcase classname="tests.test_cart" name="test_positive[1]" time="0.000" /><testcase classname="tests.test_cart" name="test_positive[2]" time="0.000" /><testcase classname="" name="tests.test_orders" time="0.000"><error message="collection failure">ImportError while importing test module '/work/tests/test_orders.py'.
+E   ModuleNotFoundError: No module named 'shop.orders'</error></testcase></testsuite></testsuites>

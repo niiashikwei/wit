@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<hibernate-configuration>
+  <session-factory>
+    <property name="hibernate.hbm2ddl.auto">create</property>
+    <property name="hibernate.connection.password">Pl4nted-Lookalike-Secret</property>
+    <mapping resource="Audit.hbm.xml"/>
+  </session-factory>
+</hibernate-configuration>

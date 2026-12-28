@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - include:
+      file: db/changelog/tenants.yaml
+  - include:
+      file: db/changelog/test-only.yaml
+      context: test
+  - include:
+      file: db/changelog/eu.yaml
+      context: eu

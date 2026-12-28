@@ -8,10 +8,12 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { esc, fmtMs, fmtNum } from "../web/src/format.js";
 import { discoverExtra } from "../web/src/lens.js";
+import { nextRows, nextView, trialsView } from "../web/src/improvements.js";
 import { keyNumbersFor, renderActions, renderImprovements, VIEW_PAGES, VIEWS } from "../web/src/nav.js";
 import { ITEM_LIMIT, ITEM_SOURCES, itemsOf, itemsSource } from "../web/src/paradigms/items.js";
 import { viewModel } from "../web/src/paradigms/model.js";
-import { renderCi, renderCodeAnalysis, renderCoach, renderDelivery, renderPractices, renderQuality, renderStatus, renderTests, renderTokens, TASK_PAGE } from "../web/src/views.js";
+import { renderDelivery } from "../web/src/code/delivery.js";
+import { renderCi, renderCodeAnalysis, renderCoach, renderItems, renderPractices, renderQuality, renderStatus, renderTests, renderTokens, TASK_PAGE } from "../web/src/views.js";
 import { CODEBASE, FIXTURES } from "./helpers/paradigmFixture.ts";
 import { renderCodeDetails, renderCodeView } from "../web/src/code/view.js";
 import { codeCtx } from "../web/src/nav.js";
@@ -28,10 +30,21 @@ const VIEW_KEYS: string[] = (VIEWS as any[]).map((v) => v.key);
 // @req UX-14 UI-34
 test("every page but the Glossary lists items from one of its own local tools; a metric may pick a closer list, an unknown one keeps the page's", () => {
   const defaults = Object.fromEntries(VIEW_KEYS.map((v) => [v, itemsSource(v)?.kind ?? null]));
-  assert.deepEqual(defaults, { overview: "status", flow: "deploys", code: "code-insights", cost: "tasks", practices: "practices", setup: "hooks", coach: "prompts", discover: "recommendations", improvements: "actions", glossary: null });
+  assert.deepEqual(defaults, { overview: "status", code: "code-insights", cost: "tasks", practices: "practices", coach: "prompts", improvements: "next", glossary: null });
+  assert.equal(itemsSource("code", null, "delivery")?.kind, "deploys", "Code › Delivery lists the deploys Flow did");
+  // Practices' Views (2.16): Tools lists every hook, skill and agent switch; Products and Machine the hook runs Setup listed.
+  assert.deepEqual(["cards", "tools", "products", "machine"].map((pic) => itemsSource("practices", null, pic)?.kind), ["practices", "tool-switches", "hooks", "hooks"]);
+  // Improvements' Views each list their own: Next the briefing's changes with their ranks, Trials the trials, Guardrails the rules, Catalogue the recommendations.
+  assert.deepEqual(["next", "trials", "guardrails", "catalogue"].map((pic) => itemsSource("improvements", null, pic)?.kind), ["next", "trials", "guardrails", "recommendations"]);
+  const next = itemsOf(itemsSource("improvements", null, "next"), DATA.wit_briefing, NOW);
+  assert.deepEqual([next.columns, next.rows.map((r: any) => r.cells[0])], [["#", "Change", "Kind"], nextRows(DATA.wit_briefing).map((x: any) => String(x.rank))], "Next's rows keep their briefing rank");
+  assert.deepEqual(next.rows[0], { id: "ci-e2e", cells: ["3", "Shorten the e2e stage of CI", "Fix"], href: "#improvements" });
+  const trials = itemsOf(itemsSource("improvements", null, "trials"), DATA.wit_discover, NOW);
+  assert.deepEqual([trials.columns, trials.rows[0]], [["Trial", "Status", "Sessions"], { id: "2", cells: ["Zod", "Running", "4 sessions before, 2 since"], href: "#improvements?pic=trials" }]);
   const by = (v: string, m: string) => itemsSource(v, m)?.kind;
-  assert.equal(by("flow", "ci.criticalPath"), "ci-runs");
-  assert.equal(by("flow", "dora.leadTime"), "deploys");
+  const dl = (m: string) => itemsSource("code", m, "delivery")?.kind;
+  assert.equal(dl("ci.criticalPath"), "ci-runs");
+  assert.equal(dl("dora.leadTime"), "deploys");
   // The Code tab's Views: Tests lists what the Quality tab listed; the Map the hotspot files and functions too.
   const at = (pic: string | null, m: string | null) => itemsSource("code", m, pic)?.kind;
   assert.deepEqual(["map", "deps", "matrix", "tests", null, "pie"].map((pic) => at(pic, null)), ["code-insights", "code-insights", "code-insights", "tests-unstable", "code-insights", "code-insights"], "no View, or an unknown one, is the Map");
@@ -46,8 +59,10 @@ test("every page but the Glossary lists items from one of its own local tools; a
     assert.equal(at(pic, "arch.cycles"), "code-cycles");
     assert.equal(at(pic, "arch.ruleBreaks"), "code-breaks");
   }
-  assert.equal(by("setup", "agents.runs"), "agents");
-  assert.equal(by("setup", "hints.followed"), "skills");
+  assert.equal(itemsSource("practices", "agents.runs", "tools")?.kind, "agents");
+  assert.equal(itemsSource("practices", "hints.followed", "tools")?.kind, "skills");
+  assert.equal(itemsSource("practices", "hooks.p95", "tools")?.kind, "hooks");
+  assert.equal(itemsSource("setup"), null, "Setup is no page of its own (2.16)");
   assert.equal(by("overview", "health.score"), "backlog");
   assert.equal(by("improvements", "improvements.score"), "backlog");
   assert.equal(by("improvements", "guardrails.ok"), "guardrails");
@@ -80,7 +95,7 @@ test("each list has a title, its columns, and rows of plain-text cells with a un
     }
     sizes[kind] = out.rows.length;
   }
-  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, "code-hotspots": 2, "code-functions": 2, "code-insights": 4, "code-modules": 4, "code-cycles": 1, "code-breaks": 1, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length + DATA.wit_practices.items.total, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1 });
+  assert.deepEqual(sizes, { status: 3, deploys: 4, "ci-runs": 2, "tests-unstable": 2, "tests-slowest": 2, "changed-coverage": 2, "code-hotspots": 2, "code-functions": 2, "code-insights": 4, "code-modules": 4, "code-cycles": 1, "code-breaks": 1, guardrails: 2, tasks: TASK_PAGE, practices: DATA.wit_practices.cards.length, "tool-switches": DATA.wit_practices.items.total, hooks: 1, skills: 1, agents: 1, prompts: DATA.wit_prompts.prompts.length, recommendations: DATA.wit_discover.recommendations.length, trials: DATA.wit_discover.trials.length, actions: DATA.wit_actions.actions.length, backlog: 1, experiments: 1, next: 6 });
   const tasks = itemsOf((ITEM_SOURCES as any).tasks, DATA.wit_tasks, NOW);
   assert.equal(tasks.more, DATA.wit_tasks.list.length - TASK_PAGE, "the tasks past the first page, as Classic's Show more");
   assert.equal(itemsOf((ITEM_SOURCES as any).deploys, DATA.wit_dora, NOW).more, 0);
@@ -111,7 +126,7 @@ const CODE_PAGE = (a: any) => renderCodeView(a, codeCtx({ discover: { now: NOW }
 /** Classic's own details for the tool behind each list: a row's text must already be on that page. */
 const CLASSIC: Record<string, (d: Record<string, any>) => string> = {
   status: (d) => renderStatus(d.wit_status, NOW),
-  deploys: (d) => renderDelivery(d.wit_dora),
+  deploys: (d) => renderDelivery({ wit_dora: d.wit_dora }, ""),
   "ci-runs": (d) => renderCi(d.wit_ci),
   "tests-unstable": (d) => renderTests(d.wit_tests),
   "tests-slowest": (d) => renderTests(d.wit_tests),
@@ -125,8 +140,11 @@ const CLASSIC: Record<string, (d: Record<string, any>) => string> = {
   guardrails: (d) => renderImprovements(d.wit_improvements),
   tasks: (d) => renderTokens(d.wit_tasks),
   practices: (d) => renderPractices(d.wit_practices),
+  "tool-switches": (d) => renderItems(d.wit_practices.items, {}),
   prompts: (d) => renderCoach(d.wit_prompts, { now: NOW }),
   recommendations: (d) => discoverExtra(d.wit_discover, { dismissed: [], now: NOW }),
+  trials: (d) => trialsView(d.wit_discover, { now: NOW }),
+  next: (d) => nextView(d, { open: [], kind: null, canApply: false, dismissed: [] }),
   actions: (d) => renderActions(d.wit_actions),
   backlog: (d) => renderImprovements(d.wit_improvements),
   experiments: (d) => renderImprovements(d.wit_improvements),
@@ -146,22 +164,26 @@ test("an item never shows more than its view's Classic details: every cell (and 
     if (kind === "practices") {
       // On or off is the card's switch, not a word on the page.
       const a = answerFor(src);
-      const cards = a.cards.length;
-      out.rows.slice(0, cards).forEach((r: any, i: number) => {
+      assert.equal(out.rows.length, a.cards.length);
+      out.rows.forEach((r: any, i: number) => {
         const c = a.cards[i];
         assert.deepEqual(r.cells, [c.label, c.group, c.on ? "On" : "Off"]);
         assert.ok(html.includes(`role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}"`), c.id);
         assert.ok(html.includes(esc(c.label)) && html.includes(esc(c.group)), c.id);
       });
-      // Then every hook, skill and agent switch (PRAC-28), its state and whether it is read-only as Classic shows it.
+      continue;
+    }
+    if (kind === "tool-switches") {
+      // Every hook, skill and agent switch on Practices › Tools (PRAC-28), its state and whether it is read-only as Classic shows it.
+      const a = answerFor(src);
       const its = a.items.groups.flatMap((g: any) => g.kinds.flatMap((k: any) => k.items.map((i: any) => ({ i, g }))));
-      assert.equal(out.rows.length, cards + its.length);
-      out.rows.slice(cards).forEach((r: any, n: number) => {
+      assert.equal(out.rows.length, its.length);
+      out.rows.forEach((r: any, n: number) => {
         const { i, g } = its[n];
         assert.equal(r.id, i.id);
         assert.deepEqual(r.cells, [i.name, g.label, `${i.on ? "On" : "Off"}${g.readOnly ? " (read-only)" : ""}`]);
-        assert.ok(html.includes(`aria-checked="${i.on}" aria-label="${esc(`${g.label} ${i.kind} ${i.name}`)}" data-act="item-toggle" data-id="${esc(i.id)}"`), i.id);
-        if (g.readOnly) assert.ok(html.includes(`data-id="${esc(i.id)}" data-on="${!i.on}" data-expect="${esc(i.expect)}" disabled`), i.id);
+        // The list under the scope tables names each; its switch is in its scope table's row (PRAC-23, practices-page.test.ts).
+        assert.ok(html.includes(`<li class="it-row" data-id="${esc(i.id)}">`), i.id);
       });
       continue;
     }
@@ -191,7 +213,7 @@ test("no answer yet, or an empty one, is an empty list; shaping never writes to 
 test("a failed deploy, a pending one, a CI job's waits and a running job in GitHub read as Classic words them", () => {
   const dora = { recent: [{ id: "x", at: NOW, sha: null, subject: null, leadMs: 1000, status: "pending", failed: null }, { id: "y", at: NOW, sha: "abc", subject: "s", leadMs: 2000, status: "failure", failed: { cause: "revert", restoreMs: 60000 } }, { id: "z", at: NOW, sha: "def", subject: "t", leadMs: 3000, status: "failure", failed: { cause: "incident", restoreMs: null } }] };
   assert.deepEqual(itemsOf((ITEM_SOURCES as any).deploys, dora, NOW).rows.map((r: any) => [r.cells[1], r.cells[2], r.cells[4]]), [["x", "", "pending"], ["abc", "s", "revert · fixed in 1 min"], ["def", "t", "incident"]]);
-  const html = renderDelivery({ ...DATA.wit_dora, recent: dora.recent });
+  const html = renderDelivery({ wit_dora: { ...DATA.wit_dora, recent: dora.recent } }, "");
   for (const w of ["pending", "revert · fixed in 1 min", "incident"]) assert.ok(html.includes(w), w);
   const st = itemsOf((ITEM_SOURCES as any).status, DATA.wit_status, NOW).rows;
   assert.deepEqual(st.map((r: any) => r.cells[1]), ["Plan to approve", "Command", "CI"]);

@@ -3,9 +3,10 @@
 // the page wires up: drill, crumb, group, sort, category, tab.
 import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedBars, treemap } from "./charts.js";
 import { byId, fmtMetric, playbook, skillBars, toHash } from "./nav.js";
+import { cardTools, sharedLine, togglePanel, turnOthersOn } from "./practices.js";
 import {
   BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney,
-  fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtSpan, fmtUnit, fmtUntil, pill,
+  fmtCount, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtSpan, fmtUnit, fmtUntil, pill,
 } from "./format.js";
 
 /** Task categories in a fixed colour order; the last two share the muted "other" colour. */
@@ -56,36 +57,14 @@ export function renderHealth(d) {
     ${tile("Tasks", fmtNum(d.tokens.tasks), `${fmtNum(d.tokens.perTask)} new tokens each`)}
     ${tile("Estimated cost", fmtMoneyApprox(d.tokens.cost, d.tokens.approx), `${fmtMoneyApprox(d.tokens.costPerTask, d.tokens.approx)} a task`)}
     ${tile("Cache hit rate", fmtPct(d.tokens.cacheHit), "of input read from cache", d.tokens.cacheHit == null ? null : d.tokens.cacheHit >= 0.7 ? "good" : "warn")}
-    ${tile("AI co-authored commits", fmtPct(d.ai.share), `${fmtNum(d.ai.commits)} commits`)}
+    ${tile("AI co-authored commits", fmtPct(d.ai.share), fmtCount(d.ai.commits, "commit"))}
     ${tile("Tests", fmtNum(p.tests), p.coverage ? `${fmtPct(p.coverage.lines)} lines covered` : "no coverage report", p.failed ? "bad" : null)}
   </div>
   ${improvements ? section("Ranked by return on effort", "Next improvements to your Claude Code setup", `<ol class="imps">${improvements}</ol>`) : ""}`;
 }
 
 // ---------- Delivery ----------
-// The pipeline Claude runs on this machine (tests, checks, builds in the background), and what a
-// deploy costs in Claude usage.
-function renderPipeline(d) {
-  const pl = d.pipeline;
-  if (!pl) return "";
-  const perDeploy = d.cost?.perDeploy ?? null;
-  const rows = pl.steps
-    .map((s) => `<tr><td><code>${esc(s.step)}</code>${s.label ? `<br><small class="meta">${esc(s.label)}</small>` : ""}</td><td class="num">${s.runs}</td><td class="num">${s.failed ? pill(s.failed / s.runs >= 0.2 ? "bad" : "warn", String(s.failed)) : "0"}</td><td class="num">${s.stopped}</td><td class="num">${esc(fmtMs(s.p50))}</td><td class="num">${esc(s.lostMs ? fmtMs(s.lostMs) : "–")}</td></tr>`)
-    .join("");
-  const tiles = `<div class="kpis">
-    ${tile("Background runs", fmtNum(pl.runs), `${fmtMs(pl.ms)} of commands Claude ran on its own`)}
-    ${tile("Runs failing", fmtPct(pl.failRate), `${pl.failed} failed · ${pl.stopped} stopped by hand`, pl.failRate == null ? null : pl.failRate <= 0.05 ? "good" : pl.failRate <= 0.15 ? "warn" : "bad")}
-    ${tile("Time in failed runs", pl.lostMs ? fmtMs(pl.lostMs) : "–", "runs that had to be done again", pl.lostMs ? "warn" : null)}
-    ${tile("Claude cost per deploy", perDeploy == null ? "–" : fmtMoney(perDeploy), `${fmtMoney(d.cost?.total ?? 0)} over ${d.deploys} deploys`)}
-  </div>`;
-  return section(
-    "Tests, checks and builds Claude ran in the background",
-    "Local pipeline",
-    `${tiles}${rows ? `<div class="ltbl"><table><thead><tr><th>Step</th><th class="num">Runs</th><th class="num">Failed</th><th class="num">Stopped</th><th class="num">Usual time</th><th class="num">Time in failed runs</th></tr></thead><tbody>${rows}</tbody></table></div>` : empty("No background commands in this range. Steps appear when Claude runs tests, checks or builds with <code>run_in_background</code>.")}`,
-    "Many projects' real pipeline runs here, before anything reaches CI. Steps are grouped by what the command does; the ones that fail most are listed first.",
-  );
-}
-
+// Code › Delivery's page is code/delivery.js (FLOW-14); its details are the CI critical paths and heat map.
 // Where CI time goes: the critical path of recent runs and the stages that take most of it.
 export function renderCi(c) {
   if (!c) return "";
@@ -106,33 +85,6 @@ function ciHeat(h) {
   return `<div class="ltbl heatmap" tabindex="0" role="region" aria-label="${esc(caption)}"><table><caption class="sr">${esc(caption)}</caption><thead><tr><th scope="col">Stage</th>${head}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 
-export function renderDelivery(d, jobs = null) {
-  if (!d) return empty("Waiting for the first numbers…");
-  const weeks = d.weeks.map((w) => ({ label: fmtDay(fmtDate(w.week)), values: { ok: w.deploys - w.failed, failed: w.failed } }));
-  const ci = d.ci;
-  const recent = d.recent
-    .map(
-      (r) => `<tr><td>${esc(fmtDate(r.at))}</td><td class="mono">${esc(r.sha ?? r.id)}</td><td>${esc(r.subject ?? "")}${r.ai ? ' <span class="tag t-ai">AI</span>' : ""}</td><td class="num">${esc(fmtMs(r.leadMs))}</td><td>${r.failed ? pill("bad", `${r.failed.cause}${r.failed.restoreMs != null ? ` · fixed in ${fmtMs(r.failed.restoreMs)}` : ""}`) : r.status === "pending" ? pill("unknown", "pending") : pill("good", "ok")}</td></tr>`,
-    )
-    .join("");
-  const card = (label, value, band, sub) =>
-    `<div class="kpi ${bandStatus(band)}"><span>${esc(label)}</span><b>${esc(value)}</b><small>${esc(band ? `${BAND_LABEL[band]} · ${sub}` : sub)}</small></div>`;
-  return `<div class="kpis">
-    ${card("Deployment frequency", d.deploys ? fmtUnit(d.frequency.perWeek, "perWeek") : "–", d.frequency.band, `${d.deploys} deploys`)}
-    ${card("Lead time for changes", fmtMs(d.leadTime.p50), d.leadTime.band, `p90 ${fmtMs(d.leadTime.p90)}`)}
-    ${card("Change failure rate", fmtPct(d.failureRate.rate), d.failureRate.band, `${d.failureRate.failed} failed`)}
-    ${card("Time to restore", fmtMs(d.restore.p50), d.restore.band, `${d.restore.samples} restores`)}
-  </div>
-  <p class="note">Deploys come from <b>${esc(d.source === "gh" ? "GitHub" : "git")}</b> (rule <code>${esc(d.rule)}</code>${d.ruleDetected ? `, picked from this project's tags and branches: set <code>"deploy"</code> in <code>.claude/wit.json</code> to choose` : ""}, over ${esc(d.range)}). A deploy fails when a revert of its change, a hotfix or rollback, a failed status or an incident follows it. Bands follow the DORA State of DevOps thresholds.</p>
-  ${section("Per week", "Deploys", `${legend([{ label: "succeeded", color: "var(--s1)" }, { label: "failed", color: "var(--s8)" }])}<div class="chart">${stackedBars(weeks, ["ok", "failed"], { label: "Deploys per week", color: (k) => (k === "ok" ? "var(--s1)" : "var(--s8)"), keyLabel: (k) => (k === "ok" ? "succeeded" : "failed") })}</div>`)}
-  <div class="grid2">
-    ${section("Distribution", "Lead time for changes", `<div class="chart">${histogram(d.leadHistogram, { label: "Lead time distribution" })}</div>`)}
-    ${section("GitHub Actions", "CI", ci.runs ? `<div class="kpis">${tile("Runs passing", fmtPct(ci.passRate), `${ci.runs} runs`, ci.passRate >= 0.9 ? "good" : ci.passRate >= 0.75 ? "warn" : "bad")}${tile("Median run", fmtMs(ci.p50))}</div>${hbars(ci.workflows.slice(0, 6).map((w) => ({ label: w.workflow, value: w.runs ? w.failed / w.runs : 0, sub: `${w.failed}/${w.runs} failed · p50 ${fmtMs(w.p50)}`, color: "var(--s8)" })), { fmt: fmtPct })}` : empty('No CI runs read. Add <code>"gh": true</code> to <code>.claude/wit.json</code> to read GitHub Actions with the <code>gh</code> CLI.'))}
-  </div>
-  ${renderCi(jobs)}
-  ${renderPipeline(d)}
-  ${section("Newest first", "Recent deploys", d.recent.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Change</th><th>What</th><th class="num">Lead time</th><th>Result</th></tr></thead><tbody>${recent}</tbody></table></div>` : empty("No deploys in this range."))}`;
-}
 
 // ---------- Tests ----------
 const LAYER_NAME = { unit: "Unit", integration: "Integration", e2e: "End-to-end" };
@@ -284,7 +236,7 @@ export function renderAI(q, tasks) {
   // undefined: the task report has not answered yet (its table waits); null: there is none.
   const cats = (tasks?.byCategory ?? []).filter((c) => c.tasks);
   return `<div class="kpis">
-    ${tile("AI co-authored commits", fmtPct(q.ai.share), `${q.ai.commits} of ${q.commits} commits · ${fmtPct(q.ai.lineShare)} of lines`)}
+    ${tile("AI co-authored commits", fmtPct(q.ai.share), `${q.ai.commits} of ${count(q.commits, "commit")} · ${fmtPct(q.ai.lineShare)} of lines`)}
     ${tile("AI lines redone in 14 days", fmtPct(r.ai.rate, 1), r.human.rate != null ? `others: ${fmtPct(r.human.rate, 1)}` : `${fmtNum(r.ai.reworked)} of ${fmtNum(r.ai.added)} lines`, r.ai.rate == null ? null : r.ai.rate <= 0.1 ? "good" : r.ai.rate <= 0.2 ? "warn" : "bad")}
     ${tile("Tokens per AI commit", fmtNum(e.tokensPerCommit), `${fmtMoney(e.costPerCommit)} each`)}
     ${tile("Tokens per AI line", fmtNum(e.tokensPerLine), "new tokens ÷ lines added")}
@@ -516,7 +468,21 @@ export function renderResources(d) {
   </div>`;
 }
 
-// ---------- Setup: agent model fit ----------
+// ---------- Practices › Machine ----------
+/**
+ * The machine (2.16 §1): when it was last sampled and how often, a "Pause live updates" toggle, the
+ * resources, and the Test and Build command rows. No live region: the figures change every 5 s.
+ */
+export function renderMachine(d, s = {}) {
+  if (!d) return empty("Waiting for the first numbers…");
+  const ago = s.at == null ? "not yet" : `${Math.max(0, Math.round(((s.now ?? Date.now()) - s.at) / 1000))} s ago`;
+  const live = `<div class="mc-live"><p class="meta">Updated ${esc(ago)} · ${s.paused ? "paused" : "every 5 s"}</p><button type="button" class="btn" data-act="machine-pause" aria-pressed="${!!s.paused}">Pause live updates</button></div>`;
+  const row = (label, k) => `<tr><th scope="row">${esc(label)}</th><td class="num">${esc(fmtMs(k.p50))}</td><td class="num">${esc(fmtMs(k.p95))}</td><td class="num">${fmtNum(k.runs)}</td><td class="num">${fmtNum(k.failed)}</td></tr>`;
+  const cmds = `<section aria-labelledby="mc-cmd-h"><h2 id="mc-cmd-h">Commands</h2><div class="ltbl"><table><thead><tr><th scope="col">Command</th><th scope="col" class="num">p50</th><th scope="col" class="num">p95</th><th scope="col" class="num">Runs</th><th scope="col" class="num">Failed</th></tr></thead><tbody>${row("Test commands", d.commands.test)}${row("Build commands", d.commands.build)}</tbody></table></div><p class="note">The test and build commands Claude ran, as Wit records them. Code › Delivery's Local pipeline counts a different set (the commands run in the background, by step), so the two totals differ.</p></section>`;
+  return `${live}${renderResources(d)}${cmds}`;
+}
+
+// ---------- Practices › Tools: agent model fit ----------
 /** Whether each agent type's model fits the work it actually does, over the last 14 days. */
 export function renderAgentFit(m) {
   if (!m) return empty("Waiting for the first numbers…");
@@ -885,7 +851,7 @@ function practiceTrend(c) {
       .map((p) => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="4" fill="${color}"><title>week of ${esc(p[2])} · ${k}: ${esc(fmtPractice(p[1], c.unit))}</title></circle>`)
       .join("")}`;
   };
-  return `<svg viewBox="0 0 ${W} 150" role="img" aria-label="${esc(c.label)}: ${esc(c.measure)}, with versus without, by week"><line x1="${L}" x2="${W - 4}" y1="${H}" y2="${H}" stroke="var(--line)"/><text x="${L - 6}" y="${(y(top / 1.1) + 4).toFixed(1)}" text-anchor="end">${esc(fmtPractice(top / 1.1, c.unit))}</text><text x="${L - 6}" y="${H + 3}" text-anchor="end">0</text>${line("without", "var(--muted)")}${line("with", "var(--ok)")}<text x="${L}" y="146">week of ${esc(weeks[0].week)}</text><text x="${W - 6}" y="146" text-anchor="end">latest</text></svg>
+  return `<svg viewBox="0 0 ${W} 150" style="--cw:${W}px" role="img" aria-label="${esc(c.label)}: ${esc(c.measure)}, with versus without, by week"><line x1="${L}" x2="${W - 4}" y1="${H}" y2="${H}" stroke="var(--line)"/><text x="${L - 6}" y="${(y(top / 1.1) + 4).toFixed(1)}" text-anchor="end">${esc(fmtPractice(top / 1.1, c.unit))}</text><text x="${L - 6}" y="${H + 3}" text-anchor="end">0</text>${line("without", "var(--muted)")}${line("with", "var(--ok)")}<text x="${L}" y="146">week of ${esc(weeks[0].week)}</text><text x="${W - 6}" y="146" text-anchor="end">latest</text></svg>
   <div class="pr-legend"><span><i class="pr-with"></i>With</span><span><i class="pr-without"></i>Without (random holdout)</span></div>`;
 }
 
@@ -919,15 +885,19 @@ function practiceCard(c, state) {
   const tag = c.agent === "hook" ? `<span class="pr-tag">hook</span>` : c.agent ? `<span class="pr-tag ag">agent: ${esc(c.agent)}</span>` : `<span class="pr-tag">rule only</span>`;
   const bodyId = `pr-body-${esc(c.id)}`;
   const expander = (cls, label) => `<button type="button" class="${cls}" data-act="practice-open" data-id="${esc(c.id)}" aria-expanded="${open}" aria-controls="${bodyId}">${label}</button>`;
-  const switchOf = (act) => `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" data-act="${act}" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
+  // The switch opens the toggle panel first (2.16, PRAC-38): it says so with aria-expanded, and controls the panel while it is open.
+  const panel = state.panel === c.id;
+  const switchOf = (act) => `<button type="button" class="pr-sw" role="switch" aria-checked="${c.on}" aria-label="${esc(c.label)}" aria-expanded="${panel}"${panel ? ` aria-controls="pr-panel-${esc(c.id)}"` : ""} data-act="${act}" data-id="${esc(c.id)}" data-on="${!c.on}"${state.canToggle ? "" : " disabled"}></button>`;
   const head = (sw) =>
     `<div class="pr-head"><div><h3>${expander("pr-exp", `<span class="pr-chev" aria-hidden="true">${open ? "▾" : "▸"}</span>${esc(c.label)} ${tag}`)}</h3><p class="meta">${esc(c.responsibility)}</p></div>${sw}</div>`;
   const gist = open ? "" : `<div class="pr-gist">${practiceGist(c, state)}${expander("pr-more", "Show details ▾")}</div>`;
   const cls = `pr-card${c.on ? "" : " off"}${open ? " open" : ""}`;
+  // Under the head, always shown: its own tools and what they cost (2.16), then the toggle panel while it is open.
+  const own = `${cardTools(c, state.report, state)}${panel && state.report ? togglePanel(c, state.report, state) : ""}`;
   const wrap = (inner) => `<div class="pr-detail" id="${bodyId}"${open ? "" : " hidden"}>${inner}</div>`;
   if (c.id === "router") {
     const replay = `<p class="note">No holdout: the router handles every prompt while it is on, so this card shows what each prompt would have cost under today's rules (a replay), not a with/without contrast.</p>`;
-    return `<article class="${cls}" data-id="router">${head(switchOf("router-toggle"))}${gist}${wrap(`${replay}<div class="pr-router">${state.routerHtml ?? ""}</div>`)}</article>`;
+    return `<article class="${cls}" data-id="router" id="practice-router" tabindex="-1">${head(switchOf("router-toggle"))}${own}${gist}${wrap(`${replay}<div class="pr-router">${state.routerHtml ?? ""}</div>`)}</article>`;
   }
   const sw = switchOf("practice-toggle");
   const trend = c.needsScore ? `<p class="note">The trend appears after the first scoring run.</p>` : practiceTrend(c);
@@ -935,37 +905,26 @@ function practiceCard(c, state) {
     ? `<p class="note">No score yet.</p>${practiceSoFar(c, state)}${practiceProxies(c)}${practiceReviewer(c)}`
     : `${practiceBars(c)}${practiceUnit(c)}<div class="note">${practiceVerdict(c)}</div>${practiceWhy(c)}${practiceHistory(c)}${practiceProxies(c)}${practiceReviewer(c)}${practiceSoFar(c, state)}${practiceShared(c)}`;
   const mid = `<div class="pr-contrast"><div class="eyebrow">${esc(c.measure)}</div>${contrast}</div>`;
-  return `<article class="${cls}" data-id="${esc(c.id)}">${head(sw)}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
+  return `<article class="${cls}" data-id="${esc(c.id)}" id="practice-${esc(c.id)}" tabindex="-1">${head(sw)}${own}${gist}${wrap(`<div class="pr-body">${mid}<div class="pr-trend"><div class="eyebrow">Weekly: with vs without</div>${trend}</div></div>${practiceDetails(c)}${expander("pr-less", "Hide details ▴")}`)}</article>`;
 }
 
-/** One switch for every practice: on when all are, off when none, half when some (PRAC-14). */
-function practicesAll(d, state) {
-  const n = d.cards.filter((c) => c.on).length;
-  const total = d.cards.length;
-  const checked = n === total ? "true" : n === 0 ? "false" : "mixed";
-  const line = n === total ? `All ${total} are on. Switch off to pause every practice.` : n === 0 ? `All ${total} are off. Switch on to turn every practice on.` : `${n} of ${total} are on. Switch on to turn the rest on.`;
-  return `<div class="pr-all"><div><h3>All practices</h3><p class="meta">${esc(line)}</p></div><button type="button" class="pr-sw" role="switch" aria-checked="${checked}" aria-label="All practices" data-act="practice-all" data-on="${n < total}"${state.canToggle ? "" : " disabled"}></button></div>`;
-}
-
-/** One hook, skill or agent with its switch: the state as a word, the file, what off does (PRAC-23). */
-function itemRow(i, g, state) {
+/** One hook, skill or agent: its state as a word, the file, what off does (PRAC-23); its switch is in its scope table's row. */
+function itemRow(i, g) {
   const where = [i.event, i.matcher].filter(Boolean).join(" · ");
-  const label = { hook: "hook", skill: "skill", agent: "agent" }[i.kind];
   const also = i.also.length ? `<span class="it-also">Also in ${esc(i.also.map((k) => GROUP_NAME[k]).join(", "))}${i.used ? "" : `. Not used: the one in ${esc(GROUP_NAME[i.also[0]])} wins`}.</span>` : "";
   const notes = [i.locked ? `<span class="it-lock">${esc(i.locked)}</span>` : "", i.capture ? `<span class="it-warn">Off stops Wit collecting what it records for this project.</span>` : "", g.readOnly ? "" : `<span class="it-off">${esc(i.off)}</span>`, also].filter(Boolean).join(" ");
-  const disabled = g.readOnly ? ` disabled aria-describedby="it-ro-${esc(g.key)}"` : !state.canToggle || i.locked ? " disabled" : "";
-  return `<li class="it-row"><div class="it-main"><span class="it-name">${esc(i.name)}</span>${where ? ` <span class="it-ev">${esc(where)}</span>` : ""} <span class="it-file">${esc(i.file)}</span>${i.command && g.key !== "wit" ? `<code class="it-cmd">${esc(i.command)}</code>` : ""}<p class="it-notes">${notes}</p></div><span class="it-word">${i.on ? "on" : "off"}</span><button type="button" class="pr-sw" role="switch" aria-checked="${i.on}" aria-label="${esc(`${g.label} ${label} ${i.name}`)}" data-act="item-toggle" data-id="${esc(i.id)}" data-on="${!i.on}" data-expect="${esc(i.expect)}"${disabled}></button></li>`;
+  return `<li class="it-row" data-id="${esc(i.id)}"><div class="it-main"><span class="it-name">${esc(i.name)}</span>${where ? ` <span class="it-ev">${esc(where)}</span>` : ""} <span class="it-file">${esc(i.file)}</span>${i.command && g.key !== "wit" ? `<code class="it-cmd">${esc(i.command)}</code>` : ""}<p class="it-notes">${notes}</p></div><span class="it-word">${i.on ? "on" : "off"}</span></li>`;
 }
 const GROUP_NAME = { wit: "Wit", project: "This project", home: "Home directory" };
 
-/** The hook, skill and agent switches: Wit's, this project's and the home folder's (read-only), each by kind (PRAC-23). */
+/** The hooks, skills and agents under Practices › Tools' scope tables: Wit's, this project's and the home folder's, each by kind, with where it comes from and what off does (PRAC-23). */
 export function renderItems(d, state = {}) {
   if (!d) return "";
   const ro = (g) => (g.readOnly ? `<p class="note it-ro" id="it-ro-${esc(g.key)}">Set in your home folder: shown, not changed here.</p>` : "");
   const groups = d.groups
     .map((g) => {
       const kinds = g.kinds
-        .map((k) => `<div class="it-kind"><h5>${esc(k.label)} <span class="meta">(${k.items.length})</span></h5>${k.items.length ? `<ul class="it-list">${k.items.map((i) => itemRow(i, g, state)).join("")}</ul>` : `<p class="meta">None.</p>`}</div>`)
+        .map((k) => `<div class="it-kind"><h5>${esc(k.label)} <span class="meta">(${k.items.length})</span></h5>${k.items.length ? `<ul class="it-list">${k.items.map((i) => itemRow(i, g)).join("")}</ul>` : `<p class="meta">None.</p>`}</div>`)
         .join("");
       return `<section class="it-group" data-group="${esc(g.key)}" aria-labelledby="it-g-${esc(g.key)}"><h4 id="it-g-${esc(g.key)}">${esc(g.label)} <span class="meta">${g.on} of ${g.total} on</span></h4><p class="note">${esc(g.note)}</p>${ro(g)}${kinds}</section>`;
     })
@@ -974,13 +933,17 @@ export function renderItems(d, state = {}) {
   return `<section class="it-wrap" aria-labelledby="it-head"><h3 id="it-head">Hooks, skills and agents</h3><p class="meta"><span data-metric="practices.itemsOn">${d.on} of ${d.total} on</span></p><p class="note">${esc(d.note)}</p>${cant}${groups}</section>`;
 }
 
-/** The Practices view: four key numbers and one card per practice, grouped (PRAC-10). */
+/**
+ * Practices › By practice (PRAC-10, 2.16): "Turn the other n on", the carriers several practices share
+ * named once, then one card per practice under its group's heading, each with its own tools.
+ */
 export function renderPractices(d, state = {}) {
   if (!d) return empty("Waiting for the first numbers…");
+  const st = { ...state, report: d };
   const note = state.canToggle ? "" : `<p class="note">Open the dashboard with wit serve to switch practices on or off.</p>`;
   const groups = PRACTICE_GROUPS.map((g) => ({ g, cards: d.cards.filter((c) => c.group === g) }))
     .filter((x) => x.cards.length)
-    .map((x) => `<section class="pr-group"><div class="eyebrow">${esc(x.g)}</div>${x.cards.map((c) => practiceCard(c, state)).join("")}</section>`)
+    .map((x) => `<section class="pr-group" aria-labelledby="pr-g-${esc(x.g)}"><h2 id="pr-g-${esc(x.g)}">${esc(x.g)}</h2>${x.cards.map((c) => practiceCard(c, st)).join("")}</section>`)
     .join("");
-  return `${d.cards.length ? practicesAll(d, state) : ""}${note}${groups}${renderItems(d.items, state)}`;
+  return `${d.cards.length ? turnOthersOn(d, state) : ""}${note}${sharedLine(d)}${groups}`;
 }

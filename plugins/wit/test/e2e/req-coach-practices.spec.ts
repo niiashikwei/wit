@@ -15,6 +15,7 @@ import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, writeFileS
 import { join } from "node:path";
 import { fmtPct } from "../../web/src/format.js";
 import { PRACTICE_GROUPS } from "../../web/src/views.js";
+import { practicesHeadline } from "../../web/src/practices.js";
 import { answersFor, axe, openPage, uiTest, type Page, type Suite } from "./fixtures.ts";
 import { ago, writeSession } from "./req-coach-seed.ts";
 
@@ -51,16 +52,23 @@ const card = (id: string) => `#v-practices .pr-card[data-id="${id}"]`;
 const post = (page: Page, tool: string, body: object) =>
   page.evaluate(async ([t, b]) => { const r = await fetch(`/api/${t}`, { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(b) }); return { status: r.status, body: await r.json() }; }, [tool, body] as const);
 const switchOf = (page: Page, id: string) => page.$eval(`${card(id)} .pr-head .pr-sw`, (b) => b.getAttribute("aria-checked"));
+/** A practice's switch as the page has it since 2.16 (PRAC-38): the click opens its toggle panel, Confirm switches it. */
+async function flip(page: Page, id: string) {
+  await page.click(`${card(id)} .pr-head .pr-sw`);
+  await page.waitForSelector(`#pr-panel-${id}[role=dialog]`, { state: "attached", timeout: 20_000 });
+  await page.click(`#pr-panel-${id} [data-act=practice-confirm]`);
+}
 
 // @req PRAC-10
 test("the Practices view asks its question, shows four key numbers and one card per practice grouped Cost, Testing, Design, Requirements, Process; the Router's card is here, not in Cost", async ({ S }) => {
   const d = practices(S);
   const { page, errors } = await openPage(S, "#practices");
-  assert.match(await page.evaluate(() => document.body.innerText), /Which working practices are on, and are they paying off\?/);
+  assert.match(await page.evaluate(() => document.body.innerText), /Are my practices and tools helping\?/);
   assert.deepEqual(await page.$$eval("#sum-practices .num", (n) => n.map((x) => (x as HTMLElement).dataset.metric)), ["practices.on", "practices.adherence", "practices.gain", "router.wouldSave"]);
   assert.equal(await page.$eval('#sum-practices [data-metric="practices.on"] .num-val', (v) => v.textContent), `${d.on} of ${d.total}`);
-  assert.equal(await page.$eval("#sum-practices .headline", (h) => h.textContent), `${d.on} of ${d.total} practices on.`);
-  const groups = await page.$$eval("#v-practices .pr-group", (g) => g.map((x) => ({ name: x.querySelector(".eyebrow")!.textContent, ids: [...x.querySelectorAll(".pr-card")].map((c) => (c as HTMLElement).dataset.id) })));
+  const page7 = await page.evaluate(() => fetch("/api/wit_practices?range=7d").then((r) => r.json()));
+  assert.equal(await page.$eval("#sum-practices .headline", (h) => h.textContent), practicesHeadline("cards", { wit_practices: page7 }), "what they're worth, net, over the page's range (2.16)");
+  const groups = await page.$$eval("#v-practices .pr-group", (g) => g.map((x) => ({ name: x.querySelector("h2")!.textContent, ids: [...x.querySelectorAll(".pr-card")].map((c) => (c as HTMLElement).dataset.id) })));
   assert.deepEqual(groups.map((g) => g.name), PRACTICE_GROUPS.filter((g) => d.cards.some((c) => c.group === g)));
   assert.deepEqual(groups.map((g) => g.name), ["Cost", "Testing", "Design", "Requirements", "Process"]);
   assert.deepEqual(groups.flatMap((g) => g.ids), d.cards.map((c) => c.id), "one card per practice");
@@ -149,7 +157,7 @@ test("cards start collapsed with a one-line gist and Show details; expanded they
 test("a practice's switch writes state.json (renamed over) and one history line; repeating changes nothing; an unknown id is refused naming the known ones; the write tools take only a POST with Wit's header, reading is a GET", async ({ S, request }) => {
   const { page, errors } = await openPage(S, "#practices");
   assert.equal(await switchOf(page, "tdd"), "false");
-  await page.click(`${card("tdd")} .pr-head .pr-sw`);
+  await flip(page, "tdd");
   await page.waitForFunction((sel) => document.querySelector(`${sel} .pr-head .pr-sw`)?.getAttribute("aria-checked") === "true", card("tdd"), { timeout: 20_000 });
   assert.equal(await page.$eval("#toast", (t) => t.textContent), "Practice on.");
   const state = JSON.parse(readFileSync(join(dir(S), "state.json"), "utf8"));
@@ -171,7 +179,7 @@ test("a practice's switch writes state.json (renamed over) and one history line;
   errors.splice(errors.indexOf("Failed to load resource: the server responded with a status of 500 (Internal Server Error)"), 1);
   assert.match(bad.body.error, /^Unknown practice "nope"\. Known: router, tdd, coverage, pyramid, solid, requirements, research, plan, mockup, parallel\.$/);
   // Off again from the page: a second history line.
-  await page.click(`${card("tdd")} .pr-head .pr-sw`);
+  await flip(page, "tdd");
   await page.waitForFunction((sel) => document.querySelector(`${sel} .pr-head .pr-sw`)?.getAttribute("aria-checked") === "false", card("tdd"), { timeout: 20_000 });
   assert.deepEqual(JSON.parse(readFileSync(join(dir(S), "state.json"), "utf8")), {});
   assert.deepEqual(lines(join(dir(S), "history.jsonl")).map((h) => [h.id, h.on]), [["tdd", true], ["tdd", false]]);
@@ -187,36 +195,32 @@ test("a practice's switch writes state.json (renamed over) and one history line;
 });
 
 // @req PRAC-14
-test("the switch over every practice: off when none, half when some, on when all; a router that can't be switched is reported and the rest still change; the Router card shows its own flag", async ({ S }) => {
+test("Turn the other n on turns on the practices that are off, never a half switch; a router that can't be switched is reported and the rest still change; the Router card shows its own flag", async ({ S }) => {
   const settings = join(S.tmp, "claude", "settings.json");
   const { page, errors } = await openPage(S, "#practices");
-  const all = () => page.$eval("#v-practices .pr-all .pr-sw", (b) => [b.getAttribute("aria-checked"), (b.closest(".pr-all")!.querySelector(".meta") as HTMLElement).textContent]);
+  const all = () => page.$eval("#v-practices .pr-all", (b) => [(b.querySelector(".meta") as HTMLElement).textContent, b.querySelector("[data-act=practice-all]")?.textContent ?? null]);
   const total = practices(S).total;
-  assert.deepEqual(await all(), ["false", `All ${total} are off. Switch on to turn every practice on.`]);
-  // One on: half.
-  await page.click(`${card("plan")} .pr-head .pr-sw`);
-  await page.waitForFunction(() => document.querySelector("#v-practices .pr-all .pr-sw")?.getAttribute("aria-checked") === "mixed", undefined, { timeout: 20_000 });
-  assert.deepEqual(await all(), ["mixed", `1 of ${total} are on. Switch on to turn the rest on.`]);
-  // Everything on, but the router's settings file isn't valid JSON: it is reported, the rest change.
-  await page.click("#v-practices .pr-all .pr-sw");
-  await page.waitForFunction((n) => document.querySelector("#v-practices .pr-all .meta")?.textContent === `${n - 1} of ${n} are on. Switch on to turn the rest on.`, total, { timeout: 20_000 });
+  assert.deepEqual(await all(), [`0 of ${total} are on.`, `Turn the other ${total} on`]);
+  assert.equal(await page.$("#v-practices .pr-all [role=switch]"), null, "no mixed-state switch");
+  // One on, by its own switch: the button counts the rest.
+  await flip(page, "plan");
+  await page.waitForFunction((n) => document.querySelector("#v-practices .pr-all [data-act=practice-all]")?.textContent === `Turn the other ${n - 1} on`, total, { timeout: 20_000 });
+  // The rest on, but the router's settings file isn't valid JSON: it is reported, the rest change.
+  await page.click("#v-practices .pr-all [data-act=practice-all]");
+  await page.waitForFunction((n) => document.querySelector("#v-practices .pr-all .meta")?.textContent === `${n - 1} of ${n} are on.`, total, { timeout: 20_000 });
   assert.equal(await page.$eval("#toast", (t) => t.textContent), `Done, except router: Refused: ${settings} is not valid JSON, so Wit won't edit it.`);
+  assert.deepEqual(await all(), [`${total - 1} of ${total} are on.`, "Turn the other 1 on"]);
   assert.equal(await switchOf(page, "router"), "false", "the Router card shows the router's own flag: still off");
   const after = practices(S);
   assert.deepEqual(after.cards.filter((c) => !c.on).map((c) => c.id), ["router"]);
   assert.equal(readFileSync(settings, "utf8"), "{ not json", "the file Wit refused to edit is untouched");
-  // With a valid settings file, the router switches too: everything on.
+  // With a valid settings file, the router switches too: everything on, and no button left.
   writeFileSync(settings, "{}");
-  await page.click("#v-practices .pr-all .pr-sw");
-  await page.waitForFunction(() => document.querySelector("#v-practices .pr-all .pr-sw")?.getAttribute("aria-checked") === "true", undefined, { timeout: 20_000 });
-  assert.deepEqual(await all(), ["true", `All ${total} are on. Switch off to pause every practice.`]);
+  await page.click("#v-practices .pr-all [data-act=practice-all]");
+  await page.waitForFunction((n) => document.querySelector("#v-practices .pr-all .meta")?.textContent === `All ${n} practices are on.`, total, { timeout: 20_000 });
+  assert.equal(await page.$("#v-practices .pr-all [data-act=practice-all]"), null);
   assert.equal(await switchOf(page, "router"), "true");
   assert.match(readFileSync(settings, "utf8"), /route-prompt/, "the router's hook is in Claude's settings");
-  // On when all are: a click turns everything off, the router included.
-  await page.click("#v-practices .pr-all .pr-sw");
-  await page.waitForFunction(() => document.querySelector("#v-practices .pr-all .pr-sw")?.getAttribute("aria-checked") === "false", undefined, { timeout: 20_000 });
-  assert.equal(await page.$eval("#toast", (t) => t.textContent), "All practices off.");
-  assert.equal(practices(S).on, 0);
   assert.deepEqual(errors, []);
   await page.close();
 });

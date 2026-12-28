@@ -1,0 +1,32 @@
+name: Generate pipelines
+on:
+  push:
+    paths: ['pipelines/**']
+
+jobs:
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: "needs: [generate]"
+        run: |
+          cat > generated.yml <<'EOF'
+          jobs:
+            deploy:
+              needs: build
+              steps:
+                - run: make deploy
+          EOF
+      - run: >
+          echo steps: one two
+          needs: nothing here
+
+  # deploy:
+  #   needs: generate
+  #   runs-on: ubuntu-latest
+  validate:
+    needs: generate # needs: lint
+    runs-on: ubuntu-latest
+    steps:
+      - run: 'echo "jobs: none"'
+      - run: "echo needs: [validate]"

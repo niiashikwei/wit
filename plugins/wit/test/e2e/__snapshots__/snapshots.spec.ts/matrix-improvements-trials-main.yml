@@ -1,0 +1,98 @@
+- main:
+  - heading "Improvements › Trials" [level=1]
+  - paragraph: What should I change next, and what is it worth?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - 'region "Depth: Operator, Improvements"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "proj"
+          - listitem: / Improvements
+      - paragraph: "Depth: Operator, Improvements"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Improvements
+      - navigation "Improvements views":
+        - link "Next":
+          - /url: "#improvements?paradigm=matrix"
+        - link "Trials":
+          - /url: "#improvements?paradigm=matrix&pic=trials"
+        - link "Guardrails":
+          - /url: "#improvements?paradigm=matrix&pic=guardrails"
+        - link "Catalogue":
+          - /url: "#improvements?paradigm=matrix&pic=catalogue"
+      - paragraph: Did the changes I tried work?
+      - paragraph: "No trials yet: start one from a Try row in Next."
+      - paragraph: 4 signals
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The seven views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Trials running 0"
+          - button "What is Trials running?": ⓘ
+        - listitem:
+          - button "Trials finished kept 0 · reverted 0"
+          - button "What is Trials finished?": ⓘ
+        - listitem:
+          - button "Sessions since – No data yet"
+          - button "What is Sessions since?": ⓘ
+        - listitem:
+          - button "Developer hours saved 0 h"
+          - button "What is Developer hours saved?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Trials running 0 Not judged
+          - listitem: Trials finished kept 0 · reverted 0 Not judged
+          - listitem: Sessions since – Not judged
+          - listitem: Developer hours saved 0 h Not judged
+          - listitem: "Have Claude verify with `npm run verify` (success checks 0% → 70%+)"
+      - region "Trials":
+        - heading "Trials" [level=2]
+        - status:
+          - text: No trials yet
+          - paragraph: Start one from a recommendation. You install the tool; Wit compares your sessions before and since, and after 14 days (or 5 sessions a side) says keep, revert or inconclusive.
+      - paragraph:
+        - button "Compare anything…"
+        - text: "Any two products, a tool with and without, or before and after a moment: a change, its 90% interval and a verdict."
+      - button "Read the code · Show details"

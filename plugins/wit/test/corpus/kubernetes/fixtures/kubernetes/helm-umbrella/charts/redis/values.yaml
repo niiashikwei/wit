@@ -1,0 +1,4 @@
+architecture: replication
+master:
+  persistence:
+    size: 8Gi

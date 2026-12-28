@@ -31,10 +31,10 @@ export function lensChips(list, current) {
 }
 
 /** The views whose numbers follow the product lens; the rest say so when a product is chosen. */
-export const LENS_VIEWS = ["cost", "setup"];
+export const LENS_VIEWS = ["cost", "practices"];
 export function lensNote(view, product) {
   if (!product || LENS_VIEWS.includes(view)) return "";
-  return `<p class="note lens-note">Showing every product here: this view reads git, CI, tests and settings, which aren't split by product. Cost and Setup follow the ${esc(productLabel(product))} lens.</p>`;
+  return `<p class="note lens-note">Showing every product here: this view reads git, CI, tests and settings, which aren't split by product. Cost and Practices follow the ${esc(productLabel(product))} lens.</p>`;
 }
 
 /** A cost told honestly: ≈ when part was priced by family, "unpriced" when nothing had a price, never $0 for unknown. */
@@ -170,7 +170,7 @@ export function scanDisclosure(topics = []) {
     <p>It sends only Wit's own topic words${topics.length ? `: ${topics.map((t) => `<code>${esc(t)}</code>`).join(", ")}` : ""}. Never your project's name, paths, code or prompts. At most 30 GitHub requests; answers are kept 7 days.</p>`;
 }
 
-const TRIAL_STATUS = { waiting: ["unknown", "Waiting for it to show up"], running: ["warn", "Running"], ready: ["good", "Ready to decide"], ended: ["unknown", "Ended"] };
+export const TRIAL_STATUS = { waiting: ["unknown", "Waiting for it to show up"], running: ["warn", "Running"], ready: ["good", "Ready to decide"], ended: ["unknown", "Ended"] };
 const ADVICE = { keep: "good", revert: "bad", inconclusive: "unknown" };
 export const PERIOD_CONFOUNDER = "Before and since are different periods: anything else that changed then may explain some of the difference.";
 /** Trials with where each stands, its verdict and confounders, and (on Wit's own page) keep or revert. */
@@ -204,8 +204,11 @@ export function renderBench(b, ui = {}) {
     : p.runs.length && ui.canChange
       ? `<button type="button" class="btn" data-act="bench-open" aria-haspopup="dialog"${ui.running ? " disabled" : ""}>${ui.running ? "Running…" : "Run the benchmark…"}</button>`
       : `<p class="meta">Run it with <code>wit bench run --yes</code>.</p>`;
-  const rounds = b.rounds.map((r) => `<li><b>Round ${esc(r.id)}</b> <span class="meta">${esc(fmtDate(r.startedAt))} · ${esc(r.status)} · ${r.runs} runs${r.note ? ` · ${esc(r.note)}` : ""}</span>${table(`Round ${r.id} by arm`, ["Arm", "#Passed", "Pass rate", "Cost", "Time"], r.results.map((a) => `<tr><th scope="row">${esc(a.arm)}</th><td class="num">${a.passed} of ${a.runs}</td><td>${verdictPill(a.passRate)}</td><td>${verdictPill(a.cost)}</td><td>${verdictPill(a.minutes)}</td></tr>`).join(""))}</li>`).join("");
-  return sec("bench-h", "Benchmarks", `<p>${p.runs.length} runs to go (${b.suite.tasks.length} tasks × ${b.suite.arms.length} arms × ${b.suite.runs} each). ${esc(est)} ${esc(budget)}</p>${btn}${rounds ? `<ol class="plain rounds">${rounds}</ol>` : ""}`, "Each run is a fresh git clone in Wit's data folder, never your project. Every arm is compared with the first, run by run.");
+  const rounds = b.rounds.map((r) => `<li id="bench-round-${esc(r.id)}" tabindex="-1"><b>Round ${esc(r.id)}</b> <span class="meta">${esc(fmtDate(r.startedAt))} · ${esc(r.status)} · ${r.runs} runs${r.note ? ` · ${esc(r.note)}` : ""}</span>${table(`Round ${r.id} by arm`, ["Arm", "#Passed", "Pass rate", "Cost", "Time"], r.results.map((a) => `<tr><th scope="row">${esc(a.arm)}</th><td class="num">${a.passed} of ${a.runs}</td><td>${verdictPill(a.passRate)}</td><td>${verdictPill(a.cost)}</td><td>${verdictPill(a.minutes)}</td></tr>`).join(""))}</li>`).join("");
+  // Not a key number (a View has four): the section leads with the last round, and Bench → goes to its results below.
+  const last = b.rounds.at(-1);
+  const lead = last ? `<p class="bench-last">Last round: ${esc(fmtDate(last.startedAt))}, ${esc(last.results.map((a) => a.arm).join(" against "))} (<a href="#improvements?pic=catalogue" data-act="bench-round" data-round="${esc(last.id)}">Bench →</a>)</p>` : "";
+  return sec("bench-h", "Benchmarks", `${lead}<p class="note">Each run is a fresh git clone in Wit's data folder, never your project. Every arm is compared with the first, run by run.</p><p>${p.runs.length} runs to go (${b.suite.tasks.length} tasks × ${b.suite.arms.length} arms × ${b.suite.runs} each). ${esc(est)} ${esc(budget)}</p>${btn}${rounds ? `<ol class="plain rounds">${rounds}</ol>` : ""}`);
 }
 /** The benchmark confirm: what --yes would start and spend. */
 export function benchConfirm(b) {
@@ -228,18 +231,61 @@ export const compareSpec = (c) => (c.mode === "at" ? `at:${c.at ?? ""}${c.produc
 /** The tool input for a spec. */
 // ---------- the offline snapshot ----------
 /** Tools whose answers follow the range; a snapshot keeps 7, 30 and 90 days of each (SNAP-4). */
-const RANGED_TOOLS = ["wit_overview", "wit_tokens", "wit_tasks", "wit_prompts", "wit_discover", "wit_products", "wit_budget", "wit_compare"];
+const RANGED_TOOLS = ["wit_briefing", "wit_overview", "wit_tokens", "wit_tasks", "wit_prompts", "wit_discover", "wit_products", "wit_budget", "wit_compare"];
 const DAYS_RANGE = { 7: "7d", 30: "30d", 90: "90d" };
+/** History's tools a snapshot keys by their resolved inputs (SNAP-5); the authors tool has one answer. */
+const EVOLUTION_KEYED = ["wit_evolution", "wit_evolution_page", "wit_evolution_frames"];
+const DETAIL_DEFAULT = { wit_evolution: "compact", wit_evolution_page: "page" };
+/** A History answer's key: the tool, its range's SHAs, then (but for the frames) its detail, `at` and `focus`. */
+function evolutionKey(tool, input) {
+  const range = `${tool}?from=${input.from ?? ""}&to=${input.to ?? ""}`;
+  if (tool === "wit_evolution_frames") return range;
+  const enc = (v) => encodeURIComponent(String(v));
+  return `${range}&detail=${input.detail || DETAIL_DEFAULT[tool]}${input.at ? `&at=${enc(input.at)}` : ""}${input.focus ? `&focus=${enc(input.focus)}` : ""}`;
+}
 /** The key a snapshot keeps an answer under: the same as `wit export`'s own (src/surfaces/export.ts). */
 export function snapshotKey(tool, input = {}) {
+  if (tool === "wit_evolution_authors") return tool;
+  if (EVOLUTION_KEYED.includes(tool)) return evolutionKey(tool, input);
   if (tool === "wit_items") return `wit_items?kind=${input.kind ?? "hook"}`;
   if (!RANGED_TOOLS.includes(tool)) return tool;
   const q = tool !== "wit_compare" ? "" : input.at ? `?at=${input.at}` : input.mode === "tool" || input.tool ? `?tool=${input.tool ?? ""}` : input.a || input.b ? `?a=${input.a ?? ""}&b=${input.b ?? ""}` : "";
   const range = input.range ?? (input.days === undefined ? "7d" : (DAYS_RANGE[Number(input.days)] ?? `${input.days}d`));
   return `${tool}${q}${range === "7d" ? "" : `@${range}`}`;
 }
+/**
+ * A History ask's refs through the snapshot's refs map: a tag to its SHA, HEAD or an absent end to the
+ * default range's, and `at` likewise from a tag (SNAP-5).
+ */
+function resolvedRefs(snap, input) {
+  const tags = snap.refs?.tags ?? {};
+  const d = snap.refs?.default ?? {};
+  const end = (v, fallback) => (!v || v === "HEAD" ? fallback : (tags[v] ?? v));
+  return { ...input, from: end(input.from, d.from), to: end(input.to, d.to), ...(input.at ? { at: tags[input.at] ?? input.at } : {}) };
+}
+/** A snapshot's History answer: History still being read, or never read; the key resolved; else what the snapshot holds. */
+function evolutionAnswer(snap, tool, input) {
+  if (snap.history?.reading != null) throw new Error(`History was still being read: ${snap.history.reading}%`);
+  // Kept under the tool's own name only when History couldn't be read: its state answers every ask.
+  if (snap.answers.wit_evolution_page) return snap.answers.wit_evolution_page;
+  const q = resolvedRefs(snap, input);
+  const v = snap.answers[snapshotKey(tool, q)];
+  if (v?.error) throw new Error(v.error);
+  if (v) return v;
+  const d = snap.refs?.default;
+  if (!d || q.from !== d.from || q.to !== d.to) throw new Error(`This snapshot holds ${d?.label ?? "no History"}`);
+  throw new Error(`Not in this snapshot: ${q.focus ?? (q.at ? "this step" : "this view")}; open it in Wit`);
+}
+/** The authors a snapshot holds (only with --with-authors), by each SHA asked (its first 12 characters). */
+function authorsAnswer(snap, input) {
+  const v = snap.answers.wit_evolution_authors;
+  if (!v) throw new Error("Not in this snapshot: authors (export with --with-authors to include them)");
+  return { authors: Object.fromEntries(String(input.shas).split(",").map((s) => [s, v.authors[s.slice(0, 12)] ?? null])) };
+}
 /** A snapshot's answer to what the page asks; an error saying what it holds when it has none. */
 export function snapshotAnswer(snap, tool, input) {
+  if (tool === "wit_evolution_authors") return authorsAnswer(snap, input);
+  if (EVOLUTION_KEYED.includes(tool)) return evolutionAnswer(snap, tool, input);
   const key = snapshotKey(tool, input);
   const v = snap.answers[key];
   if (v?.error) throw new Error(v.error);

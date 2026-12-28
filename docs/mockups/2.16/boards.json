@@ -1,0 +1,243 @@
+{
+ "rows": {
+  "overview": "Overview becomes a ranked briefing: Classic dark and light, Hybrid, and a phone",
+  "designs": "Overview in the other four designs, on the busy seed: Samsara, Matrix, Bleach and Stormlight",
+  "states": "Honest states, and what Wit has cost since the project began (Classic light and Hybrid)",
+  "practices": "Practices takes in Setup: Practices and Tools, Classic dark and Hybrid, and Tools at 360 px",
+  "practices2": "Practices › Products and Machine, Classic dark and Hybrid",
+  "toggle": "Practices › By practice: switching a practice on or off opens the toggle panel (overlaps, trade-off, Confirm or Cancel), Classic dark and Hybrid, and a bottom sheet at 360 px",
+  "improvements": "Improvements takes in Discover: Next and Trials, Classic dark and Hybrid, and Next at 360 px",
+  "improvements2": "Improvements › Guardrails and Catalogue (Discover's scan), Classic dark and Hybrid",
+  "code": "Code gains Delivery (was Flow) and History's delivery markers, Classic dark and Hybrid, and Delivery at 360 px"
+ },
+ "boards": [
+  {
+   "file": "Main.dc.html",
+   "title": "Overview · the ranked briefing · Classic dark",
+   "w": 1440,
+   "row": "overview"
+  },
+  {
+   "file": "Overview-light.dc.html",
+   "title": "Overview · the ranked briefing · Classic light, Right now and All of it open",
+   "w": 1440,
+   "row": "overview"
+  },
+  {
+   "file": "Overview-hybrid.dc.html",
+   "title": "Overview · the briefing in Hybrid · light paper",
+   "w": 1440,
+   "row": "overview"
+  },
+  {
+   "file": "Phone-overview.dc.html",
+   "title": "Overview · the briefing on a phone (390 px)",
+   "w": 390,
+   "row": "overview"
+  },
+  {
+   "file": "Overview-calm.dc.html",
+   "title": "Overview · nothing critical · no rate set · default targets · not measured yet · Classic dark",
+   "w": 1440,
+   "row": "states"
+  },
+  {
+   "file": "Cost-chip.dc.html",
+   "title": "Top bar · what Wit has cost, since the project began · Classic light",
+   "w": 1440,
+   "row": "states"
+  },
+  {
+   "file": "Cost-chip-hybrid.dc.html",
+   "title": "Top bar · what Wit has cost, since the project began · Hybrid",
+   "w": 1440,
+   "row": "states"
+  },
+  {
+   "file": "Cost-chip-phone.dc.html",
+   "title": "Top bar · the cost popover as a modal sheet on a phone (360 px) · Classic light",
+   "w": 360,
+   "row": "states"
+  },
+  {
+   "file": "Practices.dc.html",
+   "title": "Practices › By practice · each card with its own tools, Needs a look and the rate line · Classic dark",
+   "w": 1440,
+   "row": "practices"
+  },
+  {
+   "file": "Practices-hybrid.dc.html",
+   "title": "Practices › By practice · each card with its own tools, Needs a look and the rate line · Hybrid",
+   "w": 1440,
+   "row": "practices"
+  },
+  {
+   "file": "Practices-tools.dc.html",
+   "title": "Practices › Tools · every hook, skill, agent, rule and MCP tool (opened from an old #setup link) · Classic dark",
+   "w": 1440,
+   "row": "practices"
+  },
+  {
+   "file": "Practices-tools-hybrid.dc.html",
+   "title": "Practices › Tools · every hook, skill, agent, rule and MCP tool (opened from an old #setup link) · Hybrid",
+   "w": 1440,
+   "row": "practices"
+  },
+  {
+   "file": "Phone-tools.dc.html",
+   "title": "Practices › Tools on a phone (360 px)",
+   "w": 360,
+   "row": "practices"
+  },
+  {
+   "file": "Practices-products.dc.html",
+   "title": "Practices › Products · the AI products used here · Classic dark",
+   "w": 1440,
+   "row": "practices2"
+  },
+  {
+   "file": "Practices-products-hybrid.dc.html",
+   "title": "Practices › Products · the AI products used here · Hybrid",
+   "w": 1440,
+   "row": "practices2"
+  },
+  {
+   "file": "Practices-machine.dc.html",
+   "title": "Practices › Machine · this machine, live · Classic dark",
+   "w": 1440,
+   "row": "practices2"
+  },
+  {
+   "file": "Practices-machine-hybrid.dc.html",
+   "title": "Practices › Machine · this machine, live · Hybrid",
+   "w": 1440,
+   "row": "practices2"
+  },
+  {
+   "file": "Practices-toggle.dc.html",
+   "title": "Practices › By practice · switching a practice off (100% coverage) and on (Plan first): overlaps, trade-off, Confirm or Cancel · Classic dark",
+   "w": 1440,
+   "row": "toggle"
+  },
+  {
+   "file": "Practices-toggle-hybrid.dc.html",
+   "title": "Practices › By practice · the toggle panel, off and on · Hybrid",
+   "w": 1440,
+   "row": "toggle"
+  },
+  {
+   "file": "Phone-toggle.dc.html",
+   "title": "Practices › By practice · switching 100% coverage off: the panel as a bottom sheet on a phone (360 px) · Classic dark",
+   "w": 360,
+   "row": "toggle"
+  },
+  {
+   "file": "Improvements.dc.html",
+   "title": "Improvements › Next · one ranked list, the Try row opened · Classic dark",
+   "w": 1440,
+   "row": "improvements"
+  },
+  {
+   "file": "Improvements-hybrid.dc.html",
+   "title": "Improvements › Next · one ranked list, the Try row opened · Hybrid",
+   "w": 1440,
+   "row": "improvements"
+  },
+  {
+   "file": "Phone-improvements.dc.html",
+   "title": "Improvements › Next on a phone (360 px)",
+   "w": 360,
+   "row": "improvements"
+  },
+  {
+   "file": "Improvements-trials.dc.html",
+   "title": "Improvements › Trials · running trials and compare · Classic dark",
+   "w": 1440,
+   "row": "improvements"
+  },
+  {
+   "file": "Improvements-trials-hybrid.dc.html",
+   "title": "Improvements › Trials · running trials and compare · Hybrid",
+   "w": 1440,
+   "row": "improvements"
+  },
+  {
+   "file": "Improvements-guardrails.dc.html",
+   "title": "Improvements › Guardrails · and what is held back · Classic dark",
+   "w": 1440,
+   "row": "improvements2"
+  },
+  {
+   "file": "Improvements-guardrails-hybrid.dc.html",
+   "title": "Improvements › Guardrails · and what is held back · Hybrid",
+   "w": 1440,
+   "row": "improvements2"
+  },
+  {
+   "file": "Improvements-catalogue.dc.html",
+   "title": "Improvements › Catalogue · needs, Discover's scan and benchmarks · Classic dark",
+   "w": 1440,
+   "row": "improvements2"
+  },
+  {
+   "file": "Improvements-catalogue-hybrid.dc.html",
+   "title": "Improvements › Catalogue · needs, Discover's scan and benchmarks · Hybrid",
+   "w": 1440,
+   "row": "improvements2"
+  },
+  {
+   "file": "Code-delivery.dc.html",
+   "title": "Code › Delivery · was Flow (opened from an old #flow link) · Classic dark",
+   "w": 1440,
+   "row": "code"
+  },
+  {
+   "file": "Code-delivery-hybrid.dc.html",
+   "title": "Code › Delivery · was Flow (opened from an old #flow link) · Hybrid",
+   "w": 1440,
+   "row": "code"
+  },
+  {
+   "file": "Phone-delivery.dc.html",
+   "title": "Code › Delivery on a phone (360 px): deploys as cards, the strip opened at HEAD",
+   "w": 360,
+   "row": "code"
+  },
+  {
+   "file": "Code-history.dc.html",
+   "title": "Code › History · deploy, failed-CI and lead-time markers on the strip · Classic dark",
+   "w": 1440,
+   "row": "code"
+  },
+  {
+   "file": "Code-history-hybrid.dc.html",
+   "title": "Code › History · deploy, failed-CI and lead-time markers on the strip · Hybrid",
+   "w": 1440,
+   "row": "code"
+  },
+  {
+   "file": "Overview-samsara.dc.html",
+   "title": "Overview · the briefing in Samsara: the hub, six realms by view:pic, and the next turn",
+   "w": 1440,
+   "row": "designs"
+  },
+  {
+   "file": "Overview-matrix.dc.html",
+   "title": "Overview · the briefing in Matrix: the Mainframe with seven terminals, L1 from the briefing, L2 tracing #1",
+   "w": 1440,
+   "row": "designs"
+  },
+  {
+   "file": "Overview-bleach.dc.html",
+   "title": "Overview · the briefing in Bleach: critical panels cut by the red slash, the rest in reading order",
+   "w": 1440,
+   "row": "designs"
+  },
+  {
+   "file": "Overview-stormlight.dc.html",
+   "title": "Overview · the briefing in Stormlight: the top 5 as spren by evidence page, tier 1 as painspren",
+   "w": 1440,
+   "row": "designs"
+  }
+ ]
+}

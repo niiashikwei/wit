@@ -1,0 +1,6 @@
+{{- define "common-lib.service" -}}
+apiVersion: v1
+kind: Service
+metadata:
+  name: library-service
+{{- end -}}

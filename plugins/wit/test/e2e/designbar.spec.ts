@@ -109,7 +109,7 @@ test("at 360 px the bar is one row of icons, each keeping its name for screen re
       return { tops: new Set(tiles.map((t) => Math.round(t.r.top))).size, inside: tiles.every((t) => t.r.left >= 0 && t.r.right <= innerWidth), big: tiles.every((t) => t.r.width >= 44 && t.r.height >= 44), names: tiles.map((t) => t.name), text: tiles.some((t) => t.shown), glyphs: tiles.every((t) => t.glyph >= 20), sw: document.documentElement.scrollWidth };
     });
     assert.deepEqual(r, { tops: 1, inside: true, big: true, text: false, glyphs: true, sw: 360, names: LABELS }, id);
-    assert.deepEqual(await axe(page, [".details"]), [], id);
+    assert.deepEqual(await axe(page), [], id);
     if (shots) await page.screenshot({ path: join(shots, `designbar-${id}-360.png`), clip: { x: 0, y: 0, width: 360, height: 120 } });
     assert.deepEqual(errors, []);
     await forget(page);

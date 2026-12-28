@@ -1,5 +1,7 @@
 // The hook, skill and agent switches in the Practices view: pure data in, HTML out (PRAC-23).
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { test } from "node:test";
 import { renderItems, renderPractices } from "../web/src/views.js";
 
@@ -35,16 +37,20 @@ test("three groups under the practices, each split into hooks, skills and agents
   assert.match(html, /<h5>Agents <span class="meta">\(0\)<\/span><\/h5><p class="meta">None\.<\/p>/);
   assert.match(html, /This project note/);
   assert.match(html, /Changes take effect in your next session\./);
+  // 2.16: the switches are on Practices › Tools, under its scope tables, not on By practice.
   const full = renderPractices({ now: 0, on: 0, total: 0, adherence: null, gain: { usd: 0, minutes: 0 }, tooEarly: 0, cards: [], items: ITEMS }, { canToggle: true });
-  assert.ok(full.includes(html), "the Practices view ends with them");
+  assert.ok(!full.includes(html), "By practice doesn't list them");
+  const shell = readFileSync(join(import.meta.dirname, "..", "web", "src", "shell.html"), "utf8");
+  assert.ok(shell.includes("W.renderPracticeTools(state.sdlc.wit_practices, practicesState()) + W.renderItems(state.sdlc.wit_practices?.items, practicesState())"), "Tools ends with them");
   assert.equal(renderItems(undefined, {}), "", "an answer without items shows none");
 });
 
 // @req PRAC-23
-test("every switch has its state as a word, its file and what off does; names are escaped", () => {
+test("every item has its state as a word, its file and what off does, its switch left to its scope table's row; names are escaped", () => {
   const html = renderItems(ITEMS, { canToggle: true });
-  assert.match(html, /<span class="it-word">on<\/span><button type="button" class="pr-sw" role="switch" aria-checked="true" aria-label="This project skill lint" data-act="item-toggle" data-id="skill:project:aaaaaaaaaaaa" data-on="false" data-expect="e1"><\/button>/);
-  assert.match(html, /<span class="it-word">off<\/span><button type="button" class="pr-sw" role="switch" aria-checked="false" aria-label="Wit skill wit:coach" data-act="item-toggle" data-id="skill:wit:2" data-on="true" data-expect="e1"><\/button>/);
+  assert.ok(!html.includes('role="switch"'), "the switches are in Practices › Tools' scope tables (PRAC-23)");
+  assert.match(html, /<li class="it-row" data-id="skill:project:aaaaaaaaaaaa">[^]*?<span class="it-word">on<\/span><\/li>/);
+  assert.match(html, /<li class="it-row" data-id="skill:wit:2">[^]*?<span class="it-word">off<\/span><\/li>/);
   assert.match(html, /guard &lt;x&gt;/);
   assert.match(html, /PreToolUse · Bash/);
   assert.match(html, /<span class="it-file">\.claude\/skills\/lint\/SKILL\.md<\/span>/);
@@ -55,15 +61,12 @@ test("every switch has its state as a word, its file and what off does; names ar
 });
 
 // @req PRAC-23
-test("home switches and locked ones are disabled but show their state; the page that can't switch disables all", () => {
+test("a home item says it is set in the home folder and a locked one what locks it; the page that can't switch says how to", () => {
   const html = renderItems(ITEMS, { canToggle: true });
-  assert.match(html, /aria-checked="true" aria-label="Home directory skill dup" data-act="item-toggle" data-id="skill:home:5" data-on="false" data-expect="e1" disabled aria-describedby="it-ro-home"><\/button>/);
+  assert.match(html, /<li class="it-row" data-id="skill:home:5">/);
   assert.match(html, /id="it-ro-home"[^>]*>Set in your home folder: shown, not changed here\.</);
-  assert.match(html, /aria-checked="false" aria-label="This project skill dup" data-act="item-toggle" data-id="skill:project:4" data-on="true" data-expect="e1" disabled>/);
   assert.match(html, /Turned off by `Skill` in \.claude\/settings\.json/);
-  const ro = renderItems(ITEMS, {});
-  assert.equal((ro.match(/role="switch"/g) ?? []).length, (ro.match(/ disabled/g) ?? []).length);
-  assert.match(ro, /wit serve/);
+  assert.match(renderItems(ITEMS, {}), /wit serve/);
 });
 
 // @req PRAC-23

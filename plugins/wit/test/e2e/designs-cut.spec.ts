@@ -54,11 +54,11 @@ test.describe("on a first visit", () => {
 
   // @req UX-29 UX-1 UX-11
   test("a bleach link lands on Classic, saved and rewritten, with a one-line notice; a stormlight link opened in the same tab says so too; Dismiss stores it and it then never shows again; the bar offers three designs", async ({ S }) => {
-    const { page, errors } = await open(S, "#flow?range=30d&paradigm=bleach", "flow");
+    const { page, errors } = await open(S, "#coach?range=30d&paradigm=bleach", "coach");
     let got = await landed(page);
     assert.equal(got.design, "classic", "Classic");
     assert.equal(got.saved, "classic", "Classic is the saved choice from now on");
-    assert.equal(got.hash, "#flow?range=30d", "the link no longer names the removed design");
+    assert.equal(got.hash, "#coach?range=30d", "the link no longer names the removed design");
     assert.deepEqual(got.bar, ["classic:Classic", "samsara:Samsara", "matrix:Matrix"], "the design bar offers three designs");
     assert.equal(got.notice, 1, "the notice shows once");
     assert.ok(got.text?.startsWith(`${words("Bleach")}.`), `its words: ${got.text}`);
@@ -78,11 +78,11 @@ test.describe("on a first visit", () => {
     assert.equal(await page.evaluate((k) => localStorage.getItem(k), DESIGN_NOTICE), "1", "dismissing stores wit-design-notice");
     assert.equal(await page.evaluate(() => document.activeElement?.id), "tab-title", "focus moves to the page's title");
     // Back on the view the first link opened (drawn with Bleach's notice then), it is gone too.
-    await page.$eval("#tab-flow", (a) => (a as HTMLElement).click());
-    await ready(page, "flow", "classic");
+    await page.$eval("#tab-coach", (a) => (a as HTMLElement).click());
+    await ready(page, "coach", "classic");
     assert.equal((await landed(page)).notice, 0, "dismissed: no view shows it again");
     // Another removed design's link, in another page of the same browser (a returning visitor who dismissed it): the notice stays gone.
-    const next = await open(S, "#flow?paradigm=hybrid", "flow");
+    const next = await open(S, "#coach?paradigm=hybrid", "coach");
     await settle(next.page);
     got = await landed(next.page);
     assert.deepEqual([got.design, got.saved, got.notice], ["classic", "classic", 0], "dismissed, it never shows again");
@@ -98,11 +98,11 @@ test.describe("on a first visit", () => {
     let got = await landed(page);
     assert.deepEqual([got.design, got.saved, got.notice], ["classic", "classic", 1]);
     assert.ok(got.text?.startsWith(`${words("Stormlight")}.`), `its words: ${got.text}`);
-    await page.$eval("#tab-flow", (a) => (a as HTMLElement).click());
-    await ready(page, "flow", "classic");
+    await page.$eval("#tab-coach", (a) => (a as HTMLElement).click());
+    await ready(page, "coach", "classic");
     assert.equal((await landed(page)).notice, 0, "shown once: the next navigation drops it");
     await page.reload({ waitUntil: "domcontentloaded" });
-    await ready(page, "flow", "classic");
+    await ready(page, "coach", "classic");
     got = await landed(page);
     assert.deepEqual([got.design, got.notice], ["classic", 0], "Classic is saved now, so nothing is owed");
     assert.equal(await page.evaluate((k) => localStorage.getItem(k), DESIGN_NOTICE), null, "not dismissed, so nothing stored");

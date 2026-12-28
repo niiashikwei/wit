@@ -29,7 +29,7 @@ const page = {
   readiness: "complete",
   range,
   headline: "v2.10.1 → v2.11.1: no flags added or fixed",
-  summary: { range, sections: [{ id: "architecture", title: "Architecture", a: 0, b: 0, muted: { a: 0, b: 0 }, change: "No change", byFile: false, items: [], events: 0 }] },
+  summary: { range, sections: [{ id: "architecture", title: "Architecture", a: 0, b: 0, muted: { a: 0, b: 0 }, change: "No change", items: [], events: 0 }] },
 };
 /** The stage's time in History: the range read, its summary drilled open, a status said. */
 const TIME = { history: true, teaser: { ready: false, reason: null, range: { from: null } }, frames, last: frames, page, at: null, draft: null, sheet: "side", sel: null, drill: ["s:architecture"], status: "Copied as Markdown." };

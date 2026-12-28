@@ -1,0 +1,18 @@
+{
+  "swaggerVersion": "1.2",
+  "apis": [
+    {
+      "path": "/pets",
+      "operations": [
+        {
+          "method": "GET"
+        }
+      ]
+    }
+  ],
+  "paths": {
+    "/legacy": {
+      "get": {}
+    }
+  }
+}

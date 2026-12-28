@@ -1,0 +1,102 @@
+openapi: '3.1.0'
+info:
+    title: Notifications
+    version: '1.0.0'
+paths:
+    /channels:
+        get:
+            summary: Get channels
+            operationId: getChannels
+            responses:
+                200:
+                    description: OK
+        post:
+            summary: Post channels
+            operationId: postChannels
+            responses:
+                200:
+                    description: OK
+    /channels/{channelId}:
+        get:
+            summary: Get channel
+            operationId: getChannel
+            parameters:
+                - name: channelId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                200:
+                    description: OK
+        delete:
+            summary: Delete channel
+            operationId: deleteChannel
+            parameters:
+                - name: channelId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                204:
+                    description: Deleted
+    /channels/{channelId}/messages:
+        get:
+            summary: Get messages
+            operationId: getMessages
+            responses:
+                200:
+                    description: OK
+webhooks:
+    messageSent:
+        post:
+            summary: Post sent
+            operationId: postSent
+            tags:
+                - sent
+            responses:
+                200:
+                    description: OK
+    messageRead:
+        put:
+            summary: Put read
+            operationId: putRead
+            responses:
+                200:
+                    description: OK
+    /looks/like/a/path:
+        get:
+            summary: Get fake
+            operationId: getFake
+            responses:
+                200:
+                    description: OK
+components:
+    pathItems:
+        Ping:
+            get:
+                summary: Get ping
+                operationId: getPing
+                tags:
+                    - ping
+                responses:
+                    200:
+                        description: OK
+        /health:
+            head:
+                summary: Head health
+                operationId: headHealth
+                tags:
+                    - health
+                responses:
+                    200:
+                        description: OK
+    schemas:
+        Channel:
+            properties:
+                paths:
+                    type: object
+                    properties:
+                        /x:
+                            type: string

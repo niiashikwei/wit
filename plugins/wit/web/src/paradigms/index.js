@@ -154,6 +154,6 @@ const VIEW_KEYS_ASK = new Set(VIEWS.map((v) => v.key));
 export function addAnswer(list, q, a, at) {
   const text = String(q ?? "").trim();
   if (!text || typeof a?.answer !== "string" || !a.answer) return list;
-  const evidence = (Array.isArray(a.evidence) ? a.evidence : []).filter((e) => VIEW_KEYS_ASK.has(e?.view) && (e.metric === undefined || typeof e.metric === "string")).map((e) => ({ view: e.view, ...(e.view === "code" && PICS.some((p) => p.key === e.pic) ? { pic: e.pic } : {}), ...(e.metric === undefined ? {} : { metric: e.metric }) }));
+  const evidence = (Array.isArray(a.evidence) ? a.evidence : []).filter((e) => VIEW_KEYS_ASK.has(e?.view) && (e.metric === undefined || typeof e.metric === "string")).map((e) => ({ view: e.view, ...(e.view === "code" && PICS.code.some((p) => p.key === e.pic) ? { pic: e.pic } : {}), ...(e.metric === undefined ? {} : { metric: e.metric }) }));
   return [{ q: text, answer: a.answer, evidence, at }, ...list].slice(0, ANSWER_LIMIT);
 }

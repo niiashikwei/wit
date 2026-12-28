@@ -1,0 +1,102 @@
+openapi: '3.0.2'
+info:
+  title: Billing
+  version: '1.0.0'
+paths:
+  "/invoices":
+    "get":
+      summary: Get invoices
+      operationId: getInvoices
+      responses:
+        200:
+          description: OK
+    "post":
+      summary: Post invoices
+      operationId: postInvoices
+      responses:
+        200:
+          description: OK
+    servers:
+      - url: 'https://files.example.com/v2'
+        description: 'get: files host'
+  "/invoices/{invoiceId}":
+    "get":
+      summary: Get invoice
+      operationId: getInvoice
+      tags:
+        - invoice
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    "put":
+      summary: Put invoice
+      operationId: putInvoice
+      tags:
+        - invoice
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    "delete":
+      summary: Delete invoice
+      operationId: deleteInvoice
+      tags:
+        - invoice
+      parameters:
+        - name: invoiceId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+  "/billing/plans":
+    "get":
+      summary: Get plans
+      operationId: getPlans
+      responses:
+        200:
+          description: OK
+    description: 'get: put: delete: are all allowed here'
+  "/billing/plans/{planId}":
+    "get":
+      summary: Get plan
+      operationId: getPlan
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    "patch":
+      summary: Patch plan
+      operationId: patchPlan
+      tags:
+        - plan
+      parameters:
+        - name: planId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    servers:
+      - url: 'https://files.example.com/v2'
+        description: 'get: files host'

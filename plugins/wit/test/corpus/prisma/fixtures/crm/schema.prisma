@@ -1,0 +1,64 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Company {
+  id Int @id @default(autoincrement())
+  name String
+  domain String @unique
+  employees Int?
+  contacts Contact[]
+  deals Deal[]
+
+  @@map(name: "companies")
+}
+
+model Contact {
+  id Int @id @default(autoincrement())
+  companyId Int @map("company_id")
+  email String
+  phone String?
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@unique([
+    companyId,
+    email
+  ], name: "company_contact")
+  @@map("contacts")
+}
+
+model Deal {
+  id Int @id @default(autoincrement())
+  companyId Int @map("company_id")
+  stage DealStage
+  value Decimal
+  closedAt DateTime? @map("closed_at")
+  company Company @relation(fields: [companyId], references: [id])
+
+  @@index(fields: [
+    stage,
+    closedAt
+  ], map: "deals_stage_closed")
+  @@map("deals")
+}
+
+model Lead {
+  id Int @id @default(autoincrement())
+  source String
+  email String @unique
+  score Int @default(0)
+
+  @@map("leads")
+}
+
+enum DealStage {
+  PROSPECT
+  QUALIFIED
+  WON
+  LOST
+}

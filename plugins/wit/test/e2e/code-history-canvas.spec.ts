@@ -17,7 +17,7 @@ import { SVG_MAX_NODES } from "../../web/src/history/lod.js";
 import { canvasHistorySeed } from "../sim/scenarios/canvas.ts";
 import { axe, openPage, settle, uiTest, type Page } from "./fixtures.ts";
 import { SHAS, seedScenario } from "./history.ts";
-import { liveUpdateKeepsStage, stageAt, stageOf } from "./stage.ts";
+import { liveUpdateKeepsStage, stageAt, stageOf, type SceneSeam } from "./stage.ts";
 
 const FILES = SVG_MAX_NODES + 2;
 const SEED = canvasHistorySeed(FILES);
@@ -36,14 +36,14 @@ async function canvasAt(page: Page, focus: string) {
     return host?.getAttribute("data-time") === "history" && !host.hasAttribute("data-reading") && !!host.querySelector("#tl-b[role=slider]");
   }, null, { timeout: 240_000 });
   await stageAt(page, focus);
-  await page.waitForFunction(() => document.querySelector("#code-stage")?.getAttribute("data-renderer") === "canvas" && /"change":/.test(document.querySelector<HTMLCanvasElement>("#hx-tree canvas")?.dataset.scene ?? ""), null, { timeout: 60_000 });
+  await page.waitForFunction(() => document.querySelector("#code-stage")?.getAttribute("data-renderer") === "canvas" && /"change":/.test(JSON.stringify((new Function("return W")() as SceneSeam).scSceneOf(document.querySelector("#hx-tree canvas")) ?? "")), null, { timeout: 60_000 });
   await settle(page);
 }
 
 /** The canvas scene's boxes: each one's change, pip and dimming, by key. */
 const boxes = (page: Page) =>
   page.evaluate(() => {
-    const scene = JSON.parse(document.querySelector<HTMLCanvasElement>("#hx-tree canvas")!.dataset.scene!) as { boxes: { key: string; kind: string; change?: string; pip?: boolean; dim?: boolean; x: number; y: number; w: number; h: number }[] };
+    const scene = (new Function("return W")() as SceneSeam).scSceneOf(document.querySelector("#hx-tree canvas")) as { boxes: { key: string; kind: string; change?: string; pip?: boolean; dim?: boolean; x: number; y: number; w: number; h: number }[] };
     return Object.fromEntries(scene.boxes.map((b) => [b.key, { kind: b.kind, change: b.change ?? null, pip: !!b.pip, dim: !!b.dim }]));
   });
 
@@ -58,7 +58,7 @@ const active = (page: Page) =>
 /** The middle of a file's box on the canvas, in the page's pixels (at Fit a layout unit is the canvas's width / 1000). */
 const middleOf = (page: Page, key: string) => page.evaluate((k) => {
   const c = document.querySelector<HTMLCanvasElement>("#hx-tree canvas")!;
-  const b = (JSON.parse(c.dataset.scene!) as { boxes: { key: string; x: number; y: number; w: number; h: number }[] }).boxes.find((x) => x.key === k)!;
+  const b = ((new Function("return W")() as SceneSeam).scSceneOf(c) as { boxes: { key: string; x: number; y: number; w: number; h: number }[] }).boxes.find((x) => x.key === k)!;
   const r = c.getBoundingClientRect();
   const u = r.width / 1000;
   return { x: r.left + (b.x + b.w / 2) * u, y: r.top + (b.y + b.h / 2) * u };
@@ -90,6 +90,32 @@ test("in History the canvas draws the range's union at the playhead: f300 change
   await settle(page);
   a = await active(page);
   assert.deepEqual([a.pos, a.held], [1, true]);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req ARCH-29 UX-22
+test("a step draws the Map's figure alone (PERF-8's step): → on the playhead at c1 steps to c2 and the canvas draws the cycle's pip on f301, with the Code view's HTML drawn no time and the scene never in the page", async ({ S }) => {
+  const { page, errors } = await openPage(S, `${RANGE}&at=${sha12("c1")}`);
+  await canvasAt(page, "");
+  assert.equal((await boxes(page))["src/m3/f301.ts"]!.pip, false, "c1: no cycle yet");
+  assert.equal(await page.evaluate(() => document.querySelector("#sum-code")!.innerHTML.includes("data-scene=")), false, "the scene is the stage's model's, not the page's");
+  // Every draw of the Code view goes through the page's presentView: counted from here.
+  await page.evaluate(() => {
+    const W = new Function("return W")() as { presentView: (...a: unknown[]) => string };
+    (window as unknown as { __views: number }).__views = 0;
+    const present = W.presentView;
+    W.presentView = (...a: unknown[]) => { (window as unknown as { __views: number }).__views++; return present(...a); };
+  });
+  await page.focus("#tl-at");
+  await page.keyboard.press("ArrowRight");
+  // The step's frame drawn, then its playhead replaced in the link (at=, 250 ms later), drawn again.
+  await page.waitForFunction(() => /"key":"src\/m3\/f301\.ts"[^}]*"pip":true/.test(JSON.stringify((new Function("return W")() as SceneSeam).scSceneOf(document.querySelector("#hx-tree canvas")) ?? "")), null, { timeout: 30_000 });
+  await page.waitForFunction((s) => location.hash.includes(`at=${s}`) && document.querySelector("#code-stage")?.getAttribute("data-at") === s, sha12("c2"), { timeout: 30_000 });
+  await settle(page);
+  assert.equal(await page.evaluate(() => (window as unknown as { __views: number }).__views), 0, "the Code view was not drawn again");
+  assert.deepEqual([(await boxes(page))["src/m3/f301.ts"]!.pip, await page.evaluate(() => document.activeElement?.id)], [true, "tl-at"], "the step drawn, keyboard focus kept on the playhead");
+  assert.equal(await page.evaluate(() => document.querySelector("#sum-code")!.innerHTML.includes("data-scene=")), false);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -131,7 +157,7 @@ test("in History on the canvas, the range kept throughout: Enter into src/m3 (SV
   await canvasAt(page, "");
   await page.click('.hx-map .hx-legend [data-family="cycles"] a');
   await page.waitForFunction(() => location.hash.includes("only=cycles"));
-  await page.waitForFunction(() => /"dim":true/.test(document.querySelector<HTMLCanvasElement>("#hx-tree canvas")?.dataset.scene ?? ""));
+  await page.waitForFunction(() => /"dim":true/.test(JSON.stringify((new Function("return W")() as SceneSeam).scSceneOf(document.querySelector("#hx-tree canvas")) ?? "")));
   await settle(page);
   const only = await boxes(page);
   assert.deepEqual([only["src/m3/f301.ts"]!.dim, only["src/m3/f302.ts"]!.dim, only["src/m3/f300.ts"]!.dim, only["src/m0/f1.ts"]!.dim], [false, false, true, true]);

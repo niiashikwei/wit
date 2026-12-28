@@ -1,0 +1,4 @@
+apiVersion: v2
+name: monorepo-api
+version: 0.9.0
+appVersion: 2026.12.1

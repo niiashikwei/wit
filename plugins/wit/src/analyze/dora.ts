@@ -9,6 +9,10 @@ import { doraBands } from "../core/definitions.ts";
 import { localPipeline, spend } from "./flow.ts";
 import { FINISHED, pipelineSummary } from "./pipeline.ts";
 import { isHotfix } from "../collect/git.ts";
+import { isTestFile } from "../core/code.ts";
+import { fileRisks } from "./codeMetrics.ts";
+import { landings } from "./health.ts";
+import { latestCoverage } from "./pyramid.ts";
 import { percentile, type Range, since } from "./metrics.ts";
 
 export type Band = "elite" | "high" | "medium" | "low" | null;
@@ -131,22 +135,46 @@ export function dora(db: DatabaseSync, range: Range, now: number, cfg: WitConfig
     frequency: { perDay, perWeek: perDay * 7, band: inRange.length ? bandOf.frequency(perDay) : null },
     leadTime: { p50: leadP50, p90: percentile(leads, 90), samples: leads.length, band: bandOf.leadTime(leadP50) },
     failureRate: { rate, failed: fails.length, band: bandOf.failureRate(rate) },
-    restore: { p50: restoreP50, samples: restores.length, band: bandOf.restore(restoreP50) },
+    restore: { p50: restoreP50, samples: restores.length, band: bandOf.restore(restoreP50), values: restores },
     weeks,
     leadHistogram: histogram(leads),
-    recent: inRange
-      .slice(-40)
-      .reverse()
-      .map((d) => {
-        const f = failed.get(d.id);
-        const c = d.sha ? (db.prepare("select subject, ai from commits where sha = ?").get(d.sha) as { subject: string; ai: number } | undefined) : undefined;
-        return { id: d.id, at: d.at, sha: sha(d.sha), status: d.status, leadMs: d.lead_ms, subject: c?.subject ?? null, ai: !!c?.ai, failed: f ?? null };
-      }),
+    recent: shipped(db, inRange.slice(-40).reverse()).map(({ d, ...own }) => {
+      const f = failed.get(d.id);
+      const c = d.sha ? (db.prepare("select subject, ai from commits where sha = ?").get(d.sha) as { subject: string; ai: number } | undefined) : undefined;
+      return { id: d.id, at: d.at, sha: sha(d.sha), status: d.status, leadMs: d.lead_ms, subject: c?.subject ?? null, ai: !!c?.ai, failed: f ?? null, ...own };
+    }),
+    review: landings(db, from),
     ci: ciSummary(db, from, now),
     pipeline: localPipeline(db, from, now),
     delivery: pipelineSummary(db, from, now, days / 7),
     cost: { total: spent, perDeploy: inRange.length ? spent / inRange.length : null },
   };
+}
+
+/**
+ * What each deploy shipped (FLOW-15), from its own commits: how many, the files they touched, the worst
+ * touched file by change risk (CRAP, from today's coverage report and scan) and the share of changed
+ * source lines covered, estimated from each touched file's line rate in that report. Read only for the
+ * deploys asked about, and only their files' functions.
+ */
+function shipped(db: DatabaseSync, deploys: DeployRow[]) {
+  if (!deploys.length) return [];
+  const touched = db.prepare(
+    `select f.path, sum(f.added) as added from deploy_commits dc join commit_files f on f.sha = dc.sha where dc.deploy_id = ? group by f.path`,
+  );
+  const count = db.prepare("select count(*) as n from deploy_commits where deploy_id = ?");
+  const rows = deploys.map((d) => ({ d, commits: (count.get(d.id) as { n: number }).n, files: touched.all(d.id) as { path: string; added: number }[] }));
+  const paths = [...new Set(rows.flatMap((r) => r.files.map((f) => f.path)))];
+  const cov = latestCoverage(db).files;
+  const fns = db.prepare("select path, name, start_line as line, cyclomatic from code_functions where path in (select value from json_each(?))").all(JSON.stringify(paths)) as { path: string; name: string; line: number; cyclomatic: number }[];
+  const risks = fileRisks(fns, cov);
+  return rows.map(({ d, commits, files }) => {
+    const worst = files.map((f) => risks.get(f.path)).filter((r) => r != null).sort((a, b) => b.score - a.score || a.path.localeCompare(b.path))[0];
+    const src = files.filter((f) => !isTestFile(f.path) && f.added > 0 && cov.get(f.path)?.lt);
+    const lines = src.reduce((s, f) => s + f.added, 0);
+    const hit = src.reduce((s, f) => s + (f.added * cov.get(f.path)!.lh) / cov.get(f.path)!.lt, 0);
+    return { d, commits, files: files.length, worst: worst ? { path: worst.path, score: worst.score, fn: worst.fn } : null, covered: lines ? hit / lines : null };
+  });
 }
 
 const BUCKETS: [string, number][] = [
@@ -156,11 +184,12 @@ const BUCKETS: [string, number][] = [
   ["< 1 month", 30 * DAY],
   ["longer", Infinity],
 ];
-/** Lead times in DORA-friendly buckets. */
+/** Lead times in DORA-friendly buckets, each with its upper bound (`upTo`, null for the open-ended last). */
 export function histogram(values: number[]) {
   return BUCKETS.map(([label, max], i) => ({
     label,
     count: values.filter((v) => v < max && v >= (i ? BUCKETS[i - 1]![1] : 0)).length,
+    upTo: max === Infinity ? null : max,
   }));
 }
 

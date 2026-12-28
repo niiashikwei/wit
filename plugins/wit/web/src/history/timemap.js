@@ -107,7 +107,9 @@ const hmRole = (cls) => (cls === "fixed" || cls === "reintroduced" ? cls : "intr
 /**
  * When a flag came (§3), in the panel's words: introduced, reintroduced or fixed in a commit (via a merge's side
  * commit), its subject and AI mark with its basis, and worse since its latest rise; bounded blame names the range's
- * start, never a commit it can't know: reading earlier history (k%), at History's first commit, or not read yet;
+ * start, never a commit it can't know: reading earlier history (k%), at History's first commit, not read yet, or
+ * where the search for its commit stopped (a design proxy's joins ran out, the history read), or, for a design proxy at
+ * the fold's base, where the history read starts (its blame is bisected over what is read, never read for it);
  * pending says so; a worse flag's latest rise follows whichever it is.
  */
 export function hmWhen(f) {
@@ -120,8 +122,10 @@ function hmCame(f) {
   if (f.blame === "pending" || !f.commit) return "blame pending, History is still reading earlier commits";
   const c = f.commit;
   if (f.blame === "bounded") {
+    if (f.stopped) return `${role} at or before ${hmSha(c.sha)}: the search for its commit stopped there`;
     if (f.progress?.reading) return `${role} at or before ${hmSha(c.sha)} (reading earlier history, ${f.progress.k}%)`;
-    return f.horizon ? `${role} at or before ${hmSha(c.sha)}, the first commit History reads` : `${role} at or before ${hmSha(c.sha)}: the earlier history isn't read yet`;
+    if (f.horizon) return `${role} at or before ${hmSha(c.sha)}, the first commit History reads`;
+    return f.source === "proxy" ? `${role} at or before ${hmSha(c.sha)}, where the history read starts (a design proxy is looked for only in what is read)` : `${role} at or before ${hmSha(c.sha)}: the earlier history isn't read yet`;
   }
   const via = c.via ? ` (via merge of ${hmSha(c.via)})` : "";
   return `${role} in ${hmSha(c.sha)}${via}${c.subject ? ` “${esc(c.subject)}”` : ""} · ${esc(hsMark(c.attribution))}`;
@@ -130,9 +134,9 @@ function hmCame(f) {
 
 /** The files a flag names, as a sentence's end ("a, b and c"). */
 const hmList = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
-/** A flag's rule and evidence: its rule id, what the rule finds (the legend's words for its family) and the files it names. */
+/** A flag's rule and evidence: its rule id, what it found (a design proxy's sentence, ARCH-30, else the legend's words for its family) and the files it names. */
 function hmWhy(f) {
-  const about = HX_LEGEND.find((e) => e.channel === "glyph" && e.value === f.family)?.about;
+  const about = f.evidence ? `${f.evidence}.` : HX_LEGEND.find((e) => e.channel === "glyph" && e.value === f.family)?.about;
   return `<span class="hm-why meta">Rule <code>${esc(f.rule)}</code>: ${about ? `${esc(about)} ` : ""}Seen in ${esc(hmList(f.subjects))}.</span>`;
 }
 /** Mute (ARCH-31): an aria-pressed toggle keyed by the flag's fid, so a redraw keeps the same button (and its focus) as Unmute. */
@@ -142,14 +146,15 @@ const hmMute = (f) => `<button type="button" class="btn hm-mute" id="hm-mute-${e
  * The panel's selected file in History (ARCH-26): its path, its change in (A, playhead], then each flag held at the
  * playhead on it (muted ones too, said so) and each fixed there: family, class, source and confidence, and hmWhen,
  * then its rule and evidence; with o.mute (a change can be made: canChange), Mute on each state flag held there (an
- * event is one commit's verdict, and History mutes state flags only). Each row is keyed by its fid, and holds only
+ * event is one commit's verdict, and History mutes state flags only; not a design proxy's, ARCH-30, which no span holds). Each row is keyed by its fid, and holds only
  * elements, so a redraw that changes its words keeps its button.
  */
 export function hmPanel(m, path, o = {}) {
   const c = m.changes.find((x) => x.path === path);
   const on = (f) => f.subjects.includes(path);
   const flags = [...m.flags.filter(on), ...m.fixed.filter(on)];
-  const mute = (f) => (o.mute && !f.event && f.class !== "fixed" ? hmMute(f) : "");
+  // A design proxy's flag (SOLID L and I) is worked out per request, with no span a mute could be kept against.
+  const mute = (f) => (o.mute && !f.event && f.class !== "fixed" && f.source !== "proxy" ? hmMute(f) : "");
   const row = (f) => `<li class="hm-flag" id="hm-f-${esc(f.fid)}"><span class="hm-line"><b>${esc(hmLabel(f.family))}</b> · ${f.class}${f.muted ? ", muted" : ""} · ${f.source}, ${f.confidence}: ${hmWhen(f)}</span>${hmWhy(f)}${mute(f)}</li>`;
   const list = flags.length ? `<ul class="hm-flags plain">${flags.map(row).join("")}</ul>` : `<p class="meta">No flags at the playhead.</p>`;
   return `<section class="hm-sel" aria-labelledby="hm-sel-h"><h4 id="hm-sel-h">${esc(path)}</h4>${c ? `<p class="meta">${esc(hxChangeWords(c).join(", "))}</p>` : ""}${list}</section>`;
@@ -157,6 +162,6 @@ export function hmPanel(m, path, o = {}) {
 
 /**
  * The flags on the selected file whose blame stops at the range's start with the history before it not read yet (no
- * filler reading it now, short of History's first commit): their fids, so opening the file asks History to read it (§3).
+ * filler reading it now, short of History's first commit, not a design proxy, whose fid the filler resolves to nothing): their fids, so opening the file asks History to read it (§3).
  */
-export const hmAsks = (m, path) => m.flags.filter((f) => f.subjects.includes(path) && f.blame === "bounded" && !f.horizon && !f.progress?.reading).map((f) => f.fid);
+export const hmAsks = (m, path) => m.flags.filter((f) => f.subjects.includes(path) && f.blame === "bounded" && !f.horizon && f.source !== "proxy" && !f.progress?.reading).map((f) => f.fid);

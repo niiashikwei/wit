@@ -2,19 +2,26 @@
  * What a History answer is built from (ARCH-26, ARCH-27, PRIV-8, §6): a range's classified flags with
  * their blame and the commit each names (state flags from the fold's spans, events from the evidence
  * overlay), its first-parent commits with their AI marks, its files at each end and the path-class
- * changes in it, and coverage as of the reports at or before each end; and the per-commit frames the
+ * changes in it, its endpoints, tables and columns at each end and their changes (2.14), and coverage as of
+ * the reports at or before each end; and the per-commit frames the
  * strip plays. Indexed reads of history.db and the main store; nothing is written. No author name is
  * ever read here: the authors tool (`authorsOf`) is HTTP-only.
  */
 import type { DatabaseSync } from "node:sqlite";
+import { historyEntity } from "../code/map-entities.ts";
 import { taskOf } from "../tasks.ts";
 import { blameOf } from "./blame.ts";
+import { type EntityAt, entitiesAt, entityChangesIn, schemaNotesAt } from "./entity-read.ts";
+import type { EntityDelta, EntityInput, EntityKind, RangeEntity } from "./entity-summary.ts";
 import { filesAt, pathsOf } from "./fold.ts";
+import { scanKey } from "./scans.ts";
 import { lifecycles, spansFor, spanTables } from "./lifecycle.ts";
 import { evidenceOf, reportVersions } from "./overlay.ts";
 import { isSource } from "./findings.ts";
+import { proxyItems } from "./proxies.ts";
 import { type Attribution, attributionOf, type FileChange, type Measured, pathClass, type RangeEnd, type RangeItem, type Shown, type SummaryInput } from "./summary.ts";
 import type { Rule } from "./range.ts";
+import { PROMPT_EXCERPT } from "../../core/store.ts";
 
 /** The stores an answer reads: history.db, the main store, and the repo's root (for the sessions' paths). */
 export type Stores = { history: DatabaseSync; store: DatabaseSync; root: string };
@@ -44,6 +51,28 @@ export function shownAt({ history, store }: Pick<Stores, "history" | "store">): 
   };
 }
 
+/**
+ * A commit's prompt excerpt (ARCH-44): the first 160 characters (PROMPT_EXCERPT; prompts are stored
+ * masked) of the prompt that started its highest-confidence task_commits task, read from the store at
+ * query time, never kept in history.db; null when no task is linked or the prompt has no text (a Coach
+ * reset forgot it).
+ */
+export function excerptOf(store: DatabaseSync): (sha: string) => string | null {
+  const link = store.prepare("select task from task_commits where sha = ? order by confidence desc, task limit 1");
+  const text = store.prepare(`select ${PROMPT_EXCERPT} as text from prompts where session = ? and at = ? and text is not null`);
+  return (sha) => {
+    const l = link.get(sha) as { task: string } | undefined;
+    const t = l && (text.get(taskOf(l.task).session, taskOf(l.task).at) as { text: string } | undefined);
+    return t ? t.text : null;
+  };
+}
+
+/** The commit panel (ARCH-44): the commit at `pos` with its mark and excerpt; the page's and the state detail's alone. */
+export function commitPanel(s: Pick<Stores, "history" | "store">, pos: number) {
+  const c = shownAt(s)(pos);
+  return { sha: c.sha, subject: c.subject, attribution: c.attribution, excerpt: excerptOf(s.store)(c.sha) };
+}
+
 /** A span's attrs as the paths (or modules) it is about, at the commit its files are read at. */
 function subjectsOf(attrs: string, paths: Map<number, string>): string[] {
   const a = JSON.parse(attrs) as { modules?: string[] };
@@ -57,7 +86,8 @@ function filesOf(attrs: string): number[] {
 
 /**
  * The flags of (A, B], classified, each with its blame and the commit it names: a state flag's from its
- * spans (blame as blameOf reads it; a fixed one at the commit that ended it), an event from the overlay
+ * spans (blame as blameOf reads it; a fixed one at the commit that ended it), SOLID L and I from the join at A and B
+ * (proxies.ts), an event from the overlay
  * at its commit (a merge's, via the side commit it came from). `reading`: whether a filler reads now.
  */
 export function rangeItems(s: Stores, { from, to }: Positions, { reading }: { reading: boolean }): RangeItem[] {
@@ -74,6 +104,7 @@ export function rangeItems(s: Stores, { from, to }: Positions, { reading }: { re
     if (b.blame === "bounded") return { ...base, blame: "bounded", commit: shown(b.atOrBefore.pos), ...worse, progress: b.blame_progress, horizon: b.horizon };
     return { ...base, blame: "exact", commit: shown(b.introduced.pos), ...worse };
   });
+  items.push(...proxyItems(s, { from, to }, { reading }, shown));
   for (const f of evidenceOf(s.store, history, s.root, { from, to })) {
     const line = shown(f.pos);
     // Only its subjects' paths: every file at each event's commit would be 100,000 reads a commit on xl (PERF-8).
@@ -100,10 +131,13 @@ export function rangeCommits(s: Stores, { from, to }: Positions): SummaryInput["
   return (s.history.prepare("select pos from commits_pos where pos > ? and pos <= ? order by pos").all(from, to) as { pos: number }[]).map((r) => shown(r.pos));
 }
 
+/** A path as it sorts: its numbers padded so they compare as numbers (a commit's V2 migration before its V10, as they apply), the rest by code point. */
+const sortKey = (path: string) => path.replace(/\d+/g, (d) => d.padStart(20, "0"));
+
 /**
  * The files at A and at B, and the changes in (A, B] to files of a path class (API, Data, Infra), each
  * with its commit: added (a lineage born there), renamed (born from a rename), modified (a new span of a
- * lineage that held before), removed (a lineage that died there).
+ * lineage that held before), removed (a lineage that died there); by commit, then by path, numbers as numbers.
  */
 export function rangeFiles(s: Stores, { from, to }: Positions): SummaryInput["files"] {
   const { history } = s;
@@ -124,8 +158,59 @@ export function rangeFiles(s: Stores, { from, to }: Positions): SummaryInput["fi
     // A lineage that ends in a rename moved, it wasn't removed: the rename names it.
     if (r.died !== null && r.t === r.died && r.died > from && r.died <= to && !r.moved) changed.push({ ...shown(r.died), path: r.path, change: "removed" });
   }
-  changed.sort((x, y) => x.pos - y.pos || (x.path < y.path ? -1 : 1));
+  changed.sort((x, y) => x.pos - y.pos || (sortKey(x.path) < sortKey(y.path) ? -1 : 1));
   return { a, b, changed: changed.map(({ pos: _pos, ...c }) => c) };
+}
+
+/**
+ * An entity row as the summary counts it, or null for a kind it doesn't (an Infra entity whose file isn't at that end
+ * among them): an endpoint's source by what read the file
+ * that declares it (its scan key: OpenAPI's reader, else a code scanner, so `src/routes/openapi.ts` is code), a column
+ * labelled with its table's name (`tables`: each table's Map key → name).
+ */
+function rangeEntity(e: EntityAt, paths: Map<number, string>, tables: Map<string, string>): RangeEntity | null {
+  const m = historyEntity(e.kind, e.attrs, e.owner === null ? null : (paths.get(e.owner) ?? null));
+  if (!m) return null;
+  const source = m.kind === "endpoint" ? (String(scanKey(paths.get(e.owner!)!)).startsWith("class:openapi") ? "openapi" : "code") : null;
+  const table = m.kind === "column" ? tables.get(m.parent) : undefined;
+  // An Infra entity (ARCH-41) is told by its file and key, as its focus names it.
+  const label = table ? `${table}.${m.label}` : m.root === "ci" ? m.key.slice(3) : m.label;
+  return { eid: e.eid, kind: m.kind as EntityKind, key: m.key, label, source };
+}
+
+/** The schema's last change at or before B: the latest commit a table's or column's span opened or ended at (none: null). */
+function lastSchemaChange(history: DatabaseSync, to: number): number | null {
+  const kinds = "kind in ('table', 'column')";
+  const r = history.prepare(`select max(p) as p from (select max(from_pos) as p from entity_spans where ${kinds} and from_pos <= ?1 union all select max(to_pos) from entity_spans where ${kinds} and to_pos <= ?1)`).get(to) as { p: number | null };
+  return r.p;
+}
+
+/**
+ * The range's endpoints, tables and columns (ARCH-38): those at A and at B, each change in (A, B] with the commit
+ * that made it so (`entityChangesIn`) and its label at A when that differs (a rename), the schema's last change
+ * at or before B, and the schema replay's notes at B, worded (ARCH-35). Read once the fold has reached B.
+ */
+export function rangeEntities(s: Stores, { from, to }: Positions): EntityInput {
+  const { history } = s;
+  const shown = shownAt(s);
+  const end = (pos: number) => {
+    const paths = filesAt(history, pos);
+    const rows = entitiesAt(history, pos);
+    const tables = new Map(rows.filter((e) => e.kind === "table").map((e) => [`db:${e.attrs.key as string}`, e.attrs.name as string]));
+    return new Map(rows.flatMap((e) => {
+      const r = rangeEntity(e, paths, tables);
+      return r ? [[e.eid, r] as const] : [];
+    }));
+  };
+  const [a, b] = [end(from), end(to)];
+  const changes: EntityDelta[] = entityChangesIn(history, from, to).flatMap((c) => {
+    const at = (c.class === "removed" ? a : b).get(c.eid);
+    if (!at) return [];
+    const was = c.class === "changed" ? a.get(c.eid)!.label : null;
+    return [{ ...at, class: c.class, pos: c.pos, commit: shown(c.pos), was: was !== at.label ? was : null }];
+  });
+  const last = lastSchemaChange(history, to);
+  return { a: [...a.values()], b: [...b.values()], changes, last: last === null ? null : shown(last), notes: schemaNotesAt(history, to) };
 }
 
 /**
@@ -195,6 +280,7 @@ export function summaryInputOf(
     commits: rangeCommits(s, at),
     files,
     coverage: rangeCoverage(s, at, changedSource(s.history, at)),
+    entities: folded ? rangeEntities(s, at) : null,
   };
 }
 

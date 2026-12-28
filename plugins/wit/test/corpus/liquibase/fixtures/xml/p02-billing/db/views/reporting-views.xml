@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <changeSet id="views-1" author="kim" runOnChange="true">
+    <createView viewName="v_open_invoices" replaceIfExists="true">
+      SELECT id, account_id FROM billing.invoices WHERE due_on &gt; CURRENT_DATE
+    </createView>
+  </changeSet>
+  <changeSet id="views-2" author="kim">
+    <sql>CREATE OR REPLACE VIEW billing.v_payments AS SELECT * FROM billing.payments</sql>
+  </changeSet>
+</databaseChangeLog>

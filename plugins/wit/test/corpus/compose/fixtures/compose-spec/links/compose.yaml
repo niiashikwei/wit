@@ -1,0 +1,19 @@
+services:
+  web:
+    image: example/web:5
+    links:
+      - db
+      - db:database
+      - cache
+    depends_on:
+      - cache
+  worker:
+    image: example/worker:5
+    links: ["db:postgres"]
+    external_links:
+      - redis_1
+      - project_db_1:mysql
+  db:
+    image: postgres:16
+  cache:
+    image: memcached:1.6

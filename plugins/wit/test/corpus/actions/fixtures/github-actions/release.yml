@@ -1,0 +1,33 @@
+name: Release
+on:
+  release:
+    types: [published]
+
+jobs:
+  prepare:
+    runs-on: ubuntu-latest
+    outputs:
+      publish: ${{ steps.version.outputs.publish }}
+      notify: ${{ steps.version.outputs.notify }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: version
+        run: echo "publish=true" >> "$GITHUB_OUTPUT"
+      - run: echo "Preparing ${{ github.ref_name }}"
+
+  publish:
+    needs: prepare
+    uses: ./.github/workflows/publish.yml
+    with:
+      version: ${{ github.ref_name }}
+      steps: full
+    secrets:
+      npm-token: ${{ secrets.NPM_TOKEN }}
+
+  notify:
+    if: needs.publish.result == 'success'
+    needs: [prepare, publish]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/notify.sh "${{ needs.prepare.outputs.notify }}"

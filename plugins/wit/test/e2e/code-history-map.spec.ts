@@ -5,7 +5,8 @@
  * changed file has its solid stroke and the "+" pip when a flag is new there; the legend's change rows, New · n
  * (only=new) and Fixed · n; selecting a file puts each flag's lifecycle in the panel with the commit's AI mark and
  * basis, and each flag's source and confidence (git's test-first proxy: likely); moving the playhead moves no rectangle;
- * axe is clean in every design.
+ * a step (a link's at=, a dragged playhead, play's ticks) draws the Map's figure alone, a step with no Map figure the
+ * view (PERF-8); axe is clean in every design.
  *
  * Run: npm run build && npx playwright test code-history-map.spec
  */
@@ -14,6 +15,7 @@ import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { scenario } from "../sim/scenario-types.ts";
 import { DAY, NOW } from "../sim/time.ts";
 import { axe, openPage, settle, uiTest, type Page } from "./fixtures.ts";
+import type { SceneSeam } from "./stage.ts";
 import { historyAt, SHAS, seedScenario } from "./history.ts";
 
 const mod = (name: string, imports: string[] = []) => `${imports.map((p, i) => `import { v as i${i} } from "./${p}";\n`).join("")}export const v = "${name}";\nexport const ${name} = () => v${imports.map((_, i) => ` + i${i}`).join("")};\n`;
@@ -87,6 +89,88 @@ test("at the playhead the Map draws the range's union with each file's change, t
   assert.deepEqual(errors, []);
 });
 
+/**
+ * Records every draw of the Code view (the page's presentView) from here, with the functions it was drawn from (its
+ * stack): a draw an answer's arrival makes is not a step's, so `stepViews` counts only the draws a step's entry made
+ * (a link's at=, a playhead's move, a play tick, a frame's arrival).
+ */
+const countViews = (page: Page) =>
+  page.evaluate(() => {
+    const W = new Function("return W")() as { presentView: (...a: unknown[]) => string };
+    const w = window as unknown as { __views: string[]; __present?: (...a: unknown[]) => string };
+    w.__views = [];
+    if (w.__present) return;
+    const present = (w.__present = W.presentView);
+    W.presentView = (...a: unknown[]) => { w.__views.push(new Error().stack ?? ""); return present(...a); };
+  });
+const STEP_ENTRY = /\b(applyHash|tlMove|pbAdvance|onFrame)\b/;
+/** The draws of the Code view since countViews that a step's entry made, by their stacks' first lines. */
+const stepViews = async (page: Page) => (await page.evaluate(() => (window as unknown as { __views: string[] }).__views)).filter((st) => STEP_ENTRY.test(st)).map((st) => st.split("\n").slice(1, 6).join(" < "));
+/** The stage's playhead and the link's at= are both `id`'s commit. */
+const playheadAt = (page: Page, id: string) =>
+  page.waitForFunction((s) => document.querySelector("#code-stage")?.getAttribute("data-at") === s.slice(0, 12) && new URLSearchParams(location.hash.split("?")[1]).get("at")?.startsWith(s.slice(0, 12)), sha(id), { timeout: 30_000 });
+/** A file cell's change class at the playhead is `cls` (null: unchanged). */
+const cellIs = (page: Page, path: string, cls: string | null) =>
+  page.waitForFunction(([p, c]) => {
+    const a = document.querySelector(`#hx-tree a.hx-cell[data-path="${p}"]`);
+    return !!a && (["hx-chg", "hx-gone", "hx-later"].find((k) => a.classList.contains(k)) ?? null) === c;
+  }, [path, cls] as const, { timeout: 30_000 });
+
+// @req ARCH-29 UX-22 ARCH-28
+test("a step by link, by dragging the playhead or by play draws the Map's figure alone (PERF-8's step), never the Code view; a step at a file's functions (no Map figure) draws the view", async ({ S }) => {
+  const { page, errors } = await openPage(S, `#code?focus=src%2Fapi&from=v1.0.0&to=HEAD&at=${sha("c2")}`);
+  await mapAt(page);
+  await cellIs(page, "src/api/c.ts", null);
+  await countViews(page);
+  // A link that changes at= alone (hashchange): c.ts removed at c3.
+  await page.evaluate((s) => { location.hash = location.hash.replace(/at=[0-9a-f]+/, `at=${s}`); }, sha("c3"));
+  await playheadAt(page, "c3");
+  await cellIs(page, "src/api/c.ts", "hx-gone");
+  await settle(page);
+  assert.deepEqual(await stepViews(page), [], "a link's step drew the Map's figure alone");
+  // The playhead dragged to the strip's end (c4, HEAD), where d.ts is added.
+  await page.locator("#code-stage .tl-track").scrollIntoViewIfNeeded();
+  const thumb = (await page.locator("#tl-at").boundingBox())!;
+  const track = (await page.locator("#code-stage .tl-track").boundingBox())!;
+  await page.mouse.move(thumb.x + thumb.width / 2, thumb.y + thumb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(track.x + track.width - 2, thumb.y + thumb.height / 2, { steps: 4 });
+  // The playhead follows the pointer (the frame there is read once it is let go).
+  await page.waitForFunction(() => { const t = document.querySelector("#tl-at"); return !!t && t.getAttribute("aria-valuenow") === t.getAttribute("aria-valuemax"); }, null, { timeout: 10_000 });
+  await page.mouse.up();
+  await playheadAt(page, "c4");
+  await cellIs(page, "src/api/d.ts", "hx-chg");
+  await settle(page);
+  assert.deepEqual(await stepViews(page), [], "a drag's steps drew the Map's figure alone");
+  // Play from c2 (a link's step there), with the chapters off, out to the range's end.
+  await page.evaluate((s) => { location.hash = location.hash.replace(/at=[0-9a-f]+/, `at=${s}`); }, sha("c2"));
+  await playheadAt(page, "c2");
+  await cellIs(page, "src/api/d.ts", "hx-later");
+  await page.click('#code-stage [data-pb="menu"]');
+  await page.click('#code-stage [data-pb="chapters"]');
+  await page.click('#code-stage [data-pb="menu"]');
+  await settle(page);
+  await countViews(page);
+  await page.click('#code-stage [data-pb="play"]');
+  await page.waitForSelector('#code-stage [data-pb="pause"]', { timeout: 10_000 });
+  await page.waitForSelector('#code-stage [data-pb="play"]', { timeout: 30_000 });
+  await playheadAt(page, "c4");
+  await cellIs(page, "src/api/d.ts", "hx-chg");
+  await settle(page);
+  assert.deepEqual(await stepViews(page), [], "play's ticks and its end drew the Map's figure alone (▶ itself draws the view, for its transport)");
+  // A file's functions are not the Map's figure: a step there draws the Code view.
+  await page.goto(`${S.base}#code?focus=src%2Fapi%2Fa.ts&from=v1.0.0&to=HEAD&at=${sha("c2")}`);
+  await historyAt(page);
+  await countViews(page);
+  await page.evaluate((s) => { location.hash = location.hash.replace(/at=[0-9a-f]+/, `at=${s}`); }, sha("c3"));
+  await playheadAt(page, "c3");
+  await settle(page);
+  assert.ok((await stepViews(page)).some((st) => st.includes("renderStep")), "with no Map figure on the page the step drew the view");
+  assert.equal(await page.$("#sum-code figure.hx-map[data-fig]"), null);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
 // @req ARCH-29
 test("a Map at the playhead that fails to read leaves HEAD's files and the plain selection line, and is read again when the playhead moves", async ({ S }) => {
   const { page } = await openPage(S, "#code");
@@ -122,7 +206,7 @@ test("axe is clean on the Map in History, with its ghosts, arrow, pips, change l
 const city = (page: Page) =>
   page.evaluate(() => {
     const c = document.querySelector<HTMLCanvasElement>("#hx-tree canvas");
-    const scene = c ? (JSON.parse(c.dataset.scene!) as { mode: string; sel: string | null; boxes: { key: string; change?: string; pip?: boolean; touched?: boolean; z?: number }[] }) : null;
+    const scene = c ? ((new Function("return W")() as SceneSeam).scSceneOf(c) as { mode: string; sel: string | null; boxes: { key: string; change?: string; pip?: boolean; touched?: boolean; z?: number }[] }) : null;
     return scene && { mode: scene.mode, sel: scene.sel, boxes: Object.fromEntries(scene.boxes.map((b) => [b.key, [b.change ?? null, !!b.pip, !!b.touched]])) };
   });
 
@@ -131,7 +215,7 @@ test("in 2.5D the city stands at the playhead: each roof carries its file's chan
   const { page, errors } = await openPage(S, `#code?focus=src%2Fapi&from=v1.0.0&to=HEAD&at=${sha("c3")}&d3=0`);
   await historyAt(page);
   await page.waitForFunction(() => document.querySelector("#code-stage")?.getAttribute("data-renderer") === "canvas", null, { timeout: 30_000 });
-  await page.waitForFunction(() => /hx-gone/.test(document.querySelector<HTMLCanvasElement>("#hx-tree canvas")?.dataset.scene ?? ""), null, { timeout: 30_000 });
+  await page.waitForFunction(() => /hx-gone/.test(JSON.stringify((new Function("return W")() as SceneSeam).scSceneOf(document.querySelector("#hx-tree canvas")) ?? "")), null, { timeout: 30_000 });
   await settle(page);
   const at3 = (await city(page))!;
   assert.equal(at3.mode, "3d");
@@ -143,7 +227,7 @@ test("in 2.5D the city stands at the playhead: each roof carries its file's chan
   await page.focus("#hx-tree");
   await page.keyboard.press(".");
   await page.waitForFunction((s) => document.querySelector("#code-stage")?.getAttribute("data-at") === s, sha("c4").slice(0, 12));
-  await page.waitForFunction(() => /"key":"src\/api\/d\.ts"[^}]*"change":"hx-chg"/.test(document.querySelector<HTMLCanvasElement>("#hx-tree canvas")?.dataset.scene ?? ""), null, { timeout: 30_000 });
+  await page.waitForFunction(() => /"key":"src\/api\/d\.ts"[^}]*"change":"hx-chg"/.test(JSON.stringify((new Function("return W")() as SceneSeam).scSceneOf(document.querySelector("#hx-tree canvas")) ?? "")), null, { timeout: 30_000 });
   await settle(page);
   assert.deepEqual((await city(page))!.boxes["src/api/d.ts"], ["hx-chg", true, true], "c4: d added with no test (git's test-first proxy new there: the pip), and the step touched it");
   // X-ray: with a file selected, the buildings in front of it fade, and the stage says how many.

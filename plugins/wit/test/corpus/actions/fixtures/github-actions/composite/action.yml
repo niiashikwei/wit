@@ -1,0 +1,24 @@
+name: Setup toolchain
+description: Installs the toolchain and caches dependencies
+inputs:
+  build:
+    description: Whether to build after installing
+    default: "false"
+  needs:
+    description: A list of extra packages
+    required: false
+outputs:
+  deploy:
+    description: The deploy flag
+    value: ${{ steps.flag.outputs.deploy }}
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-node@v4
+      with:
+        node-version: 20
+    - run: npm ci
+      shell: bash
+    - id: flag
+      run: echo "deploy=true" >> "$GITHUB_OUTPUT"
+      shell: bash

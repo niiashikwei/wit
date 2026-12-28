@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Warehouse {
+  code  String      @id
+  city  String
+  stock StockItem[]
+
+  @@map("warehouses")
+}
+
+model StockItem {
+  id            Int        @id @default(autoincrement())
+  warehouseCode String     @map("warehouse_code")
+  sku           String
+  onHand        Int        @default(0) @map("on_hand")
+  warehouse     Warehouse  @relation(fields: [warehouseCode], references: [code])
+  movements     Movement[]
+
+  @@unique([warehouseCode, sku], map: "stock_wh_sku_key")
+  @@map("stock_items")
+}
+
+model Movement {
+  id            Int       @id @default(autoincrement())
+  warehouseCode String    @map("warehouse_code")
+  sku           String
+  delta         Int
+  at            DateTime  @default(now())
+  item          StockItem @relation(fields: [warehouseCode, sku], references: [warehouseCode, sku])
+
+  @@index([
+    warehouseCode,
+    sku,
+    at
+  ])
+  @@map("movements")
+}

@@ -92,7 +92,7 @@ for (const id of IDS) {
     const outside = await page.$$eval("#v-code .code-tile, #v-code .code-tbl, #v-code h2", (els) => els.filter((e) => { const r = e.getBoundingClientRect(); return r.left < 0 || r.right > window.innerWidth + 0.5; }).length);
     assert.equal(outside, 0, "parts of the section outside the window");
     assert.deepEqual(await sectionProblems(page), []);
-    assert.deepEqual(await axe(page, ["#v-tests", "#v-changes"]), [], "the section at 360 px (Classic's other detail tables are the shell's own, checked elsewhere)");
+    assert.deepEqual(await axe(page), [], "the section at 360 px, with the view's other detail tables");
     assert.deepEqual(errors, []);
     if (shots) { await page.$eval("#code-analysis", (s) => s.scrollIntoView()); await page.screenshot({ path: join(shots, `code-${id}-360.png`) }); }
     await page.close();
@@ -131,8 +131,8 @@ for (const id of IDS) {
     assert.equal(await page.$eval('#v-code [data-tile="hotspots"] details', (d) => (d as HTMLDetailsElement).open), true);
     assert.ok(await page.$eval('#v-code [data-tile="hotspots"] a[href="#glossary?metric=code.hotspots"]', (a) => (a as HTMLElement).checkVisibility()));
     // ⌘K from another view: "test pyramid" opens Code › Tests' details at the section (hotspots open the Map, their home since UI-34).
-    await page.evaluate(() => { location.hash = "#flow"; });
-    await ready(page, "flow", id);
+    await page.evaluate(() => { location.hash = "#cost"; });
+    await ready(page, "cost", id);
     await page.keyboard.down("Control");
     await page.keyboard.press("k");
     await page.keyboard.up("Control");

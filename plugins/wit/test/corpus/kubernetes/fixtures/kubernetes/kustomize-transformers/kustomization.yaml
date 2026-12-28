@@ -1,0 +1,8 @@
+resources:
+- ../base
+transformers:
+- label-transformer.yaml
+generators:
+- configmap-generator.yaml
+replacements:
+- path: replacement.yaml

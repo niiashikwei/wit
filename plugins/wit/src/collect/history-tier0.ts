@@ -2,9 +2,10 @@
  * Tier 0 for the default range (DATA-15): what History can say about a range without reading any blob
  * content. Once the metadata pass holds the horizon, the filler works out the default range from the
  * release tags (FLOW-2's rule) and B₀, lists the trees at A, B and HEAD (`ls-tree -l`: every file and
- * its size), gives each file untouched since before the horizon its life (the pass's `--raw` read never
- * names it), and sizes every other blob in A..B with `cat-file --batch-check`, which reads object
- * headers only. A blob a partial clone doesn't have is marked missing, never fetched.
+ * its size; each commit's tree once, streamed: history-trees.ts), gives each file untouched since
+ * before the horizon its life (the pass's `--raw` read never names it), and sizes every other blob in
+ * A..B with `cat-file --batch-check`, which reads object headers only. A blob a partial clone doesn't
+ * have is marked missing, never fetched.
  */
 import type { DatabaseSync } from "node:sqlite";
 import { readiness, unsizedBlobs } from "../analyze/history/readiness.ts";
@@ -14,10 +15,11 @@ import { gcWindow, type Limits } from "../core/limits.ts";
 import { getMeta, setMeta } from "../core/store.ts";
 import type { Chunk, Work } from "./fill.ts";
 import { isRelease, mainBranch, readRefs, resolveDeploy } from "./git.ts";
-import { type GitRun, keptGit } from "./gitrun.ts";
+import { type GitRun, type GitStream, keptGit, streamGit } from "./gitrun.ts";
 import { BEFORE, type Op } from "./history-lives.ts";
 import { GitReadFailed, type MetaDeps, metadataPass, mustGit, UNTOUCHED } from "./history-meta.ts";
 import { historyRows, TREES } from "./history-rows.ts";
+import { type Entry, readTree, type TreeRead } from "./history-trees.ts";
 import type { ReadBlobs } from "./history-scan.ts";
 import { tier2 } from "./history-tier2.ts";
 
@@ -29,6 +31,8 @@ export interface Tier0Deps {
   /** history.db, as the filler opened it. */
   db: DatabaseSync;
   git: GitRun;
+  /** Streams git's longer answers (the trees' listings): streamGit by default. */
+  stream?: GitStream;
   cfg: Pick<WitConfig, "mainBranch" | "deploy" | "architecture">;
   /** Blob ids per `cat-file --batch-check`. */
   batch?: number;
@@ -120,20 +124,10 @@ function pinned(d: Tier0Deps, limits: Limits, all: boolean): Omit<HeldRefs, "bra
   return { b0, tags, releases, first, refsHash: refs.hash, main: ref };
 }
 
-/** A tree's regular files (100644, 100755) from `ls-tree -r -l -z`: path, blob and size (none when git doesn't have the blob). */
-type Entry = { path: string; oid: string; size: number | null };
-function listTree(out: string): Entry[] {
-  return out
-    .split("\0")
-    .filter(Boolean)
-    .map((e) => /^(\d+) \S+ ([0-9a-f]+) +(\S+)\t([\s\S]+)$/.exec(e)!)
-    .filter((m) => m[1]!.startsWith("100"))
-    .map((m) => ({ path: m[4]!, oid: m[2]!, size: /^\d+$/.test(m[3]!) ? Number(m[3]) : null }));
-}
-
 /** Tier 0's pieces for the default range: its trees listed, then its blobs checked in batches; done once the range reads tier0. */
 export function tier0(d: Tier0Deps) {
   const { db, root } = d;
+  const stream = d.stream ?? streamGit;
   const batch = d.batch ?? BATCH;
   const git = mustGit(d.git, root);
   // Made afresh for each write: the pass's GC deletes blob rows, so ids this run interned earlier may be gone.
@@ -163,6 +157,43 @@ export function tier0(d: Tier0Deps) {
     }
   };
 
+  /** The trees being listed for `key`, each commit's once however many of A, B and HEAD it is, and how git ended each once all have. */
+  type Listing = { key: string; B: HeldEnd; trees: Map<string, TreeRead>; ends: { ok: boolean; code: number | null }[] | null; ended: Promise<void> };
+  let listing: Listing | null = null;
+
+  /** Starts listing the trees at `revs` under `key`. */
+  const list = (key: string, B: HeldEnd, revs: string[]): Listing => {
+    const trees = new Map<string, TreeRead>();
+    for (const rev of revs) if (!trees.has(rev)) trees.set(rev, readTree(stream, root, rev));
+    const l: Listing = { key, B, trees, ends: null, ended: Promise.resolve() };
+    l.ended = Promise.all([...trees.values()].map((t) => t.handle.done)).then((ends) => void (l.ends = ends));
+    return l;
+  };
+
+  /** Stops the listing in progress, if any, and settles once git has exited. */
+  const drop = (): Promise<void> => {
+    const l = listing;
+    listing = null;
+    if (!l) return Promise.resolve();
+    for (const t of l.trees.values()) t.handle.stop();
+    return l.ended;
+  };
+
+  /** The listed trees' writes; a read git failed is never written. */
+  const listed = (l: Listing, ends: NonNullable<Listing["ends"]>): Chunk => {
+    listing = null;
+    const failed = ends.find((end) => !end.ok);
+    if (failed) throw new GitReadFailed(`git ls-tree failed (exit ${failed.code})`);
+    return {
+      done: false,
+      write: () => {
+        if (getMeta(db, UNTOUCHED) !== "1") untouched(l.trees.get(l.B.sha)!.entries, l.B.pos);
+        sized([...l.trees.values()].flatMap((t) => t.entries));
+        setMeta(db, TREES, l.key);
+      },
+    };
+  };
+
   return {
     next(limits: Limits): Chunk {
       const range = currentRange(d, limits);
@@ -172,15 +203,10 @@ export function tier0(d: Tier0Deps) {
       const head = git(["rev-parse", "--verify", "HEAD"]).trim();
       const key = `${A.sha} ${B.sha} ${head}`;
       if (getMeta(db, TREES) !== key) {
-        const [a, b, h] = [A.sha, B.sha, head].map((rev) => listTree(git(["ls-tree", "-r", "-l", "-z", "--full-tree", rev])));
-        return {
-          done: false,
-          write: () => {
-            if (getMeta(db, UNTOUCHED) !== "1") untouched(b!, B.pos);
-            sized([...a!, ...b!, ...h!]);
-            setMeta(db, TREES, key);
-          },
-        };
+        // Streamed over several steps: a listing that no longer answers (HEAD moved, or B's position did, a read from the start) is stopped for a new one.
+        if (listing && (listing.key !== key || listing.B.pos !== B.pos)) void drop();
+        listing ??= list(key, B, [A.sha, B.sha, head]);
+        return listing.ends ? listed(listing, listing.ends) : { done: false, wait: listing.ended };
       }
       if (readiness(db, { from: A.pos, to: B.pos })) return { done: true };
       const todo = unsizedBlobs(db, { from: A.pos, to: B.pos }, batch);
@@ -203,6 +229,8 @@ export function tier0(d: Tier0Deps) {
         },
       };
     },
+    /** Stops a listing in progress and waits for git to exit. */
+    close: drop,
   };
 }
 
@@ -212,8 +240,8 @@ export function tier0(d: Tier0Deps) {
  * for a Tier 2 job, the scans and the fold.
  */
 export function historyWork(d: MetaDeps & Tier0Deps & { keepGitMs?: number; clock?: () => number }): Work & { close(): Promise<void> } {
-  // Git's answers kept for keepGitMs within one job (none by default): its pieces share them; a new job, a head moved one among them, asks again.
-  const kept = keptGit(d.git, d.keepGitMs ?? 0, d.clock ?? (() => performance.now()));
+  // Git's answers kept for keepGitMs on `clock` (the bin's) within one job (none by default): its pieces share them; a new job, a head moved one among them, asks again.
+  const kept = keptGit(d.git, d.keepGitMs ?? 0, d.clock ?? performance.now.bind(performance));
   d = { ...d, git: kept.git };
   const pass = metadataPass(d);
   const t0 = tier0(d);
@@ -224,11 +252,11 @@ export function historyWork(d: MetaDeps & Tier0Deps & { keepGitMs?: number; cloc
       const c = pass.next(limits);
       if (!c.done) return c;
       if (job.tier !== 2) return t0.next(limits);
-      // Tier 0's pieces (each with writes) are a Tier 2 job's first, never its last.
+      // Tier 0's pieces (each with writes, or a listing to wait on) are a Tier 2 job's first, never its last.
       const z = t0.next(limits);
-      return z.write ? { ...z, done: false } : t2.next(job, limits);
+      return z.write || z.wait ? { ...z, done: false } : t2.next(job, limits);
     },
     refs: () => readRefs(d.root, d.git)?.hash ?? null,
-    close: () => pass.close(),
+    close: async () => void (await Promise.all([pass.close(), t0.close()])),
   };
 }

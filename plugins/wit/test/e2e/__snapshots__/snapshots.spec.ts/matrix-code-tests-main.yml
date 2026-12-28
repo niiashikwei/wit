@@ -1,5 +1,5 @@
 - main:
-  - heading "Code" [level=1]
+  - heading "Code › Tests" [level=1]
   - paragraph: How is the code put together, is it tested, and where is it tangled?
   - group "Scope":
     - 'button "Project: proj. Switch project"': "Project: proj ▾"
@@ -47,7 +47,7 @@
         - listitem:
           - 'button "Construct : Every project"'
         - listitem:
-          - 'button "Mainframe : The ten views"'
+          - 'button "Mainframe : The seven views"'
         - listitem:
           - 'button "Operator : Key numbers"'
         - listitem:
@@ -86,6 +86,8 @@
           - /url: "#code?paradigm=matrix&pic=matrix"
         - link "Tests":
           - /url: "#code?paradigm=matrix&pic=tests"
+        - link "Delivery":
+          - /url: "#code?paradigm=matrix&pic=delivery"
       - button "Read the code · Show details"
     - paragraph:
       - link "Code analysis":

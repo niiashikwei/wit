@@ -1,0 +1,35 @@
+datasource db {
+  provider = "postgresql"
+  url      = "postgresql://ledger_admin:Hunter2-ledger@db.internal:5432/ledger?schema=public"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Account {
+  id      String     @default(uuid()) @id
+  iban    String     @unique
+  holder  String
+  balance Decimal    @default(0) @db.Decimal(18, 4)
+  debits  Transfer[] @relation("debit")
+  credits Transfer[] @relation("credit")
+
+  @@map("accounts")
+}
+
+model Transfer {
+  id     String                   @id @default(uuid())
+  fromId String                   @map("from_id")
+  toId   String                   @map("to_id")
+  amount Decimal                  @db.Decimal(18, 4)
+  memo   String?
+  search Unsupported("tsvector")?
+  from   Account                  @relation("debit", fields: [fromId], references: [id])
+  to     Account                  @relation("credit", fields: [toId], references: [id])
+
+  @@index([fromId])
+  @@index([toId])
+  @@index([search], type: Gin)
+  @@map("transfers")
+}

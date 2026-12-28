@@ -1,0 +1,3 @@
+databaseChangeLog:
+  - include: {file: warehouses.yaml, relativeToChangelogFile: true}
+  - include: {file: ./stock.xml, relativeToChangelogFile: true}

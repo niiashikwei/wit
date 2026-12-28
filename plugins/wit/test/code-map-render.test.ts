@@ -8,6 +8,7 @@ import { hxNodeId } from "../web/src/history/gestures.js";
 import { HX_LIMITS, SVG_MAX_NODES } from "../web/src/history/lod.js";
 import { SC_FORCED_HATCH, SC_XRAY, scHeight, scIso, scXray } from "../web/src/scene/canvas.js";
 import { SC_RELEASE, SC_RENDERERS } from "../web/src/scene/stage.js";
+import { scHeldOf } from "../web/src/scene/model.js";
 import { hxKeyHint } from "../web/src/history/gestures.js";
 import { PRODUCT_ORDER } from "../web/src/lens.js";
 
@@ -25,8 +26,8 @@ const stage = (html: string) => {
 };
 const unesc = (s: string) => s.replace(/&quot;/g, '"').replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&amp;/g, "&");
 type Scene = { mode: string; yaw: number; sel: string | null; camera: { scale: number; x: number; y: number }; boxes: { key: string; kind: string; tone: string; dim?: boolean; z?: number; x: number; y: number; w: number; h: number; change?: string; pip?: boolean; touched?: boolean }[] };
-/** The canvas's scene, as the page's binder reads it. */
-const scene = (html: string): Scene => JSON.parse(unesc(/data-scene="([^"]*)"/.exec(html)![1]!));
+/** The canvas's scene, as the page reads it: from the stage's model, by the key the canvas names. */
+const scene = (html: string): Scene => scHeldOf(/<canvas class="hx-canvas"[^>]* data-scene-id="([^"]*)"/.exec(html)![1]!) as Scene;
 /** The canvas's fallback list: each item's id, focus, position, the level's size and whether it is the active one. */
 const fallback = (html: string) => [...html.matchAll(/<a class="hx-fbi[^"]*" href="[^"]*" data-focus="([^"]*)"[^>]*? id="([^"]*)"[^>]*aria-posinset="(\d+)" aria-setsize="(\d+)"( aria-selected="true")?/g)].map((m) => ({ focus: unesc(m[1]!), id: m[2]!, pos: Number(m[3]), size: Number(m[4]), selected: !!m[5] }));
 const mods = (html: string) => [...html.matchAll(/<a class="cv-node hx-mod[^"]*"[^>]*data-focus="([^"]*)"[^>]*aria-label="([^"]*)"/g)].map((m) => [m[1], m[2]]);
@@ -55,7 +56,7 @@ test("the Map nests files in their modules in path order, loose files beside the
   // The legend: the families with counts, the rest folded, the filter links.
   assert.ok(html.includes('<li class="hx-fam" data-family="solid"><a href="#code?focus=&amp;only=solid">'));
   assert.ok(html.includes('data-family="cycles"') && !html.includes('data-family="hotspot"'));
-  assert.match(html, /<p class="hx-fold meta">4 more kinds, none here<\/p>/, "History's test-first among them (2.13)");
+  assert.match(html, /<p class="hx-fold meta">6 more kinds, none here<\/p>/, "History's test-first among them (2.13), and SOLID's L and I (2.14)");
   assert.ok(html.includes("<summary>How to read the map</summary>"));
   assert.ok(html.includes(">Not measured</li>"), "a hatched cell puts Not measured in the legend");
   // The table twin.
@@ -93,7 +94,7 @@ test("above SVG_MAX_NODES files the level is drawn on a canvas: every box in the
   const html = cvRenderMap({ files, other: 0, capped: 0 }, opts({ svgMax: 400, sel: files[300]!.path, colour: "size" }));
   assert.equal(stage(html).renderer, "canvas");
   assert.ok(!html.includes("hx-svg") && !html.includes('class="cv-node'), "no SVG drawing");
-  assert.match(html, /<div class="hx-tree" id="hx-tree" role="tree"[^>]*><canvas class="hx-canvas" width="2000" height="1200" aria-hidden="true" data-scene="/);
+  assert.match(html, /<div class="hx-tree" id="hx-tree" role="tree"[^>]*><canvas class="hx-canvas" id="hx-canvas" data-renderer="canvas" width="2000" height="1200" aria-hidden="true" data-scene-id="map-scene"><\/canvas>/, "the 2D canvas names its renderer as the stage does");
   const sc = scene(html);
   assert.deepEqual([sc.mode, sc.yaw, sc.sel], ["2d", 0, files[300]!.path]);
   const keys = sc.boxes.map((b) => b.key);
@@ -189,6 +190,26 @@ test("History on the canvas (2D above SVG_MAX_NODES files, and 2.5D): each file'
   assert.equal(cvAggSaid("src/m3", "src/m3/f300.ts"), "Simplified 3D: showing modules. src/m3 is active, the module of src/m3/f300.ts; 3 again shows the file.");
 });
 
+// @req ARCH-43
+test("3D where the browser has WebGL2 (caps.webgl2): the same scene, tree and x-ray count as the 2.5D canvas's, on a canvas of its own (each renderer's canvas is named by it, id hx-<renderer> and data-renderer, so a page never reuses a 2D canvas for WebGL2 and the shell finds its driver by name), with a 2D overlay for the strips after it; forced colours keep the 2.5D canvas", () => {
+  const files = [file("src/a.ts", "src", 5000, { complexity: 30 }), file("src/b.ts", "src", 4000, { complexity: null }), file("c.ts", "", 3000)];
+  const o = opts({ d3: "90", sel: "src/b.ts" });
+  const canvas = cvRenderMap({ files, other: 0, capped: 0 }, o);
+  const gl = cvRenderMap({ files, other: 0, capped: 0 }, { ...o, caps: { webgl2: true } });
+  assert.deepEqual(stage(gl), { ...stage(canvas), renderer: "webgl2" });
+  assert.deepEqual(scene(gl), scene(canvas), "one scene for both 3D renderers");
+  assert.match(gl, /<canvas class="hx-canvas" id="hx-webgl2" data-renderer="webgl2" width="2000" height="1200" aria-hidden="true" data-scene-id="map-scene"><\/canvas><canvas class="hx-over" width="2000" height="1200" aria-hidden="true"><\/canvas><div class="hx-fb"/);
+  assert.match(canvas, /<canvas class="hx-canvas" id="hx-canvas" data-renderer="canvas" width="2000" height="1200"/);
+  assert.ok(!canvas.includes("hx-over"), "the 2.5D canvas writes its strips itself");
+  assert.equal(gl.replace('<canvas class="hx-over" width="2000" height="1200" aria-hidden="true"></canvas>', "").replaceAll("webgl2", "canvas"), canvas, "nothing else differs: the tree, legend and table are the same");
+  assert.equal(stage(cvRenderMap({ files, other: 0, capped: 0 }, { ...o, caps: { webgl2: true, forced: true } })).renderer, "canvas");
+  assert.equal(stage(cvRenderMap({ files, other: 0, capped: 0 }, { ...opts(), caps: { webgl2: true } })).renderer, "svg", "2D is never WebGL2");
+  // History's marks (ARCH-29: each file's change outline, a new flag's pip, the step's tick) are the 2.5D canvas's, so History's 3D stays on it.
+  const hist = cvRenderMap({ files: files.map((f, i) => (i ? f : { ...f, change: "modified", touched: true })), other: 0, capped: 0 }, { ...o, hist: true, caps: { webgl2: true } });
+  assert.equal(stage(hist).renderer, "canvas");
+  assert.equal(scene(hist).boxes.find((b) => b.key === "src/a.ts")!.change, "hx-chg");
+});
+
 // @req ARCH-22
 test("the legend follows the Colour by: each ramp in words, Who wrote it by product with one neutral; a filter keeps its family listed and marked, dims the rest; a selection is ringed; an unknown colour is Flags", () => {
   const files = [file("a.ts", "", 5000, { who: "codex" }), file("b.ts", "", 5000, { who: "nova", flags: [{ family: "complexity", observed: true }] }), file("c.ts", "", 5000)];
@@ -234,7 +255,7 @@ test("small cells: a cell too narrow for its name shows none, a long name keeps 
   assert.equal(cvMapFit("abcdef-ghij.ts", 8), "…ghij.ts", "the cut falls at a word's start: the word kept whole");
   assert.equal(cvMapFit("abcdef-ghij.ts", 7), "….ts", "the cut falls in a word: from the next edge");
   assert.equal(cvMapFit("Dockerfile", 6), "", "no edge to cut at: no label");
-  const families = ["solid", "coupling", "cycles", "complexity", "hotspot", "tdd"];
+  const families = ["solid", "solid-l", "solid-i", "coupling", "cycles", "complexity", "hotspot", "tdd"];
   const all = cvRenderMap({ files: families.map((family, i) => file(`${i}.ts`, "", 100, { flags: [{ family, observed: true }] })), other: 0, capped: 0 }, opts());
   assert.ok(!all.includes("hx-fold"));
   const four = cvRenderMap({ files: families.slice(1).map((family, i) => file(`${i}.ts`, "", 100, { flags: [{ family, observed: true }] })), other: 0, capped: 0 }, opts());
@@ -402,4 +423,14 @@ test("under forced colours every pattern in the Map's defs is drawn from SC_FORC
     table["hx-wx"] = kept.wx;
     table["hx-none"] = kept.none;
   }
+});
+
+// @req ARCH-24 PERF-8
+test("the canvas's scene stays out of the HTML (PERF-8's step): it is held in the stage's model, so 20,000 files draw a figure of the fallback list and the table, not a box each", () => {
+  const files = Array.from({ length: 20_000 }, (_, i) => file(`src/m${Math.floor(i / 100)}/f${i}.ts`, `src/m${Math.floor(i / 100)}`, 200 + (i % 900)));
+  const html = cvRenderMap({ files, other: 0, capped: 0 }, opts());
+  assert.equal(stage(html).renderer, "canvas");
+  assert.ok(!html.includes("data-scene="), "no scene in an attribute");
+  assert.equal(scene(html).boxes.length, files.length + 200, "every file and module in the scene");
+  assert.ok(html.length < 200_000, `the figure is ${html.length} characters`);
 });

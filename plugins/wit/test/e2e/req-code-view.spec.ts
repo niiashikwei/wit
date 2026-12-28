@@ -123,7 +123,7 @@ for (const id of DESIGNS) {
   test(`${id}: focus and View live in the URL, so a reload or a shared link opens the same level and picture`, async ({ S }) => {
     const { page, errors } = await open(S, "#code?focus=src%2Fanalyze&pic=matrix", id);
     await level(page, "module");
-    const read = () => page.evaluate(() => ({ h: document.querySelector("#cv-h")?.textContent, lens: document.querySelector('#sum-code .cv-views a[aria-current="true"]')?.textContent, matrix: !!document.querySelector("#sum-code .cv-matrix table") }));
+    const read = () => page.evaluate(() => ({ h: document.querySelector("#cv-h")?.textContent, lens: document.querySelector('#sum-code .cv-views a[aria-current="page"]')?.textContent, matrix: !!document.querySelector("#sum-code .cv-matrix table") }));
     const before = await read();
     assert.equal(before.lens, "Matrix");
     assert.ok(before.matrix);
@@ -165,7 +165,7 @@ test("⌘K: \"who imports src/analyze\" opens Code › Dependencies at that modu
   await page.keyboard.press("Enter");
   await page.waitForFunction(() => location.hash.startsWith("#code?focus=src%2Fanalyze") && location.hash.includes("pic=deps"));
   await level(page, "module");
-  assert.equal(await page.$eval('#sum-code .cv-views a[aria-current="true"]', (a) => a.textContent), "Dependencies");
+  assert.equal(await page.$eval('#sum-code .cv-views a[aria-current="page"]', (a) => a.textContent), "Dependencies");
   assert.deepEqual(errors, []);
   await page.close();
 });

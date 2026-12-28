@@ -9,7 +9,7 @@ import test from "node:test";
 import { LARGE_FILE, largeChanges } from "../src/analyze/design.ts";
 import { filesAt } from "../src/analyze/history/fold.ts";
 import { type Commit, eventsOf, REFACTOR, type Seen, see, type Touch } from "../src/analyze/history/events.ts";
-import { asOfCoverage, type Candidate, type Flag, newestFirst, NO_RED, noRed, observedAt, PRECEDENCE, refactorOf, resolve, type Source, type Verdict, withoutRefactors, workItem } from "../src/analyze/history/evidence.ts";
+import { asOfCoverage, type Candidate, type Flag, newestFirst, NO_RED, noRed, observedAt, PRECEDENCE, refactorOf, REPLAYED, replayed, resolve, type Source, type Verdict, withoutRefactors, workItem } from "../src/analyze/history/evidence.ts";
 import { editStep, runStep, type Step } from "../src/analyze/tdd.ts";
 import { stepsOf } from "../src/analyze/practices.ts";
 import { workStart } from "../src/analyze/tasks.ts";
@@ -19,6 +19,7 @@ import { ingestGit } from "../src/collect/git.ts";
 import { linkTasks } from "../src/collect/tasklink.ts";
 import { ingestReports } from "../src/collect/testreports.ts";
 import { DEFAULTS } from "../src/core/config.ts";
+import { endRun, startRun } from "../src/core/replayRuns.ts";
 import { openStore } from "../src/core/store.ts";
 import { type Covered, fullyCovered } from "../src/core/code.ts";
 import type { DatabaseSync } from "node:sqlite";
@@ -226,9 +227,9 @@ const flag = (pos: number, rule: string, source: Source, subjects: number[], mor
 const said = (pos: number, subject: number, source: Source, family = "tdd"): Verdict => ({ pos, family, subject, source });
 const brief2 = (fs: readonly Flag[]) => fs.map((f) => `${f.pos} ${f.source} ${f.rule}: ${f.subjects.join(",")}`);
 
-// @req ARCH-30
-test("precedence is observed > guardrail > proxy: a stronger source's verdict on a file's change, flagged or not, takes that file from a weaker one's flag; a flag left with no file goes", () => {
-  assert.deepEqual(PRECEDENCE, ["observed", "guardrail", "proxy"]);
+// @req ARCH-30 PRAC-31
+test("precedence is observed > replayed > guardrail > proxy: a stronger source's verdict on a file's change, flagged or not, takes that file from a weaker one's flag; a flag left with no file goes", () => {
+  assert.deepEqual(PRECEDENCE, ["observed", "replayed", "guardrail", "proxy"]);
   const flags = [
     flag(3, "no-test", "proxy", [1, 2, 3]),
     flag(3, NO_RED, "observed", [2], { basis: "observed in session s1" }),
@@ -246,6 +247,53 @@ test("precedence is observed > guardrail > proxy: a stronger source's verdict on
   assert.deepEqual(brief2(resolve([flag(3, "tests.not-skipped", "guardrail", [1])], [said(3, 1, "observed", "tests")])), [], "a stronger source in the same family");
   const two = resolve([flag(3, NO_RED, "observed", [1], { id: "b" }), flag(3, NO_RED, "observed", [2], { id: "a" })], []);
   assert.deepEqual(two.map((f) => f.id), ["a", "b"], "two sessions' flags at one commit, by id");
+});
+
+// @req PRAC-31
+test("replay verdicts as evidence: red-then-green clears the commit's git-proxy TDD flags, already passed and did not pass are a filled replayed flag, the rest no flag; observed outranks it", () => {
+  const flags = [
+    flag(3, "no-test", "proxy", [1, 2]),
+    flag(3, "test-after", "proxy", [7], { origins: new Map([[7, 1]]) }),
+    flag(3, "large-file", "proxy", [2]),
+    flag(3, "tests.not-skipped", "guardrail", [9], { family: "tests" }),
+    flag(4, "no-test", "proxy", [5]),
+    flag(5, "no-test", "proxy", [6]),
+    flag(6, "no-test", "proxy", [8]),
+  ];
+  const run = (pos: number, verdict: string, subjects: number[]) => ({ pos, sha: `s${pos}`, verdict, subjects });
+  const out = replayed(flags, [run(3, "red-then-green", [1, 2]), run(4, "tests already passed without the change", [5, 4]), run(5, "inconclusive: a test run hung", [6]), run(6, "not runnable: dependencies differ", [8])]);
+  assert.deepEqual(brief2(out.flags), ["3 proxy large-file: 2", "3 guardrail tests.not-skipped: 9", "5 proxy no-test: 6", "6 proxy no-test: 8", "4 replayed replayed: 4,5"], "the TDD proxies at 3 and 4 go; the design and guardrail evidence stays; 5 and 6 are no flag");
+  const filled = out.flags.at(-1)!;
+  assert.deepEqual([filled.id, filled.family, filled.confidence, filled.basis], [hashFid(REPLAYED, "s4"), "tdd", "high", "replayed: tests already passed without the change"]);
+  assert.deepEqual(out.verdicts, [said(3, 1, "replayed"), said(3, 2, "replayed"), said(4, 4, "replayed"), said(4, 5, "replayed")]);
+  assert.deepEqual(brief2(replayed([], [run(2, "tests did not pass at the commit", [3])]).flags), ["2 replayed replayed: 3"]);
+  assert.deepEqual(replayed([], [run(2, "tests did not pass at the commit", [])]).flags, [], "a commit with no code: nothing to flag");
+  // Observed outranks it: a session seen making commit 4's change of 5 takes 5 from the replayed flag.
+  assert.deepEqual(brief2(resolve(out.flags, [...out.verdicts, said(4, 5, "observed")]).filter((f) => f.pos === 4)), ["4 replayed replayed: 4"]);
+  assert.deepEqual(brief2(resolve([flag(3, "no-test", "proxy", [1]), flag(3, NO_RED, "observed", [1])], [said(3, 1, "replayed"), said(3, 1, "observed")])), ["3 observed no-red: 1"], "an observed flag stays over a replayed verdict");
+});
+
+// @req PRAC-31
+test("a replay of a commit with a test-after keeps that evidence as the replayed flag: its files join the flag with their origins, so a test-only commit replayed as already passed is still flagged", () => {
+  const run = (pos: number, verdict: string, subjects: number[]) => ({ pos, sha: `s${pos}`, verdict, subjects });
+  const after = flag(3, "test-after", "proxy", [7, 8], { origins: new Map([[7, 1]]) });
+  // A test-only commit: no code changed, so the run's own subjects are empty.
+  const out = replayed([after], [run(3, "tests already passed without the change", [])]);
+  assert.deepEqual(brief2(out.flags), ["3 replayed replayed: 7,8"], "the proxy goes, its files stay flagged as replayed");
+  assert.deepEqual([...(out.flags[0] as Candidate).origins!], [[7, 1]], "each file keeps the change its test-after speaks to");
+  assert.deepEqual(out.verdicts, [], "the replay says nothing of the earlier changes themselves");
+  // Its origin's observed evidence still outranks it there, as it does the test-after.
+  assert.deepEqual(brief2(resolve(out.flags, [said(1, 7, "observed")])), ["3 replayed replayed: 8"]);
+  // With code changed too, and did not pass: one flag on both.
+  const both = replayed([after, flag(3, "no-test", "proxy", [2])], [run(3, "tests did not pass at the commit", [2])]);
+  assert.deepEqual(brief2(both.flags), ["3 replayed replayed: 2,7,8"]);
+  assert.deepEqual(both.verdicts, [said(3, 2, "replayed")]);
+  // A file both changed here and named by the test-after is named once; a test-after whose no-test is below the horizon has no origins.
+  const unknown = replayed([flag(3, "test-after", "proxy", [2, 9])], [run(3, "tests already passed without the change", [2])]);
+  assert.deepEqual(brief2(unknown.flags), ["3 replayed replayed: 2,9"]);
+  assert.equal("origins" in unknown.flags[0]!, false);
+  // Red-then-green clears it as before.
+  assert.deepEqual(replayed([after], [run(3, "red-then-green", [])]).flags, []);
 });
 
 // @req ARCH-30
@@ -426,6 +474,43 @@ test("observed TDD through task_commits: a session seen making a commit speaks f
   store.prepare("delete from commit_files where sha = ?").run(c4);
   assert.deepEqual(said(evidenceOf(store, h, r.root, { from: pos2, to: lastPos(h) })), ["c3 observed no-red: src/b.ts,src/d.ts", "c4 proxy no-test: src/c.ts"]);
 });
+
+// @req PRAC-31
+test("replayed TDD through replay_runs: per commit its newest finished run, read per request as source replayed over the git proxies, never written to finding_events", async () => {
+  const r = new Repo();
+  const T = Date.UTC(2026, 3, 1);
+  const spec = (k: string, rev: number) => `import { ${k} } from "../src/${k}.ts";\nexport const t${rev} = ${k};\n`;
+  r.commit("feat: a, b and c", { "src/a.ts": "export const a = 0;\n", "src/b.ts": "export const b = 0;\n", "src/c.ts": "export const c = 0;\n", "test/a.test.ts": spec("a", 0) }, T);
+  const c1 = r.commit("feat: a is 1", { "src/a.ts": "export const a = 1;\n" }, T + HOUR);
+  const c2 = r.commit("test: a is 1", { "test/a.test.ts": spec("a", 1) }, T + 2 * HOUR);
+  const c3 = r.commit("feat: b is 1, and d, with b's test", { "src/b.ts": "export const b = 1;\n", "src/d.ts": "export const d = 1;\n", "test/b.test.ts": spec("b", 1) }, T + 3 * HOUR);
+  const c4 = r.commit("feat: c is 1", { "src/c.ts": "export const c = 1;\n" }, T + 4 * HOUR);
+  r.git("rm", "-q", "src/d.ts");
+  const c5 = r.commit("feat: c is 2, and d goes", { "src/c.ts": "export const c = 2;\n", "test/c.test.ts": spec("c", 2) }, T + 5 * HOUR);
+  const h = await prepared(r.root);
+  foldAll(h, r.root, 0, lastPos(h));
+  const store = storeOf(r.root);
+  const name = new Map([[c1, "c1"], [c2, "c2"], [c3, "c3"], [c4, "c4"], [c5, "c5"]]);
+  const said = (fs: Flag[]) => fs.map((f) => `${name.get(f.sha)} ${f.source} ${f.rule}: ${f.subjects.map((s) => filesAt(h, f.pos).get(s)).sort().join(",")}`);
+  const before = [eventRows(h), inputsVersion(store, h)];
+  const ran = (sha: string, verdict: string, command = "c") => {
+    const key = { sha, commandHash: command.repeat(64), lockfileHash: "" };
+    startRun(h, key, T);
+    endRun(h, key, { state: "done", verdict, red: 0, green: 0, tests: 1 }, T);
+  };
+  ran(c2, "tests did not pass at the commit");
+  ran(c2, "red-then-green", "d");
+  ran(c3, "tests already passed without the change");
+  ran(c4, "not runnable: dependencies differ");
+  ran(c5, "tests did not pass at the commit");
+  startRun(h, { sha: c1, commandHash: "c".repeat(64), lockfileHash: "" }, T);
+  const flags = evidenceOf(store, h, r.root, { from: 0, to: lastPos(h) });
+  assert.deepEqual(said(flags), ["c1 proxy no-test: src/a.ts", "c3 replayed replayed: src/b.ts,src/d.ts", "c4 proxy no-test: src/c.ts", "c5 replayed replayed: src/c.ts"], "c2's newest run is red-then-green: its test-after goes; c3 already passed; c4 can't run; c5's tests didn't pass (the d it deleted has no identity there); c1's run is still running");
+  assert.equal(flags[1]!.basis, "replayed: tests already passed without the change");
+  assert.deepEqual(eventRows(h), before[0], "nothing written to finding_events");
+  assert.notEqual(inputsVersion(store, h), before[1], "the runs moved inputs_version");
+});
+
 
 // @req ARCH-30 PRAC-7
 test("observed TDD reaches work landed by a merge: the merge is linked through its side commits' files, and its session's verdict takes the side commit's proxy flag", async () => {

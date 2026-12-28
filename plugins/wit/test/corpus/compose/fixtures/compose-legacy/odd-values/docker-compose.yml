@@ -1,0 +1,16 @@
+version: "2"
+services:
+  ok:
+    image: example/ok:1
+    depends_on:
+      - helper
+      - ok
+      - missing
+  helper:
+    image: example/helper:1
+  broken: "not a mapping"
+  listy:
+    - image: example/listy
+  "has space":
+    image: example/space:1
+    depends_on: [helper]

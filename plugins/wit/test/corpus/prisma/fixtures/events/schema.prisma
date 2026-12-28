@@ -1,0 +1,39 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Stream {
+  id String @id
+  type String
+  version Int
+  events StoredEvent[]
+
+  @@map("streams")
+}
+
+model StoredEvent {
+  seq BigInt @id @default(autoincrement())
+  streamId String @map("stream_id")
+  version Int
+  type String
+  data Json
+  meta Json?
+  stream Stream @relation(fields: [streamId], references: [id])
+
+  @@unique([streamId, version], map: "events_stream_version_uq")
+  @@index([type])
+  @@map("events")
+}
+
+model Snapshot {
+  streamId String @id @map("stream_id")
+  version Int
+  state Json
+
+  @@map("snapshots")
+}

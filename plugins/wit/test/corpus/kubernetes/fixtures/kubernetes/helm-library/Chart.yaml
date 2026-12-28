@@ -1,0 +1,4 @@
+apiVersion: v2
+name: common-lib
+type: library
+version: 0.4.2

@@ -1,0 +1,11 @@
+{{- range .Values.applications }}
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: {{ .name }}
+  namespace: argocd
+spec:
+  source:
+    path: {{ .path }}
+{{- end }}

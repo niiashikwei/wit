@@ -2,7 +2,8 @@
 // ranks (rankFindings), writes the headline and labels the range (src/analyze/history/summary.ts); this only draws
 // them, in the order given, never ranking again. In the stage's panel: the headline with its one action, "▶ Play the
 // story"; the six sections with their counts, each a disclosure drilled section → item → commits → Show me, whose link
-// sets the focus, the Map's filter and the selection; and Copy as Markdown. As table, the same tree with every level
+// sets the focus, the Map's filter and the selection; API and Data as entities, then their files, and Data's last
+// schema change (ARCH-38); Infra's CI jobs, Docker stages, compose services and Terraform resources (2.15, ARCH-41); every section "reading… k%" until the range is read; and Copy as Markdown. As table, the same tree with every level
 // open. No author is named here or by the server (PRIV-8): a commit is its short SHA, masked subject and AI mark.
 // Pure, but for hsCopy, which reads and writes through what it is given. Names carry an hs prefix: the page bundle
 // shares one scope.
@@ -57,12 +58,20 @@ function hsCommits(f) {
   return lines;
 }
 
-/** A section's title and its change, with its events counted apart. */
-const hsTitle = (sec) => `${sec.title}${sec.byFile ? " (by file)" : ""}`;
-function hsChange(sec, complete) {
-  if (!sec.byFile && !complete) return "flags still being worked out";
+/** A section's title and its change, with its events counted apart; below complete, how much of the range is read (`read`, 0 from an answer before 2.14). */
+function hsChange(sec, complete, read) {
+  if (!complete) return `reading… ${read ?? 0}%`;
   return `${sec.change}${sec.events ? ` · ${sec.events} ${sec.events === 1 ? "event" : "events"}` : ""}`;
 }
+/** Data's last schema change, once read: its words (the table's) and its short SHA. */
+const hsLast = (sec, complete) => (complete && sec.last ? { words: "schema last changed in", sha: hsShort(sec.last.sha) } : null);
+/** What a section with nothing in it says. */
+const hsNone = (sec) => {
+  if (sec.id === "api") return "No endpoint or file of this kind changed in this range.";
+  if (sec.id === "data") return "No table, column or file of this kind changed in this range.";
+  if (sec.id === "infra") return "No CI job, Docker stage, compose service, Terraform resource or file of this kind changed in this range.";
+  return "No flags in this range.";
+};
 
 /** A disclosure button and the region it opens. */
 const hsDrill = (id, key, open, label) => `<button type="button" class="hs-d" id="hs-d-${id}" data-hs="${esc(key)}" aria-expanded="${open}" aria-controls="hs-${id}">${label}</button>`;
@@ -78,32 +87,50 @@ function hsItem(f, o) {
   return `<li class="hs-item">${hsDrill(id, `i:${f.fid}`, open, label)}<div id="hs-${id}" class="hs-more"${open ? "" : " hidden"}>${more}</div></li>`;
 }
 
+/** An entity's Show me: its key, focused and selected, with no filter. */
+const hsEntityShow = (e, o) => o.href(e.key, { only: null, sel: e.key });
+const hsEntityCommit = (e) => `${esc(e.class)} in <code>${hsShort(e.commit.sha)}</code>${hsSubject(e.commit.subject)} · ${esc(hsMark(e.commit.attribution))}`;
+
+/** One entity changed (API and Data, 2.14; Infra, 2.15): its class and story; opened, the commit that made it so and Show me. */
+function hsEntity(sec, e, i, o) {
+  const id = `e-${sec.id}-${i}`;
+  const open = o.open.includes(`e:${sec.id}:${i}`);
+  const label = `<span class="hs-cls">${esc(e.class)}</span> <span class="hs-story">${esc(e.story)}</span>`;
+  const more = open ? `<ul class="hs-commits plain"><li class="hs-commit">${hsEntityCommit(e)}</li></ul><a class="hs-show" href="${esc(hsEntityShow(e, o))}">Show me</a>` : "";
+  return `<li class="hs-item hs-entity" data-key="${esc(e.key)}">${hsDrill(id, `e:${sec.id}:${i}`, open, label)}<div id="hs-${id}" class="hs-more"${open ? "" : " hidden"}>${more}</div></li>`;
+}
+
 /** A changed file's Show me: its folder, with the file selected and no filter (the panel's and the table's one link). */
 const hsFileShow = (x, o) => o.href(hsDir(x.path) || null, { only: null, sel: x.path });
 
-/** One changed file (API, Data and Infra in 2.13): its change and path; opened, its commit and Show me (its own cell). */
+/** One changed file (API's, Data's and Infra's, after their entities): its change and path; opened, its commit and Show me (its own cell). */
 function hsFile(sec, x, i, o) {
   const id = `f-${sec.id}-${i}`;
   const open = o.open.includes(`f:${sec.id}:${i}`);
   const label = `<span class="hs-cls">${esc(x.change)}</span> <span class="hs-story">${esc(x.path)}</span>`;
   const more = open ? `<ul class="hs-commits plain"><li class="hs-commit">${esc(x.change)} in <code>${hsShort(x.sha)}</code>${hsSubject(x.subject)} · ${esc(hsMark(x.attribution))}</li></ul><a class="hs-show" href="${esc(hsFileShow(x, o))}">Show me</a>` : "";
-  return `<li class="hs-item">${hsDrill(id, `f:${sec.id}:${i}`, open, label)}<div id="hs-${id}" class="hs-more"${open ? "" : " hidden"}>${more}</div></li>`;
+  return `<li class="hs-item hs-file">${hsDrill(id, `f:${sec.id}:${i}`, open, label)}<div id="hs-${id}" class="hs-more"${open ? "" : " hidden"}>${more}</div></li>`;
 }
 
-/** One section: its title and change, a disclosure; opened, its flags (or files) in the server's order, and Tests' coverage. */
-function hsSection(sec, complete, o) {
-  const head = `<span class="hs-t">${esc(hsTitle(sec))}</span> <span class="hs-c">${esc(hsChange(sec, complete))}</span>`;
-  if (!sec.byFile && !complete) return `<li class="hs-sec" data-section="${esc(sec.id)}">${head}</li>`;
+/** One section: its title and change, a disclosure; opened, its flags (or entities, then files) in the server's order, Tests' coverage and Data's schema notes. */
+function hsSection(sec, complete, read, o) {
+  const last = hsLast(sec, complete);
+  const lastHtml = last ? ` · <span class="hs-last">${last.words} <code>${last.sha}</code></span>` : "";
+  const head = `<span class="hs-t">${esc(sec.title)}</span> <span class="hs-c">${esc(hsChange(sec, complete, read))}${lastHtml}</span>`;
+  if (!complete) return `<li class="hs-sec" data-section="${esc(sec.id)}">${head}</li>`;
   const open = o.open.includes(`s:${sec.id}`);
   let items = "";
   if (open) {
-    const rows = sec.byFile ? sec.files.map((x, i) => hsFile(sec, x, i, o)) : sec.items.map((f) => hsItem(f, o));
-    items = rows.join("") || `<li class="meta">${sec.byFile ? "No file of this kind changed in this range." : "No flags in this range."}</li>`;
+    const files = () => sec.files.map((x, i) => hsFile(sec, x, i, o));
+    const rows = sec.entities ? [...sec.entities.map((e, i) => hsEntity(sec, e, i, o)), ...files()] : sec.items.map((f) => hsItem(f, o));
+    items = rows.join("") || `<li class="meta">${hsNone(sec)}</li>`;
     if (sec.coverage) {
       const { lines: l, changedCode: cc } = sec.coverage;
       const pct = (v) => (v === null ? "" : ` (${v}%)`);
       items += `<li class="hs-cov meta">Coverage: lines ${esc(l.a.label)}${pct(l.a.value)} → ${esc(l.b.label)}${pct(l.b.value)}; changed code ${esc(cc.label)}${pct(cc.value)}</li>`;
     }
+    // Data: what the schema replay couldn't read at B and where models and migrations disagree (ARCH-35).
+    items += (sec.notes ?? []).map((n) => `<li class="hs-note meta">${esc(n)}</li>`).join("");
   }
   return `<li class="hs-sec" data-section="${esc(sec.id)}">${hsDrill(sec.id, `s:${sec.id}`, open, head)}<ul id="hs-${esc(sec.id)}" class="hs-items plain"${open ? "" : " hidden"}>${items}</ul></li>`;
 }
@@ -120,10 +147,10 @@ export function hsPanel(page, o) {
   const play = o.play ? `<button type="button" id="hs-play" class="btn" data-at="${esc(o.play)}">▶ Play the story${o.playFor ? ` (${esc(o.playFor)})` : ""}</button>` : "";
   const lead = page.headline ? `<div class="hs-lead"><p class="hs-head">${esc(page.headline)}</p>${play}</div>` : "";
   const copy = complete ? `<p class="hs-tools"><button type="button" id="hs-copy" class="btn">Copy as Markdown</button></p>` : "";
-  return `<div class="hs">${lead}<ul class="hs-secs plain">${s.sections.map((x) => hsSection(x, complete, o)).join("")}</ul>${copy}</div>`;
+  return `<div class="hs">${lead}<ul class="hs-secs plain">${s.sections.map((x) => hsSection(x, complete, page.read, o)).join("")}</ul>${copy}</div>`;
 }
 
-/** As table: the same tree, every level open: a row per section, then one per flag or file, in the server's order. o { href }. */
+/** As table: the same tree, every level open: a row per section, then one per flag, entity or file, in the server's order. o { href }. */
 export function hsTable(page, o) {
   const s = page?.summary;
   if (!s) return "";
@@ -131,16 +158,19 @@ export function hsTable(page, o) {
   const td = (cells) => `<tr>${cells.map((c) => `<td>${c}</td>`).join("")}</tr>`;
   const show = (href) => `<a class="hs-show" href="${esc(href)}">Show me</a>`;
   const groups = s.sections.map((sec) => {
-    const head = `<tr><th scope="rowgroup" colspan="6">${esc(hsTitle(sec))}: ${esc(hsChange(sec, complete))}</th></tr>`;
-    const rows = sec.byFile
-      ? sec.files.map((x) => td(["–", esc(x.change), esc(x.path), `${hsShort(x.sha)}${hsSubject(x.subject)}`, esc(hsMark(x.attribution)), show(hsFileShow(x, o))]))
-      : complete
-        ? sec.items.map((f) => {
-            const sh = hsShowOf(f.subjects, f.family);
-            const commit = hsPending(f) ? "blame pending" : `${hsShort(f.commit.sha)}${hsSubject(f.commit.subject)}`;
-            return td([`#${f.rank}`, `${esc(f.class)}${f.muted ? " (muted)" : ""}`, esc(f.story), commit, hsPending(f) ? "–" : esc(hsMark(f.commit.attribution)), show(o.href(sh.focus, { only: sh.only, sel: sh.sel }))]);
-          })
-        : [];
+    const last = hsLast(sec, complete);
+    const head = `<tr><th scope="rowgroup" colspan="6">${esc(sec.title)}: ${esc(hsChange(sec, complete, page.read))}${last ? ` · ${last.words} ${last.sha}` : ""}</th></tr>`;
+    const files = () => sec.files.map((x) => td(["–", esc(x.change), esc(x.path), `${hsShort(x.sha)}${hsSubject(x.subject)}`, esc(hsMark(x.attribution)), show(hsFileShow(x, o))]));
+    const entities = () => sec.entities.map((e) => td(["–", esc(e.class), esc(e.story), `${hsShort(e.commit.sha)}${hsSubject(e.commit.subject)}`, esc(hsMark(e.commit.attribution)), show(hsEntityShow(e, o))]));
+    const rows = !complete
+      ? []
+      : sec.entities
+        ? [...entities(), ...files()]
+        : sec.items.map((f) => {
+          const sh = hsShowOf(f.subjects, f.family);
+          const commit = hsPending(f) ? "blame pending" : `${hsShort(f.commit.sha)}${hsSubject(f.commit.subject)}`;
+          return td([`#${f.rank}`, `${esc(f.class)}${f.muted ? " (muted)" : ""}`, esc(f.story), commit, hsPending(f) ? "–" : esc(hsMark(f.commit.attribution)), show(o.href(sh.focus, { only: sh.only, sel: sh.sel }))]);
+        });
     return `<tbody>${head}${rows.join("")}</tbody>`;
   });
   const cols = ["Rank", "Class", "Flag or file", "Commit", "AI mark", "Show me"].map((c) => `<th scope="col">${c}</th>`).join("");

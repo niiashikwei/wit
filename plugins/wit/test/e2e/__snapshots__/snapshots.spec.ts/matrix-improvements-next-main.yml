@@ -1,0 +1,166 @@
+- main:
+  - heading "Improvements › Next" [level=1]
+  - paragraph: What should I change next, and what is it worth?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - 'region "Depth: Operator, Improvements"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "proj"
+          - listitem: / Improvements
+      - paragraph: "Depth: Operator, Improvements"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Improvements
+      - navigation "Improvements views":
+        - link "Next":
+          - /url: "#improvements?paradigm=matrix"
+        - link "Trials":
+          - /url: "#improvements?paradigm=matrix&pic=trials"
+        - link "Guardrails":
+          - /url: "#improvements?paradigm=matrix&pic=guardrails"
+        - link "Catalogue":
+          - /url: "#improvements?paradigm=matrix&pic=catalogue"
+      - paragraph: Which change is worth the most?
+      - paragraph: "3 changes, none priced yet: start with “Have Claude verify with `npm run verify`”."
+      - paragraph: 4 signals · 1 good
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The seven views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Minutes a week to win back 0 min"
+          - button "What is Minutes a week to win back?": ⓘ
+        - listitem:
+          - button "Value a month, expected ≈$0"
+          - button "What is Value a month, expected?": ⓘ
+        - listitem:
+          - button "Trials running 0"
+          - button "What is Trials running?": ⓘ
+        - listitem:
+          - button "Guardrails Holding Good"
+          - button "What is Guardrails?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Minutes a week to win back 0 min Not judged
+          - listitem: Value a month, expected ≈$0 Not judged
+          - listitem: Trials running 0 Not judged
+          - listitem: Guardrails Holding Good
+          - listitem: "Have Claude verify with `npm run verify` (success checks 0% → 70%+)"
+      - region "1 critical first, not changes":
+        - heading "1 critical first, not changes" [level=2]
+        - list:
+          - listitem:
+            - text: Review is bad (
+            - link "Code › Delivery →":
+              - /url: "#code?metric=health.score&item=review&pic=delivery"
+            - text: )
+      - paragraph: Rows carry their rank in Overview's briefing.
+      - group "Kind":
+        - button "All 3" [pressed]
+        - button "Fix 1"
+        - button "Action 2"
+        - button "Try 0"
+        - button "Switch 0"
+        - button "Drop 0"
+      - heading "Every next step, ranked" [level=2]
+      - list "Every next step, ranked":
+        - listitem:
+          - text: Action
+          - 'heading "2. Have Claude verify with `npm run verify`" [level=3]'
+          - paragraph:
+            - text: "evidence:"
+            - link "Coach":
+              - /url: "#coach"
+          - term: Expected a month
+          - definition: Points, not dollars
+          - term: Worth if it works
+          - definition: –
+          - term: Sure
+          - definition: 70% sure
+          - term: Effort · undo
+          - definition: up to an hour · undo any time (Apply's own undo)
+          - paragraph:
+            - button "Apply…"
+            - button "Details"
+        - listitem:
+          - text: Action
+          - heading "3. Point Claude at the file and paste the error" [level=3]
+          - paragraph:
+            - text: "evidence:"
+            - link "Cost":
+              - /url: "#cost"
+          - term: Expected a month
+          - definition: Points, not dollars
+          - term: Worth if it works
+          - definition: –
+          - term: Sure
+          - definition: 60% sure
+          - term: Effort · undo
+          - definition: up to an hour · nothing to undo
+          - paragraph:
+            - link "Practise in the Coach":
+              - /url: "#coach"
+            - button "Details"
+        - listitem:
+          - text: Fix
+          - heading "4. Have reviewer end on a verdict line" [level=3]
+          - paragraph:
+            - text: "evidence:"
+            - link "Practices › Tools":
+              - /url: "#practices?pic=tools"
+          - term: Expected a month
+          - definition: "Not priced: no dollar estimate yet"
+          - term: Worth if it works
+          - definition: –
+          - term: Sure
+          - definition: odds unknown, counted as 50%
+          - term: Effort · undo
+          - definition: up to an hour
+          - paragraph:
+            - button "Details"
+      - paragraph:
+        - text: Minutes are turned into dollars at $100/h, the default.
+        - link "Set your rate in Practices":
+          - /url: "#practices"
+      - button "Read the code · Show details"

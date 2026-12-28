@@ -39,8 +39,8 @@ export function blameOf(db              , fid        , at        , { A, reading 
   const folded = num(db, FOLDED);
   const base = num(db, FOLD_BASE);
   if (folded === null || base === null || at > folded || at < base) return { blame: "pending" };
-  // A fold's base and its module key are set together.
-  const key = JSON.parse(getMeta(db, MODULE_KEY) )                            ;
+  // A fold's base and its module key are set together; the key's root, depth and config hash (then the scan pass's signature).
+  const key = (JSON.parse(getMeta(db, MODULE_KEY) )                            ).slice(0, 3);
   const spans = db
     .prepare(
       `select from_pos as f, to_pos as t, attrs_json as attrs from finding_spans where fid = ? and from_pos between ? and ?
@@ -56,10 +56,25 @@ export function blameOf(db              , fid        , at        , { A, reading 
   const first = commit(start.f);
   const bornHere = () => lineagesOf(start.attrs).some((l) => (db.prepare("select born_pos from lineages where id = ?").get(l)                                    )?.born_pos === base);
   if (start.f > base || first.parent === null || bornHere()) return { blame: "exact", introduced: { pos: first.pos, sha: first.sha } };
+  return boundedAt(db, { pos: first.pos, sha: first.sha }, { A, reading });
+}
+
+/** The fold's window: the lowest and highest positions it holds (null: no fold yet). */
+export function foldWindow(db              )                                          {
+  const [base, folded] = [num(db, FOLD_BASE), num(db, FOLDED)];
+  return base === null || folded === null ? null : { base, folded };
+}
+
+/**
+ * A blame bounded at the fold's base (`first`, its commit): how much of the history from the range's A down to the
+ * horizon is read (a segment under way included), whether a filler reads now, and whether the base is the horizon.
+ */
+export function boundedAt(db              , first        , { A, reading }                                 )        {
+  const base = num(db, FOLD_BASE) ;
   const floor = (db.prepare("select min(pos) as n from commits_pos").get()                 ).n;
   const seam = num(db, SEAM_BASE);
   const seamPos = num(db, SEAM_POS);
   const read = A - base + (seam !== null && seamPos !== null ? seamPos - seam + 1 : 0);
   const k = A > floor ? Math.min(100, Math.floor((100 * read) / (A - floor))) : 100;
-  return { blame: "bounded", atOrBefore: { pos: first.pos, sha: first.sha }, horizon: base === floor, blame_progress: { k, reading } };
+  return { blame: "bounded", atOrBefore: first, horizon: base === floor, blame_progress: { k, reading } };
 }

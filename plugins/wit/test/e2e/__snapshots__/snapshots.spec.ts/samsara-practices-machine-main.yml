@@ -1,0 +1,27 @@
+- paragraph: Realm # of # · Practices › Tools
+- navigation "Practices views":
+  - link "By practice":
+    - /url: "#practices?paradigm=samsara"
+  - link "Tools":
+    - /url: "#practices?paradigm=samsara&pic=tools"
+  - link "Products":
+    - /url: "#practices?paradigm=samsara&pic=products"
+  - link "Machine":
+    - /url: "#practices?paradigm=samsara&pic=machine"
+- paragraph: Is this machine keeping up?
+- paragraph: This machine is at #% load, #% of its disk free; tests take – at the median.
+- paragraph: # hurting # not judged
+- paragraph: What changed No key number moved by #% or more over the range.
+- navigation "Turn the wheel":
+  - link "Practices":
+    - /url: "#practices"
+  - link "Coach":
+    - /url: "#coach"
+- button "CPU use #% Why?"
+- button "What is CPU use?": ⓘ
+- button "Memory in use # Why?"
+- button "What is Memory in use?": ⓘ
+- button "Free disk #% Bad Why?"
+- button "What is Free disk?": ⓘ
+- button "Test command time – No data yet Why?"
+- button "What is Test command time?": ⓘ

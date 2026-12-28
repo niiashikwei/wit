@@ -52,10 +52,14 @@ test("a design's mount gets the page API: items for any view from Wit's own serv
   assert.deepEqual(cost.columns, ["When", "Category", "Prompt", "Cost", "Time"]);
   assert.ok(cost.rows.length >= 2 && cost.rows.every((r: any) => r.cells.length === 5), `${cost.rows.length} task rows`);
   assert.ok(cost.rows.some((r: any) => r.cells[2] === "add a feature to the parser"), "the seeded prompts");
-  const flow = await page.evaluate(() => (window as any).fakePage.items("flow", "ci.criticalPath"));
-  assert.equal(flow.title, "CI runs and their critical path", "a metric picks a closer list");
-  const setup = await page.evaluate(() => (window as any).fakePage.items("setup", "agents.runs"));
-  assert.deepEqual(setup.rows.map((r: any) => r.cells[0]), ["reviewer"]);
+  const health = await page.evaluate(() => (window as any).fakePage.items("overview", "health.score"));
+  assert.equal(health.title, "Improvement backlog", "a metric picks a closer list");
+  // Setup's agent runs are Practices › Tools' (2.16): the View on screen picks the page's list.
+  await page.evaluate(() => (window as any).fakePage.go({ view: "practices", pic: "tools" }));
+  await ready(page, "practices", "fake");
+  const tools = await page.evaluate(() => (window as any).fakePage.items("practices", "agents.runs"));
+  assert.deepEqual(tools.rows.map((r: any) => r.cells[0]), ["reviewer"]);
+  assert.equal((await page.evaluate(() => (window as any).fakePage.items("setup"))).rows.length, 0, "Setup is no page of its own");
   assert.deepEqual(await page.evaluate(() => (window as any).fakePage.items("glossary")), { title: "", columns: [], rows: [], more: 0 });
   assert.ok(requests.some((u) => u.includes("/api/wit_items?") && u.includes("kind=agent") && u.includes("range=7d")), "read with the page's scope");
   // alt: in the URL, kept by state(), and no tool is read again for it (counted once the page's prefetch has finished).

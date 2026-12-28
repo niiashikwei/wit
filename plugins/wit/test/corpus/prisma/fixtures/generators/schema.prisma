@@ -1,0 +1,30 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+generator erd {
+  provider = "prisma-erd-generator"
+  output = "../docs/erd.svg"
+}
+
+generator zod {
+  provider = "zod-prisma-types"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Feature {
+  id Int @id @default(autoincrement())
+  key String @unique
+  enabled Boolean @default(false)
+
+  @@map("features")
+}
+
+type Settings {
+  theme String
+  locale String
+}

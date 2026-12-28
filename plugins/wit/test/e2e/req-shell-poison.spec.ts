@@ -52,11 +52,14 @@ const test = uiTest("wit-req-poison", {
 // @req PKG-10
 test("every view, summary and details, renders poisoned prompts, branch, file, tool, skill, agent, hook and listing names as text: nothing runs and no element of theirs exists", async ({ S }) => {
   const seen = new Set<string>();
-  for (const v of VIEWS) {
-    const { page, errors } = await openPage(S, `#${v}?details=1`);
-    await ready(page, v);
-    // Every view's details and its tables: Setup's tabs, the Coach's first prompt, the Compare drawer.
-    if (v === "setup") for (const k of ["hook", "rule", "skill", "agent", "tool"]) await page.click(`#ttabs [data-k=${k}]`);
+  // Every view, and each of Practices' Views (Tools holds what Setup did, 2.16).
+  const pages = VIEWS.flatMap((v) => (v === "practices" ? ["practices", "practices:tools", "practices:products", "practices:machine"] : [v]));
+  for (const v of pages) {
+    const [view, pic] = v.split(":");
+    const { page, errors } = await openPage(S, `#${view}?${pic ? `pic=${pic}&` : ""}details=1`);
+    await ready(page, view!);
+    // Every view's details and its tables: Practices › Tools' run-by-run tabs, the Coach's first prompt, the Compare drawer.
+    if (v === "practices:tools") for (const k of ["hook", "rule", "skill", "agent", "tool"]) await page.click(`#ttabs [data-k=${k}]`);
     if (v === "coach") await page.locator("#v-coach .ptl-row").first().click().catch(() => null);
     if (v === "overview") {
       await page.click("#open-cmp");
@@ -75,6 +78,6 @@ test("every view, summary and details, renders poisoned prompts, branch, file, t
     await page.close();
   }
   // The strings did reach the page, as text, in several views.
-  const views = new Set([...seen].map((s) => s.split(":")[0]));
-  for (const v of ["coach", "setup"]) assert.ok(views.has(v), `${v} shows the poisoned text as text (seen in ${[...views].join(", ")})`);
+  const views = new Set([...seen].map((s) => s.slice(0, s.indexOf(":<"))));
+  for (const v of ["coach", "practices:tools"]) assert.ok(views.has(v), `${v} shows the poisoned text as text (seen in ${[...views].join(", ")})`);
 });

@@ -1,0 +1,5 @@
+applications:
+  - name: payments
+    path: apps/payments
+  - name: search
+    path: apps/search

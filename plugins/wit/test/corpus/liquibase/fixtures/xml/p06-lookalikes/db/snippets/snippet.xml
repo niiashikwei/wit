@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<snippets>
+  <changeSet id="s1" author="zed">
+    <createTable tableName="snippet_table"><column name="id" type="INT"/></createTable>
+  </changeSet>
+</snippets>

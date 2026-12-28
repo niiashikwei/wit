@@ -28,10 +28,10 @@
     - paragraph: 1 helping 3 hurting
     - paragraph: What changed No key number moved by 5% or more over the range.
     - navigation "Turn the wheel":
-      - link "Setup":
-        - /url: "#setup"
-      - link "Discover":
-        - /url: "#discover"
+      - link "Practices › Tools":
+        - /url: "#practices?pic=tools"
+      - link "Improvements":
+        - /url: "#improvements"
     - button "Prompt score 46 Bad Why?"
     - button "What is Prompt score?": ⓘ
     - button "Weakest skill Success check · 15 Bad Why?"

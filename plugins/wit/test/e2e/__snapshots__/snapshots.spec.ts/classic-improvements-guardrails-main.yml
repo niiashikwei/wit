@@ -1,0 +1,52 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Improvements
+  - heading "Improvements › Guardrails" [level=1]
+  - paragraph: What should I change next, and what is it worth?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - navigation "Improvements views":
+      - link "Next":
+        - /url: "#improvements"
+      - link "Trials":
+        - /url: "#improvements?pic=trials"
+      - link "Guardrails":
+        - /url: "#improvements?pic=guardrails"
+      - link "Catalogue":
+        - /url: "#improvements?pic=catalogue"
+    - paragraph: Is anything getting worse?
+    - paragraph: The guardrails hold at 66b4ec8.
+    - button "Guardrails Holding Good"
+    - paragraph: 1 of 1 at 66b4ec8, the latest report (HEAD)
+    - button "What is Guardrails?": ⓘ
+    - button "Last trial's verdict None yet No data yet"
+    - link "no trial has finished":
+      - /url: "#improvements?pic=trials"
+    - button "What is Last trial's verdict?": ⓘ
+    - button "Test coverage (lines) – No data yet"
+    - button "What is Test coverage (lines)?": ⓘ
+    - button "Tests 0"
+    - button "What is Tests?": ⓘ
+    - paragraph: At 66b4ec8, the latest report (HEAD)
+    - list:
+      - listitem "tests.not-weakened": Holds Tests not weakened no skipped tests or removed assertions
+    - paragraph: Held back appears only when the small-batch rule keeps an improvement out of Next.
+    - button "Show details"

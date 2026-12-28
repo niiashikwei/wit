@@ -18,6 +18,12 @@ import { COMPLEX, codeMetrics, flaggedFn } from "./codeMetrics.ts";
 import { LARGE_FILE } from "./design.ts";
 import { changesIn, fileCounts, hotspotsOf, scanMeta, scanNotes, scannedFunctions, scannedSources } from "./codeAnalysis.ts";
 import { parseFocus, symbolName } from "./focus.ts";
+import { entityLevel, nowMapEntities, typeRoles } from "./code/map-entities.ts";
+import { nowDesignFlags } from "./code/now-design.ts";
+import { nowSchemaNotes } from "./code/now-schema-notes.ts";
+import { nowGraphFacts } from "./code/now-graph.ts";
+import type { DesignFlag } from "./design-proxies.ts";
+import { entityGraphs } from "./history/graph.ts";
 import { latestCoverage } from "./pyramid.ts";
 
 /** A scanned file (code_files, skipped files left out). */
@@ -365,6 +371,13 @@ const WHY: Record<WhyKind, string> = {
   hub: "Many files depend on it; changes here reach far.",
   orphan: "Unused code costs reading time; delete it if nothing loads it.",
   external: "The outside package most woven into the code; swapping it would touch these files.",
+  liskov: "Code written for the base can't trust this subtype: a call that works on the base fails or does nothing here.",
+  interface: "The interface asks for more than this class does, so its callers can't tell which members really work.",
+};
+/** Each design proxy's insight kind and title words (ARCH-30). */
+const DESIGN: Record<DesignFlag["family"], { kind: "liskov" | "interface"; title: string }> = {
+  "solid-l": { kind: "liskov", title: "Likely Liskov break" },
+  "solid-i": { kind: "interface", title: "Likely interface too wide" },
 };
 
 /** A cycle in short names: each member below the folder they share, named once, and where to break it. */
@@ -403,6 +416,8 @@ export interface InsightInput {
   hubs: { path: string; fanIn: number; fanOut: number; coverage: number | null; hotspot: number | null }[];
   orphans: { path: string; nloc: number }[];
   externals: { name: string; files: number }[];
+  /** SOLID L and I (ARCH-30): each likely flag with its evidence sentence. */
+  design?: DesignFlag[];
 }
 
 /** The insights, ranked, each with why it matters: see ARCH-8. */
@@ -426,6 +441,7 @@ export function insightsOf(x: InsightInput): Insight[] {
   }
   for (const o of x.orphans) add(o.nloc, { kind: "orphan", severity: "info", title: `Nothing imports ${o.path}`, evidence: `${plural(o.nloc, "line")}, not an entry point: unused, or loaded in a way the scan can't see.`, focus: o.path, metric: "arch.orphans" });
   for (const e of x.externals.slice(0, TOP_EXTERNALS)) add(e.files, { kind: "external", severity: "info", title: `Most used package: ${e.name}`, evidence: `${plural(e.files, "file")} import it.`, focus: e.name, metric: "arch.externals" });
+  for (const d of x.design ?? []) add(1, { kind: DESIGN[d.family].kind, severity: "warn", title: `${DESIGN[d.family].title}: ${d.key}`, evidence: `${d.evidence}.`, focus: d.path, metric: "code.designBreaks" });
   return fewerCycles(rankInsights(out, Infinity)).slice(0, MAX_INSIGHTS);
 }
 
@@ -479,14 +495,14 @@ function readStore(db: DatabaseSync, root: string, opts: CodebaseOptions) {
   const sources = files.filter((f) => !f.isTest).map((f) => f.path);
   const sourceSet = new Set(sources);
   const sourceGraph = collapse(graph, (p) => (sourceSet.has(p) ? p : null));
-  return { files, imports, facts, hot, grew, cov, known, graph, sources, sourceGraph, entries: [...packageEntries(readJson(join(root, "package.json"))), ...mains] };
+  return { files, imports, facts, hot, grew, cov, known, graph, sources, sourceGraph, entries: [...packageEntries(readJson(join(root, "package.json"))), ...mains], design: nowDesignFlags(db) };
 }
 type Store = ReturnType<typeof readStore>;
 
 // ---------------------------------------------------------------- ARCH-11, ARCH-22: the Map's files and their flags
 
 /** The Map's families in Now, in the legend's order. */
-export const MAP_FAMILIES: readonly MapFamily[] = ["solid", "coupling", "cycles", "complexity", "hotspot"];
+export const MAP_FAMILIES: readonly MapFamily[] = ["solid", "solid-l", "solid-i", "coupling", "cycles", "complexity", "hotspot"];
 
 /** What the Map reads beyond the levels' store, only when it is drawn: the scanned functions, and the AI product of the newest commit (not a merge) that changed each path (the first a commit names; none when it had no AI mark). */
 function readMapInputs(db: DatabaseSync) {
@@ -499,7 +515,7 @@ type MapInputs = ReturnType<typeof readMapInputs>;
 /**
  * The Map's files at a level: HEAD's tree kept to `inScope`, each in the group `groupOf` gives, with the scan's
  * figures and its flags: single responsibility (a source file of LARGE_FILE lines or more that grew in the range:
- * likely), coupling and layering (it breaks a rule), cycles (it is in a file cycle), complexity and change risk (a
+ * likely), Liskov substitution and interface segregation (the design proxies' L and I, ARCH-30: likely), coupling and layering (it breaks a rule), cycles (it is in a file cycle), complexity and change risk (a
  * function `flaggedFn` flags) and hotspot, the last four observed. A flag `mutedOn` says is muted carries `muted`
  * (ARCH-31), unless it is complexity on a file with a function flagged by change risk alone, which no mute names.
  */
@@ -511,10 +527,14 @@ function mapOf(s: Store, { fns, who }: MapInputs, tree: MapTree, inScope: (p: st
   const complex = new Set(flagged.map((f) => f.path));
   const riskOnly = new Set(flagged.filter((f) => f.cyclomatic <= COMPLEX).map((f) => f.path));
   const muted = (path: string, family: MapFamily) => !!mutedOn?.(path, family) && !(family === "complexity" && riskOnly.has(path));
+  const designed = (family: DesignFlag["family"]) => new Set(s.design.filter((d) => d.family === family).map((d) => d.path));
+  const [liskov, segregation] = [designed("solid-l"), designed("solid-i")];
   const files = tree.files.filter((f) => inScope(f.path)).map((f) => {
     const sc = scanned.get(f.path);
     const has: Record<MapFamily, boolean | null> = {
       solid: sc && !sc.isTest && sc.nloc >= LARGE_FILE && s.grew.has(f.path) ? false : null,
+      "solid-l": liskov.has(f.path) ? false : null,
+      "solid-i": segregation.has(f.path) ? false : null,
       coupling: breaking.has(f.path) || null,
       cycles: cyclic.has(f.path) || null,
       complexity: complex.has(f.path) || null,
@@ -547,8 +567,18 @@ export function mapSummary(map: CodeMap | null | undefined) {
   return { files: map.files.length, flagged: flagged.length, families, other: map.other, capped: map.capped, worst };
 }
 
-/** wit_codebase's answer over MCP: the same, with the Map as mapSummary gives it, and without Now's mute keys (the page's, for its write). */
-export const codebaseForMcp = ({ now: _keys, ...a }: CodebaseAnswer) => (a.map === undefined ? a : { ...a, map: mapSummary(a.map) });
+/** The entities' count per kind, as MCP's answer gives them (ARCH-36): the page draws them, a model needs the counts. */
+const entityCounts = (list: NonNullable<CodebaseAnswer["entities"]>) => list.reduce<Record<string, number>>((o, e) => ({ ...o, [e.kind]: (o[e.kind] ?? 0) + 1 }), {});
+
+/**
+ * wit_codebase's answer over MCP: the same, with the Map as mapSummary gives it and the entities counted, and
+ * without Now's mute keys (the page's, for its write).
+ */
+export function codebaseForMcp({ now: _keys, ...a }: CodebaseAnswer) {
+  // The entity graphs are the page's to draw (ARCH-39): a model reads the entities' counts.
+  const { map, entities, graphs: _, ...rest } = a;
+  return { ...rest, ...(map === undefined ? {} : { map: mapSummary(map) }), ...(entities ? { entities: entityCounts(entities) } : {}) };
+}
 
 function readJson(file: string): unknown {
   try {
@@ -591,14 +621,16 @@ function findings(s: Store, inScope: (path: string) => boolean, shown: { cycles:
   const nloc = new Map(s.files.map((f) => [f.path, f.nloc]));
   const hubs = hubsOf(s.sourceGraph).filter((h) => inScope(h.path)).map((h) => ({ ...h, coverage: rateOf(s, h.path), hotspot: s.hot.get(h.path) ?? null }));
   const orphans = orphansOf(s.sources, s.sourceGraph, s.entries).filter(inScope).map((path) => ({ path, nloc: nloc.get(path)! }));
+  const design = s.design.filter((d) => inScope(d.path));
   const insights = insightsOf({
     cycles: [...shown.cycles.map((cycle) => ({ cycle, cut: cutOf(cycle, shown.graph, s.imports) })), ...fileCycles.map((cycle) => ({ cycle, cut: cutOf(cycle, s.graph, s.imports) }))],
     breaks,
     hubs,
     orphans,
     externals: external,
+    design,
   });
-  return { breaks, external, insights, hotspots: [...s.hot.keys()].filter(inScope).length, hubs: hubs.length, orphans: orphans.length };
+  return { breaks, external, insights, hotspots: [...s.hot.keys()].filter(inScope).length, hubs: hubs.length, orphans: orphans.length, designBreaks: design.length };
 }
 
 /** Nodes and the graph between them for a view (`keyOf`), with fan-in, fan-out and instability. */
@@ -625,9 +657,13 @@ function claudeTouches(db: DatabaseSync, path: string, from: number, now: number
   return { reads: r.reads, edits: r.edits };
 }
 
+/** A method's DDD role (ARCH-37): its owner's, by its full name, else by its innermost (Outer.Inner's Inner); a free function none. */
+const roleOf = (roles: Map<string, { role: string; confidence: string }>, owner: string | null) => (owner === null ? null : roles.get(owner) ?? roles.get(owner.slice(owner.lastIndexOf(".") + 1)) ?? null);
+
 /** A file in full: see CodebaseAnswer.file. */
 function fileDetail(db: DatabaseSync, s: Store, path: string, opts: CodebaseOptions): NonNullable<CodebaseAnswer["file"]> {
   const f = s.files.find((x) => x.path === path)!;
+  const roles = typeRoles(db, path);
   return {
     path,
     language: f.language,
@@ -643,7 +679,7 @@ function fileDetail(db: DatabaseSync, s: Store, path: string, opts: CodebaseOpti
              from code_functions f left join code_function_owners o on o.path = f.path and o.idx = f.idx where f.path = ? order by f.start_line, f.idx`,
         )
         .all(path) as Omit<NonNullable<CodebaseAnswer["file"]>["functions"][number], "flags">[]
-    ).map(({ name, ...x }) => ({ name: symbolName(x.owner, name), ...x, flags: flaggedFn(x.cyclomatic, s.facts.coverage.get(path)) ? [{ family: "complexity" as const, observed: true }] : [] })),
+    ).map(({ name, ...x }) => ({ name: symbolName(x.owner, name), ...x, flags: flaggedFn(x.cyclomatic, s.facts.coverage.get(path)) ? [{ family: "complexity" as const, observed: true }] : [], role: roleOf(roles, x.owner) })),
     churn: s.facts.churn.get(path) ?? 0,
     coverage: rateOf(s, path),
     hotspot: s.hot.has(path),
@@ -661,16 +697,19 @@ export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, o
   const rules = opts.architecture?.rules ?? [];
   const srcRoot = sourceRoot([...s.known]);
   const depth = chooseDepth([...s.known], srcRoot, scope.depth ?? opts.architecture?.depth ?? null);
-  const level = scope.level ?? levelOf(scope.focus ?? "", s.known);
+  // An entity focus (ARCH-36): its level from Now's entities, which its answer carries.
+  const entity = parseFocus(scope.focus)?.entity;
+  const entities = entity || !scope.focus || scope.level === "system" ? nowMapEntities(db) : [];
+  const level = scope.level ?? (entity ? entityLevel(entity, entities) : levelOf(scope.focus ?? "", s.known));
   const focus = level === "system" ? "" : (scope.focus ?? "");
   const empty: CodebaseAnswer = {
     level, focus, depth, scanned: { files: counts.scanned, skipped: counts.skipped, at: scan?.at ?? null, pending: scan?.pending ?? 0 }, approximate: true, notes,
-    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
+    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0, designBreaks: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
   };
   const missing = () => (notes.push(`Nothing called ${focus} in the scan: no such file, folder or function.`), empty);
   const answer = ({ graph, ...v }: { modules: ModuleNode[]; edges: Edge[]; cycles: Cycle[]; graph: Graph }, inScope: (p: string) => boolean): CodebaseAnswer => {
     const f = findings(s, inScope, { cycles: v.cycles, graph }, rules);
-    return { ...empty, ...v, ruleBreaks: f.breaks, insights: f.insights, external: f.external, key: { modules: v.modules.length, cycles: v.cycles.length, ruleBreaks: f.breaks.length, hotspots: f.hotspots, hubs: f.hubs, orphans: f.orphans } };
+    return { ...empty, ...v, ruleBreaks: f.breaks, insights: f.insights, external: f.external, key: { modules: v.modules.length, cycles: v.cycles.length, ruleBreaks: f.breaks.length, hotspots: f.hotspots, hubs: f.hubs, orphans: f.orphans, designBreaks: f.designBreaks } };
   };
   // The Map's files, when HEAD's tree is asked for: null when it can't be read.
   const withMap = (inScope: (p: string) => boolean, groupOf: (p: string) => string) => {
@@ -678,12 +717,20 @@ export function codebase(db: DatabaseSync, root: string, scope: CodebaseScope, o
     const t = opts.tree();
     return { map: t && mapOf(s, readMapInputs(db), t, inScope, groupOf, rules, opts.mutes?.()) };
   };
+  if (entity && level !== "system") {
+    const known = !entity.key || entities.some((e) => e.key === focus);
+    // The entity's root's graph (ARCH-39): the ER graph under db:, endpoint → module → table under api:; none under ci: (the pipeline DAG is 2.17's).
+    const graphs = entity.root === "ci" ? {} : { graphs: { [entity.root]: entityGraphs(nowGraphFacts(db))[entity.root] } };
+    // db:'s levels say what the schema replay couldn't read and where models and migrations disagree (ARCH-35).
+    const notes = entity.root === "db" ? { schemaNotes: nowSchemaNotes(db) } : {};
+    return known ? { ...empty, entities, ...graphs, ...notes } : { ...missing(), entities, ...graphs, ...notes };
+  }
   if (level === "system") {
     const a = answer(view(s, (p) => moduleOf(p, srcRoot, depth), scope.lens), () => true);
     const metrics = codeMetrics(db, { sources: s.sources, churn: s.facts.churn, coverage: s.facts.coverage, hotspots: a.key.hotspots, cycles: a.key.cycles, instability: a.modules.map((m) => m.instability), coupling: couplingOf(s), from: opts.from, now: opts.now });
     // A file outside the source root is in its top folder ("" for one at the top).
     const groupOf = (p: string) => (under(p, srcRoot) ? moduleOf(p, srcRoot, depth) : p.slice(0, Math.max(0, p.indexOf("/"))));
-    return { ...a, metrics, ...withMap(() => true, groupOf) };
+    return { ...a, metrics, ...withMap(() => true, groupOf), entities, graphs: { roles: entityGraphs(nowGraphFacts(db)).roles } };
   }
   if (level === "module") {
     const keyOf = partOf(focus);

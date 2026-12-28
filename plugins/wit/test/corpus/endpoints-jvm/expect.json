@@ -1,0 +1,1708 @@
+{
+  "family": "endpoints-jvm",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "key": "GET /owners/new"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "key": "POST /owners/new"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "key": "GET /owners/find"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "key": "GET /owners"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "key": "GET /owners/{ownerId}/edit"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "key": "POST /owners/{ownerId}/edit"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "key": "GET /owners/{ownerId}"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "key": "GET /owners/{ownerId}/pets/new"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "key": "POST /owners/{ownerId}/pets/new"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "key": "GET /owners/{ownerId}/pets/{petId}/edit"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "key": "POST /owners/{ownerId}/pets/{petId}/edit"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/vet/VetController.java",
+      "framework": "spring",
+      "key": "GET /vets.html"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/vet/VetController.java",
+      "framework": "spring",
+      "key": "GET /vets"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/system/WelcomeController.java",
+      "framework": "spring",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "GET /api/v1/products"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "GET /api/v1/products/{id}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "POST /api/v1/products"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "PUT /api/v1/products/{id}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "PATCH /api/v1/products/{id}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "DELETE /api/v1/products/{id}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "GET /api/v1/products/{id}/reviews"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "POST /api/v1/products/{id}/reviews"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "GET /api/v1/products/search"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "key": "HEAD /api/v1/products/{id}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "GET /api/orders"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "GET /api/orders/{orderId}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "POST /api/orders"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "POST /api/orders/"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "POST /api/orders/{orderId}/cancel"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "PUT /api/orders/{orderId}/cancel"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "DELETE /api/orders/{orderId}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "GET /api/orders/{orderId}/items"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "GET /api/orders/{orderId}/lines"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "key": "ANY /api/orders/{orderId}/audit"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "key": "GET /api/admin/users"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "key": "GET /api/admin/users/{id}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "key": "POST /api/admin/users/{id}/lock"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "key": "DELETE /api/admin/users/{id}"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "key": "GET /api/admin/health"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "key": "PUT /api/admin/settings"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "GET /blog"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "GET /blog/posts/{slug}"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "POST /blog/posts"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "GET /blog/posts/{slug}/edit"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "POST /blog/posts/{slug}/edit"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "POST /blog/posts/{slug}/delete"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "GET /blog/feed.xml"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "key": "GET /blog/archive/{year}/{month}"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "GET /api/comments"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "GET /api/v2/comments"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "POST /api/comments"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "POST /api/v2/comments"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "DELETE /api/comments/{id}"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "DELETE /api/v2/comments/{id}"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "GET /api/comments/{id}/replies"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "key": "GET /api/v2/comments/{id}/replies"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/ArchiveController.java",
+      "framework": "spring",
+      "key": "GET /archive"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/ArchiveController.java",
+      "framework": "spring",
+      "key": "GET /archive/{year}"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/ArchiveController.java",
+      "framework": "spring",
+      "key": "GET /archive/latest"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/ArchiveController.java",
+      "framework": "spring",
+      "key": "POST /archive-admin/rebuild"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/ArchiveController.java",
+      "framework": "spring",
+      "key": "GET /archive-admin/status"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "key": "GET /account"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "key": "GET /account/{id}"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "key": "POST /account/{id}"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "key": "GET /account/search"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "key": "HEAD /account/search"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "key": "ANY /account"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "key": "DELETE /account/{id}/close"
+    },
+    {
+      "fixture": "fixtures/java/legacy/ClassMethodController.java",
+      "framework": "spring",
+      "key": "GET /reports/daily"
+    },
+    {
+      "fixture": "fixtures/java/legacy/ClassMethodController.java",
+      "framework": "spring",
+      "key": "GET /reports/weekly"
+    },
+    {
+      "fixture": "fixtures/java/legacy/ClassMethodController.java",
+      "framework": "spring",
+      "key": "GET /reports/rebuild"
+    },
+    {
+      "fixture": "fixtures/java/legacy/ClassMethodController.java",
+      "framework": "spring",
+      "key": "POST /reports/rebuild"
+    },
+    {
+      "fixture": "fixtures/java/gateway/ProxyController.java",
+      "framework": "spring",
+      "key": "ANY /proxy/**"
+    },
+    {
+      "fixture": "fixtures/java/gateway/ProxyController.java",
+      "framework": "spring",
+      "key": "GET /files/{*path}"
+    },
+    {
+      "fixture": "fixtures/java/events/EventStreamController.java",
+      "framework": "spring",
+      "key": "GET /events/stream"
+    },
+    {
+      "fixture": "fixtures/java/events/EventStreamController.java",
+      "framework": "spring",
+      "key": "POST /events/publish"
+    },
+    {
+      "fixture": "fixtures/java/graphql/BookGraphController.java",
+      "framework": "spring",
+      "key": "GET /books/graph-schema"
+    },
+    {
+      "fixture": "fixtures/java/intl/CatalogController.java",
+      "framework": "spring",
+      "key": "GET /intl/catálogo"
+    },
+    {
+      "fixture": "fixtures/java/intl/CatalogController.java",
+      "framework": "spring",
+      "key": "GET /intl/商品/{id}"
+    },
+    {
+      "fixture": "fixtures/java/intl/CatalogController.java",
+      "framework": "spring",
+      "key": "POST /intl/emoji/🚀"
+    },
+    {
+      "fixture": "fixtures/java/intl/CatalogController.java",
+      "framework": "spring",
+      "key": "GET /intl/café"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/HealthController.java",
+      "framework": "spring",
+      "key": "GET /"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/HealthController.java",
+      "framework": "spring",
+      "key": "GET /ping"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/HealthController.java",
+      "framework": "spring",
+      "key": "GET /version"
+    },
+    {
+      "fixture": "fixtures/java/multi/AccountsAndCards.java",
+      "framework": "spring",
+      "key": "GET /accounts"
+    },
+    {
+      "fixture": "fixtures/java/multi/AccountsAndCards.java",
+      "framework": "spring",
+      "key": "POST /accounts"
+    },
+    {
+      "fixture": "fixtures/java/multi/AccountsAndCards.java",
+      "framework": "spring",
+      "key": "GET /cards/{id}"
+    },
+    {
+      "fixture": "fixtures/java/records/RecordController.java",
+      "framework": "spring",
+      "key": "GET /items"
+    },
+    {
+      "fixture": "fixtures/java/records/RecordController.java",
+      "framework": "spring",
+      "key": "GET /items/{id}"
+    },
+    {
+      "fixture": "fixtures/java/records/RecordController.java",
+      "framework": "spring",
+      "key": "PUT /items/{id}/"
+    },
+    {
+      "fixture": "fixtures/java/records/RecordController.java",
+      "framework": "spring",
+      "key": "POST /items/bulk"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "GET /api/v1/employees"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "GET /api/v2/employees"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "GET /api/v1/employees/{id}"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "GET /api/v2/employees/{id}"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "POST /api/v1/employees"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "POST /api/v2/employees"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "PUT /api/v1/employees/{id}"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "PUT /api/v2/employees/{id}"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "DELETE /api/v1/employees/{id}"
+    },
+    {
+      "fixture": "fixtures/java/hr/EmployeeController.java",
+      "framework": "spring",
+      "key": "DELETE /api/v2/employees/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "key": "GET /api/books"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "key": "GET /api/books/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "key": "POST /api/books"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "key": "PUT /api/books/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "key": "DELETE /api/books/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "key": "GET /api/books/search"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "key": "PATCH /api/books/{id}/price"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "GET /api/authors"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "GET /api/writers"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "GET /api/authors/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "GET /api/writers/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "GET /api/authors/by-id/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "GET /api/writers/by-id/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "POST /api/authors/import"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "key": "POST /api/writers/import"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/OrderApi.kt",
+      "framework": "spring",
+      "key": "GET /api/v3/orders"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/OrderApi.kt",
+      "framework": "spring",
+      "key": "GET /api/v3/orders/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/OrderApi.kt",
+      "framework": "spring",
+      "key": "POST /api/v3/orders"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/OrderApi.kt",
+      "framework": "spring",
+      "key": "GET /api/v3/orders/{id}/items"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/OrderApi.kt",
+      "framework": "spring",
+      "key": "GET /api/v3/orders/{id}/items/{itemId}"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/MessageController.kt",
+      "framework": "spring",
+      "key": "GET /chat"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/MessageController.kt",
+      "framework": "spring",
+      "key": "POST /chat/messages"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/MessageController.kt",
+      "framework": "spring",
+      "key": "GET /chat/rooms/{room}"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/MessageController.kt",
+      "framework": "spring",
+      "key": "POST /chat/rooms/{room}/leave"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/MessageController.kt",
+      "framework": "spring",
+      "key": "DELETE /chat/rooms/{room}/leave"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "key": "GET /admin/users"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "key": "GET /admin/users/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "key": "POST /admin/users/{id}/roles/{role}"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "key": "DELETE /admin/users/{id}/sessions"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "key": "GET /admin/stats"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "key": "DELETE /admin/cache"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "key": "GET /admin/after-dto"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/TopLevel.kt",
+      "framework": "spring",
+      "key": "GET /real"
+    },
+    {
+      "fixture": "fixtures/kotlin/coroutines/StreamController.kt",
+      "framework": "spring",
+      "key": "GET /api/stream/ticks"
+    },
+    {
+      "fixture": "fixtures/kotlin/coroutines/StreamController.kt",
+      "framework": "spring",
+      "key": "GET /api/stream/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/coroutines/StreamController.kt",
+      "framework": "spring",
+      "key": "POST /api/stream"
+    },
+    {
+      "fixture": "fixtures/kotlin/coroutines/StreamController.kt",
+      "framework": "spring",
+      "key": "ANY /api/stream/any"
+    },
+    {
+      "fixture": "fixtures/kotlin/intl/IntlController.kt",
+      "framework": "spring",
+      "key": "GET /intl/größe"
+    },
+    {
+      "fixture": "fixtures/kotlin/intl/IntlController.kt",
+      "framework": "spring",
+      "key": "GET /intl/日本/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/intl/IntlController.kt",
+      "framework": "spring",
+      "key": "GET /intl/emoji/🎉"
+    },
+    {
+      "fixture": "fixtures/kotlin/intl/IntlController.kt",
+      "framework": "spring",
+      "key": "GET /intl/esc/été"
+    },
+    {
+      "fixture": "fixtures/kotlin/intl/IntlController.kt",
+      "framework": "spring",
+      "key": "GET /intl/dollar/$x"
+    },
+    {
+      "fixture": "fixtures/kotlin/legacy/LegacyController.kt",
+      "framework": "spring",
+      "key": "GET /legacy/a"
+    },
+    {
+      "fixture": "fixtures/kotlin/legacy/LegacyController.kt",
+      "framework": "spring",
+      "key": "GET /legacy/b"
+    },
+    {
+      "fixture": "fixtures/kotlin/legacy/LegacyController.kt",
+      "framework": "spring",
+      "key": "POST /legacy"
+    },
+    {
+      "fixture": "fixtures/kotlin/legacy/LegacyController.kt",
+      "framework": "spring",
+      "key": "ANY /legacy"
+    },
+    {
+      "fixture": "fixtures/kotlin/legacy/LegacyController.kt",
+      "framework": "spring",
+      "key": "GET /legacy/fq"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ShelfController.kt",
+      "framework": "spring",
+      "key": "GET /shelves"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ShelfController.kt",
+      "framework": "spring",
+      "key": "GET /shelves/{id}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ShelfController.kt",
+      "framework": "spring",
+      "key": "PUT /shelves/{id}/books/{bookId}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ShelfController.kt",
+      "framework": "spring",
+      "key": "DELETE /shelves/{id}/books/{bookId}"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ShelfController.kt",
+      "framework": "spring",
+      "key": "GET /shelves/count"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "GET /api/warehouses"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "GET /api/warehouses/{code}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "POST /api/warehouses"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "PUT /api/warehouses/{code}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "PATCH /api/warehouses/{code}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "DELETE /api/warehouses/{code}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "GET /api/warehouses/{code}/bins"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "POST /api/warehouses/{code}/bins"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "GET /api/warehouses/{code}/bins/{bin}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "key": "DELETE /api/warehouses/{code}/bins/{bin}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "GET /api/stock"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "GET /api/inventory/stock"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "GET /api/stock/{sku}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "GET /api/inventory/stock/{sku}"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "POST /api/stock/{sku}/adjust"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "POST /api/inventory/stock/{sku}/adjust"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "POST /api/stock/{sku}/reserve"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "POST /api/inventory/stock/{sku}/reserve"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "DELETE /api/stock/{sku}/reserve"
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/StockController.kt",
+      "framework": "spring",
+      "key": "DELETE /api/inventory/stock/{sku}/reserve"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "what": "an @InitBinder method in a controller"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "what": "an @ModelAttribute(\"owner\") method in a controller"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "what": "\"redirect:/owners/\" view names returned by handlers"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/OwnerController.java",
+      "framework": "spring",
+      "what": "a @DeleteMapping(\"/owners/{ownerId}\") commented out with //"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "what": "an @ModelAttribute(\"types\") method in a controller"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "what": "an @ModelAttribute(\"owner\") method in a controller"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "what": "an @InitBinder(\"owner\") method"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "what": "an @InitBinder(\"pet\") method"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/owner/PetController.java",
+      "framework": "spring",
+      "what": "the \"redirect:/owners/{ownerId}\" view name"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/vet/VetController.java",
+      "framework": "spring",
+      "what": "{@code @GetMapping(\"/vets/{id}\")} in the class Javadoc"
+    },
+    {
+      "fixture": "fixtures/java/petclinic/system/WelcomeController.java",
+      "framework": "spring",
+      "what": "a @GetMapping(\"/oups\") handler inside a block comment"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "what": "\"Handles GET /api/v1/products\" in the class Javadoc"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "what": "an @Operation summary that reads like a route"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "what": "an @PreAuthorize expression with parentheses and quotes"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "what": "a URI.create(\"/api/v1/products/\" + id) location"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/ProductController.java",
+      "framework": "spring",
+      "what": "an @ExceptionHandler method in a controller"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "what": "a WebClient get().uri(\"/api/inventory/{sku}\") call in a handler"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "what": "a RestTemplate postForEntity(\"/api/payments\") call in a handler"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "what": "a log line that reads \"POST /api/orders/export\""
+    },
+    {
+      "fixture": "fixtures/java/shop/api/OrderController.java",
+      "framework": "spring",
+      "what": "a @PatchMapping commented out with //"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/InventoryClient.java",
+      "framework": "spring",
+      "what": "a @FeignClient interface's bare @GetMapping"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/InventoryClient.java",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @GetMapping(\"/{sku}\")"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/InventoryClient.java",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @PostMapping(\"/reserve\")"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/InventoryClient.java",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @DeleteMapping(\"/reserve/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/InventoryClient.java",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @RequestMapping(method = PUT)"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/PaymentGateway.java",
+      "framework": "spring",
+      "what": "RestTemplate getForObject(\"/payments/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/PaymentGateway.java",
+      "framework": "spring",
+      "what": "RestTemplate postForEntity(\"/payments\")"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/PaymentGateway.java",
+      "framework": "spring",
+      "what": "RestTemplate exchange(\"/payments/{id}/refund\", DELETE)"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/PaymentGateway.java",
+      "framework": "spring",
+      "what": "RestTemplate put(\"/payments/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/PaymentGateway.java",
+      "framework": "spring",
+      "what": "RestTemplate delete(\"/payments/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/shop/client/PaymentGateway.java",
+      "framework": "spring",
+      "what": "RestTemplate getForEntity of a full URL"
+    },
+    {
+      "fixture": "fixtures/java/shop/service/ReportService.java",
+      "framework": "spring",
+      "what": "@RequestMapping(\"/reports\") on a @Service class"
+    },
+    {
+      "fixture": "fixtures/java/shop/service/ReportService.java",
+      "framework": "spring",
+      "what": "@GetMapping(\"/daily\") in a @Service class"
+    },
+    {
+      "fixture": "fixtures/java/shop/service/ReportService.java",
+      "framework": "spring",
+      "what": "@GetMapping(\"/monthly\") in a @Service class"
+    },
+    {
+      "fixture": "fixtures/java/shop/config/WebConfig.java",
+      "framework": "spring",
+      "what": "a CORS registry.addMapping(\"/api/**\") with allowed methods"
+    },
+    {
+      "fixture": "fixtures/java/shop/config/WebConfig.java",
+      "framework": "spring",
+      "what": "an @Value placeholder with a URL default"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "what": "an @Value(\"${admin.token}\") field"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "what": "a @GetMapping(ApiPaths.LEGACY) commented out"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "what": "a @Scheduled method in a controller"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/AdminController.java",
+      "framework": "spring",
+      "what": "an unused path constant LEGACY in a non-controller class"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "what": "a @GetMapping(\"/drafts\") inside a text block"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "what": "\"redirect:/blog/posts/\" view names"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/PostController.java",
+      "framework": "spring",
+      "what": "a class-level @SessionAttributes(\"post\")"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "what": "an @CrossOrigin origin URL on the controller"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "what": "a \"/api/comments/\" link built in a lambda"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/CommentApi.java",
+      "framework": "spring",
+      "what": "an @JsonProperty(\"url\") on a nested record"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/ArchiveController.java",
+      "framework": "spring",
+      "what": "a @GetMapping(\"/helper\") in a nested class that is no controller"
+    },
+    {
+      "fixture": "fixtures/java/blog/web/ArchiveController.java",
+      "framework": "spring",
+      "what": "the outer prefix /archive, which a nested controller doesn't inherit"
+    },
+    {
+      "fixture": "fixtures/java/blog/test/PostControllerTest.java",
+      "framework": "spring",
+      "what": "@WebMvcTest(PostController.class), a class literal"
+    },
+    {
+      "fixture": "fixtures/java/blog/test/PostControllerTest.java",
+      "framework": "spring",
+      "what": "MockMvc get(\"/blog/posts/{slug}\")"
+    },
+    {
+      "fixture": "fixtures/java/blog/test/PostControllerTest.java",
+      "framework": "spring",
+      "what": "MockMvc post(\"/blog/posts\")"
+    },
+    {
+      "fixture": "fixtures/java/blog/test/PostControllerTest.java",
+      "framework": "spring",
+      "what": "MockMvc delete(\"/blog/posts/{slug}\")"
+    },
+    {
+      "fixture": "fixtures/java/blog/test/PostControllerTest.java",
+      "framework": "spring",
+      "what": "TestRestTemplate getForEntity(\"/api/comments\")"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "what": "@see ...RequestMapping in the class Javadoc"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "what": "a @RequestMapping(\"/old\") handler in a block comment"
+    },
+    {
+      "fixture": "fixtures/java/legacy/LegacyAccountController.java",
+      "framework": "spring",
+      "what": "\"redirect:/account/\" view names"
+    },
+    {
+      "fixture": "fixtures/java/legacy/ClassMethodController.java",
+      "framework": "spring",
+      "what": "the class-level @RequestMapping(\"/reports\") alone, which is no endpoint"
+    },
+    {
+      "fixture": "fixtures/java/gateway/ProxyController.java",
+      "framework": "spring",
+      "what": "RestTemplate exchange(\"http://legacy.internal/{path}\")"
+    },
+    {
+      "fixture": "fixtures/java/gateway/ProxyController.java",
+      "framework": "spring",
+      "what": "WebClient method(GET).uri(\"http://files.internal/api/raw/\")"
+    },
+    {
+      "fixture": "fixtures/java/gateway/ProxyController.java",
+      "framework": "spring",
+      "what": "an unused \"/proxy/health\" constant"
+    },
+    {
+      "fixture": "fixtures/java/events/EventStreamController.java",
+      "framework": "spring",
+      "what": "a STOMP @MessageMapping(\"/chat.send\") in a controller"
+    },
+    {
+      "fixture": "fixtures/java/events/EventStreamController.java",
+      "framework": "spring",
+      "what": "an @SendTo(\"/topic/public\") in a controller"
+    },
+    {
+      "fixture": "fixtures/java/events/EventStreamController.java",
+      "framework": "spring",
+      "what": "an @SubscribeMapping(\"/topic/news\") in a controller"
+    },
+    {
+      "fixture": "fixtures/java/graphql/BookGraphController.java",
+      "framework": "spring",
+      "what": "a GraphQL @QueryMapping in a controller"
+    },
+    {
+      "fixture": "fixtures/java/graphql/BookGraphController.java",
+      "framework": "spring",
+      "what": "a GraphQL @MutationMapping in a controller"
+    },
+    {
+      "fixture": "fixtures/java/graphql/BookGraphController.java",
+      "framework": "spring",
+      "what": "a GraphQL @SchemaMapping in a controller"
+    },
+    {
+      "fixture": "fixtures/java/graphql/BookGraphController.java",
+      "framework": "spring",
+      "what": "a GraphQL @BatchMapping in a controller"
+    },
+    {
+      "fixture": "fixtures/java/jaxrs/UserResource.java",
+      "framework": "spring",
+      "what": "a JAX-RS class-level @Path(\"/users\")"
+    },
+    {
+      "fixture": "fixtures/java/jaxrs/UserResource.java",
+      "framework": "spring",
+      "what": "a JAX-RS @GET @Path(\"/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/jaxrs/UserResource.java",
+      "framework": "spring",
+      "what": "a JAX-RS @POST"
+    },
+    {
+      "fixture": "fixtures/java/jaxrs/UserResource.java",
+      "framework": "spring",
+      "what": "a JAX-RS @DELETE @Path(\"/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/annotations/AdminGet.java",
+      "framework": "spring",
+      "what": "@RequestMapping(path = \"/admin\") meta-annotating an @interface"
+    },
+    {
+      "fixture": "fixtures/java/annotations/AdminGet.java",
+      "framework": "spring",
+      "what": "@GetMapping(\"/internal\") meta-annotating an @interface"
+    },
+    {
+      "fixture": "fixtures/java/annotations/AdminGet.java",
+      "framework": "spring",
+      "what": "an @AliasFor(annotation = RequestMapping.class) attribute"
+    },
+    {
+      "fixture": "fixtures/java/advice/GlobalErrors.java",
+      "framework": "spring",
+      "what": "an @ExceptionHandler in a @RestControllerAdvice"
+    },
+    {
+      "fixture": "fixtures/java/advice/GlobalErrors.java",
+      "framework": "spring",
+      "what": "@RequestMapping(\"/error-advice\") on a @ControllerAdvice"
+    },
+    {
+      "fixture": "fixtures/java/advice/GlobalErrors.java",
+      "framework": "spring",
+      "what": "@GetMapping(\"/explain\") in a @ControllerAdvice"
+    },
+    {
+      "fixture": "fixtures/java/strings/Docs.java",
+      "framework": "spring",
+      "what": "an escaped @GetMapping inside the class Javadoc's <pre>"
+    },
+    {
+      "fixture": "fixtures/java/strings/Docs.java",
+      "framework": "spring",
+      "what": "a @GetMapping in a one-line string"
+    },
+    {
+      "fixture": "fixtures/java/strings/Docs.java",
+      "framework": "spring",
+      "what": "a whole @RestController in a text block"
+    },
+    {
+      "fixture": "fixtures/java/strings/Docs.java",
+      "framework": "spring",
+      "what": "an @DeleteMapping built from a char literal '@' and strings"
+    },
+    {
+      "fixture": "fixtures/java/strings/Docs.java",
+      "framework": "spring",
+      "what": "a @RestController and @GetMapping commented out with //"
+    },
+    {
+      "fixture": "fixtures/java/intl/CatalogController.java",
+      "framework": "spring",
+      "what": "a @GetMapping(\"/商品/old\") commented out"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/HealthController.java",
+      "framework": "spring",
+      "what": "an @Value placeholder whose default is a planted secret"
+    },
+    {
+      "fixture": "fixtures/java/shop/api/HealthController.java",
+      "framework": "spring",
+      "what": "a headers = \"X-Token=...\" condition with a planted secret"
+    },
+    {
+      "fixture": "fixtures/java/multi/AccountsAndCards.java",
+      "framework": "spring",
+      "what": "@GetMapping(\"/cards\") in a @Component class between two controllers"
+    },
+    {
+      "fixture": "fixtures/java/records/RecordController.java",
+      "framework": "spring",
+      "what": "a \"/items/hidden\" string in a list"
+    },
+    {
+      "fixture": "fixtures/java/records/RecordController.java",
+      "framework": "spring",
+      "what": "a RecordController.class literal in a handler"
+    },
+    {
+      "fixture": "fixtures/java/records/RecordController.java",
+      "framework": "spring",
+      "what": "records and a sealed interface declared inside the controller"
+    },
+    {
+      "fixture": "fixtures/java/clients/HttpExchangeClients.java",
+      "framework": "spring",
+      "what": "an @HttpExchange(\"/api/todos\") client interface"
+    },
+    {
+      "fixture": "fixtures/java/clients/HttpExchangeClients.java",
+      "framework": "spring",
+      "what": "an @GetExchange client method"
+    },
+    {
+      "fixture": "fixtures/java/clients/HttpExchangeClients.java",
+      "framework": "spring",
+      "what": "an @GetExchange(\"/{id}\") client method"
+    },
+    {
+      "fixture": "fixtures/java/clients/HttpExchangeClients.java",
+      "framework": "spring",
+      "what": "an @PostExchange client method"
+    },
+    {
+      "fixture": "fixtures/java/clients/HttpExchangeClients.java",
+      "framework": "spring",
+      "what": "an @DeleteExchange(\"/{id}\") client method"
+    },
+    {
+      "fixture": "fixtures/java/micronaut/HelloController.java",
+      "framework": "spring",
+      "what": "a Micronaut @Controller(\"/hello\")"
+    },
+    {
+      "fixture": "fixtures/java/micronaut/HelloController.java",
+      "framework": "spring",
+      "what": "a Micronaut @Get(\"/\")"
+    },
+    {
+      "fixture": "fixtures/java/micronaut/HelloController.java",
+      "framework": "spring",
+      "what": "a Micronaut @Post(\"/{name}\")"
+    },
+    {
+      "fixture": "fixtures/java/micronaut/HelloController.java",
+      "framework": "spring",
+      "what": "a Micronaut @Delete(\"/{name}\")"
+    },
+    {
+      "fixture": "fixtures/java/it/ApiIT.java",
+      "framework": "spring",
+      "what": "WebTestClient get().uri(\"/api/v1/products\")"
+    },
+    {
+      "fixture": "fixtures/java/it/ApiIT.java",
+      "framework": "spring",
+      "what": "WebTestClient post().uri(\"/api/orders\")"
+    },
+    {
+      "fixture": "fixtures/java/it/ApiIT.java",
+      "framework": "spring",
+      "what": "WebTestClient delete().uri(\"/api/v1/products/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/it/ApiIT.java",
+      "framework": "spring",
+      "what": "RestAssured get(\"/api/admin/health\")"
+    },
+    {
+      "fixture": "fixtures/java/it/ApiIT.java",
+      "framework": "spring",
+      "what": "RestAssured put(\"/api/admin/settings\")"
+    },
+    {
+      "fixture": "fixtures/java/it/ApiIT.java",
+      "framework": "spring",
+      "what": "RestClient get().uri(\"/api/comments/{id}\")"
+    },
+    {
+      "fixture": "fixtures/java/misc/Routing.java",
+      "framework": "spring",
+      "what": "@GetMappingDoc(\"/doc-only\"), a lookalike annotation name in a controller"
+    },
+    {
+      "fixture": "fixtures/java/misc/Routing.java",
+      "framework": "spring",
+      "what": "@Get(\"/micronaut-style\") in a Spring controller"
+    },
+    {
+      "fixture": "fixtures/java/misc/Routing.java",
+      "framework": "spring",
+      "what": "a requestMapping(\"/registered\") method call"
+    },
+    {
+      "fixture": "fixtures/java/misc/Routing.java",
+      "framework": "spring",
+      "what": "a getMapping(\"/also-registered\") method call"
+    },
+    {
+      "fixture": "fixtures/java/misc/Routing.java",
+      "framework": "spring",
+      "what": "@interface declarations named Get and GetMappingDoc"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "what": "a log line template \"GET /api/books/$id\""
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/BookController.kt",
+      "framework": "spring",
+      "what": "a @GetMapping(\"/{id}/cover\") commented out with //"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "what": "a @GetMapping(\"/nested\") in a nested block comment"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/AuthorController.kt",
+      "framework": "spring",
+      "what": "a @PostMapping(\"/still-comment\") after a nested comment closes, still commented"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/OrderApi.kt",
+      "framework": "spring",
+      "what": "an @Value(\"\\${orders.limit:10}\") placeholder"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/OrderApi.kt",
+      "framework": "spring",
+      "what": "an unused const val UNUSED = \"/api/unused\""
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ReviewClient.kt",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @GetMapping(\"/reviews/{bookId}\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ReviewClient.kt",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @PostMapping(\"/reviews\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ReviewClient.kt",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @DeleteMapping(\"/reviews/{id}\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ReviewClient.kt",
+      "framework": "spring",
+      "what": "a @FeignClient interface's @RequestMapping(method = [PUT])"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/CatalogService.kt",
+      "framework": "spring",
+      "what": "RestTemplate getForObject<Book>(\"/books/{id}\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/CatalogService.kt",
+      "framework": "spring",
+      "what": "WebClient post().uri(\"/books\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/CatalogService.kt",
+      "framework": "spring",
+      "what": "RestClient get().uri(\"/authors/{id}\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/CatalogService.kt",
+      "framework": "spring",
+      "what": "RestTemplate delete(\"/books/{id}\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/CatalogService.kt",
+      "framework": "spring",
+      "what": "RestTemplate exchange(\"/books\", PUT)"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/CatalogService.kt",
+      "framework": "spring",
+      "what": "@RequestMapping(\"/catalog-service\") on a @Service class"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/CatalogService.kt",
+      "framework": "spring",
+      "what": "@GetMapping(\"/cached\") in a @Service class"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/MessageController.kt",
+      "framework": "spring",
+      "what": "a STOMP @MessageMapping(\"/send\") in a controller"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/MessageController.kt",
+      "framework": "spring",
+      "what": "an @SendTo(\"/topic/messages\") in a controller"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/StringsAndDocs.kt",
+      "framework": "spring",
+      "what": "`@GetMapping(\"/kdoc\")` in a KDoc comment"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/StringsAndDocs.kt",
+      "framework": "spring",
+      "what": "a whole @RestController in a raw string"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/StringsAndDocs.kt",
+      "framework": "spring",
+      "what": "an @PostMapping in a string template"
+    },
+    {
+      "fixture": "fixtures/kotlin/chat/StringsAndDocs.kt",
+      "framework": "spring",
+      "what": "@GetMapping(\"/plain\") in a class with no annotation"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "what": "an @PreAuthorize(\"hasRole('ADMIN')\") on the controller"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "what": "a @Scheduled(cron = ...) method in a controller"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "what": "an @EventListener method in a controller"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/AdminController.kt",
+      "framework": "spring",
+      "what": "a bodiless data class and an inner class inside the controller"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/TopLevel.kt",
+      "framework": "spring",
+      "what": "@GetMapping(\"/top-level\") on a top-level function"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/TopLevel.kt",
+      "framework": "spring",
+      "what": "@PostMapping(\"/top-level\") on a top-level function"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/TopLevel.kt",
+      "framework": "spring",
+      "what": "@GetMapping(\"/orphan\") on a top-level function after a bodiless class"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/TopLevel.kt",
+      "framework": "spring",
+      "what": "@RequestMapping(\"/component\") on a @Component class"
+    },
+    {
+      "fixture": "fixtures/kotlin/admin/TopLevel.kt",
+      "framework": "spring",
+      "what": "@GetMapping(\"/x\") in a @Component class"
+    },
+    {
+      "fixture": "fixtures/kotlin/coroutines/StreamController.kt",
+      "framework": "spring",
+      "what": "WebClient get().uri(\"/api/stream/upstream\") in a handler"
+    },
+    {
+      "fixture": "fixtures/kotlin/intl/IntlController.kt",
+      "framework": "spring",
+      "what": "a @GetMapping(\"/日本/old\") commented out"
+    },
+    {
+      "fixture": "fixtures/kotlin/test/BookControllerTest.kt",
+      "framework": "spring",
+      "what": "@WebMvcTest(BookController::class), a class reference"
+    },
+    {
+      "fixture": "fixtures/kotlin/test/BookControllerTest.kt",
+      "framework": "spring",
+      "what": "MockMvc DSL get(\"/api/books/1\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/test/BookControllerTest.kt",
+      "framework": "spring",
+      "what": "MockMvc DSL post(\"/api/books\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/test/BookControllerTest.kt",
+      "framework": "spring",
+      "what": "WebTestClient get().uri(\"/api/books\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/test/BookControllerTest.kt",
+      "framework": "spring",
+      "what": "TestRestTemplate getForEntity<String>(\"/api/books\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/test/BookControllerTest.kt",
+      "framework": "spring",
+      "what": "test functions with backtick names that read like routes"
+    },
+    {
+      "fixture": "fixtures/kotlin/legacy/LegacyController.kt",
+      "framework": "spring",
+      "what": "a @PutMapping(\"/c\") in a TODO comment"
+    },
+    {
+      "fixture": "fixtures/kotlin/gateway/RoutesConfig.kt",
+      "framework": "spring",
+      "what": "a gateway route path(\"/users/**\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/gateway/RoutesConfig.kt",
+      "framework": "spring",
+      "what": "a gateway route path(\"/orders/**\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/gateway/RoutesConfig.kt",
+      "framework": "spring",
+      "what": "a CORS registry.addMapping(\"/api/**\")"
+    },
+    {
+      "fixture": "fixtures/kotlin/gateway/RoutesConfig.kt",
+      "framework": "spring",
+      "what": "@RequestMapping(\"/config\") on a @Configuration class"
+    },
+    {
+      "fixture": "fixtures/kotlin/gateway/RoutesConfig.kt",
+      "framework": "spring",
+      "what": "@GetMapping(\"/routes\") in a @Configuration class"
+    },
+    {
+      "fixture": "fixtures/kotlin/bookstore/ShelfController.kt",
+      "framework": "spring",
+      "what": "a log line that reads \"GET /shelves/{}\""
+    },
+    {
+      "fixture": "fixtures/kotlin/inventory/WarehouseController.kt",
+      "framework": "spring",
+      "what": "an @ExceptionHandler in a controller"
+    },
+    {
+      "fixture": "fixtures/kotlin/clients/Clients.kt",
+      "framework": "spring",
+      "what": "a @FeignClient(\"billing\") interface's @GetMapping"
+    },
+    {
+      "fixture": "fixtures/kotlin/clients/Clients.kt",
+      "framework": "spring",
+      "what": "a @FeignClient(\"billing\") interface's @PostMapping"
+    },
+    {
+      "fixture": "fixtures/kotlin/clients/Clients.kt",
+      "framework": "spring",
+      "what": "an @HttpExchange(\"/api/shipping\") client interface"
+    },
+    {
+      "fixture": "fixtures/kotlin/clients/Clients.kt",
+      "framework": "spring",
+      "what": "an @GetExchange client method"
+    },
+    {
+      "fixture": "fixtures/kotlin/clients/Clients.kt",
+      "framework": "spring",
+      "what": "an @PutExchange client method"
+    },
+    {
+      "fixture": "fixtures/kotlin/misc/Lookalikes.kt",
+      "framework": "spring",
+      "what": "@JvmName(\"getMappingFor\") on a controller method"
+    },
+    {
+      "fixture": "fixtures/kotlin/misc/Lookalikes.kt",
+      "framework": "spring",
+      "what": "\"@GetMapping(\\\"/described\\\")\" in a when branch string"
+    },
+    {
+      "fixture": "fixtures/kotlin/misc/Lookalikes.kt",
+      "framework": "spring",
+      "what": "\"@PostMapping(\\\"/described\\\")\" in a when branch string"
+    },
+    {
+      "fixture": "fixtures/kotlin/misc/Lookalikes.kt",
+      "framework": "spring",
+      "what": "a getMapping(\"/registered\") call"
+    },
+    {
+      "fixture": "fixtures/kotlin/misc/Lookalikes.kt",
+      "framework": "spring",
+      "what": "a requestMapping(\"/also\") call"
+    }
+  ]
+}

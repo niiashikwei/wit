@@ -36,6 +36,53 @@ test("the difference between two ratios of sums gets a seeded 90% bootstrap inte
   assert.deepEqual([r1(), r1()], [r2(), r2()]);
 });
 
+// @req CMP-1 PERF-7
+test("a side whose every unit counts none or all of its den draws that same ratio every time: the interval is the estimate, exactly", () => {
+  const none = Array(6).fill(one(0)), all = [{ num: 2, den: 2 }, { num: 1, den: 1 }, { num: 3, den: 3 }, { num: 1, den: 1 }, { num: 5, den: 5 }];
+  for (const [A, B, delta, r] of [[none, all, 1, Infinity], [all, none, -1, 0], [all, all, 0, 1], [none, none, 0, 1]] as const) {
+    const got = bootstrap([...A], [...B]);
+    assert.deepEqual([got.delta, got.lo, got.hi, got.rlo, got.rhi], [delta, delta, delta, r, r]);
+  }
+  const mixed = bootstrap(none, [...all, one(0)]);
+  assert.ok(mixed.lo! < mixed.hi!, "a side with some and not all is resampled");
+  // A unit with no den is left out before anything is drawn, so it changes neither answer.
+  const blank = { num: 0, den: 0 };
+  assert.deepEqual(bootstrap([...none, blank], [...all, blank]), { ...bootstrap(none, all), nA: 6, nB: 5 });
+  // A side with no units at all (only when minUnits is 0) is drawn as before: 0/0 each time, so no number.
+  const empty = bootstrap([], none, { minUnits: 0 });
+  assert.deepEqual([empty.delta, empty.lo, empty.hi, empty.rlo, empty.rhi], [null, NaN, NaN, 1, 1]);
+});
+
+// @req CMP-1 PERF-7
+test("sides that each draw one ratio draw nothing at all; a side with some and not all is drawn (the work guard that runs under coverage)", (t) => {
+  // Math.imul is the seeded generator's step, and nothing else on bootstrap's path calls it: its calls count the draws.
+  const imul = t.mock.method(Math, "imul");
+  bootstrap(Array(500).fill(one(0)), Array(500).fill({ num: 3, den: 3 }), { resamples: 50 });
+  assert.equal(imul.mock.callCount(), 0, "one-ratio sides: no draw");
+  bootstrap(Array(500).fill(one(0)), [...Array(499).fill(one(0)), one(1)], { resamples: 50 });
+  assert.ok(imul.mock.callCount() > 0, "a mixed side is resampled");
+});
+
+// @req CMP-1 PERF-7
+test("a side of one unit draws one ratio too: nothing is drawn for it", (t) => {
+  const imul = t.mock.method(Math, "imul");
+  const r = bootstrap([one(0)], [one(1)], { resamples: 50, minUnits: 1 });
+  assert.equal(imul.mock.callCount(), 0);
+  assert.deepEqual([r.lo, r.hi, r.rlo, r.rhi], [1, 1, Infinity, Infinity]);
+});
+
+// Timing is meaningless under coverage (instrumented, files in parallel); the work guard above still runs there.
+const timing = process.env.NODE_V8_COVERAGE ? "timings are meaningless under coverage" : false;
+
+// @req CMP-1 PERF-7
+test("a comparison of sides that each draw one ratio (a long history with no reverts) is not resampled: 5,000 commits a side at 200,000 resamples in well under a second", { skip: timing }, () => {
+  const A = Array.from({ length: 5000 }, () => one(0)), B = Array.from({ length: 5000 }, () => one(0));
+  const t0 = performance.now();
+  const r = bootstrap(A, B, { resamples: 200_000 });
+  assert.ok(performance.now() - t0 < 1000, `${Math.round(performance.now() - t0)} ms`);
+  assert.deepEqual([r.lo, r.hi, r.rlo, r.rhi], [0, 0, 1, 1]);
+});
+
 // @req CMP-2
 test("Helping or Hurting needs an interval clear of zero and a difference that matters; else No difference or Too early", () => {
   const at = (lo: number, hi: number, a = 100, delta = (lo + hi) / 2) => ({ a, b: a + delta, delta, lo, hi, rlo: 0, rhi: 0, nA: 9, nB: 9, kA: 9, kB: 9 });
@@ -134,6 +181,22 @@ test("one product against another: units are sessions and commits, metrics per p
   assert.deepEqual([odd.unitsB, odd.metrics.find((m) => m.id === "tokensPerPrompt")!.nB], [8, 6]);
 });
 
+// @req CMP-5
+test("per commit: a commit that changed no code file counts none, whether it changed docs only or has no files recorded", () => {
+  const db = openStore(":memory:");
+  const put = db.prepare("insert into commits (sha, at, authored_at, products, tests, is_merge, revert_of) values (?, ?, ?, ?, ?, ?, ?)");
+  const file = db.prepare("insert into commit_files (sha, path) values (?, ?)");
+  for (let i = 0; i < 6; i++) {
+    put.run(`cccc00${i}0`, T + i * DAY, T, "claude-code", 0, 0, null);
+    if (i % 2) file.run(`cccc00${i}0`, "README.md");
+    put.run(`dddd00${i}0`, T + i * DAY, T, "codex", 0, 0, null);
+    file.run(`dddd00${i}0`, "src/b.ts");
+  }
+  const r = compareProducts(db, "claude-code", "codex", T, T + 30 * DAY, { a: "Claude Code", b: "Codex CLI" }, { resamples: 50 });
+  const m = r.metrics.find((x) => x.id === "filesPerCommit")!;
+  assert.deepEqual([r.commitsA, m.a, m.b], [6, 0, 1]);
+});
+
 // @req CMP-5 CMP-7
 test("per commit: each product's commits by its co-author trailer, with code files, tests and reverts", () => {
   const db = openStore(":memory:");
@@ -164,6 +227,57 @@ test("per commit: each product's commits by its co-author trailer, with code fil
   assert.deepEqual([p.commitsA, p.commitsB], [8, 8]);
   const one = comparePeriods(db, T + 4 * DAY, T, T + 9 * DAY - 1, { resamples: 100, product: "codex" });
   assert.deepEqual([one.commitsA, one.commitsB], [4, 4]);
+});
+
+/** The store with each statement run recorded by its SQL, and the rows each read. */
+function counting(db: ReturnType<typeof openStore>) {
+  const runs: string[] = [];
+  const rows: { sql: string; n: number }[] = [];
+  const read = (sql: string, out: unknown) => (Array.isArray(out) && rows.push({ sql, n: out.length }), out);
+  const statement = (sql: string, s: object) =>
+    new Proxy(s, { get: (t, k) => { const v = Reflect.get(t, k, t); return typeof v === "function" ? (...a: unknown[]) => (runs.push(sql), read(sql, v.apply(t, a))) : v; } });
+  const wrapped = new Proxy(db, { get: (t, k) => (k === "prepare" ? (sql: string) => statement(sql, t.prepare(sql)) : ((v) => (typeof v === "function" ? v.bind(t) : v))(Reflect.get(t, k, t))) });
+  return { db: wrapped, runs, rows };
+}
+
+// @req CMP-5 CMP-7
+test("per commit: a side's commits have their files read in one query, however many commits it has (the briefing's Discover reads them at xl)", () => {
+  const store = openStore(":memory:");
+  const put = store.prepare("insert into commits (sha, at, authored_at, products, tests, is_merge, revert_of) values (?, ?, ?, ?, ?, ?, ?)");
+  const file = store.prepare("insert into commit_files (sha, path) values (?, ?)");
+  for (let i = 0; i < 40; i++) {
+    put.run(`cccc${String(i).padStart(4, "0")}`, T + i * 3_600_000, T, "codex", 0, 0, null);
+    for (const f of i % 2 ? ["src/a.ts", "src/b.ts", "test/a.test.ts"] : ["src/a.ts", "README.md"]) file.run(`cccc${String(i).padStart(4, "0")}`, f);
+  }
+  put.run("merge", T + 3_600_000, T, "codex", 0, 1, null);
+  file.run("merge", "src/z.ts");
+  const { db, runs } = counting(store);
+  const r = comparePeriods(db, T + 20 * 3_600_000, T, T + 2 * DAY, { resamples: 10 });
+  assert.deepEqual([r.commitsA, r.commitsB], [20, 20]);
+  const files = r.metrics.find((m) => m.id === "filesPerCommit")!;
+  assert.deepEqual([files.a, files.b], [1.5, 1.5], "code files only, a merge's left out");
+  assert.equal(runs.filter((sql) => sql.includes("commit_files")).length, 2, "one read of the files per side, not one per commit");
+});
+
+// @req CMP-5 CMP-7
+test("per commit: a product's side reads only the commits its trailer names, and their files", () => {
+  const store = openStore(":memory:");
+  const put = store.prepare("insert into commits (sha, at, authored_at, products, tests, is_merge, revert_of) values (?, ?, ?, ?, ?, ?, ?)");
+  const file = store.prepare("insert into commit_files (sha, path) values (?, ?)");
+  // 30 commits no product co-wrote, 6 of Codex's, 4 Codex and Claude Code co-wrote; a product named like another's start.
+  const add = (sha: string, products: string, paths: string[]) => (put.run(sha, T, T, products, 0, 0, null), paths.forEach((f) => file.run(sha, f)));
+  for (let i = 0; i < 30; i++) add(`dddd${i}`, "", ["src/a.ts", "src/b.ts"]);
+  for (let i = 0; i < 6; i++) add(`eeee${i}`, "codex", ["src/c.ts"]);
+  for (let i = 0; i < 4; i++) add(`ffff${i}`, "claude-code,codex", ["src/d.ts", "src/e.ts", "src/f.ts"]);
+  add("gggg0", "codex-cloud", ["src/g.ts"]);
+  const { db, rows } = counting(store);
+  const r = compareProducts(db, "claude-code", "codex", T, T + DAY, undefined, { resamples: 10 });
+  assert.deepEqual([r.commitsA, r.commitsB], [4, 10], "a co-written commit is on both sides; codex-cloud isn't codex");
+  const files = r.metrics.find((m) => m.id === "filesPerCommit")!;
+  assert.deepEqual([files.a, files.b], [3, 1.8]);
+  const read = (files: boolean) => rows.filter((x) => /\bcommits\b/.test(x.sql) && !x.sql.includes("revert_of") && x.sql.includes("commit_files") === files).map((x) => x.n);
+  assert.deepEqual(read(true), [12, 18], "the files of each side's own commits, none of the 30 others'");
+  assert.deepEqual(read(false), [4, 10], "and the commits themselves");
 });
 
 // @req CMP-9

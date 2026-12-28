@@ -1,0 +1,87 @@
+{
+    "swagger": "2.0",
+    "info": {
+        "title": "Trace",
+        "version": "1.0.0"
+    },
+    "host": "api.example.com",
+    "basePath": "/diag",
+    "schemes": [
+        "https"
+    ],
+    "definitions": {
+        "Op": {
+            "properties": {
+                "delete": {
+                    "type": "string"
+                },
+                "patch": {
+                    "type": "string"
+                }
+            }
+        }
+    },
+    "paths": {
+        "/trace": {
+            "get": {
+                "summary": "Get trace",
+                "operationId": "getTrace",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "options": {
+                "summary": "Options trace",
+                "operationId": "optionsTrace",
+                "tags": [
+                    "trace"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "head": {
+                "summary": "Head trace",
+                "operationId": "headTrace",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "patch": {
+                "summary": "Patch trace",
+                "operationId": "patchTrace",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        },
+        "/trace/{id}": {
+            "get": {
+                "summary": "Get t",
+                "operationId": "getT",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "put": {
+                "summary": "Put t",
+                "operationId": "putT",
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        }
+    }
+}

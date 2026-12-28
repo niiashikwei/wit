@@ -1,7 +1,8 @@
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
+import fs, { chmodSync, mkdirSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { syncBuiltinESMExports } from "node:module";
+import { mock, test } from "node:test";
 import { isTestFile } from "../src/core/code.ts";
 import { DEFAULTS } from "../src/core/config.ts";
 import {
@@ -214,6 +215,27 @@ test("test files are found across the project, skipping dependencies, build outp
   chmodSync(join(root, "src/locked.test.ts"), 0);
   assert.ok(!testFiles(root).includes("src/gone.test.ts"));
   assert.ok(!discover(root).some((t) => t.name === "locked"));
+});
+
+// @req QUAL-1 PERF-7
+test("the walk for test files takes each entry's kind from its folder's listing: only a link is stat'ed, and a linked folder is still walked", () => {
+  const root = tmp();
+  write(root, "src/a.test.ts", 'test("a", () => {})\n');
+  write(root, "src/b.ts", "export const b = 1;\n");
+  write(root, "lib/deep/c.test.ts", 'test("c", () => {})\n');
+  symlinkSync(join(root, "lib"), join(root, "linked"));
+  symlinkSync(join(root, "gone"), join(root, "src", "gone.test.ts"));
+  const stat = mock.method(fs, "statSync");
+  syncBuiltinESMExports();
+  let files: string[];
+  try {
+    files = testFiles(root);
+  } finally {
+    stat.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(files.sort(), ["lib/deep/c.test.ts", "linked/deep/c.test.ts", "src/a.test.ts"]);
+  assert.equal(stat.mock.callCount(), 2, "the two links, not each of the 10 entries");
 });
 
 // @req QUAL-1

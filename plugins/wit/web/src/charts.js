@@ -1,7 +1,7 @@
 // SVG charts as strings: stacked bars, lines, sparklines, a histogram, the testing pyramid, a
 // treemap and a score ring. Colours come from CSS variables (--s1…--s8 series, status tokens), so
 // light and dark both work. Every mark carries data-tip for the page's hover tooltip.
-import { esc, fmtNum } from "./format.js";
+import { esc, fmtCount, fmtNum } from "./format.js";
 
 /** Series colour by slot, in a fixed order (never cycled past eight: fold the rest into "other"). */
 export const seriesVar = (i) => `var(--s${Math.min(8, i + 1)})`;
@@ -34,7 +34,8 @@ export function stackedBars(cols, keys, opts = {}) {
   const bw = cols.length ? iw / cols.length : iw;
   const barW = Math.max(2, Math.min(28, bw * 0.7));
   const y = (v) => pad.t + ih - (v / max) * ih;
-  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label ?? "Bar chart")}">`;
+  // opts.defs: patterns a fill can name, such as Delivery's hatch for deploys that needed a fix (FLOW-14).
+  let out = `<svg viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="img" aria-label="${esc(opts.label ?? "Bar chart")}">${opts.defs ?? ""}`;
   for (const f of [0, 0.5, 1]) out += `<line class="grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(max * f)}" y2="${y(max * f)}"/><text x="${pad.l - 6}" y="${y(max * f) + 4}" text-anchor="end">${esc(fmt(max * f))}</text>`;
   const every = Math.max(1, Math.ceil(cols.length / 10));
   cols.forEach((c, i) => {
@@ -69,7 +70,7 @@ export function lineChart(series, opts = {}) {
   const x = (t) => pad.l + (to > from ? ((t - from) / (to - from)) * iw : iw / 2);
   const y = (v) => pad.t + ih - (Math.min(v, max) / max) * ih;
   const xl = opts.xLabel ?? ((t) => new Date(t).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }));
-  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label ?? "Line chart")}">`;
+  let out = `<svg viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="img" aria-label="${esc(opts.label ?? "Line chart")}">`;
   for (const f of [0, 0.5, 1]) out += `<line class="grid" x1="${pad.l}" x2="${W - pad.r}" y1="${y(max * f)}" y2="${y(max * f)}"/><text x="${pad.l - 6}" y="${y(max * f) + 4}" text-anchor="end">${esc(fmt(max * f))}</text>`;
   out += `<text x="${pad.l}" y="${H - 5}">${esc(xl(from))}</text><text x="${W - pad.r}" y="${H - 5}" text-anchor="end">${esc(xl(to))}</text>`;
   series.forEach((s, i) => {
@@ -102,15 +103,22 @@ export function sparkline(values, opts = {}) {
 export function histogram(buckets, opts = {}) {
   const W = opts.width ?? 420;
   const H = opts.height ?? 150;
+  const marks = opts.marks ?? [];
+  // Marks (opts.marks: [{ index, label }]) take a band at the top, above the tallest bar's count.
+  const band = marks.length ? 16 : 0;
   const max = niceMax(Math.max(0, ...buckets.map((b) => b.count)));
   const bw = (W - 20) / Math.max(1, buckets.length);
-  let out = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(opts.label ?? "Histogram")}">`;
+  let out = `<svg viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="img" aria-label="${esc(opts.label ?? "Histogram")}">`;
   buckets.forEach((b, i) => {
-    const h = ((H - 40) * b.count) / max;
+    const h = ((H - 40 - band) * b.count) / max;
     const x = 10 + i * bw + bw * 0.15;
+    const mid = (x + bw * 0.35).toFixed(1);
     out += `<rect class="seg" x="${x.toFixed(1)}" y="${(H - 24 - h).toFixed(1)}" width="${(bw * 0.7).toFixed(1)}" height="${Math.max(b.count ? 2 : 0, h).toFixed(1)}" rx="3" fill="${opts.color ?? "var(--s1)"}" data-tip="${esc(`${b.label}: ${b.count}`)}"/>`;
-    out += `<text x="${(x + bw * 0.35).toFixed(1)}" y="${H - 8}" text-anchor="middle">${esc(b.label)}</text>`;
-    if (b.count) out += `<text class="val" x="${(x + bw * 0.35).toFixed(1)}" y="${(H - 28 - h).toFixed(1)}" text-anchor="middle">${b.count}</text>`;
+    out += `<text x="${mid}" y="${H - 8}" text-anchor="middle">${esc(b.label)}</text>`;
+    if (b.count) out += `<text class="val" x="${mid}" y="${(H - 28 - h).toFixed(1)}" text-anchor="middle">${b.count}</text>`;
+    for (const m of marks.filter((m) => m.index === i)) {
+      out += `<g class="hist-mark" data-bucket="${esc(b.label)}"><line x1="${mid}" x2="${mid}" y1="${band}" y2="${(H - 24 - h - (b.count ? 14 : 0)).toFixed(1)}" stroke="var(--ink)" stroke-dasharray="2 2"/><text class="val" x="${mid}" y="11" text-anchor="middle">${esc(m.label)}</text></g>`;
+    }
   });
   return `${out}</svg>`;
 }
@@ -129,7 +137,7 @@ export function pyramid(layers, opts = {}) {
   const total = rows.reduce((s, r) => s + r.tests, 0);
   const H = rows.length * (bandH + gap) + 4;
   const names = { e2e: "End-to-end", integration: "Integration", unit: "Unit" };
-  let out = `<svg class="pyr" viewBox="0 0 ${W} ${H}" role="group" aria-label="Testing pyramid by layer">`;
+  let out = `<svg class="pyr" viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="group" aria-label="Testing pyramid by layer">`;
   rows.forEach((r, i) => {
     const share = total ? r.tests / total : 0;
     // Wide enough for its label (about 34 monospace characters), then wider by its share of tests.
@@ -139,10 +147,10 @@ export function pyramid(layers, opts = {}) {
     const y = 2 + i * (bandH + gap);
     const status = r.status ?? "unknown";
     const cov = r.coverage == null ? "no coverage data" : `${Math.round(r.coverage * 100)}% covered`;
-    out += `<g class="band b-${esc(status)}" tabindex="0" role="button" data-action="drill" data-path="${esc(r.key)}" data-tip="${esc(`${names[r.key]}: ${r.tests} tests (${Math.round(share * 100)}%), ${cov}`)}">`;
+    out += `<g class="band b-${esc(status)}" tabindex="0" role="button" data-action="drill" data-path="${esc(r.key)}" data-tip="${esc(`${names[r.key]}: ${fmtCount(r.tests, "test")} (${Math.round(share * 100)}%), ${cov}`)}">`;
     out += `<rect x="${x.toFixed(1)}" y="${y}" width="${w.toFixed(1)}" height="${bandH}" rx="6"/>`;
     out += `<text class="bl" x="${W / 2}" y="${y + 26}" text-anchor="middle">${esc(names[r.key])}</text>`;
-    out += `<text class="bs" x="${W / 2}" y="${y + 46}" text-anchor="middle">${esc(`${fmtNum(r.tests)} tests · ${Math.round(share * 100)}% · ${cov}`)}</text></g>`;
+    out += `<text class="bs" x="${W / 2}" y="${y + 46}" text-anchor="middle">${esc(`${fmtCount(r.tests, "test")} · ${Math.round(share * 100)}% · ${cov}`)}</text></g>`;
   });
   return `${out}</svg>`;
 }
@@ -191,7 +199,7 @@ export function treemap(items, opts = {}) {
   const W = opts.width ?? 720;
   const H = opts.height ?? 300;
   const cells = squarify(items, 0, 0, W, H);
-  let out = `<svg class="tree" viewBox="0 0 ${W} ${H}" role="group" aria-label="${esc(opts.label ?? "Treemap")}">`;
+  let out = `<svg class="tree" viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="group" aria-label="${esc(opts.label ?? "Treemap")}">`;
   for (const c of cells) {
     const it = c.item;
     out += `<g class="cell b-${esc(it.status ?? "unknown")}" tabindex="0" role="button" data-action="drill" data-path="${esc(it.key)}" data-tip="${esc(it.tip ?? `${it.label}: ${it.value}`)}">`;

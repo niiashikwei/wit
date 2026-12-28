@@ -1,0 +1,6 @@
+spec:
+  openapi: 3.0.0
+  paths:
+    /nested:
+      get:
+        responses: {'200': {description: OK}}

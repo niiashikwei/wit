@@ -1,0 +1,57 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Improvements
+  - heading "Improvements › Guardrails" [level=1]
+  - paragraph: What should I change next, and what is it worth?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - paragraph: The next turn · Improvements
+    - navigation "Improvements views":
+      - link "Next":
+        - /url: "#improvements?paradigm=samsara"
+      - link "Trials":
+        - /url: "#improvements?paradigm=samsara&pic=trials"
+      - link "Guardrails":
+        - /url: "#improvements?paradigm=samsara&pic=guardrails"
+      - link "Catalogue":
+        - /url: "#improvements?paradigm=samsara&pic=catalogue"
+    - paragraph: Is anything getting worse?
+    - paragraph: The guardrails hold at 66b4ec8.
+    - paragraph: 1 helping 3 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Coach":
+        - /url: "#coach"
+      - link "Glossary":
+        - /url: "#glossary"
+    - button "Guardrails Holding Good Why?"
+    - button "What is Guardrails?": ⓘ
+    - button "Last trial's verdict None yet No data yet Why?"
+    - button "What is Last trial's verdict?": ⓘ
+    - button "Test coverage (lines) – No data yet Why?"
+    - button "What is Test coverage (lines)?": ⓘ
+    - button "Tests 0 Why?"
+    - button "What is Tests?": ⓘ
+    - paragraph: At 66b4ec8, the latest report (HEAD)
+    - list:
+      - listitem "tests.not-weakened": Holds Tests not weakened no skipped tests or removed assertions
+    - paragraph: Held back appears only when the small-batch rule keeps an improvement out of Next.
+    - button "Show details"

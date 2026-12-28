@@ -12,6 +12,7 @@ import { catBlobs } from "../src/collect/gitrun.ts";
 import { GitReadFailed } from "../src/collect/history-meta.ts";
 import { dropOldScans, HISTORY_SCAN_VERSION, type Need, type ReadBlobs, scanKey, scanPiece, scanOf } from "../src/collect/history-scan.ts";
 import { openHistory } from "../src/core/history.ts";
+import { hashesOf } from "../src/analyze/history/hunks.ts";
 import { HOUR, Repo, tmp } from "./sdlc-helpers.ts";
 
 const T0 = Date.UTC(2026, 3, 1);
@@ -61,7 +62,8 @@ test("a blob's scan key is its language, a C or C++ header apart; a path no scan
   assert.equal(scanKey("tsconfig.json"), "tsconfig");
   assert.equal(scanKey("go.mod"), "gomod");
   assert.equal(scanKey("web/tsconfig.json"), null);
-  assert.equal(HISTORY_SCAN_VERSION, 3, "3 reads C#'s attributes");
+  // 3 read C#'s attributes; 4 reads the path classes (DATA-16); 5 keeps each code line's hash (ARCH-45) and ARCH-9's owner as each function's type (ARCH-46).
+  assert.equal(HISTORY_SCAN_VERSION, 5);
 });
 
 // @req DATA-15
@@ -84,6 +86,13 @@ test("a code blob's scan carries what History's events read: its physical lines,
   assert.match(of("a").shape, /^[0-9a-f]{16}$/);
   assert.equal(of("moved").shape, of("a").shape, "only an import's path changed");
   assert.notEqual(of("edited").shape, of("a").shape);
+  // ARCH-45: one 32-bit hash per line, from which the fold works out line hunks; never a line.
+  const hashes = (oid: string) => hashesOf((of(oid) as unknown as { hashes: string }).hashes);
+  assert.deepEqual([hashes("a").length, hashes("open").length, hashes("empty").length], [2, 2, 0]);
+  assert.equal(hashes("edited")[0], hashes("a")[0], "the import line is the same line");
+  assert.notEqual(hashes("edited")[1], hashes("a")[1]);
+  const payload = JSON.stringify(db.prepare("select payload from scans").all());
+  assert.ok(!payload.includes("export const y = x"), "no line's text is kept");
 });
 
 // @req DATA-15
@@ -222,10 +231,11 @@ test("a failed read writes nothing and is a failed git read; nothing to scan is 
 });
 
 // @req DATA-15 QUAL-14
-test("scans from an older HISTORY_SCAN_VERSION are never read as current, and are deleted once a fill under this one completes", () => {
+test("scans from a version older than their key's are never read as current, and are deleted once a fill under this one completes", () => {
   const db = historyDb();
   const n = need(db, "aaa", "a.ts");
-  db.prepare("insert into scans (blob_id, history_scan_version, payload) values (?, ?, ?)").run(n.blob, HISTORY_SCAN_VERSION - 1, JSON.stringify({ typescript: { skipped: "binary" } }));
+  // Code scans are current from 5 (scans.ts's sinceOf): one from 4, before line hashes, isn't.
+  db.prepare("insert into scans (blob_id, history_scan_version, payload) values (?, ?, ?)").run(n.blob, 4, JSON.stringify({ typescript: { skipped: "binary" } }));
   assert.equal(scanOf(db, n.blob, "typescript"), undefined);
   const { read, asked } = reader({ aaa: "export const a = 1;\n" });
   scanAll(db, [n], read);

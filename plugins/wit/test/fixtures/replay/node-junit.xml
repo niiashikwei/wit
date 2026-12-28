@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+	<testcase name="test/broken.test.js" time="0.041083" classname="test" file="/work/test/broken.test.js" failure="test failed">
+		<failure type="testCodeFailure" message="test failed">
+[Error: test failed] { code: 'ERR_TEST_FAILURE', failureType: 'testCodeFailure', cause: 'test failed', exitCode: 1, signal: null }
+		</failure>
+	</testcase>
+	<testsuite name="cart" time="0.002024" disabled="0" errors="0" tests="3" failures="1" skipped="1" hostname="Mac">
+		<testcase name="sums lines" time="0.000358" classname="test" file="/work/test/cart.test.js"/>
+		<testsuite name="discount" time="0.000498" disabled="0" errors="0" tests="1" failures="1" skipped="0" hostname="Mac">
+			<testcase name="applies" time="0.000427" classname="test" file="/work/test/cart.test.js" failure="Expected values to be strictly equal:&#10;&#10;8 !== 9&#10;">
+				<failure type="testCodeFailure" message="Expected values to be strictly equal:&#10;&#10;8 !== 9">
+Error [ERR_TEST_FAILURE]: Expected values to be strictly equal:
+
+8 !== 9
+
+    at new Promise (&lt;anonymous>)
+    at Array.map (&lt;anonymous>) {
+  code: 'ERR_TEST_FAILURE',
+  failureType: 'testCodeFailure',
+  cause: AssertionError [ERR_ASSERTION]: Expected values to be strictly equal:
+  
+  8 !== 9
+  
+      at TestContext.&lt;anonymous> (file:///work/test/cart.test.js:6:34)
+      at Test.runInAsyncScope (node:async_hooks:228:14)
+      at Test.run (node:internal/test_runner/test:1118:25)
+      at Test.start (node:internal/test_runner/test:1015:17)
+      at node:internal/test_runner/test:1531:71
+      at node:internal/per_context/primordials:466:82
+      at new Promise (&lt;anonymous>)
+      at new SafePromise (node:internal/per_context/primordials:435:3)
+      at node:internal/per_context/primordials:466:9
+      at Array.map (&lt;anonymous>) {
+    generatedMessage: true,
+    code: 'ERR_ASSERTION',
+    actual: 8,
+    expected: 9,
+    operator: 'strictEqual',
+    diff: 'simple'
+  }
+}
+				</failure>
+			</testcase>
+		</testsuite>
+		<testcase name="tax later" time="0.000115" classname="test" file="/work/test/cart.test.js">
+			<skipped type="skipped" message="true"/>
+		</testcase>
+	</testsuite>
+	<testcase name="sums lines" time="0.000079" classname="test" file="/work/test/cart.test.js"/>
+	<!-- tests 5 -->
+	<!-- suites 2 -->
+	<!-- pass 2 -->
+	<!-- fail 2 -->
+	<!-- cancelled 0 -->
+	<!-- skipped 1 -->
+	<!-- todo 0 -->
+	<!-- duration_ms 59.592708 -->
+</testsuites>

@@ -1,0 +1,13 @@
+name: Tool config
+on: push
+pipeline:
+  jobs:
+    build:
+      steps:
+        - run: make
+    test:
+      needs: build
+      steps:
+        - run: make test
+settings:
+  jobs: 4

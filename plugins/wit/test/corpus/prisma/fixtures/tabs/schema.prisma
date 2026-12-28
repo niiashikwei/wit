@@ -1,0 +1,45 @@
+datasource db {
+	provider = "postgresql"
+	url      = env("DATABASE_URL")
+}
+
+generator client {
+	provider = "prisma-client-js"
+}
+
+model Library {
+	id Int @default(autoincrement()) @id
+	name String
+	books Book[]
+
+	@@map("libraries")
+}
+
+model Book {
+	id Int @id @default(autoincrement())
+	isbn String @unique
+	title String
+	libraryId Int @map("library_id")
+	library Library @relation(fields: [libraryId], references: [id])
+	loans Loan[]
+
+	@@index([libraryId])
+	@@map("books")
+}
+
+model Loan {
+	id Int @id @default(autoincrement())
+	bookId Int @map("book_id")
+	borrower String
+	dueOn DateTime @map("due_on")
+	book Book @relation(fields: [bookId], references: [id])
+
+	@@index([dueOn])
+	@@map("loans")
+}
+
+view OverdueLoan {
+	id Int @unique
+	borrower String
+	dueOn DateTime
+}

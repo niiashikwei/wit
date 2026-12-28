@@ -44,11 +44,12 @@ const end = (r         )           => ({ pos: r.pos, tag: r.name });
  * shipped (<A> → <B>, n commits)" (a release with no minor is named as it is) or "Last n commits".
  */
 export function rangeLabel(rule      , a        , b        , n        )         {
-  if (rule === 1) return `Since ${a}: ${n} unreleased commits`;
-  if (rule === 3) return `Last ${n} commits`;
+  const commits = n === 1 ? "commit" : "commits";
+  if (rule === 1) return `Since ${a}: ${n} unreleased ${commits}`;
+  if (rule === 3) return `Last ${n} ${commits}`;
   const v = parse(b);
   const minor = v ? `${v.prefix}${v.version[0]}.${v.version[1]}` : b;
-  return `What ${minor} shipped (${a} → ${b}, ${n} commits)`;
+  return `What ${minor} shipped (${a} → ${b}, ${n} ${commits})`;
 }
 
 /**
@@ -99,4 +100,19 @@ export function releaseRange(name        , tags                       )         
   if (!to) return null;
   const prev = previousMinor(rel, to.version );
   return { from: prev ? end(prev) : { pos: 0, tag: null }, to: end(to) };
+}
+
+/**
+ * The minor releases whose last patch (by `releaseRange`) is inside [A, B], oldest first: small
+ * multiples' states (ARCH-47). A tag with no version is no minor release.
+ */
+export function minorReleases(tags                       , A        , B        )                                    {
+  const names = new Set(tags.flatMap((t) => {
+    const v = parse(t.name);
+    return v ? [`${v.prefix}${v.version[0]}.${v.version[1]}`] : [];
+  }));
+  return [...names]
+    .map((name) => ({ name, end: releaseRange(name, tags) .to }))
+    .filter((m) => m.end.pos >= A && m.end.pos <= B)
+    .sort((x, y) => x.end.pos - y.end.pos);
 }

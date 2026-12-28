@@ -1,0 +1,7 @@
+version: "3"
+services:
+  proxy: {image: "traefik:v2.11", depends_on: [whoami, dashboard]}
+  whoami: {image: "traefik/whoami"}
+  dashboard:
+    image: example/dashboard:1
+    depends_on: {whoami: {condition: service_started}}

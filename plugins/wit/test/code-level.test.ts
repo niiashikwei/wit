@@ -1,4 +1,4 @@
-// The Code tab (ARCH-10, ARCH-12, ARCH-13, UI-34): its tab between Flow and Cost, its levels and View
+// The Code tab (ARCH-10, ARCH-12, ARCH-13, UI-34): its tab between Overview and Cost, its levels and View
 // kept in the URL (focus=, pic=, colour=), every node and insight a link to the next level with Back
 // and a breadcrumb, ⌘K's code questions, the Code analysis section's link to it, its honesty (the
 // approximate badge, the scan's age, skipped and pending files, no scan yet), its place in the shared
@@ -34,14 +34,14 @@ const ctx = (focus = "", pic: string | null = null, colour: string | null = null
 const links = (html: string) => tags(html).filter((t) => t.name === "a").map((t) => ({ href: attr(t, "href"), focus: attr(t, "data-focus") }));
 
 // @req ARCH-10 UI-34
-test("the Code tab sits between Flow and Cost and reads wit_codebase (and Tests' tools), with the Map's four key numbers from the registry", () => {
+test("the Code tab sits between Overview and Cost (Flow is its Delivery View) and reads wit_codebase (and Tests' tools), with the Map's four key numbers from the registry", () => {
   const keys = VIEWS.map((v: any) => v.key);
-  assert.equal(keys.indexOf("code"), keys.indexOf("flow") + 1);
+  assert.equal(keys.indexOf("code"), keys.indexOf("overview") + 1);
   assert.equal(keys.indexOf("cost"), keys.indexOf("code") + 1);
   const v = VIEWS.find((x: any) => x.key === "code") as any;
   assert.equal(v.label, "Code");
   assert.ok(v.question.endsWith("?"));
-  assert.deepEqual(PICS.find((p: any) => p.key === "map")!.tools, ["wit_codebase", "wit_dora", "wit_quality"], "its metrics scorecard shows the DORA four too; its churn hotspots are wit_quality's");
+  assert.deepEqual(PICS.code.find((p: any) => p.key === "map")!.tools, ["wit_codebase", "wit_dora", "wit_quality"], "its metrics scorecard shows the DORA four too; its churn hotspots are wit_quality's");
   assert.deepEqual(keyNumbersFor("code", "map").map((k: any) => k.id), ["code.hotspots", "arch.cycles", "arch.ruleBreaks", "code.changeRisk"]);
   for (const id of ["arch.modules", "arch.cycles", "arch.ruleBreaks", "code.changeRisk"]) assert.equal(definition(id)?.view, "code", id);
   const nums = keyNumbers("code", DATA, DEFS);
@@ -59,17 +59,17 @@ test("focus, View and colour are kept in the URL on the Code tab only: they roun
   assert.deepEqual(parseHash(toHash(m)), m, "round trip in another View");
   assert.equal(toHash({ view: "code", focus: "src/a", pic: "matrix" }), "#code?focus=src%2Fa&pic=matrix");
   assert.equal(toHash({ view: "code", focus: null, pic: null }), "#code");
-  assert.equal(toHash({ view: "flow", focus: "src/a", pic: "matrix", colour: "churn" }), "#flow", "not written outside the Code tab");
-  assert.deepEqual([parseHash("#flow?focus=src").focus, parseHash("#flow?pic=matrix").pic, parseHash("#flow?colour=churn").colour], [null, null, null], "nor read");
+  assert.equal(toHash({ view: "cost", focus: "src/a", pic: "matrix", colour: "churn" }), "#cost", "not written outside the Code tab");
+  assert.deepEqual([parseHash("#cost?focus=src").focus, parseHash("#cost?pic=matrix").pic, parseHash("#cost?colour=churn").colour], [null, null, null], "nor read");
   assert.deepEqual([parseHash("#code?focus=../etc").focus, parseHash("#code?focus=a%00b").focus, parseHash(`#code?focus=${"a".repeat(401)}`).focus], [null, null, null]);
   assert.deepEqual([parseHash("#code?pic=pie").pic, parseHash("#code?colour=pie").colour], ["map", "flags"], "an unknown View or colour is the default");
   assert.equal(parseHash("#code?focus=.%2Fsrc%2F").focus, "src", "a focus is normalised");
   assert.deepEqual([cvFocusOf(""), cvFocusOf(undefined), cvFocusOf("/")], [null, null, null]);
   // The View control names the same Views, in the same order, as nav.js's list; the colours are the Map's.
   const views = cvViews(ctx("src/a", "deps"));
-  assert.deepEqual([...views.matchAll(/data-pic="(\w+)"[^>]*>([^<]+)</g)].map((x) => [x[1], x[2]]), PICS.map((p: any) => [p.key, p.label]));
-  has(views, '<nav class="cv-lens cv-views" aria-label="View">', `<a href="${esc(href("src/a", { pic: "deps" }))}" data-pic="deps" aria-current="true">Dependencies</a>`, `<a href="${esc(href("src/a", { pic: "tests" }))}" data-pic="tests">Tests</a>`);
-  assert.ok(cvViews({ ...ctx(), pic: undefined }).includes('data-pic="map" aria-current="true"'), "no View is the Map");
+  assert.deepEqual([...views.matchAll(/data-pic="(\w+)"[^>]*>([^<]+)</g)].map((x) => [x[1], x[2]]), PICS.code.map((p: any) => [p.key, p.label]));
+  has(views, '<nav class="cv-lens cv-views" aria-label="View">', `<a href="${esc(href("src/a", { pic: "deps" }))}" data-pic="deps" aria-current="page">Dependencies</a>`, `<a href="${esc(href("src/a", { pic: "tests" }))}" data-pic="tests">Tests</a>`);
+  assert.ok(cvViews({ ...ctx(), pic: undefined }).includes('data-pic="map" aria-current="page"'), "no View is the Map");
   assert.deepEqual(COLOURS, ["flags", "complexity", "churn", "coverage", "size", "who"]);
 });
 
@@ -80,8 +80,8 @@ test("the Map's selection (sel=) and camera (zoom=) live in the link on the Code
   assert.deepEqual(parseHash(toHash(s)), s, "round trip");
   assert.equal(toHash(s), "#code?focus=src&sel=src%2Fapi&zoom=2_400_250");
   assert.deepEqual([parseHash("#code?sel=..%2Fetc").sel, parseHash("#code?zoom=big").zoom, parseHash("#code?zoom=1_500_300").zoom, parseHash("#code?zoom=50_0_0").zoom], [null, null, null, "8_63_38"], "none, Fit (left out) or clamped");
-  assert.deepEqual([parseHash("#flow?sel=src").sel, parseHash("#flow?zoom=2_400_250").zoom], [null, null], "not read off the Code tab");
-  assert.equal(toHash({ view: "flow", sel: "src", zoom: "2_400_250" }), "#flow", "nor written");
+  assert.deepEqual([parseHash("#cost?sel=src").sel, parseHash("#cost?zoom=2_400_250").zoom], [null, null], "not read off the Code tab");
+  assert.equal(toHash({ view: "cost", sel: "src", zoom: "2_400_250" }), "#cost", "nor written");
   const c = codeCtx({ focus: "src", sel: "src/api", zoom: "2_400_250" });
   assert.equal(c.href("src/api"), "#code?focus=src%2Fapi", "a drill opens the level at Fit with nothing selected");
   assert.equal(c.href("", { sel: "src" }), "#code?sel=src", "going up names the item you came from");
@@ -95,7 +95,7 @@ test("the Map's selection (sel=) and camera (zoom=) live in the link on the Code
 test("a focus says its level, its parent and its breadcrumb", () => {
   // File or folder is the answer's to say (ARCH-9): the page knows only the system and a function.
   assert.deepEqual(["", "src", "src/analyze/pyramid.ts", "src/a.b/Makefile", "src/analyze/pyramid.ts#classify", "samples/C#/x.cs"].map(cvLevelOf), ["system", null, null, null, "function", null]);
-  assert.deepEqual(["", "src", "src/analyze/pyramid.ts", "src/analyze/pyramid.ts#classify"].map(cvParent), [null, "", "src/analyze", "src/analyze/pyramid.ts"]);
+  assert.deepEqual(["", "src", "src/analyze/pyramid.ts", "src/analyze/pyramid.ts#classify"].map((f) => cvParent(f)), [null, "", "src/analyze", "src/analyze/pyramid.ts"]);
   assert.deepEqual(cvTrail("src/analyze/pyramid.ts#classify"), [{ label: "Codebase", focus: "" }, { label: "src", focus: "src" }, { label: "analyze", focus: "src/analyze" }, { label: "pyramid.ts", focus: "src/analyze/pyramid.ts" }, { label: "classify", focus: "src/analyze/pyramid.ts#classify" }]);
   assert.deepEqual(cvTrail(""), [{ label: "Codebase", focus: "" }]);
 });
@@ -113,14 +113,14 @@ test("the system level: the View control, insights first, each a link to its lev
   for (const i of a.insights) assert.ok(l.some((x) => x.focus === i.focus && x.href === href(i.focus)), `insight ${i.title} opens ${i.focus}`);
   for (const m of a.modules) assert.ok(l.some((x) => x.focus === esc(m.path)), `module ${m.path} opens its level`);
   // The Map: HEAD's files coloured by Flags, with its colours; the View control above the level.
-  has(html, '<a href="#code" data-pic="map" aria-current="true">Map</a>', `href="${href("", { pic: "deps" })}"`, `href="${href("", { pic: "matrix" })}"`, `href="${href("", { pic: "tests" })}"`, 'class="cv-fig cv-tree hx-map"', '<h3 id="cv-pic-h">Files</h3>', '<nav class="cv-lens cv-colour" aria-label="Colour by"><a href="#code" data-colour="flags" aria-current="true">Flags</a><a href="#code?colour=complexity" data-colour="complexity">Complexity</a>', 'data-colour="who">Who wrote it</a>', 'aria-label="Modules: files by size"', '<a class="hx-all" href="#code?details=1">Show all as table</a>');
+  has(html, '<a href="#code" data-pic="map" aria-current="page">Map</a>', `href="${href("", { pic: "deps" })}"`, `href="${href("", { pic: "matrix" })}"`, `href="${href("", { pic: "tests" })}"`, 'class="cv-fig cv-tree hx-map"', '<h3 id="cv-pic-h">Files</h3>', '<nav class="cv-lens cv-colour" aria-label="Colour by"><a href="#code" data-colour="flags" aria-current="true">Flags</a><a href="#code?colour=complexity" data-colour="complexity">Complexity</a>', 'data-colour="who">Who wrote it</a>', 'aria-label="Modules: files by size"', '<a class="hx-all" href="#code?details=1">Show all as table</a>');
   // With no commit to size, the Map is the modules' treemap by code lines.
   const old = renderCodeView({ ...a, map: null }, ctx("", null, "flags"));
   has(old, 'class="cv-fig cv-tree"', '<h3 id="cv-pic-h">Modules</h3>', "max complexity 23");
   lacks(old, "hx-map");
   has(renderCodeView({ ...a, map: null }, ctx("", null, "churn")), "churn 120 lines");
   assert.ok(html.indexOf('class="cv-lens cv-views"') < html.indexOf('id="cv-h"'), "the View control heads the page");
-  has(renderCodeView(a, ctx("", "deps")), 'class="cv-fig cv-map"', '<a href="#code?pic=deps" data-pic="deps" aria-current="true">Dependencies</a>');
+  has(renderCodeView(a, ctx("", "deps")), 'class="cv-fig cv-map"', '<a href="#code?pic=deps" data-pic="deps" aria-current="page">Dependencies</a>');
   lacks(renderCodeView(a, ctx("", "deps")), "cv-colour", "cv-tree");
   has(html, "Import cycles", "Rule breaks", "src/core/store.ts:14", "<code>../analyze/pyramid.ts</code>");
   const tree = renderCodeView(a, ctx("", null, "coverage"));
@@ -160,7 +160,7 @@ test("the file level: imports and importers with lines, symbols, functions that 
   has(renderCodeView({ ...CODEBASE.file, file: undefined }, ctx("src/analyze/pyramid.ts")), "This file is not in the scan.");
 });
 
-// @req ARCH-23
+// @req ARCH-23 ARCH-43
 test("on the Map, a file (L2) draws its functions and methods as the symbol level, with the Colour by, in place of the functions table; a function (L3) draws its file's with itself active; Dependencies and Matrix keep the table; the page's selection and camera reach the Map", () => {
   const ids = (html: string) => [...html.matchAll(/role="treeitem" id="[^"]*"[^>]*/g)].length;
   const l2 = renderCodeView(CODEBASE.file, ctx("src/analyze/pyramid.ts"));
@@ -179,6 +179,8 @@ test("on the Map, a file (L2) draws its functions and methods as the symbol leve
   has(renderCodeView(CODEBASE.module, ctx("src/analyze")), 'data-level="1">L1 Module<');
   // 2.5D (ARCH-24) reaches the Map from the link; the symbol level has none.
   has(renderCodeView(CODEBASE.system, { ...ctx(), d3: "90" }), 'data-renderer="canvas"', 'data-d3="90"');
+  // WebGL2 where the page says the browser has it (ARCH-43).
+  has(renderCodeView(CODEBASE.system, { ...ctx(), d3: "90", caps: { webgl2: true } }), 'data-renderer="webgl2"', 'id="hx-webgl2"', 'class="hx-over"');
   lacks(l2, 'data-d3="toggle"');
 });
 
@@ -253,7 +255,7 @@ test("Classic's Code tab: headline, the Map's four key numbers, Why? with each o
   has(summaryParts("code", { wit_codebase: CODEBASE.system }, DEFS, {}).extra!, 'href="#code?pic=matrix"', "Scanned");
   // Tests: the View control over what the Quality tab showed (its details, below), no level picture.
   const tests = summaryParts("code", DATA, DEFS, { pic: "tests" });
-  has(tests.extra!, '<a href="#code?pic=tests" data-pic="tests" aria-current="true">Tests</a>');
+  has(tests.extra!, '<a href="#code?pic=tests" data-pic="tests" aria-current="page">Tests</a>');
   lacks(tests.extra!, "data-cv-level");
   assert.match(tests.headline, /^Testing: /);
 });
@@ -316,10 +318,10 @@ test("every design frames the shared Code view in its own wrapper and tokens, wi
     const css = cssFor(p);
     has(css, `:root[data-paradigm="${p.id}"] .cv-frame{`, "--cv-node:", "--cv-edge:", "--cv-cycle:", "--cv-heat-4:");
     // The picked picture in the lens switch, in the design's own node pair (its link colour would not reach AA on the ink).
-    has(css, `:root[data-paradigm="${p.id}"] .cv-frame .cv-lens a[aria-current="true"]{background:var(--cv-node-ink);color:var(--cv-node)}`);
+    has(css, `:root[data-paradigm="${p.id}"] .cv-frame .cv-lens a[aria-current]{background:var(--cv-node-ink);color:var(--cv-node)}`);
     const src = readFileSync(join(SRC, `${p.id}.js`), "utf8");
     assert.doesNotMatch(src, /cvLayered|cvTreemapLayout|cvTarjan|squarify/, `${p.id} draws no graph of its own`);
-    for (const v of ["flow", "cost"]) assert.ok(!presentView(p, v, DATA, DEFS, {}).includes("cv-frame"), `${p.id} ${v}: no code frame`);
+    for (const v of ["coach", "cost"]) assert.ok(!presentView(p, v, DATA, DEFS, {}).includes("cv-frame"), `${p.id} ${v}: no code frame`);
   }
   const m = { view: "code", extraHtml: "<p>x</p>", code: null };
   assert.equal(cvFramed("samsara", m), '<div class="cv-frame cv-frame-samsara" data-cv-design="samsara" data-cv-level="none"><p>x</p></div>');
@@ -358,19 +360,19 @@ test("the page and the tool name the same measures: the treemap's colours, the M
 });
 
 // @req ARCH-17
-test("the system level shows the metrics scorecard right after its insights, from the codebase's metrics and wit_dora, with links to Flow in the page's scope; other levels don't", () => {
+test("the system level shows the metrics scorecard right after its insights, from the codebase's metrics and wit_dora, with links to Code › Delivery in the page's scope; other levels don't", () => {
   const metrics = { complexity: 0.04, cognitive: 0.02, nesting: 0, maintainability: 55.2, duplication: { share: 0.01, lines: 40, copies: [] }, size: { nloc: 4000, files: 30, functions: 200 }, coverageLines: 0.9, coverageBranches: 0.8, churnPerWeek: 100, instability: 0.5, hotspots: 1, cycles: 2,
     coupling: { median: 2, share: 0.07 }, testedness: 9.5,
     changeRisk: { share: 0.5, risky: 1, measured: 2, worst: [{ path: "src/hub.ts", score: 81.2, fn: "route", line: 14 }, { path: "src/u.ts", score: 2, fn: "u", line: 1 }] },
     cohesion: { share: 0.4, classes: 2, worst: [{ path: "src/store.ts", name: "Store", line: 3, methods: 5, share: 0.1 }] } };
   const dora = { deploys: 3, frequency: { perWeek: 3, band: "high" }, leadTime: { p50: 3_600_000, band: "elite" }, failureRate: { rate: 0, band: "elite" }, restore: { p50: null, band: null } };
   const c = codeCtx({ scope: { project: "/p", range: "30d" }, discover: { now: NOW } });
-  assert.equal(c.flowHref, toHash({ project: "/p", range: "30d", view: "flow" }));
+  assert.equal(c.deliveryHref, toHash({ project: "/p", range: "30d", view: "code", pic: "delivery" }));
   const html = renderCodeView(deepFreeze({ ...structuredClone(CODEBASE.system), metrics }), { ...c, dora, defs: DEFINITIONS });
   const order = ["cv-ins-h", "cv-met-h", "cv-pic-h"].map((id) => html.indexOf(`id="${id}"`));
   assert.ok(order.every((i, k) => i > 0 && (k === 0 || i > order[k - 1]!)), `insights, then metrics, then the picture: ${order}`);
   assert.equal((html.match(/<th scope="row">/g) ?? []).length, 23 + CODEBASE.system.map.files.length, "the scorecard's 23 rows, and the Map's table of files");
-  has(html, "55.2", "Maintainability index", `href="${esc(c.flowHref)}"`);
+  has(html, "55.2", "Maintainability index", `href="${esc(c.deliveryHref)}">See delivery</a>`);
   assert.ok(html.indexOf('id="cv-dup-h"') > html.indexOf('id="cv-cyc-h"'), "the duplicated copies after the cycles");
   // After the copies: the riskiest files to change (only those at 30 or more), then the least cohesive classes.
   const risk = html.indexOf('id="cv-risk-h"'), coh = html.indexOf('id="cv-coh-h"');

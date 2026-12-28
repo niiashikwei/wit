@@ -101,8 +101,8 @@ test("the real wit_codebase's metrics: Pipeline and Code groups with the scan's,
   // ARCH-15: the copies, each place a link that opens its file.
   const copies = await page.locator("#code-view .cv-dups li").allInnerTexts();
   assert.ok(copies.some((c) => /src\/api\/sum\.ts lines \d+–\d+/.test(c) && /src\/tools\/add\.ts lines \d+–\d+/.test(c)), copies.join(" | "));
-  // DORA rows link to Flow; a glossary link per row.
-  assert.equal(await page.locator('#code-view .cv-metrics a:text("See it over time in Flow")').count(), 4);
+  // DORA rows link to Code › Delivery; a glossary link per row.
+  assert.equal(await page.locator('#code-view .cv-metrics a:text("See delivery")').count(), 4);
   assert.equal(await page.locator('#code-view .cv-metrics a[href^="#glossary?metric="]').count(), 23);
   await page.locator("#code-view .cv-dups li a", { hasText: "src/api/sum.ts" }).first().click();
   await page.waitForFunction(() => document.querySelector<HTMLElement>("#code-view")?.dataset.cvLevel === "file", undefined, { timeout: 60_000 });

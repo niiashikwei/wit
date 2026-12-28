@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>com.example</groupId>
+  <artifactId>widgets</artifactId>
+  <version>1.0.0</version>
+  <build>
+    <plugins>
+      <plugin>
+        <groupId>org.liquibase</groupId>
+        <artifactId>liquibase-maven-plugin</artifactId>
+        <version>4.27.0</version>
+        <configuration>
+          <changeLogFile>src/main/resources/db/changelog.xml</changeLogFile>
+          <url>jdbc:mysql://localhost:3306/widgets</url>
+          <username>widgets</username>
+          <password>Pl4nted-Pom-Secret</password>
+          <createTable tableName="pom_table"/>
+        </configuration>
+      </plugin>
+    </plugins>
+  </build>
+</project>

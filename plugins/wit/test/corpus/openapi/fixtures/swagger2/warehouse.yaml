@@ -1,0 +1,170 @@
+swagger: '2.0'
+info:
+  title: Warehouse
+  version: '1.0.0'
+host: api.example.com
+basePath: /wh
+schemes:
+  - https
+definitions:
+  Pallet:
+    properties:
+      post:
+        type: string
+      options:
+        type: string
+parameters:
+  get:
+    name: get
+    in: query
+    type: string
+paths:
+  /bins:
+    get:
+      summary: Get bins
+      operationId: getBins
+      tags:
+        - bins
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post bins
+      operationId: postBins
+      tags:
+        - bins
+      responses:
+        200:
+          description: OK
+    parameters:
+      - name: tenant
+        in: header
+        required: true
+        schema:
+          type: string
+  /bins/{binId}:
+    get:
+      summary: Get bin
+      operationId: getBin
+      tags:
+        - bin
+      parameters:
+        - name: binId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    patch:
+      summary: Patch bin
+      operationId: patchBin
+      tags:
+        - bin
+      parameters:
+        - name: binId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete bin
+      operationId: deleteBin
+      parameters:
+        - name: binId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    summary: Operations on one item
+  /bins/{binId}/history:
+    get:
+      summary: Get history
+      operationId: getHistory
+      responses:
+        200:
+          description: OK
+    description: 'get: put: delete: are all allowed here'
+  /pallets:
+    get:
+      summary: Get pallets
+      operationId: getPallets
+      tags:
+        - pallets
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post pallets
+      operationId: postPallets
+      responses:
+        200:
+          description: OK
+    x-controller: items
+  /pallets/{palletId}:
+    get:
+      summary: Get pallet
+      operationId: getPallet
+      tags:
+        - pallet
+      parameters:
+        - name: palletId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put pallet
+      operationId: putPallet
+      tags:
+        - pallet
+      parameters:
+        - name: palletId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    patch:
+      summary: Patch pallet
+      operationId: patchPallet
+      tags:
+        - pallet
+      parameters:
+        - name: palletId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete pallet
+      operationId: deletePallet
+      parameters:
+        - name: palletId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    x-get:
+      summary: vendor extension
+      responses:
+        200:
+          description: OK

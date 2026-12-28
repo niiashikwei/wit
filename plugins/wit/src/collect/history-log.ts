@@ -16,6 +16,12 @@ const RENAME_LIMIT = 1000;
 export type RawEntry = { status: string; score: number | null; oldMode: string; newMode: string; oldOid: string; newOid: string; oldPath: string; newPath: string };
 export type LogCommit = { sha: string; parents: string[]; at: number; author: string; subject: string; body: string; entries: RawEntry[] };
 
+/**
+ * `s` as a string of its own. The log's paths and oids are slices of the chunk git streamed, and a slice holds its
+ * whole chunk (megabytes) while it lives: one kept past the chunk (interned for the job) is copied first.
+ */
+export const owned = (s: string): string => Buffer.from(s).toString();
+
 /** The `--raw -z` entries after a commit's header. */
 function rawEntries(text: string): RawEntry[] {
   const t = text.split("\0");

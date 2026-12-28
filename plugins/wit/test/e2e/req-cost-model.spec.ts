@@ -96,10 +96,10 @@ test("Models are named by family and version, sit on the tier ladder, and are pr
 type ModelFit = { agents: { type: string; runs: number; model: string; light: number; over: number; under: number; fits: boolean; note: string; saving: number; configured: string | null; definedIn: string | null }[]; selected: { agents: (Fit & { type: string })[] } | null };
 
 // @req MODEL-5
-test("Agents are judged on their own replies: Setup shows each agent type's model, runs, light share and fit; an overpowered search suggests scout on Haiku", async ({ S }) => {
-  const o = await view(S, "#setup?details=1");
+test("Agents are judged on their own replies: Practices › Tools shows each agent type's model, runs, light share and fit; an overpowered search suggests scout on Haiku", async ({ S }) => {
+  const o = await view(S, "#practices?pic=tools");
   const [m] = answers<ModelFit>(S, o, "wit_model_fit");
-  const rows = await rowsOf(sectionOf(o.page.locator("#det-setup"), "Agent models").locator("table"));
+  const rows = await rowsOf(sectionOf(o.page.locator("#det-practices"), "Agent models").locator("table"));
   assert.deepEqual(rows, m.agents.map((a) => [a.type.toUpperCase(), `${a.configured ?? "default"} ${a.definedIn ?? "built-in"}`, a.model, String(a.runs), fmtPct(a.light), `${a.under >= 2 ? "✕ Underpowered" : a.fits ? "✓ Fits" : "! Overpowered"} ${a.note}`, a.saving >= 0.005 ? fmtMoney(a.saving) : "–"]));
   // The searcher ran on Opus and only searched: light, overpowered, Haiku suggested. The helper ran on Haiku: it fits.
   const searcher = m.agents.find((a) => a.type === "searcher")!;

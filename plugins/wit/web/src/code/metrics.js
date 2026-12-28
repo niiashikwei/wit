@@ -99,11 +99,11 @@ export function cvMetricRows(m, dora, defs) {
   });
 }
 
-/** The scorecard as a table; ctx.flowHref links each DORA row to Flow's charts. */
+/** The scorecard as a table; ctx.deliveryHref links each DORA row to Code › Delivery's charts (FLOW-14). */
 export function cvMetrics(rows, ctx) {
   const rating = (r) => (r.word ? pill(r.status, r.word) : r.why ? pill("unknown") : '<span class="meta">Not rated</span>');
   const now = (r) => `${esc(r.shown)}${r.why ? ` <span class="meta">${esc(r.why)}</span>` : ""}`;
-  const how = (r) => `${esc(r.how)}${r.dora ? ` <a href="${esc(ctx.flowHref)}">See it over time in Flow</a>` : ""}`;
+  const how = (r) => `${esc(r.how)}${r.dora ? ` <a href="${esc(ctx.deliveryHref)}">See delivery</a>` : ""}`;
   const row = (r) => `<tr><th scope="row"><a href="#glossary?metric=${esc(r.id)}">${esc(r.name)}</a></th><td class="num">${now(r)}</td><td>${rating(r)}</td><td>${esc(r.what)}</td><td class="meta">${how(r)}</td></tr>`;
   const groups = [...new Set(rows.map((r) => r.group))];
   const body = groups.map((g) => `<tbody><tr class="cv-met-group"><th scope="rowgroup" colspan="5">${esc(g)}</th></tr>${rows.filter((r) => r.group === g).map(row).join("")}</tbody>`).join("");

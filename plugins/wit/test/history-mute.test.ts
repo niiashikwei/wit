@@ -102,7 +102,7 @@ test("each mute resolved against what its commit holds: muted with its flag's fi
   assert.deepEqual(seen, ["c1", "c2", "c3", "c1"], "a mute with no sha reads no commit");
 });
 
-const FRAME: Frame = { ready: true, reason: null, retry_after_s: null, readiness: "complete", inputs_version: "v", horizon: { filled: 3, total: 3 }, head: NO_HEAD };
+const FRAME: Frame = { ready: true, reason: null, retry_after_s: null, readiness: "complete", read: 100, inputs_version: "v", horizon: { filled: 3, total: 3 }, head: NO_HEAD };
 const commit = { sha: "a1b2c3d4e5f6", subject: "feat: x", attribution: { mark: "none" as const, label: "no AI mark" as const, basis: null } };
 const item = (over: Partial<RangeItem>): RangeItem => ({ fid: "f0", class: "introduced", family: "cycles", rule: "file-cycle", severity: 1, blame: "exact", event: false, subjects: ["a.ts", "b.ts"], commit, ...over });
 

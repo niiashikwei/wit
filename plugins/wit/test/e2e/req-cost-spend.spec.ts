@@ -267,8 +267,8 @@ test("Calls that only watch CI or a PR, by kind, each costed as the next main-se
 type Tokens = { totals: Record<"work" | "orchestration" | "replies", { new: number; cached: number }>; sessions: { session: string; branch: string | null; own: Record<string, number>; agents: Record<string, number> }[]; agents: { type: string; runs: number; own: Record<string, number>; agents: Record<string, number> }[]; hooks: { name: string; runs: number; chars: number; tokens: number }[]; skills: { name: string; loads: number; chars: number; tokens: number }[]; estimated: { hooks: number; skills: number } };
 
 // @req COST-2
-test("Setup: tokens split into work, orchestration and replies; by session (agents apart), by agent type (nested under the type that started them); hook and skill context labelled as estimates", async ({ S }) => {
-  const o = await view(S, "#setup?details=1");
+test("Practices › Tools: tokens split into work, orchestration and replies; by session (agents apart), by agent type (nested under the type that started them); hook and skill context labelled as estimates", async ({ S }) => {
+  const o = await view(S, "#practices?pic=tools");
   const { page } = o;
   const [t] = answers<Tokens>(S, o, "wit_tokens");
   const fresh = (x: Record<string, number>) => (x.work ?? 0) + (x.orchestration ?? 0) + (x.replies ?? 0);

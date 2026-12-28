@@ -1,0 +1,49 @@
+﻿openapi: '3.0.0'
+info:
+  title: Ünïcødé API
+  version: '1.0.0'
+  description: 'Ğet: not a key'
+paths:
+  /café/{menuId}:
+    get:
+      summary: Menü abrufen ☕
+      operationId: getMenu
+      tags:
+        - menu
+      responses:
+        200:
+          description: OK
+  /用户/{id}:
+    get:
+      summary: Get user
+      operationId: getUser
+      tags:
+        - user
+      description: 获取用户
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete user
+      operationId: deleteUser
+      tags:
+        - user
+      responses:
+        204:
+          description: Deleted
+  /naïve/search:
+    post:
+      summary: Post search
+      operationId: postSearch
+      responses:
+        200:
+          description: OK
+  /emoji/🚀:
+    get:
+      summary: Get rocket
+      operationId: getRocket
+      tags:
+        - rocket
+      responses:
+        200:
+          description: OK

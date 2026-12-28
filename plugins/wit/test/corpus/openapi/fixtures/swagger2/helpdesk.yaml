@@ -1,0 +1,78 @@
+swagger: '2.0'
+info:
+  title: Helpdesk
+  version: '1.0.0'
+host: api.example.com
+basePath: /
+schemes:
+  - https
+definitions:
+  Ticket:
+    type: object
+    properties:
+      get:
+        type: string
+      paths:
+        type: array
+paths:
+  /tickets:
+    post:
+      summary: Post tickets
+      operationId: postTickets
+      responses:
+        200:
+          description: OK
+    get:
+      summary: Get tickets
+      operationId: getTickets
+      tags:
+        - tickets
+      responses:
+        200:
+          description: OK
+  /tickets/{ticketId}:
+    get:
+      summary: Get ticket
+      operationId: getTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put ticket
+      operationId: putTicket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete ticket
+      operationId: deleteTicket
+      tags:
+        - ticket
+      parameters:
+        - name: ticketId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+  /tickets/{ticketId}/replies:
+    get:
+      summary: Get replies
+      operationId: getReplies
+      responses:
+        200:
+          description: OK

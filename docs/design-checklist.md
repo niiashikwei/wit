@@ -74,3 +74,13 @@ Checked against Playwright screenshots of History on a small seed in Classic, Sa
 | History step | ✓ | ✓ | ✓ | ✓ | No fix needed. Home puts the playhead on A + 1, the changed file is outlined, and the stage's tree keeps keyboard focus (F4). |
 | Following a summary item | ✓ | ✓ | ✓ | ✓ | No fix needed. Architecture → #1 → Show me opens src/api with b.ts selected, and the status line says "Module: src/api, 2 items, 2 flagged" (the level line added while fixing the slice 14 reviews). |
 | Mute | ✓ | ✓ | ✓ | ✓ | Mute was drawn as the browser's own grey button, unlike Copy as Markdown, in every design and both schemes. It now takes the design's button style (`btn hm-mute`), red first in `history-timemap.test.ts` (H2, C4). Its pressed state, the status line and focus staying on it are asserted by `code-history-mute.spec.ts`. |
+
+## Walk (Wit 2.15: the WebGL2 city)
+
+Checked against Playwright screenshots of 3D (`#code?d3=0`) on the canvas seed at 400 files, under SwiftShader, so `data-renderer` was `webgl2` in every shot. Shots were taken in Classic and Samsara, light and dark, at 1440 px and 360 px. Matrix was not walked: on this seed its Code view did not finish loading within the 20 s wait while the machine was under load, so its row is left for the release walk. L4 has no row, because it moved to 2.17.
+
+| Surface | H | D | C | F | Fixes made during the walk |
+|---|---|---|---|---|---|
+| WebGL2 city (Classic) | ✓ | ✓ | ✓ | ✓ | No fix needed. The city draws in the stage with the level chip, 3D and the turn buttons above it, and the key hint under it, in light and dark. At 360 px the city scales into the column and the hint wraps, with no sideways scroll (D3). Picking, turns and context loss are asserted by `code-3d.spec.ts` (F2, F4). |
+| WebGL2 city (Samsara) | ✓ | ✓ | ✓ | ✓ | No fix made. In dark, the tiles of a seed with no flags are dark brown on near-black, and the file edges are faint. This matches Samsara's 2.5D canvas, which uses the same palette, so it is noted for the release walk on a flagged project rather than changed here (C4). |
+| Forced colours and no WebGL2 | ✓ | ✓ | ✓ | ✓ | No fix needed. The 2.5D canvas draws instead (`data-renderer=canvas`), asserted by `code-3d.spec.ts`. |

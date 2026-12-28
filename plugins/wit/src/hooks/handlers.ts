@@ -18,6 +18,7 @@ import {
   log,
   recordSaving,
   saveState,
+  setSpendProject,
   type State,
 } from "./store.ts";
 import { notice } from "./update.ts";
@@ -278,7 +279,9 @@ export function run(event: string | undefined) {
   try {
     const handler = HANDLERS[event ?? ""];
     if (!handler || !Object.hasOwn(HANDLERS, event!)) return;
-    if (disabledHere(event!, isDict(inp) ? (inp as Input) : {})) return;
+    const input = isDict(inp) ? (inp as Input) : {};
+    if (disabledHere(event!, input)) return;
+    setSpendProject(process.env.CLAUDE_PROJECT_DIR || (typeof input.cwd === "string" ? input.cwd : null));
     handler(inp as Input, loadTuning());
   } catch {
     /* hooks never break the session */

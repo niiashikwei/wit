@@ -24,8 +24,8 @@
     - text: Updated 0 s ago
   - tabpanel "Overview":
     - paragraph: The hub · 0 of 6 realms read
-    - paragraph: 4 of 4 targets met; nothing waits on you, nothing running.
-    - paragraph: 1 helping 3 not judged
+    - paragraph: 1 needs you now; nothing else has a dollar value yet.
+    - paragraph: 2 helping 1 hurting 1 not judged
     - paragraph: What changed No key number moved by 5% or more over the range.
     - paragraph:
       - 'link "Prompting is Needs work (46). Next step up: success checks."':
@@ -33,45 +33,126 @@
     - navigation "Turn the wheel":
       - link "Glossary":
         - /url: "#glossary"
-      - link "Flow":
-        - /url: "#flow"
-    - button "Waiting on you 0 Why?"
-    - button "What is Waiting on you?": ⓘ
-    - button "Running now 0 Why?"
-    - button "What is Running now?": ⓘ
+      - link "Delivery":
+        - /url: "#code?pic=delivery"
+    - group: Right now 0 running · 4 finished lately
+    - region "The turns, most pressing first":
+      - heading "The turns, most pressing first" [level=2]
+      - paragraph:
+        - text: "Most important first: anything critical, then what each change is expected to be worth a month."
+        - link "How the ranking works":
+          - /url: "#glossary?metric=briefing.valueUsdMonth"
+      - paragraph:
+        - text: "No hourly rate set: dollars of your time use $100/h, the default."
+        - link "Set your rate in Practices":
+          - /url: "#practices"
+        - text: .
+      - list:
+        - listitem:
+          - 'heading "1. Critical: Review is bad" [level=3]'
+          - paragraph: Graded bad by Landings reviewed by either route.
+          - paragraph: Review is graded bad.
+          - paragraph: from Code › Delivery
+          - paragraph:
+            - link "Open Code › Delivery":
+              - /url: "#code?metric=health.score&item=review&pic=delivery"
+            - 'link "Evidence: Code › Delivery"':
+              - /url: "#code?pic=delivery"
+            - button "Details"
+        - listitem:
+          - 'heading "2. Have Claude verify with `npm run verify`" [level=3]'
+          - paragraph: Only 0% of your fixes and features said how to check them.
+          - paragraph: Points, not dollars
+          - paragraph: 70% sure
+          - paragraph: "Effort and undo: up to an hour · undo any time (Apply's own undo)"
+          - paragraph: from Coach
+          - paragraph:
+            - button "Apply…"
+            - link "Open Improvements › Next":
+              - /url: "#improvements?item=success-check"
+            - 'link "Evidence: Coach"':
+              - /url: "#coach"
+            - button "Details"
+        - listitem:
+          - heading "3. Point Claude at the file and paste the error" [level=3]
+          - paragraph: "Your prompts' context score is 20 over the last 14 days: Claude starts by searching for what you already know."
+          - paragraph: Points, not dollars
+          - paragraph: 60% sure
+          - paragraph: "Effort and undo: up to an hour · nothing to undo"
+          - paragraph: from Cost
+          - paragraph:
+            - link "Practise in the Coach":
+              - /url: "#coach"
+            - link "Open Improvements › Next":
+              - /url: "#improvements?item=context-template"
+            - 'link "Evidence: Cost"':
+              - /url: "#cost"
+            - button "Details"
+        - listitem:
+          - heading "4. Have reviewer end on a verdict line" [level=3]
+          - paragraph: "No \"VERDICT: …\" line in reviewer (4 runs), so approvals and change requests can't be counted."
+          - paragraph: "Not priced: no dollar estimate yet"
+          - paragraph: odds unknown, counted as 50%
+          - paragraph: "Effort and undo: up to an hour"
+          - paragraph: from Practices › Tools
+          - paragraph:
+            - link "Open Improvements › Next":
+              - /url: "#improvements?item=review-verdicts"
+            - 'link "Evidence: Practices › Tools"':
+              - /url: "#practices?pic=tools"
+            - button "Details"
+      - group: All of it, by realm 4 items ranked
+    - region "The hub and the realms, a line each":
+      - heading "The hub and the realms, a line each" [level=2]
+      - list:
+        - listitem:
+          - img "Nothing to act on"
+          - link "Overview":
+            - /url: "#overview"
+          - text: Nothing in the briefing
+        - listitem:
+          - img "Needs attention"
+          - link "Code":
+            - /url: "#code"
+          - text: "1 in the briefing: #1 Review is bad In the briefing:"
+          - 'link "#1 : Review is bad"':
+            - /url: "#overview?item=health%3Areview"
+        - listitem:
+          - img "Needs a look"
+          - link "Cost":
+            - /url: "#cost"
+          - text: "1 in the briefing: #3 Point Claude at the file and paste the error In the briefing:"
+          - 'link "#3 : Point Claude at the file and paste the error"':
+            - /url: "#overview?item=context-template"
+        - listitem:
+          - img "Needs a look"
+          - link "Practices":
+            - /url: "#practices"
+          - text: "1 in the briefing: #4 Have reviewer end on a verdict line In the briefing:"
+          - 'link "#4 : Have reviewer end on a verdict line"':
+            - /url: "#overview?item=review-verdicts"
+        - listitem:
+          - img "Needs a look"
+          - link "Coach":
+            - /url: "#coach"
+          - text: "1 in the briefing: #2 Have Claude verify with `npm run verify` In the briefing:"
+          - 'link "#2 : Have Claude verify with `npm run verify`"':
+            - /url: "#overview?item=success-check"
+      - heading "The next turn" [level=3]
+      - list:
+        - listitem:
+          - img "Nothing to act on"
+          - link "Improvements":
+            - /url: "#improvements"
+          - text: Nothing in the briefing
+    - paragraph: "From the briefing: one ranking every design shows. Critical items come first and are never hidden; then priced items by expected dollars a month (value × how sure; grades A 0.9 · B 0.7 · C 0.4 · D 0.2; unknown odds count as 0.5); then what can't be priced, by band."
+    - button "Needs you now 1 Bad Why?"
+    - button "What is Needs you now?": ⓘ
+    - button "Also flagged 0 Good Why?"
+    - button "What is Also flagged?": ⓘ
+    - button "Value a month, expected ≈$0 Why?"
+    - button "What is Value a month, expected?": ⓘ
     - button "Health score 80 Good Why?"
     - button "What is Health score?": ⓘ
-    - button "Targets met 4 of 4 Why?"
-    - button "What is Targets met?": ⓘ
-    - region "Do this next":
-      - heading "Do this next" [level=2]
-      - list:
-        - listitem:
-          - text: "Have Claude verify with `npm run verify` Suggested success checks 0% → 70%+ · 70% sure"
-          - paragraph:
-            - text: A success check lets Claude prove its own work instead of you finding what broke.
-            - link "What's this?":
-              - /url: "#glossary?metric=coach.successCheckRate"
-          - paragraph: Only 0% of your fixes and features said how to check them.
-          - button "Apply…"
-          - button "Dismiss…"
-        - listitem:
-          - text: Point Claude at the file and paste the error Suggested up to +30 prompt score · 60% sure
-          - paragraph:
-            - text: "Context is what Claude can't find on its own: the file (@path) and the exact error save a round of searching."
-            - link "What's this?":
-              - /url: "#glossary?metric=coach.skillContext"
-          - paragraph: "Your prompts' context score is 20 over the last 14 days: Claude starts by searching for what you already know."
-          - text: "fix the failing test In @<file>. The error: ``` <paste the error or output> ```"
-          - link "Practise in the Coach":
-            - /url: "#coach"
-          - button "Dismiss…"
-      - link "Every action and how past ones worked":
-        - /url: "#improvements?details=1"
-    - region "Top improvements":
-      - heading "Top improvements" [level=2]
-      - list:
-        - listitem: Have reviewer end on a verdict line score 60
-      - link "See the whole backlog":
-        - /url: "#improvements"
     - button "Show details"
+    - status

@@ -1,0 +1,32 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Device {
+  serial   String    @id
+  model    String
+  firmware String    @default("1.0.0")
+  config   Json      @default("{}")
+  readings Reading[]
+
+  @@map("devices")
+}
+
+model Reading {
+  id           BigInt   @id @default(autoincrement())
+  deviceSerial String   @map("device_serial")
+  takenAt      DateTime @map("taken_at")
+  value        Float
+  payload      Json?    @db.JsonB
+  device       Device   @relation(fields: [deviceSerial], references: [serial])
+
+  @@index([takenAt], type: Brin)
+  @@index([payload(ops: JsonbPathOps)], type: Gin)
+  @@index([deviceSerial, takenAt], map: "readings_device_time_idx")
+  @@map("readings")
+}

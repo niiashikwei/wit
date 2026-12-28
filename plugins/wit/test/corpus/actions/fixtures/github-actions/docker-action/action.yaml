@@ -1,0 +1,12 @@
+name: Lint in a container
+description: Runs the linter image
+inputs:
+  test:
+    description: Paths to lint
+    default: .
+runs:
+  using: docker
+  image: Dockerfile
+  args:
+    - ${{ inputs.test }}
+  steps: none

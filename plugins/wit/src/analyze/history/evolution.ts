@@ -3,11 +3,14 @@
  * one MCP gets (≤ COMPACT_MAX bytes of JSON: the top TOP flags by rank, each with its fid, "+N more"
  * fetched with `offset`, the newest release tags), the page's (≤ PAGE_MAX), the version probe (< 1
  * KB) and the frames (≤ FRAMES_MAX). Every answer carries the same frame: whether it is ready and why
- * not (one of REASONS), its readiness, `inputs_version`, whole-horizon progress and `head`. One that is
+ * not (one of REASONS), its readiness, how much of the range is read, `inputs_version`, whole-horizon
+ * progress and `head`; the compact answer also carries the range's entities changed (2.14). One that is
  * not ready has a ready one's shape, with null leaves and empty lists. Pure.
  */
 import type { Readiness } from "./readiness.ts";
-import { FOLD_SECTIONS, regressions, type Section, type summarize, type SummaryItem } from "./summary.ts";
+import type { EntityItem } from "./entity-summary.ts";
+import { toMarkdown } from "./markdown.ts";
+import { FOLD_SECTIONS, readsEarlier, regressions, type Section, type summarize, type SummaryItem } from "./summary.ts";
 
 /** The most bytes of JSON in a compact answer's data (MCP's whole result then stays within 8 KB). */
 export const COMPACT_MAX = 3600;
@@ -18,6 +21,8 @@ export const VERSION_MAX = 1024;
 /** Flags a compact answer lists, and release tags. */
 export const TOP = 10;
 export const TAGS = 20;
+/** Entity changes a compact answer lists. */
+export const TOP_ENTITIES = 5;
 
 export type Head = { sha: string | null; refsHash: string | null; branch: string | null; aheadOfMain: number | null };
 /** What every History answer carries besides its content. */
@@ -26,6 +31,8 @@ export type Frame = {
   reason: string | null;
   retry_after_s: number | null;
   readiness: Readiness | null;
+  /** The share of (A, B] the fold has read under this scan pass, 0 to 100 ("reading… k%" until complete); null without a range. */
+  read: number | null;
   inputs_version: string;
   horizon: { filled: number; total: number };
   head: Head;
@@ -57,6 +64,18 @@ export function picked(f: { section: string; class: string; family: string; subj
   // A module's subject is its folder with no trailing slash (flagsNamed strips it the same way).
   const name = p.focus.replace(/\/$/, "");
   return f.subjects.some((s) => s === name || s.startsWith(`${name}/`));
+}
+
+/**
+ * Whether an entity change is one `pick` asks for: `only` names its section; `focus` is its key, a root (`api:`,
+ * `db:`, `ci:`) it is under, or a key it is under (a table's columns: the key and a dot; an Infra file's entities:
+ * `ci:<path>` and a #).
+ */
+export function pickedEntity(e: { section: string; key: string }, p: Omit<Pick, "offset">): boolean {
+  if (p.only !== null && e.section !== p.only) return false;
+  const f = p.focus;
+  // Under a root, a table's key holds its columns (`.`) and an Infra file's path its entities (`#`, 2.15).
+  return f === null || e.key === f || e.key.startsWith(f.endsWith(":") ? f : `${f}${f.startsWith("ci:") ? "#" : "."}`);
 }
 
 /** The headline, with the commits HEAD's branch has past B₀ named: they aren't counted. */
@@ -96,35 +115,57 @@ export function compactOf(frame: Frame, range: RangeEcho, s: Summary | null, p: 
     releaseTags: releaseTags(tags),
   };
   const flag = (f: SummaryItem) => ({ fid: f.fid, class: f.class, story: f.story, mark: f.commit ? f.commit.attribution.label : null, ...(f.muted ? { muted: true } : {}) });
+  const ents = s && folded ? s.entities.filter((e) => pickedEntity(e, p)) : [];
+  const entity = (e: EntityItem) => ({ key: e.key, class: e.class, story: e.story });
   let shown = all.slice(p.offset, p.offset + TOP).map(flag);
+  let shownE = ents.slice(0, TOP_ENTITIES).map(entity);
   const answer = () => {
     const more = all.length - p.offset - shown.length;
-    const bounded = shown.some((f) => all.find((x) => x.fid === f.fid)!.blame === "bounded");
+    const moreE = ents.length - shownE.length;
+    const bounded = shown.some((f) => readsEarlier(all.find((x) => x.fid === f.fid)!));
     return {
       ...base,
       findings: shown,
       more: more > 0 ? `+${more} more: call again with offset=${p.offset + shown.length}` : null,
       hint: bounded ? "A flag introduced at or before a commit was there before the range: call again with flag=<its fid> to read earlier history" : null,
+      entities: shownE,
+      entityTotal: s && folded ? ents.length : null,
+      entitiesMore: moreE > 0 ? `+${moreE} more: narrow with focus=api:, db:<table> or ci:<file>` : null,
     };
   };
-  while (shown.length && bytes(answer()) > COMPACT_MAX) shown = shown.slice(0, -1);
+  // Over the budget, the longer list gives way (flags counted against twice the entities').
+  while ((shown.length || shownE.length) && bytes(answer()) > COMPACT_MAX) {
+    if (shown.length >= 2 * shownE.length) shown = shown.slice(0, -1);
+    else shownE = shownE.slice(0, -1);
+  }
   return answer();
 }
 
-/** The page's answer: the frame, the range, the whole summary and every release tag, its flags cut from the end (each section's counted) to fit PAGE_MAX. */
+/** Copy as Markdown's text (SNAP-6): the summary as Markdown, below complete with how much of the range is read (ARCH-38); null with no summary. */
+export function markdownOf(frame: Frame, s: Summary | null): string | null {
+  return s ? toMarkdown(s, undefined, { reading: frame.readiness === "complete" ? null : frame.read }) : null;
+}
+
+/** The page's answer: the frame, the range, the whole summary and every release tag, its flags, then its entities, cut from the end (each counted) to fit PAGE_MAX. */
 export function pageOf(frame: Frame, range: RangeEcho, s: Summary | null, tags: readonly string[]) {
   const answer = { ...frame, range, headline: s && frame.readiness === "complete" ? headlineOf(s, frame.head) : null, summary: s, releaseTags: [...tags].reverse() };
-  if (!s || bytes(answer) <= PAGE_MAX) return { ...answer, cut: 0 };
+  if (!s || bytes(answer) <= PAGE_MAX) return { ...answer, cut: 0, entitiesCut: 0 };
   const findings = [...s.findings];
-  let cut = 0;
-  const of = () => ({ ...s, findings, sections: s.sections.map((x) => ({ ...x, items: x.items.filter((f) => findings.includes(f)) })) });
-  // A flag is listed in its section and in the ranked list: a cut takes it from both.
-  const step = Math.max(1, Math.ceil(findings.length / 20));
-  while (findings.length && bytes({ ...answer, summary: of() }) > PAGE_MAX) {
-    findings.splice(-step, step);
-    cut += step;
-  }
-  return { ...answer, summary: of(), cut: Math.min(cut, s.findings.length) };
+  const entities = [...s.entities];
+  const of = () => {
+    const [kf, ke] = [new Set(findings), new Set(entities)];
+    return { ...s, findings, entities, sections: s.sections.map((x) => ({ ...x, items: x.items.filter((f) => kf.has(f)), ...(x.entities ? { entities: x.entities.filter((e) => ke.has(e)) } : {}) })) };
+  };
+  // A flag (an entity) is listed in its section and in the ranked list: a cut takes it from both. Flags go first.
+  const cutFrom = (list: unknown[]) => {
+    const step = Math.max(1, Math.ceil(list.length / 20));
+    let cut = 0;
+    while (list.length && bytes({ ...answer, summary: of() }) > PAGE_MAX) cut += list.splice(-step, step).length;
+    return cut;
+  };
+  const cut = cutFrom(findings);
+  const entitiesCut = cutFrom(entities);
+  return { ...answer, summary: of(), cut, entitiesCut };
 }
 
 /** The version probe: the frame alone, with how far the fold has reached. */

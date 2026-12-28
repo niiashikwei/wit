@@ -1,0 +1,53 @@
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    env:
+      deploy-staging: "no"
+    outputs:
+      image: ${{ steps.meta.outputs.image }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: meta
+        run: echo "image=app:${{ github.sha }}" >> "$GITHUB_OUTPUT"
+      - run: docker build -t app .
+      - uses: actions/upload-artifact@v4
+        with:
+          name: image
+          path: image.tar
+
+  deploy-staging:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: staging
+      url: https://staging.example.com
+    concurrency: staging
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: ./deploy.sh staging
+      - run: ./smoke.sh staging
+
+  deploy-production:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    environment:
+      name: production
+      url: https://example.com
+    steps:
+      - uses: actions/download-artifact@v4
+      - run: ./deploy.sh production
+
+  smoke:
+    needs:
+      - deploy-staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - run: ./smoke.sh staging --full
+      - run: ./report.sh

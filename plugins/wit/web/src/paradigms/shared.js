@@ -51,6 +51,6 @@ export function cvFrameCss(design, vars, rules = []) {
   const sel = `:root[data-paradigm="${design}"] .cv-frame`;
   const decl = [["--cv-node", vars.node], ["--cv-node-ink", vars.nodeInk], ["--cv-edge", vars.edge], ["--cv-cycle", vars.cycle], ...vars.heat.map((h, i) => [`--cv-heat-${i}`, h]), ["--cv-heat-none", vars.none]].map(([k, v]) => `${k}:${v}`).join(";");
   // The picked picture in the lens switch takes the node pair, which each design keeps at AA.
-  const lens = `${sel} .cv-lens a[aria-current="true"]{background:var(--cv-node-ink);color:var(--cv-node)}`;
+  const lens = `${sel} .cv-lens a[aria-current]{background:var(--cv-node-ink);color:var(--cv-node)}`;
   return [`${sel}{${decl}}`, lens, ...rules.map(([s, body]) => `${sel} ${s}{${body}}`)].join("\n");
 }

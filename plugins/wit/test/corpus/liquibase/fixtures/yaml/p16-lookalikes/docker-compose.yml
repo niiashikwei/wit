@@ -1,0 +1,6 @@
+services:
+  migrate:
+    image: liquibase/liquibase
+    command: --changelog-file=db/changelog.yaml update
+    environment:
+      LIQUIBASE_COMMAND_PASSWORD: Pl4nted-Lookalike-Yaml-Secret

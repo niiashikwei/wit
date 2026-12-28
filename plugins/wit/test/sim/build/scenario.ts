@@ -5,7 +5,7 @@
  */
 import { mkdirSync, readFileSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
-import { type Files, fold, parentsOf, type Report, type Scenario } from "../scenario-types.ts";
+import { type Files, filesOf, fold, parentsOf, type Report, type Scenario } from "../scenario-types.ts";
 import { CACHE_DIR, cached, contentKey } from "./cache.ts";
 import { fastImport, runGit, type StreamCommit, type StreamTag, stream } from "./fastimport.ts";
 
@@ -19,7 +19,7 @@ export function compile(s: Scenario): { commits: StreamCommit[]; tags: StreamTag
   const parents = parentsOf(s);
   // Each step's changes against its first parent, from one pass that holds only the trees later steps read.
   const delta = new Map<string, Files>();
-  fold(s, (st) => st.files, { want: [], onStep: (st, d) => delta.set(st.id, d) });
+  fold(s, filesOf, { want: [], onStep: (st, d) => delta.set(st.id, d) });
   const mark = new Map(s.steps.map((st, i) => [st.id, i + 1]));
   const tags: StreamTag[] = [];
   const commits = s.steps.map((st): StreamCommit => {
@@ -116,9 +116,10 @@ export function build(s: Scenario, dir: string): Built {
   return { dir, shas: shasOf(dir, s) };
 }
 
-const SOURCES = ["fastimport.ts", "scenario.ts", "cache.ts", "../scenario-types.ts"].map((f) => join(import.meta.dirname, f));
+/** The code a build's output depends on, which its cache key reads. */
+export const BUILD_SOURCES = ["fastimport.ts", "scenario.ts", "cache.ts", "../scenario-types.ts", "../infra.ts", "../../../src/core/gitenv.ts"].map((f) => join(import.meta.dirname, f));
 /** The cache key of a scenario's build: its declaration and the code that builds it. */
-export const keyOf = (s: Scenario) => contentKey(JSON.stringify(s), ...SOURCES.map((f) => readFileSync(f, "utf8")));
+export const keyOf = (s: Scenario) => contentKey(JSON.stringify(s), ...BUILD_SOURCES.map((f) => readFileSync(f, "utf8")));
 
 /** The scenario's build, made once per cache (test-results/sim-cache) and shared: copy it before changing it. */
 export function buildCached(s: Scenario, base = CACHE_DIR): Built {

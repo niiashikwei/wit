@@ -93,10 +93,14 @@ test("treemap render: an SVG of focusable links named in words with data-focus, 
   assert.ok(table.includes("<caption") && table.includes('scope="col"') && table.includes('scope="row"'));
   for (const m of ["churn", "coverage", "size"] as const) assert.ok(cvRenderTreemap(ns, { measure: m, href }).includes(`Colour: ${{ churn: "churn", coverage: "coverage", size: "size" }[m]}`), m);
   assert.ok(cvRenderTreemap([], { href }).includes("Nothing to draw"), "no modules says so");
+  // One is one: a module of one file, one line or one churned line, and two of each.
+  const counted = (over: Record<string, unknown>, measure: "size" | "churn") => cvRenderTreemap([node("one", { nloc: 1, ...over }), node("two", { nloc: 2, files: 2, churn: 2 })], { measure, href });
+  assert.ok(counted({ files: 1 }, "size").includes('aria-label="one: 1 line, 1 file"') && counted({ files: 1 }, "size").includes('aria-label="two: 2 lines, 2 files"'));
+  assert.ok(counted({ churn: 1 }, "churn").includes('aria-label="one: 1 line, churn 1 line"') && counted({ churn: 1 }, "churn").includes('aria-label="two: 2 lines, churn 2 lines"'));
   assert.ok(cvRenderTreemap(ns, { href }).includes('aria-label="Treemap'), "a default label");
   // A module with no complexity measured, one too small for a label, and the root's name.
   const small = cvRenderTreemap([node("big", { nloc: 10000 }), node("tiny", { nloc: 1, maxCyclomatic: null })], { href, box: { w: 300, h: 200 } });
-  assert.ok(small.includes('aria-label="tiny: 1 lines, max complexity not measured"') && small.includes('fill="var(--cv-heat-none)"'));
+  assert.ok(small.includes('aria-label="tiny: 1 line, max complexity not measured"') && small.includes('fill="var(--cv-heat-none)"'));
   assert.equal((small.match(/<text /g) ?? []).length, 1, "a cell too small for its name is named by its link only");
   assert.deepEqual([cvName({ path: "", name: "" }), cvName({ path: "src/x", name: "" }), cvName({ path: "src/x", name: "x" })], ["(root)", "src/x", "x"]);
 });
@@ -211,13 +215,14 @@ test("the renderers are in the page bundle after the modules they use and before
   const { bundle, MODULES } = await import("../build/inline.ts");
   const { readFileSync } = await import("node:fs");
   const { join } = await import("node:path");
-  const code = ["scene/svg.js", "history/layout.js", "history/lod.js", "history/legend.js", "scene/stage.js", "scene/canvas.js", "code/treemap.js", "code/map.js", "code/depmap.js", "code/depmatrix.js", "code/view.js"];
+  const code = ["scene/svg.js", "history/layout.js", "history/lod.js", "history/legend.js", "scene/stage.js", "scene/project.js", "scene/canvas.js", "scene/gl.js", "scene/city.js", "code/treemap.js", "code/map.js", "code/depmap.js", "code/depmatrix.js", "code/view.js"];
   for (const f of code) assert.ok(MODULES.includes(f), f);
   assert.ok(code.every((f, i) => i === 0 || MODULES.indexOf(f) > MODULES.indexOf(code[i - 1]!)), "each after what it imports");
   assert.ok(MODULES.indexOf("scene/svg.js") > MODULES.indexOf("lens.js") && MODULES.indexOf("code/treemap.js") > MODULES.indexOf("charts.js") && MODULES.indexOf("code/view.js") < MODULES.indexOf("paradigms/geometry.js"));
   const W = new Function(`${bundle((f: string) => readFileSync(join(import.meta.dirname, "..", "web", "src", f), "utf8"))}; return W;`)();
   assert.equal(typeof W.cvRenderDepMap, "function");
   assert.equal(typeof W.cvRenderMap, "function");
+  assert.equal(typeof W.cityStage, "function", "the WebGL2 city is in the page (ARCH-43)");
   assert.ok(W.renderCodeView({ level: "system", focus: "", depth: 1, scanned: { files: 1, skipped: 0, at: 1, pending: 0 }, approximate: true, notes: [], key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [] }, { focus: "", lens: null, href: () => "#code", now: 2 }).includes('data-cv-level="system"'));
 });
 

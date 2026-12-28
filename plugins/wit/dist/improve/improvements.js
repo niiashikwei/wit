@@ -37,6 +37,8 @@ export const SLOW_ANSWER_MS = 15 * 60_000;
                         
                                                       
                                                                            
+                                                                                                             
+                                                      
  
 
                 
@@ -126,6 +128,13 @@ const make = (i                                    )              => ({
   score: scoreOf(i),
 });
 
+/** The improvement a hook over its event's budget gets, once it has run enough to rank (5 runs): its id, else null. */
+export const slowHookImprovementId = (h                                                    , budget                    ) =>
+  budget && h.p95 != null && h.p95 > budget && h.runs >= 5 ? `slow-hook-${h.name}` : null;
+/** The improvement a skill or agent whose work came up without it gets, from 2 misses: its id, else null. */
+export const missedImprovementId = (c                                                                 ) =>
+  c.missed >= 2 && (c.status ?? "missed") === "missed" ? `missed-${c.kind}-${c.name}` : null;
+
 const secs = (ms               ) =>
   ms == null ? "–" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
 /** A count with its noun, singular for one: "1 run", "3 runs". */
@@ -161,15 +170,16 @@ export function rank(x        )                {
     const budget = event ? HOOK_BUDGET_MS[event] : undefined;
     // Timed on its main event alone when it runs on several.
     const h = h0.eventRuns != null ? { ...h0, runs: h0.eventRuns, p50: h0.eventP50 ?? null, p95: h0.eventP95 ?? null } : h0;
-    if (budget && h.p95 != null && h.p95 > budget && h.runs >= 5 && !hot.has(h.name))
+    const slowId = slowHookImprovementId(h, budget);
+    if (slowId && !hot.has(h.name))
       out.push(
         make({
-          id: `slow-hook-${h.name}`,
+          id: slowId,
           title: `Make ${h.name} faster`,
-          evidence: `p95 ${secs(h.p95)} against a ${secs(budget)} budget for ${event} over ${count(h.runs, "run")} (p50 ${secs(h.p50)}).`,
+          evidence: `p95 ${secs(h.p95)} against a ${secs(budget )} budget for ${event} over ${count(h.runs, "run")} (p50 ${secs(h.p50)}).`,
           how: "Profile its slowest branch (subprocesses like jq, git and node add up); exit early when the tool call can't be affected; narrow its matcher.",
           area: "hook",
-          minutesPerWeek: (perWeek(h.runs) * Math.max(0, (h.p50 ?? 0) - budget / 2)) / 60_000,
+          minutesPerWeek: (perWeek(h.runs) * Math.max(0, (h.p50 ?? 0) - budget  / 2)) / 60_000,
           risk: 0,
           effortHours: 2,
           link: { kind: "hook", name: h.name },
@@ -464,6 +474,7 @@ export function rank(x        )                {
         risk: 1,
         effortHours: 1.5,
         link: { kind: "skill", name: unusedSkills[0]  },
+        items: unusedSkills.map((name) => ({ kind: "skill"         , name })),
       }),
     );
   const usedAgents = new Set(x.agents.map((a) => a.name));
@@ -482,6 +493,7 @@ export function rank(x        )                {
         risk: 1,
         effortHours: 1,
         link: { kind: "agent", name: unusedAgents[0]  },
+        items: unusedAgents.map((name) => ({ kind: "agent"         , name })),
       }),
     );
 
@@ -508,10 +520,10 @@ export function rank(x        )                {
 
   // Work that happened without the skill or agent made for it (a gate's warnings and blocks).
   for (const c of x.coverage ?? [])
-    if (c.missed >= 2 && (c.status ?? "missed") === "missed")
+    if (missedImprovementId(c))
       out.push(
         make({
-          id: `missed-${c.kind}-${c.name}`,
+          id: missedImprovementId(c) ,
           title:
             c.kind === "skill"
               ? `Load ${c.name} when its work starts`
@@ -556,7 +568,7 @@ export function rank(x        )                {
         id: `idle-product-${p.family}`,
         title: `Use ${p.label} here, or take out its setup`,
         evidence: `${p.label} is set up in this project (${p.markers.join(", ")}) but had no session in the last 30 days${p.standingTokens ? `; its rule files still add about ${p.standingTokens.toLocaleString("en-US")} tokens to each of its sessions` : ""}.`,
-        how: "If the team no longer uses it, take its rule files and folder out of the project (git keeps them, so it can be undone); Discover's Remove recommendation shows the steps.",
+        how: "If the team no longer uses it, take its rule files and folder out of the project (git keeps them, so it can be undone); its Remove recommendation in Improvements › Next shows the steps.",
         area: "setup",
         minutesPerWeek: 0,
         risk: 0.5,

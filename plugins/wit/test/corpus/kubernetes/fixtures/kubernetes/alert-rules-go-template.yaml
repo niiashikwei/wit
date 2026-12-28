@@ -1,0 +1,23 @@
+# A plain manifest, but its alert text holds Go template braces, so it is classed with Helm templates by file.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-alerts
+  namespace: monitoring
+spec:
+  groups:
+  - name: node
+    rules:
+    - alert: NodeDiskFull
+      expr: node_filesystem_avail_bytes / node_filesystem_size_bytes < 0.05
+      annotations:
+        summary: "Disk almost full on {{ $labels.instance }}"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: alertmanager-templates
+  namespace: monitoring
+data:
+  slack.tmpl: |
+    {{ define "slack.title" }}[{{ .Status }}] {{ .CommonLabels.alertname }}{{ end }}

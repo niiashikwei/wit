@@ -54,7 +54,7 @@ test("every state rule has its places on the Map, and a muted flag marks its own
 /** A codebase answer with only what the mutes touch. */
 const answerOf = (over: Partial<CodebaseAnswer>): CodebaseAnswer => ({
   level: "system", focus: "", depth: 1, scanned: { files: 0, skipped: 0, at: null, pending: 0 }, approximate: true, notes: [],
-  key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [], ...over,
+  key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0, designBreaks: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [], ...over,
 });
 
 // @req ARCH-31

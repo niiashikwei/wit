@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+                   xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog dbchangelog-4.9.xsd">
+  <property name="text.type" value="TEXT" dbms="postgresql"/>
+  <property name="admin.password" value="Pl4nted-Cms-Secret"/>
+
+  <preConditions>
+    <dbms type="postgresql"/>
+    <runningAs username="cms_admin"/>
+  </preConditions>
+
+  <changeSet id="1" author="sam">
+    <createTable tableName="pages">
+      <column name="id" type="SERIAL"><constraints primaryKey="true"/></column>
+      <column name="slug" type="VARCHAR(120)"/>
+      <column name="title" type="VARCHAR(255)"/>
+      <column name="body" type="${text.type}"/>
+    </createTable>
+  </changeSet>
+
+  <changeSet id="2" author="sam" context="test">
+    <createTable tableName="pages_seed_check">
+      <column name="id" type="INT"/>
+    </createTable>
+  </changeSet>
+
+  <changeSet id="3" author="sam" context="prod">
+    <createIndex tableName="pages" indexName="ux_pages_slug" unique="true">
+      <column name="slug"/>
+    </createIndex>
+  </changeSet>
+
+  <changeSet id="4" author="sam" context="dev, test">
+    <addColumn tableName="pages"><column name="debug_notes" type="TEXT"/></addColumn>
+  </changeSet>
+
+  <changeSet id="5" author="sam" context="!test">
+    <createTable tableName="revisions">
+      <column name="id" type="SERIAL"/>
+      <column name="page_id" type="INT"><constraints references="pages(id)" foreignKeyName="fk_rev_page"/></column>
+      <column name="edited_at" type="TIMESTAMP"/>
+    </createTable>
+  </changeSet>
+
+  <changeSet id="6" author="sam" labels="experimental">
+    <addColumn tableName="pages"><column name="ai_summary" type="TEXT"/></addColumn>
+  </changeSet>
+
+  <changeSet id="7" author="sam" labels="v2, search">
+    <addColumn tableName="pages"><column name="search_vector" type="TSVECTOR"/></addColumn>
+    <createIndex tableName="pages" indexName="ix_pages_search"><column name="search_vector"/></createIndex>
+  </changeSet>
+
+  <changeSet id="8" author="sam" context="prod and !eu">
+    <dropColumn tableName="pages" columnName="title"/>
+  </changeSet>
+
+  <!--
+  <changeSet id="9" author="sam">
+    <dropTable tableName="revisions"/>
+  </changeSet>
+  -->
+
+  <changeSet id="10" author="sam" context="test or prod">
+    <renameColumn tableName="revisions" oldColumnName="edited_at" newColumnName="revised_at"/>
+  </changeSet>
+
+  <changeSet id="11" author="sam" context="(dev or test) and prod">
+    <dropTable tableName="pages"/>
+  </changeSet>
+
+  <changeSet id="12" author="sam" contextFilter="prod">
+    <createTable tableName="menus">
+      <column name="id" type="INT"/>
+      <column name="label" type="VARCHAR(80)"/>
+    </createTable>
+  </changeSet>
+
+  <changeSet id="13" author="sam" labels="experimental, search">
+    <addColumn tableName="menus"><column name="ai_rank" type="REAL"/></addColumn>
+  </changeSet>
+
+  <changeSet id="14" author="sam" context="PROD">
+    <addColumn tableName="menus"><column name="position" type="INT"/></addColumn>
+  </changeSet>
+</databaseChangeLog>

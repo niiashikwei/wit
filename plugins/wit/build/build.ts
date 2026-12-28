@@ -29,10 +29,12 @@ console.log(`Built ${n} files into dist/`);
 // The page: web/src/shell.html with the dashboard's modules inlined as one script, so the page
 // stays a single file (it is also published as a claude.ai artifact).
 const web = join(root, "web");
+// web/src/code/metric-pics.js first, as the page bundles it: each Code metric's View, from the registry (DEF-5).
+const { glossary, metricPicsModule } = await import("../src/core/definitions.ts");
+writeFileSync(join(web, "src", "code", "metric-pics.js"), metricPicsModule());
 writeFileSync(join(web, "dashboard.html"), inlinePage(readFileSync(join(web, "src", "shell.html"), "utf8"), (f) => readFileSync(join(web, "src", f), "utf8")));
 console.log("Built web/dashboard.html");
 
 // docs/glossary.md: every metric's definition, from the registry (`npm run check` fails when stale).
-const { glossary } = await import("../src/core/definitions.ts");
 writeFileSync(join(root, "..", "..", "docs", "glossary.md"), glossary());
 console.log("Built docs/glossary.md");

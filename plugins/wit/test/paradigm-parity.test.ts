@@ -41,7 +41,8 @@ function parityProblems(p: any): string[] {
       const shown = shownMetrics(out);
       for (const id of shownMetrics(classic)) if (!shown.has(id)) problems.push(`${at}: metric ${id} missing or hidden`);
       const have = new Set(offers(out));
-      for (const o of offers(classic)) if (!have.has(o)) problems.push(`${at}: Classic offers ${o}`);
+      // Ask the briefing is Classic's own (2.16 §4: Hybrid's Ask moved into Classic; Samsara and Matrix keep their placements).
+      for (const o of offers(classic)) if (!have.has(o) && !o.startsWith("act:brief-try")) problems.push(`${at}: Classic offers ${o}`);
       if (model.loading) continue;
       const why = whyMetrics(out);
       if (why.size < 3 || why.size > 4) problems.push(`${at}: ${why.size} key numbers with a Why? control (3–4 needed)`);
@@ -53,9 +54,12 @@ function parityProblems(p: any): string[] {
   return problems;
 }
 
+/** The designs Wit keeps from 2.12 (Bleach, Stormlight and Hybrid are cut in 2.16 and not updated for its pages). */
+const KEPT = (PARADIGMS as any[]).filter((p) => ["classic", "samsara", "matrix"].includes(p.id));
+
 // @req UI-9 UI-8 UI-14 UX-2
 test("parity: every paradigm, every view, every state offers what Classic offers", () => {
-  for (const p of PARADIGMS as any[]) assert.deepEqual(parityProblems(p), [], p.id);
+  for (const p of KEPT) assert.deepEqual(parityProblems(p), [], p.id);
 });
 
 // @req UI-9
@@ -63,7 +67,7 @@ test("the parity gate catches a paradigm that drops or hides what Classic shows"
   const classic = PARADIGMS[0] as any;
   const bare = { ...classic, id: "bare", present: (_v: string, m: any) => (m.loading ? null : `<p>${esc(m.headline)}</p>`) };
   const found = parityProblems(bare).join("\n");
-  for (const want of ["bare overview: metric status.waiting missing or hidden", "bare overview: Classic offers act:info data-metric=status.waiting", "0 key numbers with a Why? control", "bare flow?metric=dora.leadTime: the open Why? is missing", "bare flow: no details control", "Classic offers href:#improvements"]) assert.ok(found.includes(want), want);
+  for (const want of ["bare overview: metric briefing.critical missing or hidden", "bare overview: Classic offers act:info data-metric=briefing.critical", "0 key numbers with a Why? control", "bare code?pic=delivery&metric=dora.leadTime: the open Why? is missing", "bare cost: no details control", "Classic offers href:#improvements"]) assert.ok(found.includes(want), want);
   const hidden = { ...classic, id: "hidden", frame: (_v: string, html: string) => `<div hidden>${html}</div>` };
   assert.ok(parityProblems(hidden).some((x) => x.includes("missing or hidden")), "hidden by an ancestor counts as missing");
   const headless = { ...classic, id: "headless", present: (_v: string, m: any) => (m.loading ? null : renderSummary(m.view, DATA_FOR_GATE, DEFS, {}).replace(/<p class="headline"[^>]*>[^<]*<\/p>/, "")) };
@@ -92,7 +96,7 @@ function qualityDetailsProblems(p: any, section = (code: any) => renderCodeAnaly
 
 // @req CODE-10 UI-9 UI-34
 test("parity: in every design, Code › Tests' details show the Code analysis section's four tiles, and the page keeps 3–4 Why? controls", () => {
-  for (const p of PARADIGMS as any[]) assert.deepEqual(qualityDetailsProblems(p), [], p.id);
+  for (const p of KEPT) assert.deepEqual(qualityDetailsProblems(p), [], p.id);
   const matrix = (PARADIGMS as any[]).find((p) => p.id === "matrix");
   assert.ok(presentView(matrix, "code", DATA_FOR_GATE, DEFS, { pic: "tests", details: true }).includes('data-mx-jump="v-code"'), "Matrix's Code level lists the section");
 });
@@ -127,7 +131,7 @@ test("the roll-ups count each Code View: a failing test read on Tests shows whil
 
 // @req UI-8 UI-14 UI-13 UX-4
 test("parity: every paradigm's nav reaches every view as a tab (the Glossary included), never hidden", () => {
-  for (const p of PARADIGMS as any[]) {
+  for (const p of KEPT) {
     const nav = p.nav(VIEWS, { view: "overview", defs: DEFS });
     const t = tags(nav);
     for (const v of VIEWS as any[]) {
@@ -144,7 +148,7 @@ test("parity: every paradigm's nav reaches every view as a tab (the Glossary inc
 // @req UI-13
 test("parity: no paradigm's CSS hides a key number, a control, the headline or the nav by default", () => {
   const rule = /([^{}]+)\{([^{}]*)\}/g;
-  for (const p of PARADIGMS as any[]) {
+  for (const p of KEPT) {
     for (const [, sel, body] of cssFor(p).matchAll(rule)) {
       if (!/display:\s*none|visibility:\s*hidden/.test(body!)) continue;
       assert.ok(!/data-metric|data-act|\.num\b|\.num-main|\.headline|#tabbar|role="tab"|\[data-view/.test(sel!), `${p.id}: "${sel!.trim()}" hides something parity needs`);
@@ -163,7 +167,7 @@ const fetches = (s: string) => [
 // @req UX-9 PRIV-5
 test("no paradigm asks another host for anything: no src, link, import or url() in its CSS, nav or any view at any state", () => {
   const problems: string[] = [];
-  for (const p of PARADIGMS as any[]) {
+  for (const p of KEPT) {
     for (const f of fetches(cssFor(p))) problems.push(`${p.id} css: ${f}`);
     if (/https?:\/\//.test(cssFor(p))) problems.push(`${p.id} css names a host`);
     for (const f of fetches(p.nav(VIEWS, { view: "overview", defs: DEFS }))) problems.push(`${p.id} nav: ${f}`);
@@ -187,13 +191,13 @@ test("a paradigm never changes the data: the model is the same whichever paradig
     for (const { key, s, data } of states(v)) {
       const input = frozen(data);
       const models: any[] = [];
-      for (const p of PARADIGMS as any[]) {
+      for (const p of KEPT) {
         let seen: any;
         const spy = { ...p, present: (view: string, m: any, ctx: any) => { seen = structuredClone(m); return p.present(view, frozen(m), ctx); }, frame: p.frame && ((view: string, html: string, ctx: any, m: any) => p.frame(view, html, ctx, frozen(m))) };
         assert.doesNotThrow(() => presentView(spy, v, input, DEFS, frozen(s)), `${p.id} ${key}: a renderer wrote to what it was given`);
         models.push(seen);
       }
-      for (let i = 1; i < models.length; i++) assert.deepEqual(models[i], models[0], `${(PARADIGMS as any[])[i].id} ${key}: the model differs from Classic's`);
+      for (let i = 1; i < models.length; i++) assert.deepEqual(models[i], models[0], `${KEPT[i].id} ${key}: the model differs from Classic's`);
       assert.deepEqual(input, data, `${key}: the data is unchanged`);
     }
   }

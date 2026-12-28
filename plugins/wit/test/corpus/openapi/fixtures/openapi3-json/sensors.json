@@ -1,0 +1,124 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Sensors",
+    "version": "1.0.0"
+  },
+  "x-logo": {
+    "url": "https://example.com/logo.png"
+  },
+  "paths": {
+    "/v1/sensors": {
+      "get": {
+        "summary": "Get sensors",
+        "operationId": "getSensors",
+        "tags": [
+          "sensors"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Post sensors",
+        "operationId": "postSensors",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "x-post": {
+        "responses": {
+          "201": {
+            "description": "vendor"
+          }
+        }
+      }
+    },
+    "/v1/sensors/{sensorId}": {
+      "get": {
+        "summary": "Get sensor",
+        "operationId": "getSensor",
+        "tags": [
+          "sensor"
+        ],
+        "parameters": [
+          {
+            "name": "sensorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Patch sensor",
+        "operationId": "patchSensor",
+        "parameters": [
+          {
+            "name": "sensorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete sensor",
+        "operationId": "deleteSensor",
+        "parameters": [
+          {
+            "name": "sensorId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      }
+    },
+    "/v1/sensors/{sensorId}/samples": {
+      "get": {
+        "summary": "Get samples",
+        "operationId": "getSamples",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "x-internal": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "ok"
+          }
+        }
+      }
+    }
+  }
+}

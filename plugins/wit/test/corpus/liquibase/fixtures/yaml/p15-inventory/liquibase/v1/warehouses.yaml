@@ -1,0 +1,12 @@
+databaseChangeLog:
+  - changeSet:
+      id: wh-1
+      author: ola
+      changes:
+        - createTable:
+            schemaName: inv
+            tableName: Warehouses
+            columns:
+              - column: {name: Id, type: int}
+              - column: {name: Code, type: varchar(10)}
+              - column: {name: City, type: varchar(80)}

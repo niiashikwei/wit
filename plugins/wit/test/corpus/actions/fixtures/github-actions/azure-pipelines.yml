@@ -1,0 +1,14 @@
+trigger:
+  - main
+on: push
+jobs:
+  - job: Build
+    pool:
+      vmImage: ubuntu-latest
+    steps:
+      - script: npm ci
+      - script: npm run build
+  - job: Test
+    dependsOn: Build
+    steps:
+      - script: npm test

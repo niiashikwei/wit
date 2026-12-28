@@ -4,8 +4,8 @@
  * file, setting the budget, the folder dialog) only as the page's same-origin POST or the CLI.
  * Discover, Scan, trials and benchmarks join them from discover.ts.
  */
-import { budgetStatus, overhead, PERIODS, readBudget, readSpend, selfCost, setBudget, WINDOWS } from "../core/budget.ts";
-import { mostUsedModel, witReads } from "../analyze/witReads.ts";
+import { budgetStatus, PERIODS, readBudget, readSpend, selfCost, setBudget } from "../core/budget.ts";
+import { witReads } from "../analyze/witReads.ts";
 import { initTargets } from "../core/targets.ts";
 import { detectProducts } from "../collect/inventory.ts";
 import { productLabel } from "../collect/products/port.ts";
@@ -14,6 +14,8 @@ import { byProduct, mostUsed } from "../analyze/products.ts";
 import { whatChanged } from "../analyze/timeline.ts";
 import { keptTargets } from "../analyze/targets.ts";
 import { comparableTools, comparePeriods, compareProducts, compareTool } from "../improve/compare.ts";
+import { witCost } from "./budget.ts";
+import { setRate } from "./briefing.ts";
 import { productInput, type Project, type Tool } from "./project.ts";
 
 const DAY = 86_400_000;
@@ -102,10 +104,10 @@ export const MORE_TOOLS: Tool[] = [
   },
   {
     name: "wit_overhead",
-    description: "Wit's own tokens over the rolling last hour, day and 30 days: the context its hooks added to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spent, by part, with dollars (unpriced apart, never $0; the hook-injected context priced as an estimate at the input price of the model used most in the last 30 days, named in injectPrice), whether any figure is an estimate (≈: about 4 characters a token) and when it was computed (now).",
+    description: "What Wit has cost this project over the rolling last hour, day and 30 days and since the project began (start): its tool results read in this project's sessions (counted from Claude Code's usage: a result alone in its turn is the turn's input growth as a cache write, then a cache read each later turn until a compaction; results sharing a turn split it by characters, ≈), the context its hooks added, and what its judges, benchmark runs and scans spent for this project, by part, with dollars (unpriced apart, never $0; the injected context priced as an estimate at the input price of the model used most in the last 30 days, named in injectPrice), counted and estimated dollars apart, each window's untagged spend from before Wit tagged spend by project kept apart (untagged, never in the project's figure), when the project began (first, partial when Claude Code had already deleted older transcripts) and when it was computed (now).",
     inputSchema: { type: "object", properties: { project } },
-    metrics: { "hour.tokens": "budget.witTokens", "day.tokens": "budget.witTokens", "month.tokens": "budget.witTokens", "usd": "budget.spent", "parts[].tokens": "budget.injected" },
-    run: (p, _input, now) => overhead(now, readSpend(), witReads(p.db, now - WINDOWS.month, now), mostUsedModel(p.db, now - WINDOWS.month, now)),
+    metrics: { "hour.tokens": "budget.witTokens", "day.tokens": "budget.witTokens", "month.tokens": "budget.witTokens", "start.tokens": "budget.witTokens", "usd": "budget.spent", "parts[].tokens": "budget.injected" },
+    run: (p, _input, now) => witCost(p, now),
   },
   {
     name: "wit_budget_set",
@@ -114,6 +116,14 @@ export const MORE_TOOLS: Tool[] = [
     description: "Sets Wit's own budget (amount in dollars, period day, week, month or year), or clears it with amount 0.",
     inputSchema: { type: "object", properties: { amount: { type: "number" }, period: { type: "string", enum: Object.keys(PERIODS) }, project }, required: ["amount"] },
     run: (_p, input) => ({ budget: Number(input.amount) === 0 ? setBudget(null) : setBudget({ amount: input.amount, period: input.period }) }),
+  },
+  {
+    name: "wit_rate_set",
+    write: true,
+    mcp: false,
+    description: "Sets your rate in dollars an hour (usd; 0 clears it) for this machine, or with scope project for this project alone, which wins; kept in Wit's data home (rates.json), never in the repo.",
+    inputSchema: { type: "object", properties: { usd: { type: "number" }, scope: { type: "string", enum: ["machine", "project"] }, project }, required: ["usd"] },
+    run: (p, input) => ({ rates: setRate(p.root, input) }),
   },
   {
     name: "wit_project_choices",

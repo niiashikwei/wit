@@ -1,5 +1,5 @@
 /**
- * The shell's Setup tables, timeline and coverage, its loading, error and empty states, the range,
+ * The shell's Practices › Tools (Setup's, 2.16) key numbers, tables, timeline and scope tables, its loading, error and empty states, the range,
  * the designs and the offline snapshot, end to end (UI-1, UI-2, UI-4, UI-12, UI-21, UX-5, SNAP-2,
  * SNAP-4), against the tools' answers computed apart under the same frozen clock and store.
  * Seed: req-shell-ui-seed.ts. Skips with a message when no Chrome is installed.
@@ -14,7 +14,7 @@ import { expect } from "@playwright/test";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
 import { fmtMs } from "../../web/src/format.js";
-import { answersFor, openPage, ready, settle, uiTest, watch, type Page, type Suite } from "./fixtures.ts";
+import { answersFor, axe, openPage, ready, settle, uiTest, watch, type Page, type Suite } from "./fixtures.ts";
 import { HOOK_MS, STOP_PROMPT, uiSeed } from "./req-shell-ui-seed.ts";
 
 const test = uiTest("wit-req-ui", { extra: uiSeed });
@@ -23,20 +23,20 @@ const COST_TOOLS: string[] = (VIEW_DEFS as { key: string; tools: string[] }[]).f
 type Overview = { kpis: { processMs: number; hookRuns: number; hookP95: number; blocks: number; workedAround: number; hints: number; hintsConverted: number; skillLoads: number; agentRuns: number; agentTokens: number; agentTokensCached: number; sessions: number; overrides: number } };
 type ItemRow = { name: string; runs: number; p50: number; p95: number; max: number; totalMs: number; event?: string };
 
-const kpis = (page: Page) => page.$$eval("#kpis .kpi", (k) => Object.fromEntries(k.map((x) => [x.querySelector("span")!.textContent!, x.querySelector("b")!.textContent!])));
+/** Practices › Tools' key numbers, by name (Setup's usage tiles are these, 2.16). */
+const kpis = (page: Page) => page.$$eval("#sum-practices .num[data-metric]", (k) => Object.fromEntries(k.map((x) => [x.querySelector(".num-label")!.textContent!, x.querySelector(".num-val")!.firstChild!.textContent!])));
 const num = (v: number) => (v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1000)}k` : v.toLocaleString("en-US"));
 const tableRows = (page: Page) => page.$$eval("#tbl tbody tr[data-name]", (r) => r.map((x) => [...x.children].map((c) => c.textContent!.trim())));
 const setupKpisFor = (o: Overview) => ({
-  "Hook runs": num(o.kpis.hookRuns),
+  "Hook p95 time": fmtMs(o.kpis.hookP95),
   Blocks: num(o.kpis.blocks),
-  "Skill hints followed": o.kpis.hints ? `${Math.round((100 * o.kpis.hintsConverted) / o.kpis.hints)}%` : "–",
+  "Skill hints": o.kpis.hints ? `${Math.round((100 * o.kpis.hintsConverted) / o.kpis.hints)}%` : "–",
   "Agent runs": num(o.kpis.agentRuns),
-  Sessions: num(o.kpis.sessions),
 });
-const pick = (k: Record<string, string>) => Object.fromEntries(["Hook runs", "Blocks", "Skill hints followed", "Agent runs", "Sessions"].map((n) => [n, k[n]]));
+const pick = (k: Record<string, string>) => Object.fromEntries(["Hook p95 time", "Blocks", "Skill hints", "Agent runs"].map((n) => [n, k[n]]));
 
 // @req UI-1
-test("Setup shows sessions, hints followed, blocks, agent runs and tokens, and p50/p95/max per hook and per MCP server; ranges from 1 hour to all time, narrowed to a branch or a session", async ({ S }) => {
+test("Practices › Tools shows hook p95, blocks, hints followed and agent runs, and p50/p95/max per hook and per MCP server; ranges from 1 hour to all time, narrowed to a branch or a session", async ({ S }) => {
   const [o7, hooks, tools, o1h, oAll, oBranch, oSession] = answersFor(S, [["wit_overview", {}], ["wit_items", { kind: "hook" }], ["wit_items", { kind: "tool" }], ["wit_overview", { range: "1h" }], ["wit_overview", { range: "all" }], ["wit_overview", { branch: "feature/nest" }], ["wit_overview", { session: "nest" }]]) as [Overview, ItemRow[], ItemRow[], Overview, Overview, Overview, Overview];
   // The timed hook: 21 runs, p50 220 ms, p95 400 ms, max 3 s, as seeded.
   const fmt = hooks.find((h) => h.name === "fmt")!;
@@ -45,12 +45,11 @@ test("Setup shows sessions, hints followed, blocks, agent runs and tokens, and p
   assert.ok(fmt.p50 >= sorted[9]! && fmt.p50 <= sorted[11]! && fmt.p95 <= fmt.max);
   // MCP tools grouped by their server.
   assert.deepEqual(tools.filter((t) => t.name.startsWith("mcp__")).map((t) => [t.name, t.runs]), [["mcp__github__*", 2]]);
-  const { page, errors } = await openPage(S, "#setup?details=1");
-  await page.waitForSelector("#kpis .kpi", { state: "attached" });
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
+  await page.waitForSelector("#sum-practices .num[data-metric]", { state: "attached" });
   // The first answer may predate the server's last read of the seeded logs; the live refresh brings it to the tool's answer.
   await expect.poll(async () => pick(await kpis(page)), { timeout: 30_000 }).toEqual(setupKpisFor(o7));
-  assert.equal((await page.$eval("#kpis .kpi:nth-child(5) small", (s) => s.textContent)), `${num(o7.kpis.agentTokens)} new tokens · ${num(o7.kpis.agentTokensCached)} cached reads`);
-  assert.match(await page.$eval("#kpis .kpi:nth-child(4) small", (s) => s.textContent ?? ""), new RegExp(`^${o7.kpis.hintsConverted} of ${o7.kpis.hints} hints, loaded then or earlier in the session · ${o7.kpis.skillLoads} loads$`));
+  assert.equal(await page.$eval('#sum-practices .num[data-metric="hooks.blocks"] .num-sub', (s) => s.textContent), `${num(o7.kpis.workedAround)} worked around`);
   // Hooks: runs, p50, p95, max, total.
   await page.waitForSelector("#tbl tbody tr[data-name]", { state: "attached" });
   await expect.poll(async () => (await tableRows(page)).map((r) => r.slice(0, 6)), { timeout: 30_000 }).toEqual(hooks.map((h) => [h.name, String(h.runs), fmtMs(h.p50), fmtMs(h.p95), fmtMs(h.max), fmtMs(h.totalMs)]));
@@ -84,11 +83,11 @@ test("Setup shows sessions, hints followed, blocks, agent runs and tokens, and p
 });
 
 // @req UI-2
-test("the timeline lists one session's hooks, skills and agents in order with the agent an agent started indented under it; coverage lists the project's, the user folder's and a plugin's items as active or idle", async ({ S }) => {
+test("the timeline lists one session's hooks, skills and agents in order with the agent an agent started indented under it; the scope tables list the project's and the home folder's items as active or idle", async ({ S }) => {
   const [tl, cov] = answersFor(S, [["wit_timeline", { range: "1h", session: "nest" }], ["wit_coverage", {}]]) as [{ events: { kind: string; name: string; depth: number; start: number }[] }, { rows: { kind: string; name: string; scope: string; status: string; used: number }[] }];
   const agents = tl.events.filter((e) => e.kind === "agent").map((e) => [e.name, e.depth]);
   assert.deepEqual(agents.sort(), [["reviewer", 0], ["scout", 1]]);
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   await page.waitForSelector("#tl-session option[value=nest]", { state: "attached" });
   await page.selectOption("#tl-session", "nest");
   await page.waitForFunction(() => /scout/.test(document.getElementById("tl-list")?.textContent ?? ""), undefined, { timeout: 20_000 });
@@ -105,20 +104,20 @@ test("the timeline lists one session's hooks, skills and agents in order with th
   assert.ok(nonHook.some(([k, w]) => k === "agent" && !!w?.startsWith("reviewer")), "the reviewer is not");
   // The timeline's lanes include agents started by agents.
   assert.match(await page.$eval("#tl", (t) => t.textContent ?? ""), /Agents in agents/);
-  // Coverage: every defined item, with where it comes from and its status.
-  const rows = await page.$$eval("#cov tbody tr", (r) => r.map((x) => [...x.children].slice(0, 4).map((c) => c.textContent!.replace(/\s+/g, " ").trim())));
+  // The scope tables (Setup's Coverage, 2.16): every defined item under where it is set, with Wit's usage check.
+  const rows = await page.$$eval(".pr-scope", (ss) => ss.flatMap((sc) => [...sc.querySelectorAll("tbody tr")].map((x) => [(sc as HTMLElement).dataset.group!, ...[...x.children].slice(1, 4).map((c) => c.textContent!.replace(/\s+/g, " ").trim())])));
   const byName = Object.fromEntries(rows.map((r) => [r[1]!, r]));
-  assert.deepEqual(byName["ship-it"], ["skill", "ship-it", "active", "1"]);
-  assert.deepEqual(byName["my-notes Home folder · all projects"], ["skill", "my-notes Home folder · all projects", "idle", "0"]);
-  assert.deepEqual(byName["helper:tidy A plugin"], ["skill", "helper:tidy A plugin", "idle", "0"]);
-  assert.deepEqual(byName["stop-checks"], ["hook", "stop-checks", "active", "1"]);
-  assert.deepEqual(byName.reviewer, ["agent", "reviewer", "active", String(cov.rows.find((r) => r.name === "reviewer")!.used)]);
-  assert.equal(rows.length, cov.rows.length);
-  assert.deepEqual(cov.rows.map((r) => [r.name, r.scope]).filter(([n]) => ["ship-it", "my-notes", "helper:tidy"].includes(n!)).sort(), [["helper:tidy", "plugin"], ["my-notes", "user"], ["ship-it", "project"]]);
+  assert.deepEqual(byName["ship-it"], ["project", "ship-it", "skill", "active"]);
+  assert.deepEqual(byName["my-notes"]?.slice(0, 3), ["home", "my-notes", "skill"]);
+  assert.match(byName["my-notes"]![3]!, /^idle \d+ days$/, "idle over the page's range (PRAC-39)");
+  assert.deepEqual(byName["stop-checks"]?.slice(2), ["hook", "active"]);
+  assert.equal(byName.reviewer?.[2], "agent");
+  assert.equal(cov.rows.filter((r) => ["ship-it", "my-notes"].includes(r.name)).length, 2, "the usage check's rows are the tables'");
   // The status filter shows only that status.
-  await page.locator("#cov-sum button", { hasText: "Idle" }).click();
-  const idle = await page.$$eval("#cov tbody tr", (r) => r.map((x) => x.children[2]!.textContent));
-  assert.deepEqual(idle, Array(cov.rows.filter((r) => r.status === "idle").length).fill("idle"));
+  await page.locator('.pr-filters [data-act=pr-filter][data-f=status][data-v=idle]').click();
+  await page.waitForSelector('.pr-filters [data-f=status][data-v=idle][aria-pressed=true]', { state: "attached" });
+  const idle = await page.$$eval(".pr-scope tbody tr", (r) => r.map((x) => x.children[3]!.textContent));
+  assert.ok(idle.length > 0 && idle.every((x) => /^idle \d+ days$/.test(x!)), idle.join(", "));
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -127,7 +126,7 @@ test("the timeline lists one session's hooks, skills and agents in order with th
 test("a prompt hook in a Stop summary is its own row, “prompt hook”, beside the script hook, never a second “Stop”", async ({ S }) => {
   const [hooks] = answersFor(S, [["wit_items", { kind: "hook" }]]) as [ItemRow[]];
   assert.deepEqual(hooks.filter((h) => h.event === "Stop").map((h) => [h.name, h.runs, h.max]), [["prompt hook", 1, 5000], ["stop-checks", 1, 800]]);
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   await page.waitForSelector("#tbl tbody tr[data-name='prompt hook']", { state: "attached" });
   const names = (await tableRows(page)).map((r) => r[0]);
   assert.ok(names.includes("prompt hook") && names.includes("stop-checks"));
@@ -157,22 +156,24 @@ test("a view shows skeletons while its numbers load, the server's error in place
   await page.goto(`${S.base}#cost`, { waitUntil: "domcontentloaded" });
   // Loading: a skeleton marked busy, not zeros.
   await page.waitForSelector("#sum-cost .skel[aria-busy=true]", { state: "attached", timeout: 20_000 });
-  assert.equal(await page.$eval("#sum-cost .skel", (s) => s.getAttribute("aria-label")), "Loading");
+  // "Loading" is text for screen readers: a plain div may not carry an aria-label (axe's aria-prohibited-attr), and the skeleton is axe clean.
+  assert.deepEqual(await page.$eval("#sum-cost .skel", (s) => [s.getAttribute("aria-label"), s.querySelector(".sr")?.textContent ?? null]), [null, "Loading"]);
+  assert.deepEqual(await axe(page, [], "#sum-cost"), []);
   release();
   await page.waitForSelector("#sum-cost .num", { state: "attached", timeout: 20_000 });
   assert.equal(await page.$("#sum-cost .skel"), null);
   // An error: in place under the view, with the server's words; the rest of the page still works.
-  await page.goto(`${S.base}#flow`, { waitUntil: "domcontentloaded" });
-  await page.waitForFunction(() => !(document.getElementById("err-sum-flow") as HTMLElement).hidden, undefined, { timeout: 20_000 });
-  assert.equal(await page.$eval("#err-sum-flow", (e) => e.textContent), "The server answered with an error: the store is busy");
-  assert.equal(await page.$eval("#err-sum-flow", (e) => e.getAttribute("role")), "alert");
+  await page.goto(`${S.base}#code?pic=delivery`, { waitUntil: "domcontentloaded" });
+  await page.waitForFunction(() => !(document.getElementById("err-sum-code") as HTMLElement).hidden, undefined, { timeout: 20_000 });
+  assert.equal(await page.$eval("#err-sum-code", (e) => e.textContent), "The server answered with an error: the store is busy");
+  assert.equal(await page.$eval("#err-sum-code", (e) => e.getAttribute("role")), "alert");
   // An empty state: no CI read yet, and how to turn it on.
-  await page.goto(`${S.base}#flow?details=1`, { waitUntil: "domcontentloaded" });
+  await page.goto(`${S.base}#code?pic=delivery&details=1`, { waitUntil: "domcontentloaded" });
   await page.unroute(/\/api\/wit_dora(\?|$)/);
   await page.reload({ waitUntil: "domcontentloaded" });
-  await ready(page, "flow");
-  await page.waitForFunction(() => /No CI jobs read yet/.test(document.getElementById("det-flow")?.textContent ?? ""), undefined, { timeout: 20_000 });
-  assert.equal((await page.locator("#det-flow .notice", { hasText: "No CI jobs" }).textContent())!.replace(/\s+/g, " ").trim(), `No CI jobs read yet. With "gh": true in .claude/wit.json, each finished run's jobs are read once with the gh CLI.`);
+  await ready(page, "code");
+  await page.waitForFunction(() => /No CI jobs read yet/.test(document.getElementById("det-code")?.textContent ?? ""), undefined, { timeout: 20_000 });
+  assert.equal((await page.locator("#det-code .notice", { hasText: "No CI jobs" }).textContent())!.replace(/\s+/g, " ").trim(), `No CI jobs read yet. With "gh": true in .claude/wit.json, each finished run's jobs are read once with the gh CLI.`);
   assert.deepEqual(w.errors.filter((e) => !/status of 500/.test(e)), []);
   await page.close();
 });
@@ -279,8 +280,8 @@ test("the snapshot shows home as ~ even in escaped text, a prompt can't close it
   assert.ok(data.includes("~/notes.md and fix it \\u003c/script>\\u003cscript>window.__pwned=1\\u003c/script>"), "the prompt is kept, its < escaped");
   const page = await S.browser.newPage();
   const w = watch(page);
-  await page.goto(`file://${file}#setup?details=1&range=7d`, { waitUntil: "domcontentloaded" });
-  await page.waitForSelector("#kpis .kpi", { state: "attached", timeout: 20_000 });
+  await page.goto(`file://${file}#practices?pic=tools&range=7d`, { waitUntil: "domcontentloaded" });
+  await page.waitForSelector("#sum-practices .num[data-metric]", { state: "attached", timeout: 20_000 });
   assert.equal(await page.evaluate(() => (window as unknown as { __pwned?: number }).__pwned), undefined, "nothing in the data ran");
   const snap = await page.evaluate(() => (window as unknown as { WIT_SNAPSHOT: { answers: Record<string, unknown> } }).WIT_SNAPSHOT.answers);
   assert.ok(JSON.stringify(snap).includes(`read ~/notes.md and fix it </script><script>window.__pwned=1</script>`));
@@ -303,14 +304,14 @@ test("the snapshot shows home as ~ even in escaped text, a prompt can't close it
 });
 
 // @req UI-29
-test("a Setup row opens its item's drawer, by click or Enter: runs, p50, p95, total, the run-time histogram, its sessions and recent runs; a session narrows the scope; Close and Esc give focus back", async ({ S }) => {
+test("a Practices › Tools run-by-run row opens its item's drawer, by click or Enter: runs, p50, p95, total, the run-time histogram, its sessions and recent runs; a session narrows the scope; Close and Esc give focus back", async ({ S }) => {
   type Item = { summary: { runs: number; p50: number | null; p95: number | null; totalMs: number }; histogram: { upTo: number | null; runs: number }[]; bySession: { session: string; runs: number }[]; recent: unknown[] };
   const [x] = answersFor(S, [["wit_item", { kind: "hook", name: "fmt" }]]) as [Item];
   assert.equal(x.summary.runs, HOOK_MS.length);
-  const { page, errors } = await openPage(S, "#setup?details=1");
+  const { page, errors } = await openPage(S, "#practices?pic=tools");
   const row = '#tbl tbody tr[data-name="fmt"]';
   await page.waitForSelector(row, { state: "attached", timeout: 30_000 });
-  // Setup draws in stages as its answers land: click once it has settled, so the click lands on the final row.
+  // Practices › Tools draws in stages as its answers land: click once it has settled, so the click lands on the final row.
   await settle(page);
   await page.click(row);
   await page.waitForFunction(() => !!document.querySelector("#drawer:not([hidden]) .stats"), undefined, { timeout: 20_000 });

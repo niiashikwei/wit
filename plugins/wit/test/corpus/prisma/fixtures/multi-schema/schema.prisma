@@ -1,0 +1,47 @@
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["multiSchema"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  schemas  = ["auth", "public", "billing"]
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  posts        Post[]
+  subscription Subscription?
+
+  @@map("users")
+  @@schema("auth")
+}
+
+model Post {
+  id       Int    @default(autoincrement()) @id
+  title    String
+  authorId String @map("author_id")
+  author   User   @relation(fields: [authorId], references: [id])
+
+  @@index([authorId])
+  @@map("posts")
+  @@schema("public")
+}
+
+model Subscription {
+  id     Int    @id @default(autoincrement())
+  userId String @unique @map("user_id")
+  plan   Tier
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@schema("billing")
+}
+
+enum Tier {
+  basic
+  premium
+
+  @@schema("billing")
+}

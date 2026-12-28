@@ -1,14 +1,18 @@
 /**
  * The fold's writes (DATA-15): one commit's rows, and a seam's, worked out by the fold as plain data and
  * written here, the one writer of the tables a fold derives (`edge_spans`, `symbol_spans`, `symbol_lineages`,
- * `finding_spans`, `module_finding_spans`, `finding_events`, `finding_event_subjects`) and of the meta that
+ * `finding_spans`, `module_finding_spans`, `finding_events`, `finding_event_subjects`, and from 2.14
+ * `entity_spans` and `mount_spans`) and of the meta that
  * says how far it reached. A segment folded onto the fold's base (a seam) writes its rows open while
  * their end is `seam`, so they never touch the fold's own (open while it is null).
  */
 import type { DatabaseSync } from "node:sqlite";
 import { setMeta } from "../../core/store.ts";
 import type { Edge } from "./edges.ts";
+import { endpointEid, type EntityRow } from "./entities.ts";
+import type { MountEdge } from "./mounts.ts";
 import type { Event } from "./events.ts";
+import type { Run, SymbolChange } from "./hunks.ts";
 import { complexityFid, type Found, resymbol } from "./findings.ts";
 
 /** Meta: the last commit folded. A rewrite clamps it (its key ends `_pos`). */
@@ -33,6 +37,10 @@ const FOLDED_TABLES: { table: string; at: string; of?: string[]; holds?: string[
   { table: "module_finding_spans", at: "from_pos", of: ["root", "depth", "config_hash", "fid"], holds: ["family", "rule", "severity", "attrs_json"] },
   { table: "finding_events", at: "pos" },
   { table: "finding_event_subjects", at: "pos" },
+  { table: "entity_spans", at: "from_pos", of: ["eid"], holds: ["kind", "owner_lineage", "attrs_json"] },
+  { table: "mount_spans", at: "from_pos", of: ["src_lineage", "dst_lineage", "prefix"], holds: [] },
+  { table: "symbol_changes", at: "pos" },
+  { table: "line_age", at: "pos_b" },
 ];
 
 /** The module sweep's key. */
@@ -57,6 +65,12 @@ export type CommitRows = {
   file: Settled;
   module: Settled;
   events: Event[];
+  /** The entities whose span closes and the rows that open (2.14), and the mounts opened and closed. */
+  entities: { closes: string[]; opens: EntityRow[] };
+  mounts: { opened: MountEdge[]; closed: MountEdge[] };
+  /** Each function's change (ARCH-45), and each changed code file's line ages (written by the forward fold alone). */
+  changes: SymbolChange[];
+  ages: { file: number; runs: Run[] }[];
 };
 
 /** A fold made again from `pos`: every folded row and the seam dropped, the base and module key set. */
@@ -107,11 +121,37 @@ export function writeSpans(db: DatabaseSync, r: CommitRows): void {
   for (const fid of r.module.closes) mclose.run(pos, ...k, fid, seam);
   const mput = db.prepare("insert into module_finding_spans (root, depth, config_hash, fid, family, rule, severity, attrs_json, from_pos, to_pos) values (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
   for (const f of r.module.opens) mput.run(...k, f.fid, f.family, f.rule, f.severity, f.attrs, pos, seam);
+  const eclose = db.prepare("update entity_spans set to_pos = ? where eid = ? and to_pos is ?");
+  for (const eid of r.entities.closes) eclose.run(pos, eid, seam);
+  const eput = db.prepare("insert into entity_spans (kind, eid, owner_lineage, attrs_json, from_pos, to_pos) values (?, ?, ?, ?, ?, ?)");
+  for (const e of r.entities.opens) eput.run(e.kind, e.eid, e.owner, e.attrs, pos, seam);
+  const mshut = db.prepare("update mount_spans set to_pos = ? where src_lineage = ? and dst_lineage = ? and prefix = ? and to_pos is ?");
+  for (const m of r.mounts.closed) mshut.run(pos, m.src, m.dst, m.prefix, seam);
+  const mopen = db.prepare("insert into mount_spans (src_lineage, dst_lineage, prefix, from_pos, to_pos) values (?, ?, ?, ?, ?)");
+  for (const m of r.mounts.opened) mopen.run(m.src, m.dst, m.prefix, pos, seam);
+}
+
+/** One commit's function changes: figures only, never a line. */
+export function writeChanges(db: DatabaseSync, pos: number, changes: SymbolChange[]): void {
+  const put = db.prepare("insert into symbol_changes (pos, symbol_lineage, added, deleted, ranges) values (?, ?, ?, ?, ?)");
+  for (const c of changes) put.run(pos, c.lineage, c.added, c.deleted, c.ranges && JSON.stringify(c.ranges));
+}
+
+/**
+ * One commit's line ages, written by the forward fold alone: a segment folded onto it leaves them as
+ * they are, so the lines at the fold's first base read "at or before" it.
+ */
+function writeAges(db: DatabaseSync, r: CommitRows): void {
+  if (r.seam !== null) return;
+  const put = db.prepare("insert into line_age (lineage, pos_b, runs) values (?, ?, ?)");
+  for (const a of r.ages) put.run(a.file, r.pos, JSON.stringify(a.runs));
 }
 
 /** One commit's rows in full, and how far the fold (or its segment) reached. */
 export function writeCommit(db: DatabaseSync, r: CommitRows): void {
   writeSpans(db, r);
+  writeChanges(db, r.pos, r.changes);
+  writeAges(db, r);
   writeEvents(db, r.pos, r.sha, r.events);
   setMeta(db, r.seam === null ? FOLDED : SEAM_POS, String(r.pos));
 }
@@ -127,11 +167,13 @@ export type SeamPlan = {
   cycles: { table: "finding_spans" | "module_finding_spans"; from: string; to: string }[];
   sha: string;
   events: Event[];
+  /** s's function changes, under the segment's ids (adopted with the rest). */
+  changes: SymbolChange[];
 };
 
 /**
  * The seam's writes: the segment's symbol lineages take the fold's (their spans and birth; a complexity
- * fid is re-hashed with its symbol) and its cycle fids the fold's; a segment span still open at s and the
+ * fid, and an endpoint's eid and handler, are re-hashed with its symbol) and its cycle fids the fold's; a segment span still open at s and the
  * fold's span from s of the same thing holding the same become one span; s's events are written, the
  * fold's base is the segment's, and the seam's meta goes.
  */
@@ -140,13 +182,23 @@ export function writeSeam(db: DatabaseSync, p: SeamPlan): void {
   const adopt = db.prepare("update symbol_spans set symbol_lineage = ? where symbol_lineage = ?");
   const born = db.prepare("update symbol_lineages set born_pos = coalesce((select born_pos from symbol_lineages where id = ?), born_pos) where id = ?");
   const drop = db.prepare("delete from symbol_lineages where id = ?");
+  const changed = db.prepare("update symbol_changes set symbol_lineage = ? where symbol_lineage = ?");
+  // s's own changes, known now the segment reaches it (the fold's base had none), adopted with the segment's.
+  writeChanges(db, s, p.changes);
   const complex = db.prepare("select from_pos, attrs_json from finding_spans where fid = ?");
   const refid = db.prepare("update finding_spans set fid = ?, attrs_json = ? where fid = ? and from_pos = ?");
+  const handled = db.prepare("select rowid as id, attrs_json from entity_spans where kind = 'endpoint' and json_extract(attrs_json, '$.handler') = ?");
+  const reeid = db.prepare("update entity_spans set eid = ?, attrs_json = ? where rowid = ?");
   for (const [x, e] of p.symbols) {
     adopt.run(e, x);
+    changed.run(e, x);
     born.run(x, e);
     drop.run(x);
     for (const r of complex.all(complexityFid(x)) as { from_pos: number; attrs_json: string }[]) refid.run(complexityFid(e), resymbol(r.attrs_json, e), complexityFid(x), r.from_pos);
+    for (const r of handled.all(x) as { id: number; attrs_json: string }[]) {
+      const a = JSON.parse(r.attrs_json) as { method: string; template: string };
+      reeid.run(endpointEid(a.method, a.template, e), JSON.stringify({ ...a, handler: e }), r.id);
+    }
   }
   for (const c of p.cycles) db.prepare(`update ${c.table} set fid = ? where fid = ? and from_pos < ?`).run(c.to, c.from, s);
   for (const { table, of, holds } of FOLDED_TABLES) {

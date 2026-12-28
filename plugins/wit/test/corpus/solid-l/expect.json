@@ -1,0 +1,569 @@
+{
+  "family": "solid-l",
+  "gate": "proxy",
+  "rule": "A positive is <Subtype>.<member>: a class that overrides, by name, a member a base class implements (a body that neither refuses nor is empty) with a body that only refuses (throws or raises NotImplementedError, NotImplementedException, NotSupportedException, UnsupportedOperationException or an error saying not implemented or not supported, or calls Kotlin's TODO()) or is empty (no statement, or Python's pass, ... or a docstring alone), and never calls super or base. The base is a class in the same fixture or a concrete standard collection (Python's dict, Java's ArrayList, .NET's Collection<T>). Interfaces, protocols, abstract and refusing or empty base members, constructors, test code and test doubles give none.",
+  "positives": [
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "key": "ReadOnlyFileStore.write"
+    },
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "key": "ReadOnlyFileStore.delete"
+    },
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "key": "ReadOnlyFileStore.rename"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "key": "SilentNotifier.send"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "key": "SilentNotifier.flush"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "key": "SmsNotifier.schedule"
+    },
+    {
+      "fixture": "fixtures/node/repositories",
+      "framework": "node",
+      "key": "AuditLogRepository.remove"
+    },
+    {
+      "fixture": "fixtures/node/repositories",
+      "framework": "node",
+      "key": "AuditLogRepository.update"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "key": "Label.onClick"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "key": "Label.focus"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "key": "Spacer.dispose"
+    },
+    {
+      "fixture": "fixtures/python/shapes",
+      "framework": "python",
+      "key": "Square.set_width"
+    },
+    {
+      "fixture": "fixtures/python/shapes",
+      "framework": "python",
+      "key": "Square.set_height"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "key": "ReadOnlyStorage.write"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "key": "ReadOnlyStorage.delete"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "key": "FrozenDict.__setitem__"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "key": "FrozenDict.__delitem__"
+    },
+    {
+      "fixture": "fixtures/python/plugins",
+      "framework": "python",
+      "key": "StreamingExporter.flush"
+    },
+    {
+      "fixture": "fixtures/python/plugins",
+      "framework": "python",
+      "key": "DryRunExporter.export"
+    },
+    {
+      "fixture": "fixtures/python/views",
+      "framework": "python",
+      "key": "ReadOnlyView.post"
+    },
+    {
+      "fixture": "fixtures/python/views",
+      "framework": "python",
+      "key": "ReadOnlyView.delete"
+    },
+    {
+      "fixture": "fixtures/python/views",
+      "framework": "python",
+      "key": "ReportView.title"
+    },
+    {
+      "fixture": "fixtures/jvm/collections",
+      "framework": "jvm",
+      "key": "ImmutableItemList.add"
+    },
+    {
+      "fixture": "fixtures/jvm/collections",
+      "framework": "jvm",
+      "key": "ImmutableItemList.remove"
+    },
+    {
+      "fixture": "fixtures/jvm/collections",
+      "framework": "jvm",
+      "key": "ImmutableItemList.clear"
+    },
+    {
+      "fixture": "fixtures/jvm/payments",
+      "framework": "jvm",
+      "key": "GiftCardGateway.refund"
+    },
+    {
+      "fixture": "fixtures/jvm/payments",
+      "framework": "jvm",
+      "key": "GiftCardGateway.capture"
+    },
+    {
+      "fixture": "fixtures/jvm/payments",
+      "framework": "jvm",
+      "key": "GiftCardGateway.voidPayment"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "key": "Penguin.fly"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "key": "Penguin.land"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "key": "Ostrich.fly"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "key": "Kiwi.sing"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "key": "Square.resize"
+    },
+    {
+      "fixture": "fixtures/jvm/streams",
+      "framework": "jvm",
+      "key": "NullSink.write"
+    },
+    {
+      "fixture": "fixtures/jvm/streams",
+      "framework": "jvm",
+      "key": "ReadOnlyConfig.set"
+    },
+    {
+      "fixture": "fixtures/jvm/streams",
+      "framework": "jvm",
+      "key": "SnapshotList.add"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "key": "ArchivedLedger.Add"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "key": "ArchivedLedger.Remove"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "key": "ArchivedLedger.Adjust"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "key": "ConsignmentLedger.Remove"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping",
+      "framework": "dotnet",
+      "key": "PostalCarrier.Track"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping",
+      "framework": "dotnet",
+      "key": "PostalCarrier.Cancel"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping",
+      "framework": "dotnet",
+      "key": "DroneCarrier.Track"
+    },
+    {
+      "fixture": "fixtures/dotnet/Collections",
+      "framework": "dotnet",
+      "key": "TagCollection.InsertItem"
+    },
+    {
+      "fixture": "fixtures/dotnet/Collections",
+      "framework": "dotnet",
+      "key": "TagCollection.RemoveItem"
+    },
+    {
+      "fixture": "fixtures/dotnet/Reports",
+      "framework": "dotnet",
+      "key": "PlainTextRenderer.Export"
+    },
+    {
+      "fixture": "fixtures/dotnet/Reports",
+      "framework": "dotnet",
+      "key": "LegacyRenderer.Render"
+    },
+    {
+      "fixture": "fixtures/dotnet/Reports",
+      "framework": "dotnet",
+      "key": "LegacyRenderer.Export"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "what": "ReadOnlyFileStore.list overrides a member its base implements and calls super"
+    },
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "what": "ReadOnlyFileStore.cleanup is an empty method no base declares"
+    },
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "what": "CachedFileStore.read overrides with a cache in front of super"
+    },
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "what": "CachedFileStore.delete overrides and returns super's"
+    },
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "what": "TempFileStore.dispose is an empty method no base declares"
+    },
+    {
+      "fixture": "fixtures/node/storage",
+      "framework": "node",
+      "what": "TempFileStore.sweep refuses a member no base declares"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "what": "EmailNotifier.send refuses only under a condition and otherwise sends"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "what": "SlackChannel.connect refuses a member its template base refuses too"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "what": "WebhookChannel.connect leaves empty a member its template base refuses"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "what": "WebhookChannel.disconnect leaves empty a hook its base leaves empty"
+    },
+    {
+      "fixture": "fixtures/node/notifiers",
+      "framework": "node",
+      "what": "NoCache.set is an empty method of a class with no base"
+    },
+    {
+      "fixture": "fixtures/node/repositories",
+      "framework": "node",
+      "what": "ArchivedOrderRepository.save refuses a member its base declares abstract"
+    },
+    {
+      "fixture": "fixtures/node/repositories",
+      "framework": "node",
+      "what": "InMemoryAuditRepository.findAll is a test double's refusal under __tests__"
+    },
+    {
+      "fixture": "fixtures/node/repositories",
+      "framework": "node",
+      "what": "InMemoryAuditRepository.remove is a test double's refusal under __tests__"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "what": "Label.describe refuses a member no base declares"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "what": "StubWidget.focus is a test stub's empty override in a spec file"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "what": "StubWidget.dispose is a test stub's refusal in a spec file"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "what": "Button.render overrides and calls super"
+    },
+    {
+      "fixture": "fixtures/node/widgets",
+      "framework": "node",
+      "what": "Button.bounds overrides and calls super"
+    },
+    {
+      "fixture": "fixtures/python/shapes",
+      "framework": "python",
+      "what": "Canvas.__init__ is an empty constructor, not a member"
+    },
+    {
+      "fixture": "fixtures/python/shapes",
+      "framework": "python",
+      "what": "Canvas.scale overrides and calls super()"
+    },
+    {
+      "fixture": "fixtures/python/shapes",
+      "framework": "python",
+      "what": "Price.__eq__ returns NotImplemented, the binary-operator protocol, not a refusal"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "what": "ReadOnlyStorage.close is an empty method no base declares"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "what": "S3Storage.write overrides and calls super()"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "what": "PartialStorage.delete raises NotImplementedError only under a condition and calls super()"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "what": "LocalBackend.connect refuses a member its abstract base declares abstract"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "what": "LocalBackend.describe leaves empty a member its abstract base declares abstract"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "what": "FakeStorage.write is a test fake's empty override under tests/"
+    },
+    {
+      "fixture": "fixtures/python/storage",
+      "framework": "python",
+      "what": "FakeStorage.delete is a test fake's refusal under tests/"
+    },
+    {
+      "fixture": "fixtures/python/plugins",
+      "framework": "python",
+      "what": "NoopPlugin.setup leaves empty a member its template base refuses"
+    },
+    {
+      "fixture": "fixtures/python/plugins",
+      "framework": "python",
+      "what": "NoopPlugin.teardown leaves empty a hook its base leaves empty"
+    },
+    {
+      "fixture": "fixtures/python/plugins",
+      "framework": "python",
+      "what": "NoopPlugin.describe refuses a member its base declares abstract"
+    },
+    {
+      "fixture": "fixtures/python/plugins",
+      "framework": "python",
+      "what": "UppercasePlugin.transform overrides and calls super()"
+    },
+    {
+      "fixture": "fixtures/python/views",
+      "framework": "python",
+      "what": "Widget.render refuses a member of a Protocol, an interface"
+    },
+    {
+      "fixture": "fixtures/python/views",
+      "framework": "python",
+      "what": "StubView.post is a test stub's empty override in conftest.py"
+    },
+    {
+      "fixture": "fixtures/jvm/collections",
+      "framework": "jvm",
+      "what": "ImmutableItemList.get throws only under a condition and calls super"
+    },
+    {
+      "fixture": "fixtures/jvm/collections",
+      "framework": "jvm",
+      "what": "JsonExporter.beforeExport refuses a hook its template base refuses too"
+    },
+    {
+      "fixture": "fixtures/jvm/collections",
+      "framework": "jvm",
+      "what": "JsonExporter.format refuses a member its base declares abstract"
+    },
+    {
+      "fixture": "fixtures/jvm/collections",
+      "framework": "jvm",
+      "what": "LegacyRecord.audit refuses an interface's default method"
+    },
+    {
+      "fixture": "fixtures/jvm/payments",
+      "framework": "jvm",
+      "what": "StripeGateway.authorize overrides and calls super"
+    },
+    {
+      "fixture": "fixtures/jvm/payments",
+      "framework": "jvm",
+      "what": "FakePaymentGateway.capture is a test fake's empty override"
+    },
+    {
+      "fixture": "fixtures/jvm/payments",
+      "framework": "jvm",
+      "what": "CashGateway.settle refuses a member its base declares abstract"
+    },
+    {
+      "fixture": "fixtures/jvm/payments",
+      "framework": "jvm",
+      "what": "MockGateway.refund is a test mock's refusal under src/test"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "what": "Parrot.fly overrides and calls super"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "what": "Duck.swim refuses an interface's default method with TODO()"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "what": "Cat.speak refuses a member its base declares abstract"
+    },
+    {
+      "fixture": "fixtures/jvm/zoo",
+      "framework": "jvm",
+      "what": "Cat.sleep leaves empty a member its template base refuses with TODO()"
+    },
+    {
+      "fixture": "fixtures/jvm/streams",
+      "framework": "jvm",
+      "what": "NullSink.toString overrides and calls super"
+    },
+    {
+      "fixture": "fixtures/jvm/streams",
+      "framework": "jvm",
+      "what": "FixedList.add refuses a library base's member that itself refuses (AbstractList.add)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "what": "NullAuditSink.Write leaves empty an interface member"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "what": "AuditedLedger.Add overrides and calls base"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "what": "AuditedLedger.Remove throws only under a condition and calls base"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "what": "WarehouseLedger.Reconcile refuses a member its template base refuses too"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "what": "StubLedger.Add is a test stub's empty override in a .Tests project"
+    },
+    {
+      "fixture": "fixtures/dotnet/Inventory",
+      "framework": "dotnet",
+      "what": "StubLedger.Total is a test stub's refusal in a .Tests project"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping",
+      "framework": "dotnet",
+      "what": "PostalCarrier.Quote refuses a member its base declares abstract"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping",
+      "framework": "dotnet",
+      "what": "PickupCarrier.Refund refuses an interface's default method"
+    },
+    {
+      "fixture": "fixtures/dotnet/Collections",
+      "framework": "dotnet",
+      "what": "ReadOnlyBufferStream.Write refuses a library base's abstract member (Stream.Write)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Collections",
+      "framework": "dotnet",
+      "what": "ReadOnlyBufferStream.Seek refuses a library base's abstract member (Stream.Seek)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Collections",
+      "framework": "dotnet",
+      "what": "ReadOnlyBufferStream.SetLength refuses a library base's abstract member (Stream.SetLength)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Collections",
+      "framework": "dotnet",
+      "what": "ReadOnlyBufferStream.Flush leaves empty a library base's abstract member (Stream.Flush)"
+    },
+    {
+      "fixture": "fixtures/dotnet/Reports",
+      "framework": "dotnet",
+      "what": "PlainTextRenderer.OnRendered refuses a hook its base leaves empty"
+    },
+    {
+      "fixture": "fixtures/dotnet/Reports",
+      "framework": "dotnet",
+      "what": "HtmlRenderer.Render overrides and calls base"
+    },
+    {
+      "fixture": "fixtures/dotnet/Reports",
+      "framework": "dotnet",
+      "what": "FakeRenderer.Export is a test fake's empty override in a .Tests project"
+    }
+  ]
+}

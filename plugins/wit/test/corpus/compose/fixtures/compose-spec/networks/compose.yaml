@@ -1,0 +1,35 @@
+services:
+  gateway:
+    image: traefik:v3.1
+    networks:
+      - edge
+      - internal
+    depends_on:
+      - auth
+      - orders
+  auth:
+    image: example/auth:2
+    networks: [internal]
+  orders:
+    image: example/orders:2
+    networks:
+      internal:
+        aliases:
+          - order-service
+    depends_on:
+      - orders-db
+  orders-db:
+    image: postgres:16
+    networks: [internal]
+
+networks:
+  edge:
+    external: true
+  internal:
+    driver: overlay
+    labels:
+      com.example.depends_on: orders-db
+  monitoring:
+    driver: bridge
+    driver_opts:
+      com.docker.network.bridge.name: mon0

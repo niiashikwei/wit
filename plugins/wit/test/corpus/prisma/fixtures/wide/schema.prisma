@@ -1,0 +1,29 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Listing {
+  id Int @id @default(autoincrement())
+  street String @map("street")
+  city String
+  region String?
+  postalCode String @map("postal_code")
+  country String
+  bedrooms Int
+  bathrooms Int @map("bathrooms")
+  areaSqm Float
+  priceCents Int
+  currency String @map("currency")
+  listedAt DateTime
+  agentEmail String
+
+  @@index([city, priceCents])
+  @@index([listedAt])
+  @@unique([street, postalCode, country])
+  @@map("listings")
+}

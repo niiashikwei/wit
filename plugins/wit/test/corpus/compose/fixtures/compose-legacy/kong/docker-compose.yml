@@ -1,0 +1,30 @@
+version: "3"
+services:
+  "gateway":
+    image: 'kong:3.7'
+    depends_on:
+      - 'kong-migrations'
+      - "kong-db"
+    healthcheck:
+      test: ["CMD", "kong", "health"]
+    environment:
+      KONG_DATABASE: postgres
+      KONG_PG_HOST: kong-db
+  'kong-migrations':
+    image: kong:3.7
+    command: "kong migrations bootstrap"
+    depends_on:
+      - kong-db
+    restart: on-failure
+  kong-db:
+    image: postgres:16
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "kong"]
+  konga:
+    image: pantsel/konga
+    environment:
+      - "DB_ADAPTER=postgres"
+      - "DB_HOST=kong-db"
+      - "depends_on=kong-db"
+    depends_on:
+      - gateway

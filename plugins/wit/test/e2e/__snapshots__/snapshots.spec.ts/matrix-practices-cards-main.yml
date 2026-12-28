@@ -1,0 +1,200 @@
+- main:
+  - heading "Practices › By practice" [level=1]
+  - paragraph: Are my practices and tools helping?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Practices":
+    - 'region "Depth: Operator, Practices"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "proj"
+          - listitem: / Practices
+      - paragraph: "Depth: Operator, Practices"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Practices
+      - navigation "Practices views":
+        - link "By practice":
+          - /url: "#practices?paradigm=matrix"
+        - link "Tools":
+          - /url: "#practices?paradigm=matrix&pic=tools"
+        - link "Products":
+          - /url: "#practices?paradigm=matrix&pic=products"
+        - link "Machine":
+          - /url: "#practices?paradigm=matrix&pic=machine"
+      - paragraph: Is each practice on, and is it paying off?
+      - paragraph: 0 practices on, net ≈$0 of your time in 7 days.
+      - paragraph: 4 signals
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The seven views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "Practices on 0 of 10"
+          - button "What is Practices on?": ⓘ
+        - listitem:
+          - button "Practice adherence – No data yet"
+          - button "What is Practice adherence?": ⓘ
+        - listitem:
+          - button "Gain in 7 days, net ≈$0"
+          - button "What is Gain in 7 days, net?": ⓘ
+        - listitem:
+          - button "Would have saved $0"
+          - button "What is Would have saved?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: Practices on 0 of 10 Not judged
+          - listitem: Practice adherence – Not judged
+          - listitem: Gain in 7 days, net ≈$0 Not judged
+          - listitem: Would have saved $0 Not judged
+          - listitem: Read the code for the full detail.
+      - img "The default rate is in use"
+      - text: "Your time: $100/h (default) ·"
+      - group: Change
+    - status
+    - text: Code
+    - heading "All practices" [level=2]
+    - paragraph: 0 of 10 are on.
+    - button "Turn the other 10 on"
+    - paragraph: "Shared by several practices: user_prompt (TDD, 100% coverage, every requirement and path, Healthy testing pyramid, SOLID design, Requirements fully met, Research first, Plan first, then clarify, Playable mockup before UI work and Parallelise non-conflicting work); subagent_start (TDD, 100% coverage, every requirement and path, Healthy testing pyramid, SOLID design, Requirements fully met, Research first and Plan first, then clarify); wit:practice-tests (TDD, 100% coverage, every requirement and path and Healthy testing pyramid). Each card lists only the tools that carry it alone."
+    - region "Cost":
+      - heading "Cost" [level=2]
+      - article:
+        - heading "Model router hook" [level=3]:
+          - button "Model router hook"
+        - paragraph: Sends each prompt to the cheapest model that can do it. Free rules go first, then Haiku classifies.
+        - switch "Model router"
+        - text: Would have saved $0 Really saved $0 Reroute score –
+        - button "Show details ▾"
+    - region "Testing":
+      - heading "Testing" [level=2]
+      - article:
+        - 'heading "TDD agent: practice-tests" [level=3]':
+          - 'button "TDD agent: practice-tests"'
+        - paragraph: Write a failing test first, then the code. Measured from the order of edits and test runs in each task.
+        - switch "TDD"
+        - text: Its own tools none of its own (only the shared carriers above)
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"
+      - article:
+        - 'heading "100% coverage, every requirement and path agent: practice-tests" [level=3]':
+          - 'button "100% coverage, every requirement and path agent: practice-tests"'
+        - paragraph: Every change ships with tests covering all its requirements and all logical paths (lines and branches).
+        - switch "100% coverage, every requirement and path"
+        - text: Its own tools none of its own (only the shared carriers above)
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"
+      - article:
+        - 'heading "Healthy testing pyramid agent: practice-tests" [level=3]':
+          - 'button "Healthy testing pyramid agent: practice-tests"'
+        - paragraph: Mostly unit tests, fewer integration tests, fewest end-to-end. Measured on the tests each task writes or changes.
+        - switch "Healthy testing pyramid"
+        - text: Its own tools none of its own (only the shared carriers above)
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"
+    - region "Design":
+      - heading "Design" [level=2]
+      - article:
+        - 'heading "SOLID design agent: practice-design" [level=3]':
+          - 'button "SOLID design agent: practice-design"'
+        - paragraph: Single responsibility, open/closed, Liskov, interface segregation, dependency inversion. A blind judge scores a sample of tasks.
+        - switch "SOLID design"
+        - text: Its own tools
+        - list:
+          - listitem: wit:practice-design no runs
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Not scored yet
+        - button "Show details ▾"
+    - region "Requirements":
+      - heading "Requirements" [level=2]
+      - article:
+        - 'heading "Requirements fully met agent: practice-requirements" [level=3]':
+          - 'button "Requirements fully met agent: practice-requirements"'
+        - paragraph: Every requirement captured, implemented and tested before a task is called done.
+        - switch "Requirements fully met"
+        - text: Its own tools
+        - list:
+          - listitem: wit:practice-requirements no runs
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"
+    - region "Process":
+      - heading "Process" [level=2]
+      - article:
+        - heading "Research first rule only" [level=3]:
+          - button "Research first rule only"
+        - paragraph: Read the code and the subject before planning. Measured by research calls before the first edit.
+        - switch "Research first"
+        - text: Its own tools none of its own (only the shared carriers above)
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"
+      - article:
+        - heading "Plan first, then clarify rule only" [level=3]:
+          - button "Plan first, then clarify rule only"
+        - paragraph: Plan before editing and clarify the plan before implementing. Measured by a plan and a question before the first edit.
+        - switch "Plan first, then clarify"
+        - text: Its own tools none of its own (only the shared carriers above)
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"
+      - article:
+        - heading "Playable mockup before UI work rule only" [level=3]:
+          - button "Playable mockup before UI work rule only"
+        - paragraph: For visual work, a clickable mockup is approved before any implementation.
+        - switch "Playable mockup before UI work"
+        - text: Its own tools none of its own (only the shared carriers above)
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"
+      - article:
+        - heading "Parallelise non-conflicting work rule only" [level=3]:
+          - button "Parallelise non-conflicting work rule only"
+        - paragraph: Run independent tasks side by side when they touch different files. Measured by how much the agents' time overlapped.
+        - switch "Parallelise non-conflicting work"
+        - text: Its own tools none of its own (only the shared carriers above)
+        - paragraph: "Its tools cost: no hooks of its own, so no waiting · no saving in dollars to net it against"
+        - text: Off With – vs without – 0 sessions with · 0 without
+        - button "Show details ▾"

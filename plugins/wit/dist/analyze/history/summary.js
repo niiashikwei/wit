@@ -3,7 +3,9 @@
  * commits, its files and its coverage: one ranking on the server (`rankFindings`), which orders the top
  * story, each section's items, MCP's top N, Markdown and chapters alike; the three-part headline; the
  * range's label; and six fixed sections, Architecture, Design, Tests, API, Data and Infra, each with its
- * A → B count or "No change". In 2.13 API, Data and Infra are path classes, by file. The page only
+ * A → B count or "No change". API, Data and Infra are entities (entity-summary.ts: endpoints, tables and
+ * columns from 2.14; CI jobs, Docker stages, compose services and Terraform resources from 2.15), each with its files
+ * changed beside them (Infra's Helm and Kustomize files only listed). The page only
  * renders what this gives, never re-ranking.
  *
  * No author name is ever in it: a commit is "AI (<product>)" or "no AI mark", with its basis (a trailer,
@@ -13,6 +15,8 @@ import { redact } from "../../collect/parse.js";
 import { productLabel } from "../../collect/products/port.js";
 import { countLabel } from "../../core/mutes.js";
 import { CYCLOMATIC_LIMIT } from "../codeAnalysis.js";
+import { pathClass } from "./path-class.js";
+import { entityCount,                                    entityItems,                    } from "./entity-summary.js";
                                                         
 import { RULES } from "./findings.js";
 import { rangeLabel,           } from "./range.js";
@@ -54,6 +58,10 @@ import { rangeLabel,           } from "./range.js";
                                                                                                                                                                               
                                              
                     
+                                                                                                                                                  
+                    
+                                                                                                  
+                    
   
                                              
 
@@ -71,6 +79,8 @@ import { rangeLabel,           } from "./range.js";
                                                                                   
                                                              
                                                                                                 
+                                                                                                         
+                                
   
 
 // ---------------------------------------------------------------- the ranking
@@ -147,7 +157,17 @@ const WORDS                                                   = {
   "tests.assertions-kept": (s) => `assertions removed in ${list(s)}`,
   "tests.not-skipped": (s) => `tests skipped in ${list(s)}`,
 };
-const wordsOf = (f           ) => (Object.hasOwn(WORDS, f.rule) ? WORDS[f.rule] (f.subjects) : `${f.rule} in ${list(f.subjects)}`);
+const wordsOf = (f           ) => {
+  if (f.evidence) return `likely: ${f.evidence} in ${list(f.subjects)}`;
+  return Object.hasOwn(WORDS, f.rule) ? WORDS[f.rule] (f.subjects) : `${f.rule} in ${list(f.subjects)}`;
+};
+
+/**
+ * Whether reading earlier history (flag=<fid>) would tell when a flag came: bounded short of History's first commit, and not a
+ * design proxy. A proxy's fid names no stored span, so the filler resolves nothing for it (blame.ts); its blame is bisected over
+ * the history read (proxies.ts), whether its search stopped (`stopped: "joins"`) or reached the fold's base.
+ */
+export const readsEarlier = (f           )          => f.blame === "bounded" && !f.horizon && f.source !== "proxy";
 
 /** A flag's story: its words, what happened and where, with its blame. */
 export function storyOf(f           )         {
@@ -214,6 +234,8 @@ const FAMILY                                                              = new 
   ["coupling", { section: "architecture", weight: 0 }],
   ["complexity", { section: "design", weight: 1 }],
   ["solid", { section: "design", weight: 1 }],
+  ["solid-l", { section: "design", weight: 1 }],
+  ["solid-i", { section: "design", weight: 1 }],
   ["tdd", { section: "tests", weight: 1 }],
   ["tests", { section: "tests", weight: 1 }],
 ]);
@@ -226,11 +248,13 @@ const familyOf = (family        ) => {
 export const sectionOf = (family        )            => familyOf(family).section;
 /** Every flag family, in the table's order. */
 export const FAMILIES                    = [...FAMILY.keys()];
-/** The sections that hold the fold's state flags (RULES' families): their counts at A and B are unknown before the fold reaches B. */
-export const FOLD_SECTIONS                         = new Set(Object.values(RULES).map((r) => sectionOf(r.family)));
+/** The sections of entities: API's endpoints, Data's tables and columns (2.14), Infra's jobs, stages, services and resources (2.15). */
+const ENTITY_SECTIONS                         = new Set               (["api", "data", "infra"]);
+/** The sections the fold's spans hold (RULES' families, and the entities): their counts at A and B are unknown before the fold reaches B. */
+export const FOLD_SECTIONS                         = new Set([...Object.values(RULES).map((r) => sectionOf(r.family)), ...ENTITY_SECTIONS]);
 const familiesIn = (id           ) => [...FAMILY].filter(([, f]) => f.section === id).map(([family]) => family);
 
-/** The six sections, in order, with the flag families each holds (API, Data and Infra hold path classes). */
+/** The six sections, in order, with the flag families each holds (API, Data and Infra hold entities). */
 export const SECTIONS                                                                            = [
   { id: "architecture", title: "Architecture", families: familiesIn("architecture") },
   { id: "design", title: "Design", families: familiesIn("design") },
@@ -240,14 +264,7 @@ export const SECTIONS                                                           
   { id: "infra", title: "Infra" },
 ];
 
-/** API, Data and Infra in 2.13: path classes, at file level. */
-const PATH_CLASSES                                                           = [
-  ["api", /(^|\/)openapi\.[^/]+$/i],
-  ["data", /(^|\/)migrations\/|\.sql$|(^|\/)schema\.prisma$/i],
-  ["infra", /(^|\/)\.github\/workflows\/|(^|\/)Dockerfile(\.[^/]+)?$|\.Dockerfile$|(^|\/)(docker-)?compose(\.[^/]+)?\.ya?ml$/],
-];
-/** A file's path class: api (openapi.*), data (migrations/, *.sql, schema.prisma), infra (.github/workflows, Dockerfile, compose), or none. */
-export const pathClass = (path        ) => PATH_CLASSES.find(([, re]) => re.test(path))?.[0] ?? null;
+export { pathClass } from "./path-class.js";
 
                                                         
 /** A ranked flag as the summary shows it: in its section, told as one line. */
@@ -256,19 +273,23 @@ export const pathClass = (path        ) => PATH_CLASSES.find(([, re]) => re.test
                        
                 
                 
-                                                                            
+                                                                                                              
             
             
                                                                     
                                   
                                                                                                  
                  
-                                                    
-                  
                        
-                               
+                                                                                                    
                  
                        
+                                                                     
+                          
+                                                                                     
+                      
+                                                                                                                    
+                   
                                                                             
   
 
@@ -293,9 +314,20 @@ export function labelOf(r                       )         {
   return rangeLabel(r.rule, nameOf(r.from), nameOf(r.to), r.n);
 }
 
-/** The summary: the range echoed with its label, the headline, the six sections, and every flag ranked with its section and story. */
+/** An entity section (API, Data, Infra): its counted kinds at A and B, its entities changed and files, Data's events and the schema's last change. */
+function entitySection(id               , title        , input              , entities                       )          {
+  const e = input.entities ?? null;
+  const files = input.files.changed.filter((c) => pathClass(c.path) === id).map(shown);
+  const items = entities.filter((x) => x.section === id);
+  const [a, b] = e ? [entityCount(e.a, id), entityCount(e.b, id)] : [0, 0];
+  const base = { id, title, a, b, muted: { a: 0, b: 0 }, change: items.length || files.length ? `${a} → ${b}` : "No change", items: [], events: items.filter((x) => x.event).length, files, entities: items };
+  return id === "data" ? { ...base, last: e?.last ? shown(e.last) : null, notes: e?.notes ?? [] } : base;
+}
+
+/** The summary: the range echoed with its label, the headline, the six sections, every flag ranked with its section and story, and every entity change ranked. */
 export function summarize(input              ) {
   const findings                = rankFindings(input).map((f) => ({ ...f, section: sectionOf(f.family), story: storyOf(f), commit: f.commit && shown(f.commit) }));
+  const entities = input.entities ? entityItems(input.entities, input.files.changed).map((x) => ({ ...x, commit: shown(x.commit) })) : [];
   const sections            = SECTIONS.map(({ id, title, families }) => {
     if (families) {
       const items = findings.filter((f) => f.section === id);
@@ -305,12 +337,9 @@ export function summarize(input              ) {
       const cov = id === "tests" ? { lines: { a: asOfLabel(input.coverage.lines.a, "A"), b: asOfLabel(input.coverage.lines.b, "B") }, changedCode: windowLabel(input.coverage.changedCode) } : undefined;
       const moved = cov !== undefined && cov.lines.a.value !== cov.lines.b.value;
       const changed = items.some((f) => f.class !== "carried") || moved;
-      return { id, title, a, b, muted, change: changed ? `${countLabel(a, muted.a)} → ${countLabel(b, muted.b)}` : "No change", byFile: false, items, events, ...(cov ? { coverage: cov } : {}) };
+      return { id, title, a, b, muted, change: changed ? `${countLabel(a, muted.a)} → ${countLabel(b, muted.b)}` : "No change", items, events, ...(cov ? { coverage: cov } : {}) };
     }
-    const of = (paths                   ) => paths.filter((p) => pathClass(p) === id).length;
-    const files = input.files.changed.filter((c) => pathClass(c.path) === id).map(shown);
-    const [a, b] = [of(input.files.a), of(input.files.b)];
-    return { id, title, a, b, muted: { a: 0, b: 0 }, change: files.length ? `${a} → ${b}` : "No change", byFile: true, items: [], events: 0, files };
+    return entitySection(id                 , title, input, entities);
   });
-  return { range: { from: input.range.from, to: input.range.to, rule: input.range.rule, label: labelOf(input.range) }, headline: headline(input), sections, findings };
+  return { range: { from: input.range.from, to: input.range.to, rule: input.range.rule, label: labelOf(input.range) }, headline: headline(input), sections, findings, entities };
 }

@@ -13,12 +13,14 @@ import { execFile, execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join, posix, relative } from "node:path";
+import { dirname, join, posix } from "node:path";
 import { fileURLToPath } from "node:url";
 import { isolatedGitEnv } from "../plugins/wit/src/core/gitenv.ts";
-import { E2E_DIR } from "../plugins/wit/test/e2e/launch.ts";
+import { leafResults, redTests, type TestEvent, type Verdict, verdictOf } from "../plugins/wit/src/analyze/tdd-replay.ts";
+import { E2E_DIR, SPEC_REPORT } from "./tdd-evidence-paths.ts";
 
-export type Verdict = "red-then-green" | "tests already passed without the change" | "tests did not pass at the commit" | "inconclusive: a test run hung" | "no tests";
+/** The verdicts and the node:test replay core are Wit's own (src/analyze/tdd-replay.ts), shared with Replay TDD. */
+export { leafResults, redTests, verdictOf, type TestEvent, type Verdict };
 
 export type CommitEvidence = {
   hash: string;
@@ -42,12 +44,7 @@ export type CommitEvidence = {
   verdict: Verdict;
 };
 
-export type TestEvent = { type: string; name: string; nesting: number; file: string; kind?: string; skip?: boolean; todo?: boolean };
-
-/** Where the browser specs live (playwright.config.ts testDir, from launch.ts), repo-relative: changed specs there run in Playwright, not node --test. */
-export { E2E_DIR };
-/** Where a temporary worktree's Playwright run writes its JSON report (scripts/tdd-evidence.playwright.config.ts). */
-export const SPEC_REPORT = "test-results/tdd-evidence.json";
+export { E2E_DIR, SPEC_REPORT };
 
 const TEST_FILE = /\.(test|spec)\.[cm]?[jt]sx?$/;
 const TEST_DIR = new Set(["test", "tests", "__tests__"]);
@@ -57,50 +54,20 @@ const PW_CONFIG = join(dirname(fileURLToPath(import.meta.url)), "tdd-evidence.pl
 /** A browser spec: a *.spec.* file under E2E_DIR, run in Playwright. */
 export const isBrowserSpec = (p: string): boolean => p.startsWith(`${E2E_DIR}/`) && /\.spec\.[cm]?[jt]sx?$/.test(p);
 
-/** A test file this script runs under node --test: *.test.* anywhere, and *.spec.* outside E2E_DIR. */
-export const isTestFile = (p: string): boolean => TEST_FILE.test(p) && !isBrowserSpec(p);
+/** A file of a sealed held-out corpus (`test/corpus/**`): data a detector reads, never a test or a helper, even when named like one. */
+const isCorpus = (p: string): boolean => /(?:^|\/)test\/corpus\//.test(p);
 
-/** Belongs to the tests rather than the code: a test file, or anything under a test folder (helpers, fixtures). */
-export const isTestSide = (p: string): boolean => isTestFile(p) || p.split("/").slice(0, -1).some((s) => TEST_DIR.has(s));
+/** A test file this script runs under node --test: *.test.* anywhere, and *.spec.* outside E2E_DIR, outside a corpus. */
+export const isTestFile = (p: string): boolean => TEST_FILE.test(p) && !isBrowserSpec(p) && !isCorpus(p);
+
+/** Belongs to the tests rather than the code: a test file, or anything under a test folder (helpers, fixtures) but a corpus. */
+export const isTestSide = (p: string): boolean => !isCorpus(p) && (isTestFile(p) || p.split("/").slice(0, -1).some((s) => TEST_DIR.has(s)));
 
 /** Relative module specifiers a source file imports or re-exports, sorted and unique. */
 export const relativeImports = (src: string): string[] => {
   const out = new Set<string>();
   for (const m of src.matchAll(/(?:\bfrom\s*|\bimport\s*\(?\s*)["'](\.{1,2}\/[^"']+)["']/g)) out.add(m[1]!);
   return [...out].sort();
-};
-
-/** Leaf tests from reporter events, keyed "file > parent > test" relative to root; skipped tests, suites and parents drop out. */
-export const leafResults = (events: TestEvent[], root: string): { tests: Map<string, boolean>; unloaded: Set<string> } => {
-  const tests = new Map<string, boolean>();
-  const unloaded = new Set<string>();
-  const pending = new Map<string, { path: string[]; pass: boolean }[]>();
-  for (const e of events) {
-    const file = relative(root, e.file).split("\\").join("/");
-    const children = pending.get(`${file}\t${e.nesting + 1}`) ?? [];
-    pending.delete(`${file}\t${e.nesting + 1}`);
-    const here = pending.get(`${file}\t${e.nesting}`) ?? [];
-    pending.set(`${file}\t${e.nesting}`, here);
-    if (children.length) here.push(...children.map((c) => ({ path: [e.name, ...c.path], pass: c.pass })));
-    else if (e.nesting === 0 && e.type === "test:fail" && (e.name === e.file || e.file.endsWith(`/${e.name}`))) unloaded.add(file);
-    else if (e.kind !== "suite" && !e.skip && !e.todo) here.push({ path: [e.name], pass: e.type === "test:pass" });
-    if (e.nesting === 0) {
-      for (const t of here) {
-        const key = [file, ...t.path].join(" > ");
-        tests.set(key, (tests.get(key) ?? true) && t.pass);
-      }
-      pending.delete(`${file}\t0`);
-    }
-  }
-  return { tests, unloaded };
-};
-
-export const verdictOf = (c: { tests: string[]; red: string[]; green: string[]; files?: string[]; hung?: string[] }): Verdict => {
-  const green = new Set(c.green);
-  if (c.red.some((t) => green.has(t))) return "red-then-green";
-  if (c.hung?.length) return "inconclusive: a test run hung";
-  if (!c.tests.length) return c.files?.length ? "tests did not pass at the commit" : "no tests";
-  return c.green.length ? "tests already passed without the change" : "tests did not pass at the commit";
 };
 
 /** The parts of Playwright's JSON report (node_modules/playwright/types/testReporter.d.ts) read here. */
@@ -162,13 +129,6 @@ export const specResults = (report: PwReport, dir: string, files: string[]): { t
   return { tests, unloaded: new Set(report.errors.length ? files.filter((f) => !listed.has(f)) : []) };
 };
 
-/** The tests that did not pass against the parent: failed there, or never reported by a file that ended (a file stopped at the limit proves nothing). */
-export const redTests = (tests: string[], parent: { tests: Map<string, boolean>; hung: Set<string> }): string[] =>
-  tests.filter((t) => {
-    const v = parent.tests.get(t);
-    return v === undefined ? !parent.hung.has(t.slice(0, t.indexOf(" > "))) : !v;
-  });
-
 /**
  * A browser spec's setup time on the commit side: the run's wall time outside its tests, plus the
  * first test to start, which ran the worker-scoped fixtures (seeding, the server) inside its own time.
@@ -223,10 +183,11 @@ const git = async (cwd: string, ...args: string[]): Promise<string> => {
   return r.stdout.trim();
 };
 
-const exists = async (repo: string, rev: string, path: string): Promise<boolean> => (await run("git", ["cat-file", "-e", `${rev}:${path}`], repo)).code === 0;
+/** Whether `path` is a file at `rev` (a folder an import names is not). */
+const exists = async (repo: string, rev: string, path: string): Promise<boolean> => (await run("git", ["cat-file", "-t", `${rev}:${path}`], repo)).stdout.trim() === "blob";
 
 /** The test files and test-side helpers to lay over the parent: what the commit changed on the test side, plus test-side files its tests import. */
-const overlayOf = async (repo: string, rev: string, changed: string[]): Promise<string[]> => {
+export const overlayOf = async (repo: string, rev: string, changed: string[]): Promise<string[]> => {
   const out = new Set(changed.filter(isTestSide));
   const queue = [...out].filter((p) => /\.[cm]?[jt]sx?$/.test(p));
   while (queue.length) {

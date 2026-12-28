@@ -79,6 +79,7 @@ test("more than six never-loaded skills are listed six at a time with an ellipsi
   const item = rank({ ...quiet, defined: { hooks: [], skills, agents: [] } }).find((i) => i.id === "unused-skills")!;
   assert.equal(item.title, "7 project skills were never loaded");
   assert.match(item.evidence, /^Never loaded in range: s1, s2, s3, s4, s5, s6…\./);
+  assert.deepEqual(item.items, skills.map((name) => ({ kind: "skill", name })), "every one it is about, not only the six named");
 });
 
 // @req IMPR-1

@@ -1,0 +1,147 @@
+openapi: '3.0.3'
+info:
+  title: Inventory
+  version: '1.0.0'
+paths:
+  /warehouses:
+    get:
+      summary: Get warehouses
+      operationId: getWarehouses
+      tags:
+        - warehouses
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post warehouses
+      operationId: postWarehouses
+      tags:
+        - warehouses
+      responses:
+        200:
+          description: OK
+    parameters:
+      - name: tenant
+        in: header
+        required: true
+        schema:
+          type: string
+  /warehouses/{warehouseId}:
+    get:
+      summary: Get warehouse
+      operationId: getWarehouse
+      parameters:
+        - name: warehouseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    patch:
+      summary: Patch warehouse
+      operationId: patchWarehouse
+      parameters:
+        - name: warehouseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete warehouse
+      operationId: deleteWarehouse
+      parameters:
+        - name: warehouseId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    summary: Operations on one item
+  /warehouses/{warehouseId}/history:
+    get:
+      summary: Get history
+      operationId: getHistory
+      tags:
+        - history
+      responses:
+        200:
+          description: OK
+    description: 'get: put: delete: are all allowed here'
+  /stock:
+    post:
+      summary: Post stock
+      operationId: postStock
+      responses:
+        200:
+          description: OK
+    get:
+      summary: Get stock
+      operationId: getStock
+      responses:
+        200:
+          description: OK
+    x-controller: items
+    servers:
+      - url: 'https://files.example.com/v2'
+        description: 'get: files host'
+  /stock/{stockId}:
+    get:
+      summary: Get stock
+      operationId: getStock
+      tags:
+        - stock
+      parameters:
+        - name: stockId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put stock
+      operationId: putStock
+      tags:
+        - stock
+      parameters:
+        - name: stockId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete stock
+      operationId: deleteStock
+      parameters:
+        - name: stockId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    x-get:
+      summary: vendor extension
+      responses:
+        200:
+          description: OK
+components:
+  schemas:
+    Stock:
+      properties:
+        post:
+          type: integer
+        head:
+          type: integer

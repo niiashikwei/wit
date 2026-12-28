@@ -7,7 +7,21 @@
 import { createHash } from "node:crypto";
 import { chmodSync, existsSync, mkdirSync } from "node:fs";
 import { dirname } from "node:path";
+import { basename } from "node:path";
 import { DatabaseSync,                    } from "node:sqlite";
+
+/**
+ * The KEPT days (BUD-15): Wit's reads summed by closed day (UTC), and when the project began, whether
+ * that is only its oldest transcript kept and up to which day the days are closed.
+ */
+export const KEPT_SCHEMA = `
+create table if not exists project_days (
+  project text not null, day integer not null, part text not null, est integer not null,
+  tokens integer not null, usd real, count integer not null, unpriced integer not null,
+  primary key (project, day, part, est)
+);
+create table if not exists project_start (project text primary key, first_seen integer not null, partial integer not null default 0, closed_to integer not null);
+`;
 
 export const SCHEMA = `
 create table if not exists runs (
@@ -104,6 +118,8 @@ create table if not exists deploys (
   status text not null default 'success', lead_ms integer
 );
 create index if not exists deploys_at on deploys (at);
+-- Each deploy's own commits (FLOW-15): rebuilt with the deploys, never kept.
+create table if not exists deploy_commits (deploy_id text not null, sha text not null, primary key (deploy_id, sha));
 create table if not exists ci_runs (
   id text primary key, workflow text, at integer not null, duration_ms integer,
   conclusion text, sha text, branch text, event text, attempt integer not null default 1
@@ -176,7 +192,9 @@ create table if not exists code_classes (
 );
 create index if not exists code_classes_path on code_classes (path);
 create table if not exists code_function_owners (path text not null, idx integer not null, owner text not null, primary key (path, idx));
-`;
+create table if not exists code_entities (kind text not null, eid text not null, path text, attrs_json text not null, primary key (kind, eid));
+create index if not exists code_entities_path on code_entities (path);
+${KEPT_SCHEMA}`;
 
 /**
  * Raise when the tables change: an older store is dropped and read again from the transcripts.
@@ -199,18 +217,24 @@ create table if not exists code_function_owners (path text not null, idx integer
  * prompt is only matched at parse time).
  * task_commits (PRAC-7: the landed commits each task's edits went into, collect/tasklink.ts) and merge_files
  * (the files of the side commits each landed merge brought in, its change as the linker reads it) came in 2.13
- * with no raise.
+ * with no raise. code_entities (DATA-16: Now's endpoints, tables, columns and each type's role, bases and
+ * members, as names, methods, templates and types, never a value; scan output, filled by codescan's
+ * SCAN_VERSION 4) came in 2.14 with no raise.
  */
 export const VERSION = 16;
 export const TABLES = [
   "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
-  "commit_files", "tags", "deploys", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases", "report_commits", "task_commits", "merge_files",
+  "commit_files", "tags", "deploys", "deploy_commits", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases", "report_commits", "task_commits", "merge_files",
   "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions", "code_imports", "code_symbols",
-  "code_fingerprints", "code_classes", "code_function_owners",
+  "code_fingerprints", "code_classes", "code_function_owners", "code_entities",
 ];
 
-/** The tables a rebuild leaves alone, because what they hold cannot be read again (see above). */
-export const KEPT = ["coach_state", "inventory_snapshots", "mutes"];
+/**
+ * The tables a rebuild leaves alone, because what they hold cannot be read again (see above).
+ * project_days and project_start (BUD-15, 2.16) hold Wit's reads by closed day and when the project
+ * began, so since start outlives the transcripts Claude Code deletes.
+ */
+export const KEPT = ["coach_state", "inventory_snapshots", "mutes", "project_days", "project_start"];
 
 /** A prompt as the short excerpt other views show (the Coach alone reads the whole text). */
 export const PROMPT_EXCERPT = "case when length(text) > 160 then substr(text, 1, 159) || '…' else text end";
@@ -285,7 +309,17 @@ export function ownFiles(path        )       {
   for (const f of [path, `${path}-wal`, `${path}-shm`]) if (existsSync(f)) chmodSync(f, 0o600);
 }
 
-export function openStore(path        )               {
+/** What to keep from a store before its tables are dropped: given the store and its project's slug. */
+                                                                     
+
+/**
+ * Opens (or makes) a store. `project` is its project's slug, by default the file's name (paths.ts
+ * dbPath). Before an older store's tables are dropped, and the first time a store without the KEPT
+ * days is opened (a pre-2.16 store), `beforeDrop` runs on it (the shell passes the step that sums its
+ * reads into project_days by closed day, BUD-15), so nothing it counted is lost with the transcripts
+ * Claude Code has since deleted. The store depends on no analysis: the step is its caller's.
+ */
+export function openStore(path        , project = basename(path).replace(/\.db$/, ""), beforeDrop             )               {
   if (path !== ":memory:") privateFolder(path);
   const db = new DatabaseSync(path);
   // The server and a manual ingest may write at once: wait for the other rather than fail.
@@ -293,6 +327,8 @@ export function openStore(path        )               {
   const { user_version } = db.prepare("pragma user_version").get()     
                          
    ;
+  const has = (t        ) => db.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(t) !== undefined;
+  if (beforeDrop && has("runs") && (user_version !== VERSION || !has("project_days"))) keepBeforeDrop(db, project, beforeDrop);
   if (user_version !== VERSION) {
     for (const t of TABLES) db.exec(`drop table if exists ${t}`);
     db.exec(`pragma user_version = ${VERSION}`);
@@ -315,6 +351,16 @@ export function openStoreReadOnly(path        )                                 
   if (user_version === VERSION) return db;
   db.close();
   return "mismatch";
+}
+
+/** Runs the caller's keep step with the KEPT tables in place; a store too old for it keeps what it had (the rebuild goes on). */
+function keepBeforeDrop(db              , project        , step            )       {
+  db.exec(KEPT_SCHEMA);
+  try {
+    step(db, project);
+  } catch {
+    /* a store too old to read: nothing to keep */
+  }
 }
 
 const prepared = new WeakMap                                          ();

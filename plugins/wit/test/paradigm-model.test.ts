@@ -18,7 +18,7 @@ test("the model holds what Classic shows: its headline, its key numbers (by id) 
       const m = viewModel(v, data, { ...s, defs: DEFS });
       const classic = renderSummary(v, data, DEFS, s);
       assert.equal(m.view, v);
-      assert.equal(m.pic, v === "code" ? s.pic ?? "map" : null, `${key}: the page's View`);
+      assert.equal(m.pic, v === "code" ? s.pic ?? "map" : v === "improvements" ? s.pic ?? "next" : v === "practices" ? s.pic ?? "cards" : null, `${key}: the page's View`);
       assert.equal(m.label, (VIEWS as any[]).find((x) => x.key === v).label);
       assert.deepEqual([...m.metrics].sort(), metricsIn(classic), key);
       if (m.loading) {
@@ -48,13 +48,13 @@ test("the model holds what Classic shows: its headline, its key numbers (by id) 
 });
 
 // @req UI-9 ACT-12
-test("actions: Overview's next ones, each key number's fix, and on Coach and Cost the measured ones; each once", () => {
+test("actions: Overview's briefing cards, each key number's fix, and on Coach and Cost the measured ones; each once", () => {
   const ids = (v: string) => viewModel(v, DATA, { defs: DEFS }).actions.map((a: any) => a.id);
-  assert.deepEqual(ids("overview"), ["agent-model-x", "c"]);
+  assert.deepEqual(ids("overview"), ["agent-model-x"], "the briefing's top cards with an action (#5)");
   assert.deepEqual(ids("cost"), ["agent-model-x", "w"], "cost.estimated and model.avoidable share one fix, listed once; the measured one after");
   assert.deepEqual(ids("coach"), ["c", "w"]);
   assert.deepEqual(ids("improvements"), ["agent-model-x", "c", "w"]);
-  assert.deepEqual(ids("flow"), []);
+  assert.deepEqual(viewModel("code", DATA, { defs: DEFS, pic: "delivery" }).actions, [], "Code › Delivery has no fix of its own");
   const fix = viewModel("cost", DATA, { defs: DEFS }).actions[0];
   assert.deepEqual(fix, { id: "agent-model-x", what: "Run x on Haiku", status: "suggested", do: "apply", impact: "saves ~$1–2 a week", metric: "cost.estimated" });
   assert.deepEqual(viewModel("overview", { ...DATA, wit_actions: undefined }, { defs: DEFS }).actions, []);
@@ -67,7 +67,7 @@ test("the Glossary's model is its question with no key numbers; defs default to 
   assert.equal(g.headline, (VIEWS as any[]).find((x) => x.key === "glossary").question);
   assert.deepEqual([g.keyNumbers, g.metrics, g.actions, g.loading], [[], [], [], false]);
   assert.deepEqual(g.details, { open: true, toggle: false, sections: [{ key: "glossary", label: "Glossary" }] });
-  const bare = viewModel("flow", DATA);
+  const bare = viewModel("code", DATA, { pic: "delivery" });
   assert.equal(bare.keyNumbers[0].why, "", "no registry, no definition text");
   assert.equal(bare.keyNumbers[0].unit, null);
   assert.deepEqual(bare.keyNumbers[0].related, [], "no registry, no related metrics");
@@ -81,14 +81,16 @@ test("the detail sections the model names are exactly the ones the page renders,
   const shell = readFileSync(join(import.meta.dirname, "..", "web", "src", "shell.html"), "utf8");
   const block = shell.slice(shell.indexOf("const DETAIL_RENDER = {"), shell.indexOf("};", shell.indexOf("const DETAIL_RENDER = {")));
   for (const p of VIEW_PAGES as any[]) {
-    let line = block.split("\n").find((l) => l.trim().startsWith(p.view === "code" ? `"${p.key}":` : `${p.key}:`))!;
+    let line = block.split("\n").find((l) => l.trim().startsWith(p.pic ? `"${p.key}":` : `${p.key}:`))!;
     // A page whose details are another's, by name (the structure Views share one object).
     const shared = line.match(/: (\w+),$/)?.[1];
     if (shared) line = shell.split("\n").find((l) => l.startsWith(`const ${shared} = {`))!;
-    const keys = [...line.matchAll(/(\w+): \(\) =>/g)].map((m) => m[1]);
+    // A section its own panels draw (Practices › Tools' Timeline and tables) is named with null.
+    const keys = [...line.matchAll(/(\w+): (?:\(\) =>|null)/g)].map((m) => m[1]);
     assert.deepEqual(detailSections(p.view, p.pic).map((s: any) => s.key), keys, p.key);
   }
-  assert.deepEqual(Object.keys((DETAIL_SECTIONS as any).code), ["map", "deps", "matrix", "tests"]);
+  assert.deepEqual(Object.keys((DETAIL_SECTIONS as any).code), ["map", "deps", "matrix", "tests", "delivery"]);
+  assert.deepEqual((DETAIL_SECTIONS as any).code.delivery.map((s: any) => s.key), ["cipaths"], "Delivery's page is its summary; its details are the critical paths");
   assert.equal(detailSections("code", null), (DETAIL_SECTIONS as any).code.map, "no View is the Map");
   assert.equal(detailSections("code", "pie"), (DETAIL_SECTIONS as any).code.map, "nor an unknown one");
   assert.deepEqual((DETAIL_SECTIONS as any).code.tests.map((s: any) => s.key), ["tests", "changes", "code"], "Tests holds what Quality's details held");

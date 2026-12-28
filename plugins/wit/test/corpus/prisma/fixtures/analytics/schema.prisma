@@ -1,0 +1,29 @@
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["fullTextIndex"]
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+model Event {
+  id         BigInt   @id @default(autoincrement())
+  name       String   @db.VarChar(100)
+  props      Json
+  userAgent  String   @db.Text @map("user_agent")
+  occurredAt DateTime @db.Timestamp(6) @map("occurred_at")
+
+  @@index([name, occurredAt])
+  @@fulltext([userAgent])
+  @@map("events")
+}
+
+model Funnel {
+  id    Int    @id @default(autoincrement())
+  name  String @unique
+  steps Json
+
+  @@map("funnels")
+}

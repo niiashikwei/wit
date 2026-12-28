@@ -21,6 +21,12 @@ export function stageOf(page: Page) {
   });
 }
 
+/**
+ * The page's modules (its bundle's W) as the specs read the stage's model by: the canvas's scene, held there by the id
+ * the canvas carries, never in the page's HTML (ARCH-24, PERF-8). In a page function: `(new Function("return W")() as SceneSeam)`.
+ */
+export type SceneSeam = { scSceneOf(canvas: Element | null): unknown };
+
 /** Keeps the stage's host and tree elements, to check after a redraw that they are the same ones, still in the page. */
 export const markStage = (page: Page) => page.evaluate(() => { (window as unknown as { __stage: Element[] }).__stage = [document.querySelector("#code-stage")!, document.querySelector("#hx-tree")!]; });
 export const sameStage = (page: Page) => page.evaluate(() => {

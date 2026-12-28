@@ -2,7 +2,7 @@
   - navigation "Breadcrumb":
     - list:
       - listitem: Code
-  - heading "Code" [level=1]
+  - heading "Code › Dependencies" [level=1]
   - paragraph: How is the code put together, is it tested, and where is it tangled?
   - group "Scope":
     - 'button "Project: proj. Switch project"': "Project: proj ▾"
@@ -28,8 +28,8 @@
     - paragraph: 3 helping 1 not judged
     - paragraph: What changed No key number moved by 5% or more over the range.
     - navigation "Turn the wheel":
-      - link "Flow":
-        - /url: "#flow"
+      - link "Delivery":
+        - /url: "#code?pic=delivery"
       - link "Cost":
         - /url: "#cost"
     - button "Code hotspots 0 Good Why?"
@@ -49,6 +49,8 @@
         - /url: "#code?paradigm=samsara&pic=matrix"
       - link "Tests":
         - /url: "#code?paradigm=samsara&pic=tests"
+      - link "Delivery":
+        - /url: "#code?paradigm=samsara&pic=delivery"
     - region "The codebase":
       - navigation "Code path":
         - list:
@@ -96,50 +98,50 @@
           - rowgroup:
             - row "Pipeline":
               - rowheader "Pipeline"
-            - row "Deploy frequency 4.0/wk High How often changes reach production. deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+            - row "Deploy frequency 4.0/wk High How often changes reach production. deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See delivery":
               - rowheader "Deploy frequency":
                 - link "Deploy frequency":
                   - /url: "#glossary?metric=dora.deployFrequency"
               - cell "4.0/wk"
               - cell "High"
               - cell "How often changes reach production."
-              - cell "deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+              - cell "deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See delivery":
                 - text: deploys ÷ days in range (shown per week). From the project's git history, or GitHub Actions through the gh CLI (when turned on).
-                - link "See it over time in Flow":
-                  - /url: "#flow?paradigm=samsara"
-            - row "Lead time for changes 0 ms Elite How long a commit takes to reach a deploy. median(deploy time − commit author time). From the project's git history. See it over time in Flow":
+                - link "See delivery":
+                  - /url: "#code?paradigm=samsara&pic=delivery"
+            - row "Lead time for changes 0 ms Elite How long a commit takes to reach a deploy. median(deploy time − commit author time). From the project's git history. See delivery":
               - rowheader "Lead time for changes":
                 - link "Lead time for changes":
                   - /url: "#glossary?metric=dora.leadTime"
               - cell "0 ms"
               - cell "Elite"
               - cell "How long a commit takes to reach a deploy."
-              - cell "median(deploy time − commit author time). From the project's git history. See it over time in Flow":
+              - cell "median(deploy time − commit author time). From the project's git history. See delivery":
                 - text: median(deploy time − commit author time). From the project's git history.
-                - link "See it over time in Flow":
-                  - /url: "#flow?paradigm=samsara"
-            - row "Change failure rate 0% Elite Share of deploys that needed a fix afterwards. failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+                - link "See delivery":
+                  - /url: "#code?paradigm=samsara&pic=delivery"
+            - row "Change failure rate 0% Elite Share of deploys that needed a fix afterwards. failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on). See delivery":
               - rowheader "Change failure rate":
                 - link "Change failure rate":
                   - /url: "#glossary?metric=dora.changeFailureRate"
               - cell "0%"
               - cell "Elite"
               - cell "Share of deploys that needed a fix afterwards."
-              - cell "failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+              - cell "failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on). See delivery":
                 - text: failed deploys ÷ deploys. From the project's git history, or GitHub Actions through the gh CLI (when turned on).
-                - link "See it over time in Flow":
-                  - /url: "#flow?paradigm=samsara"
-            - row "Time to restore – No failed deploy in the range, so nothing to restore. No data How long a broken deploy takes to fix. median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+                - link "See delivery":
+                  - /url: "#code?paradigm=samsara&pic=delivery"
+            - row "Time to restore – No failed deploy in the range, so nothing to restore. No data How long a broken deploy takes to fix. median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See delivery":
               - rowheader "Time to restore":
                 - link "Time to restore":
                   - /url: "#glossary?metric=dora.timeToRestore"
               - cell "– No failed deploy in the range, so nothing to restore."
               - cell "No data"
               - cell "How long a broken deploy takes to fix."
-              - cell "median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See it over time in Flow":
+              - cell "median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on). See delivery":
                 - text: median(fixing deploy time − failed deploy time). From the project's git history, or GitHub Actions through the gh CLI (when turned on).
-                - link "See it over time in Flow":
-                  - /url: "#flow?paradigm=samsara"
+                - link "See delivery":
+                  - /url: "#code?paradigm=samsara&pic=delivery"
             - 'row "Build duration – No CI runs on main read: turn on GitHub reading, or nothing has run. No data Typical time a green build on the main branch takes. median(run end − run start) over green main-branch runs. From GitHub Actions through the gh CLI (when turned on)."':
               - rowheader "Build duration":
                 - link "Build duration":
@@ -297,6 +299,11 @@
               - cell "strongly connected components (Tarjan) of more than one node, plus self-imports. From imports in Wit's scan of the tracked source (approximate)."
       - region "Modules":
         - heading "Modules" [level=3]
+        - navigation "Layers":
+          - link "By import":
+            - /url: "#code?paradigm=samsara&pic=deps"
+          - link "By role":
+            - /url: "#code?paradigm=samsara&pic=deps&layers=role"
         - figure "Importers above what they import; an arrow points at what is imported. Dashed curves are imports inside a cycle.":
           - group "Modules and their imports":
             - 'link ".: imports nothing"':

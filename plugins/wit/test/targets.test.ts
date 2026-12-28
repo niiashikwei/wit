@@ -168,3 +168,21 @@ test("a range change asks Overview and health at once, and they work the targets
   run("wit_targets", { days: 7 }, NOW + 4000);
   assert.equal(targetsWorkedOut() - before, 3, "another number of days is its own report");
 });
+
+// @req TARGET-2 PERF-7
+test("the report's two windows read the history of changes once", () => {
+  const db = openStore(":memory:");
+  db.prepare("insert into commits (sha, at, authored_at, ai, is_merge) values ('c1', ?, ?, 1, 0), ('c2', ?, ?, 0, 0)").run(NOW - 40 * DAY, NOW - 40 * DAY, NOW - DAY, NOW - DAY);
+  db.prepare("insert into commit_files (sha, path, added, deleted) values ('c1', 'src/a.ts', 10, 0), ('c2', 'src/a.ts', 5, 2)").run();
+  let reads = 0;
+  const counted = new Proxy(db, {
+    get(t, k) {
+      if (k === "prepare") return (sql: string) => ((reads += /from commit_files f join commits/.test(sql) ? 1 : 0), t.prepare(sql));
+      const v = Reflect.get(t, k);
+      return typeof v === "function" ? v.bind(t) : v;
+    },
+  });
+  const r = targetsReport(counted, "/nowhere", NOW);
+  assert.equal(reads, 1, "this window and the one before from one read");
+  assert.deepEqual(r, targetsReport(db, "/nowhere", NOW));
+});

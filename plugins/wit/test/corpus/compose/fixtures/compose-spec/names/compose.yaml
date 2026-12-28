@@ -1,0 +1,16 @@
+services:
+  "web.v2":
+    image: example/web:2
+    depends_on: ["api_v2", 'auth-svc']
+  api_v2:
+    image: example/api:2
+  'auth-svc':
+    image: example/auth:2
+  "1worker":
+    image: example/worker:2
+    depends_on:
+      - "web.v2"
+  服务:
+    image: example/unicode:1
+  "bad name":
+    image: example/bad:1

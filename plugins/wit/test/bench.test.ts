@@ -5,7 +5,7 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync,
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
-import { LEGACY_DIR } from "../src/core/paths.ts";
+import { LEGACY_DIR, slug } from "../src/core/paths.ts";
 import { LEGACY_BENCH_FILE, BENCH_FILE, EXAMPLE_SUITE, initSuite, loadSuite, parseSuite, type BenchSuite } from "../src/improve/bench/suite.ts";
 import { BENCH_PRODUCTS, RUNNERS } from "../src/improve/bench/runners.ts";
 import { gitSandbox, nodeRunner, type ProcessRunner, type Sandbox } from "../src/improve/bench/sandbox.ts";
@@ -177,7 +177,7 @@ function fakes(o: { agent?: Partial<Record<string, unknown>>; check?: (cwd: stri
 }
 const deps = (root: string, f: ReturnType<typeof fakes>, o: Partial<BenchDeps> = {}): BenchDeps => ({ root, sandbox: f.sandbox, proc: f.proc, runners: RUNNERS, now: () => NOW, budget: () => null, ...o });
 
-// @req BENCH-4
+// @req BENCH-4 BUD-16
 test("a round runs every task with every arm, the arms' order rotated each repetition, kept as each run finishes", async () => {
   assert.deepEqual(order(suite()).map((r) => `${r.rep}${r.arm.id}`), ["1base", "1haiku", "2haiku", "2base"]);
   const f = fakes({ check: (cwd) => (cwd.includes("haiku") ? 1 : 0) });
@@ -187,6 +187,7 @@ test("a round runs every task with every arm, the arms' order rotated each repet
   assert.deepEqual(round.runs.map((r) => [r.arm, r.outcome, r.cost, r.tokens, r.files]), [["base", "passed", 0.1, 10, 1], ["haiku", "failed", 0.1, 10, 1], ["haiku", "failed", 0.1, 10, 1], ["base", "passed", 0.1, 10, 1]]);
   assert.equal(f.removed.length, 4);
   assert.deepEqual(readSpend().filter((s) => s.part === "bench").map((s) => [s.usd, s.tokens, s.est]), [[0.1, 10, false], [0.1, 10, false], [0.1, 10, false], [0.1, 10, false]], "the tokens the agent reported, measured (BUD-7)");
+  assert.deepEqual(readSpend().filter((s) => s.part === "bench").map((s) => s.project), Array(4).fill(slug("/p1")), "each run's spend names the project benchmarked (BUD-16)");
   assert.deepEqual(readRounds("/p1").map((r) => r.id), [1]);
   const kept = fakes();
   const second = await runBench(suite({ runs: 1, arms: suite().arms.slice(0, 1) }), deps("/p1", kept, { keep: true }));

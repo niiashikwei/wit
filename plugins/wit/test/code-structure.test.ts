@@ -15,11 +15,16 @@ test("a blob scan is scanSource's scan plus the structure: Now's figures are the
   const src = "export class A {\n  m() { return 1; }\n}\nexport function f(a, b) { return a + b; }\n";
   const blob = scanBlob("a.ts", src)!;
   const now = scanSource("a.ts", src)!;
-  // A method's owner path is its class, as Now's owner is (2.12): the blob scan keeps it, and adds the rest.
+  // A method's owner path is its class, as Now's owner is (2.12): the blob scan keeps structure.ts's owner, ARCH-9's
+  // (Now's) as its type, and adds the rest; so with the type as the owner, every other figure is Now's.
   assert.deepEqual(
-    blob.functions.map(({ decorators: _d, fp: _f, ...f }) => f),
+    blob.functions.map(({ owner: _o, decorators: _d, fp: _f, type, ...f }) => ({ ...f, owner: type })),
     now.functions,
   );
+  const nested = "class A {\n  m() {\n    function inner() { return 1; }\n    return inner();\n  }\n}\n";
+  assert.deepEqual(scanSource("a.ts", nested)!.functions.map((f) => [f.name, f.owner]), [["m", "A"], ["inner", "A"]], "Now: a function nested in a method takes the method's owner");
+  assert.deepEqual(scanBlob("a.ts", nested)!.functions.map((f) => [f.name, f.owner]), [["m", "A"], ["inner", "A.m"]], "the blob: the method names a level of its owner too");
+  assert.deepEqual(scanBlob("a.ts", nested)!.functions.map((f) => [f.name, f.type]), [["m", "A"], ["inner", "A"]], "and keeps Now's as its type");
   assert.deepEqual(
     blob.symbols.map(({ bases: _b, members: _m, decorators: _d, ...s }) => s),
     now.symbols,

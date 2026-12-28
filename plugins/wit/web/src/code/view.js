@@ -7,31 +7,59 @@
 // Pure: wit_codebase's answer (src/analyze/codebaseTypes.ts CodebaseAnswer) and the page's focus,
 // View, colour and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
 import { esc, fmtAgo, fmtNum, fmtPct, pill } from "../format.js";
-import { cvRenderDepMap } from "./depmap.js";
+import { CV_GRAPHS, cvRenderDepMap } from "./depmap.js";
 import { COLOUR_DEFAULT, COLOUR_LABELS, COLOURS, PIC_DEFAULT, PICS } from "./pics.js";
-import { cvMapTable, cvRenderMap, cvRenderSymbols } from "./map.js";
+import { cvMapTable, cvRenderEntities, cvRenderMap, cvRenderSymbols } from "./map.js";
 import { hmFiles, hmGraph } from "../history/timemap.js";
 import { cvCopies, cvFiles, cvMetricRows, cvMetrics } from "./metrics.js";
 import { cvRenderMatrix } from "./depmatrix.js";
 import { CV_MEASURES, cvModuleTable, cvName, cvRenderTreemap } from "./treemap.js";
 import { hsTable } from "../history/summary.js";
+import { HX_ENTITY_ROOTS } from "../history/layout.js";
+import { SC_MAP_FIGURE, scHeldOf, scHold } from "../scene/model.js";
 
 /** The badge's words, exactly (ARCH-13). */
 export const CV_APPROX = "imports read from tokens; dynamic loading, reflection and dependency injection aren't seen";
 
 /**
- * The View control: one link per View (`pic=`), the current one marked, each keeping the page's
+ * The View control: one link per View (`pic=`), the current one marked aria-current="page" as every tab's View nav is (2.16 §6), each keeping the page's
  * focus and scope (ctx.href). It heads the Code tab in every View and every design.
  */
 export function cvViews(ctx) {
-  const pic = ctx.pic ?? PIC_DEFAULT;
-  const links = PICS.map(({ key, label }) => `<a href="${esc(ctx.href(ctx.focus, { pic: key }))}" data-pic="${key}"${key === pic ? ' aria-current="true"' : ""}>${esc(label)}</a>`).join("");
+  const pic = cvPicOf(ctx);
+  // Under ci: (ARCH-41) the Map alone draws Infra: its pipeline graph in Dependencies and Matrix is 2.17's, so neither is offered.
+  const links = PICS.code.filter(({ key }) => !cvInfra(ctx) || !CV_GRAPH_PICS.has(key)).map(({ key, label }) => `<a href="${esc(ctx.href(ctx.focus, { pic: key }))}" data-pic="${key}"${key === pic ? ' aria-current="page"' : ""}>${esc(label)}</a>`).join("");
   return `<nav class="cv-lens cv-views" aria-label="View">${links}</nav>`;
 }
-/** A focus path from a link: plain text up to 400 characters, no control characters and no `..` part; else none (the system). */
-export const cvFocusOf = (v) => (typeof v === "string" && v.length <= 400 && !/[\u0000-\u001f]/.test(v) && !v.split(/[/#]/).includes("..") ? cvNorm(v) || null : null);
-/** A path as the view compares it: no leading ./ or /, no trailing /. */
-const cvNorm = (p) => String(p ?? "").replace(/^(\.\/)+/, "").replace(/^\/+|\/+$/g, "");
+/** The Views that draw an entity root's graph (ARCH-39): none for ci: until 2.17. */
+const CV_GRAPH_PICS = new Set(["deps", "matrix"]);
+/** Whether the page's focus is under ci: (ARCH-41). */
+const cvInfra = (ctx) => cvEntityOf(ctx.focus)?.root === "ci";
+/** The View the page shows: the link's (the Map with none), except that under ci: a graph View shows the Map (ARCH-41). */
+const cvPicOf = (ctx) => (CV_GRAPH_PICS.has(ctx.pic) && cvInfra(ctx) ? "map" : (ctx.pic ?? PIC_DEFAULT.code));
+/** The entity roots' prefixes (ARCH-36, HX_ENTITY_ROOTS): a focus starting with one names an entity, kept as written. */
+const CV_ENTITY = new RegExp(`^(${HX_ENTITY_ROOTS.map((r) => r.root).join("|")}):`);
+/** Each entity root's row by its name: its label in a breadcrumb, what it holds and the kind of a key it lacks. */
+const CV_ROOTS = Object.fromEntries(HX_ENTITY_ROOTS.map((r) => [r.root, r]));
+/**
+ * A focus from a link: plain text up to 400 characters, no control characters and no `..` part; an entity's (`api:`
+ * or `db:` first) as written, a path normalised (a path that would then read as an entity is none); else none (the system).
+ */
+export function cvFocusOf(v) {
+  if (typeof v !== "string" || v.length > 400 || /[\u0000-\u001f]/.test(v) || v.split(/[/#]/).includes("..")) return null;
+  const f = cvNorm(v);
+  return f && (CV_ENTITY.test(v) || !CV_ENTITY.test(f)) ? f : null;
+}
+/** A focus as the view compares it: an entity's as written; a path with no leading ./ or /, no trailing /. */
+const cvNorm = (p) => {
+  const s = String(p ?? "");
+  return CV_ENTITY.test(s) ? s : s.replace(/^(\.\/)+/, "").replace(/^\/+|\/+$/g, "");
+};
+/** An entity focus's root and display key ("" for the root itself), as parseFocus names them; null for any other focus. */
+export function cvEntityOf(focus) {
+  const m = CV_ENTITY.exec(String(focus ?? ""));
+  return m ? { root: m[1], key: focus.slice(m[0].length) } : null;
+}
 
 /**
  * A focus split as the server's parseFocus (src/analyze/focus.ts) splits it: the file or folder `path`, and a
@@ -49,23 +77,37 @@ export function cvSplit(focus) {
  */
 export function cvLevelOf(focus) {
   if (!cvNorm(focus)) return "system";
+  const e = cvEntityOf(focus);
+  if (e) return e.key ? null : "module";
   return cvSplit(focus).sym === null ? null : "function";
 }
 
-/** The level above a focus: a function's file, a path's folder, the system for a top folder; null at the system. */
-export function cvParent(focus) {
+/**
+ * The level above a focus: a function's file, a path's folder, the system for a top folder or an entity root, an
+ * entity's root (a column's table is the answer's to say: the stage names it); null at the system.
+ */
+export function cvParent(focus, entities = []) {
   const f = cvNorm(focus);
   if (!f) return null;
+  const e = cvEntityOf(f);
+  // An entity's is its root, or the one the answer's entities name (a column's table).
+  if (e) return e.key ? (entities.find((x) => x.key === f)?.parent ?? `${e.root}:`) : "";
   const { path, sym } = cvSplit(f);
   if (sym !== null) return path;
   return f.includes("/") ? f.slice(0, f.lastIndexOf("/")) : "";
 }
 
-/** The breadcrumb's steps from the system to a focus: [{ label, focus }]. */
-export function cvTrail(focus) {
+/** The breadcrumb's steps from the system to a focus: [{ label, focus }]; an entity's through its root and (from the answer's entities, MapEntity) a column's table, each by its label. */
+export function cvTrail(focus, entities = []) {
   const f = cvNorm(focus);
   const out = [{ label: "Codebase", focus: "" }];
   if (!f) return out;
+  const e = cvEntityOf(f);
+  if (e) {
+    const self = entities.find((x) => x.key === f);
+    const table = self && entities.find((x) => x.key === self.parent);
+    return [...out, { label: CV_ROOTS[e.root].label, focus: `${e.root}:` }, ...(table ? [{ label: table.label, focus: table.key }] : []), ...(e.key ? [{ label: self?.label ?? e.key, focus: f }] : [])];
+  }
   const { path, sym } = cvSplit(f);
   const parts = path.split("/");
   parts.forEach((p, i) => out.push({ label: p, focus: parts.slice(0, i + 1).join("/") }));
@@ -101,10 +143,10 @@ function cvHonesty(a, now, live = true) {
 }
 
 /** The breadcrumb and the Back link (none at the system). */
-function cvNav(focus, href) {
-  const trail = cvTrail(focus);
+function cvNav(focus, href, entities = []) {
+  const trail = cvTrail(focus, entities);
   const items = trail.map((t, i) => (i === trail.length - 1 ? `<li><span aria-current="location">${esc(t.label)}</span></li>` : `<li>${cvLink(href, t.focus, t.label)}</li>`)).join("");
-  const up = cvParent(focus);
+  const up = cvParent(focus, entities);
   const back = up == null ? "" : `<a class="cv-back" href="${esc(href(up))}" data-focus="${esc(up)}"><span aria-hidden="true">←</span> Back to ${esc(up ? trail.find((t) => t.focus === up).label : "the codebase")}</a>`;
   return `<nav class="cv-crumbs" aria-label="Code path"><ol>${items}</ol></nav>${back}`;
 }
@@ -162,13 +204,45 @@ function cvInsights(list, href, heading) {
  * matrix's union graph (ARCH-29).
  */
 /** The page's View, as the picture draws it: the Map unless Dependencies or Matrix. */
-const cvKind = (ctx) => (ctx.pic === "deps" || ctx.pic === "matrix" ? ctx.pic : "map");
+const cvKind = (ctx) => (CV_GRAPH_PICS.has(cvPicOf(ctx)) ? cvPicOf(ctx) : "map");
 /** The Map's Colour by, a known one or the default. */
 const cvColour = (ctx) => (COLOURS.includes(ctx.colour) ? ctx.colour : COLOUR_DEFAULT);
 /** The Colour by control: one link per colour, the current one marked. */
 const cvColours = (ctx) => `<nav class="cv-lens cv-colour" aria-label="Colour by">${COLOURS.map((m) => `<a href="${esc(ctx.href(ctx.focus, { colour: m }))}" data-colour="${m}"${m === cvColour(ctx) ? ' aria-current="true"' : ""}>${esc(COLOUR_LABELS[m])}</a>`).join("")}</nav>`;
-/** What the Map's renderers take from the page: the level, focus, colour, filter, selection, camera and links. */
-const cvMapOpts = (ctx, level, label) => ({ level, focus: ctx.focus, colour: cvColour(ctx), only: ctx.only, sel: ctx.sel, zoom: ctx.zoom, d3: ctx.d3, href: ctx.href, tableHref: ctx.tablesHref, label, time: ctx.time, reduced: !!ctx.time?.reduced, live: ctx.live, nowHref: ctx.nowHref, rangeHref: ctx.rangeHref });
+/**
+ * Dependencies' Layers control at the system (ARCH-39): By import (the modules, layered by their imports) or By role (the
+ * role layers, a band per role), the current one marked; kept in the URL as layers=role.
+ */
+const cvLayers = (ctx) => `<nav class="cv-lens cv-layers" aria-label="Layers">${[["import", null, "By import"], ["role", "role", "By role"]].map(([key, v, word]) => `<a href="${esc(ctx.href(ctx.focus, { layers: v }))}" data-layers="${key}"${(ctx.layers ?? null) === v ? ' aria-current="true"' : ""}>${word}</a>`).join("")}</nav>`;
+/**
+ * An entity graph (ARCH-39, history/graph.ts): in History, once the Map at the playhead is read, the range's union with
+ * each node's change and each edge ghosted where it isn't there; else the answer's, HEAD's; none, empty.
+ */
+function cvGraphOf(a, ctx, key) {
+  const at = ctx.time?.history ? ctx.time.map?.map : null;
+  return (at ? at.graphs : a.graphs)?.[key] ?? { nodes: [], edges: [] };
+}
+/** An entity graph's picture: Dependencies (the map) or Matrix, under its heading, with a line before it (an endpoint's tables); in History it names the commit it is at (data-at). */
+function cvGraphPicture(g, ctx, key, label, before = "", bands = null) {
+  const href = (f) => ctx.href(f);
+  const pic = cvKind(ctx) === "matrix"
+    ? cvRenderMatrix(g.nodes, g.edges, { href, label, unit: "file import", caption: "each row's links into each column, by what each link is" })
+    : cvRenderDepMap(g.nodes, g.edges, { href, label, graph: key, bands });
+  const layers = CV_GRAPHS[key].layers ? cvLayers(ctx) : "";
+  // In History, once the Map at the playhead is read, the commit the graph is at (its frame's).
+  const frame = ctx.time?.history && ctx.time.map?.map ? ctx.time.map : null;
+  const at = frame ? ` data-at="${esc(frame.range?.at ?? "")}"` : "";
+  return `<section class="cv-pic"${at} aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">${esc(CV_GRAPHS[key].head)}</h3>${layers}</div>${before}${pic}</section>`;
+}
+/** Which tables an endpoint reaches, each a link (ARCH-39's question): the tables of its part of the api graph, by name. */
+function cvReachLine(g, label, ctx) {
+  const tables = g.nodes.filter((n) => n.kind === "table").sort((x, y) => (x.name > y.name) - (x.name < y.name));
+  const links = tables.map((t) => `<a href="${esc(ctx.href(t.path))}" data-focus="${esc(t.path)}">${esc(t.name)}</a>`).join(", ");
+  return `<p class="cv-reach">${esc(label)} reaches ${tables.length ? `${esc(cvPlural(tables.length, "table", "tables"))}: ${links}` : "no table"}</p>`;
+}
+
+/** What the Map's renderers take from the page: the level, focus, colour, filter, selection, camera, links and what the browser can draw. */
+const cvMapOpts = (ctx, level, label) => ({ level, entities: ctx.entities, focus: ctx.focus, colour: cvColour(ctx), only: ctx.only, sel: ctx.sel, zoom: ctx.zoom, d3: ctx.d3, href: ctx.href, tableHref: ctx.tablesHref, label, time: ctx.time, reduced: !!ctx.time?.reduced, live: ctx.live, nowHref: ctx.nowHref, rangeHref: ctx.rangeHref, caps: ctx.caps });
 
 /** The symbol level (ARCH-23) on the Map: a file's functions and methods, at its file (L2) or one of them (L3). */
 function cvSymbols(a, ctx) {
@@ -176,22 +250,41 @@ function cvSymbols(a, ctx) {
   return `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">Functions</h3>${cvColours(ctx)}</div>${cvRenderSymbols(a.file, cvMapOpts(ctx, a.level, `${name}: functions by code lines`))}</section>`;
 }
 
+/**
+ * The Map's figure of HEAD's files at a level; in History, once the Map at the playhead is read (ARCH-29), the range's
+ * union, each file's change and its flags there. What drew it is held in the stage's model under the key the figure
+ * names (data-fig), so a step draws it again alone (cvStepFigure).
+ */
+function cvMapFigure(map, ctx, label) {
+  const at = ctx.time?.history ? ctx.time.map?.map : null;
+  const drawn = at ? { ...map, files: hmFiles(map.files, at, { focus: ctx.focus, touched: ctx.time.touched }) } : map;
+  const fig = scHold(SC_MAP_FIGURE, { figure: { map, ctx, label } });
+  return cvRenderMap(drawn, { ...cvMapOpts(ctx, ctx.level, `${label}: files by size`), hist: !!at, fig });
+}
+
+/**
+ * The Map's figure again at a step (ARCH-29, UX-22, PERF-8): the drawing `key` names (a figure's data-fig), with the
+ * stage's time now `time` (the playhead, its frame, the transport): what the whole Code view would draw for that figure,
+ * without drawing the view. Null when `key` holds no Map's drawing.
+ */
+export function cvStepFigure(key, time) {
+  const f = scHeldOf(key)?.figure;
+  return f ? cvMapFigure(f.map, { ...f.ctx, time }, f.label) : null;
+}
+
 function cvPicture(nodes, edges, ctx, label, map) {
   const kind = cvKind(ctx);
   const colour = cvColour(ctx);
-  const colours = kind === "map" ? cvColours(ctx) : "";
+  const colours = kind === "map" ? cvColours(ctx) : kind === "deps" && ctx.level === "system" ? cvLayers(ctx) : "";
   const nodeHref = (f) => ctx.href(f);
   const files = kind === "map" && map;
   const heading = files ? "Files" : label;
-  // In History, once the Map at the playhead is read (ARCH-29): the range's union, each file's change and its flags there.
   const hist = ctx.time?.history ? ctx.time.map?.map : null;
-  const at = files ? hist : null;
-  const drawn = at ? { ...map, files: hmFiles(map.files, at, { focus: ctx.focus, touched: ctx.time.touched }) } : map;
   // Dependencies and Matrix in History: the range's union graph, its edges ghosted where they aren't there at the playhead.
   const g = kind !== "map" && hist ? hmGraph(nodes, hist, { focus: ctx.focus }) : { nodes, edges };
   const unit = g.nodes === nodes ? undefined : "file import";
   const pic = files
-    ? cvRenderMap(drawn, { ...cvMapOpts(ctx, ctx.level, `${label}: files by size`), hist: !!at })
+    ? cvMapFigure(map, ctx, label)
     : kind === "map" ? cvRenderTreemap(nodes, { measure: CV_MEASURES[colour] ? colour : "complexity", href: nodeHref, label: `${label} by size` }) : kind === "matrix" ? cvRenderMatrix(g.nodes, g.edges, { href: nodeHref, label: `${label}: dependency matrix`, unit }) + cvModuleTable(g.nodes, nodeHref, `${label}, as a table`) : cvRenderDepMap(g.nodes, g.edges, { href: nodeHref, label: `${label} and their imports` });
   return `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">${esc(heading)}</h3>${colours}</div>${pic}</section>`;
 }
@@ -232,7 +325,10 @@ function cvAcross(a, focus) {
 function cvSystem(a, ctx) {
   const metrics = a.metrics ? cvMetrics(cvMetricRows(a.metrics, ctx.dora, ctx.defs), ctx) : "";
   const lists = a.metrics ? `${cvCopies(a.metrics.duplication.copies, ctx.href)}${cvRisky(a.metrics, ctx.href)}` : "";
-  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${cvPicture(a.modules, a.edges, { ...ctx, level: "system" }, "Modules", a.map)}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${lists}`;
+  // Layers by role (ARCH-39): Dependencies draws the role layers instead of the modules.
+  const roles = cvKind(ctx) === "deps" && ctx.layers === "role" ? cvGraphOf(a, ctx, "roles") : null;
+  const picture = roles ? cvGraphPicture(roles, ctx, "roles", "Types by role and their links", "", roles.bands ?? []) : cvPicture(a.modules, a.edges, { ...ctx, level: "system" }, "Modules", a.map);
+  return `${cvInsights(a.insights, ctx.href, "What to look at first")}${metrics}${picture}${cvCycles(a.cycles, ctx.href)}${cvBreaks(a.ruleBreaks, ctx.href)}${lists}`;
 }
 
 /** The files risky to change (a CRAP score of 30 or more) and the least cohesive classes, each a link to its place. */
@@ -284,6 +380,51 @@ function cvFunction(a, ctx) {
 
 const CV_HEAD = { system: ["System", () => "The codebase"], module: ["Module", (f) => f], file: ["File", (f) => f], function: ["Function", (f) => cvSplit(f).sym] };
 
+/**
+ * The entities the Map draws (ARCH-36): in History, once the Map at the playhead is read, the range's (each with its
+ * change there); else the answer's, HEAD's.
+ */
+function cvEntitiesOf(a, ctx) {
+  const at = ctx.time?.history ? ctx.time.map?.map : null;
+  return at?.entities ?? a.entities ?? [];
+}
+/** An entity level's eyebrow and what it draws, by the focus's kind: a table's or a column's columns, an endpoint's endpoints, an Infra file's or entity's entities. */
+const CV_ENTITY_HEAD = {
+  endpoint: ["Endpoint", "Endpoints"], table: ["Table", "Columns"], column: ["Column", "Columns"],
+  "infra-file": ["Infra file", "Entities"], job: ["CI job", "Entities"], stage: ["Docker stage", "Entities"], service: ["Compose service", "Entities"], resource: ["Terraform resource", "Entities"],
+};
+
+/** An entity focus's level (ARCH-36): its eyebrow and title (its label), and the Map of what it holds, or its siblings with it ringed. */
+function cvEntityLevel(a, ctx, focus) {
+  const self = ctx.entities.find((e) => e.key === focus);
+  const e = cvEntityOf(focus);
+  const root = CV_ROOTS[e.root];
+  // A root's eyebrow and what it draws (its many, capitalised); a key the entities lack is taken for its root's kind.
+  const [eyebrow, what] = e.key ? CV_ENTITY_HEAD[self?.kind ?? root.kind] : ["Root", `${root.many[0].toUpperCase()}${root.many.slice(1)}`];
+  const title = e.key ? self?.label ?? e.key : root.label;
+  if (cvKind(ctx) !== "map") {
+    // Dependencies and Matrix draw the root's entity graph (ARCH-39): an endpoint's key what it reaches and its tables, a table's (or a column's) the table and those its keys join.
+    // The root's graph row (depmap.js's CV_GRAPHS) says what a key of it draws and whether its tables are named first.
+    const row = CV_GRAPHS[e.root];
+    const g = cvGraphOf(a, ctx, e.root);
+    const center = self?.kind === "column" ? self.parent : focus;
+    const part = e.key ? row.part(g, center) : g;
+    const before = row.reach && e.key ? cvReachLine(part, title, ctx) : "";
+    return [eyebrow, title, cvGraphPicture(part, ctx, e.root, `${title}: ${row.head.toLowerCase()}`, before) + cvSchemaNotes(a, ctx, e.root)];
+  }
+  const hist = !!(ctx.time?.history && ctx.time.map?.map);
+  const body = `<section class="cv-pic" aria-labelledby="cv-pic-h"><div class="cv-pic-top"><h3 id="cv-pic-h">${esc(what)}</h3></div>${cvRenderEntities(ctx.entities, { ...cvMapOpts({ ...ctx, focus }, a.level, `${title}: ${what.toLowerCase()}`), hist })}</section>`;
+  return [eyebrow, title, body + cvSchemaNotes(a, ctx, e.root)];
+}
+
+/** db:'s notes (ARCH-35): what the schema replay couldn't read and where models and migrations disagree; in History the Map's at the playhead, else Now's. */
+function cvSchemaNotes(a, ctx, root) {
+  const at = ctx.time?.history ? ctx.time.map?.map : null;
+  const notes = root === "db" ? (at?.schemaNotes ?? a.schemaNotes ?? []) : [];
+  if (!notes.length) return "";
+  return `<section class="cv-snotes" aria-labelledby="cv-snotes-h"><h3 id="cv-snotes-h">What the schema replay couldn't read or match</h3><ul class="plain">${notes.map((n) => `<li class="cv-snote">${esc(n)}</li>`).join("")}</ul></section>`;
+}
+
 /** What the view shows for an answer at the page's focus: "reading" (an answer for another focus), "none" (no scan yet) or the answer's level. */
 export function cvStateOf(a, focus) {
   if (!a || cvNorm(a.focus) !== cvNorm(focus)) return "reading";
@@ -303,8 +444,14 @@ export function renderCodeView(a, ctx) {
   if (state === "none") {
     return `${open("none")}<h2 id="cv-h" tabindex="-1">No code scan yet</h2><p>Wit reads this project's tracked source files in the background the first time the dashboard asks for them; nothing leaves this machine. Open this view again in a moment. If it stays empty, check that the project is a git repository with source files committed or staged.</p>${cvHonesty(a, ctx.now, ctx.live !== false)}</section>`;
   }
+  const entities = cvEntitiesOf(a, ctx);
+  const at = { ...ctx, focus, entities };
+  if (cvEntityOf(focus)) {
+    const [eyebrow, title, body] = cvEntityLevel(a, at, focus);
+    return `${open(esc(a.level))}${cvNav(focus, ctx.href, entities)}<div class="eyebrow">${esc(eyebrow)}</div><h2 id="cv-h" tabindex="-1">${esc(title)}</h2>${cvHonesty(a, ctx.now, ctx.live !== false)}${body}</section>`;
+  }
   const [eyebrow, title] = CV_HEAD[a.level] ?? CV_HEAD.system;
-  const body = a.level === "module" ? cvModule(a, { ...ctx, focus }) : a.level === "file" ? cvFile(a, { ...ctx, focus }) : a.level === "function" ? cvFunction(a, { ...ctx, focus }) : cvSystem(a, { ...ctx, focus });
+  const body = a.level === "module" ? cvModule(a, at) : a.level === "file" ? cvFile(a, at) : a.level === "function" ? cvFunction(a, at) : cvSystem(a, at);
   return `${open(esc(a.level))}${cvNav(focus, ctx.href)}<div class="eyebrow">${esc(eyebrow)}</div><h2 id="cv-h" tabindex="-1">${esc(title(focus))}</h2>${cvHonesty(a, ctx.now, ctx.live !== false)}${body}</section>`;
 }
 
@@ -333,8 +480,8 @@ export function codeViewModel(a, ctx = {}) {
     focus,
     pic: ctx.pic ?? "map",
     colour: COLOURS.includes(ctx.colour) ? ctx.colour : COLOUR_DEFAULT,
-    trail: cvTrail(focus),
-    parent: cvParent(focus),
+    trail: cvTrail(focus, a.entities),
+    parent: cvParent(focus, a.entities),
     approximate: CV_APPROX,
     scanned: { ...a.scanned },
     notes: [...a.notes],

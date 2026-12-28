@@ -3,8 +3,8 @@
  * stored (guardrails and proxies), the sessions observed making each commit (observed TDD, from
  * PRAC-7's episodes through task_commits), and the report-based refactor exclusion, none of the last
  * two ever stored. Each flag carries its source and confidence, and where sources speak to the same
- * change the strongest wins: observed > guardrail > proxy (replayed joins after observed in 2.14).
- * Pure: the reads are overlay.ts's.
+ * change the strongest wins: observed > replayed > guardrail > proxy, Replay TDD's verdicts (PRAC-31)
+ * being the second. Pure: the reads are overlay.ts's.
  */
 import {               fullyCovered } from "../../core/code.js";
 import { taskOf, workStart } from "../tasks.js";
@@ -13,9 +13,9 @@ import { REFACTOR } from "./events.js";
 import { hashFid } from "./findings.js";
 
 /** Where a flag's evidence comes from. */
-                                                        
+                                                                     
 /** The sources, strongest first. */
-export const PRECEDENCE                    = ["observed", "guardrail", "proxy"];
+export const PRECEDENCE                    = ["observed", "replayed", "guardrail", "proxy"];
                                                        
 
 /** One flag at a commit (its first-parent position), naming its files by identity. */
@@ -28,7 +28,7 @@ export const PRECEDENCE                    = ["observed", "guardrail", "proxy"];
                  
                          
                      
-                                                                                  
+                                                                                                              
                  
   
 /**
@@ -84,9 +84,50 @@ export function refactorOf(subject               , files                   , cov
   return REFACTOR.test(subject ?? "") || (files.length > 0 && files.every(covered));
 }
 
-/** The git-proxy TDD rules the refactor exclusion applies to. */
+/** The git-proxy TDD rules the refactor exclusion and a replay's flag read. */
 const NO_TEST = "no-test";
 const TEST_AFTER = "test-after";
+
+/** The replayed TDD flag's rule: a replay whose tests already passed without the change, or did not pass at it. */
+export const REPLAYED = "replayed";
+/** A finished replay of a commit (its position), with its verdict and the identities of the code it changed. */
+                                                                                                
+/** The verdicts that speak to a commit's TDD: red-then-green clears its proxies, the other two are a flag. */
+const CLEARS = "red-then-green";
+const FLAGS = ["tests already passed without the change", "tests did not pass at the commit"];
+
+/**
+ * Replay TDD's verdicts as evidence (§7): at a commit whose replay is red-then-green, already passed
+ * or did not pass, the git-proxy TDD flags go (replayed outranks proxy); the last two add a filled
+ * replayed flag (high) on the code the commit changed and the files of its test-after (which keep their
+ * origins), so a test-only commit stays flagged. Each such replay also says something of each file
+ * the commit changed (`verdicts`, source replayed), so `resolve` lets observed evidence outrank it.
+ * Inconclusive, not runnable and no tests are no evidence.
+ */
+export function replayed(flags                      , runs                   )                                              {
+  const decided = runs.filter((r) => r.verdict === CLEARS || FLAGS.includes(r.verdict));
+  const at = new Set(decided.map((r) => r.pos));
+  const proxy = (f           ) => f.family === "tdd" && f.source === "proxy" && at.has(f.pos);
+  const kept = flags.filter((f) => !proxy(f));
+  const added              = decided.flatMap((r) => {
+    if (r.verdict === CLEARS) return [];
+    // A test-after's files stay flagged, now as replayed, each still speaking to its origin's change.
+    const subjects = new Set(r.subjects);
+    const origins = new Map                ();
+    for (const f of flags.filter((x) => x.rule === TEST_AFTER && x.pos === r.pos && proxy(x)))
+      for (const s of f.subjects) {
+        if (subjects.has(s)) continue;
+        subjects.add(s);
+        const o = f.origins?.get(s);
+        if (o !== undefined) origins.set(s, o);
+      }
+    if (!subjects.size) return [];
+    const flag            = { id: hashFid(REPLAYED, r.sha), rule: REPLAYED, family: "tdd", pos: r.pos, sha: r.sha, source: "replayed", confidence: "high", subjects: [...subjects].sort((a, b) => a - b), basis: `replayed: ${r.verdict}` };
+    return [origins.size ? { ...flag, origins } : flag];
+  });
+  const verdicts = decided.flatMap((r) => [...r.subjects].sort((a, b) => a - b).map((subject)          => ({ pos: r.pos, family: "tdd", subject, source: "replayed" })));
+  return { flags: [...kept, ...added], verdicts };
+}
 
 /**
  * The flags less what the refactor exclusion takes: a no-test at a refactor, and a test-after's files

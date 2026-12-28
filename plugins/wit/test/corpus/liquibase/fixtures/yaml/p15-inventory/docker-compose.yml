@@ -1,0 +1,9 @@
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: Pl4nted-Compose-Secret
+  liquibase:
+    image: liquibase/liquibase:4.27
+    command: --changelog-file=liquibase/changelog-root.yaml --contexts=prod update
+    depends_on: [db]

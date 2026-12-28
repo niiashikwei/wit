@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:ext="http://www.liquibase.org/xml/ns/dbchangelog-ext">
+  <changeSet id="w1" author="eve">
+    <createTable tableName="widgets">
+      <column name="id" type="BIGINT"/>
+      <column name="color" type="VARCHAR(20)"/>
+      <column name="weight_g" type="INT"/>
+    </createTable>
+  </changeSet>
+  <changeSet id="w2" author="eve">
+    <sqlFile path="scripts/cleanup.sql" relativeToChangelogFile="true" splitStatements="true"/>
+  </changeSet>
+  <include file="db/sql/widgets-extra.sql"/>
+  <changeSet id="w3" author="eve">
+    <sql><![CDATA[
+      CREATE TABLE widget_tags (
+        widget_id BIGINT NOT NULL,
+        tag VARCHAR(40) NOT NULL,
+        CONSTRAINT fk_tags_widget FOREIGN KEY (widget_id) REFERENCES widgets (id)
+      );
+      CREATE INDEX ix_widget_tags_tag ON widget_tags (tag);
+    ]]></sql>
+  </changeSet>
+  <changeSet id="w4" author="eve">
+    <tagDatabase tag="v1.0"/>
+  </changeSet>
+  <changeSet id="w5" author="eve">
+    <createProcedure procedureName="purge_widgets">
+      CREATE PROCEDURE purge_widgets() BEGIN DROP TABLE widgets_tmp; END
+    </createProcedure>
+    <output target="STDOUT">createTable widgets_backup</output>
+  </changeSet>
+  <changeSet id="w6" author="eve">
+    <ext:createSomething tableName="ext_table"/>
+    <customChange class="com.example.BackfillChange" tableName="widgets_shadow"/>
+    <executeCommand executable="/bin/sh"><arg value="-c"/><arg value="echo createTable"/></executeCommand>
+  </changeSet>
+</databaseChangeLog>

@@ -1,0 +1,68 @@
+apiVersion: apiextensions.crossplane.io/v1
+kind: CompositeResourceDefinition
+metadata:
+  name: xpostgresinstances.database.example.org
+spec:
+  group: database.example.org
+  names:
+    kind: XPostgresInstance
+    plural: xpostgresinstances
+  claimNames:
+    kind: PostgresInstance
+    plural: postgresinstances
+  versions:
+  - name: v1alpha1
+    served: true
+    referenceable: true
+    schema:
+      openAPIV3Schema:
+        type: object
+        properties:
+          spec:
+            type: object
+            properties:
+              storageGB:
+                type: integer
+---
+apiVersion: apiextensions.crossplane.io/v1
+kind: Composition
+metadata:
+  name: xpostgresinstances.aws.database.example.org
+spec:
+  compositeTypeRef:
+    apiVersion: database.example.org/v1alpha1
+    kind: XPostgresInstance
+  resources:
+  - name: rdsinstance
+    base:
+      apiVersion: rds.aws.upbound.io/v1beta1
+      kind: Instance
+      metadata:
+        name: composed-instance
+      spec:
+        forProvider:
+          region: us-east-1
+          dbInstanceClass: db.t3.micro
+          engine: postgres
+    patches:
+    - fromFieldPath: spec.storageGB
+      toFieldPath: spec.forProvider.allocatedStorage
+---
+apiVersion: database.example.org/v1alpha1
+kind: PostgresInstance
+metadata:
+  name: orders-db
+  namespace: orders
+spec:
+  storageGB: 20
+  compositionRef:
+    name: xpostgresinstances.aws.database.example.org
+  writeConnectionSecretToRef:
+    name: orders-db-conn
+---
+apiVersion: pkg.crossplane.io/v1
+kind: Provider
+metadata:
+  name: provider-aws-rds
+spec:
+  package: xpkg.upbound.io/upbound/provider-aws-rds:v1.1.0

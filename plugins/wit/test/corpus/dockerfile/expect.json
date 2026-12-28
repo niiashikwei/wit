@@ -1,0 +1,2573 @@
+{
+  "family": "dockerfile",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/dockerfile/go-distroless/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-distroless/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage release"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from deps base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from build base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from release base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/python-poetry/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage python-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/python-poetry/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/python-poetry/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage production"
+    },
+    {
+      "fixture": "fixtures/dockerfile/python-poetry/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from builder python-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/python-poetry/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from production python-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unnamed-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #0"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unnamed-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #1"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unnamed-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage chef"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage planner"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from planner chef"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from #2 chef"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mixed-case/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mixed-case/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage serve"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mixed-case/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage test"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mixed-case/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from test build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "key": "stage tools"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "key": "from tools base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "key": "from #2 base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/backtick-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage shell"
+    },
+    {
+      "fixture": "fixtures/dockerfile/backtick-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage shown"
+    },
+    {
+      "fixture": "fixtures/dockerfile/backtick-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from shown shell"
+    },
+    {
+      "fixture": "fixtures/dockerfile/apt-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/apt-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage real"
+    },
+    {
+      "fixture": "fixtures/dockerfile/apt-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from real base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-run-copy/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage gen"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-run-copy/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage out"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-run-copy/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from out gen"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-two/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-two/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage lint"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-two/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from lint app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/commented-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/commented-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage test"
+    },
+    {
+      "fixture": "fixtures/dockerfile/commented-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from test build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/comment-in-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/comment-in-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage debug"
+    },
+    {
+      "fixture": "fixtures/dockerfile/comment-in-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from debug runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage xx"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage amd64-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage final-build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from final-build build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-named-like-stage/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage linux"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-named-like-stage/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage tool"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-named-like-stage/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage arm-node"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-named-like-stage/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from arm-node linux"
+    },
+    {
+      "fixture": "fixtures/dockerfile/later-name-image/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/later-name-image/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage proxy"
+    },
+    {
+      "fixture": "fixtures/dockerfile/later-name-image/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/later-name-image/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/self-named/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage ubuntu"
+    },
+    {
+      "fixture": "fixtures/dockerfile/self-named/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage tools"
+    },
+    {
+      "fixture": "fixtures/dockerfile/self-named/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from tools ubuntu"
+    },
+    {
+      "fixture": "fixtures/dockerfile/global-args/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/global-args/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #1"
+    },
+    {
+      "fixture": "fixtures/dockerfile/django-prod/Dockerfile.prod",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/django-prod/Dockerfile.prod",
+      "framework": "dockerfile",
+      "key": "stage #1"
+    },
+    {
+      "fixture": "fixtures/dockerfile/yarn-dev/Dockerfile.dev",
+      "framework": "dockerfile",
+      "key": "stage #0"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-layers/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-layers/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage extract"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-layers/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage modules"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-cache-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage cache-seed"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-cache-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage b"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage c"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage d"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage e"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage f"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from b a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from c b"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from d c"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from e d"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from f a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage php-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage composer"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage vendor"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage assets"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app-dev"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from vendor php-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from app php-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from app-dev app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-scratch/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-scratch/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage final"
+    },
+    {
+      "fixture": "fixtures/dockerfile/registry-digest/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/registry-digest/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage tools"
+    },
+    {
+      "fixture": "fixtures/dockerfile/registry-digest/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/registry-digest/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from #2 base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-crlf/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-crlf/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage test"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-crlf/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage final"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-crlf/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from test build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bom-directives/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bom-directives/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage b"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bom-directives/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from b a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tabs-and-indent/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage tabbed"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tabs-and-indent/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage spaced"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tabs-and-indent/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from spaced tabbed"
+    },
+    {
+      "fixture": "fixtures/dockerfile/empty-continuation-line/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/empty-continuation-line/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage e2e"
+    },
+    {
+      "fixture": "fixtures/dockerfile/empty-continuation-line/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from e2e web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/onbuild/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage onbuild-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/onbuild/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage consumer"
+    },
+    {
+      "fixture": "fixtures/dockerfile/onbuild/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from consumer onbuild-base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotted-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build.v2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotted-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage test_unit"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotted-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage stage2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotted-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage pkg-final"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotted-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from test_unit build.v2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotted-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from stage2 build.v2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotted-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from pkg-final stage2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/text-lookalikes/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage tools"
+    },
+    {
+      "fixture": "fixtures/dockerfile/continued-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/continued-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage tester"
+    },
+    {
+      "fixture": "fixtures/dockerfile/continued-from/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from tester builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/trailing-space-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/trailing-space-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage kept"
+    },
+    {
+      "fixture": "fixtures/dockerfile/trailing-space-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from kept base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-instruction/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage first"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-instruction/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage second"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-instruction/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from second first"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-blank/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-blank/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage b"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-blank/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from b a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-spaced/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage nano"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-spaced/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage check"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-spaced/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from check nano"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unknown-directive-first/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unknown-directive-first/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage c"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unknown-directive-first/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from c a"
+    },
+    {
+      "fixture": "fixtures/dockerfile/explicit-backslash-escape/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage one"
+    },
+    {
+      "fixture": "fixtures/dockerfile/explicit-backslash-escape/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage two"
+    },
+    {
+      "fixture": "fixtures/dockerfile/explicit-backslash-escape/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from two one"
+    },
+    {
+      "fixture": "fixtures/dockerfile/quoted-heredoc-marker/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage one"
+    },
+    {
+      "fixture": "fixtures/dockerfile/quoted-heredoc-marker/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage two"
+    },
+    {
+      "fixture": "fixtures/dockerfile/quoted-heredoc-marker/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from two one"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shift-not-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage calc"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shift-not-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage after-calc"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shift-not-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from after-calc calc"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-fd/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-fd/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage worker"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-fd/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from worker base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/add-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/add-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage hardened"
+    },
+    {
+      "fixture": "fixtures/dockerfile/add-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from hardened web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-after-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-after-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage next"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-after-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from next base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage alpine"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage pruner"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage installer"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage runner"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from base alpine"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from pruner base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from installer base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from runner alpine"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-image-tag/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage node"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-image-tag/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-image-tag/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage slim"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-image-tag/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from app node"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tagged-stage-name/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tagged-stage-name/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage cached"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tagged-stage-name/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage real"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tagged-stage-name/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from real build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app3"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nginx-single/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #0"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from build base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from #2 base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage publish"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage final"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from publish build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from final base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/elixir-release/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/elixir-release/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #1"
+    },
+    {
+      "fixture": "fixtures/dockerfile/vite-targets/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage development"
+    },
+    {
+      "fixture": "fixtures/dockerfile/vite-targets/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/vite-targets/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage production"
+    },
+    {
+      "fixture": "fixtures/dockerfile/vite-targets/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from builder development"
+    },
+    {
+      "fixture": "fixtures/dockerfile/aspnet-lower-as/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage aspnet"
+    },
+    {
+      "fixture": "fixtures/dockerfile/aspnet-lower-as/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/aspnet-lower-as/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from app aspnet"
+    },
+    {
+      "fixture": "fixtures/dockerfile/keyword-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage from"
+    },
+    {
+      "fixture": "fixtures/dockerfile/keyword-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage run"
+    },
+    {
+      "fixture": "fixtures/dockerfile/keyword-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage copy"
+    },
+    {
+      "fixture": "fixtures/dockerfile/keyword-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from run from"
+    },
+    {
+      "fixture": "fixtures/dockerfile/keyword-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from copy run"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unicode-text/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unicode-text/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage i18n"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unicode-text/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from i18n app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage api-build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage web-build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage worker-build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage api"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage worker"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from deps base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from api-build deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from web-build deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from worker-build deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from api base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from web base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from worker base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-and-copy-images/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage only"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-inner-dockerfile/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage dind"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shell-strings/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage shelly"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage gobuild"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage jsbuild"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage final"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage cross"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage target-cross"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage armv7"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage riscv"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from target-cross cross"
+    },
+    {
+      "fixture": "fixtures/dockerfile/args-many/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/args-many/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/args-many/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from app runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directives-labs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage labs"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-in-run/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage db"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage seed"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage seeded-test"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from seeded-test seed"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-continued/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage mysql"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-continued/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage mysql-test"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-continued/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from mysql-test mysql"
+    },
+    {
+      "fixture": "fixtures/dockerfile/ordinal-of-named/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage first"
+    },
+    {
+      "fixture": "fixtures/dockerfile/ordinal-of-named/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #1"
+    },
+    {
+      "fixture": "fixtures/dockerfile/json-run/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage exec"
+    },
+    {
+      "fixture": "fixtures/dockerfile/label-continued/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage labelled"
+    },
+    {
+      "fixture": "fixtures/dockerfile/env-continued/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage envy"
+    },
+    {
+      "fixture": "fixtures/dockerfile/env-continued/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage after-env"
+    },
+    {
+      "fixture": "fixtures/dockerfile/env-continued/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from after-env envy"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage cuda-dev"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage cuda-runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage wheels"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage serve"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage serve-debug"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage notebook"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from wheels cuda-dev"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from serve cuda-runtime"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from serve-debug serve"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from notebook cuda-dev"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "stage lint"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "stage unit"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "stage integration"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "stage coverage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "stage vet"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "from integration unit"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "from coverage unit"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-ci/Dockerfile.ci",
+      "framework": "dockerfile",
+      "key": "from vet lint"
+    },
+    {
+      "fixture": "fixtures/dockerfile/alpine-unnamed/Dockerfile-alpine",
+      "framework": "dockerfile",
+      "key": "stage #0"
+    },
+    {
+      "fixture": "fixtures/dockerfile/alpine-unnamed/Dockerfile-alpine",
+      "framework": "dockerfile",
+      "key": "stage #1"
+    },
+    {
+      "fixture": "fixtures/dockerfile/alpine-unnamed/Dockerfile-alpine",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/gradle/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage cache"
+    },
+    {
+      "fixture": "fixtures/dockerfile/gradle/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/gradle/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage runner"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from deps base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from builder base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from runner base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/uv-python/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage uv"
+    },
+    {
+      "fixture": "fixtures/dockerfile/uv-python/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/uv-python/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage install"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage prerelease"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage release"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from install base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from prerelease base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from release base"
+    },
+    {
+      "fixture": "fixtures/dockerfile/hugo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/hugo/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage server"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage toolchain"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage configure"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage compile"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage ctest"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #4"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from configure toolchain"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from compile configure"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from ctest compile"
+    },
+    {
+      "fixture": "fixtures/dockerfile/deno/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage deno"
+    },
+    {
+      "fixture": "fixtures/dockerfile/deno/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage check"
+    },
+    {
+      "fixture": "fixtures/dockerfile/deno/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/deno/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from check deno"
+    },
+    {
+      "fixture": "fixtures/dockerfile/deno/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from #2 deno"
+    },
+    {
+      "fixture": "fixtures/dockerfile/lowercase-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage lower"
+    },
+    {
+      "fixture": "fixtures/dockerfile/lowercase-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage upper-case-later"
+    },
+    {
+      "fixture": "fixtures/dockerfile/lowercase-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from upper-case-later lower"
+    },
+    {
+      "fixture": "fixtures/dockerfile/capital-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage assets"
+    },
+    {
+      "fixture": "fixtures/dockerfile/capital-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/capital-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage web-debug"
+    },
+    {
+      "fixture": "fixtures/dockerfile/capital-names/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from web-debug web"
+    },
+    {
+      "fixture": "fixtures/dockerfile/secret-mounts/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/secret-mounts/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/secret-mounts/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from app deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/stage-args/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/stage-args/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage package"
+    },
+    {
+      "fixture": "fixtures/dockerfile/stage-args/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from package build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/expose-volume/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage redis"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-native/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage graal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-native/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage native"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-native/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #2"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-native/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from native graal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #0"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #1"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage named"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #3"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "stage #4"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from #3 named"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "key": "from #4 named"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/dockerfile/go-distroless/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a # syntax= parser directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-distroless/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-distroless/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=$BUILDPLATFORM flag read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/go-distroless/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-four-stages/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/python-poetry/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/python-poetry/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a continued ENV line"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unnamed-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=0, an ordinal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unnamed-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=1, an ordinal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=planner"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-chef/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=2, an ordinal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mixed-case/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=BUILD written in another case"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "what": "an # escape= parser directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "what": "COPY --from=tools"
+    },
+    {
+      "fixture": "fixtures/dockerfile/windows-escape/Dockerfile.windows",
+      "framework": "dockerfile",
+      "what": "a backslash ending a line under a backtick escape"
+    },
+    {
+      "fixture": "fixtures/dockerfile/backtick-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM after a backtick continuation inside RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/backtick-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an # escape= parser directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/apt-swallow/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM after a continuation inside RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-run-copy/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a RUN heredoc body"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-run-copy/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a COPY <<- heredoc body with its tabs stripped"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-run-copy/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a # syntax= parser directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-two/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a quoted heredoc body"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-two/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a second heredoc body"
+    },
+    {
+      "fixture": "fixtures/dockerfile/commented-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/commented-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in an indented comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/commented-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment with no space after the hash"
+    },
+    {
+      "fixture": "fixtures/dockerfile/comment-in-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment inside a RUN continuation"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=$BUILDPLATFORM flag read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=linux/amd64 flag read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=$TARGETPLATFORM flag before an earlier stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-xx/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=xx"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-named-like-stage/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform value named like an earlier stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-named-like-stage/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=linux/arm64 flag read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/later-name-image/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM of an image named like a later stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/later-name-image/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/self-named/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM of an image named like its own stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/global-args/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM named like a stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/global-args/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM with an image default"
+    },
+    {
+      "fixture": "fixtures/dockerfile/global-args/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/global-args/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM ${BASE_IMAGE}, an unresolved ARG"
+    },
+    {
+      "fixture": "fixtures/dockerfile/django-prod/Dockerfile.prod",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/django-prod/Dockerfile.prod",
+      "framework": "dockerfile",
+      "what": "ENV in the legacy space form"
+    },
+    {
+      "fixture": "fixtures/dockerfile/yarn-dev/Dockerfile.dev",
+      "framework": "dockerfile",
+      "what": "FROM text in a LABEL value"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-layers/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-layers/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=extract"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "RUN --mount=from=modules"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "RUN --mount=type=bind with no stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-cache-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "RUN --mount=type=cache,from=cache-seed"
+    },
+    {
+      "fixture": "fixtures/dockerfile/chain/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=composer"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=vendor"
+    },
+    {
+      "fixture": "fixtures/dockerfile/php-laravel/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=assets"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rust-scratch/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/registry-digest/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=tools"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-crlf/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bom-directives/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a # syntax= directive after a byte-order mark"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bom-directives/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an # escape= directive after a byte-order mark"
+    },
+    {
+      "fixture": "fixtures/dockerfile/onbuild/Dockerfile",
+      "framework": "dockerfile",
+      "what": "ONBUILD triggers"
+    },
+    {
+      "fixture": "fixtures/dockerfile/text-lookalikes/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM text in a LABEL value"
+    },
+    {
+      "fixture": "fixtures/dockerfile/text-lookalikes/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM text in an ENV value"
+    },
+    {
+      "fixture": "fixtures/dockerfile/text-lookalikes/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM text in a CMD exec form"
+    },
+    {
+      "fixture": "fixtures/dockerfile/continued-from/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform flag on a continued FROM line"
+    },
+    {
+      "fixture": "fixtures/dockerfile/trailing-space-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM after a continuation with trailing whitespace"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-instruction/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an # escape= line after the first instruction, a comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-instruction/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM after a continuation inside RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-blank/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an # escape= line after a blank line, a comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-after-blank/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM after a continuation inside RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directive-spaced/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an escape directive written with spaces and capitals"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unknown-directive-first/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an # escape= line after an unknown directive, a comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unknown-directive-first/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM after a continuation inside RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unknown-directive-first/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an unknown parser directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/explicit-backslash-escape/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an # escape=\\ directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/quoted-heredoc-marker/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a quoted <<EOF that is no heredoc"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shift-not-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a shift operator that is no heredoc"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-fd/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a heredoc body opened on fd 3"
+    },
+    {
+      "fixture": "fixtures/dockerfile/add-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in an ADD heredoc body"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-after-continuation/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a heredoc opened on a continued line"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=pruner"
+    },
+    {
+      "fixture": "fixtures/dockerfile/turbo-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=installer"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-image-tag/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM of a tagged image whose repository names a stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/node-image-tag/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=app"
+    },
+    {
+      "fixture": "fixtures/dockerfile/tagged-stage-name/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM build:latest, an image with a stage's name and a tag"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM $BASE whose default names a stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM ${BASE} whose default names a stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM ${BASE:-deps} with an inline default naming a stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/arg-dollar/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nginx-single/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a # syntax = directive written with spaces"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/rails/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=publish"
+    },
+    {
+      "fixture": "fixtures/dockerfile/dotnet-publish/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a stage ARG with a default"
+    },
+    {
+      "fixture": "fixtures/dockerfile/elixir-release/Dockerfile",
+      "framework": "dockerfile",
+      "what": "ARGs before the first FROM with image defaults"
+    },
+    {
+      "fixture": "fixtures/dockerfile/elixir-release/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder with --chown"
+    },
+    {
+      "fixture": "fixtures/dockerfile/elixir-release/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM ${RUNNER_IMAGE}, an unresolved ARG"
+    },
+    {
+      "fixture": "fixtures/dockerfile/vite-targets/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/unicode-text/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment with non-ASCII text"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=api-build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=web-build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/services-monorepo/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=worker-build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-and-copy-images/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-and-copy-images/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM whose default reads like a stage name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-and-copy-images/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=<image>"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-and-copy-images/Dockerfile",
+      "framework": "dockerfile",
+      "what": "RUN --mount=type=bind,from=<image>"
+    },
+    {
+      "fixture": "fixtures/dockerfile/mount-and-copy-images/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --mount=type=secret id"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-inner-dockerfile/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a heredoc body writing another Dockerfile"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-inner-dockerfile/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM of an earlier stage inside a heredoc body"
+    },
+    {
+      "fixture": "fixtures/dockerfile/heredoc-inner-dockerfile/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from= inside a heredoc body"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shell-strings/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM text in a printf string"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shell-strings/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM text in a quoted sh -c string"
+    },
+    {
+      "fixture": "fixtures/dockerfile/shell-strings/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM after a continuation inside RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=gobuild"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --link --from=jsbuild"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=jsbuild --chown"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=<image reference>"
+    },
+    {
+      "fixture": "fixtures/dockerfile/copy-from-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "RUN --mount=from=gobuild,target"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=$BUILDPLATFORM flag read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=${TARGETPLATFORM:-...} flag read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --platform=linux/arm/v7 flag read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/platform-variants/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a quoted --platform value read as a name"
+    },
+    {
+      "fixture": "fixtures/dockerfile/args-many/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM with a registry default"
+    },
+    {
+      "fixture": "fixtures/dockerfile/args-many/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM named like a stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/args-many/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM with no default"
+    },
+    {
+      "fixture": "fixtures/dockerfile/args-many/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a stage ARG named like a stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directives-labs/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a # syntax= directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directives-labs/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an # escape=\\ directive"
+    },
+    {
+      "fixture": "fixtures/dockerfile/directives-labs/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a # syntax= line after the first instruction"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-in-run/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM ... AS in SQL inside a RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-in-run/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a HEALTHCHECK CMD"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM ... AS in SQL in a COPY heredoc body"
+    },
+    {
+      "fixture": "fixtures/dockerfile/sql-continued/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM ... AS in SQL continued inside RUN"
+    },
+    {
+      "fixture": "fixtures/dockerfile/generated-stub/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a # syntax= directive in a file with no FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/generated-stub/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in a comment in a file with no FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/template-args/Dockerfile.template",
+      "framework": "dockerfile",
+      "what": "ARGs alone, with no FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/template-args/Dockerfile.template",
+      "framework": "dockerfile",
+      "what": "an ARG named like a stage, with no FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/ordinal-of-named/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=0 naming a named stage by ordinal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/ordinal-of-named/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=first"
+    },
+    {
+      "fixture": "fixtures/dockerfile/json-run/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM text in a RUN exec form"
+    },
+    {
+      "fixture": "fixtures/dockerfile/label-continued/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a continued LABEL line starting with FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/env-continued/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a continued ENV line starting with FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=wheels"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cuda-ml/Dockerfile",
+      "framework": "dockerfile",
+      "what": "an ARG before the first FROM"
+    },
+    {
+      "fixture": "fixtures/dockerfile/alpine-unnamed/Dockerfile-alpine",
+      "framework": "dockerfile",
+      "what": "COPY --from=0, an ordinal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/alpine-unnamed/Dockerfile-alpine",
+      "framework": "dockerfile",
+      "what": "COPY --from=1, an ordinal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/gradle/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=cache"
+    },
+    {
+      "fixture": "fixtures/dockerfile/gradle/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=build"
+    },
+    {
+      "fixture": "fixtures/dockerfile/gradle/Dockerfile",
+      "framework": "dockerfile",
+      "what": "ENV in the legacy space form"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=deps"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/nextjs/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a RUN script continued over an if/elif chain"
+    },
+    {
+      "fixture": "fixtures/dockerfile/uv-python/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=uv"
+    },
+    {
+      "fixture": "fixtures/dockerfile/uv-python/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder --chown"
+    },
+    {
+      "fixture": "fixtures/dockerfile/uv-python/Dockerfile",
+      "framework": "dockerfile",
+      "what": "RUN --mount=type=bind sources, not stages"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=install"
+    },
+    {
+      "fixture": "fixtures/dockerfile/bun/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=prerelease"
+    },
+    {
+      "fixture": "fixtures/dockerfile/hugo/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=builder"
+    },
+    {
+      "fixture": "fixtures/dockerfile/cmake/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=compile"
+    },
+    {
+      "fixture": "fixtures/dockerfile/lowercase-heredoc/Dockerfile",
+      "framework": "dockerfile",
+      "what": "FROM in the heredoc body of a lowercase run"
+    },
+    {
+      "fixture": "fixtures/dockerfile/capital-names/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=assets written in another case"
+    },
+    {
+      "fixture": "fixtures/dockerfile/secret-mounts/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --mount=type=secret id"
+    },
+    {
+      "fixture": "fixtures/dockerfile/secret-mounts/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a --mount=type=ssh flag"
+    },
+    {
+      "fixture": "fixtures/dockerfile/secret-mounts/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a RUN URL with userinfo"
+    },
+    {
+      "fixture": "fixtures/dockerfile/stage-args/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a stage ARG with a default"
+    },
+    {
+      "fixture": "fixtures/dockerfile/stage-args/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a stage ENV value"
+    },
+    {
+      "fixture": "fixtures/dockerfile/stage-args/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a stage ARG named like the next stage"
+    },
+    {
+      "fixture": "fixtures/dockerfile/expose-volume/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a VOLUME line"
+    },
+    {
+      "fixture": "fixtures/dockerfile/expose-volume/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a STOPSIGNAL line"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-native/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=native"
+    },
+    {
+      "fixture": "fixtures/dockerfile/java-native/Dockerfile",
+      "framework": "dockerfile",
+      "what": "a continued RUN with a FROM word mid-line"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=1, an ordinal"
+    },
+    {
+      "fixture": "fixtures/dockerfile/many-ordinals/Dockerfile",
+      "framework": "dockerfile",
+      "what": "COPY --from=named"
+    }
+  ]
+}

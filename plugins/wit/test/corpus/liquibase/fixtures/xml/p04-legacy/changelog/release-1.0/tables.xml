@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <changeSet id="t1" author="ops">
+    <createTable tableName="EMPLOYEES">
+      <column name="EMP_ID" type="NUMBER(10)"><constraints primaryKey="true" primaryKeyName="PK_EMP"/></column>
+      <column name="FIRST_NAME" type="VARCHAR2(50)"/>
+      <column name="LAST_NAME" type="VARCHAR2(50)"/>
+      <column name="DEPT_ID" type="NUMBER(10)"/>
+    </createTable>
+    <createTable tableName="DEPARTMENTS">
+      <column name="DEPT_ID" type="NUMBER(10)"><constraints primaryKey="true"/></column>
+      <column name="DEPT_NAME" type="VARCHAR2(100)"/>
+    </createTable>
+    <addForeignKeyConstraint constraintName="FK_EMP_DEPT" baseTableName="EMPLOYEES" baseColumnNames="DEPT_ID" referencedTableName="DEPARTMENTS" referencedColumnNames="DEPT_ID"/>
+  </changeSet>
+  <changeSet id="t2" author="ops" dbms="oracle">
+    <createSequence sequenceName="EMP_SEQ" startValue="1000"/>
+    <createIndex tableName="EMPLOYEES" indexName="IX_EMP_NAME">
+      <column name="LAST_NAME"/>
+      <column name="FIRST_NAME"/>
+    </createIndex>
+  </changeSet>
+</databaseChangeLog>

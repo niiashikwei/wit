@@ -775,3 +775,60 @@ test("golden: a hostile global git config changes none of the metadata pass's ro
   assert.ok(existsSync(marker), "unpinned, git runs gpg.program");
   assert.match(execFileSync("git", ["log", "-1", "--format=%aN"], { cwd: r.root, env: { ...process.env, GIT_CONFIG_GLOBAL: conf } }).toString(), /aider/);
 });
+
+// @req DATA-14 PERF-8
+test("the paths and blobs the rows intern hold only themselves, never the log's chunk they were sliced from: at xl an 11 MB chunk stayed for the whole job through them (PERF-8's filler RSS)", () => {
+  // Measured in a fresh process (test/helpers/rowsKept.ts). Read again and again in one process, the heap after gc()
+  // now and then still counted a chunk nothing held (1 to 2 reads in 40); a read over 5 MB is taken again, up to three
+  // times, each in a fresh process: rows that hold the chunk keep it in every one.
+  const read = () => Number(execFileSync(process.execPath, ["--expose-gc", "--no-warnings", join(import.meta.dirname, "helpers", "rowsKept.ts")]).toString().split(" ")[0]);
+  let kept = read();
+  for (let i = 1; i < 3 && kept >= 5e6; i++) kept = read();
+  assert.ok(kept < 5e6, `the rows keep ${(kept / 1e6).toFixed(1)} MB after the chunk is gone`);
+});
+
+// @req DATA-14 PERF-8
+test("a read done lets go of the ids it interned: the next read asks history.db for each path's and blob's id again (at xl the pass's 100,000 paths and 120,000 blobs stayed in memory for the whole job, 18 MB, PERF-8's filler RSS)", async () => {
+  const r = new Repo();
+  r.commit("c0", { "a.ts": "a0\n" }, T0);
+  const db = historyDb();
+  const pass = metadataPass({ root: r.root, db, git: runGit, cfg: { mainBranch: null } });
+  await fill(db, r.root, { pass });
+  // The ids move under the pass, as any write it didn't make might move them: a kept id would be the old one.
+  const id = (sql: string) => (db.prepare(sql).get() as { id: number }).id;
+  const [path, blob] = [id("select id from paths where path = 'a.ts'"), id("select blob_id as id from file_spans")];
+  db.exec(`update paths set id = 100 where id = ${path}; update file_spans set path_id = 100; update blobs set id = 200 where id = ${blob}; update file_spans set blob_id = 200`);
+  r.commit("c1", { "a.ts": "a1\n" }, T0 + HOUR);
+  r.commit("c2", { "a.ts": "a0\n" }, T0 + 2 * HOUR);
+  await fill(db, r.root, { pass });
+  assert.deepEqual(all(db, "select path_id, blob_id from file_spans order by from_pos"), [
+    { path_id: 100, blob_id: 200 },
+    { path_id: 100, blob_id: id("select id from blobs where oid = '" + oid(r, "HEAD~1:a.ts") + "'") },
+    { path_id: 100, blob_id: 200 },
+  ]);
+});
+
+// @req DATA-14 PERF-8
+test("a read up to new commits lets go of the ids it interned too: the next read up asks history.db for each path's and blob's id again (PERF-8's filler RSS)", async () => {
+  const r = new Repo();
+  r.commit("c0", { "a.ts": "a0\n" }, T0);
+  const db = historyDb();
+  const pass = metadataPass({ root: r.root, db, git: runGit, cfg: { mainBranch: null } });
+  await fill(db, r.root, { pass });
+  // A read up: a.ts's path and a1's blob interned by it.
+  r.commit("c1", { "a.ts": "a1\n" }, T0 + HOUR);
+  await fill(db, r.root, { pass });
+  const id = (sql: string) => (db.prepare(sql).get() as { id: number }).id;
+  const a1 = oid(r, "HEAD:a.ts");
+  const [path, blob] = [id("select id from paths where path = 'a.ts'"), id(`select id from blobs where oid = '${a1}'`)];
+  db.exec(`update paths set id = 100 where id = ${path}; update file_spans set path_id = 100 where path_id = ${path}; update blobs set id = 200 where id = ${blob}; update file_spans set blob_id = 200 where blob_id = ${blob}`);
+  // The next read up meets both again: a.ts changed, b.ts added with a1's content.
+  r.commit("c2", { "a.ts": "a2\n", "b.ts": "a1\n" }, T0 + 2 * HOUR);
+  await fill(db, r.root, { pass });
+  assert.deepEqual(all(db, "select p.path, s.path_id, s.blob_id = 200 as a1 from file_spans s join paths p on p.id = s.path_id order by p.path, s.from_pos"), [
+    { path: "a.ts", path_id: 100, a1: 0 },
+    { path: "a.ts", path_id: 100, a1: 1 },
+    { path: "a.ts", path_id: 100, a1: 0 },
+    { path: "b.ts", path_id: id("select id from paths where path = 'b.ts'"), a1: 1 },
+  ]);
+});

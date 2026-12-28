@@ -1,0 +1,10 @@
+{
+  "resource": {
+    "google_bigquery_table": {
+      "hourly_json": {
+        "dataset_id": "analytics",
+        "table_id": "hourly"
+      }
+    }
+  }
+}

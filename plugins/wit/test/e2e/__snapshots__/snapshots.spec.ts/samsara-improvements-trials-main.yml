@@ -1,0 +1,61 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Improvements
+  - heading "Improvements › Trials" [level=1]
+  - paragraph: What should I change next, and what is it worth?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Improvements":
+    - paragraph: The next turn · Improvements
+    - navigation "Improvements views":
+      - link "Next":
+        - /url: "#improvements?paradigm=samsara"
+      - link "Trials":
+        - /url: "#improvements?paradigm=samsara&pic=trials"
+      - link "Guardrails":
+        - /url: "#improvements?paradigm=samsara&pic=guardrails"
+      - link "Catalogue":
+        - /url: "#improvements?paradigm=samsara&pic=catalogue"
+    - paragraph: Did the changes I tried work?
+    - paragraph: "No trials yet: start one from a Try row in Next."
+    - paragraph: 4 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Coach":
+        - /url: "#coach"
+      - link "Glossary":
+        - /url: "#glossary"
+    - button "Trials running 0 Why?"
+    - button "What is Trials running?": ⓘ
+    - button "Trials finished kept 0 · reverted 0 Why?"
+    - button "What is Trials finished?": ⓘ
+    - button "Sessions since – No data yet Why?"
+    - button "What is Sessions since?": ⓘ
+    - button "Developer hours saved 0 h Why?"
+    - button "What is Developer hours saved?": ⓘ
+    - region "Trials":
+      - heading "Trials" [level=2]
+      - status:
+        - text: No trials yet
+        - paragraph: Start one from a recommendation. You install the tool; Wit compares your sessions before and since, and after 14 days (or 5 sessions a side) says keep, revert or inconclusive.
+    - paragraph:
+      - button "Compare anything…"
+      - text: "Any two products, a tool with and without, or before and after a moment: a change, its 90% interval and a verdict."
+    - button "Show details"

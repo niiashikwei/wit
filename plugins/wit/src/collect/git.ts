@@ -295,6 +295,8 @@ const PATHS_Z = "git:paths-z";
 const MERGE_FILES = "git:merge-files";
 /** Meta key holding the hash of the tags last stored. */
 const REFS = "git:refs";
+/** Set once the deploys were made with their commits (FLOW-15). */
+const DEPLOY_COMMITS = "git:deployCommits";
 
 /** What ingest writes that History's overlay reads: a change to either raises overlay:seq in the same transaction. */
 const REFS_ROWS = ["tags", "deploys"] as const;
@@ -326,7 +328,8 @@ export function ingestGit(db: DatabaseSync, root: string, config: WitConfig, opt
   // So are a landed merge's files, stored from 2.13.
   const last = getMeta(db, PATHS_Z) && getMeta(db, MERGE_FILES) ? getMeta(db, "git:head") : null;
   if (last === head) {
-    if (getMeta(db, REFS) === refs.hash && getMeta(db, "git:deploy") === cfg.deploy) return 0;
+    // A store read before deploy_commits existed (FLOW-15) has none: its deploys are made again once.
+    if (getMeta(db, REFS) === refs.hash && getMeta(db, "git:deploy") === cfg.deploy && getMeta(db, DEPLOY_COMMITS) === "1") return 0;
     return write(db, () => overlaid(db, REFS_ROWS, () => (storeRefs(db, root, cfg, refs, run), 0)));
   }
   // Read only what's new, unless history was rewritten: only exit 1 means "no longer an ancestor".
@@ -437,6 +440,7 @@ function storeRefs(db: DatabaseSync, root: string, cfg: WitConfig, refs: Refs, r
   for (const t of refs.tags) put.run(t.name, t.sha, t.peeled, t.at);
   gitDeploys(db, root, cfg, run);
   setMeta(db, "git:deploy", cfg.deploy);
+  setMeta(db, DEPLOY_COMMITS, "1");
   setMeta(db, REFS, refs.hash);
 }
 
@@ -445,11 +449,12 @@ function storeRefs(db: DatabaseSync, root: string, cfg: WitConfig, refs: Refs, r
  * the rule ("tag:…"), each with the median lead time of the commits it shipped. Takes a resolved rule.
  */
 export function gitDeploys(db: DatabaseSync, root: string, cfg: WitConfig, run: GitRun = runGit): void {
-  db.exec("delete from deploys where source = 'git'");
+  db.exec("delete from deploys where source = 'git'; delete from deploy_commits where deploy_id not in (select id from deploys)");
   const put = stmt(db, "insert or replace into deploys (id, at, source, sha, status, lead_ms) values (?, ?, 'git', ?, 'success', ?)");
   if (cfg.deploy === "main") {
     db.exec(`insert or replace into deploys (id, at, source, sha, status, lead_ms)
-      select 'git:' || sha, at, 'git', sha, 'success', max(0, at - lead_from) from commits where landed = 1`);
+      select 'git:' || sha, at, 'git', sha, 'success', max(0, at - lead_from) from commits where landed = 1;
+      insert or replace into deploy_commits (deploy_id, sha) select 'git:' || sha, sha from commits where landed = 1`);
     return;
   }
   if (!cfg.deploy.startsWith("tag:")) return;
@@ -457,11 +462,14 @@ export function gitDeploys(db: DatabaseSync, root: string, cfg: WitConfig, run: 
   const tags = (stmt(db, "select name, coalesce(peeled_sha, sha) as sha, at from tags order by at, name").all() as { name: string; sha: string; at: number }[])
     .filter((t) => re.test(t.name));
   const authored = stmt(db, "select authored_at from commits where sha = ?");
+  const own = stmt(db, "insert or replace into deploy_commits (deploy_id, sha) values (?, ?)");
   let prev: string | null = null;
   for (const t of tags) {
     const r = run(root, ["rev-list", prev ? `${prev}..${t.sha}` : t.sha]);
     if (!r.ok) throw new GitFailed(`git rev-list ${t.name}`);
-    const leads = r.stdout.split("\n").filter(Boolean)
+    const shas = r.stdout.split("\n").filter(Boolean);
+    for (const s of shas) own.run(`tag:${t.name}`, s);
+    const leads = shas
       .map((s) => (authored.get(s) as { authored_at: number } | undefined)?.authored_at)
       .filter((a): a is number => typeof a === "number")
       .map((a) => Math.max(0, t.at - a))

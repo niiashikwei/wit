@@ -9,19 +9,20 @@
     "src/analyze/health.ts",
     "src/improve/compare.ts",
     "src/analyze/code/clones.ts",
-    "src/analyze/code/cohesion.ts"
+    "src/analyze/code/cohesion.ts",
+    "web/src/practices.js"
   ],
   "equivalent": [
     {
-      "id": "src/hooks/store.ts:80:36 0o600 → 385",
+      "id": "src/hooks/store.ts:81:36 0o600 → 385",
       "reason": "chmodSync(path, 0o600) on the next line sets the salt file's mode whatever writeFileSync used; the test checks the file ends up 0600"
     },
     {
-      "id": "src/hooks/store.ts:215:20 > → >=",
+      "id": "src/hooks/store.ts:225:20 > → >=",
       "reason": "with one word, words[1] is undefined and SUBCOMMANDS.has(undefined) is false, so the result is the same"
     },
     {
-      "id": "src/hooks/practices.ts:252:20 && → ||",
+      "id": "src/hooks/practices.ts:254:20 && → ||",
       "reason": "the guard only spares the SubagentStart hook a read of arms.jsonl: appendArms itself writes nothing when there are no practices or metrics are off, so with || the hook reads the file and records the same"
     },
     {
@@ -33,19 +34,15 @@
       "reason": "worst(): two statuses at the same ORDER index are the same string, so returning s or w is the same"
     },
     {
-      "id": "src/improve/compare.ts:118:62 0 → 1",
-      "reason": "minObs defaulting to 1 is already implied: every caller needs at least 3 clusters and each cluster has at least one unit per side"
-    },
-    {
-      "id": "src/improve/compare.ts:242:162 0 → 1",
+      "id": "src/improve/compare.ts:250:162 0 → 1",
       "reason": "an unpriced session's costPerPrompt unit has den 0, and bootstrap drops every den <= 0 unit before reading num"
     },
     {
-      "id": "src/improve/compare.ts:243:159 0 → 1",
+      "id": "src/improve/compare.ts:251:159 0 → 1",
       "reason": "the same for tokensPerPrompt on a session with no replies"
     },
     {
-      "id": "src/improve/compare.ts:330:55 > → >=",
+      "id": "src/improve/compare.ts:342:55 > → >=",
       "reason": "only reached when |mb - ma| > 14 days, so mb never equals ma there"
     },
     {
@@ -57,7 +54,7 @@
       "reason": "the same for tokensWrite1h"
     },
     {
-      "id": "src/core/budget.ts:63:39 > → >=",
+      "id": "src/core/budget.ts:82:39 > → >=",
       "reason": "Only usd 0 differs, and 0 dollars divided by the price is 0 tokens either way; NaN fails both."
     },
     {
@@ -95,6 +92,10 @@
     {
       "id": "src/analyze/code/cohesion.ts:126:71 < → <=",
       "reason": "a function's first token is never a class body's first token (its { or Python name)"
+    },
+    {
+      "id": "web/src/practices.js:16:15 < → <=",
+      "reason": "prTime at exactly 10 s: Math.round(10 * 10) / 10 and Math.round(10) are both 10, so it reads \"10 s\" either way"
     }
   ]
 }

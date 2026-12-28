@@ -1,0 +1,77 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: greetings
+  namespace: i18n
+  annotations:
+    greeting.example.com/ja: "こんにちは"
+    greeting.example.com/ar: "مرحبا"
+data:
+  fr: "café crème"
+  emoji: "🚢"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: café
+  namespace: i18n
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "web\u202Eexe.yaml"
+  namespace: i18n
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: has space
+  namespace: i18n
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "zero\u200Bwidth"
+  namespace: i18n
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: -leading-dash
+  namespace: i18n
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tab-in-namespace
+  namespace: "i18n\tx"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: upper-namespace
+  namespace: I18N
+---
+apiVersion: v1
+kind: configmap
+metadata:
+  name: lower-case-kind
+  namespace: i18n
+---
+apiVersion: "v1 "
+kind: ConfigMap
+metadata:
+  name: bad-api-version
+  namespace: i18n
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: path/like
+  namespace: i18n
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: x.y-z.0
+  namespace: i18n

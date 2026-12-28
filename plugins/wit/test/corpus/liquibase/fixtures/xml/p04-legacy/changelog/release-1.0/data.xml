@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <changeSet id="d1" author="ops">
+    <insert tableName="DEPARTMENTS">
+      <column name="DEPT_ID" valueNumeric="1"/>
+      <column name="DEPT_NAME" value="Engineering"/>
+      <column name="BUDGET_CODE" value="X1"/>
+    </insert>
+    <update tableName="EMPLOYEES">
+      <column name="MANAGER_FLAG" valueBoolean="false"/>
+      <where>DEPT_ID = 1</where>
+    </update>
+    <delete tableName="EMPLOYEES"><where>EMP_ID &lt; 0</where></delete>
+  </changeSet>
+</databaseChangeLog>

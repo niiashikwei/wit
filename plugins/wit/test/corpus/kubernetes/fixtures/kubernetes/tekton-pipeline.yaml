@@ -1,0 +1,66 @@
+apiVersion: tekton.dev/v1
+kind: Task
+metadata:
+  name: build-image
+  namespace: ci
+spec:
+  params:
+  - name: image
+    type: string
+  workspaces:
+  - name: source
+  steps:
+  - name: build-and-push
+    image: gcr.io/kaniko-project/executor:v1.21.0
+    args:
+    - --destination=$(params.image)
+    - --context=$(workspaces.source.path)
+---
+apiVersion: tekton.dev/v1
+kind: Pipeline
+metadata:
+  name: build-and-deploy
+  namespace: ci
+spec:
+  workspaces:
+  - name: shared
+  tasks:
+  - name: fetch
+    taskRef:
+      resolver: hub
+      params:
+      - name: kind
+        value: task
+      - name: name
+        value: git-clone
+  - name: build
+    runAfter: [fetch]
+    taskRef:
+      name: build-image
+      kind: Task
+    workspaces:
+    - name: source
+      workspace: shared
+---
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  generateName: build-and-deploy-run-
+  namespace: ci
+spec:
+  pipelineRef:
+    name: build-and-deploy
+---
+apiVersion: triggers.tekton.dev/v1beta1
+kind: EventListener
+metadata:
+  name: github-push
+  namespace: ci
+spec:
+  serviceAccountName: tekton-triggers
+  triggers:
+  - name: on-push
+    bindings:
+    - ref: github-push-binding
+    template:
+      ref: build-template

@@ -10,7 +10,7 @@ import { dataDir, env, slug } from "./paths.ts";
 import { getMeta, ownFiles, privateFolder, setMeta } from "./store.ts";
 
 /** Raise when a derived table changes: the filler rebuilds them, keeping the blob scans. */
-export const HISTORY_VERSION = 3;
+export const HISTORY_VERSION = 4;
 /** Raise when history_requests changes: every opener drops and remakes it (it holds only transient rows). */
 export const REQUESTS_VERSION = 1;
 const REQUESTS_KEY = "requests_version";

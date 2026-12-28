@@ -1,0 +1,29 @@
+version: "3"
+services:
+  redis:
+    image: redis:latest
+    deploy:
+      replicas: 1
+    configs:
+      - my_config
+      - my_other_config
+    secrets:
+      - my_secret
+  web:
+    image: example/web:3
+    depends_on:
+      - redis
+    secrets:
+      - source: my_secret
+        target: redis_secret
+        mode: 0440
+configs:
+  my_config:
+    file: ./my_config.txt
+  my_other_config:
+    external: true
+secrets:
+  my_secret:
+    file: ./my_secret.txt
+  my_other_secret:
+    external: true

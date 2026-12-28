@@ -1,0 +1,24 @@
+version: 2.1
+orbs:
+  node: circleci/node@5
+jobs:
+  build:
+    docker:
+      - image: cimg/node:20.11
+    steps:
+      - checkout
+      - run: npm ci
+      - run: npm run build
+  test:
+    docker:
+      - image: cimg/node:20.11
+    steps:
+      - checkout
+      - run: npm test
+workflows:
+  main:
+    jobs:
+      - build
+      - test:
+          requires:
+            - build

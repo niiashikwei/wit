@@ -1,0 +1,12 @@
+name: migrate
+on: [push]
+jobs:
+  migrate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: liquibase --changelog-file=liquibase/changelog-root.yaml update
+        env:
+          LIQUIBASE_COMMAND_PASSWORD: ${{ secrets.DB_PASSWORD }}
+      - name: createTable smoke
+        run: echo "dropTable never"

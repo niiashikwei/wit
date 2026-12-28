@@ -1,0 +1,22 @@
+﻿swagger: '2.0'
+info:
+  title: Übersicht
+  version: '1.0.0'
+host: api.example.com
+basePath: /de
+schemes:
+  - https
+paths:
+  /übersicht:
+    get:
+      responses: &ok
+        200:
+          description: OK
+  /übersicht/{jahr}:
+    get:
+      responses: *ok
+    put:
+      responses: *ok
+  /页面:
+    get:
+      responses: *ok

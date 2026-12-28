@@ -1,0 +1,40 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// model OldUser {
+//   id    Int    @id
+//   email String @unique
+//   @@map("old_users")
+// }
+
+// enum OldRole {
+//   A
+//   B
+// }
+
+model Account {
+  id        String     @id @default(uuid())
+  email     String     @unique
+  legacyId  Int?       @unique @map("legacy_id")
+  createdAt DateTime   @default(now()) @map("created_at")
+  logs      AuditLog[]
+
+  @@map("accounts")
+}
+
+model AuditLog {
+  id        Int      @id @default(autoincrement())
+  accountId String   @map("account_id")
+  action    String
+  at        DateTime @default(now())
+  account   Account  @relation(fields: [accountId], references: [id])
+
+  @@index([accountId, at])
+  @@map("audit_logs")
+}

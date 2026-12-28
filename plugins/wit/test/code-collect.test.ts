@@ -2,9 +2,10 @@
 // bounded in time, resumable and never throwing. Unit tests inject the file list, the reader and the clock;
 // one test drives a real throwaway git repository.
 import assert from "node:assert/strict";
-import { mkdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
+import fs, { mkdirSync, symlinkSync, unlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
+import { syncBuiltinESMExports } from "node:module";
+import { mock, test } from "node:test";
 import { scanSource } from "../src/analyze/code/scan.ts";
 import { excludedPath } from "../src/analyze/code/universe.ts";
 import { blobHash, type CodeSource, gitSource, SCAN_VERSION, scanCode } from "../src/collect/codescan.ts";
@@ -178,7 +179,8 @@ test("never throws on a file: a scanner that throws marks the file, a scanner wi
   assert.equal(getMeta(empty, "code.scan"), null);
   // The store failing mid-run undoes the run's writes (the one error that is raised: it is not a file's).
   const half = openStore(":memory:");
-  const broken: CodeSource = { list: () => [{ path: "a.ts", blob: "1" }], read: () => (half.exec("drop table code_functions"), { size: 3, bytes: Buffer.from("x()") }) };
+  // (A file new to the store has no rows to drop, so the failure is writing its function.)
+  const broken: CodeSource = { list: () => [{ path: "a.ts", blob: "1" }], read: () => (half.exec("drop table code_functions"), { size: 15, bytes: Buffer.from("function x() {}") }) };
   assert.throws(() => scanCode(half, "/x", { source: broken, now: () => 0, generated: none }), /code_functions/);
   assert.equal(rowsOf(half, "select count(*) as n from code_files")[0]!.n, 0);
   assert.equal(rowsOf(half, "select count(*) as n from code_functions")[0]!.n, 0, "the table is back");
@@ -225,6 +227,64 @@ test("in a real repository: tracked files only, symlinks and submodules left out
   // A modified-files read that fails lists nothing, rather than taking every file as unchanged.
   const failing = (root: string, args: string[]) => (args.includes("-m") ? { ok: false, code: 128, stdout: "" } : runGit(root, args));
   assert.equal(gitSource(r.root, failing).list(), null);
+});
+
+// @req CODE-5 PERF-7
+test("the real source reads a file through one open, with no stat by path; a folder, a missing file and one over the limit answer as before", () => {
+  const r = new Repo();
+  r.write("src/a.ts", SRC);
+  r.commit("init", {}, Date.now());
+  const src = gitSource(r.root);
+  const stat = mock.method(fs, "statSync");
+  syncBuiltinESMExports();
+  let got: unknown[];
+  try {
+    got = [src.read("src/a.ts", 1000), src.read("src/a.ts", 10), src.read("src", 100), src.read("missing.ts", 100)];
+  } finally {
+    stat.mock.restore();
+    syncBuiltinESMExports();
+  }
+  assert.deepEqual(got, [{ size: Buffer.byteLength(SRC), bytes: Buffer.from(SRC) }, { size: Buffer.byteLength(SRC), bytes: null }, null, null]);
+  assert.equal(stat.mock.callCount(), 0);
+  // A read that fails once the file is open answers null and still closes it.
+  const read = mock.method(fs, "readFileSync", () => {
+    throw new Error("EIO");
+  });
+  const close = mock.method(fs, "closeSync");
+  syncBuiltinESMExports();
+  try {
+    assert.equal(src.read("src/a.ts", 1000), null);
+    assert.equal(close.mock.callCount(), 1);
+  } finally {
+    read.mock.restore();
+    close.mock.restore();
+    syncBuiltinESMExports();
+  }
+});
+
+// @req CODE-5 PERF-7
+test("a first scan drops no rows: a file the store has never held has none, so only a file it held is cleared before it is written again", () => {
+  const db = openStore(":memory:");
+  let drops = 0;
+  const counted = new Proxy(db, {
+    get(t, k) {
+      if (k === "prepare")
+        return (sql: string) => {
+          const st = t.prepare(sql);
+          if (!/^delete .*path = \?$/.test(sql)) return st;
+          return new Proxy(st, { get: (s, m) => (m === "run" ? (...a: never[]) => ((drops += 1), s.run(...a)) : ((v) => (typeof v === "function" ? v.bind(s) : v))(Reflect.get(s, m))) });
+        };
+      const v = Reflect.get(t, k);
+      return typeof v === "function" ? v.bind(t) : v;
+    },
+  });
+  const files: Record<string, Content> = { "src/a.ts": SRC, "src/b.py": "def b(x):\n    return 1\n", "vendor/x.go": "package x\n" };
+  assert.equal(scanCode(counted, "/nowhere", { source: fake(files).source, now: () => 1000 }).scanned, 2);
+  assert.equal(drops, 0, "three files new to the store, none dropped");
+  files["src/a.ts"] = `${SRC}const h = () => 2;\n`;
+  assert.equal(scanCode(counted, "/nowhere", { source: fake(files).source, now: () => 2000 }).scanned, 1);
+  assert.ok(drops > 0, "the changed file's old rows are dropped");
+  assert.deepEqual(rowsOf(db, "select name from code_functions where path = 'src/a.ts' order by idx").map((f) => f.name), ["f", "g", "h"]);
 });
 
 // 13 lines and well over 50 tokens: enough for clone fingerprints.
@@ -369,7 +429,7 @@ test("each method's owner is stored by its function's index, free functions have
 
 // @req ARCH-9 QUAL-10
 test("a store scanned by version 2 is read again once and gets its owners; the next scan is cached", () => {
-  assert.equal(SCAN_VERSION, 3);
+  assert.equal(SCAN_VERSION, 5, "3 added owners, 4 entities, 5 is 2.15's (above 2.14's, for its infra entities): a store from 2 is read once either way");
   const db = openStore(":memory:");
   const f = fake({ "a.ts": OWNED, "b.ts": OWNED });
   const scan = () => scanCode(db, "/x", { source: f.source, now: () => 0, generated: none });
@@ -379,7 +439,7 @@ test("a store scanned by version 2 is read again once and gets its owners; the n
   setMeta(db, "code_scan_version", "2");
   db.exec("insert into code_function_owners (path, idx, owner) values ('stale.ts', 0, 'S')");
   assert.deepEqual([scan().scanned, scan().cached], [2, 2]);
-  assert.equal(getMeta(db, "code_scan_version"), "3");
+  assert.equal(getMeta(db, "code_scan_version"), String(SCAN_VERSION));
   assert.deepEqual(rowsOf(db, "select path, idx, owner from code_function_owners order by path, idx"), [
     { path: "a.ts", idx: 0, owner: "Reader" }, { path: "a.ts", idx: 1, owner: "Writer" }, { path: "b.ts", idx: 0, owner: "Reader" }, { path: "b.ts", idx: 1, owner: "Writer" },
   ]);

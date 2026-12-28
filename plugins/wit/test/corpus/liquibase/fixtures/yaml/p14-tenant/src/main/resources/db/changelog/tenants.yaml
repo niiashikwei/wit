@@ -1,0 +1,76 @@
+databaseChangeLog:
+  - changeSet:
+      id: t-1
+      author: yu
+      labels: core
+      changes:
+        - createTable:
+            tableName: tenants
+            columns:
+              - column: {name: id, type: bigint}
+              - column: {name: slug, type: varchar(63)}
+              - column: {name: plan, type: varchar(20)}
+  - changeSet:
+      id: t-2
+      author: yu
+      changes:
+        - createTable:
+            tableName: tenant_users
+            columns:
+              - column: {name: tenant_id, type: bigint, constraints: {references: tenants(id), foreignKeyName: fk_tu_tenant}}
+              - column: {name: user_id, type: bigint}
+              - column: {name: role, type: varchar(20)}
+  - changeSet:
+      id: t-3
+      author: yu
+      context: dev
+      changes:
+        - addColumn:
+            tableName: tenants
+            columns:
+              - column: {name: debug_flags, type: int}
+  - changeSet:
+      id: t-4
+      author: yu
+      context: "prod and !us"
+      changes:
+        - createIndex:
+            tableName: tenant_users
+            indexName: ix_tu_user
+            columns:
+              - column: {name: user_id}
+  - changeSet:
+      id: t-5
+      author: yu
+      labels: experimental, ai
+      changes:
+        - addColumn:
+            tableName: tenants
+            columns:
+              - column: {name: embedding, type: vector(1536)}
+  - changeSet:
+      id: t-6
+      author: yu
+      labels: billing
+      context: "!eu"
+      changes:
+        - addColumn:
+            tableName: tenants
+            columns:
+              - column: {name: us_tax_id, type: varchar(20)}
+  - changeSet:
+      id: t-7
+      author: yu
+      labels: billing
+      changes:
+        - addColumn:
+            tableName: tenants
+            columns:
+              - column: {name: billing_email, type: varchar(320)}
+  - changeSet:
+      id: t-8
+      author: yu
+      contextFilter: "test, dev"
+      changes:
+        - dropTable:
+            tableName: tenant_users

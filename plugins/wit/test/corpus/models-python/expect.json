@@ -1,0 +1,3218 @@
+{
+  "family": "models-python",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "table shop_category"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_category.id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_category.name"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_category.slug"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_category.parent_id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "fk shop_category.parent_id -> shop_category"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_category.position"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "table shop_tag"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_tag.id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_tag.label"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "table shop_product"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.category_id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "fk shop_product.category_id -> shop_category"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.title"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.slug"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.stock_keeping_unit"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.description"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.price"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.status"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.stock"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.is_featured"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.created_at"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_product.updated_at"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "table shop_productimage"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_productimage.id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_productimage.product_id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "fk shop_productimage.product_id -> shop_product"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_productimage.image"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_productimage.alt_text"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_productimage.sort_order"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "table shop_review"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_review.id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_review.product_id"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "fk shop_review.product_id -> shop_product"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_review.rating"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_review.body"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_review.email"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "key": "column shop_review.approved"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "table blog_post"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.id"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.created"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.modified"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.title"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.slug"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.author_id"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "fk blog_post.author_id -> auth_user"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.body"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.publish"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_post.status"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "table blog_comment"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.id"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.created"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.modified"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.post_id"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "fk blog_comment.post_id -> blog_post"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.name"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.email"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.body"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.active"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_comment.reviewer_id"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "table blog_subscription"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_subscription.id"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_subscription.email"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_subscription.confirmed"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_subscription.token"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "key": "column blog_subscription.subscribed_on"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "table user_profiles"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column user_profiles.user_id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "fk user_profiles.user_id -> auth_user"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column user_profiles.bio"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column user_profiles.avatar"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column user_profiles.birth_date"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column user_profiles.website"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "table accounts_address"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.owner_id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.line1"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.line2"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.city"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.postal_code"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.country"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_address.is_default"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "table accounts_teams"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_teams.id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_teams.name"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_teams.group_id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "fk accounts_teams.group_id -> auth_group"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_teams.lead_id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "fk accounts_teams.lead_id -> user_profiles"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "table accounts_membership"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_membership.id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_membership.team_id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "fk accounts_membership.team_id -> accounts_teams"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_membership.user_id"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "fk accounts_membership.user_id -> auth_user"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_membership.role"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "key": "column accounts_membership.joined"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "key": "table library_author"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "key": "column library_author.id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "key": "column library_author.first_name"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "key": "column library_author.last_name"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "key": "column library_author.date_of_birth"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "key": "column library_author.date_of_death"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "table library_genre"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_genre.id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_genre.name"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "table library_language"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_language.id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_language.name"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "table library_book"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_book.id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_book.title"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_book.author_id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "fk library_book.author_id -> library_author"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_book.summary"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_book.isbn"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_book.language_id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "fk library_book.language_id -> library_language"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "table library_bookinstance"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_bookinstance.id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_bookinstance.book_id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "fk library_bookinstance.book_id -> library_book"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_bookinstance.imprint"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_bookinstance.due_back"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_bookinstance.status"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_bookinstance.borrower_id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "fk library_bookinstance.borrower_id -> user_profiles"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "table library_translator"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_translator.id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_translator.person_id"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "fk library_translator.person_id -> library_author"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "key": "column library_translator.since"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "table places_place"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_place.id"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_place.name"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_place.address"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_place.latitude"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_place.longitude"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "table places_restaurant"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_restaurant.place_ptr_id"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "fk places_restaurant.place_ptr_id -> places_place"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_restaurant.serves_hot_dogs"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_restaurant.serves_pizza"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "table places_bar"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_bar.place_ptr_id"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "fk places_bar.place_ptr_id -> places_place"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_bar.has_happy_hour"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "table places_supplier"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_supplier.id"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_supplier.name"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_supplier.customer_id"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "fk places_supplier.customer_id -> places_restaurant"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "key": "column places_supplier.rating"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "table payments_customer"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_customer.id"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_customer.name"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_customer.vat_number"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "table payments_invoice"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_invoice.id"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_invoice.customer_id"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "fk payments_invoice.customer_id -> payments_customer"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_invoice.number"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_invoice.issued_on"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_invoice.total"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column payments_invoice.paid"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "table LEDGER_ENTRIES"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column LEDGER_ENTRIES.ENTRY_ID"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column LEDGER_ENTRIES.ACCT"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column LEDGER_ENTRIES.AMT"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column LEDGER_ENTRIES.POSTED_AT"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "table billing_note"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column billing_note.id"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column billing_note.content_type_id"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "fk billing_note.content_type_id -> contenttypes_contenttype"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column billing_note.object_id"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "key": "column billing_note.text"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "table core_auditlog"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_auditlog.id"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_auditlog.uuid"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_auditlog.created_by_id"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "fk core_auditlog.created_by_id -> auth_user"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_auditlog.created_at"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_auditlog.action"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_auditlog.payload"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "table core_setting"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_setting.id"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_setting.key"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "key": "column core_setting.value"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "table events_venue"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_venue.id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_venue.name"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_venue.city"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_venue.capacity"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_venue.amenities"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "table events_event"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_event.id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_event.venue_id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "fk events_event.venue_id -> events_venue"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_event.title"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_event.starts_at"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_event.duration"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_event.is_public"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_event.metadata"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "table events_ticket"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_ticket.id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_ticket.event_id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "fk events_ticket.event_id -> events_event"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_ticket.holder_name"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_ticket.seat"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_ticket.checked_in"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "table events_recording"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_recording.id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_recording.event_id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "fk events_recording.event_id -> events_event"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_recording.url"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_recording.transcript"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "table events_speaker"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_speaker.id"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_speaker.name"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_speaker.bio"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_speaker.events"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "column events_speaker.venue_ref"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "key": "fk events_speaker.venue_ref -> events_venue"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "table notes_notebook"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_notebook.id"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_notebook.title"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_notebook.color"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_notebook.pinned"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "table notes_note"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.id"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.notebook_id"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "fk notes_note.notebook_id -> notes_notebook"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.heading"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.body"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.created"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.word_count"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.attachment"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_note.reminder"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "table notes_reminder"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_reminder.id"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_reminder.note_id"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "fk notes_reminder.note_id -> notes_note"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_reminder.when"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "key": "column notes_reminder.sent"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "table post_tags"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column post_tags.post_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk post_tags.post_id -> posts"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column post_tags.tag_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk post_tags.tag_id -> tags"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "table users"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.username"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.email"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.password_hash"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.is_admin"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.created_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "table posts"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column posts.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column posts.title"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column posts.body"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column posts.published"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column posts.author_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk posts.author_id -> users"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column posts.timestamp"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "table tags"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column tags.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column tags.name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "table comments"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column comments.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column comments.post_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk comments.post_id -> posts"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column comments.parent_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk comments.parent_id -> comments"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column comments.author_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk comments.author_id -> users"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "key": "column comments.text"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "table customer_account"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column customer_account.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column customer_account.email"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column customer_account.full_name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column customer_account.created_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "table product"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column product.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column product.sku"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column product.name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column product.price"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column product.active"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "table order"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order.customer_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk order.customer_id -> customer_account"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order.status"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order.placed_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order.shipping_address"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "table order_line"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order_line.order_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk order_line.order_id -> order"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order_line.product_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk order_line.product_id -> product"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order_line.quantity"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "key": "column order_line.price_each"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table followers"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column followers.follower_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk followers.follower_id -> user"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column followers.followed_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk followers.followed_id -> user"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table user"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.created_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.updated_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.username"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.email"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.password_hash"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.about_me"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column user.last_seen"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table blog_post"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column blog_post.created_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column blog_post.updated_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column blog_post.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column blog_post.body"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column blog_post.user_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk blog_post.user_id -> user"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column blog_post.language"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table api_tokens"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column api_tokens.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column api_tokens.token"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column api_tokens.user_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk api_tokens.user_id -> user"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column api_tokens.expires"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table o_auth2_client"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column o_auth2_client.client_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column o_auth2_client.client_name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column o_auth2_client.redirect_uri"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column o_auth2_client.owner_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk o_auth2_client.owner_id -> user"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table notification"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column notification.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column notification.name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column notification.user_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk notification.user_id -> user"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column notification.payload"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table departments"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column departments.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column departments.version"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column departments.name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column departments.budget"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table employee"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.created_by"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.updated_by"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.version"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.type"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.department_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk employee.department_id -> departments"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.hired_on"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table engineer"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column engineer.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk engineer.id -> employee"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column engineer.primary_language"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.reports_count"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.level"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column employee.agency"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "table payslips"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column payslips.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column payslips.employee_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk payslips.employee_id -> employee"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column payslips.period"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "key": "column payslips.gross"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "table accounts"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column accounts.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column accounts.name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column accounts.plan"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "table invoices"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column invoices.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column invoices.account_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "fk invoices.account_id -> accounts"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column invoices.amount_cents"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column invoices.currency"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "table audit_events"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column audit_events.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column audit_events.account_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "fk audit_events.account_id -> accounts"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column audit_events.invoice_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "fk audit_events.invoice_id -> invoices"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column audit_events.kind"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column audit_events.detail"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "table settings"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column settings.key"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "column settings.value"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "key": "table legacy_users"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "table warehouses"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column warehouses.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column warehouses.wh_code"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column warehouses.city"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "table shipments"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipments.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipments.warehouse_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk shipments.warehouse_id -> warehouses"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipments.tracking_number"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipments.weight_grams"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipments.shipped_at"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "table shipment_items"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipment_items.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipment_items.shipment_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk shipment_items.shipment_id -> shipments"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipment_items.sku"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column shipment_items.quantity"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "table carriers"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column carriers.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column carriers.name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column carriers.phone"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "table rates"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column rates.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column rates.carrier_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk rates.carrier_id -> carriers"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column rates.zone"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "key": "column rates.price_cents"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "table users"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.email"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.hashed_password"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column users.is_active"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "table items"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column items.id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column items.title"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column items.description"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "column items.owner_id"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "key": "fk items.owner_id -> users"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "the Status TextChoices enum is not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "the ProductQuerySet is not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "the ProductManager is not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Category.Meta.ordering is not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Category.__str__ is not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Tag.__str__ is not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Product.MAX_IMAGES is a constant, not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Product.tags is a many-to-many field: a join table, not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Product.objects is a manager, not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Product.Meta.indexes is not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Product.in_stock is a property, not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Product.save and get_absolute_url are methods, not columns"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "Product.sku's column is stock_keeping_unit, not sku"
+    },
+    {
+      "fixture": "fixtures/django/shop/models.py",
+      "framework": "django",
+      "what": "ProductImage.Meta.ordering is not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductForm is a ModelForm, not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductForm.title is a form field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductForm.price is a form field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductForm.notes is a form field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductForm.Meta.model and fields name a model without being one"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductImageInline is an admin inline, not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductAdmin is a ModelAdmin, not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "ProductAdmin.list_display is not a column"
+    },
+    {
+      "fixture": "fixtures/django/shop/admin.py",
+      "framework": "django",
+      "what": "CategoryAdmin is a ModelAdmin, not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/migrations/0001_initial.py",
+      "framework": "django",
+      "what": "Migration is a migration class, not a model"
+    },
+    {
+      "fixture": "fixtures/django/shop/migrations/0001_initial.py",
+      "framework": "django",
+      "what": "migrations.CreateModel(name=\"Category\") is a migration operation, not a model class"
+    },
+    {
+      "fixture": "fixtures/django/shop/migrations/0001_initial.py",
+      "framework": "django",
+      "what": "the CreateModel field (\"id\", BigAutoField) is a migration field, not a model field"
+    },
+    {
+      "fixture": "fixtures/django/shop/migrations/0001_initial.py",
+      "framework": "django",
+      "what": "the CreateModel field (\"name\", CharField) is a migration field, not a model field"
+    },
+    {
+      "fixture": "fixtures/django/shop/migrations/0001_initial.py",
+      "framework": "django",
+      "what": "the CreateModel field (\"slug\", SlugField) is a migration field, not a model field"
+    },
+    {
+      "fixture": "fixtures/django/shop/migrations/0001_initial.py",
+      "framework": "django",
+      "what": "the CreateModel field (\"parent\", ForeignKey) is a migration field, not a model field"
+    },
+    {
+      "fixture": "fixtures/django/shop/migrations/0001_initial.py",
+      "framework": "django",
+      "what": "migrations.AddField(position) is a migration operation, not a model field"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "the Draft model in the module docstring is text"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "Draft.body in the module docstring is text"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "TimeStampedModel is abstract: no table"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "PublishedManager is a manager, not a model"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "Post.STATUS_CHOICES is a constant, not a column"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "Post.objects is a manager, not a column"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "Post.published is a manager, not a column"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "FeaturedPost is a proxy model: no table"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "FeaturedPost.feature is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "Comment.reviewer points at settings.AUTH_USER_MODEL, a setting, so its target table is not known"
+    },
+    {
+      "fixture": "fixtures/django/blog/models.py",
+      "framework": "django",
+      "what": "Subscription.confirm's sent_at is a local in a method, not a column"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "what": "Profile has a primary key of its own, so no id column"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "what": "Profile's table is user_profiles, not accounts_profile"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "what": "Address.owner points at settings.AUTH_USER_MODEL, so its target table is not known"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "what": "Address.postcode's column is postal_code, not postcode"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "what": "Team.members is a many-to-many field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "what": "Team.Meta.unique_together is not a column"
+    },
+    {
+      "fixture": "fixtures/django/accounts/models.py",
+      "framework": "django",
+      "what": "AbstractUser is imported, not declared here"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "what": "Author.full_name is a property, not a column"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "what": "\"died\" is date_of_death's verbose name, not its column name"
+    },
+    {
+      "fixture": "fixtures/django/library/models/author.py",
+      "framework": "django",
+      "what": "Author.Meta.ordering is not a column"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "what": "Book.genre is a many-to-many field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "what": "\"ISBN\" is isbn's verbose name, not its column name"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "what": "Book.display_genre is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "what": "BookInstance.LOAN_STATUS is a constant, not a column"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "what": "BookInstance.Meta.permissions is not a column"
+    },
+    {
+      "fixture": "fixtures/django/library/models/book.py",
+      "framework": "django",
+      "what": "BookInstance has a primary key of its own, so no implicit id beside it"
+    },
+    {
+      "fixture": "fixtures/django/library/models/__init__.py",
+      "framework": "django",
+      "what": "the models package re-exports Author and Book without declaring them"
+    },
+    {
+      "fixture": "fixtures/django/library/models/__init__.py",
+      "framework": "django",
+      "what": "__all__ is not a model"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "what": "Restaurant's name and address live in places_place, not in places_restaurant"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "what": "Restaurant has a parent link, not an id column"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "what": "Bar's name lives in places_place, not in places_bar"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "what": "CachedPlace is a proxy model: no table"
+    },
+    {
+      "fixture": "fixtures/django/places/models.py",
+      "framework": "django",
+      "what": "CachedPlace.refresh is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "Customer.notes is a GenericRelation, not a column"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "Customer's table takes its app_label, payments, not billing"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "Invoice.Meta.unique_together is not a column"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "Invoice.Meta.get_latest_by is not a column"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "LegacyLedger's table is LEDGER_ENTRIES, not billing_legacyledger"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "LegacyLedger.entry_id's column is ENTRY_ID, and it is the primary key, so no id"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "Note.content_object is a GenericForeignKey, not a column"
+    },
+    {
+      "fixture": "fixtures/django/billing/models.py",
+      "framework": "django",
+      "what": "Note.Meta.indexes is not a column"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "what": "SoftDeleteMixin is a plain mixin, not a model"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "what": "SoftDeleteMixin.deleted_at is on a plain mixin, which Django ignores: no column of core_auditlog"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "what": "SoftDeleteMixin.soft_delete is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "what": "SlugMixin is a plain mixin, not a model"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "what": "SlugMixin.slug is on a plain mixin: no column of core_setting"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "what": "UUIDModel is abstract: no table"
+    },
+    {
+      "fixture": "fixtures/django/core/mixins.py",
+      "framework": "django",
+      "what": "TrackedModel is abstract: no table"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "CategorySerializer is a serializer, not a model"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ProductSerializer is a serializer, not a model"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ContactSerializer is a serializer, not a model"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ProductSerializer.category is a nested serializer, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ProductSerializer.category_id is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ProductSerializer.price is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ProductSerializer.in_stock is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ProductSerializer.url is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ContactSerializer.name is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ContactSerializer.email is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ContactSerializer.message is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "ContactSerializer.sent_at is a serializer field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/api/serializers.py",
+      "framework": "django",
+      "what": "the serializers' Meta.fields lists are not columns"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "what": "the CharField inside Venue.amenities' ArrayField is its base field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "what": "the PositiveIntegerField inside Speaker.events' ArrayField is its base field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "what": "Speaker.events holds ids in an array, not a foreign key"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "what": "Event.ends_at is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/django/events/models.py",
+      "framework": "django",
+      "what": "Speaker.home_venue's column is venue_ref, not home_venue_id"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "the commented-out Archive model is a comment"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "the commented-out Archive.title field is a comment"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "the Legacy model inside the LEGACY string is text"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "the Dynamic model built inside make_model is not read"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "Notebook.make_page's page_size is a local, not a column"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "Notebook.Helper is a plain nested class, not a model"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "Notebook.Helper.label is not a column"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "the CharField in Note.reminder's trailing comment is a comment"
+    },
+    {
+      "fixture": "fixtures/django/notes/models.py",
+      "framework": "django",
+      "what": "Reminder.message is a plain string, not a column"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "ProductIn is a ninja Schema, not a model"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "ProductIn.title is a schema field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "ProductOut is a ModelSchema, not a model"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "CartItem is a pydantic model, not a table"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "CartItem.quantity is a pydantic Field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "CheckoutResult is a dataclass, not a model"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "CheckoutResult.created is a dataclass field, not a column"
+    },
+    {
+      "fixture": "fixtures/django/ninja/schemas.py",
+      "framework": "django",
+      "what": "Error is a ninja Schema, not a model"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "Base = declarative_base() is not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "User.posts is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "User.__repr__ is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "Post.author is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "Post.tags is a relationship through post_tags, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "the backref \"posts\" is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "Comment.replies is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/blog/models.py",
+      "framework": "sqlalchemy",
+      "what": "the backref \"parent\" is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "Base(DeclarativeBase) is the declarative base, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "OrderStatus is an enum, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "Customer.orders is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "Order.customer is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "Order.lines is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "Order.total is a property, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "OrderLine.product is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "OrderLine.subtotal is a property, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/shop/models.py",
+      "framework": "sqlalchemy",
+      "what": "OrderLine.unit_price's column is price_each, not unit_price"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "db = SQLAlchemy() is not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "TimestampMixin is a mixin, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "User.posts is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "User.followed is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "User.set_password is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "User.check_password is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "the backref \"author\" is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "UserMixin is imported from flask_login and adds no column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Notification.get_data is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/flaskr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Notification.payload_json's column is payload, not payload_json"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Base = declarative_base() is not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "AuditMixin is a mixin, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "BaseModel is __abstract__: no table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Employee.__mapper_args__ is not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Employee.display_name is a hybrid property, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Engineer's name lives in employee, not in engineer"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Manager is single-table inheritance: no table of its own"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Contractor is single-table inheritance: no table of its own"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/hr/models.py",
+      "framework": "sqlalchemy",
+      "what": "Payslip.__repr__ is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "what": "metadata = MetaData() is not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "what": "sa.Index on invoices is an index, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "what": "audit_events' schema=None is an option, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "what": "the tmp_import table built inside build_temp_table is not read"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "what": "the Column objects in the user_columns list belong to no table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/core/tables.py",
+      "framework": "sqlalchemy",
+      "what": "select_stmt is a query, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "the Draft model in the module docstring is text"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "the commented-out Archived model is a comment"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Base = orm.declarative_base() is not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Shipment.__table_args__ is not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Shipment.weight_kg is a column_property, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Shipment.tracking is a synonym, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Shipment.warehouse is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Shipment.items is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Shipment.sku_list is an association proxy, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Shipment.is_heavy is a hybrid property, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "ShipmentItem.note is a plain string, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "ShipmentItem._cache is a plain attribute, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Carrier.rates is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/orders/models.py",
+      "framework": "sqlalchemy",
+      "what": "Warehouse.code's column is wh_code, not code"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "what": "User.items is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "what": "Item.owner is a relationship, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/models.py",
+      "framework": "sqlalchemy",
+      "what": "Base is imported from .database, not declared here"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "ItemBase is a pydantic model, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "ItemCreate is a pydantic model, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "Item (schema) is a pydantic model, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "Item.owner_id is a pydantic field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "Item.model_config is configuration, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "UserBase is a pydantic model, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "UserCreate.password is a pydantic field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "User (schema) is a pydantic model, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "User.items is a pydantic field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/fastapi_app/schemas.py",
+      "framework": "sqlalchemy",
+      "what": "User.Config.orm_mode is configuration, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "AddressSchema is a Marshmallow schema, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "AddressSchema.street is a schema field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "AddressSchema.city is a schema field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "AddressSchema.postcode is a schema field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "CustomerSchema is an SQLAlchemyAutoSchema, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "CustomerSchema.Meta.model names a model without being one"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "CustomerSchema.email is an auto_field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "OrderSchema is an SQLAlchemyAutoSchema, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "OrderSchema.customer_id is an auto_field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "OrderSchema.status is a Method field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "OrderSchema.address is a Nested field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "TableSchema.__tablename__ is a schema field, not a table name"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/schemas/marshmallow_schemas.py",
+      "framework": "sqlalchemy",
+      "what": "TableSchema.Column is a schema field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "UserRecord is a dataclass, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "UserRecord.email is a dataclass field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "OrderRecord is a dataclass, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "OrderRecord.lines is a dataclass field, not a column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "Point is a NamedTuple, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "Payload is a TypedDict, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "AttrsRow is an attrs class, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "Column here is a spreadsheet class, not SQLAlchemy's"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "Sheet.title is a spreadsheet Column, not a database column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/dto/records.py",
+      "framework": "sqlalchemy",
+      "what": "Sheet.owner is a spreadsheet Column, not a database column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/migrations/versions/3b1c2f_create_tables.py",
+      "framework": "sqlalchemy",
+      "what": "op.create_table(\"subscriptions\") is a migration operation, not a model"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/migrations/versions/3b1c2f_create_tables.py",
+      "framework": "sqlalchemy",
+      "what": "the subscriptions id column is a migration's, not a model's"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/migrations/versions/3b1c2f_create_tables.py",
+      "framework": "sqlalchemy",
+      "what": "the subscriptions user_id column is a migration's, not a model's"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/migrations/versions/3b1c2f_create_tables.py",
+      "framework": "sqlalchemy",
+      "what": "the subscriptions plan column is a migration's, not a model's"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/migrations/versions/3b1c2f_create_tables.py",
+      "framework": "sqlalchemy",
+      "what": "op.add_column(\"users\", timezone) is a migration operation, not a model column"
+    },
+    {
+      "fixture": "fixtures/sqlalchemy/migrations/versions/3b1c2f_create_tables.py",
+      "framework": "sqlalchemy",
+      "what": "revision and down_revision are not tables"
+    }
+  ]
+}

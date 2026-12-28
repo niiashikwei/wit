@@ -1,0 +1,110 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE databaseChangeLog [
+  <!ENTITY note "<createTable tableName='entity_table'/> written in an entity, never expanded">
+  <!ELEMENT databaseChangeLog ANY>
+]>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+                   xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <?xml-stylesheet type="text/xsl" href="changelog.xsl"?>
+  <preConditions onFail="HALT">
+    <sqlCheck expectedResult="0">SELECT COUNT(*) FROM audit WHERE note = 'CREATE TABLE audit2 (x int)'</sqlCheck>
+  </preConditions>
+
+  <changeSet id="a1" author="zed">
+    <preConditions onFail="MARK_RAN">
+      <not><columnExists tableName="audit" columnName="actor_v0"/></not>
+      <not><indexExists tableName="audit" indexName="ix_audit_v0"/></not>
+      <not><foreignKeyConstraintExists foreignKeyName="fk_audit_user"/></not>
+      <sqlCheck expectedResult="0">SELECT 1 FROM pg_tables WHERE tablename = 'audit_shadow'</sqlCheck>
+    </preConditions>
+    <createTable tableName="audit">
+      <column name="id" type="BIGINT"/>
+      <column name="at" type="TIMESTAMP"/>
+      <column name="note" type="VARCHAR(500)" defaultValue="createTable x"/>
+    </createTable>
+    <rollback>
+      <dropTable tableName="audit"/>
+      <createTable tableName="audit_restore"><column name="id" type="BIGINT"/></createTable>
+      <sql>CREATE TABLE audit_restore_sql (id int)</sql>
+    </rollback>
+  </changeSet>
+
+  <changeSet id="a2" author="zed" context="legacy">
+    <createTable tableName="legacy_audit"><column name="id" type="INT"/></createTable>
+  </changeSet>
+  <changeSet id="a3" author="zed" context="main">
+    <addColumn tableName="audit"><column name="actor" type="VARCHAR(100)"/></addColumn>
+  </changeSet>
+  <changeSet id="a4" author="zed" context="!main">
+    <addColumn tableName="audit"><column name="actor_legacy" type="VARCHAR(100)"/></addColumn>
+  </changeSet>
+  <changeSet id="a5" author="zed" context="main and test">
+    <dropTable tableName="audit"/>
+  </changeSet>
+  <changeSet id="a6" author="zed" context="not main">
+    <renameTable oldTableName="audit" newTableName="audit_old"/>
+  </changeSet>
+  <changeSet id="a7" author="zed" ignore="true">
+    <dropColumn tableName="audit" columnName="note"/>
+  </changeSet>
+  <changeSet id="a8" author="zed">
+    <comment>dropColumn audit.at was considered and rejected</comment>
+    <createIndex tableName="audit" indexName="ix_audit_at"><column name="at"/></createIndex>
+    <modifySql dbms="mysql">
+      <append value=" ENGINE=InnoDB"/>
+      <replace replace="CREATE INDEX" with="CREATE INDEX audit_extra ON audit (note);"/>
+    </modifySql>
+  </changeSet>
+  <changeSet id="a9" author="zed">
+    <sql>
+      -- DROP TABLE audit;
+      /* CREATE TABLE audit_tmp (id int); */
+      SELECT 'ALTER TABLE audit ADD COLUMN leaked text' AS s;
+      INSERT INTO audit (note) VALUES ('DROP TABLE audit');
+    </sql>
+  </changeSet>
+  <changeSet id="a10" author="zed">
+    <createView viewName="audit_recent">SELECT * FROM audit WHERE at &gt; now() - interval '1 day'</createView>
+    <createProcedure>CREATE FUNCTION f() RETURNS void AS $$ BEGIN CREATE TABLE fn_table (x int); END $$ LANGUAGE plpgsql;</createProcedure>
+    <createSequence sequenceName="audit_seq"/>
+    <addAutoIncrement tableName="audit" columnName="id_seq" columnDataType="BIGINT"/>
+    <addDefaultValue tableName="audit" columnName="note_default" defaultValue="n/a"/>
+    <dropAllForeignKeyConstraints baseTableName="audit"/>
+    <setTableRemarks tableName="audit" remarks="createTable audit"/>
+  </changeSet>
+  <changeSet id="a11" author="zed" runInTransaction="false">
+    <sql splitStatements="false">
+      CREATE OR REPLACE FUNCTION audit_touch() RETURNS trigger AS $$
+      BEGIN
+        EXECUTE 'CREATE TABLE IF NOT EXISTS audit_dyn (id int)';
+        RETURN NEW;
+      END
+      $$ LANGUAGE plpgsql;
+    </sql>
+  </changeSet>
+  <changeSet id="a12" author="zed">
+    <validCheckSum>8:d41d8cd98f00b204e9800998ecf8427e</validCheckSum>
+    <addColumn tableName="audit">
+      <column name="ip" type="INET"/>
+    </addColumn>
+  </changeSet>
+  <!-- <changeSet id="a13" author="zed"><dropTable tableName="audit"/></changeSet> -->
+  <!--
+    <include file="db/more.xml"/>
+  -->
+  <createTable tableName="outside_changeset"><column name="id" type="INT"/></createTable>
+  <changeSet id="a14" author="zed" labels="reporting">
+    <createTable tableName="audit_daily">
+      <column name="day" type="DATE"/>
+      <column name="n" type="INT"/>
+    </createTable>
+  </changeSet>
+  <changeSet id="a15" author="zed" context="main, legacy">
+    <createTable tableName="audit_archive">
+      <column name="id" type="BIGINT"/>
+    </createTable>
+  </changeSet>
+  <changeSet id="a16" author="zed" context="legacy or (test and !main)">
+    <dropColumn tableName="audit" columnName="at"/>
+  </changeSet>
+</databaseChangeLog>

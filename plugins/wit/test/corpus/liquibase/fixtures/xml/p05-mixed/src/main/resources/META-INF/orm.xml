@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<entity-mappings xmlns="https://jakarta.ee/xml/ns/persistence/orm" version="3.0">
+  <entity class="com.example.Widget">
+    <table name="widgets_orm"/>
+    <attributes>
+      <basic name="color"><column name="colour"/></basic>
+    </attributes>
+  </entity>
+</entity-mappings>

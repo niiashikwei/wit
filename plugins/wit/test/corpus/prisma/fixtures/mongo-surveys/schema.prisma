@@ -1,0 +1,37 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+type Choice {
+  label String
+  value Int
+}
+
+type Question {
+  prompt String
+  choices Choice[]
+}
+
+model Survey {
+  id        String     @default(auto()) @db.ObjectId @map("_id") @id
+  title     String
+  questions Question[]
+  responses Response[]
+
+  @@map("surveys")
+}
+
+model Response {
+  id       String @default(auto()) @db.ObjectId @map("_id") @id
+  surveyId String @db.ObjectId
+  answers  Int[]
+  survey   Survey @relation(fields: [surveyId], references: [id])
+
+  @@index([surveyId])
+  @@map("responses")
+}

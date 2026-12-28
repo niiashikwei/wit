@@ -15,14 +15,27 @@ import { byProduct } from "../analyze/products.js";
 import { agentDefs, defFor } from "../collect/agentDefs.js";
 import { detectProducts } from "../collect/inventory.js";
 import { budgetStatus } from "../core/budget.js";
+import { storeMemo } from "../core/memo.js";
 import { rank } from "../improve/improvements.js";
                                             
 
-/** Every task of the last 30 days judged, with the demand cuts learned for this user (and learning from corrected downgrades). */
+/** Kept for the same window as the server's answers (PERF-5), as the targets report is. */
+const JUDGED_KEPT_MS = 10_000;
+const kept = storeMemo                           (JUDGED_KEPT_MS);
+/** How often the tasks were judged (for tests, as targetsWorkedOut). */
+export const judgedWorkedOut = () => kept.computed;
+
+/**
+ * Every task of the last 30 days judged, with the demand cuts learned for this user (and learning from corrected
+ * downgrades). Worked out once for answers asked together (PERF-5): model fit, improvements, the actions and the
+ * briefing, which asks all three, each judge the same tasks; new data in the store works it out again.
+ */
 export function judgedTasks(p         , now        ) {
-  const tasks = buildTasks(p.db, { range: "30d" }, now);
-  const cuts = learnFromCorrections(p.db, fitAll(tasks, modelCuts(p.db)));
-  return fitAll(tasks, cuts);
+  return kept(p.db, "30d", now, () => {
+    const tasks = buildTasks(p.db, { range: "30d" }, now);
+    const cuts = learnFromCorrections(p.db, fitAll(tasks, modelCuts(p.db)));
+    return fitAll(tasks, cuts);
+  });
 }
 
 /** Model fit over the last 30 days of tasks (its score and avoidable spend cover the last 14), each agent with its configured model. */

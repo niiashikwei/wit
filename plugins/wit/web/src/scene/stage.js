@@ -3,7 +3,7 @@
 // own content is patched, never replaced, so the stage (and the tree holding keyboard focus) never leaves the page. A
 // link change that touches only the stage's own keys redraws the summary that way without showing the view again
 // (scStageOnly), and the designs' observers ignore what changes inside the stage (scOutside). rendererFor picks the
-// stage's renderer from one table. The DOM helpers use the DOM's own children, attributes and insertBefore; the rest
+// stage's renderer (SVG, canvas or WebGL2) from one table. The DOM helpers use the DOM's own children, attributes and insertBefore; the rest
 // is pure. Names carry an sc prefix: the page bundle shares one scope.
 import { SVG_MAX_NODES } from "../history/lod.js";
 
@@ -22,19 +22,26 @@ export function scStageOnly(was, now) {
   return changed;
 }
 
+/** Whether a link change (two hash states) moved the playhead (at) alone, on the Code tab's Map: a step, which redraws the Map's figure alone (PERF-8). */
+export function scStepOnly(was, now) {
+  if (!scStageOnly(was, now)) return false;
+  return Object.keys({ ...was, ...now }).every((k) => k === "at" || (was[k] ?? null) === (now[k] ?? null));
+}
+
 /** The release the stage draws, for the renderer table's rows. */
-export const SC_RELEASE = "2.12";
+export const SC_RELEASE = "2.15";
 const scRel = (v) => v.split(".").reduce((n, x) => n * 1000 + Number(x), 0);
 /**
- * The renderer table, first match wins: WebGL2 for 3D where it can (2.15), a canvas for 2.5D or above
- * SVG_MAX_NODES boxes, SVG otherwise. q { mode: "2d" | "3d", boxes, caps { svgMax, webgl2 } }.
+ * The renderer table, first match wins: WebGL2 for 3D where the browser has it (2.15, ARCH-43) unless forced
+ * colours are on (the 2.5D canvas draws the system's colours and hatches), a canvas for 2.5D or above SVG_MAX_NODES
+ * boxes, SVG otherwise. q { mode: "2d" | "3d", boxes, caps { svgMax, webgl2, forced } }.
  */
 export const SC_RENDERERS = [
-  { renderer: "webgl2", from: "2.15", when: (q) => q.mode === "3d" && !!q.caps.webgl2 },
+  { renderer: "webgl2", from: "2.15", when: (q) => q.mode === "3d" && !!q.caps.webgl2 && !q.caps.forced },
   { renderer: "canvas", from: "2.12", when: (q) => q.mode === "3d" || q.boxes > q.caps.svgMax },
   { renderer: "svg", from: "2.12", when: () => true },
 ];
-/** The stage's renderer for a mode and a number of boxes (caps.svgMax: SVG_MAX_NODES unless given), and its yaw in 90° steps. */
+/** The stage's renderer for a mode, a number of boxes and what the browser can draw (caps.svgMax: SVG_MAX_NODES unless given), and its yaw in 90° steps. */
 export function rendererFor({ mode = "2d", boxes = 0, caps = {}, yaw = 0 }, release = SC_RELEASE) {
   const q = { mode, boxes, caps: { svgMax: SVG_MAX_NODES, ...caps } };
   const renderer = SC_RENDERERS.find((r) => scRel(r.from) <= scRel(release) && r.when(q)).renderer;

@@ -1,0 +1,233 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Events",
+    "version": "1.0.0"
+  },
+  "host": "api.example.com",
+  "basePath": "/ev/v2",
+  "schemes": [
+    "https"
+  ],
+  "responses": {
+    "get": {
+      "description": "a shared response named get"
+    }
+  },
+  "definitions": {
+    "Venue": {
+      "properties": {
+        "put": {
+          "type": "string"
+        }
+      }
+    }
+  },
+  "paths": {
+    "/concerts": {
+      "post": {
+        "summary": "Post concerts",
+        "operationId": "postConcerts",
+        "tags": [
+          "concerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "get": {
+        "summary": "Get concerts",
+        "operationId": "getConcerts",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "tenant",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/concerts/{concertId}": {
+      "get": {
+        "summary": "Get concert",
+        "operationId": "getConcert",
+        "tags": [
+          "concert"
+        ],
+        "parameters": [
+          {
+            "name": "concertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "summary": "Put concert",
+        "operationId": "putConcert",
+        "tags": [
+          "concert"
+        ],
+        "parameters": [
+          {
+            "name": "concertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete concert",
+        "operationId": "deleteConcert",
+        "tags": [
+          "concert"
+        ],
+        "parameters": [
+          {
+            "name": "concertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      },
+      "summary": "Operations on one item"
+    },
+    "/concerts/{concertId}/history": {
+      "get": {
+        "summary": "Get history",
+        "operationId": "getHistory",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "description": "get: put: delete: are all allowed here"
+    },
+    "/venues": {
+      "get": {
+        "summary": "Get venues",
+        "operationId": "getVenues",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Post venues",
+        "operationId": "postVenues",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "x-controller": "items"
+    },
+    "/venues/{venueId}": {
+      "get": {
+        "summary": "Get venue",
+        "operationId": "getVenue",
+        "parameters": [
+          {
+            "name": "venueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "summary": "Put venue",
+        "operationId": "putVenue",
+        "parameters": [
+          {
+            "name": "venueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete venue",
+        "operationId": "deleteVenue",
+        "tags": [
+          "venue"
+        ],
+        "parameters": [
+          {
+            "name": "venueId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      },
+      "x-get": {
+        "summary": "vendor extension",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

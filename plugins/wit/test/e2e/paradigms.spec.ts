@@ -17,6 +17,25 @@ import { axe, offsite, openPage, ready, settle, shots, uiTest, VIEWS, type Page 
 
 const test = uiTest("wit-paradigms");
 const IDS: string[] = (PARADIGMS as { id: string }[]).map((p) => p.id);
+/** Pages whose details hold charts and tables wide enough to scroll sideways at 360 px: a Why? panel's chart, Practices' timeline, usage chart and trends among them. */
+const SCROLL_PAGES = ["improvements?details=1", "cost?details=1&metric=tokens.cacheHitRate", "code?details=1", "practices?details=1"];
+/** Rows that scroll sideways but hold their own tab stops (the View nav, the tab bar, Code's lens and View rows, the palette's results). */
+const OWN_STOPS = ".views, .tabs-in, .cv-views, .cv-lens, #pal-res";
+/** Every box on the page that scrolls sideways (found by its computed style, not by the watcher's list) and what is wrong with it: each must be a named region in the tab order, and one the watcher marked must say it scrolls sideways and still need to. */
+const sidewaysProblems = (page: Page) => page.evaluate((own: string) => {
+  const out: string[] = [];
+  for (const b of document.body.querySelectorAll<HTMLElement>("*")) {
+    const over = /auto|scroll/.test(getComputedStyle(b).overflowX) && b.scrollWidth > b.clientWidth && !b.matches(own);
+    const marked = b.hasAttribute("data-sx");
+    const name = b.getAttribute("aria-label") ?? "";
+    const at = `${b.tagName.toLowerCase()}.${[...b.classList].join(".")} "${name}"`;
+    if (marked && !over) out.push(`${at} is a tab stop but fits`);
+    if (!over) continue;
+    if (b.getAttribute("tabindex") !== "0") out.push(`${at} scrolls sideways with no tab stop`);
+    else if (b.getAttribute("role") !== "region" || !name.trim() || /^(Chart|Table),/.test(name) || (marked && !name.endsWith(", scrolls sideways"))) out.push(`${at} is not a named region`);
+  }
+  return out;
+}, OWN_STOPS);
 
 /** What a paradigm adds to the per-view check at 1440 px: problems found, or none. */
 const AT_VIEW: Record<string, (page: Page, v: string, whys: number) => Promise<string[]>> = {
@@ -41,7 +60,8 @@ const NARROW: Record<string, (page: Page, v: string) => Promise<string[]>> = {
     const out: string[] = [];
     if (await page.$eval(`#sum-${v} .sam-wheel`, (e) => (e as HTMLElement).checkVisibility())) out.push("the wheel shows at 360 px");
     const list = await page.$$eval(`#sum-${v} .sam-realms a[data-sam-go]`, (as) => as.filter((a) => (a as HTMLElement).checkVisibility()).length);
-    if (list !== VIEWS.length) out.push(`${list} realm links in the list`);
+    // Every view, Code › Delivery in the realm Flow had (FLOW-14) and Practices › Tools, a realm of its own beside By practice (2.16).
+    if (list !== VIEWS.length + 2) out.push(`${list} realm links in the list`);
     return out;
   },
   matrix: async (page, v) => {
@@ -49,8 +69,6 @@ const NARROW: Record<string, (page: Page, v: string) => Promise<string[]>> = {
     return out ? [`${out} parts outside the screen`] : [];
   },
 };
-/** Classic's own detail charts and tables scroll sideways without a tab stop at 360 px: the shell's to fix, so left out where they show. */
-const NARROW_AXE_EXCLUDE: Record<string, string[]> = { classic: [".details"], samsara: [".details"] };
 
 /** Clicks the first visible match in the page (a fresh lookup: live updates re-render, so a handle can go stale). */
 const clickVisible = (page: Page, sel: string) =>
@@ -107,12 +125,57 @@ for (const id of IDS) {
       const [sw, w] = (await page.evaluate(() => [document.documentElement.scrollWidth, window.innerWidth])) as [number, number];
       if (sw > w) problems.push(`${v}: page is ${sw}px wide in a ${w}px window`);
       if (v !== "glossary") for (const p of (await NARROW[id]?.(page, v)) ?? []) problems.push(`${v}: ${p}`);
-      for (const b of await axe(page, NARROW_AXE_EXCLUDE[id])) problems.push(`${v} 360: ${b}`);
+      for (const b of await axe(page)) problems.push(`${v} 360: ${b}`);
       for (const e of errors) problems.push(`${v}: console ${e}`);
       if (shots) await page.screenshot({ path: join(shots, `${id}-${v}-360.png`), fullPage: true });
       await page.close();
     }
     assert.deepEqual(problems, []);
+  });
+
+  // @req UI-13 UX-4
+  test(`${id} at 360 px: every chart and table wider than its box is a named tab stop the arrows scroll, and no tab stop once it fits`, async ({ S }) => {
+    const problems: string[] = [];
+    let shown: { page: Page; v: string } | null = null;
+    for (const v of SCROLL_PAGES) {
+      const { page, errors } = await openPage(S, `#${v}`, { width: 360, height: 780, paradigm: id });
+      await settle(page);
+      // Until a page has shown one, give its wide boxes time to arrive (the data can come after settle under load).
+      if (!shown) await page.waitForSelector("[data-sx]", { timeout: 5_000 }).catch(() => null);
+      // Wait until nothing is wrong (a live re-render can be mid-way), then list what still is.
+      await page.waitForFunction((own: string) => [...document.body.querySelectorAll<HTMLElement>("*")].every((b) => b.matches(own) || !/auto|scroll/.test(getComputedStyle(b).overflowX) || b.scrollWidth <= b.clientWidth || b.hasAttribute("tabindex")), OWN_STOPS, { timeout: 10_000 }).catch(() => null);
+      for (const p of await sidewaysProblems(page)) problems.push(`${v}: ${p}`);
+      for (const e of errors) problems.push(`${v}: console ${e}`);
+      if (!shown && (await page.$("[data-sx]"))) shown = { page, v };
+      else await page.close();
+    }
+    assert.deepEqual(problems, []);
+    assert.ok(shown, "no chart or table scrolls sideways at 360 px in any of these views");
+    const { page, v } = shown;
+    // From the box's section, Tab reaches the box with a visible focus ring, and the arrows scroll it
+    // (tried again if a live re-render draws the box afresh under the keyboard).
+    let scrolled = false;
+    for (let attempt = 0; attempt < 3 && !scrolled; attempt++) {
+      await page.evaluate(() => { const sec = document.querySelector("[data-sx]")!.closest("section") ?? document.body; sec.tabIndex = -1; sec.focus(); });
+      let ring = false;
+      for (let i = 0; i < 40 && !ring; i++) {
+        await page.keyboard.press("Tab");
+        ring = await page.evaluate(() => { const a = document.activeElement as HTMLElement; if (!a?.hasAttribute("data-sx")) return false; const c = getComputedStyle(a); return c.outlineStyle === "solid" && c.outlineWidth === "2px" && c.outlineOffset === "-2px"; });
+      }
+      assert.ok(ring, `${v}: Tab from the section never reached a box that scrolls sideways with the shell's focus ring (2px solid, drawn inside)`);
+      await page.keyboard.press("ArrowRight");
+      await page.keyboard.press("ArrowRight");
+      scrolled = await page.waitForFunction(() => { const a = document.activeElement as HTMLElement; return a.hasAttribute("data-sx") && a.scrollLeft > 0; }, null, { timeout: 5_000 }).then(() => true, () => false);
+    }
+    assert.ok(scrolled, `${v}: the arrows never scrolled the focused box`);
+    const box = await page.evaluateHandle(() => document.activeElement as HTMLElement);
+    // Wide enough for it to fit, it is no tab stop and reads as drawn; narrow again, a tab stop again.
+    await page.setViewportSize({ width: 1440, height: 900 });
+    // (A design that draws the view afresh at 1440 px lets the old box go: then only the page is read.)
+    await page.waitForFunction((b) => !document.querySelector("[data-sx]") && (!b.isConnected || (!b.hasAttribute("tabindex") && !/scrolls sideways/.test(b.getAttribute("aria-label") ?? ""))), box);
+    await page.setViewportSize({ width: 360, height: 780 });
+    await page.waitForFunction(() => !!document.querySelector("[data-sx][tabindex='0'][role=region]"));
+    await page.close();
   });
 
   // @req UX-4 UI-13 UI-8

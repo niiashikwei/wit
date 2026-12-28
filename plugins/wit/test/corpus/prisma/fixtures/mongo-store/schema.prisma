@@ -1,0 +1,51 @@
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+type Address {
+  street String
+  city String
+  zip String?
+}
+
+type Photo {
+  height Int @default(200)
+  width Int @default(100)
+  url String
+}
+
+model User {
+  id      String   @default(auto()) @db.ObjectId @map("_id") @id
+  email   String   @unique
+  address Address?
+  photos  Photo[]
+  orders  Order[]
+
+  @@map("users")
+}
+
+model Order {
+  id       String  @id @default(auto()) @db.ObjectId @map("_id")
+  userId   String  @db.ObjectId
+  shipping Address
+  total    Float
+  user     User    @relation(fields: [userId], references: [id])
+
+  @@index([userId])
+  @@map("orders")
+}
+
+model Product {
+  id   String   @id @default(auto()) @db.ObjectId @map("_id")
+  name String
+  tags String[]
+  meta Json?
+
+  @@index([name])
+  @@map("products")
+}

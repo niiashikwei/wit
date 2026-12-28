@@ -1,0 +1,84 @@
+swagger: '2.0'
+info:
+  title: Notes
+  version: '1.0.0'
+host: api.example.com
+schemes:
+  - https
+paths:
+  "/notes":
+    "get":
+      summary: Get notes
+      operationId: getNotes
+      responses:
+        200:
+          description: OK
+    "post":
+      summary: Post notes
+      operationId: postNotes
+      tags:
+        - notes
+      responses:
+        200:
+          description: OK
+    summary: Operations on one item
+  "/notes/{noteId}":
+    "get":
+      summary: Get note
+      operationId: getNote
+      tags:
+        - note
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    "put":
+      summary: Put note
+      operationId: putNote
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    "delete":
+      summary: Delete note
+      operationId: deleteNote
+      parameters:
+        - name: noteId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+  "/labels":
+    "get":
+      summary: Get labels
+      operationId: getLabels
+      responses:
+        200:
+          description: OK
+    description: 'get: put: delete: are all allowed here'
+  "/labels/{labelId}":
+    "delete":
+      summary: Delete label
+      operationId: deleteLabel
+      parameters:
+        - name: labelId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted

@@ -1,0 +1,60 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Plan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+enum MemberRole {
+  OWNER
+  ADMIN
+  MEMBER
+}
+
+model Organization {
+  id        String       @id @default(uuid())
+  name      String
+  slug      String       @unique
+  plan      Plan         @default(FREE)
+  members   Membership[]
+  invoices  Invoice[]
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+}
+
+model User {
+  id           String       @id @default(uuid())
+  email        String       @unique
+  passwordHash String
+  memberships  Membership[]
+}
+
+model Membership {
+  orgId  String
+  userId String
+  role   MemberRole   @default(MEMBER)
+  org    Organization @relation(fields: [orgId], references: [id])
+  user   User         @relation(fields: [userId], references: [id])
+
+  @@id([orgId, userId])
+  @@index([userId])
+}
+
+model Invoice {
+  id       String       @id @default(uuid())
+  orgId    String
+  amount   Decimal      @db.Decimal(12, 2)
+  currency String       @default("USD") @db.Char(3)
+  paidAt   DateTime?
+  org      Organization @relation(fields: [orgId], references: [id])
+
+  @@index([orgId, paidAt])
+}

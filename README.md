@@ -2,7 +2,7 @@
 
 **Wit** is a Claude Code plugin that shows you where your AI coding tokens and money go, cuts the waste without slowing you down, and tells you, from your own project's data, which hooks, skills, agents, prompts, models and AI tools are actually helping. It reads Claude Code, Codex, Gemini CLI, Aider, GitHub Copilot and Cursor side by side, in any project and any language, and everything stays on your machine.
 
-Requires Claude Code and Node 24 (or 23.6+). No other dependencies.
+Requires Claude Code and Node 24 (or 23.6+). No other dependencies. Wit picks a Node 23.6+ itself, whatever the project puts first on the PATH: the PATH, nvm, fnm, Volta, asdf, mise, Homebrew and `/usr/bin`, newest first. It runs and remembers the Node file itself, not a version manager's shim or a link, in `~/.claude/wit/node-path`, and checks it again whenever that file changes and at the start of every session (so a Node that stopped running, say after Rosetta was removed, is replaced). A Node on a PATH folder inside the project (direnv, `./bin`, `node_modules/.bin`) is used but not remembered. Set `WIT_NODE` to choose one. The plugin starts Wit with `sh`, which macOS, Linux and WSL always have; on native Windows (not tested) the MCP server is started without a shell, so Git for Windows' `usr\bin` must be on the PATH, or use WSL. The `wit` CLI (`npx github:niiashikwei/wit`, or `node …/cli.js` in a clone) runs on the Node you start it with.
 
 - [The problems Wit solves](#the-problems-wit-solves)
 - [How Wit solves them](#how-wit-solves-them)
@@ -48,17 +48,17 @@ AI coding tools are easy to start and hard to steer. After a few weeks most team
 | Can't see where tokens go | Reads each product's own local history into one store and prices it (an estimate is marked ≈, an unpriced model is shown as unpriced, never $0) | Cost view, `wit_tokens` |
 | Tangled code | Draws the code as a map coloured by its flags, maps modules and imports, and flags import cycles, layering-rule breaks, untested hubs and orphan files, from the whole codebase down to one function | Code tab, `wit_codebase` |
 | Wasted context | Hooks warn on large full-file reads and on noisy shell commands (never a hard block), keep a ~120-token brief, and tune themselves at the end of every session from the last 14 days | [The token optimizer](#the-token-optimizer) |
-| Unknown value of hooks, skills, agents | Counts what ran, what it cost and what it saved; ranks what to remove, keep or change | Setup and Improvements views |
+| Unknown value of hooks, skills, agents | Counts what ran, what it cost and what it saved; ranks what to remove, keep or change | Practices › Tools and Improvements |
 | Prompts don't improve | Scores each prompt 0-100 by rules, shows one strength, one gap and a better version, and gives one focus tip a week | Coach view, `/wit:coach` |
 | Wrong model | Judges every prompt's demand from what happened (files, tool calls, failures) and says Right-sized, Overpowered or Underpowered, with a reason and a saving | [Model fit](#model-fit) |
 | Unfair tool comparison | Compares per prompt and per commit with 90% intervals and a list of confounders, and says "too early" when the data is thin | Compare, `/wit:compare` |
 | Practices unchecked | Switches on practices (TDD, coverage, SOLID and more) as session rules and compares sessions with and without them (about one in five runs without) on corrections, rework and cost | Practices view |
-| Slow delivery | DORA metrics, each CI run's critical path, flaky and failing tests, and before/after experiments | Flow view and Code › Tests |
+| Slow delivery | DORA metrics, each CI run's critical path, flaky and failing tests, and before/after experiments | Code › Delivery and Code › Tests |
 | Changes you can't undo | Every action shows the exact diff, backs up the original bytes, refuses if the file changed, and undoes with one command | [Actions](#actions-do-this-next) |
 
 ## What Wit can do
 
-- **See everything in one dashboard.** Ten views (Overview, Flow, Code, Cost, Practices, Setup, Coach, Discover, Improvements, Glossary) that each lead with a few numbers and a "Why?" for every one. Three designs of the same data: Classic, Samsara (a wheel) and Matrix (six levels from every project down to the real items).
+- **See everything in one dashboard.** Seven tabs (Overview, Code, Cost, Practices, Coach, Improvements, Glossary) that each lead with a few numbers and a "Why?" for every one. Three designs of the same data: Classic, Samsara (a wheel) and Matrix (six levels from every project down to the real items).
 - **See how the code fits together.** The Code tab draws the last commit's files as a map coloured by their flags, maps modules and imports, and flags import cycles, layering-rule breaks, untested hubs and orphan files, from the whole codebase down to one function, with the tests and coverage beside them.
 - **Go back in time** (History, since 2.13). Pick a range of commits, by default since the last release, and the Code tab shows what changed in it: which flags were introduced, fixed or got worse, with who (which AI product) brought each in. Step or play through it commit by commit on the Map, Dependencies and Matrix, which keep every file and module where it was.
 - **Read six AI products.** Claude Code, Codex, Gemini CLI, Aider, GitHub Copilot and Cursor, tagged per product, so cost, tokens and tasks can be read together or one at a time.
@@ -66,7 +66,7 @@ AI coding tools are easy to start and hard to steer. After a few weeks most team
 - **Coach your prompts and your model choices**, one next step at a time, with no streaks or leaderboards.
 - **Switch any hook, skill or agent on or off** for the project, undoably. Home-directory items show their state but are read-only.
 - **Show its own cost.** The header of every view shows the tokens Wit itself used in the last hour, day and 30 days.
-- **Tell you what to try, keep, switch or drop** (Discover), with an evidence grade, a switching cost and a 14-day trial that ends in keep, revert or inconclusive.
+- **Tell you what to try, keep, switch or drop** (Improvements › Next and its Catalogue), with an evidence grade, a switching cost and a 14-day trial that ends in keep, revert or inconclusive.
 - **Measure changes.** Experiments, benchmarks in fresh clones under a budget you set, and a guard that blocks a commit that skips tests or removes assertions.
 - **Stay local.** An offline snapshot export, no telemetry, and a server that listens on 127.0.0.1 only.
 
@@ -84,7 +84,7 @@ AI coding tools are easy to start and hard to steer. After a few weeks most team
 
 **Cut the bill on a heavy project.** Open the Cost view. See the costliest tasks (the Matrix design's Wire level lists them), what share is avoidable spend, and the per-model split. Take the top Action ("route light questions to Haiku", "narrow these reads") as a diff you can apply and undo, and watch the next week's figure to see whether it worked.
 
-**Find the setup that costs more than it saves.** In Setup, see which hooks, skills and agents ran, how often, how long and at what cost. Remove the unused ones in Practices (they come back with one click), and let Improvements track whether the change helped.
+**Find the setup that costs more than it saves.** In Practices › Tools, see which hooks, skills and agents ran, how often, how long and at what cost, and switch the unused ones off there (they come back with one click), and let Improvements track whether the change helped.
 
 **Settle "Claude or Codex?" with evidence.** Run `/wit:compare` on the same project. Get cost and tokens per prompt, tool errors, tests per commit and reverts, each with an interval and the confounders that could explain it, instead of an opinion.
 
@@ -92,7 +92,7 @@ AI coding tools are easy to start and hard to steer. After a few weeks most team
 
 **Write better prompts without a course.** Open Coach. See your weakest recent prompt, what it missed and the same prompt with only the missing part added. One focus a week, with a before and after from your own history.
 
-**Find out why CI got slow.** With `"gh": true` in `.claude/wit.json`, Flow shows DORA metrics, each run's critical path, flaky tests and recent failed deploys. Start an experiment ("cache deps") and Wit compares run time before and after.
+**Find out why CI got slow.** With `"gh": true` in `.claude/wit.json`, Code › Delivery shows DORA metrics, each run's critical path, flaky tests and recent failed deploys. Start an experiment ("cache deps") and Wit compares run time before and after.
 
 **Roll Wit out to a team.** Add the marketplace and plugin to the project's `.claude/settings.json` so everyone is offered it. Set the project's targets in `.claude/wit/goals.yml` and the Overview leads with "3 of 5 targets met". Add `npx wit guard` to the pre-commit hook so a skipped test never lands.
 
@@ -127,27 +127,26 @@ For a team, add the marketplace and plugin to the project's `.claude/settings.js
 
 **Choose a design.** The design bar at the top of the page changes how the same numbers are laid out: **Classic** (the default), **Samsara** (a wheel) or **Matrix** (green on black: follow the code down six levels, from every project to the real items). Every design shows every number, "Why?" and action Classic does; the choice is saved in your browser and can be shared as `paradigm=` in a link (`/#cost?paradigm=matrix`, or `/?paradigm=matrix#cost`). Bleach, Stormlight and Hybrid were removed in 2.12: a saved choice or an old link naming one opens Classic and says so once.
 
-**The views**, each answering one question:
+**The tabs**, seven since 2.16, each answering one question:
 
 | View | The question it answers |
 |---|---|
-| **Overview** | How are things going, and what needs me? |
-| **Flow** | How fast does work get from idea to production, and where does it wait? |
-| **Code** | How is the code put together, where is it tangled, and is it tested? Four Views: **Map** (the files as a map coloured by their flags), **Dependencies** (modules and who imports what), **Matrix** (the same as a matrix) and **Tests** (failing and flaky tests, coverage and the test pyramid, for the part of the code in focus); a metrics scorecard: Pipeline (DORA, build duration and success, commits to main) and Code (complexity, maintainability, duplication, coverage, testedness, change risk, churn, instability, coupling and cohesion); story-tracker metrics such as cycle time are left out, since a code base can't measure them |
+| **Overview** | How are things going, and what needs me? A ranked briefing of what matters most across every tab, and what it's worth |
+| **Code** | How is the code put together, is it tested, and where is it tangled? Five Views: **Map** (the files as a map coloured by their flags), **Dependencies** (modules and who imports what), **Matrix** (the same as a matrix), **Tests** (failing and flaky tests, coverage and the test pyramid, for the part of the code in focus) and **Delivery** (DORA, CI on main, each run's critical path, recent deploys and the local pipeline); a metrics scorecard: Pipeline (DORA, build duration and success, commits to main) and Code (complexity, maintainability, duplication, coverage, testedness, change risk, churn, instability, coupling and cohesion); story-tracker metrics such as cycle time are left out, since a code base can't measure them |
 | **Cost** | Where do tokens and money go, and what did Wit save? |
-| **Practices** | Which working practices are on, and are they paying off? |
-| **Setup** | Are my hooks, skills and agents helping? (plus the AI products found, the most used tools across them, and what changed when) |
+| **Practices** | Are my practices and tools helping? Four Views: **By practice** (each practice on or off, and whether it pays), **Tools** (every hook, skill and agent by scope, with the Timeline), **Products** (the AI products found and what changed when) and **Machine** (the machine and its test and build commands) |
 | **Coach** | How well am I prompting, and what's my next step up? |
-| **Discover** | What should I try, keep, switch or drop, and is a trial working? |
-| **Improvements** | What should I change next, and did past changes work? |
+| **Improvements** | What should I change next, and what is it worth? Four Views: **Next** (every change ranked by what it's worth, Discover's recommendations among them), **Trials**, **Guardrails** and **Catalogue** (needs, the registry scan and benchmarks) |
 | **Glossary** | What does each number mean? |
+
+Setup, Flow and Discover were tabs before 2.16: Setup is **Practices › Tools**, Flow is **Code › Delivery** and Discover is **Improvements › Next**. An old `#setup`, `#flow` or `#discover` link lands there and says so once, and someone upgrading sees one line naming the three moves until they dismiss it.
 
 Each view leads with a few headline numbers; click one to see what drives it, and open **Details** for the full tables.
 
-**The Code tab** (one tab since 2.12: Quality's numbers now live on **Code › Tests**, and an old `#quality` or `#tests` link lands there) asks how the code is put together, where it is risky and whether the tests are there. It has four Views; switching keeps where you are, which lives in the address (`focus=`, `pic=`), so a link or a reload opens the same place.
+**The Code tab** (one tab since 2.12: Quality's numbers now live on **Code › Tests**, and an old `#quality` or `#tests` link lands there) asks how the code is put together, where it is risky and whether the tests are there. It has five Views; switching keeps where you are, which lives in the address (`focus=`, `pic=`), so a link or a reload opens the same place.
 
-- **Map** draws the last commit's files as one map, each rectangle a file sized by its bytes, in its folder's box in path order along a curve that keeps neighbours near each other, so a file stays where it is as the code grows. **Colour by** Flags (the default: the more and the worse a file's flags, the stronger), Complexity, Churn, Coverage, Size or Who wrote it (the AI product of its last change). The flags come in families: single responsibility (a source file of 400 lines or more that grew, likely), coupling and layering (an import that breaks your rules), import cycles, complexity and change risk (a function over cyclomatic 10, or a CRAP score of 30 or more) and hotspots. A glyph names each flag on its file, filled when Wit observed it and hollow when it is likely, and each module's header carries its **family count strip** ("S 2 · cycles 1"), so a flag too small to draw is still counted. The **legend** lists each family with its count (select one to show only its files), and "How to read the map" says what every mark means. The Map is one keyboard stop, a tree: the arrows, Home and End move through it, Enter or → opens a folder, a file and then a function (methods as `Owner.name`), Backspace or ← goes up, and + and − zoom; a click selects and a second click opens, ⌘ or Ctrl with the wheel (or a pinch) zooms about the pointer, and the plain wheel scrolls the page. Each level says where it is (L0 System, L1 Module, L2 File, L3 Symbol); above 1× a mini-map shows the part in view. Large codebases (over 6,000 files at a level) are drawn on a canvas, and **3D** (the 3D button or 3) stands each file as tall as its complexity, turned a quarter at a time with q and e (above 3,000 files it shows modules). Live updates never move your place: focus, selection and the camera stay put. Under the map, **Show all as table** lists every file with its figures; the Map's table twin is always there.
-- **Dependencies** shows the modules (the folders at the depth that gives 4 to 15 of them, or `architecture.depth` in `.claude/wit.json`) as a layered map with import arrows, and **Matrix** as a dependency matrix, each with an equal table. Under the picture, insights come first, most serious first, each saying why it matters (an import cycle names its files once under their folder and the lightest import to remove to break it): import cycles, breaks of the layering rules you set (`"architecture": { "rules": [{ "from": "src/analyze/**", "mustNot": "src/surfaces/**" }] }`), hubs that are untested or hotspots, orphan files nothing imports that aren't entry points, and the outside packages used most. **Metrics** scores the codebase on the DORA four (with a link to Flow's charts) and the common code metrics: complex functions (cyclomatic over 10), hard-to-follow functions (cognitive over 15), the maintainability index (0–100, from Halstead volume, complexity and size), duplicated code (repeated 50-token runs, the copies listed with links), deep nesting, size, line and branch coverage, churn, instability, hotspots and import cycles; each row gives the value, a rating, what it is and how it's measured. A module shows its parts, what it imports and what imports it, its public surface and its instability; a file shows its imports and importers with lines, its classes and functions with complexity, churn, coverage and Claude's reads and edits.
+- **Map** draws the last commit's files as one map, each rectangle a file sized by its bytes, in its folder's box in path order along a curve that keeps neighbours near each other, so a file stays where it is as the code grows. **Colour by** Flags (the default: the more and the worse a file's flags, the stronger), Complexity, Churn, Coverage, Size or Who wrote it (the AI product of its last change). The flags come in families: single responsibility (a source file of 400 lines or more that grew, likely), coupling and layering (an import that breaks your rules), import cycles, complexity and change risk (a function over cyclomatic 10, or a CRAP score of 30 or more) and hotspots. A glyph names each flag on its file, filled when Wit observed it and hollow when it is likely, and each module's header carries its **family count strip** ("S 2 · cycles 1"), so a flag too small to draw is still counted. The **legend** lists each family with its count (select one to show only its files), and "How to read the map" says what every mark means. The Map is one keyboard stop, a tree: the arrows, Home and End move through it, Enter or → opens a folder, a file and then a function (methods as `Owner.name`), Backspace or ← goes up, and + and − zoom; a click selects and a second click opens, ⌘ or Ctrl with the wheel (or a pinch) zooms about the pointer, and the plain wheel scrolls the page. Each level says where it is (L0 System, L1 Module, L2 File, L3 Symbol); above 1× a mini-map shows the part in view. Large codebases (over 6,000 files at a level) are drawn on a canvas, and **3D** (the 3D button or 3) stands each file as tall as its complexity, turned a quarter at a time with q and e (above 3,000 files it shows modules). Where the browser has WebGL2, 3D is drawn on the GPU, and it falls back to the 2.5D canvas without it or under forced colours. Live updates never move your place: focus, selection and the camera stay put. Under the map, **Show all as table** lists every file with its figures; the Map's table twin is always there.
+- **Dependencies** shows the modules (the folders at the depth that gives 4 to 15 of them, or `architecture.depth` in `.claude/wit.json`) as a layered map with import arrows, and **Matrix** as a dependency matrix, each with an equal table. Under the picture, insights come first, most serious first, each saying why it matters (an import cycle names its files once under their folder and the lightest import to remove to break it): import cycles, breaks of the layering rules you set (`"architecture": { "rules": [{ "from": "src/analyze/**", "mustNot": "src/surfaces/**" }] }`), hubs that are untested or hotspots, orphan files nothing imports that aren't entry points, and the outside packages used most. **Metrics** scores the codebase on the DORA four (with a link to Delivery's charts) and the common code metrics: complex functions (cyclomatic over 10), hard-to-follow functions (cognitive over 15), the maintainability index (0–100, from Halstead volume, complexity and size), duplicated code (repeated 50-token runs, the copies listed with links), deep nesting, size, line and branch coverage, churn, instability, hotspots and import cycles; each row gives the value, a rating, what it is and how it's measured. A module shows its parts, what it imports and what imports it, its public surface and its instability; a file shows its imports and importers with lines, its classes and functions with complexity, churn, coverage and Claude's reads and edits.
 - **Tests** follows the part of the code in focus: failing and flaky tests, line coverage and guardrails, then **Code analysis**: hotspots (files in the top tenth for churn that hold a function over cyclomatic complexity 10), complexity, the **test pyramid** (the unit share, a bar per layer for tests, run time and covered lines; the shape is described, never graded) and **coverage where it matters** (patch coverage, and coverage on the hotspots).
 
 **History** (since 2.13) puts the Code tab in a range of commits: the strip under the picture, or a link with `from=`, `to=` and `at=` (a tag, a branch or a SHA; `from=` alone runs to the last commit and follows it). By default the range is since the last release, else the last release, else the recent commits. In Now the strip is one line naming that range. The **summary** in the panel gives one headline and six sections, Architecture, Design, Tests, API, Data and Infra, each with its flags at A → B. Each flag is introduced, reintroduced, worse, carried or fixed, with when it came in, its AI mark ("AI (<product>)" or "no AI mark", never a person's name) and the TDD and design evidence for it, strongest first (observed, then a guardrail, then a likely proxy). **Show me** opens the flag on the picture, **As table** shows each section as a table and **Copy as Markdown** copies the whole summary.
@@ -155,6 +154,7 @@ Each view leads with a few headline numbers; click one to see what drives it, an
 - **The strip** shows every commit from a little before A to the last one, with tags, deploys and failed CI. Drag or brush A and B, or move them with the keys. The **playhead** is the commit drawn, between A and B.
 - **Step and play**: ← and → step a commit, ⋯ sets the step (Auto, Commit or Release), Play runs forward or back at ½× to 4×, and **▶ Play the story** pauses at each chapter. Reduced motion steps without animating, and the status line says one line per step.
 - **The Map, Dependencies and Matrix through time** keep one layout over the whole range, so nothing moves as the playhead does: a changed file is outlined, a new flag carries a "+", a file removed in the range is a faded, dashed ghost, one not yet added at the playhead is dotted, and the files the last step touched are ticked. Dependencies and Matrix draw the range's modules and imports, and an import not there at the playhead is faded and dashed ("not at the playhead"). 3D shows each roof's marks at the playhead.
+- **Entities.** After the source come three more roots: `api:` (each endpoint), `db:` (each table, with its columns) and `ci:` (each workflow, Dockerfile, compose file and Terraform file, holding its CI jobs, Docker stages, compose services or Terraform resources). Each kind has its own dashed keyline and a line in the Kinds legend. In History the API, Data and Infra sections count them at A → B and list each one added, changed or removed, with its commit and Show me. Helm and Kustomize files are only listed. Kubernetes objects and a diagram of the pipeline are not drawn yet, so under `ci:` the Views offer the Map, Tests and Delivery.
 - **Mute** a flag of the selected file from the panel, in History or in Now: it still counts ("3 (1 muted)", in Now's import cycles and rule breaks too) but stops colouring the picture, and survives renames. Press the button again to unmute.
 - **Narrow screens** get the panel as a bottom sheet below 720 px wide. Back or Esc closes it.
 
@@ -182,10 +182,10 @@ Hook overhead is about 30 ms per call.
 
 **Savings** are shown at session start, in `/wit:token-audit`, in the Cost view and (optionally) in the statusline. Only heeded interventions count: a nudged read followed by a ranged read (full size minus what was read), and a heeded bash hint (learned average minus actual output). These are conservative estimates at ~4 bytes per token.
 
-Optional statusline (model, context %, cache hit %, tokens saved, cost): in `~/.claude/settings.json`, with a clone of this repo:
+Optional statusline (model, context %, cache hit %, tokens saved, cost): in `~/.claude/settings.json`, with a clone of this repo. It starts through Wit's Node launcher, as the plugin does, so a project's old Node never runs it:
 
 ```json
-"statusLine": { "type": "command", "command": "node /path/to/wit/plugins/wit/dist/surfaces/statusline.js" }
+"statusLine": { "type": "command", "command": "sh /path/to/wit/plugins/wit/bin/wit-node /path/to/wit/plugins/wit/dist/surfaces/statusline.js" }
 ```
 
 ## CI and delivery analysis
@@ -196,7 +196,7 @@ Wit reads git, your test reports and Claude Code's transcripts locally with no s
 { "gh": true }
 ```
 
-Wit then reads CI runs, deployments and `incident` issues through your own `gh` CLI, at most every ten minutes. You get, in the Flow view and `wit_ci` / `wit_dora`:
+Wit then reads CI runs, deployments and `incident` issues through your own `gh` CLI, at most every ten minutes. You get, on Code › Delivery and from `wit_ci` / `wit_dora`:
 - the four **DORA** metrics (deploy frequency, lead time, change failure rate, time to restore) with their bands;
 - each CI run's **critical path**, the stages that cost the most waiting time, a heat map and trends;
 - CI pass rate per workflow and recent deploys with what failed and how fast it was fixed.
@@ -226,7 +226,7 @@ Was each prompt handled by the right model? Too strong a model for a simple task
 
 - **How demanding was it?** Light, Moderate, Heavy or Deep, from the files edited, tool calls, folders, failed calls, test runs, agents started and output written, plus hard-problem words (architecture, race, migration, security). Light suits Haiku, Moderate Sonnet, Heavy Sonnet or Opus, Deep Opus.
 - **A verdict with a reason.** Each prompt is Right-sized, Overpowered ("Light task (1 file, 3 tool calls) on Opus 5.5: Haiku or Sonnet would do it; you'd have saved ~$0.40") or Underpowered, which needs evidence: a correction next, three or more failed tool calls, or the same ask redone on a stronger model. High effort or fast mode on a light task is noted. Wit never suggests a cheaper model for a kind of task where your own cheaper runs were corrected.
-- **Agents too.** Each agent run is judged on its own work ("this search could have run on Haiku via `scout`"), and Setup shows whether each agent type's model fits what it actually does.
+- **Agents too.** Each agent run is judged on its own work ("this search could have run on Haiku via `scout`"), and Practices › Tools shows whether each agent type's model fits what it actually does.
 - **Where it shows.** The Coach has a Model fit score (14 days, weighted by cost), a model row on every prompt card, a model dot in the timeline and a routing playbook ("your questions → Haiku · fixes in 1–2 files → Sonnet · cross-file changes → Opus", with how often you matched it); model fit can be the week's one focus. The Cost view shows Avoidable spend, right-sized cost per model and a verdict per task. Improvements suggests routing changes with their weekly saving, and the Overview's weekly sentence names it.
 - **A live hint, if you want one.** With `WIT_MODEL_HINT=on`, a short question sent to Opus gets a one-line hint ("a light question on Opus; /model haiku would do it"). Off by default, and within the hooks' 60 ms budget.
 
@@ -295,14 +295,14 @@ The router sends each prompt to the cheapest model that can do it. It is off unt
 - **What it shows.** The Router card in Practices shows what the router would have saved against what it really saved, by day or week, with a score for each real reroute and a table of every prompt. `wit router` prints the same totals. The router has no with/without comparison: it routes every prompt while on.
 - **Privacy.** Its log keeps the first 80 characters of each prompt, secrets masked, in Wit's data home only.
 
-## Wit's own tokens, live in every view
+## What Wit has cost, live in every view
 
-The header of every view, in every design, shows **Wit used** with the tokens Wit itself added or spent over the rolling last hour, day and 30 days, for example `Wit used 1h ≈1.7k (≈$0.02) · 1d ≈157k (≈$0.41) · 30d ≈1.2M (≈$3.10)`: every figure has its dollars beside it. Click it (or Enter) for the breakdown by part, each cell with its tokens and dollars, and a link to the glossary entry. On a phone the header keeps the day's figure with its dollars and the popover has all three.
+The header of every view, in every design, shows **Wit cost** in dollars for this project over the rolling last hour, day and 30 days and since the project began, for example `Wit cost 1h ≈$0.02 · 1d ≈$0.41 · 30d ≈$3.10+ · since start (9 Sep) ≈$21.23+`. ≈ means part of it is estimated; + means spend from before Wit tagged it by project is kept apart and might be this project's ("or more"). Click it (or Enter) for the popover: it leads with what Wit has cost since the project's first session, then one By part table with tokens and dollars for each window, where each window counts from, the untagged spend apart and a link to the glossary entry. On a phone the header keeps the day and since start, and the popover is a sheet showing one window at a time. Since start is kept by closed day in the store, so it outlives the transcripts Claude Code deletes; when the project began before the oldest transcript kept, it says "since <date>, the oldest transcript kept".
 
 | Part | What it counts | Measured or estimated |
 |---|---|---|
 | Injected (hooks) | Each hook answer the model reads (SessionStart's etiquette, a practice's rules, the read guard's warning or reason), recorded when the hook runs: size and event only, never the text | Estimated, about 4 characters a token; its dollars are an estimate too (≈): the tokens at the input price of the model you used most in the last 30 days, named in the popover (a hook isn't told the model), and unpriced when there is no usage to pick a model from |
-| Read (tool results) | Wit's MCP tool results read in this project's sessions | Estimated, about 4 characters a token, at the reading model's input price |
+| Read (tool results) | Wit's MCP tool results read in this project's sessions | Counted from Claude Code's usage: a result alone in its turn is the turn's input growth, priced as a cache write and then a cache read on each later turn until the context is compacted; results that share a turn split it by characters (≈) |
 | Judged (Coach, SOLID) | What Wit's judges sent and got back | Estimated from the text sent plus the reply's allowance |
 | Benchmarks | Benchmark runs | Measured when the agent reports its usage; otherwise estimated from the run's cost |
 | Scans | Registry requests | 0 tokens: they are not model calls |
@@ -317,11 +317,11 @@ A figure with any estimate in it, tokens or dollars, has ≈ and is never shown 
 
 **Compare.** Two products on your own sessions, the sessions before and after a change, or sessions with and without a tool. It compares per prompt and per commit, never per session: each metric (cost and tokens per prompt, cache use, tool errors, code files per commit, commits with tests, reverted commits) gets its 90% interval, and the result lists what else might explain it. It says "too early" when there is too little data. Open it from the scope bar, a metric's Why?, What changed or ⌘K, or run `/wit:compare`.
 
-**Discover.** Wit finds what the project could use more of, from its own data (a language server, a review step, the services it depends on, leaner standing context and more), and ranks recommendations: remove an unused skill, keep one that pays, reconsider, switch to something better, or try something new. Each comes with an evidence grade (A measured here to D claims only), a trust score, the switching cost and its undo, and a value a month. **Start a 14-day trial** and Wit compares your sessions before and since, then says keep, revert or inconclusive. **Scan** is opt-in and asks four public registries (details under Privacy).
+**Discover** (shown on Improvements › Next and its Catalogue). Wit finds what the project could use more of, from its own data (a language server, a review step, the services it depends on, leaner standing context and more), and ranks recommendations: remove an unused skill, keep one that pays, reconsider, switch to something better, or try something new. Each comes with an evidence grade (A measured here to D claims only), a trust score, the switching cost and its undo, and a value a month. **Start a 14-day trial** and Wit compares your sessions before and since, then says keep, revert or inconclusive. **Scan** is opt-in and asks four public registries (details under Privacy).
 
 **Benchmarks.** `.claude/wit/bench.json` lists tasks and arms (Claude Code, Codex, Gemini CLI or Aider, with a model, files, `permissions` and `env`). `wit bench run --yes` runs them in fresh clones outside the project and compares each arm with the baseline. Every run is checked against **Wit's own budget** first (`wit budget 10 month`). The Cost view shows what Wit itself spends.
 
-**Snapshot.** `wit export` (or `/wit:export`) writes one offline HTML page of the dashboard for 7, 30 and 90 days, with bench rounds and Compare for the top products and tools, to `~/.claude/wit/exports/` (or `--out file`). Your home folder shows as `~` and prompt text only with `--with-prompts`.
+**Snapshot.** `wit export` (or `/wit:export`) writes one offline HTML page of the dashboard for 7, 30 and 90 days, with bench rounds and Compare for the top products and tools, to `~/.claude/wit/exports/` (or `--out file`). It holds History for one range too: the default range, or `--from <ref> --to <ref>` (a SHA, tag or release name such as `v2.11`), read first for up to 2 minutes, with its steps and the modules and files in it; a range History was still reading says so. The snapshot's page doesn't step through History offline yet: that comes in 2.17. `wit export --md` writes that range's History summary as Markdown instead. Your home folder shows as `~`, prompt text only with `--with-prompts`, and commit authors only with `--with-authors`.
 
 **Ask.** `wit ask [--range 30d]` prints the overview, the Coach and Discover as one compact JSON answer, for when the MCP server isn't loaded.
 
@@ -386,7 +386,8 @@ The web server listens on 127.0.0.1 only and refuses requests not addressed to l
 | `wit budget [<dollars> [day\|week\|month\|year] \| off]` | What Wit itself spent, and its budget |
 | `wit compare [<a> <b> \| --tool <id> \| --at <date>] [--days n]` | Compare two products, a tool with and without, or before and after a moment |
 | `wit ask [--range 7d]` | The overview, Coach and Discover as one compact JSON answer |
-| `wit export [--out file] [--with-prompts]` | An offline HTML snapshot of the dashboard |
+| `wit export [--out file] [--with-prompts] [--with-authors] [--from <ref> --to <ref>]` | An offline HTML snapshot of the dashboard, with History for the range |
+| `wit export --md [--from <ref> --to <ref>] [--out file] [--with-prompts] [--with-authors]` | History's summary of the range as Markdown |
 | `wit discover [--days n]` | Needs, recommendations and trials (this machine and the cache only) |
 | `wit scan [--days n]` | Ask the four public registries (the only network call Wit makes) |
 | `wit trial start <listing-id> \| end <id> keep\|revert` | Start or end a trial |
@@ -405,7 +406,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_ci` | CI critical path, bottlenecks, heat map |
 | `wit_tests` | The testing pyramid by layer or feature, with results and coverage |
 | `wit_codebase` | The code's structure at a level (system, module, file, function, a method as `path#Owner.name`): modules, import edges, cycles, layering rule breaks and ranked insights, and the Map's flags (over MCP a summary: counts by family and the 50 most flagged files) |
-| `wit_evolution` | History over a range (by default since the last release): the headline, the six sections with their flags at A and B, the top 10 flags by rank (introduced, reintroduced, worse, carried, fixed) with `offset` for more, one flag's earlier history (`flag`), and `ready` with a reason while History is still being read. `wit_evolution_page` and `wit_evolution_frames` serve the dashboard (in the desktop app too) |
+| `wit_evolution` | History over a range (by default since the last release): the headline, the six sections with their flags at A and B, the top 10 flags by rank (introduced, reintroduced, worse, carried, fixed) with `offset` for more, the top 5 entities changed (narrowed by `focus` `api:`, `db:`, `ci:` or a key under them), one flag's earlier history (`flag`), and `ready` with a reason while History is still being read. `wit_evolution_page` and `wit_evolution_frames` serve the dashboard (in the desktop app too) |
 | `wit_quality` | AI share, rework, cost per commit and line, coverage of changed code, hotspots |
 | `wit_tasks` | Tokens and cost per task, category, model and day |
 | `wit_tokens` | Work vs orchestration vs replies, by session and agent type |
@@ -418,6 +419,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_model_feedback` | Mark a prompt's model-fit verdict as wrong (moves the demand cut-offs) |
 | `wit_actions` | Actions: what to do next, why, impact, how (apply, copy, practise) and status. Applying is only from the page or the CLI |
 | `wit_definitions` | What every metric means (same as the Glossary) |
+| `wit_briefing` | Start here: what matters most right now and what it's worth, one ranking across every tab, each item with the tool to open next |
 | `wit_overview` | Headline hook, skill and agent numbers and the next improvement |
 | `wit_live` | Sessions active in the last 10 minutes and the newest runs |
 | `wit_items`, `wit_item` | Every hook, rule, skill, agent or tool as a table; one in detail |
@@ -431,14 +433,14 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_compare` | Two products, or before and after a moment: each metric with its interval, the verdict and confounders |
 | `wit_targets` | Your targets, each with its value, how much is reached and whether it is met |
 | `wit_budget` | What Wit itself spent, by part, and its budget |
-| `wit_overhead` | Wit's own tokens over the last hour, day and 30 days, by part, ≈ where estimated |
+| `wit_overhead` | What Wit has cost this project over the last hour, day, 30 days and since start, by part, ≈ where estimated, untagged spend apart |
 | `wit_project_choices` | Where the project switcher can go |
 | `wit_discover` | Needs, recommendations and trials (this machine and the cache only) |
 | `wit_bench` | The benchmark suite, the likely cost of a round against Wit's budget, and past rounds' results. It never starts a run |
 
 ### HTTP API
 
-The dashboard's server answers every read tool at `GET /api/<tool>` (for example `/api/wit_overview`) and pushes live updates over `/api/stream`. The write tools need a `POST` with the header `x-wit: 1`, from the page's own origin; anything else is refused. They are never offered over MCP: `wit_targets_init`, `wit_budget_set`, `wit_pick_folder`, `wit_scan`, `wit_trial_start`, `wit_trial_end`, `wit_bench_run`, `wit_router_toggle`, `wit_router_tune`, `wit_item_toggle`, `wit_practice_toggle`, `wit_practices_all`, `wit_practice_score`, `wit_action_apply`, `wit_action_undo`, `wit_action_dismiss`, `wit_prompts_reset`, `wit_mute` and `wit_unmute`.
+The dashboard's server answers every read tool at `GET /api/<tool>` (for example `/api/wit_overview`) and pushes live updates over `/api/stream`. The write tools need a `POST` with the header `x-wit: 1`, from the page's own origin; anything else is refused. They are never offered over MCP: `wit_targets_init`, `wit_budget_set`, `wit_rate_set` (your rate in dollars an hour, machine-wide or for this project; kept in Wit's data home, never in the repo), `wit_pick_folder`, `wit_scan`, `wit_trial_start`, `wit_trial_end`, `wit_bench_run`, `wit_router_toggle`, `wit_router_tune`, `wit_item_toggle`, `wit_practice_toggle`, `wit_practices_all`, `wit_practice_score`, `wit_action_apply`, `wit_action_undo`, `wit_action_dismiss`, `wit_prompts_reset`, `wit_mute` and `wit_unmute`.
 
 ### Configuration
 
@@ -474,6 +476,8 @@ The dashboard's server answers every read tool at `GET /api/<tool>` (for example
 | `WIT_MODEL_HINT=on` | A one-line hint when a light question goes to Opus or Fable |
 | `WIT_UPDATE_CHECK=off` | No daily update check |
 | `WIT_AUTO_UPDATE=on\|off` | Update automatically when a new version is out |
+| `WIT_NODE` | The Node that runs Wit's hooks, MCP server and commands (by default Wit picks the first Node 23.6+ that runs) |
+| `WIT_NODE_DIRS` | The fixed folders, colon-separated, that are searched for Node last (default `/opt/homebrew/bin:/usr/local/bin:/usr/bin`) |
 | `WIT_HOME` | Wit's data home (default `~/.claude/wit`) |
 | `WIT_DB` | Use this one store file |
 | `WIT_LOG_DIR` | The hook log folder |

@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { matrixMount } from "../web/src/paradigms/matrix.js";
 import { samMount } from "../web/src/paradigms/samsara.js";
 import { test } from "node:test";
-import { keepMorph, rendererFor, SC_RENDERERS, SC_STAGE_KEYS, scMorph, scOutside, scStageOnly, scYaw } from "../web/src/scene/stage.js";
+import { keepMorph, rendererFor, SC_RELEASE, SC_RENDERERS, SC_STAGE_KEYS, scMorph, scOutside, scStageOnly, scYaw } from "../web/src/scene/stage.js";
 import { SVG_MAX_NODES } from "../web/src/history/lod.js";
 import { makeDoc, makePage, makeWin } from "./helpers/standinDom.ts";
 
@@ -117,13 +117,17 @@ test("a design's observer acts on records outside the stage only: records all in
   assert.equal(scOutside([]), true, "an empty list (a stand-in's nudge): act");
 });
 
-// @req ARCH-24 ARCH-11
-test("rendererFor: SVG up to SVG_MAX_NODES boxes, a canvas above it and for 2.5D; WebGL2 waits for 2.15; yaw kept in 90° steps", () => {
+// @req ARCH-24 ARCH-11 ARCH-43
+test("rendererFor: SVG up to SVG_MAX_NODES boxes, a canvas above it and for 2.5D; from 2.15 WebGL2 for 3D where the browser has it, unless forced colours; yaw kept in 90° steps", () => {
+  assert.equal(SC_RELEASE, "2.15");
   assert.deepEqual(rendererFor({ mode: "2d", boxes: SVG_MAX_NODES }), { renderer: "svg", yaw: 0 });
   assert.deepEqual(rendererFor({ mode: "2d", boxes: SVG_MAX_NODES + 1 }), { renderer: "canvas", yaw: 0 });
-  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3, yaw: 100 }), { renderer: "canvas", yaw: 90 });
-  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3, caps: { webgl2: true } }), { renderer: "canvas", yaw: 0 }, "2.12 has no WebGL2");
-  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3, caps: { webgl2: true } }, "2.15"), { renderer: "webgl2", yaw: 0 });
+  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3, yaw: 100 }), { renderer: "canvas", yaw: 90 }, "no WebGL2: the 2.5D canvas");
+  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3, caps: { webgl2: true } }, "2.12"), { renderer: "canvas", yaw: 0 }, "2.12 has no WebGL2");
+  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3, caps: { webgl2: true } }), { renderer: "webgl2", yaw: 0 });
+  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3_000, caps: { webgl2: true }, yaw: 270 }), { renderer: "webgl2", yaw: 270 });
+  assert.deepEqual(rendererFor({ mode: "3d", boxes: 3, caps: { webgl2: true, forced: true } }), { renderer: "canvas", yaw: 0 }, "forced colours: the canvas's system colours and hatches");
+  assert.deepEqual(rendererFor({ mode: "2d", boxes: SVG_MAX_NODES + 1, caps: { webgl2: true } }), { renderer: "canvas", yaw: 0 }, "2D never draws in WebGL2");
   assert.deepEqual(rendererFor({ mode: "2d", boxes: 11, caps: { svgMax: 10 } }), { renderer: "canvas", yaw: 0 });
   assert.deepEqual(rendererFor({}), { renderer: "svg", yaw: 0 });
   assert.deepEqual(SC_RENDERERS.map((r) => r.renderer), ["webgl2", "canvas", "svg"]);

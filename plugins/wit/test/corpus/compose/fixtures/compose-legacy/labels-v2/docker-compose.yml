@@ -1,0 +1,21 @@
+version: "2"
+services:
+  web:
+    image: example/web:1
+    depends_on:
+      - db
+    labels:
+      com.example.depends_on: "cache"
+      com.example.links: "db"
+  db:
+    image: postgres:9.6
+    # links:
+    #   - cache
+volumes:
+  web:
+  db-data:
+    driver: local
+# cache:
+#   image: redis
+#   depends_on:
+#     - db

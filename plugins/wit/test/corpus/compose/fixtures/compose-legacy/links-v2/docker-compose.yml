@@ -1,0 +1,20 @@
+version: "2"
+services:
+  web:
+    build: .
+    ports:
+      - "5000:5000"
+    links:
+      - redis
+    depends_on:
+      - postgres
+  redis:
+    image: redis:alpine
+  postgres:
+    image: postgres:9.6
+    volumes_from:
+      - pgdata
+  pgdata:
+    image: busybox
+    volumes:
+      - /var/lib/postgresql/data

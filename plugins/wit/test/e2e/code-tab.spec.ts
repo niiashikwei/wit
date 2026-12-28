@@ -22,7 +22,7 @@ const DESIGNS: string[] = (PARADIGMS as { id: string }[]).map((p) => p.id);
 /** The merge notice's words, exactly. */
 const NOTICE = "Quality is now Code › Tests; the import graph is Dependencies";
 /** Each View's name on the View control. */
-const PIC_LABEL: Record<string, string> = { map: "Map", deps: "Dependencies", matrix: "Matrix", tests: "Tests" };
+const PIC_LABEL: Record<string, string> = { map: "Map", deps: "Dependencies", matrix: "Matrix", tests: "Tests", delivery: "Delivery" };
 
 /** Opens a link in a design (the saved one when none) and waits for the view it lands on. */
 async function open(S: Suite, hash: string, view: string, paradigm?: string): Promise<{ page: Page; errors: string[] }> {
@@ -39,7 +39,7 @@ async function landed(page: Page) {
   return page.evaluate((text) => {
     const [path, query = ""] = location.hash.replace(/^#/, "").split("?");
     const params = Object.fromEntries([...new URLSearchParams(query)].filter(([k]) => k !== "paradigm"));
-    const cur = document.querySelector('#sum-code .cv-views a[aria-current="true"]') as HTMLElement | null;
+    const cur = document.querySelector('#sum-code .cv-views a[aria-current="page"]') as HTMLElement | null;
     const colour = document.querySelector('#sum-code .cv-colour a[aria-current="true"]') as HTMLElement | null;
     const notes = [...document.querySelectorAll(".merge-notice")].filter((e) => (e as HTMLElement).checkVisibility());
     const note = notes[0] as HTMLElement | undefined;
@@ -160,6 +160,10 @@ const CODE_INTENTS: [string, string][] = [
   ["Complexity: most complex functions", "map"],
   ["Test pyramid and its layers", "tests"],
   ["Patch coverage", "tests"],
+  // Flow's questions, on Code › Delivery since 2.16 (FLOW-14).
+  ["Why is CI slow?", "delivery"],
+  ["How fast do we ship?", "delivery"],
+  ["Cost per deploy", "delivery"],
 ];
 
 // @req UI-34 UI-10
@@ -214,7 +218,10 @@ test.describe("on a first visit", () => {
     await ready(next, "code");
     await settle(next);
     got = await landed(next);
-    assert.equal(got.notice, 0, "dismissed, it stays gone");
+    assert.equal(got.words, false, "dismissed, 2.12's words stay gone");
+    // 2.16's line (§6), owed to someone upgrading, waited for the next page rather than replacing the one dismissed.
+    assert.equal(got.notice, 1);
+    assert.match(await next.locator(".merge-notice:visible").innerText(), /^Wit has seven tabs now/);
     assert.deepEqual([...errors, ...nextErrors], []);
     await next.close();
     await page.close();
@@ -251,7 +258,7 @@ test("in every design, light and dark, the Views control's links are in the colo
       document.querySelector("#code-view")!.append(probe);
       const want = ink(probe);
       probe.remove();
-      return { want, links: [...document.querySelectorAll('#sum-code .cv-views a:not([aria-current="true"])')].map(ink) };
+      return { want, links: [...document.querySelectorAll('#sum-code .cv-views a:not([aria-current="page"])')].map(ink) };
     });
     assert.ok(got.links.length >= 3, `${paradigm} ${scheme}: the other Views are links`);
     for (const c of got.links) assert.equal(c, got.want, `${paradigm} ${scheme}: a View's link is coloured as the view's links are`);

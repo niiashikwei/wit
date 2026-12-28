@@ -62,6 +62,8 @@ export const gradeLabel = (g       ) => GRADES.find((x) => x.grade === g) .label
 export const evidence = (grade       , basis        ) => ({ grade, label: gradeLabel(grade), basis });
 /** Said of evidence from before and after a moment only: different periods, so never measured here (A). */
 export const WEAKER = "weaker evidence";
+/** A trial's length in days: the briefing counts a running trial's day against it, and trials.ts ends one by it. */
+export const TRIAL_DAYS = 14;
 export const beforeAfter = (basis        ) => ({ grade: "B"         , label: `${gradeLabel("B")} · ${WEAKER}`, basis });
 
 /** For a listing not yet used here: widely used (C) when reviewed, or much downloaded or starred and kept up; claims only (D) otherwise. */

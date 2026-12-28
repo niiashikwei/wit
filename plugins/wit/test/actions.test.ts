@@ -22,7 +22,7 @@ import { serveWeb } from "../src/surfaces/server.ts";
 import { type Io, main } from "../src/surfaces/cli.ts";
 import { latestModel } from "../src/hooks/modelHint.ts";
 import { DEFINITIONS } from "../src/core/definitions.ts";
-import { actionButton, actionCard, actionFor, applyDialog, doNextCard, progressLines, renderActions, renderSummary, statusChip, whyPanel } from "../web/src/nav.js";
+import { actionButton, actionCard, actionFor, applyDialog, progressLines, renderActions, renderSummary, statusChip, whyPanel } from "../web/src/nav.js";
 import { coachCard, renderAgentFit } from "../web/src/views.js";
 import { Wit } from "./hooks-helpers.ts";
 
@@ -409,6 +409,8 @@ test("findings become actions with what, why, impact, confidence, a principle an
   assert.match(by["agent-model-mystery"]!.why, /can't find its definition/);
   // Settings: the project defaults to Sonnet (nothing cheaper set yet).
   assert.equal(by["default-model"]!.change!.after, '{\n  "model": "sonnet"\n}\n');
+  // Each model action names the model-fit pattern it is built from, so the briefing shows it once, as the action.
+  assert.deepEqual(["default-model", "agent-model-Explore", "agent-model-worker", "agent-model-scout", "routing-deep-reasoner", "effort-heavy"].map((id) => by[id]!.wraps), ["model-route-questions", "model-agent-Explore", "model-agent-worker", "model-agent-scout", "model-agent-deep-reasoner", undefined]);
   // Practise, with a template filled from the last prompt.
   assert.equal(by["context-template"]!.do, "practise");
   has(by["context-template"]!.snippet!, "fix bug 4", "@src/a.ts", "paste the error");
@@ -430,6 +432,7 @@ test("findings become actions with what, why, impact, confidence, a principle an
 test("each action adapts to what's already there: a cheap default, an existing check, unreadable files", () => {
   const userOnly = buildActions(inputs({ fit: { agents: [], patterns: [{ id: "model-default-sonnet", evidence: "e", perWeek: { low: 1, high: 2 } }] } as any }, { "/h/settings.json": '{"model":"haiku"}' }));
   assert.equal(userOnly.find((a) => a.id === "default-model")!.change!.after, '{\n  "env": {\n    "WIT_MODEL_HINT": "on"\n  }\n}\n');
+  assert.equal(userOnly.find((a) => a.id === "default-model")!.wraps, "model-default-sonnet", "built from the only pattern there is");
   const two = buildActions(inputs({ judged: [1, 2].map((i) => ({ task: mk(i, { at: NOW - DAY }), fit: { verdict: "under", effort: "medium", why: "w" }, agents: [] })) as any, prompts: [] }));
   assert.match(two[0]!.why, /^2 heavy tasks ran at medium effort/);
   assert.equal(two[0]!.impact.text, "2 redone tasks fewer");
@@ -775,12 +778,9 @@ test("wit actions, wit apply <id> and wit undo <id> on the command line", async 
 const ui = (over: Partial<Action> = {}) => ({ ...action("/p/.claude/agents/x.md", "a\n", "b\n"), ...over });
 
 // @req ACT-12
-test("the Do-this-next card, each action's button, status chips, and the Apply dialog's diff", () => {
-  const d = { actions: [ui(), ui({ id: "c", do: "copy", change: null, snippet: "model: haiku", metrics: ["model.avoidable"] }), ui({ id: "p", do: "practise", change: null })], next: ["agent-model-x", "c", "missing"] };
-  const card = doNextCard(d, { canApply: true });
-  has(card, "Do this next", "Run x on Haiku", 'data-act="action-apply"', 'data-act="action-copy"', "model: haiku", "Dismiss…", "80% sure", 'href="#glossary?metric=model.avoidable"');
-  assert.equal(doNextCard(null), "");
-  assert.equal(doNextCard({ actions: [], next: [] }), "");
+test("each action's card and button, status chips, and the Apply dialog's diff (Overview's Do this next is the briefing's top cards)", () => {
+  const card = [ui(), ui({ id: "c", do: "copy", change: null, snippet: "model: haiku", metrics: ["model.avoidable"] })].map((a) => actionCard(a, { canApply: true })).join("");
+  has(card, "Run x on Haiku", 'data-act="action-apply"', 'data-act="action-copy"', "model: haiku", "Dismiss…", "80% sure", 'href="#glossary?metric=model.avoidable"');
   has(actionButton(ui(), {}), "wit apply agent-model-x");
   has(actionButton(ui({ do: "practise" })), 'href="#coach"');
   assert.equal(actionButton(null), "");
@@ -809,7 +809,6 @@ test("every Why? ends with its matching action; Improvements lists them all; Coa
   has(progressLines(d.wit_actions), "Since you applied it");
   has(renderSummary("cost", { wit_tasks: { totals: {}, byCategory: [], byModel: [], days: [] }, ...d }, defs, {}), "Since you applied it");
   has(renderSummary("coach", { wit_prompts: { sentence: "s", days: [], skills: [] }, ...d }, defs, {}), "Since you applied it");
-  has(renderSummary("overview", { wit_status: { waiting: [], inFlight: [] }, wit_actions: { actions: [ui()], next: ["agent-model-x"] } }, defs, { canApply: true }), "Do this next", 'data-act="action-apply"');
   has(coachCard({ session: "s", at: 1, intent: "fix", score: 50, band: "Developing", text: "t", skills: [], fit: { verdict: "over", modelLabel: "Opus", demandLabel: "Light", verdictLabel: "Overpowered", why: "w", tip: "/model haiku" } }), 'data-act="coach-fitwrong"', "This verdict is wrong", "Next time:");
   assert.ok(!coachCard({ session: "s", at: 1, intent: "fix", score: 50, band: "Developing", text: "t", skills: [], fit: { verdict: "unknown" } }).includes("coach-fitwrong"));
   has(renderAgentFit({ agents: [{ type: "Explore", configured: null, definedIn: "built-in", model: "Opus 5.5", runs: 3, light: 1, under: 0, fits: false, note: "n", saving: 1 }, { type: "deep", configured: "opus", definedIn: "user", model: "Opus 5.5", runs: 3, light: 0, under: 0, fits: true, note: "n", saving: 0 }] }), "Configured", "Ran on", "default", "built-in", "opus", "user");

@@ -9,9 +9,10 @@
 // chapter notice at the top of the panel. Pure: the shell passes the answers (wit_evolution's teaser,
 // the loader's frames and page), the drafts its keys hold, the drill it keeps open and what it last said.
 // Names carry a tl prefix: the page bundle shares one scope.
-import { esc } from "../format.js";
+import { esc, fmtCount } from "../format.js";
 import { HX_KEY_TABLE } from "./gestures.js";
-import { PB_IDLE, PB_RANK, pbBar, pbChapters, pbHelp, pbMotionStyle, pbNotice, pbRankOf, pbSeconds } from "./playback.js";
+import { PB_IDLE, PB_RANK, pbBar, pbChapters, pbEntityRank, pbHelp, pbMotionStyle, pbNotice, pbRankOf, pbSeconds } from "./playback.js";
+import { rpPanel } from "./replay.js";
 import { hsPanel } from "./summary.js";
 import { hmPanel } from "./timemap.js";
 import { nmPanel } from "../code/mutes.js";
@@ -45,11 +46,11 @@ export function tlIndexOf(strip, ref) {
 /** The ref a column writes into the link: a tag at its end, else its 12-character SHA. */
 export const tlRefAt = (strip, i) => strip.tags.find((t) => t.pos === strip.cols.pos[i])?.name ?? strip.cols.sha[i];
 
-/** What a slider says of a column: "<sha7> '<subject>' <day>", or for a bucket "<sha7>, <day> (k commits)". */
+/** What a slider says of a column: "<sha7> '<subject>' <day>", or for a bucket "<sha7>, <day> (k commits)", "(1 commit)" for one. */
 export function tlValueText(strip, i) {
   const c = strip.cols;
   const sha = c.sha[i].slice(0, 7);
-  if (strip.bucket > 1) return `${sha}, ${tlDay(c.t[i])} (${c.pos[i] - (i ? c.pos[i - 1] : strip.domain.from - 1)} commits)`;
+  if (strip.bucket > 1) return `${sha}, ${tlDay(c.t[i])} (${fmtCount(c.pos[i] - (i ? c.pos[i - 1] : strip.domain.from - 1), "commit")})`;
   return `${sha} '${c.subject[i]}' ${tlDay(c.t[i])}`;
 }
 
@@ -125,13 +126,15 @@ function tlEnds(strip, frames, t) {
   return { a, b, at: tlInRange(linked, a, b) ? linked : b };
 }
 
-/** A chapter candidate for each tag on the strip and each new flag in the summary, at its column, with the words its notice says. */
+/** A chapter candidate for each tag on the strip, each new flag and each new endpoint, table (2.14) or Infra entity (2.15) in the summary, at its column, with the words its notice says. */
 function tlCandidates(strip, page) {
   const at = (c) => ({ ...c, words: tlValueText(strip, c.col) });
   const tags = strip.tags.map((x) => ({ col: tlColOf(strip, x.pos), rank: PB_RANK.release, kind: "release", name: x.name, title: x.name }));
-  const items = (page?.summary?.sections ?? []).flatMap((s) => s.items ?? []);
+  const sections = page?.summary?.sections ?? [];
+  const items = sections.flatMap((s) => s.items);
   const flags = items.map((f) => ({ f, rank: pbRankOf(f) })).filter((x) => x.rank).map(({ f, rank }) => ({ col: tlIndexOf(strip, f.commit.sha), rank, kind: "flag", item: f, title: f.story }));
-  return [...tags, ...flags].filter((c) => c.col >= 0).map(at);
+  const entities = sections.flatMap((s) => s.entities ?? []).filter(pbEntityRank).map((e) => ({ col: tlIndexOf(strip, e.commit.sha), rank: pbEntityRank(e), kind: "entity", item: e, title: e.story }));
+  return [...tags, ...flags, ...entities].filter((c) => c.col >= 0).map(at);
 }
 
 /**
@@ -160,11 +163,11 @@ function tlOpen(strip, pc, t, ctx) {
 /** The strip's HEAD end: back to Now. */
 const tlNow = (ctx) => `<a id="tl-now" href="${esc(ctx.nowHref)}" class="tl-end">Now</a>`;
 
-/** History's readiness in words: a reason's notice, Complete, or how far the range is read. */
+/** History's readiness in words: a reason's notice, Complete, or how far the range is read (the page's `read`, 0 from an answer before 2.14). */
 function tlReadiness(frames, page) {
   if (frames?.reason) return frames.range.notice ?? `History can't show this range (${frames.reason.replace(/_/g, " ")}).`;
   const r = page?.readiness ?? frames?.readiness ?? null;
-  return r === "complete" ? "Complete" : r ? "Reading the range: commits listed, flags still being worked out" : "Reading the range…";
+  return r === "complete" ? "Complete" : r ? `Reading the range… ${page?.read ?? 0}%: commits listed, flags and entities still being worked out` : "Reading the range…";
 }
 
 /**
@@ -185,7 +188,7 @@ function tlExtend(x, ctx) {
   return x ? `<p class="tl-extend"><a id="tl-extend" href="${esc(ctx.rangeHref(x.from, x.to))}">${esc(tlExtendWords(x))}</a></p>` : "";
 }
 
-/** The panel: in Now the teaser, in History a chapter's notice, the range's label, readiness and summary (Play the story from the range's first commit, with how long it plays); the selection in both. */
+/** The panel: in Now the teaser, in History a chapter's notice, the range's label, readiness and summary (Play the story from the range's first commit, with how long it plays) and Replay TDD for the commit at the playhead; the selection in both. */
 function tlPanel(t, ctx, frames, pc) {
   const sel = t.sel ? `<p class="tl-sel">Selected: ${esc(t.sel)}</p>` : "";
   const grip = `<button type="button" class="tl-grip" aria-expanded="${t.sheet !== "peek"}" aria-controls="hx-panel-more">History details</button>`;
@@ -208,7 +211,10 @@ function tlPanel(t, ctx, frames, pc) {
     peek = `${notice}<h3 class="tl-label">${esc(label)}</h3>${tlExtend(tlExtendOf(frames, t.openHead), ctx)}`;
     // The selected file at the playhead (ARCH-26): its change and each flag's lifecycle, once the Map at the playhead is read.
     const at = t.sel && t.map?.map ? hmPanel(t.map.map, t.sel, { mute: !!t.canMute }) : sel;
-    more = `<p class="tl-ready meta">${esc(tlReadiness(frames, t.page))}</p>${summary}${at}`;
+    // Replay TDD (PRAC-31) for the commit at the playhead, only where the page can change things.
+    const strip = frames?.strip;
+    const replay = t.canReplay && strip ? rpPanel({ sha: strip.cols.sha[pc.at], subject: strip.cols.subject[pc.at], run: t.replay }) : "";
+    more = `<p class="tl-ready meta">${esc(tlReadiness(frames, t.page))}</p>${summary}${replay}${at}`;
   }
   return `<aside id="hx-panel" class="tl-panel" aria-label="History">${grip}<div class="tl-peek">${peek}</div><div id="hx-panel-more" class="tl-more">${more}</div></aside>`;
 }
@@ -220,7 +226,8 @@ const tlStatus = (t) => `<p id="hx-status" class="meta hx-status" role="status">
  * The stage's time parts: t { history, teaser, frames (the loader's answer for the link's range, none while it
  * is read), last (the frames last drawn), page, at (the link's playhead), draft ({ a, b, at } the keys hold),
  * sheet ("side", "peek" or "open"), sel, drill (the summary's open keys), status, openHead (HEAD as the range was first
- * read, for the extend line), canMute (Mute may be drawn), now (Now's flags by key, the Code tab's answer's `now`), pulses (the touched-file pulses started so far) }, ctx { nowHref,
+ * read, for the extend line), canMute (Mute may be drawn), canReplay (Replay may be drawn), replay (the newest replay run the page
+ * knows of, or null), now (Now's flags by key, the Code tab's answer's `now`), pulses (the touched-file pulses started so far) }, ctx { nowHref,
  * rangeHref(from, to, at?), href(focus, { only, sel }) } → { strip, panel, status, data }.
  */
 export function tlParts(t, ctx) {

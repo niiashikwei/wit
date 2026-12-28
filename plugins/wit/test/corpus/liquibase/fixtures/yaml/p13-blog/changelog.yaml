@@ -1,0 +1,107 @@
+# Blog schema
+databaseChangeLog:
+  - property:
+      name: uuid_type
+      value: uuid
+      dbms: postgresql
+  - property:
+      name: smtp_password
+      value: Pl4nted-Yaml-Secret
+  - preConditions:
+      - dbms:
+          type: postgresql
+  - changeSet:
+      id: "1"
+      author: "ines"
+      comment: "createTable posts; addColumn later"
+      changes:
+        - createTable:
+            tableName: posts
+            remarks: drops nothing
+            columns:
+              - column:
+                  name: id
+                  type: ${uuid_type}
+                  constraints: {primaryKey: true, nullable: false}
+              - column:
+                  name: author_id
+                  type: ${uuid_type}
+              - column:
+                  name: "Title"
+                  type: VARCHAR(300)
+              - column:
+                  name: published
+                  type: BOOLEAN
+                  defaultValueBoolean: false
+  - changeSet:
+      id: "2"
+      author: ines
+      changes:
+        - sql: CREATE TABLE comments (id uuid PRIMARY KEY, post_id uuid REFERENCES posts (id), body text)
+  - changeSet:
+      id: "3"
+      author: ines
+      changes:
+        - sql:
+            splitStatements: true
+            stripComments: true
+            sql: |-
+              CREATE INDEX ix_comments_post ON comments (post_id);
+              /* ALTER TABLE comments ADD COLUMN spam_score real; */
+              ALTER TABLE comments ADD COLUMN created_at timestamptz;
+  - changeSet:
+      id: "4"
+      author: ines
+      changes:
+        - dropColumn:
+            tableName: posts
+            columns:
+              - column:
+                  name: published
+              - column:
+                  name: author_id
+        - renameTable:
+            oldTableName: comments
+            newTableName: post_comments
+      rollback:
+        - renameTable:
+            oldTableName: post_comments
+            newTableName: comments
+        - addColumn:
+            tableName: posts
+            columns:
+              - column: {name: published, type: boolean}
+  # - changeSet:
+  #     id: "5"
+  #     author: ines
+  #     changes:
+  #       - dropTable:
+  #           tableName: posts
+  - changeSet:
+      id: "6"
+      author: ines
+      changes:
+        - createTable: {tableName: tags, columns: [{column: {name: id, type: int}}, {column: {name: label, type: "varchar(50)"}}]}
+        - tagDatabase: {tag: v1}
+  - changeSet:
+      id: "7"
+      author: ines
+      changes:
+        - dropTable:
+            tableName: tags
+            cascadeConstraints: true
+  - changeSet:
+      id: "8"
+      author: ines
+      changes:
+        - addColumn:
+            tableName: posts
+            columns:
+              - column:
+                  name: slug
+                  type: varchar(160)
+                  remarks: "renameColumn slug -> permalink is planned"
+        - renameColumn:
+            tableName: posts
+            oldColumnName: Title
+            newColumnName: headline

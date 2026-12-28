@@ -1,0 +1,126 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Alerts",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/alerts": {
+      "get": {
+        "summary": "Get alerts",
+        "operationId": "getAlerts",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Post alerts",
+        "operationId": "postAlerts",
+        "tags": [
+          "alerts"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/alerts/{alertId}": {
+      "get": {
+        "summary": "Get alert",
+        "operationId": "getAlert",
+        "parameters": [
+          {
+            "name": "alertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "patch": {
+        "summary": "Patch alert",
+        "operationId": "patchAlert",
+        "tags": [
+          "alert"
+        ],
+        "parameters": [
+          {
+            "name": "alertId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "webhooks": {
+    "alertFired": {
+      "post": {
+        "summary": "Post alert-fired",
+        "operationId": "postAlertFired",
+        "tags": [
+          "alert-fired"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "alertCleared": {
+      "post": {
+        "summary": "Post alert-cleared",
+        "operationId": "postAlertCleared",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "pathItems": {
+      "/alerts/internal": {
+        "get": {
+          "summary": "Get internal",
+          "operationId": "getInternal",
+          "responses": {
+            "200": {
+              "description": "OK"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Alert": {
+        "properties": {
+          "paths": {
+            "type": "array"
+          }
+        }
+      }
+    }
+  }
+}

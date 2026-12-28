@@ -14,10 +14,18 @@
  * - An **event** (git-proxy TDD, the design breach) in (A, B] is introduced at its commit and never
  *   carried or fixed.
  *
+ * Entities (2.14) are added, changed or removed by their declared state at A against B (`entityTruth`).
+ *
+ * A commit's Replay (2.14, PRAC-31; `replays`): red-then-green clears its git-proxy TDD events (family
+ * tdd, likely); already passed and did not pass clear them too and add a replayed flag, an event
+ * (`replayed@<step>`, tdd, not likely) on the files it names and those of the test-afters it clears
+ * (none: no flag); inconclusive, not
+ * runnable and no tests change nothing (`replayTruth`).
+ *
  * Blame is the commit that started the lifetime (for fixed: the one that ended it), named on main's
  * line; a finding that came in through a merge also names the side commit it came from (`via`).
  */
-import { type Family, type FlagState, flagStates, type LifecycleClass, parentsOf, type Scenario, type Step, taggedSteps } from "./scenario-types.ts";
+import { entityStates, type Family, type FlagState, flagStates, type LifecycleClass, parentsOf, same, type Scenario, type Step, taggedSteps } from "./scenario-types.ts";
 import { firstParents, releaseTags } from "./truth.ts";
 
 export type { LifecycleClass };
@@ -48,6 +56,17 @@ export type RangeTruth = { from: string; to: string; swap?: true; findings: Rang
 export function mainLine(s: Scenario): { steps: Step[]; pos: Map<string, number> } {
   const steps = firstParents(s);
   return { steps, pos: new Map(steps.map((st, i) => [st.id, i])) };
+}
+
+/** Main's first-parent line, and each range end's position on it: an id off the line is refused by name. */
+function placed(s: Scenario): { steps: Step[]; at: (id: string) => number } {
+  const { steps, pos } = mainLine(s);
+  const at = (id: string) => {
+    const p = pos.get(id);
+    if (p === undefined) throw new Error(`${id} is not a commit on main's first-parent line`);
+    return p;
+  };
+  return { steps, at };
 }
 
 /** The step a commit is pinned to on main's line: itself, or the line commit it was cut from. */
@@ -116,12 +135,7 @@ export function ranked(fs: RangeFinding[]): string[][] {
  * earlier is only known to start at or before it (bounded). A after B is no range: it says to swap.
  */
 export function rangeTruth(s: Scenario, from: string, to: string, { folded }: { folded?: string } = {}): RangeTruth {
-  const { steps, pos } = mainLine(s);
-  const at = (id: string) => {
-    const p = pos.get(id);
-    if (p === undefined) throw new Error(`${id} is not a commit on main's first-parent line`);
-    return p;
-  };
+  const { steps, at } = placed(s);
   const [a, b] = [at(from), at(to)];
   const floor = folded === undefined ? -1 : at(folded);
   if (a > b) return { from, to, swap: true, findings: [], order: [] };
@@ -154,15 +168,69 @@ export function rangeTruth(s: Scenario, from: string, to: string, { folded }: { 
     } else findings.push({ ...base(atB), class: "carried", blame });
   }
   for (let i = a + 1; i <= b; i++) {
+    const replay = replayOf(steps[i]!);
     for (const st of [...side[i]!, steps[i]!]) {
       for (const e of st.events ?? []) {
+        if (st === steps[i] && replay.cleared.includes(e.id)) continue;
         findings.push({ id: e.id, class: "introduced", family: e.family, rule: e.rule, severity: e.severity ?? 1, subjects: e.subjects, likely: e.likely ?? false, event: true, blame: { step: steps[i]!.id, ...(st === steps[i] ? {} : { via: st.id }), exact: true } });
       }
+    }
+    // The files it names, and those of the test-afters it clears.
+    const afters = (steps[i]!.events ?? []).filter((e) => e.rule === "test-after" && replay.cleared.includes(e.id)).flatMap((e) => e.subjects);
+    const subjects = [...new Set([...(steps[i]!.replays?.subjects ?? []), ...afters])].sort();
+    if (replay.effect === "flag" && subjects.length) {
+      findings.push({ id: `${REPLAYED}@${steps[i]!.id}`, class: "introduced", family: "tdd", rule: REPLAYED, severity: 1, subjects, likely: false, event: true, blame: { step: steps[i]!.id, exact: true } });
     }
   }
   const order = ranked(findings);
   const rank = new Map(order.flat().map((id, i) => [id, i]));
   return { from, to, findings: findings.sort((x, y) => rank.get(x.id)! - rank.get(y.id)!), order };
+}
+
+/** The replayed flag's rule. */
+const REPLAYED = "replayed";
+/** What a commit's replay does to its TDD evidence. */
+export type ReplayCase = { step: string; verdict: string; effect: "clears" | "flag" | "none"; cleared: string[] };
+
+/** A step's replay: what it does, and the git-proxy TDD events (family tdd, likely) it clears. */
+function replayOf(st: Step): Omit<ReplayCase, "step" | "verdict"> {
+  const v = st.replays?.verdict;
+  const effect = v === "red-then-green" ? "clears" : v === "tests already passed without the change" || v === "tests did not pass at the commit" ? "flag" : "none";
+  return { effect, cleared: effect === "none" ? [] : (st.events ?? []).filter((e) => e.family === "tdd" && e.likely).map((e) => e.id) };
+}
+
+/** Each replayed commit on main's first-parent line in (A, B], with what its verdict does to its TDD evidence. */
+export function replayTruth(s: Scenario, from: string, to: string): ReplayCase[] {
+  const { steps, at } = placed(s);
+  return steps.slice(at(from) + 1, at(to) + 1).flatMap((st) => (st.replays ? [{ step: st.id, verdict: st.replays.verdict, ...replayOf(st) }] : []));
+}
+
+/** An entity's class in a range (§5): added, changed (its name or attributes differ) or removed, with the step that made it so: where its current life began, its latest change, or where it ended. */
+export type EntityChange = { id: string; kind: string; class: "added" | "changed" | "removed"; step: string };
+
+/**
+ * Each declared entity whose state at B differs from its state at A, (A, B] on main's first-parent
+ * line, sorted by id, with the step that made it so. One added and removed inside the range, or changed and changed back, is left out,
+ * as transient findings are.
+ */
+export function entityTruth(s: Scenario, from: string, to: string): EntityChange[] {
+  const { steps, at } = placed(s);
+  const [a, b] = [at(from), at(to)];
+  if (a > b) throw new Error(`${from} is after ${to}`);
+  const states = entityStates(s, steps.map((st) => st.id));
+  const held = steps.map((st) => states.get(st.id)!);
+  const out: EntityChange[] = [];
+  for (const id of [...new Set([...held[a]!.keys(), ...held[b]!.keys()])].sort()) {
+    const [atA, atB] = [held[a]!.get(id), held[b]!.get(id)];
+    if (same(atA, atB)) continue;
+    const cls = !atA ? "added" : !atB ? "removed" : "changed";
+    // Added: where its current life began; removed: where it ended; changed: its latest change.
+    const made = { added: (i: number) => !held[i - 1]!.has(id) && held[i]!.has(id), removed: (i: number) => held[i - 1]!.has(id) && !held[i]!.has(id), changed: (i: number) => !same(held[i - 1]!.get(id), held[i]!.get(id)) }[cls];
+    let step = b;
+    while (!made(step)) step--;
+    out.push({ id, kind: (atB ?? atA)!.kind, class: cls, step: steps[step]!.id });
+  }
+  return out;
 }
 
 /** The ranges to check (§Simulated project): every pair of tagged commits, each pinned to main's line, then each step boundary on it. */
@@ -203,6 +271,9 @@ const previousMinor = (rel: Release[], v: [number, number, number]) => rel.filte
 /** The last patch of `v`'s minor, by version. */
 const lastPatch = (rel: Release[], v: [number, number, number]) => rel.filter((r) => r.version && minorOf(r.version) === minorOf(v)).sort(byVersion).at(-1);
 
+/** A count and its noun, plural unless one: "1 commit", "2 commits". */
+const count = (n: number, noun: string) => `${n} ${noun}${n === 1 ? "" : "s"}`;
+
 /**
  * The default range (Time model), restated from the declarations: B₀ is where HEAD's branch left main
  * (main's tip when HEAD is on main); the horizon is the first-parent commits up to it, at most
@@ -221,15 +292,15 @@ export function defaultRange(s: Scenario): { rule: 1 | 2 | 3; from: string; to: 
   const horizon = Math.min(s.limits?.horizon ?? 20_000, b0 + 1);
   const rel = releasesOf(s).filter((r) => r.pos <= b0);
   const last = rel.at(-1);
-  if (last && b0 - last.pos >= Math.max(10, 0.05 * horizon)) return { rule: 1, from: last.step, to, n: b0 - last.pos, label: `Since ${last.name}: ${b0 - last.pos} unreleased commits` };
+  if (last && b0 - last.pos >= Math.max(10, 0.05 * horizon)) return { rule: 1, from: last.step, to, n: b0 - last.pos, label: `Since ${last.name}: ${count(b0 - last.pos, "unreleased commit")}` };
   if (last && rel.length >= 2) {
     const prev = (last.version && previousMinor(rel, last.version)) || rel.at(-2)!;
     const n = last.pos - prev.pos;
     const minor = last.version ? `${last.prefix}${last.version[0]}.${last.version[1]}` : last.name;
-    return { rule: 2, from: prev.step, to: last.step, n, label: `What ${minor} shipped (${prev.name} → ${last.name}, ${n} commits)` };
+    return { rule: 2, from: prev.step, to: last.step, n, label: `What ${minor} shipped (${prev.name} → ${last.name}, ${count(n, "commit")})` };
   }
   const from = Math.max(0, b0 - 50);
-  return { rule: 3, from: steps[from]!.id, to, n: b0 - from, label: `Last ${b0 - from} commits` };
+  return { rule: 3, from: steps[from]!.id, to, n: b0 - from, label: `Last ${count(b0 - from, "commit")}` };
 }
 
 /**
@@ -260,17 +331,17 @@ export function releaseRange(s: Scenario, name: string): { from: string; to: str
  * finding (3, a new endpoint or table, is 2.14's); at one commit, by kind.
  */
 export function chapters(s: Scenario, from: string, to: string): { step: string; kind: 1 | 2 | 4; what: string }[] {
-  const { steps, pos } = mainLine(s);
+  const { steps, at } = placed(s);
   const rel = releasesOf(s);
   const out: { step: string; kind: 1 | 2 | 4; what: string }[] = [];
-  for (let i = pos.get(from)! + 1; i <= pos.get(to)!; i++) {
+  for (let i = at(from) + 1; i <= at(to); i++) {
     const step = steps[i]!.id;
     for (const r of rel) if (r.pos === i) out.push({ step, kind: 1, what: r.name });
     for (const f of rangeTruth(s, steps[i - 1]!.id, step).findings) {
       if (f.class === "introduced" || f.class === "reintroduced") out.push({ step, kind: weight(f) === 0 ? 2 : 4, what: f.id });
     }
   }
-  return out.sort((x, y) => pos.get(x.step)! - pos.get(y.step)! || x.kind - y.kind);
+  return out.sort((x, y) => at(x.step) - at(y.step) || x.kind - y.kind);
 }
 
 /** Per module (a subject's folder), how many of the findings of `family` touch it. */

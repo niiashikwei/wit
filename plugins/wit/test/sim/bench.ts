@@ -6,21 +6,27 @@
  *   click to content once prefetched, opening a "Why?", opening details, changing the range, ⌘K search,
  *   and the page's JavaScript heap;
  * - PERF-8 (2.12): the Map's SVG redraw by file count (which sets SVG_MAX_NODES), the Code tab's click to content in
- *   frames, the layout of 10,000 files, the frame time per renderer (reported, with the machine), the `limits`
- *   defaults and wit_codebase's answer as MCP sends it;
- * - PERF-8 (2.13): History's Tier 0, Tier 2 and full fill by the detached filler, with wit_status during it, history.db's size, History's answers
- *   cold and kept with their own sizes, wit_evolution over MCP, blame kept, and opening, brushing, stepping and
- *   seeking History in the page.
+ *   frames, the layout of 10,000 files, the frame time per renderer (each data-renderer, WebGL2's from 2.15;
+ *   reported, with the machine), the `limits` defaults and wit_codebase's answer as MCP sends it;
+ * - PERF-8 (2.13): History's Tier 0, Tier 2 and full fill by the detached filler (the server and filler are dist/'s, as
+ *   they ship: bench:sim builds first), with wit_status during it and the filler's peak RSS (sampled), history.db's size, History's answers cold and kept with their own sizes, wit_evolution over MCP,
+ *   blame kept, and opening, brushing, stepping and seeking History in the page; on xl, xl/4's fill beside it (the full
+ *   fill's linearity);
+ * - PERF-8 (2.15): the small multiples' detail of wit_evolution_page, cold and kept, with its size.
+ * The page rows run in Chrome on the machine's own GPU (GPU_LAUNCH), never the browser tests' SwiftShader: the header
+ * names the WebGL renderer, and on a software one no page row is judged (the run fails as not measured on a hardware GPU).
+ * They run in three groups, each alone on a fresh page (onItsOwn): the views and designs, the Map's rows in the default
+ * design, and History in the page.
  * Prints a table and writes build/bench-sim.json; `budgets` (exported) are the PERF-7 limits it checks, and
  * `budgetsFor(size)` them with PERF-8's xl column for xl and xl/4.
  */
-import { execFileSync, spawn } from "node:child_process";
+import { execFile, execFileSync, spawn } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, statSync, writeFileSync } from "node:fs";
 import { cpus, platform, tmpdir } from "node:os";
 import { join } from "node:path";
 import { chromium, type Page } from "@playwright/test";
 import { envFor, seedProject } from "../e2e/fixtures.ts";
-import { LAUNCH } from "../e2e/launch.ts";
+import { GPU_LAUNCH } from "../e2e/launch.ts";
 import { VIEWS } from "../../web/src/nav.js";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { HX_LIMITS, SVG_MAX_NODES } from "../../web/src/history/lod.js";
@@ -32,6 +38,7 @@ import { getMeta } from "../../src/core/store.ts";
 import { PASS } from "../../src/collect/history-meta.ts";
 import { handle } from "../../src/surfaces/mcp.ts";
 import { folderName, parseSize, simulate, type Size } from "./project.ts";
+import { MAX_BYTES } from "../../src/analyze/briefing.ts";
 
 /** PERF-7's limits, for the large project (a year: ~3,000 sessions, ~5,000 commits, 700 modules). */
 export const budgets = {
@@ -41,10 +48,14 @@ export const budgets = {
   restartMs: 3000,
   /** A computed (cold) answer, worst over the views' answers. */
   coldMs: 3000,
+  /** The cost chip's answer (wit_overhead) cold, since start included: kept days plus the reads since, never the whole history (BUD-15). */
+  chipColdMs: 1000,
   /** A kept (warm) answer. */
   warmMs: 50,
   /** An answer's size: long lists are capped (the router's 1,000 prompts, 200 tasks). */
   bytes: 400_000,
+  /** wit_briefing's own size: its contract (OVER-1) is 8 KB on the large project. */
+  briefingBytes: MAX_BYTES,
   /** A view's first content after the page opens, nothing prefetched yet. */
   firstViewMs: 5000,
   /** A tab's click to content, once prefetched. */
@@ -70,6 +81,10 @@ export const budgets = {
   fillMs: 60_000,
   /** wit_status during the first fill, p95. */
   statusDuringFillMs: 100,
+  /** The filler's peak RSS, in MB: reported on large, PERF-8's 256 MB on xl. */
+  fillerRssMb: Infinity,
+  /** The full fill's growth from xl/4 to xl, 4× the history (PERF-8's linearity: under 8× the time). */
+  fillGrowth: 8,
   /** history.db's size per 1,000 commits, in MB. */
   historyMbPer1000: 20,
   /** A History answer, cold and kept. */
@@ -91,9 +106,10 @@ export const budgets = {
  * PERF-8's xl column where it differs from large's, for xl and xl/4 (the same tree): the metadata pass over 20,000
  * commits within 10 s; Tier 2 within 30 s (the plan's "(files at B + changed blobs) ÷ measured throughput + 2 s, about
  * 30 s": the bench doesn't measure throughput, so the figure); the full fill reported, not checked (its row is linearity,
- * 4× history in under 8× time, which needs xl/4's run beside xl's). PERF-7's budgets stay large's: they are its project's.
+ * 4× history in under 8× time, which needs xl/4's run beside xl's: `fillGrowth`); the filler's peak RSS within 256 MB, xl/4's filler too.
+ * PERF-7's budgets stay large's: they are its project's.
  */
-const XL_BUDGETS = { metaMs: 10_000, tier2Ms: 30_000, fillMs: Infinity };
+const XL_BUDGETS = { metaMs: 10_000, tier2Ms: 30_000, fillMs: Infinity, fillerRssMb: 256 };
 /** The budgets a size is judged by. */
 export function budgetsFor(size: Size): typeof budgets {
   return size === "xl" || size === "xl/4" ? { ...budgets, ...XL_BUDGETS } : budgets;
@@ -102,7 +118,7 @@ export function budgetsFor(size: Size): typeof budgets {
 /** PERF-8's Payloads row: each History answer's own size limit; the others keep PERF-7's. */
 export const HISTORY_BYTES = { wit_evolution_page: PAGE_MAX, "wit_evolution_page markdown": PAGE_MAX, wit_evolution_frames: 250 * 1024 };
 
-/** The History answers the bench times, cold then kept: the compact one on a focus (the default range's was read while filling), the teaser, the page with its Markdown and Map, and the frames. */
+/** The History answers the bench times, cold then kept: the compact one on a focus (the default range's was read while filling), the teaser, the page with its Markdown and Map, the frames and (2.15) the small multiples. */
 export const HISTORY_ANSWERS: { what: string; tool: string; query: Record<string, string> }[] = [
   { what: "wit_evolution", tool: "wit_evolution", query: { focus: "src" } },
   { what: "wit_evolution teaser", tool: "wit_evolution", query: { detail: "teaser" } },
@@ -110,7 +126,47 @@ export const HISTORY_ANSWERS: { what: string; tool: string; query: Record<string
   { what: "wit_evolution_page markdown", tool: "wit_evolution_page", query: { detail: "markdown" } },
   { what: "wit_evolution_page map", tool: "wit_evolution_page", query: { detail: "map" } },
   { what: "wit_evolution_frames", tool: "wit_evolution_frames", query: {} },
+  // PERF-8's 2.15 row: the small multiples' detail ships (ARCH-47) though the page draws it only from 2.17.
+  { what: "wit_evolution_page multiples", tool: "wit_evolution_page", query: { detail: "multiples" } },
 ];
+
+/**
+ * The filler's RSS in KB from `ps -A -o rss=,command=`: the `history-fill` process for `root` (another project's
+ * filler, the server and git are not it); the larger of two (a takeover); 0 when none runs.
+ */
+export function fillerRssKb(ps: string, root: string): number {
+  let kb = 0;
+  for (const line of ps.split("\n")) {
+    const m = /^\s*(\d+)\s+(.*)$/.exec(line);
+    if (!m || !/\shistory-fill\s/.test(m[2]!)) continue;
+    const project = /\s--project\s+(\S+)/.exec(m[2]!)?.[1];
+    if (project === root) kb = Math.max(kb, Number(m[1]));
+  }
+  return kb;
+}
+
+/** Samples an RSS (KB) every `ms` until stopped; stop() gives the most it saw, in MB (10^6 bytes, as history.db is counted) with one decimal. */
+export function peakRss(sample: () => Promise<number>, ms = 100): { stop(): Promise<number> } {
+  let peak = 0;
+  let on = true;
+  const loop = (async () => {
+    while (on) {
+      peak = Math.max(peak, await sample());
+      await new Promise((r) => setTimeout(r, ms));
+    }
+  })();
+  return {
+    async stop() {
+      on = false;
+      await loop;
+      return Math.round(((peak * 1024) / 1e6) * 10) / 10;
+    },
+  };
+}
+
+/** The filler's RSS for `root` now, in KB, from ps. */
+const psFiller = (root: string) => () =>
+  new Promise<number>((ok) => execFile("ps", ["-A", "-o", "rss=,command="], { maxBuffer: 64 * 1024 * 1024 }, (_e, out) => ok(fillerRssKb(String(out ?? ""), root))));
 
 /** The 95th percentile of some timings (nearest rank; 0 for none). */
 export function p95(xs: number[]): number {
@@ -166,11 +222,13 @@ export type Report = {
   limits?: ReturnType<typeof limitsNow>;
   mcp?: { tool: string; bytes: number }[];
   machine?: string;
+  /** The WebGL renderer the page rows ran on (null: no WebGL); on a software one, or none named, they are not judged. */
+  gpu?: string | null;
   /** PERF-8 (2.13): History on the same project. */
   history?: HistoryReport;
   over: string[];
 };
-/** PERF-8's 2.13 rows: the fill, wit_status during it, history.db's size, the answers, MCP's, blame, and the page's open, brush, step and seek. */
+/** PERF-8's 2.13 rows: the fill, wit_status and the filler's RSS during it, xl/4's fill, history.db's size, the answers, MCP's, blame, and the page's open, brush, step and seek. */
 export type HistoryReport = {
   commits: number;
   metaMs: number;
@@ -178,6 +236,10 @@ export type HistoryReport = {
   tier2Ms: number;
   fillMs: number;
   statusP95Ms: number;
+  /** The filler's peak RSS while it filled, sampled (absent: not measured). */
+  fillerRssMb?: number;
+  /** xl/4's fill beside xl's, for the full fill's linearity (absent: not run). */
+  quarter?: { commits: number; fillMs: number; fillerRssMb?: number };
   dbMb: number;
   answers: { what: string; coldMs: number; warmMs: number; bytes: number }[];
   mcpBytes: number;
@@ -187,25 +249,25 @@ export type HistoryReport = {
 };
 
 type Budgets = typeof budgets;
-/** Each measure a report holds: its label, value, unit and limit, one line per measurement. */
-const MEASURES: ((r: Omit<Report, "over">, b: Budgets) => { what: string; value: number; limit: number; unit: string }[])[] = [
+/** Each measure a report holds: its label, value, unit and limit, one line per measurement; `page` marks those timed in the page, on its GPU. */
+const MEASURES: ((r: Omit<Report, "over">, b: Budgets) => { what: string; value: number; limit: number; unit: string; page?: true }[])[] = [
   (r, b) => [{ what: "first open", value: r.firstOpenMs, limit: b.firstOpenMs, unit: "ms" }, { what: "after a restart", value: r.restartMs, limit: b.restartMs, unit: "ms" }],
   (r, b) => r.api.flatMap((a) => [
-    { what: `${a.tool} cold`, value: a.coldMs, limit: b.coldMs, unit: "ms" },
+    { what: `${a.tool} cold`, value: a.coldMs, limit: a.tool === "wit_overhead" ? b.chipColdMs : b.coldMs, unit: "ms" },
     { what: `${a.tool} warm`, value: a.warmMs, limit: b.warmMs, unit: "ms" },
-    { what: `${a.tool} size`, value: a.bytes, limit: b.bytes, unit: "B" },
+    { what: `${a.tool} size`, value: a.bytes, limit: a.tool === "wit_briefing" ? b.briefingBytes : b.bytes, unit: "B" },
   ]),
   (r, b) => r.views.flatMap((v) => [
-    { what: `${v.view} first content`, value: v.firstMs, limit: b.firstViewMs, unit: "ms" },
-    { what: `${v.view} tab`, value: v.tabMs, limit: b.tabMs, unit: "ms" },
+    { what: `${v.view} first content`, value: v.firstMs, limit: b.firstViewMs, unit: "ms", page: true },
+    { what: `${v.view} tab`, value: v.tabMs, limit: b.tabMs, unit: "ms", page: true },
   ]),
-  (r, b) => r.interactions.map((i) => ({ what: i.what, value: i.ms, limit: b.interactionMs, unit: "ms" })),
-  (r, b) => [{ what: "heap", value: r.heapMb, limit: b.heapMb, unit: "MB" }],
+  (r, b) => r.interactions.map((i) => ({ what: i.what, value: i.ms, limit: b.interactionMs, unit: "ms", page: true })),
+  (r, b) => [{ what: "heap", value: r.heapMb, limit: b.heapMb, unit: "MB", page: true }],
   // PERF-8: SVG redraws up to the limit fit the tab click's budget, and the limit is no more than the bench measures.
-  (r, b) => (r.svg ?? []).filter((s) => s.nodes <= SVG_MAX_NODES).map((s) => ({ what: `Map SVG redraw at ${s.nodes} files`, value: s.ms, limit: b.svgRedrawMs, unit: "ms" })),
-  (r) => (r.svgMaxNodes == null ? [] : [{ what: "SVG_MAX_NODES above what the bench measured", value: SVG_MAX_NODES, limit: r.svgMaxNodes, unit: "files" }]),
-  (r, b) => (r.codeTab ? [{ what: "Code tab click", value: r.codeTab.frames, limit: b.codeTabFrames, unit: "frames" }] : []),
-  (r, b) => (r.layoutMs == null ? [] : [{ what: "layout of 10,000 files", value: r.layoutMs, limit: b.layoutMs, unit: "ms" }]),
+  (r, b) => (r.svg ?? []).filter((s) => s.nodes <= SVG_MAX_NODES).map((s) => ({ what: `Map SVG redraw at ${s.nodes} files`, value: s.ms, limit: b.svgRedrawMs, unit: "ms", page: true })),
+  (r) => (r.svgMaxNodes == null ? [] : [{ what: "SVG_MAX_NODES above what the bench measured", value: SVG_MAX_NODES, limit: r.svgMaxNodes, unit: "files", page: true }]),
+  (r, b) => (r.codeTab ? [{ what: "Code tab click", value: r.codeTab.frames, limit: b.codeTabFrames, unit: "frames", page: true }] : []),
+  (r, b) => (r.layoutMs == null ? [] : [{ what: "layout of 10,000 files", value: r.layoutMs, limit: b.layoutMs, unit: "ms", page: true }]),
 ];
 /** PERF-8's 2.13 rows, for History. */
 const HISTORY_MEASURE: (typeof MEASURES)[number] = (r, b) => {
@@ -216,7 +278,10 @@ const HISTORY_MEASURE: (typeof MEASURES)[number] = (r, b) => {
     { what: "Tier 0 for the default range, after the metadata pass", value: h.tier0Ms - h.metaMs, limit: b.tier0Ms, unit: "ms" },
     { what: "Tier 2, the default range's flags", value: h.tier2Ms, limit: b.tier2Ms, unit: "ms" },
     { what: "History's full fill", value: h.fillMs, limit: b.fillMs, unit: "ms" },
+    ...(h.quarter ? [{ what: "the full fill, xl over xl/4 (4× the history)", value: Math.round((h.fillMs / h.quarter.fillMs) * 100) / 100, limit: b.fillGrowth, unit: "×" }] : []),
     { what: "wit_status during the fill (p95)", value: h.statusP95Ms, limit: b.statusDuringFillMs, unit: "ms" },
+    ...(h.fillerRssMb == null ? [] : [{ what: "the filler's peak RSS", value: h.fillerRssMb, limit: b.fillerRssMb, unit: "MB" }]),
+    ...(h.quarter?.fillerRssMb == null ? [] : [{ what: "the filler's peak RSS on xl/4", value: h.quarter.fillerRssMb, limit: b.fillerRssMb, unit: "MB" }]),
     { what: "history.db per 1,000 commits", value: Math.round((h.dbMb / h.commits) * 1000 * 10) / 10, limit: b.historyMbPer1000, unit: "MB" },
     ...h.answers.flatMap((a) => [
       { what: `${a.what} cold`, value: a.coldMs, limit: b.evolutionColdMs, unit: "ms" },
@@ -228,10 +293,10 @@ const HISTORY_MEASURE: (typeof MEASURES)[number] = (r, b) => {
     ...(h.blameWarmMs == null ? [] : [{ what: "blame, warm", value: h.blameWarmMs, limit: b.blameWarmMs, unit: "ms" }]),
     ...(h.ui
       ? [
-          { what: "open History, warm", value: h.ui.openMs, limit: b.openHistoryMs, unit: "ms" },
-          { what: "brush release", value: h.ui.brushMs, limit: b.brushMs, unit: "ms" },
-          { what: "step (p95)", value: h.ui.stepP95Ms, limit: b.stepMs, unit: "ms" },
-          { what: "seek, warm", value: h.ui.seekMs, limit: b.seekMs, unit: "ms" },
+          { what: "open History, warm", value: h.ui.openMs, limit: b.openHistoryMs, unit: "ms", page: true as const },
+          { what: "brush release", value: h.ui.brushMs, limit: b.brushMs, unit: "ms", page: true as const },
+          { what: "step (p95)", value: h.ui.stepP95Ms, limit: b.stepMs, unit: "ms", page: true as const },
+          { what: "seek, warm", value: h.ui.seekMs, limit: b.seekMs, unit: "ms", page: true as const },
         ]
       : []),
   ];
@@ -239,16 +304,38 @@ const HISTORY_MEASURE: (typeof MEASURES)[number] = (r, b) => {
 /** PERF-8's answers as MCP sends them, each within PERF-7's size. */
 const MCP_MEASURE: (typeof MEASURES)[number] = (r, b) => (r.mcp ?? []).map((m) => ({ what: `${m.tool} over MCP`, value: m.bytes, limit: b.bytes, unit: "B" }));
 
-/** Every limit a report breaks, as "what: measured > limit", each `limits` value that is not PERF-8's default, then each MCP size over PERF-7's. The frame time is reported, never checked. */
+/**
+ * A WebGL renderer that is not a hardware GPU: a software one (SwiftShader, llvmpipe, softpipe, Microsoft's basic
+ * renderer), or none named (no renderer, or Chrome's masked "WebKit WebGL" without the debug extension).
+ */
+export function softwareGpu(renderer: string | null | undefined): boolean {
+  return !renderer || /swiftshader|llvmpipe|softpipe|basic render|^webkit webgl$/i.test(renderer);
+}
+
+/** The header's line naming the GPU the page rows ran on, and that they are not judged when it is not a hardware one. */
+export function gpuLine(renderer: string | null | undefined): string {
+  return `page rows on: ${renderer || "no WebGL renderer"}${softwareGpu(renderer) ? " (not a hardware GPU: the page rows are not judged)" : ""}`;
+}
+
+/**
+ * Every limit a report breaks, as "what: measured > limit", each `limits` value that is not PERF-8's default, then each
+ * MCP size over PERF-7's. The frame time is reported, never checked. Page rows timed on a software GPU, or with no
+ * renderer named, are not judged: one line says so first, and fails the run.
+ */
 export function overBudget(r: Omit<Report, "over">, b: Budgets = budgets): string[] {
-  const over = (ms: (typeof MEASURES)[number][]) => ms.flatMap((m) => m(r, b)).filter((m) => m.value > m.limit).map((m) => `${m.what}: ${m.value} ${m.unit} > ${m.limit} ${m.unit}`);
+  const software = softwareGpu(r.gpu);
+  const rows = (ms: (typeof MEASURES)[number][]) => ms.flatMap((m) => m(r, b));
+  const over = (ms: (typeof MEASURES)[number][]) => rows(ms).filter((m) => !(software && m.page) && m.value > m.limit).map((m) => `${m.what}: ${m.value} ${m.unit} > ${m.limit} ${m.unit}`);
   const limits = Object.entries(r.limits ?? {}).filter(([k, v]) => LIMIT_DEFAULTS[k as keyof typeof LIMIT_DEFAULTS] !== v).map(([k, v]) => `limits ${k}: ${v} is not PERF-8's default ${LIMIT_DEFAULTS[k as keyof typeof LIMIT_DEFAULTS]}`);
-  return [...over(MEASURES), ...limits, ...over([MCP_MEASURE, HISTORY_MEASURE])];
+  const unjudged = rows([...MEASURES, MCP_MEASURE, HISTORY_MEASURE]).filter((m) => m.page).length;
+  const gpu = software ? [`the page rows: not measured on a hardware GPU (${r.gpu || "no WebGL renderer"}), so ${unjudged} not judged`] : [];
+  return [...gpu, ...over(MEASURES), ...limits, ...over([MCP_MEASURE, HISTORY_MEASURE])];
 }
 
 const HERE = import.meta.dirname;
 const VIEW_KEYS = (VIEWS as { key: string }[]).map((v) => v.key);
-const TOOLS = [...new Set((VIEWS as { tools: string[] }[]).flatMap((v) => v.tools))].sort();
+/** Every answer the views read, wit_briefing, which no view reads until the Overview does (2.16 slice 2), and the cost chip's wit_overhead, read on every view (2.16 slice 3). */
+export const BENCH_TOOLS = [...new Set([...(VIEWS as { tools: string[] }[]).flatMap((v) => v.tools), "wit_briefing", "wit_overhead"])].sort();
 
 /** Starts the server under the frozen clock, as `wit serve` runs it (cache and warm-up), or with neither. */
 function start(tmp: string, root: string, real: boolean, db: string, fill: "off" | "spawn" = "off"): Promise<{ base: string; stop: () => void }> {
@@ -277,7 +364,7 @@ async function measureApi(base: string) {
   // range than the timed one, so the cold Overview below is computed, not the answer kept from this.
   const ingest = await timed(`${base}/api/wit_overview?range=7d`);
   const api: Row[] = [];
-  for (const tool of TOOLS) {
+  for (const tool of BENCH_TOOLS) {
     const cold = await timed(`${base}/api/${tool}`);
     const warm = await timed(`${base}/api/${tool}`);
     if (!cold.ok) throw new Error(`${tool} failed`);
@@ -441,14 +528,58 @@ async function measureCodeTab(page: Page, base: string): Promise<{ frames: numbe
 }
 
 /**
- * PERF-8: the layout of 10,000 files (the median of 3, main-thread ms), and one frame per renderer: the Map drawn by
- * the page's own renderer at SVG_MAX_NODES files in SVG, and at 10,000 on the canvas in 2D and 2.5D (its scene drawn
- * in the design's tokens), from setting it on the page to the frame after next.
+ * The Map's frames PERF-8 times, one per row: in 2D or 3D (d3, the yaw) at a file count, with what the browser can
+ * draw (caps). Each renderer the stage's table has (each data-renderer) is drawn by at least one: SVG at
+ * SVG_MAX_NODES files, the 2D canvas above it, and in 3D the 2.5D canvas and WebGL2 (2.15, ARCH-43) at the 3D
+ * aggregate, their most buildings, and at 10,000 files, their modules.
+ */
+export const FRAME_ROWS: { files: number; d3: string | null; caps: { webgl2?: boolean } }[] = [
+  { files: SVG_MAX_NODES, d3: null, caps: {} },
+  { files: 10_000, d3: null, caps: {} },
+  { files: HX_LIMITS.d3Aggregate, d3: "0", caps: {} },
+  { files: 10_000, d3: "0", caps: {} },
+  { files: HX_LIMITS.d3Aggregate, d3: "0", caps: { webgl2: true } },
+  { files: 10_000, d3: "0", caps: { webgl2: true } },
+];
+
+/** What benchDraw draws a canvas with: the page bundle's W (scene/canvas.js's, scene/city.js's and the stage's model, scene/model.js). */
+type DrawW = { scDraw: (...a: any[]) => unknown; cityStage: (...a: any[]) => any; cityDraw: (...a: any[]) => unknown; scSceneOf: (canvas: DrawCanvas) => unknown };
+type DrawCanvas = { width: number; height: number; dataset: { renderer?: string }; getAttribute: (name: string) => string | null; getContext: (kind: string, opts?: object) => any; parentNode: { querySelector: (sel: string) => any } | null };
+
+/**
+ * A stage's canvas drawn as the page draws it, its scene from the stage's model by the key the canvas names
+ * (scSceneOf, PERF-8), by its data-renderer (the shell's MAP_DRIVERS): the 2D canvas by
+ * scDraw, the WebGL2 city by cityDraw, shown at once and its strips written on the overlay the stage lays over it
+ * (ARCH-43, ARCH-22), so the frame PERF-8 times is the frame the page shows. Returns the city to dispose, else
+ * null. Self-contained: its source runs in the page.
+ */
+export function benchDraw(W: DrawW, canvas: DrawCanvas, pal: object, rgb: (c: string) => number[]): { dispose: () => void } | null {
+  const scene = W.scSceneOf(canvas);
+  const size = { w: canvas.width, h: canvas.height };
+  const drivers: Record<string, () => { dispose: () => void } | null> = {
+    canvas: () => {
+      W.scDraw(canvas.getContext("2d"), scene, pal, size);
+      return null;
+    },
+    webgl2: () => {
+      const city = W.cityStage(canvas.getContext("webgl2", { preserveDrawingBuffer: true }), { frame: (f: FrameRequestCallback) => requestAnimationFrame(f), now: () => performance.now(), still: () => true });
+      W.cityDraw(city, canvas.parentNode!.querySelector("canvas.hx-over").getContext("2d"), scene, pal, rgb, size);
+      return city;
+    },
+  };
+  return drivers[canvas.dataset.renderer!]!();
+}
+
+/**
+ * PERF-8: the layout of 10,000 files (the median of 3, main-thread ms), and each of FRAME_ROWS' frames: the Map
+ * drawn by the page's own renderer (a canvas's scene in the design's tokens, on its 2D context or as the WebGL2
+ * city), from setting it on the page to the frame after next, named by the stage's data-renderer (3D's with "3D").
  */
 async function measureMapFrames(page: Page): Promise<{ layoutMs: number; frameTime: { renderer: string; files: number; ms: number }[] }> {
-  return page.evaluate(async ([make, svgMax]) => {
+  return page.evaluate(async ([make, rows, drawSrc]) => {
     const W = new Function("return W")() as Record<string, (...a: unknown[]) => unknown>;
     const files = (new Function(`return ${make}`)() as (n: number) => { path: string; group: string; bytes: number }[]);
+    const draw = new Function(`return ${drawSrc}`)() as typeof benchDraw;
     const median = (xs: number[]) => Math.round(xs.sort((a, b) => a - b)[1]! * 10) / 10;
     const ten = files(10_000);
     const tree = { key: "", children: [...new Set(ten.map((f) => f.group))].map((g) => ({ key: g, children: ten.filter((f) => f.group === g).map((f) => ({ key: f.path, weight: f.bytes })) })) };
@@ -463,28 +594,35 @@ async function measureMapFrames(page: Page): Promise<{ layoutMs: number; frameTi
     document.getElementById("main")!.append(host);
     const frame = () => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
     const out: { renderer: string; files: number; ms: number }[] = [];
-    for (const [renderer, n, d3] of [["svg", svgMax, null], ["canvas", 10_000, null], ["canvas 2.5D", 10_000, "0"]] as const) {
+    // A colour as the page reads it for the WebGL2 city: a 2D context normalises it.
+    const ink = document.createElement("canvas").getContext("2d")!;
+    const rgb = (c: string) => { ink.fillStyle = "#888888"; ink.fillStyle = c; return W.cityRgb!(ink.fillStyle); };
+    for (const { files: n, d3, caps } of rows) {
       const map = { files: files(n), other: 0, capped: 0 };
-      const opts = { level: "system", focus: "", colour: "flags", href: () => "#code", tableHref: "#code", label: "bench", d3 };
+      const opts = { level: "system", focus: "", colour: "flags", href: () => "#code", tableHref: "#code", label: "bench", d3, caps };
       const runs: number[] = [];
+      let renderer = "";
       for (let k = 0; k < 3; k++) {
         host.innerHTML = "";
         await frame();
         const t0 = performance.now();
         host.innerHTML = W.cvRenderMap!(map, opts) as string;
+        renderer = host.querySelector<HTMLElement>("#code-stage")!.dataset.renderer!;
         const canvas = host.querySelector<HTMLCanvasElement>("canvas.hx-canvas");
+        let city = null as { dispose: () => void } | null;
         if (canvas) {
           const css = getComputedStyle(canvas);
-          W.scDraw!(canvas.getContext("2d"), JSON.parse(canvas.dataset.scene!), W.scPalette!((t: string) => css.getPropertyValue(t)), { w: canvas.width, h: canvas.height });
+          city = draw(W as unknown as DrawW, canvas, W.scPalette!((t: string) => css.getPropertyValue(t)) as object, rgb as (c: string) => number[]);
         }
         await frame();
         runs.push(performance.now() - t0);
+        city?.dispose();
       }
-      out.push({ renderer, files: n, ms: median(runs) });
+      out.push({ renderer: d3 == null ? renderer : `${renderer} 3D`, files: n, ms: median(runs) });
     }
     host.remove();
     return { layoutMs: median(lay), frameTime: out };
-  }, [benchFiles, SVG_MAX_NODES] as const);
+  }, [benchFiles, FRAME_ROWS, benchDraw.toString()] as const);
 }
 
 /** wit_codebase's answers as MCP sends them, at the system level. */
@@ -496,16 +634,17 @@ async function measureMcp(base: string): Promise<{ tool: string; bytes: number }
 
 const query = (q: Record<string, string>) => (Object.keys(q).length ? `?${new URLSearchParams(q)}` : "");
 
+type Compact = { ready: boolean; readiness: string | null; horizon: { filled: number; total: number }; range: { from: { sha: string } | null; to: { sha: string } | null } };
+
 /**
- * PERF-8 (2.13), on a server whose History the detached filler reads (as people run it), from a store already read:
- * wit_evolution once, then its version probe every 100 ms until the metadata pass is done, the default range is Tier 0,
- * then complete, and the whole horizon is filled, with
- * wit_status asked every 250 ms meanwhile; then history.db's size, each of HISTORY_ANSWERS cold and kept,
- * wit_evolution as MCP sends it, and a flag's blame kept.
+ * PERF-8 (2.13)'s fill, on a server whose History the detached filler reads (as people run it), from a store already
+ * read: wit_evolution once, then its version probe every 100 ms until the metadata pass is done, the default range is
+ * Tier 0, then complete, and the whole horizon is filled, with wit_status asked every 250 ms and the filler's RSS
+ * sampled every 100 ms meanwhile; then until the filler's last writes settle.
  */
-async function measureHistory(base: string, root: string, db: string): Promise<Omit<HistoryReport, "ui"> & { range: { from: string; to: string } | null }> {
-  type Compact = { ready: boolean; readiness: string | null; horizon: { filled: number; total: number }; range: { from: { sha: string } | null; to: { sha: string } | null } };
+async function measureFill(base: string, root: string, db: string) {
   const status: number[] = [];
+  const rss = peakRss(psFiller(root));
   let filling = true;
   const poll = (async () => {
     while (filling) {
@@ -551,9 +690,19 @@ async function measureHistory(base: string, root: string, db: string): Promise<O
     quiet = now === was ? quiet + 250 : 0;
     was = now;
   }
+  const fillerRssMb = await rss.stop();
   const size = (f: string) => (existsSync(f) ? statSync(f).size : 0);
   const dbMb = Math.round(((size(file) + size(`${file}-wal`)) / 1e6) * 10) / 10;
   const commits = Number(execFileSync("git", ["rev-list", "--count", "HEAD"], { cwd: root, encoding: "utf8" }).trim());
+  return { commits, metaMs: at.meta ?? at.tier0!, tier0Ms: at.tier0!, tier2Ms: at.tier2!, fillMs: at.fill!, statusP95Ms: p95(status), fillerRssMb, dbMb };
+}
+
+/**
+ * PERF-8 (2.13) on the same server: the fill (measureFill), then each of HISTORY_ANSWERS cold and kept, wit_evolution as
+ * MCP sends it, and a flag's blame kept.
+ */
+async function measureHistory(base: string, root: string, db: string): Promise<Omit<HistoryReport, "ui"> & { range: { from: string; to: string } | null }> {
+  const fill = await measureFill(base, root, db);
   const answers: HistoryReport["answers"] = [];
   for (const a of HISTORY_ANSWERS) {
     const cold = await timed(`${base}/api/${a.tool}${query(a.query)}`);
@@ -561,7 +710,7 @@ async function measureHistory(base: string, root: string, db: string): Promise<O
     if (!cold.ok) throw new Error(`${a.what} failed`);
     answers.push({ what: a.what, coldMs: cold.ms, warmMs: warm.ms, bytes: cold.bytes });
   }
-  compact = (await (await fetch(`${base}/api/wit_evolution`)).json()) as Compact;
+  const compact = (await (await fetch(`${base}/api/wit_evolution`)).json()) as Compact;
   const fid = /"fid":"([^"]+)"/.exec(JSON.stringify(compact))?.[1];
   let blameWarmMs = null;
   if (fid) {
@@ -569,7 +718,7 @@ async function measureHistory(base: string, root: string, db: string): Promise<O
     blameWarmMs = (await timed(`${base}/api/wit_evolution${query({ flag: fid })}`)).ms;
   }
   const range = compact.range.from && compact.range.to ? { from: compact.range.from.sha, to: compact.range.to.sha } : null;
-  return { commits, metaMs: at.meta ?? at.tier0!, tier0Ms: at.tier0!, tier2Ms: at.tier2!, fillMs: at.fill, statusP95Ms: p95(status), dbMb, answers, mcpBytes: mcpBytes("wit_evolution", compact), compactBytes: Buffer.byteLength(JSON.stringify(compact)), blameWarmMs, range };
+  return { ...fill, answers, mcpBytes: mcpBytes("wit_evolution", compact), compactBytes: Buffer.byteLength(JSON.stringify(compact)), blameWarmMs, range };
 }
 
 /** Until the stage is in History with the range read, its strip drawn and nothing buffering. */
@@ -618,6 +767,49 @@ async function measureHistoryUi(page: Page, base: string, range: { from: string;
   return { openMs, brushMs, stepP95Ms: p95(steps), seekMs };
 }
 
+type GlDoc = { createElement: (tag: "canvas") => { getContext: (kind: string) => any } };
+/**
+ * The renderer the page draws with, as WebGL names it: the unmasked renderer where WEBGL_debug_renderer_info is, else
+ * WebGL's own name, from WebGL2 or else WebGL; null with no WebGL. Self-contained: its source runs in the page.
+ */
+export function gpuRenderer(doc: GlDoc): string | null {
+  const canvas = doc.createElement("canvas");
+  const gl = canvas.getContext("webgl2") ?? canvas.getContext("webgl");
+  if (!gl) return null;
+  const dbg = gl.getExtension("WEBGL_debug_renderer_info");
+  return gl.getParameter(dbg ? dbg.UNMASKED_RENDERER_WEBGL : gl.RENDERER);
+}
+
+/** Stops the bench unless exactly one page is open across the browser's contexts: a row that runs alone (`what`), nothing else drawing beside it. */
+export function alone(contexts: { pages: () => unknown[] }[], what: string): void {
+  const open = contexts.reduce((n, c) => n + c.pages().length, 0);
+  if (open !== 1) throw new Error(`${what} runs alone, but ${open} pages are open`);
+}
+
+/** The page the bench times in, as a desktop window. */
+const VIEWPORT = { width: 1440, height: 900 };
+
+/**
+ * Runs a group of page rows (`what`) on its own: on a fresh page, in its own context (Playwright's browser.newPage),
+ * so nothing another group left behind (a design kept in localStorage, Matrix's rain drawing every frame) reaches it;
+ * the browser's only page before and after the run (alone), and closed after it, also when it stops or fails.
+ */
+export async function onItsOwn<P extends { close: () => Promise<void> }, T>(
+  browser: { newPage: (o: { viewport: typeof VIEWPORT }) => Promise<P>; contexts: () => { pages: () => unknown[] }[] },
+  what: string,
+  run: (page: P) => Promise<T>,
+): Promise<T> {
+  const page = await browser.newPage({ viewport: VIEWPORT });
+  try {
+    alone(browser.contexts(), what);
+    const out = await run(page);
+    alone(browser.contexts(), what);
+    return out;
+  } finally {
+    await page.close();
+  }
+}
+
 /** The page's JavaScript heap after a garbage collection, in MB. */
 async function measureHeap(page: Page): Promise<number> {
   const cdp = await page.context().newCDPSession(page);
@@ -627,18 +819,26 @@ async function measureHeap(page: Page): Promise<number> {
 }
 
 async function measureBrowser(base: string, range: { from: string; to: string } | null) {
-  // The installed Chrome, as the browser tests use (nothing downloaded).
-  const browser = await chromium.launch(LAUNCH);
+  // The installed Chrome, as the browser tests use (nothing downloaded), on the machine's own GPU, as users have.
+  const browser = await chromium.launch(GPU_LAUNCH);
   try {
-    const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
-    const views = await measureViews(page, base);
-    const interactions = await measureInteractions(page, base);
-    const heapMb = await measureHeap(page);
-    const svg = await measureSvg(page);
-    const codeTab = await measureCodeTab(page, base);
-    const map = await measureMapFrames(page);
-    const historyUi = range ? await measureHistoryUi(await browser.newPage({ viewport: { width: 1440, height: 900 } }), base, range) : undefined;
-    return { views, interactions, heapMb, svg, svgMaxNodes: svgMaxNodes(svg, budgets.svgRedrawMs), codeTab, ...map, historyUi };
+    const first = await onItsOwn(browser, "the views and designs", async (page) => ({
+      gpu: (await page.evaluate(`(${gpuRenderer})(document)`)) as string | null,
+      views: await measureViews(page, base),
+      interactions: await measureInteractions(page, base),
+    }));
+    // The Map's rows in the default design: the designs' loads left that page in the last one (Matrix, its rain drawing every frame).
+    const drawn = await onItsOwn(browser, "the Map's rows", async (page) => {
+      await page.goto(`${base}/#overview`);
+      await page.waitForFunction(`(${shownFn})("overview")`, undefined, { timeout: 60_000 });
+      await quiet(page);
+      const heapMb = await measureHeap(page);
+      const svg = await measureSvg(page);
+      const codeTab = await measureCodeTab(page, base);
+      return { heapMb, svg, svgMaxNodes: svgMaxNodes(svg, budgets.svgRedrawMs), codeTab, ...(await measureMapFrames(page)) };
+    });
+    const historyUi = range ? await onItsOwn(browser, "History in the page", (page) => measureHistoryUi(page, base, range)) : undefined;
+    return { ...first, ...drawn, historyUi };
   } finally {
     await browser.close();
   }
@@ -650,39 +850,49 @@ async function measureBrowser(base: string, range: { from: string; to: string } 
  */
 export const projectOf = (dir: string) => join(realpathSync(dir), "work", "proj");
 
-/** Builds (or reuses) the project and measures it. */
-export async function bench(size: Size, dir?: string): Promise<Report> {
-  const tmp = dir ?? realpathSync(mkdtempSync(join(tmpdir(), `wit-bench-${folderName(size)}-`)));
+/** Builds the project of a size in `tmp` unless it already holds one. */
+async function built(tmp: string, size: Size) {
   if (!existsSync(join(tmp, "truth.json"))) {
     mkdirSync(tmp, { recursive: true });
     await seedProject(tmp, { codex: true, otherProject: true, bench: true, extra: (r, t) => { simulate(r, t, size); } });
   }
-  const root = projectOf(tmp);
+  return projectOf(tmp);
+}
+
+/** A server under the frozen clock for as long as `use` runs: stopped after it, whatever happens. */
+async function serving<T>(tmp: string, root: string, real: boolean, db: string, fill: "off" | "spawn", use: (base: string) => Promise<T>): Promise<T> {
+  const s = await start(tmp, root, real, db, fill);
+  try {
+    return await use(s.base);
+  } finally {
+    s.stop();
+  }
+}
+
+/**
+ * xl/4's fill beside xl's, for the full fill's linearity (PERF-8): its project in `tmp` (built once), its store read,
+ * then History filled by the detached filler, as xl's is.
+ */
+async function quarterFill(tmp: string) {
+  const root = await built(tmp, "xl/4");
   const db = join(realpathSync(mkdtempSync(join(tmpdir(), "wit-bench-db-"))), "wit.db");
-  const raw = await start(tmp, root, false, db);
-  let api;
-  try {
-    api = await measureApi(raw.base);
-  } finally {
-    raw.stop();
-  }
+  await serving(tmp, root, false, db, "off", (base) => timed(`${base}/api/wit_overview?range=7d`));
+  const f = await serving(tmp, root, false, db, "spawn", (base) => measureFill(base, root, db));
+  return { commits: f.commits, fillMs: f.fillMs, fillerRssMb: f.fillerRssMb };
+}
+
+/** Builds (or reuses) the project and measures it; on xl, xl/4's fill too (in the folder's `xl-4`). */
+export async function bench(size: Size, dir?: string): Promise<Report> {
+  const tmp = dir ?? realpathSync(mkdtempSync(join(tmpdir(), `wit-bench-${folderName(size)}-`)));
+  const root = await built(tmp, size);
+  const db = join(realpathSync(mkdtempSync(join(tmpdir(), "wit-bench-db-"))), "wit.db");
+  const api = await serving(tmp, root, false, db, "off", measureApi);
   // History, filled by the detached filler from the store just read (PERF-8, 2.13).
-  const filling = await start(tmp, root, false, db, "spawn");
-  let hist;
-  try {
-    hist = await measureHistory(filling.base, root, db);
-  } finally {
-    filling.stop();
-  }
-  const real = await start(tmp, root, true, db, "spawn");
-  let browser;
-  let restartMs;
-  try {
-    restartMs = (await timed(`${real.base}/api/wit_overview?range=7d`)).ms;
-    browser = { ...(await measureBrowser(real.base, hist.range)), mcp: await measureMcp(real.base) };
-  } finally {
-    real.stop();
-  }
+  const hist = { ...(await serving(tmp, root, false, db, "spawn", (base) => measureHistory(base, root, db))), ...(size === "xl" ? { quarter: await quarterFill(join(tmp, folderName("xl/4"))) } : {}) };
+  const { restartMs, browser } = await serving(tmp, root, true, db, "spawn", async (base) => {
+    const restartMs = (await timed(`${base}/api/wit_overview?range=7d`)).ms;
+    return { restartMs, browser: { ...(await measureBrowser(base, hist.range)), mcp: await measureMcp(base) } };
+  });
   const { range: _range, ...history } = hist;
   const { historyUi, ...seen } = browser;
   const r = { size, ...api, restartMs, ...seen, history: { ...history, ...(historyUi ? { ui: historyUi } : {}) }, limits: limitsNow(), machine: `${cpus()[0]?.model ?? "unknown"} (${cpus().length} cores, ${platform()})` };
@@ -695,7 +905,7 @@ if (import.meta.main) {
   const out = join(HERE, "../../build/bench-sim.json");
   writeFileSync(out, `${JSON.stringify(r, null, 2)}\n`);
   const pad = (s: unknown, n: number) => String(s).padStart(n);
-  console.log(`\nWit on the ${size} simulated project\nfirst open (reads the whole project in): ${r.firstOpenMs} ms\nafter a restart: ${r.restartMs} ms\n`);
+  console.log(`\nWit on the ${size} simulated project\n${gpuLine(r.gpu)}\nfirst open (reads the whole project in): ${r.firstOpenMs} ms\nafter a restart: ${r.restartMs} ms\n`);
   console.log(`${"answer".padEnd(22)}${pad("cold ms", 9)}${pad("warm ms", 9)}${pad("KB", 8)}`);
   for (const a of r.api) console.log(`${a.tool.padEnd(22)}${pad(a.coldMs, 9)}${pad(a.warmMs, 9)}${pad((a.bytes / 1024).toFixed(0), 8)}`);
   console.log(`\n${"view".padEnd(14)}${pad("first ms", 10)}${pad("tab ms", 8)}`);
@@ -705,7 +915,8 @@ if (import.meta.main) {
   if (r.svg) console.log(`\nthe Map's SVG redraw (PERF-8): ${r.svg.map((x) => `${x.nodes} files ${x.ms} ms`).join(", ")}\nSVG_MAX_NODES at ${budgets.svgRedrawMs} ms: ${r.svgMaxNodes}`);
   console.log(`\nPERF-8 on ${r.machine}\nCode tab click: ${r.codeTab!.frames} frame(s)\nlayout of 10,000 files: ${r.layoutMs} ms\nframe time: ${r.frameTime!.map((f) => `${f.renderer} at ${f.files} files ${f.ms} ms`).join(", ")}\nlimits: ${JSON.stringify(r.limits)}\nMCP: ${r.mcp!.map((m) => `${m.tool} ${(m.bytes / 1024).toFixed(0)} KB`).join(", ")}`);
   const h = r.history!;
-  console.log(`\nHistory (PERF-8, 2.13) over ${h.commits} commits\nmetadata pass ${h.metaMs} ms, Tier 0 ${h.tier0Ms} ms, the range's flags (Tier 2) ${h.tier2Ms} ms, full fill ${h.fillMs} ms (the detached filler); wit_status during it, p95: ${h.statusP95Ms} ms\nhistory.db: ${h.dbMb} MB (${((h.dbMb / h.commits) * 1000).toFixed(1)} MB per 1,000 commits)`);
+  console.log(`\nHistory (PERF-8, 2.13) over ${h.commits} commits\nmetadata pass ${h.metaMs} ms, Tier 0 ${h.tier0Ms} ms, the range's flags (Tier 2) ${h.tier2Ms} ms, full fill ${h.fillMs} ms (the detached filler); wit_status during it, p95: ${h.statusP95Ms} ms\nhistory.db: ${h.dbMb} MB (${((h.dbMb / h.commits) * 1000).toFixed(1)} MB per 1,000 commits)\nthe filler's peak RSS: ${h.fillerRssMb} MB`);
+  if (h.quarter) console.log(`xl/4 over ${h.quarter.commits} commits: full fill ${h.quarter.fillMs} ms (the filler's peak RSS ${h.quarter.fillerRssMb} MB); xl's is ${(h.fillMs / h.quarter.fillMs).toFixed(2)}× it`);
   for (const a of h.answers) console.log(`${a.what.padEnd(30)}${pad(a.coldMs, 9)}${pad(a.warmMs, 9)}${pad((a.bytes / 1024).toFixed(0), 8)}`);
   console.log(`wit_evolution over MCP: ${h.mcpBytes} B (compact data ${h.compactBytes} B); blame, warm: ${h.blameWarmMs ?? "no flag"} ms`);
   if (h.ui) console.log(`open History ${h.ui.openMs} ms, brush release ${h.ui.brushMs} ms, step p95 ${h.ui.stepP95Ms} ms, seek ${h.ui.seekMs} ms`);

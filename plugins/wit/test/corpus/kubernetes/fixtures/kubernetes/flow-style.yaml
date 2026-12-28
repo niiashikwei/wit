@@ -1,0 +1,25 @@
+{apiVersion: v1, kind: Service, metadata: {name: flow-svc, namespace: edge}, spec: {selector: {app: flow}, ports: [{port: 80, targetPort: 8080}]}}
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: flow-cm, labels: {app: flow}}
+data: {mode: "fast", kind: "not-a-kind", name: "not-a-name"}
+---
+"apiVersion": "apps/v1"
+"kind": "Deployment"
+"metadata":
+  "name": "quoted-keys"
+  "namespace": "edge"
+"spec": {"replicas": 1, "selector": {"matchLabels": {"app": "q"}}, "template": {"metadata": {"name": "flow-template", "labels": {"app": "q"}}, "spec": {"containers": [{"name": "q", "image": "nginx"}]}}}
+---
+{
+  "apiVersion": "v1",
+  "kind": "ServiceAccount",
+  "metadata": {
+    "name": "json-style",
+    "namespace": "edge"
+  }
+}
+---
+{apiVersion: v1, kind: Secret, metadata: {name: flow-secret,
+    namespace: edge}, type: Opaque, stringData: {token: placeholder}}

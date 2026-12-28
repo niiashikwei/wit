@@ -1,0 +1,119 @@
+openapi: '3.0.3'
+info:
+  title: Petstore
+  version: '1.0.0'
+servers:
+  - url: 'https://api.example.com/v1'
+paths:
+  /pets:
+    get:
+      summary: Get pets
+      operationId: getPets
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post pets
+      operationId: postPets
+      tags:
+        - pets
+      responses:
+        200:
+          description: OK
+  /pets/{petId}:
+    get:
+      summary: Get pet
+      operationId: getPet
+      tags:
+        - pet
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete pet
+      operationId: deletePet
+      parameters:
+        - name: petId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    parameters:
+      - name: tenant
+        in: header
+        required: true
+        schema:
+          type: string
+  /pets/{petId}/photos:
+    get:
+      summary: Get photos
+      operationId: getPhotos
+      responses:
+        200:
+          description: OK
+  /owners:
+    get:
+      summary: Get owners
+      operationId: getOwners
+      tags:
+        - owners
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post owners
+      operationId: postOwners
+      tags:
+        - owners
+      responses:
+        200:
+          description: OK
+    summary: Operations on one item
+  /owners/{ownerId}:
+    get:
+      summary: Get owner
+      operationId: getOwner
+      parameters:
+        - name: ownerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    patch:
+      summary: Patch owner
+      operationId: patchOwner
+      parameters:
+        - name: ownerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete owner
+      operationId: deleteOwner
+      tags:
+        - owner
+      parameters:
+        - name: ownerId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted

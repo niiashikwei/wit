@@ -219,7 +219,7 @@ test("Recommendations: remove, keep, reconsider, switch and try, ranked by evide
   const product = make({ id: "product:x", kind: "product", name: "review product" });
   const mixed = compared("none", { mixed: true, gains: ["Cost per prompt"], losses: ["Tool calls that fail"] });
   const recs = recommend(input({
-    idle: [{ id: "unused-skills", title: "2 skills never loaded", why: "x, y", steps: ["Delete them"] }],
+    idle: [{ id: "unused-skills", title: "2 skills never loaded", why: "x, y", steps: ["Delete them"], tools: [{ kind: "skill", name: "x" }, { kind: "skill", name: "y" }] }],
     tools: [{ id: "mcp:a", label: "a", compared: compared("helping") }, { id: "mcp:b", label: "b", compared: compared("hurting") }, { id: "skill:c", label: "c", compared: mixed }, { id: "skill:d", label: "d", compared: compared("none") }, { id: "plugin:rev", label: "rev", compared: compared("hurting") }, { id: "mcp:t", label: "t", compared: compared("helping") }].map((t) => ({ ...t, scope: scope() })),
     products: [{ family: "codex", label: "Codex CLI", main: "Claude Code", compared: compared("helping") }, { family: "aider", label: "Aider", main: "Claude Code", compared: mixed }, { family: "cursor", label: "Cursor", main: "Claude Code", compared: compared("hurting") }].map((x) => ({ ...x, scope: scope(), tasks: TASKS })),
     needs: [need, { ...need, id: "again" }], listings: [weak, good, product, make({ id: "product:codex", kind: "product", name: "Codex", toolId: "product:codex" })],
@@ -227,6 +227,7 @@ test("Recommendations: remove, keep, reconsider, switch and try, ranked by evide
   }));
   assert.deepEqual(recs.map((r) => r.id), ["switch:aider", "switch:codex", "remove:unused-skills", "keep:mcp:a", "reconsider:mcp:b", "reconsider:skill:c", "reconsider:plugin:rev", "try:plugin:rev", "try:mcp:rev2"], "side by side (A) before before/after (B)");
   assert.deepEqual(recs.map((r) => r.rank), [1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  assert.deepEqual(recs.find((r) => r.id === "remove:unused-skills")!.tools, [{ kind: "skill", name: "x" }, { kind: "skill", name: "y" }], "a removal names the tools it takes out (PRAC-39's candidates)");
   const by = Object.fromEntries(recs.map((r) => [r.id, r]));
   assert.deepEqual([by["keep:mcp:a"]!.value.monthly, by["reconsider:mcp:b"]!.value.monthly], [10, -10]);
   assert.match(by["reconsider:skill:c"]!.why, /better on Cost per prompt; worse on Tool calls that fail/);
@@ -258,6 +259,40 @@ test("a trial is started once per tool and project, and ended only with keep or 
   assert.equal(startTrial("/p", l, NOW + 2 * DAY).id, 3, "a new trial once the last ended");
   writeFileSync(join(tmp, "home", "trials.json"), '{"not":"a list"}');
   assert.deepEqual(readTrials(), []);
+});
+
+// @req TRIAL-4
+test("a running trial shows the comparison so far, each measure before and since with its change and interval, not yet clear until it clears zero; ending one saves its verdict and figures, read back once ended", () => {
+  const db = openStore(":memory:");
+  const add = db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, product) values (?, ?, ?, 'claude-sonnet-4-5', ?, 100, 0, 'claude-code')");
+  const ask = db.prepare("insert into prompts (session, at, text, product) values (?, ?, 'x', 'claude-code')");
+  const T0 = NOW - 20 * DAY;
+  for (let i = 0; i < 16; i++) {
+    const at = T0 + (i - 8) * DAY, s = `s${i}`;
+    add.run(s, `${s}m`, at, i < 8 ? 9000 : 1000);
+    ask.run(s, at);
+  }
+  const ev = [{ at: T0, kind: "added" as const, id: "plugin:rev", label: "rev", detail: null }];
+  const base = { id: 1, root: "/p", listing: "plugin:rev", name: "review", toolId: "plugin:rev", startedAt: T0 - DAY, endedAt: null, decision: null } as const;
+  const running = trialView(base, db, ev, T0 + 2 * DAY);
+  assert.deepEqual([running.status, running.day], ["running", 3], "its day since it arrived");
+  assert.deepEqual([running.days, running.minSessions], [14, 5], "the trial's rules, sent so no page restates them");
+  assert.deepEqual([trialView(base, db, [], NOW).days, trialView(base, db, [], NOW).minSessions], [14, 5], "a waiting trial too");
+  const cost = running.rows.find((r) => r.name === "Cost per prompt")!;
+  assert.deepEqual([cost.unit, cost.before! > cost.since!, cost.change! < 0, cost.clear, cost.label], ["usd", true, true, false, "not yet clear"], "3 sessions since: too few to clear zero");
+  assert.ok(running.rows.length >= 3 && running.rows.every((r) => "lo" in r && "hi" in r));
+  const ready = trialView(base, db, ev, NOW);
+  assert.ok(ready.rows.some((r) => r.clear && r.label !== "not yet clear"), "a measure that clears zero says so");
+  // Ending saves the verdict as it stood and its figures, and an ended trial reads them back.
+  const l = make({ id: "plugin:rev", name: "review", toolId: "plugin:rev" });
+  const t = startTrial("/v", l, T0 - DAY);
+  const ended = endTrial(t.id, "keep", NOW, { verdict: ready.verdict, rows: ready.rows });
+  assert.deepEqual([ended.decision, ended.verdict, ended.rows], ["keep", ready.verdict, ready.rows]);
+  const back = trialView(readTrials().find((x) => x.id === t.id)!, db, [], NOW);
+  assert.deepEqual([back.status, back.verdict, back.rows], ["ended", ready.verdict, ready.rows]);
+  // Ended with nothing judged yet: no verdict, no figures.
+  const u = startTrial("/w", l, NOW);
+  assert.deepEqual([endTrial(u.id, "revert", NOW).verdict, trialView(readTrials().find((x) => x.id === u.id)!, db, [], NOW).rows], [null, []]);
 });
 
 // @req TRIAL-2 TRIAL-3

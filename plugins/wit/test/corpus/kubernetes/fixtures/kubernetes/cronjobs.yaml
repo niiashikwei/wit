@@ -1,0 +1,52 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: backup
+  namespace: ops
+spec:
+  schedule: "0 3 * * *"
+  concurrencyPolicy: Forbid
+  jobTemplate:
+    metadata:
+      name: backup-run
+    spec:
+      template:
+        metadata:
+          name: backup-pod
+        spec:
+          restartPolicy: OnFailure
+          containers:
+          - name: backup
+            image: ghcr.io/example/backup:2.1
+            args: ["--target", "s3://backups/nightly"]
+---
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cleanup
+  namespace: ops
+spec:
+  schedule: "*/15 * * * *"
+  jobTemplate:
+    spec:
+      ttlSecondsAfterFinished: 600
+      template:
+        spec:
+          restartPolicy: Never
+          containers:
+          - name: cleanup
+            image: busybox:1.36
+            command: ["sh", "-c", "find /scratch -mtime +1 -delete"]
+---
+apiVersion: batch/v1
+kind: Job
+metadata:
+  generateName: migrate-db-
+  namespace: ops
+spec:
+  template:
+    spec:
+      restartPolicy: Never
+      containers:
+      - name: migrate
+        image: ghcr.io/example/migrate:1.4

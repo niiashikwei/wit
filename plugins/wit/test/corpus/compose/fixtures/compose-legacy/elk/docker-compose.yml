@@ -1,0 +1,39 @@
+version: "2"
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:6.8.23
+    environment:
+      - discovery.type=single-node
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+  logstash:
+    image: docker.elastic.co/logstash/logstash:6.8.23
+    depends_on:
+      - elasticsearch
+    volumes:
+      - ./pipeline:/usr/share/logstash/pipeline
+  kibana:
+    image: docker.elastic.co/kibana/kibana:6.8.23
+    depends_on:
+      - elasticsearch
+    ports:
+      - "5601:5601"
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:6.8.23
+    depends_on:
+      - logstash
+    user: root
+  apm-server:
+    image: docker.elastic.co/apm/apm-server:6.8.23
+    depends_on:
+      - elasticsearch
+      - kibana
+  curator:
+    image: example/curator:5
+    depends_on:
+      - elasticsearch
+networks:
+  elk:
+    driver: bridge

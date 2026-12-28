@@ -1,12 +1,13 @@
 // History's summary (ARCH-27): one server-side ranking (`rankFindings`), the three-part headline, the
 // range's label, and six fixed sections (Architecture, Design, Tests, API, Data, Infra) with A → B
-// counts or "No change"; API, Data and Infra by path class, "by file"; the Tests section's coverage.
+// counts or "No change"; API and Data as entities (2.14), Infra too (2.15); the Tests section's coverage.
 // The ranking is checked against the range-truth oracle (test/sim/lifecycle.ts), which works out the
 // order rankFindings must give from a scenario's declarations alone. And every Code metric's time
 // class (ARCH-29), one of four.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { type Attribution, headline, pathClass, rankFindings, type RangeItem, regressions, SECTIONS, summarize, type SummaryInput } from "../src/analyze/history/summary.ts";
+import { type Attribution, headline, pathClass, rankFindings, type RangeItem, readsEarlier, regressions, SECTIONS, summarize, type SummaryInput } from "../src/analyze/history/summary.ts";
+import { pathClassOf } from "../src/analyze/code/universe.ts";
 import { CODE_METRICS, TIME_CLASSES, timeClassOf, timeLabel } from "../src/analyze/time-classes.ts";
 import { DEFINITIONS } from "../src/core/definitions.ts";
 import { defaultRange, mainLine, type RangeFinding, ranges, rangeTruth } from "./sim/lifecycle.ts";
@@ -41,6 +42,24 @@ const input = (more: Partial<SummaryInput> = {}): SummaryInput => ({
   files: { a: [], b: [], changed: [] },
   coverage: { lines: { a: null, b: null }, changedCode: null },
   ...more,
+});
+
+// ---------------------------------------------------------------- readsEarlier
+
+// @req ARCH-27 ARCH-30
+test("readsEarlier: only a bounded flag short of History's first commit whose search didn't stop would be told by reading earlier history (flag=<fid>); not one at History's first commit, nor any design proxy (its blame is bisected over the history read, so flag=<fid> resolves nothing for it: one whose joins ran out or one at the fold's base), exact or pending", () => {
+  const bounded = { blame: "bounded" as const, progress: { k: 10, reading: false } };
+  assert.deepEqual(
+    [
+      item({ ...bounded, horizon: false }),
+      item({ ...bounded, horizon: true }),
+      item({ blame: "bounded", stopped: "joins", source: "proxy" }),
+      item({ ...bounded, horizon: false, source: "proxy" }),
+      item(),
+      item({ blame: "pending", commit: null }),
+    ].map(readsEarlier),
+    [true, false, false, false, false, false],
+  );
 });
 
 // ---------------------------------------------------------------- rankFindings
@@ -198,14 +217,23 @@ test("six fixed sections in order, each with its A → B count or No change: Arc
 });
 
 // @req ARCH-27
-test("API, Data and Infra come from path classes, by file: openapi.*; migrations/, *.sql, schema.prisma; .github/workflows, Dockerfile, compose", () => {
+test("API's, Data's and Infra's files changed (openapi.*; migrations/, *.sql, schema.prisma; .github/workflows, Dockerfile, compose, Terraform, Helm and Kustomize) are listed beside their entities; before the fold reaches B none is counted", () => {
   const cls = {
     api: ["openapi.yaml", "api/openapi.json", "docs/openapi.yml"],
-    data: ["migrations/001_init.sql", "db/migrations/002.ts", "queries/report.sql", "prisma/schema.prisma"],
-    infra: [".github/workflows/ci.yml", "Dockerfile", "web/Dockerfile.dev", "app.Dockerfile", "docker-compose.yml", "compose.yaml", "docker-compose.prod.yml"],
-    none: ["src/a.ts", "README.md", "openapi-notes.md", "src/sql.ts", "workflows/ci.yml", "Dockerfiles/README"],
+    // Data's files are the classes the schema readers read (code/universe.ts), Alembic's and Liquibase's among them.
+    data: ["migrations/001_init.sql", "db/migrations/002.ts", "queries/report.sql", "prisma/schema.prisma", "alembic/versions/a1b2_drop.py", "db/changelog/db.changelog-master.xml", "drizzle/meta/_journal.json"],
+    // Infra is matched first, so a workflow is Infra whatever its name says (2.13 counted these as Infra).
+    infra: [".github/workflows/ci.yml", "Dockerfile", "web/Dockerfile.dev", "app.Dockerfile", "docker-compose.yml", "compose.yaml", "docker-compose.prod.yml",
+      ".github/workflows/changelog.yml", ".github/workflows/update-changelog.yaml", ".github/workflows/db.changelog.yml", ".github/workflows/openapi.yml",
+      // 2.15 (ARCH-41): Terraform's files, and Helm's and Kustomize's, which stay by file.
+      "infra/main.tf", "charts/web/Chart.yaml", "charts/web/templates/deploy.yaml", "k8s/kustomization.yaml"],
+    // A changelog that isn't Liquibase's (release notes' configs) is in no section.
+    none: ["src/a.ts", "README.md", "openapi-notes.md", "src/sql.ts", "workflows/ci.yml", "Dockerfiles/README", ".changelog.yml", "cliff/changelog.yml", "update-changelog.yaml", "changelog.yaml"],
   };
   for (const [want, paths] of Object.entries(cls)) for (const p of paths) assert.equal(pathClass(p), want === "none" ? null : want, p);
+  // One classifier: each file a section lists is the universe's (so its reader reads it and the Map draws it), but a workflow folder's file that isn't YAML, Infra by file as 2.13 counted it.
+  for (const p of [...cls.api, ...cls.data, ...cls.infra]) assert.equal(pathClassOf(p)?.section, pathClass(p), p);
+  assert.deepEqual([pathClass(".github/workflows/notes.md"), pathClassOf(".github/workflows/notes.md")], ["infra", null]);
   const at = (sha: string) => ({ sha, subject: "chore: infra token=abcdef0123456789abcdef", attribution: AI });
   const s = summarize(
     input({
@@ -222,16 +250,78 @@ test("API, Data and Infra come from path classes, by file: openapi.*; migrations
     }),
   );
   const by = Object.fromEntries(s.sections.map((x) => [x.id, x]));
-  assert.deepEqual([by.infra!.a, by.infra!.b, by.infra!.change, by.infra!.byFile], [1, 2, "1 → 2", true]);
+  assert.deepEqual([by.infra!.a, by.infra!.b, by.infra!.change, by.infra!.entities], [0, 0, "0 → 0", []], "Infra counts its entities (2.15): none before the fold reaches B");
   assert.deepEqual(by.infra!.files!.map((f) => [f.path, f.change, f.sha.slice(0, 1)]), [["compose.yaml", "added", "1"], ["Dockerfile", "modified", "2"]]);
   assert.equal(by.infra!.files![0]!.subject, "chore: infra token=[masked]");
   assert.equal(by.infra!.files![0]!.attribution.label, "AI (Claude Code)");
-  assert.deepEqual([by.data!.a, by.data!.b, by.data!.change], [1, 2, "1 → 2"]);
-  assert.deepEqual([by.api!.a, by.api!.b, by.api!.change, by.api!.files], [1, 1, "No change", []]);
+  // Before the fold reaches B there are no entities: API and Data count none, and list their files.
+  assert.deepEqual([by.data!.a, by.data!.b, by.data!.change, by.data!.files!.map((f) => f.path), by.data!.entities], [0, 0, "0 → 0", ["migrations/002.sql"], []]);
+  assert.deepEqual([by.api!.a, by.api!.b, by.api!.change, by.api!.files, by.api!.last], [0, 0, "No change", [], undefined]);
+  assert.equal(by.data!.last, null);
   // A file of a class changed with the count the same still changed.
   const edited = summarize(input({ files: { a: ["Dockerfile"], b: ["Dockerfile"], changed: [{ path: "Dockerfile", change: "modified", ...at("2".repeat(40)) }] } }));
-  assert.equal(edited.sections.find((x) => x.id === "infra")!.change, "1 → 1");
-  assert.equal(by.architecture!.byFile, false);
+  assert.equal(edited.sections.find((x) => x.id === "infra")!.change, "0 → 0");
+});
+
+// @req ARCH-41
+test("Infra is entities once the fold has reached B (2.15): CI jobs, Docker stages, compose services and Terraform resources counted at A and B, each change an item told by its kind and file#key, ranked after API's and Data's kinds", () => {
+  const inf = (eid: string, kind: "job" | "stage" | "service" | "resource", label: string) => ({ eid, kind, key: `ci:${label}`, label, source: null });
+  const c = (n: number) => ({ sha: String(n).repeat(40), subject: `ci: ${n}`, attribution: NONE });
+  const wf = ".github/workflows/ci.yml";
+  const s = summarize(
+    input({
+      entities: {
+        a: [inf("j1", "job", `${wf}#build`), inf("s1", "stage", "Dockerfile#deps"), inf("r1", "resource", "infra/main.tf#aws_s3_bucket.logs")],
+        b: [inf("j1", "job", `${wf}#build`), inf("j2", "job", `${wf}#test`), inf("v1", "service", "compose.yaml#db"), inf("r1", "resource", "infra/main.tf#aws_s3_bucket.logs")],
+        changes: [
+          { ...inf("s1", "stage", "Dockerfile#deps"), class: "removed", pos: 3, commit: c(3), was: null },
+          { ...inf("j2", "job", `${wf}#test`), class: "added", pos: 2, commit: c(2), was: null },
+          { ...inf("v1", "service", "compose.yaml#db"), class: "added", pos: 2, commit: c(2), was: null },
+          { ...inf("r1", "resource", "infra/main.tf#aws_s3_bucket.logs"), class: "changed", pos: 4, commit: c(4), was: null },
+        ],
+        last: null,
+      },
+    }),
+  );
+  const infra = s.sections.find((x) => x.id === "infra")!;
+  assert.deepEqual([infra.a, infra.b, infra.change, infra.events], [3, 4, "3 → 4", 0]);
+  assert.deepEqual(infra.entities!.map((e) => e.story), [
+    `CI job ${wf}#test added in 2222222`,
+    "compose service compose.yaml#db added in 2222222",
+    "Docker stage Dockerfile#deps removed in 3333333",
+    "Terraform resource infra/main.tf#aws_s3_bucket.logs changed in 4444444",
+  ]);
+  assert.deepEqual(s.entities.map((e) => e.section), ["infra", "infra", "infra", "infra"]);
+});
+
+// @req ARCH-38
+test("API and Data are entities once the fold has reached B: endpoints and tables counted at A and B, each change an item in the section and in the summary's ranked entity list, a removed table or column counted as a Data event, and Data saying when the schema last changed", () => {
+  const ep = (eid: string, label: string, source: "code" | "openapi" = "code") => ({ eid, kind: "endpoint" as const, key: `api:${label}`, label, source });
+  const col = (eid: string, label: string) => ({ eid, kind: "column" as const, key: `db:sql:db.${label}`, label, source: null });
+  const tbl = (eid: string, label: string) => ({ eid, kind: "table" as const, key: `db:sql:db.${label}`, label, source: null });
+  const c = (n: number) => ({ sha: String(n).repeat(40), subject: `feat: ${n} token=abcdef0123456789abcdef`, attribution: NONE });
+  const s = summarize(
+    input({
+      files: { a: [], b: [], changed: [{ path: "db/2.sql", change: "added", ...c(3) }] },
+      entities: {
+        a: [ep("l", "GET /x"), tbl("t", "users"), col("n", "users.name")],
+        b: [ep("l", "GET /x"), ep("p", "POST /x"), ep("p-doc", "POST /x", "openapi"), tbl("t", "users")],
+        changes: [{ ...ep("p", "POST /x"), class: "added", pos: 2, commit: c(2), was: null }, { ...ep("p-doc", "POST /x", "openapi"), class: "added", pos: 2, commit: c(2), was: null }, { ...col("n", "users.name"), class: "removed", pos: 3, commit: c(3), was: null }],
+        last: c(3),
+      },
+    }),
+  );
+  const by = Object.fromEntries(s.sections.map((x) => [x.id, x]));
+  assert.deepEqual([by.api!.a, by.api!.b, by.api!.change, by.api!.events], [1, 2, "1 → 2", 0]);
+  assert.deepEqual(by.api!.entities!.map((e) => e.story), ["endpoint POST /x added in 2222222 (code and OpenAPI)"]);
+  assert.deepEqual([by.data!.a, by.data!.b, by.data!.change, by.data!.events], [1, 1, "1 → 1", 1], "a column removed: the table count holds, but the section changed, with one Data event");
+  assert.deepEqual(by.data!.entities!.map((e) => e.story), ["column users.name removed in 3333333: a Data event, by db/2.sql"]);
+  assert.equal(by.data!.last!.subject, "feat: 3 token=[masked]", "the schema's last change, its subject masked");
+  assert.equal(by.data!.entities![0]!.commit.subject, "feat: 3 token=[masked]");
+  assert.deepEqual(s.entities.map((e) => [e.rank, e.section]), [[1, "api"], [2, "data"]]);
+  assert.deepEqual(by.infra!.entities, [], "Infra holds entities from 2.15, none here");
+  const quiet = summarize(input({ entities: { a: [tbl("t", "users")], b: [tbl("t", "users")], changes: [], last: c(1) } })).sections.find((x) => x.id === "data")!;
+  assert.deepEqual([quiet.a, quiet.b, quiet.change, quiet.last!.sha], [1, 1, "No change", "1".repeat(40)], "nothing changed in the range: No change, though the schema changed before it");
 });
 
 // @req ARCH-27
@@ -287,4 +377,17 @@ test("every Code metric is in exactly one of four time classes, each a metric th
     (["structural", "asOf", "window", "global"] as const).map((c) => timeLabel(c, { global: "the last 30 days" })),
     ["A → B", "as of the report at or before A / B", "(A, B], from the report at or before B", "Not per commit: shown for the last 30 days"],
   );
+});
+
+// @req ARCH-30 ARCH-27
+test("SOLID's L and I in the summary (ARCH-30): each a Design flag held at its ends, its story its evidence sentence, likely, where it is and the commit that brought it", () => {
+  const l = item({ family: "solid-l", rule: "solid-l", subjects: ["src/shapes/square.ts"], evidence: "Square.setWidth refuses what its base Rectangle implements", source: "proxy", confidence: "likely" });
+  const i = item({ family: "solid-i", rule: "solid-i", class: "carried", blame: "bounded", subjects: ["src/store/cache.ts"], evidence: "Cache stubs put of Store while it implements get", source: "proxy", confidence: "likely" });
+  const s = summarize(input({ findings: [l, i] }));
+  const design = s.sections.find((x) => x.id === "design")!;
+  assert.deepEqual([design.a, design.b, design.change], [1, 2, "1 → 2"]);
+  assert.deepEqual(design.items.map((x) => x.story), [
+    "likely: Square.setWidth refuses what its base Rectangle implements in src/shapes/square.ts introduced in a1b2c3d",
+    "likely: Cache stubs put of Store while it implements get in src/store/cache.ts introduced at or before a1b2c3d",
+  ]);
 });

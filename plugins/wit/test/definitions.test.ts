@@ -5,13 +5,13 @@ import { mkdtempSync, readFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
-import { bandsOf, DEFINITIONS, definition, definitionsView, doraBands, glossary } from "../src/core/definitions.ts";
+import { bandsOf, DEFINITIONS, definition, definitionsView, doraBands, glossary, metricPicsModule } from "../src/core/definitions.ts";
 import { answer, project, TOOLS } from "../src/surfaces/api.ts";
 import { handle } from "../src/surfaces/mcp.ts";
 import { bandOf } from "../src/analyze/dora.ts";
 import { setBudget } from "../src/core/budget.ts";
 
-const VIEWS = ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover"];
+const VIEWS = ["overview", "code", "cost", "practices", "coach", "improvements"];
 
 // @req DEF-1
 test("every definition is complete, plain and unique", () => {
@@ -34,7 +34,7 @@ test("every definition is complete, plain and unique", () => {
   assert.equal(definition("nope"), undefined);
 });
 
-// @req DEF-1 UI-34
+// @req DEF-1 UI-34 UI-35
 test("every metric Quality held has its new home: Code's Tests or Map, or Cost's AI effectiveness, in the group the merge names", () => {
   const home = (id: string) => { const d = definition(id)!; return [d.view, d.pic ?? null, d.group]; };
   for (const id of ["tests.count", "tests.failingShare", "tests.flaky", "tests.slowest", "tests.duration", "tests.pyramidShape", "tests.ratio", "guardrails.ok"]) assert.deepEqual(home(id), ["code", "tests", "Tests"], id);
@@ -43,7 +43,18 @@ test("every metric Quality held has its new home: Code's Tests or Map, or Cost's
   for (const id of ["code.hotspots", "code.complexity", "quality.hotspots"]) assert.deepEqual(home(id), ["code", null, "Code analysis"], id);
   for (const id of ["ai.commitShare", "ai.rework", "reviewers.catchRate", "process.corrections", "process.interrupts", "process.denials", "process.toolErrorRate"]) assert.deepEqual(home(id), ["cost", null, "AI effectiveness"], id);
   assert.deepEqual(DEFINITIONS.filter((d) => (d.view as string) === "quality"), [], "no metric is left on a Quality view");
-  assert.deepEqual(DEFINITIONS.filter((d) => d.pic && d.view !== "code").map((d) => d.id), [], "only Code metrics name a View");
+  assert.deepEqual(DEFINITIONS.filter((d) => d.pic && d.view !== "code" && d.view !== "practices").map((d) => d.id), [], "only Code and Practices metrics name a View");
+  // 2.16: what Setup held is on Practices › Tools, Products and Machine; no metric is left on a Setup view.
+  assert.deepEqual(DEFINITIONS.filter((d) => (d.view as string) === "setup"), [], "no metric is left on a Setup view");
+  for (const id of ["hooks.p95", "hints.followed", "agents.runs", "setup.coverage"]) assert.deepEqual(home(id).slice(0, 2), ["practices", "tools"], id);
+  for (const id of ["resources.cpu", "commands.testTime"]) assert.deepEqual(home(id).slice(0, 2), ["practices", "machine"], id);
+  assert.deepEqual(home("products.used").slice(0, 2), ["practices", "products"]);
+  // 2.16 (UI-35): no metric's words name a removed tab (Discover, Setup, Flow, Quality); Discover's group is named for where its metrics are.
+  // Setup coverage is named for what you set up, not the tab.
+  for (const d of DEFINITIONS)
+    for (const k of ["name", "short", "definition", "formula", "source", "group"] as const)
+      assert.doesNotMatch(d.id === "setup.coverage" && k === "name" ? "" : d[k], /\b(Discover|Setup|Flow|Quality)\b/, `${d.id}.${k}`);
+  for (const id of ["discover.recommendations", "discover.needs", "trials.open"]) assert.equal(home(id)[2], "Catalogue and trials", id);
   // Churn hotspots stay their own metric, not an alias of the scan's hotspots.
   assert.notEqual(definition("quality.hotspots")!.name, definition("code.hotspots")!.name);
 });
@@ -126,15 +137,22 @@ test("wit_definitions returns the registry, one metric, or one view; MCP descrip
   const one = definitionsView({ id: "ci.medianRun" }) as { definition: { id: string }; related: { id: string }[] };
   assert.equal(one.definition.id, "ci.medianRun");
   assert.deepEqual(one.related.map((d) => d.id), definition("ci.medianRun")!.related);
-  const flow = definitionsView({ view: "flow" }) as { definitions: { view: string }[] };
-  assert.ok(flow.definitions.length > 0 && flow.definitions.every((d) => d.view === "flow"));
+  // "flow" is an alias too (FLOW-14): the metrics now on Code › Delivery.
+  const flow = definitionsView({ view: "flow" }) as { definitions: { view: string; pic?: string }[] };
+  assert.ok(flow.definitions.length >= 24 && flow.definitions.every((d) => d.view === "code" && d.pic === "delivery"));
+  assert.deepEqual(flow, definitionsView({ view: "code" }) && { definitions: DEFINITIONS.filter((d) => d.pic === "delivery") });
   assert.throws(() => definitionsView({ id: "no.such" }), /No metric no\.such/);
   // "quality" is still a view the tool answers, as an alias: the metrics now on Code › Tests.
   const quality = (answer("wit_definitions", { view: "quality" }) as { definitions: { id: string; view: string; pic?: string }[] }).definitions;
   assert.ok(quality.length >= 13 && quality.every((d) => d.view === "code" && d.pic === "tests"));
   assert.deepEqual(quality.map((d) => d.id), DEFINITIONS.filter((d) => d.pic === "tests").map((d) => d.id));
   const schema = TOOLS.find((t) => t.name === "wit_definitions")!.inputSchema as { properties: { view: { enum: string[] } } };
-  assert.deepEqual(schema.properties.view.enum, ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover", "quality"], "every view, and the quality alias");
+  assert.deepEqual(schema.properties.view.enum, ["overview", "flow", "code", "cost", "practices", "coach", "improvements", "discover", "quality", "setup"], "every view, and the flow, discover, quality and setup aliases");
+  // "setup" (2.16) asks for what Setup held: Practices' Tools, Products and Machine metrics.
+  const setup = (answer("wit_definitions", { view: "setup" }) as { definitions: { id: string; view: string; pic?: string }[] }).definitions;
+  assert.ok(setup.length >= 20 && setup.every((d) => d.view === "practices" && ["tools", "products", "machine"].includes(d.pic!)));
+  assert.ok(setup.some((d) => d.id === "hooks.p95") && !setup.some((d) => d.id === "practices.on"));
+  assert.deepEqual(definitionsView({ view: "discover" }), definitionsView({ view: "improvements" }), "Discover's metrics are Improvements'");
   const list = handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as { result: { tools: { name: string; description: string }[] } };
   const tools = new Map(list.result.tools.map((t) => [t.name, t.description]));
   assert.ok(tools.has("wit_definitions"));
@@ -166,4 +184,19 @@ test("docs/glossary.md is generated from the registry and up to date", () => {
   const file = readFileSync(join(import.meta.dirname, "..", "..", "..", "docs", "glossary.md"), "utf8");
   assert.equal(file, text, "docs/glossary.md is stale: run npm run build");
   assert.match(readFileSync(join(import.meta.dirname, "..", "..", "..", "package.json"), "utf8"), /git diff --exit-code [^"]*docs\/glossary\.md/);
+});
+
+// @req DEF-5
+test("the page's copy of each metric's View is generated from the registry's pic, by view, and up to date, so a new metric needs one edit", async () => {
+  const src = metricPicsModule();
+  assert.match(src, /^\/\/ Generated from plugins\/wit\/src\/core\/definitions\.ts by `npm run build`; do not edit by hand\./);
+  const file = join(import.meta.dirname, "..", "web", "src", "code", "metric-pics.js");
+  assert.equal(readFileSync(file, "utf8"), src, "web/src/code/metric-pics.js is stale: run npm run build");
+  const { METRIC_PICS } = (await import(file)) as { METRIC_PICS: { code: Record<string, string>; practices: Record<string, string> } };
+  const of = (view: string) => Object.fromEntries(DEFINITIONS.filter((d) => d.view === view && d.pic).map((d) => [d.id, d.pic]));
+  // Keyed by view, so a Practices View is never read as a Code View (or the other way round).
+  assert.deepEqual(METRIC_PICS, { code: of("code"), practices: of("practices") });
+  assert.ok(Object.values(METRIC_PICS.code).includes("delivery") && Object.values(METRIC_PICS.code).includes("tests"));
+  assert.ok(!Object.values(METRIC_PICS.code).some((p) => ["tools", "products", "machine"].includes(p)), "Code's table holds only Code's Views");
+  assert.deepEqual([...new Set(Object.values(METRIC_PICS.practices))].sort(), ["machine", "products", "tools"]);
 });

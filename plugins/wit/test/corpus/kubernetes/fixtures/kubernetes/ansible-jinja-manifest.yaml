@@ -1,0 +1,27 @@
+# Rendered by Ansible's k8s module from Jinja2 variables; not plain YAML until rendered.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: "{{ app_name }}"
+  namespace: "{{ app_namespace | default('default') }}"
+spec:
+  replicas: {{ replicas }}
+  selector:
+    matchLabels:
+      app: "{{ app_name }}"
+  template:
+    metadata:
+      labels:
+        app: "{{ app_name }}"
+    spec:
+      containers:
+      - name: app
+        image: "{{ image }}"
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: static-name-in-a-template
+spec:
+  ports:
+  - port: 80

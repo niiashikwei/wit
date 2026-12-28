@@ -1,0 +1,29 @@
+﻿name: Windows build
+on:
+  pull_request:
+defaults:
+  run:
+    shell: pwsh
+env:
+  package: "zip"
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: microsoft/setup-msbuild@v2
+      - run: msbuild /p:Configuration=Release
+      - run: |
+          $needs = "package"
+          Write-Host "jobs: $needs"
+
+  package:
+    needs: build-windows
+    runs-on: windows-latest
+    steps:
+      - run: Compress-Archive -Path out -DestinationPath app.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app
+          path: app.zip

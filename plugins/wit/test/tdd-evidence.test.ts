@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { absorb, changedSpecTests, E2E_DIR, evidence, isBrowserSpec, isTestFile, newLines, oneAtATime, isTestSide, leafResults, redTests, relativeImports, RUN_LIMIT_MS, setupMs, specLimitMs, specResults, verdictOf, type CommitEvidence, type PwReport } from "../../../scripts/tdd-evidence-lib.ts";
+import { absorb, changedSpecTests, E2E_DIR, evidence, isBrowserSpec, isTestFile, newLines, oneAtATime, isTestSide, overlayOf, redTests, relativeImports, RUN_LIMIT_MS, setupMs, specLimitMs, specResults, verdictOf, type CommitEvidence, type PwReport } from "../../../scripts/tdd-evidence-lib.ts";
 import { renderEvidence } from "../../../scripts/tdd-evidence-render.ts";
 
 const REPO = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
@@ -27,39 +27,6 @@ test("relative imports are found in static, side-effect and dynamic forms; packa
   assert.deepEqual(relativeImports(src), ["../src/b.ts", "./a.ts", "./c.ts", "./d.ts", "./side.ts", "./types.ts"]);
 });
 
-// @req PRAC-22
-test("reporter events become leaf tests keyed by file and name path; suites, parents and skips drop out; a file that fails to load is marked", () => {
-  const ev = (t: "test:pass" | "test:fail", name: string, nesting: number, file: string, extra: object = {}) => ({ type: t, name, nesting, file, kind: "test", ...extra });
-  const { tests, unloaded } = leafResults([
-    ev("test:fail", "/w/t/a.test.ts", 0, "/w/t/a.test.ts"),
-    ev("test:fail", "inner", 1, "/w/t/b.test.ts"),
-    ev("test:pass", "ok", 1, "/w/t/b.test.ts"),
-    ev("test:fail", "suite", 0, "/w/t/b.test.ts", { kind: "suite" }),
-    ev("test:pass", "sub", 1, "/w/t/b.test.ts"),
-    ev("test:pass", "top", 0, "/w/t/b.test.ts"),
-    ev("test:pass", "skipped", 0, "/w/t/b.test.ts", { skip: true }),
-    ev("test:pass", "flat", 0, "/w/t/b.test.ts"),
-  ], "/w");
-  assert.deepEqual([...tests.entries()], [["t/b.test.ts > suite > inner", false], ["t/b.test.ts > suite > ok", true], ["t/b.test.ts > top > sub", true], ["t/b.test.ts > flat", true]]);
-  assert.deepEqual([...unloaded], ["t/a.test.ts"]);
-});
-
-// @req PRAC-22
-test("a name repeated in one file passes only if every copy passes", () => {
-  const ev = (t: "test:pass" | "test:fail") => ({ type: t, name: "same", nesting: 0, file: "/w/a.test.ts", kind: "test" });
-  assert.deepEqual([...leafResults([ev("test:pass"), ev("test:fail"), ev("test:pass")], "/w").tests], [["a.test.ts > same", false]]);
-});
-
-// @req PRAC-22
-test("the verdict: red-then-green, already passing, not green at the commit, no tests, inconclusive when a run hung", () => {
-  assert.equal(verdictOf({ tests: [], red: [], green: [] }), "no tests");
-  assert.equal(verdictOf({ tests: ["a"], red: ["a"], green: ["a"] }), "red-then-green");
-  assert.equal(verdictOf({ tests: ["a", "b"], red: [], green: ["a", "b"] }), "tests already passed without the change");
-  assert.equal(verdictOf({ tests: ["a"], red: ["a"], green: [] }), "tests did not pass at the commit");
-  assert.equal(verdictOf({ tests: ["a"], red: [], green: ["a"], hung: ["t/b.test.ts"] }), "inconclusive: a test run hung", "a hung file might have held the red test");
-  assert.equal(verdictOf({ tests: ["a"], red: ["a"], green: ["a"], hung: ["t/b.test.ts"] }), "red-then-green", "another file's red-then-green still counts");
-});
-
 const git = (cwd: string, ...a: string[]) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", ...a], { cwd }).toString().trim();
 const put = (root: string, files: Record<string, string>) => {
   for (const [p, body] of Object.entries(files)) {
@@ -67,6 +34,29 @@ const put = (root: string, files: Record<string, string>) => {
     writeFileSync(join(root, p), body);
   }
 };
+
+// @req PRAC-22
+test("a sealed corpus under test/corpus is data, never a test file or laid over the parent, and an import that names a folder lays no file over it", async () => {
+  assert.ok(!isTestFile("plugins/wit/test/corpus/endpoints-node/fixtures/ex01-shop/test/users.test.js"));
+  assert.ok(!isTestSide("plugins/wit/test/corpus/endpoints-node/fixtures/ex02-ts-api/src/routes/index.ts"));
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "wit-tdd-overlay-")));
+  try {
+    git(root, "init", "-q", "-b", "main");
+    const files = {
+      "test/a.test.ts": `import { h } from "./helpers/h.ts";\nimport x from "./helpers";\nimport y from "./corpus/x/src/server.ts";\n`,
+      "test/helpers/h.ts": "export const h = 1;\n",
+      "test/helpers/index.ts": "export default 2;\n",
+      "test/corpus/x/src/server.ts": `import routes from "./routes";\n`,
+      "test/corpus/x/src/routes/index.ts": "export default 3;\n",
+    };
+    put(root, files);
+    git(root, "add", "-A");
+    git(root, "commit", "-q", "-m", "tests and a corpus");
+    assert.deepEqual(await overlayOf(root, "HEAD", Object.keys(files)), ["test/a.test.ts", "test/helpers/h.ts", "test/helpers/index.ts"]);
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
+});
 
 // @req PRAC-22
 test("a fixture repo: failing-first (missing module, and a failed assertion that leaves a timer open), already passing, and no tests; worktrees are cleaned up", async () => {
@@ -179,19 +169,22 @@ test("worktree changes to one repository run one at a time (git can't add two at
   assert.equal(await task("a"), "a", "the next one still runs after a failure");
 });
 
-// @req PRAC-22
-test("the browser's launch options and the browser tests' folder live in one module that the Playwright configs, tdd:evidence and the sim bench all use", async () => {
+// @req PRAC-22 ARCH-40 PERF-8
+test("the browser's launch options and the browser tests' folder live in one module that the Playwright configs, tdd:evidence and the sim bench all use; the bench's page rows run on the machine's own GPU, the browser tests on SwiftShader", async () => {
   const launch = await import("./e2e/launch.ts");
-  const { LAUNCH } = launch;
-  assert.deepEqual(LAUNCH.args, ["--no-first-run", "--no-default-browser-check"]);
+  const { LAUNCH, GPU_LAUNCH, SWIFTSHADER } = launch;
+  // SwiftShader gives every headless run WebGL2 (2.15's 3D city and its spike gate), on any GPU or none.
+  assert.deepEqual(LAUNCH.args, ["--no-first-run", "--no-default-browser-check", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"]);
   const root = (await import("../../../playwright.config.ts")).default;
   assert.deepEqual(root.use?.launchOptions, LAUNCH);
   assert.equal(root.testDir, launch.E2E_DIR, "the root config's tests are in the shared folder");
   assert.equal(E2E_DIR, launch.E2E_DIR, "tdd:evidence's browser specs are the same folder");
   for (const f of ["playwright.config.ts", "scripts/tdd-evidence-lib.ts"]) assert.doesNotMatch(readFileSync(join(REPO, f), "utf8"), /"plugins\/wit\/test\/e2e"/, `${f} does not spell the folder out`);
   const bench = readFileSync(join(REPO, "plugins", "wit", "test", "sim", "bench.ts"), "utf8");
-  assert.match(bench, /chromium\.launch\(LAUNCH\)/, "the bench launches with the shared options");
-  assert.doesNotMatch(bench, /--no-first-run/, "and does not repeat them");
+  // Users have a GPU: the bench's page timings under SwiftShader read History's xl step at 3,420 ms (46-65 ms on the GPU).
+  assert.deepEqual(GPU_LAUNCH, { executablePath: LAUNCH.executablePath, args: LAUNCH.args.filter((a) => !SWIFTSHADER.includes(a)) }, "the same Chrome and options, less SwiftShader");
+  assert.match(bench, /chromium\.launch\(GPU_LAUNCH\)/, "the bench launches with the shared options, on the machine's GPU");
+  assert.doesNotMatch(bench, /chromium\.launch\(LAUNCH\)|--no-first-run|--use-angle|--enable-unsafe-swiftshader/, "never SwiftShader's, and it does not repeat the options");
 });
 
 // @req PRAC-22

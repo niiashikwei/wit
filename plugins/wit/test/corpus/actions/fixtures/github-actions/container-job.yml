@@ -1,0 +1,36 @@
+name: Container jobs
+on: push
+
+jobs:
+  unit:
+    runs-on: ubuntu-latest
+    container: node:20
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm test
+
+  db:
+    needs: unit
+    runs-on: ubuntu-latest
+    container:
+      image: ghcr.io/example/ci:latest
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GHCR_TOKEN }}
+      volumes:
+        - /data:/data
+    services:
+      mysql:
+        image: mysql:8
+        env:
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+      unit:
+        image: example/unit-sidecar:1
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./wait-for mysql:3306
+      - run: npm run db:test
+      - run: npm run db:report

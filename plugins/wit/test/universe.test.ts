@@ -17,6 +17,8 @@ import { Repo } from "./sdlc-helpers.ts";
 test("pathClassOf names every path class the readers match by path, with the summary section its files count in, and nothing else", () => {
   const cases: [string, string | null, string | null][] = [
     ["Dockerfile", "dockerfile", "infra"], ["services/api/Dockerfile.prod", "dockerfile", "infra"], ["docker/dockerfile", null, null],
+    // A named Dockerfile (`api.Dockerfile`, as Docker's tools name one) is read as one, as History's Infra section has counted it since 2.13.
+    ["api.Dockerfile", "dockerfile", "infra"], ["docker/web.Dockerfile", "dockerfile", "infra"], ["Dockerfiles/README", null, null],
     ["db/schema.sql", "sql", "data"], ["migrations/0001_init.SQL", "sql", "data"], ["db/migrations/V1__init.SQL", "sql", "data"],
     ["prisma/schema.prisma", "prisma", "data"], ["other.prisma", null, null], ["src/schema.prisma.bak", null, null],
     ["app/migrations/0001_initial.py", "migrations", "data"], ["alembic/versions/1a2b_add.py", "migrations", "data"], ["db/migration/V2.xml", "migrations", "data"],
@@ -25,7 +27,16 @@ test("pathClassOf names every path class the readers match by path, with the sum
     ["docker-compose.yml", "compose", "infra"], ["deploy/docker-compose.prod.yaml", "compose", "infra"], ["ops/docker-compose.override.yaml", "compose", "infra"],
     ["compose.yaml", "compose", "infra"], ["compose.override.yml", "compose", "infra"], ["composer.json", null, null], ["composer.yml", null, null],
     ["openapi.yaml", "openapi", "api"], ["api/openapi.json", "openapi", "api"], ["spec/OpenAPI.YAML", "openapi", "api"], ["openapi", null, null], ["docs/openapi-notes.md", null, null],
-    ["db/changelog/db.changelog-master.xml", "liquibase", "data"], ["changelog.yaml", "liquibase", "data"], ["src/main/resources/db/changelog.xml", "liquibase", "data"], ["CHANGELOG.md", null, null],
+    ["db/changelog/db.changelog-master.xml", "liquibase", "data"], ["src/main/resources/db/changelog.xml", "liquibase", "data"], ["CHANGELOG.md", null, null],
+    ["db/changelog-1.0.yaml", "liquibase", "data"], ["database/changelog/changelog-v2.yml", "liquibase", "data"], ["liquibase/changelog.xml", "liquibase", "data"],
+    ["db.changelog-master.yaml", "liquibase", "data"], ["dbchangelog.xml", "liquibase", "data"], ["config/db-changelog.yml", "liquibase", "data"],
+    // An XML changelog is Liquibase's wherever it is (Liquibase's own example-changelog.xml), unless it is a dotfile.
+    ["example-changelog.xml", "liquibase", "data"], ["changelog.xml", "liquibase", "data"], ["src/main/resources/changelog-master.xml", "liquibase", "data"], [".changelog.xml", null, null],
+    // A YAML changelog is Liquibase's by its name or a database folder: release notes' configs and workflows are not.
+    ["changelog.yaml", null, null], [".changelog.yml", null, null], ["cliff/changelog.yml", null, null], ["update-changelog.yaml", null, null], ["db/update-changelog.yaml", null, null],
+    [".github/workflows/changelog.yml", "workflows", "infra"], [".github/workflows/update-changelog.yaml", "workflows", "infra"],
+    // A workflow named like another class's file is a workflow: it is matched first.
+    [".github/workflows/db.changelog.yml", "workflows", "infra"], [".github/workflows/openapi.yml", "workflows", "infra"],
     ["drizzle/meta/_journal.json", "drizzle", "data"], ["journal.json", null, null],
     ["infra/main.tf", "terraform", "infra"], ["infra/vars.tfvars", null, null],
     ["charts/web/Chart.yaml", "helm", "infra"], ["charts/web/templates/deployment.yaml", "helm", "infra"], ["config/values.yaml", null, null],

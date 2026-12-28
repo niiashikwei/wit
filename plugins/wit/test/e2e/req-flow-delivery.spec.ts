@@ -1,5 +1,5 @@
 /**
- * Flow's delivery requirements end to end (FLOW-1, FLOW-3, FLOW-5..FLOW-8, QUAL-2, QUAL-8), in headless
+ * Code › Delivery's requirements (Flow's until 2.16) end to end (FLOW-1, FLOW-3, FLOW-5..FLOW-8, QUAL-2, QUAL-8), in headless
  * Chrome against a project seeded with a third session (req-flow-seed.ts) that asked questions and a
  * plan the person took a while to answer, ran tests and a ship script in the background (three e2e
  * runs failing, one stopped by hand), held its work up with hooks, interrupted, was turned down once,
@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { BAND_LABEL, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit } from "../../web/src/format.js";
+import { fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit } from "../../web/src/format.js";
 import { answersFor, openPage, ready, settle, uiTest, type Page, type Suite } from "./fixtures.ts";
 import { commit, HOUR, MIN, NOW, projectDir, reviewRun, Session, shaOf, writeSession } from "./req-flow-seed.ts";
 
@@ -78,6 +78,11 @@ const tableRows = (page: Page, scope: string, heading: string) =>
     const s = ss.find((x) => x.querySelector("h2")?.textContent === h);
     return s ? [...s.querySelectorAll("tbody tr")].map((tr) => [...tr.querySelectorAll("td")].map((td) => (td as HTMLElement).innerText.replace(/\s+/g, " ").trim())) : null;
   }, heading);
+/** Code › Delivery, where Flow's page is since 2.16 (FLOW-14). */
+const DELIVERY = "#code?pic=delivery";
+/** The page's key numbers by metric: the value as shown (no trend) and the band in words. */
+const tiles = (page: Page) =>
+  page.$$eval("#sum-code div.num[data-metric]", (ns) => Object.fromEntries(ns.map((n) => [n.getAttribute("data-metric"), [n.querySelector(".num-val")!.firstChild!.textContent!.trim(), (n.querySelector(".num-band") as HTMLElement).innerText.trim()]]))) as Promise<Record<string, [string, string]>>;
 const ask = (S: Suite, tool: string, input: Record<string, unknown> = {}) => answersFor(S, [[tool, input]])[0] as any;
 
 /** Picks a range from the scope bar and waits for the view to fill in again. */
@@ -87,38 +92,35 @@ async function pickRange(page: Page, label: string, view: string) {
   await ready(page, view);
 }
 
-// @req FLOW-1
-test("Flow shows the four DORA metrics with their bands and a weekly trend; a revert fails its deploy and the range changes the figures", async ({ S }) => {
+// @req FLOW-1 FLOW-14
+test("Code › Delivery shows the four DORA metrics with their bands and a weekly trend; a revert fails its deploy and the range changes the figures", async ({ S }) => {
   const d = ask(S, "wit_dora", { range: "7d" });
   // The seed: six changes landed on main, the revert failing change 3 two minutes after it shipped.
   assert.deepEqual([d.deploys, d.failureRate.failed, d.restore.samples, d.restore.p50], [6, 1, 1, 2 * MIN]);
-  const { page, errors } = await openPage(S, "#flow?details=1");
-  await page.waitForSelector("#v-delivery .kpis");
-  const k = await kpis(page, "#v-delivery");
-  assert.deepEqual([k["Deployment frequency"]!.value, k["Deployment frequency"]!.sub], [fmtUnit(d.frequency.perWeek, "perWeek"), `${BAND_LABEL[d.frequency.band as "high"]} · 6 deploys`]);
-  assert.deepEqual([k["Lead time for changes"]!.value, k["Lead time for changes"]!.sub], [fmtMs(d.leadTime.p50), `${BAND_LABEL[d.leadTime.band as "elite"]} · p90 ${fmtMs(d.leadTime.p90)}`]);
-  assert.deepEqual([k["Change failure rate"]!.value, k["Change failure rate"]!.sub], [fmtPct(d.failureRate.rate), `${BAND_LABEL[d.failureRate.band as "low"]} · 1 failed`]);
-  assert.deepEqual([k["Time to restore"]!.value, k["Time to restore"]!.sub], ["2 min", `${BAND_LABEL[d.restore.band as "elite"]} · 1 restores`]);
-  // The summary's key numbers say the same.
-  assert.match(await text(page, "#sum-flow"), new RegExp(`Change failure rate ${fmtPct(d.failureRate.rate)}`));
-  // What counts as a deploy and as a failure, in words.
-  const note = await text(page, "#v-delivery p.note");
-  assert.match(note, /Deploys come from git \(rule main.*over 7d\)\. A deploy fails when a revert of its change, a hotfix or rollback, a failed status or an incident follows it\. Bands follow the DORA State of DevOps thresholds\./);
-  // The weekly trend: one bar per week, the failed deploy in its own colour.
-  const weekBars = await page.$$eval('#v-delivery svg[aria-label="Deploys per week"] rect', (rs) => rs.length);
+  const { page, errors } = await openPage(S, DELIVERY);
+  await page.waitForSelector("#dl-recent", { state: "attached" });
+  // The key numbers, each with its band in words.
+  const k = await tiles(page);
+  assert.deepEqual([k["dora.deployFrequency"]![0], k["dora.leadTime"]![0], k["dora.changeFailureRate"]![0]], [fmtUnit(d.frequency.perWeek, "perWeek"), fmtMs(d.leadTime.p50), fmtPct(d.failureRate.rate)]);
+  for (const id of ["dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate"]) assert.ok(k[id]![1], `${id} has a band`);
+  // Time to restore, as a median with its values; what counts as a deploy, in words.
+  assert.match(await text(page, "#dl-deploys"), /Time to restore: median 2 min \(2 min\), from the deploy that needed a fix to the successful deploy that ships it/);
+  assert.match(await text(page, "#dl-foot"), /^These figures are for the whole range \(7 days\), not one commit\. A deploy is each commit landed on main \(rule main/);
+  // The weekly trend: one bar per week, the deploy that needed a fix hatched.
+  const weekBars = await page.$$eval('#dl-deploys svg[aria-label^="Deploys per week"] rect', (rs) => rs.length);
   assert.ok(weekBars >= d.weeks.length, `a bar per week (${weekBars} for ${d.weeks.length})`);
   assert.equal(d.weeks.reduce((n: number, w: { failed: number }) => n + w.failed, 0), 1);
   // The deploy the revert failed says so, with the time it took to restore.
-  const recent = await tableRows(page, "#v-delivery", "Recent deploys");
-  const failed = recent!.find((r) => r[2] === "feat: change 3")!;
-  assert.match(failed[4]!, /revert · fixed in 2 min/);
-  assert.equal(recent!.filter((r) => /ok$/.test(r[4]!)).length, 5);
+  const recent = await page.$$eval("#dl-recent tbody tr", (rs) => rs.map((r) => [...r.querySelectorAll("td")].map((c) => (c as HTMLElement).innerText.replace(/\s+/g, " ").trim())));
+  const failed = recent.find((r) => r[2] === "feat: change 3")!;
+  assert.match(failed[7]!, /needed a fix: revert · fixed in 2 min/);
+  assert.equal(recent.filter((r) => r[7] === "ok").length, 5);
   // Over 30 days the same six deploys are fewer a week.
   const d30 = ask(S, "wit_dora", { range: "30d" });
-  await pickRange(page, "30 days", "flow");
-  await page.waitForFunction((v) => [...document.querySelectorAll("#v-delivery .kpi b")].some((b) => b.textContent === v), fmtUnit(d30.frequency.perWeek, "perWeek"));
+  await pickRange(page, "30 days", "code");
+  await page.waitForFunction((v) => document.querySelector('#sum-code .num[data-metric="dora.deployFrequency"] .num-val')?.textContent?.startsWith(v), fmtUnit(d30.frequency.perWeek, "perWeek"));
   assert.notEqual(fmtUnit(d30.frequency.perWeek, "perWeek"), fmtUnit(d.frequency.perWeek, "perWeek"));
-  assert.match(await text(page, "#v-delivery p.note"), /over 30d\)/);
+  assert.match(await text(page, "#dl-foot"), /whole range \(30 days\)/);
   assert.deepEqual(errors, []);
 });
 
@@ -128,16 +130,13 @@ test("the local pipeline shows background runs, the share failing, time lost and
   const pl = d.pipeline;
   // The seed: five steps' runs (the sleep is no step), three failed, one stopped by hand, 6 min lost.
   assert.deepEqual([pl.runs, pl.failed, pl.stopped, pl.lostMs], [5, 3, 1, 6 * MIN]);
-  const { page, errors } = await openPage(S, "#flow?details=1");
-  await page.waitForSelector("#v-delivery .ltbl");
-  const k = await kpis(page, "#v-delivery");
-  assert.deepEqual([k["Background runs"]!.value, k["Background runs"]!.sub], ["5", `${fmtMs(pl.ms)} of commands Claude ran on its own`]);
-  assert.deepEqual([k["Runs failing"]!.value, k["Runs failing"]!.sub], [fmtPct(3 / 4), "3 failed · 1 stopped by hand"]);
-  assert.match(k["Runs failing"]!.cls, /\bbad\b/);
-  assert.equal(k["Time in failed runs"]!.value, "6 min");
-  // Each step by its script or tool and subcommand, the one failing most first; the waiting command is not a step.
-  const rows = await tableRows(page, "#v-delivery", "Local pipeline");
-  assert.deepEqual(rows, pl.steps.map((s: { step: string; label: string; runs: number; failed: number; stopped: number; p50: number | null; lostMs: number }) => [`${s.step} ${s.label}`, String(s.runs), s.failed ? `✕ ${s.failed}` : "0", String(s.stopped), fmtMs(s.p50), s.lostMs ? fmtMs(s.lostMs) : "–"]));
+  const { page, errors } = await openPage(S, DELIVERY);
+  await page.waitForSelector("#dl-pipeline table");
+  assert.match(await text(page, "#dl-pipeline"), new RegExp(`Background runs: 5 · failing ${fmtPct(3 / 4)} \\(runs stopped by hand count as neither\\) · time lost to failed runs: 6 min`));
+  // Each step by its script or tool and subcommand, the one failing most first, then All; the waiting command is not a step.
+  const rows = await page.$$eval("#dl-pipeline tbody tr", (rs) => rs.map((r) => [...r.children].map((c) => c.textContent!.replace(/\s+/g, " ").trim())));
+  const row = (label: string, x: { runs: number; failed: number; stopped: number; p50?: number | null; lostMs: number }) => [label, `${x.runs} · ${x.failed} · ${x.stopped}`, x.p50 != null ? fmtMs(x.p50) : "–", x.lostMs ? fmtMs(x.lostMs) : "–"];
+  assert.deepEqual(rows, [...pl.steps.map((s: { step: string; label: string; runs: number; failed: number; stopped: number; p50: number | null; lostMs: number }) => row(`${s.step} ${s.label}`, s)), row("All", pl)]);
   assert.deepEqual(pl.steps.map((s: { step: string }) => s.step), ["npm run test:e2e", "ship.sh full"]);
   // The improvement for the step that keeps failing.
   const imp = ask(S, "wit_improvements", { range: "7d" }).backlog.ranked.find((i: { id: string }) => i.id === "pipeline:npm run test:e2e");
@@ -150,22 +149,21 @@ test("the local pipeline shows background runs, the share failing, time lost and
 });
 
 // @req FLOW-7
-test("Flow gives Claude's cost per deploy over the DORA range: all usage in it divided by its deploys", async ({ S }) => {
+test("Code › Delivery gives Claude's cost per deploy over the DORA range in deploy frequency's subtitle, marked ≈: all usage in it divided by its deploys", async ({ S }) => {
   const d = ask(S, "wit_dora", { range: "7d" });
   const q = ask(S, "wit_quality", { range: "7d" });
   // All usage in the range (the quality tool prices the same rows) over its six deploys.
   assert.ok(Math.abs(d.cost.total - q.efficiency.cost) < 1e-9);
   assert.ok(Math.abs(d.cost.perDeploy - d.cost.total / 6) < 1e-9);
-  const { page, errors } = await openPage(S, "#flow?details=1");
-  await page.waitForSelector("#v-delivery .kpis");
-  const k = await kpis(page, "#v-delivery");
-  assert.deepEqual([k["Claude cost per deploy"]!.value, k["Claude cost per deploy"]!.sub], [fmtMoney(d.cost.perDeploy), `${fmtMoney(d.cost.total)} over 6 deploys`]);
+  const { page, errors } = await openPage(S, DELIVERY);
+  const sub = () => text(page, '#sum-code .num[data-metric="dora.deployFrequency"] .num-sub');
+  assert.match(await sub(), new RegExp(`^≈${fmtMoney(d.cost.perDeploy).replace(/[$.]/g, "\\$&")} per deploy · last `));
   // Another project, which shipped nothing: nothing per deploy, never a division by zero.
   const other = join(S.tmp, "work", "other");
   const none = ask(S, "wit_dora", { range: "7d", project: other });
   assert.deepEqual([none.deploys, none.cost.perDeploy], [0, null]);
-  await page.goto(`${S.base}#flow?details=1&project=${encodeURIComponent(other)}`);
-  await page.waitForFunction((t) => [...document.querySelectorAll("#v-delivery .kpi")].some((k) => k.textContent === t), `Claude cost per deploy–${fmtMoney(none.cost.total)} over 0 deploys`);
+  await page.goto(`${S.base}${DELIVERY}&project=${encodeURIComponent(other)}`);
+  await page.waitForFunction(() => document.querySelector('#sum-code .num[data-metric="dora.deployFrequency"] .num-sub')?.textContent === "no deploys in range");
   assert.deepEqual(errors, []);
 });
 

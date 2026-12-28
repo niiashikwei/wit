@@ -1,0 +1,292 @@
+#!/bin/sh
+# Wit's Node launcher (PKG-15). The plugin starts everything through it:
+#
+#   sh "${CLAUDE_PLUGIN_ROOT}/bin/wit-node" [--recheck] [node flags…] <script> [args…]
+#
+# The host finds "node" on whatever PATH the project gives it, and a project that pins an old Node
+# (an .nvmrc, a shell's automatic `nvm use`) can put one first that this machine can't run (an
+# x86_64-only build on Apple silicon without Rosetta: EBADARCH) or that is too old for Wit. This
+# execs the first Node that runs and is 23.6 or later, trying, in order: $WIT_NODE; the Node picked
+# before; every node on the PATH; the newest under nvm, fnm, Volta, asdf and mise; then Homebrew's
+# and the system's ($WIT_NODE_DIRS, colon-separated). Checking one runs it once for its version and
+# its process.execPath, and the launcher runs and remembers that real file, so a version manager's
+# shim (asdf, mise, nodenv, Volta) or a link (fnm's, nvm's current, Homebrew's) is never remembered:
+# a shim picks its Node per folder, and a link can later point at another Node.
+#
+# The pick is kept in Wit's data home (${WIT_HOME:-$HOME/.claude/wit}/node-path), with the pick's
+# own modification time, so a later start runs no check at all, only this shell's builtins, until
+# that Node is gone or its time differs (it was replaced, by a newer or an older file: then it is
+# checked again), or a WIT_NODE that chose it and was its file then (a link, or a path through a
+# folder link) no longer is; one that wasn't (a shim or wrapper, or a link to one) is trusted. A
+# Node found on a PATH entry of the project's own (under $CLAUDE_PROJECT_DIR or the current folder:
+# direnv, ./bin, node_modules/.bin; never HOME, a folder above it, or /) runs for that start but
+# isn't remembered. A WIT_NODE that doesn't work is kept in node-rejected, so it is checked again
+# only once it changes.
+#
+# A leading --recheck (the MCP server's and the SessionStart hook's starts, once a session) checks
+# the remembered Node too and picks again if it no longer runs, though its file is unchanged (Rosetta
+# removed, a move to another Mac, a Homebrew library broken by an upgrade), and checks a rejected
+# WIT_NODE again. A remembered Node checked and found not to work is forgotten when nothing new is
+# remembered in its place (the new pick is the project's own, or none works). Every other start
+# keeps the fast path. With none that works it prints one line on stderr naming each Node it tried
+# and why, and exits 1; that failure is kept in node-failed for 60 s, so the starts meanwhile (with
+# the same WIT_NODE and PATH, not --recheck) print it again and exit 1 with no check; if `date`
+# fails or prints no number, nothing is kept or trusted. POSIX sh only (macOS /bin/sh, dash): no
+# bashisms.
+
+home=${WIT_HOME:-$HOME/.claude/wit}
+memo=$home/node-path
+rejected=$home/node-rejected
+failed=$home/node-failed
+nl='
+'
+recheck=
+if [ "$1" = --recheck ]; then
+  recheck=1
+  shift
+fi
+
+# add COMMAND [ARGS…]: runs COMMAND (rm, mv, touch, date) looked up with /bin:/usr/bin added to the PATH, for that one command.
+add() {
+  PATH="$PATH:/bin:/usr/bin" "$@"
+}
+
+# skipped: whether WIT_NODE was found not to work before and hasn't changed since: still missing,
+# or the same file (its modification time is kept on node-rejected).
+skipped() {
+  [ -f "$rejected" ] || return 1
+  r=
+  how=
+  { IFS= read -r r; IFS= read -r how; } < "$rejected" || :
+  [ "$r" = "$WIT_NODE" ] || return 1
+  if [ "$how" = missing ]; then
+    ! { [ -f "$WIT_NODE" ] && [ -x "$WIT_NODE" ]; }
+  else
+    [ -f "$WIT_NODE" ] && [ ! "$WIT_NODE" -nt "$rejected" ] && [ ! "$WIT_NODE" -ot "$rejected" ]
+  fi
+}
+
+# chose: whether WIT_NODE is the one that chose the remembered Node and, when it was that Node's
+# file then (a link, or a path through a folder link such as Homebrew's opt/node), still is (one
+# repointed at another Node, its old one still there, is checked again). A WIT_NODE that wasn't (a
+# shim or wrapper script, or a link to one) is marked "wrapper" and trusted.
+chose() {
+  [ "$WIT_NODE" = "$via" ] && { [ "$kind" = wrapper ] || [ "$WIT_NODE" -ef "$known" ]; }
+}
+
+# The fast path: the remembered Node, while its modification time is the one kept with it, unless
+# WIT_NODE names another Node (not the one it chose before, nor one found not to work).
+known=
+via=
+kind=
+if [ -f "$memo" ]; then { IFS= read -r known; IFS= read -r via; IFS= read -r kind; } < "$memo" || :; fi
+if [ -z "$recheck" ] && [ -n "$known" ] && [ -x "$known" ] && [ ! "$known" -nt "$memo" ] && [ ! "$known" -ot "$memo" ]; then
+  if [ -z "$WIT_NODE" ] || [ "$WIT_NODE" = "$known" ] || chose || skipped; then exec "$known" "$@"; fi
+fi
+
+# clock: sets now to the seconds since 1970, by one `date`; fails when date fails or prints no number.
+clock() {
+  now=$(add date +%s 2> /dev/null) || return 1
+  case $now in '' | *[!0-9]*) return 1 ;; esac
+}
+
+# fresh AT: whether AT (seconds since 1970) is in the last 60 s.
+fresh() {
+  case $1 in '' | *[!0-9]*) return 1 ;; esac
+  clock && [ "$now" -ge "$1" ] && [ "$now" -lt $(($1 + 60)) ]
+}
+
+# The failure a start kept in the last 60 s with the same WIT_NODE and PATH: its message again, with
+# no check. A --recheck start looks again, and checks a rejected WIT_NODE again too.
+if [ -n "$recheck" ]; then
+  [ ! -f "$rejected" ] || add rm -f "$rejected"
+elif [ -f "$failed" ]; then
+  at=
+  was=
+  path_was=
+  msg=
+  { IFS= read -r at; IFS= read -r was; IFS= read -r path_was; IFS= read -r msg; } < "$failed" || :
+  if [ "$was" = "$WIT_NODE" ] && [ "$path_was" = "$PATH" ] && fresh "$at"; then
+    printf '%s\n' "$msg" >&2
+    exit 1
+  fi
+fi
+
+pick=
+tried=
+seen=$nl
+
+# note PATH WHY: one entry of the failure message.
+note() {
+  tried="${tried:+$tried, }$1 ($2)"
+}
+
+# check PATH: picks it when it runs and is 23.6 or later; else notes why not. The pick is the file
+# Node says it runs from (process.execPath), or PATH itself when that isn't an executable file. A
+# path that isn't an executable file is passed over quietly; each path is checked once.
+check() {
+  [ -z "$pick" ] || return 0
+  case $seen in *"$nl$1$nl"*) return 0 ;; esac
+  seen=$seen$1$nl
+  [ -f "$1" ] && [ -x "$1" ] || return 0
+  out=$("$1" -e 'process.stdout.write(process.versions.node+" "+process.execPath)' < /dev/null 2> /dev/null) || out=
+  ver=${out%% *}
+  real=${out#"$ver"}
+  real=${real# }
+  case $ver in
+    [0-9]*.[0-9]*) ;;
+    *) note "$1" "can't run"; return 0 ;;
+  esac
+  major=${ver%%.*}
+  minor=${ver#*.}
+  minor=${minor%%.*}
+  case $major$minor in *[!0-9]*) note "$1" "can't run"; return 0 ;; esac
+  if [ "$major" -gt 23 ] || { [ "$major" -eq 23 ] && [ "$minor" -ge 6 ]; }; then
+    pick=$1
+    case $real in /*) if [ -f "$real" ] && [ -x "$real" ]; then pick=$real; fi ;; esac
+  else
+    note "$1" "v$ver is too old"
+  fi
+}
+
+# newer A B: whether version A is above version B (any version is above none).
+newer() {
+  [ -n "$2" ] || return 0
+  a=$1
+  b=$2
+  while [ -n "$a$b" ]; do
+    x=${a%%.*}
+    y=${b%%.*}
+    case $x in '' | *[!0-9]*) x=0 ;; esac
+    case $y in '' | *[!0-9]*) y=0 ;; esac
+    [ "$x" -gt "$y" ] && return 0
+    [ "$x" -lt "$y" ] && return 1
+    case $a in *.*) a=${a#*.} ;; *) a= ;; esac
+    case $b in *.*) b=${b#*.} ;; *) b= ;; esac
+  done
+  return 1
+}
+
+# versions DIR BIN: checks each DIR/<version>/BIN, newest version first; folders not named for a version are left out.
+versions() {
+  done_v=$nl
+  while [ -z "$pick" ]; do
+    best=
+    for d in "$1"/*; do
+      v=${d##*/}
+      v=${v#v}
+      case $v in [0-9]*) ;; *) continue ;; esac
+      case $done_v in *"$nl$v$nl"*) continue ;; esac
+      [ -x "$d/$2" ] || continue
+      if newer "$v" "$best"; then best=$v bestd=$d; fi
+    done
+    [ -n "$best" ] || return 0
+    done_v=$done_v$best$nl
+    check "$bestd/$2"
+  done
+}
+
+# real DIR: an absolute DIR's physical path (links resolved, /var as /private/var), else nothing.
+# Called as $(real DIR), so its cd stays in that subshell.
+real() {
+  case $1 in /*) cd -P "$1" 2> /dev/null && pwd -P ;; esac
+}
+
+# mine DIR: whether DIR is the project's own: relative (to the current folder), or under
+# $CLAUDE_PROJECT_DIR or the current folder, unless that is HOME, a folder above it, or /.
+mine() {
+  d=$(real "$1")
+  [ -n "$d" ] || return 0
+  h=$(real "$HOME")
+  for r in "$CLAUDE_PROJECT_DIR" "$PWD"; do
+    r=$(real "$r")
+    r=${r%/}
+    [ -n "$r" ] || continue
+    case ${h:-$HOME}/ in "$r"/*) continue ;; esac
+    case $d/ in "$r"/*) return 0 ;; esac
+  done
+  return 1
+}
+
+# each LIST [PATH]: checks LIST's folders' node, colon-separated (an empty entry is the current
+# folder). With PATH, a pick from a folder of the project's own is marked not to be remembered.
+each() {
+  rest=$1:
+  while [ -n "$rest" ] && [ -z "$pick" ]; do
+    dir=${rest%%:*}
+    rest=${rest#*:}
+    check "${dir:-.}/node"
+    if [ -n "$pick" ] && [ -n "$2" ] && mine "${dir:-.}"; then here=1; fi
+  done
+}
+
+via=
+how=
+here=
+if [ -n "$WIT_NODE" ]; then
+  if [ -f "$WIT_NODE" ] && [ -x "$WIT_NODE" ]; then check "$WIT_NODE"; else note "$WIT_NODE" "WIT_NODE: not found"; how=missing; fi
+  [ -z "$pick" ] || via=$WIT_NODE
+fi
+# stale: the remembered Node was checked (no WIT_NODE picked first) and didn't work.
+stale=
+if [ -n "$known" ] && [ -z "$pick" ]; then
+  check "$known"
+  [ -n "$pick" ] || stale=1
+fi
+each "$PATH" PATH
+versions "${NVM_DIR:-$HOME/.nvm}/versions/node" bin/node
+for fnm in "$FNM_DIR" "$HOME/Library/Application Support/fnm" "${XDG_DATA_HOME:-$HOME/.local/share}/fnm" "$HOME/.fnm"; do
+  [ -z "$fnm" ] || versions "$fnm/node-versions" installation/bin/node
+done
+versions "${VOLTA_HOME:-$HOME/.volta}/tools/image/node" bin/node
+versions "${ASDF_DATA_DIR:-$HOME/.asdf}/installs/nodejs" bin/node
+versions "${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/installs/node" bin/node
+each "${WIT_NODE_DIRS:-/opt/homebrew/bin:/usr/local/bin:/usr/bin}"
+
+# keep FILE TEXT [LIKE]: writes TEXT to FILE atomically (a start reading it meanwhile sees the old
+# file or the new one), with LIKE's modification time when given; leaves nothing behind when it can't.
+keep() {
+  tmp=$1.$$
+  { printf '%s' "$2" > "$tmp"; } 2> /dev/null || return 0
+  if { [ -z "$3" ] || add touch -r "$3" "$tmp" 2> /dev/null; } && add mv -f "$tmp" "$1" 2> /dev/null; then return 0; fi
+  add rm -f "$tmp"
+}
+
+# forget: removes a remembered Node that was checked and didn't work, when no new pick replaces it,
+# so hot starts don't run it again (they look, or repeat a kept failure).
+forget() {
+  [ -z "$stale" ] || add rm -f "$memo"
+}
+
+# With none that works: the message, kept with its time, WIT_NODE and PATH in a data home that exists.
+if [ -z "$pick" ]; then
+  msg="Wit needs Node 23.6 or later; tried: ${tried:-no node found}; set WIT_NODE to a working node"
+  printf '%s\n' "$msg" >&2
+  if [ -d "$home" ] && clock; then keep "$failed" "$now$nl$WIT_NODE$nl$PATH$nl$msg$nl"; fi
+  forget
+  exit 1
+fi
+
+# Remember the pick (and the WIT_NODE that chose it, marked "wrapper" when it isn't the pick's own
+# file), only in a data home that exists (Wit makes it on its first run), only by an absolute path
+# (one found through an empty PATH entry, ./node, would mean another Node from another folder) and
+# not when found on the project's own PATH entry (another project wouldn't have it), else forget a
+# remembered Node that didn't work; and a WIT_NODE that didn't work, with its time. A kept failure goes.
+if [ -d "$home" ]; then
+  case $here$pick in # here is 1 for the project's own Node, so only an absolute pick from elsewhere matches
+    /*)
+      line=$pick$nl
+      if [ -n "$via" ]; then
+        line=$line$via$nl
+        [ "$via" -ef "$pick" ] || line=${line}wrapper$nl
+      fi
+      keep "$memo" "$line" "$pick"
+      ;;
+    *) forget ;;
+  esac
+  if [ -n "$WIT_NODE" ] && [ -z "$via" ]; then
+    if [ -n "$how" ]; then keep "$rejected" "$WIT_NODE$nl$how$nl"; else keep "$rejected" "$WIT_NODE$nl" "$WIT_NODE"; fi
+  fi
+  [ ! -f "$failed" ] || add rm -f "$failed"
+fi
+exec "$pick" "$@"

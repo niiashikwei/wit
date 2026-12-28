@@ -1,0 +1,2268 @@
+{
+  "family": "openapi",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /pets"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /pets"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /pets/{petId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /pets/{petId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /pets/{petId}/photos"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /owners"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /owners"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /owners/{ownerId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PATCH /owners/{ownerId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /owners/{ownerId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /orders"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /orders"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /orders/{orderId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PATCH /orders/{orderId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /orders/{orderId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /orders/{orderId}/items"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /invoices"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /invoices"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /invoices/{invoiceId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /invoices/{invoiceId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /invoices/{invoiceId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /billing/plans"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /billing/plans/{planId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PATCH /billing/plans/{planId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /users"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /users/{userId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PATCH /users/{userId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /users/{userId}/avatar"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /users/{userId}/avatar"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /users/me"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /subscriptions"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /subscriptions"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /subscriptions/{subscriptionId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /subscriptions/{subscriptionId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /events"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /products"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /products"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /products/{productId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /products/{productId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /products/{productId}/reviews"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/hooks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /hooks"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/hooks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /hooks"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/hooks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /hooks/{hookId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/hooks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /hooks/{hookId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /shipments"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /shipments"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /shipments/{shipmentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PATCH /shipments/{shipmentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /shipments/{shipmentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /shipments/{shipmentId}/tracking"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/unicode.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /café/{menuId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/unicode.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /用户/{id}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/unicode.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /用户/{id}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/unicode.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /naïve/search"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/unicode.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /emoji/🚀"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /tasks"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /tasks"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /tasks/{id}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /tasks/{id}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /tasks/{id}/done"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/reports.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /reports/{reportId}.csv"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/reports.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /reports/daily/"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/reports.yaml",
+      "framework": "openapi3-yaml",
+      "key": "HEAD /reports/daily/"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/reports.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /reports/{reportId}/share"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /v2/devices"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /v2/devices"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /v2/devices/{deviceId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /v2/devices/{deviceId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /v2/devices/{deviceId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /v2/devices/{deviceId}/readings"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "GET /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "POST /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "OPTIONS /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "HEAD /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "PATCH /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "TRACE /diag"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "GET /diag/{probe}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/diag.yml",
+      "framework": "openapi3-yaml",
+      "key": "OPTIONS /diag/{probe}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/courses.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /lessons"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/courses.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /lessons/{lessonId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/courses.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /lessons/{lessonId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /api/accounts"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /api/accounts"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /api/accounts/{accountId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /api/accounts/{accountId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /api/accounts/{accountId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /api/accounts/{accountId}/statements"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /api/payments"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /api/payments"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /api/payments/{paymentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /api/payments/{paymentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /api/payments/{paymentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /api/refunds"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /api/refunds"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /api/refunds/{refundId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "GET /books"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "GET /books/{bookId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "PATCH /books/{bookId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /books/{bookId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "GET /books/{bookId}/editions"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "GET /authors"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "POST /authors"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "GET /authors/{authorId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "PUT /authors/{authorId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /authors/{authorId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "key": "POST /loans"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "key": "GET /loans"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "key": "GET /loans/{loanId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "key": "PATCH /loans/{loanId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /loans/{loanId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "key": "GET /loans/{loanId}/renewals"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "key": "POST /carts"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "key": "GET /carts/{cartId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /carts/{cartId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "key": "GET /carts/{cartId}/lines"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "key": "GET /coupons"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "key": "GET /coupons/{couponId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/unicode.json",
+      "framework": "openapi3-json",
+      "key": "GET /größen/{id}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/unicode.json",
+      "framework": "openapi3-json",
+      "key": "PUT /größen/{id}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/unicode.json",
+      "framework": "openapi3-json",
+      "key": "GET /città"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/unicode.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /日本/{code}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "key": "GET /alerts"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "key": "POST /alerts"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "key": "GET /alerts/{alertId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "key": "PATCH /alerts/{alertId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "key": "POST /jobs"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "key": "GET /jobs"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "key": "GET /jobs/{jobId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /jobs/{jobId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "key": "GET /jobs/{jobId}/logs"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/sensors"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "key": "POST /v1/sensors"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/sensors/{sensorId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "key": "PATCH /v1/sensors/{sensorId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /v1/sensors/{sensorId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/sensors/{sensorId}/samples"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "key": "GET /files/{fileId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /files/{fileId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "key": "GET /files/{fileId}/content"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "key": "PUT /files/{fileId}/content"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "key": "HEAD /files/{fileId}/content"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "key": "GET /folders"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "key": "POST /folders"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/teams"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/teams/{teamId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "PATCH /api/teams/{teamId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /api/teams/{teamId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/teams/{teamId}/members"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "POST /api/projects"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/projects"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/projects/{projectId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "PUT /api/projects/{projectId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /api/projects/{projectId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/projects/{projectId}/issues"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/comments"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "GET /api/comments/{commentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /api/comments/{commentId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "GET /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "PUT /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "POST /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "OPTIONS /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "HEAD /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "PATCH /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "TRACE /echo"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/echo.json",
+      "framework": "openapi3-json",
+      "key": "GET /echo/{n}"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "key": "GET /v1/pets"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "key": "GET /v1/pets/{petId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "key": "PUT /v1/pets/{petId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /v1/pets/{petId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "key": "GET /v1/pets/{petId}/tags"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "key": "GET /v1/stores"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "key": "GET /v1/stores/{storeId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "key": "POST /api/v2/customers"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "key": "GET /api/v2/customers"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "key": "GET /api/v2/customers/{customerId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "key": "PUT /api/v2/customers/{customerId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "key": "PATCH /api/v2/customers/{customerId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /api/v2/customers/{customerId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "key": "GET /api/v2/customers/{customerId}/addresses"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "key": "POST /tickets"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "key": "GET /tickets"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "key": "GET /tickets/{ticketId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "key": "PUT /tickets/{ticketId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /tickets/{ticketId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "key": "GET /tickets/{ticketId}/replies"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "key": "GET /notes"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "key": "POST /notes"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "key": "GET /notes/{noteId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "key": "PUT /notes/{noteId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /notes/{noteId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "key": "GET /labels"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /labels/{labelId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "key": "GET /media/videos"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "key": "POST /media/videos"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "key": "GET /media/videos/{videoId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "key": "PATCH /media/videos/{videoId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /media/videos/{videoId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "key": "GET /media/videos/{videoId}/captions"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "key": "GET /s/search/"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "key": "GET /s/search/suggest"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "key": "POST /s/search/{index}/docs"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "key": "PUT /s/search/{index}/docs"
+    },
+    {
+      "fixture": "fixtures/swagger2/flow.yaml",
+      "framework": "swagger2",
+      "key": "GET /flow/a"
+    },
+    {
+      "fixture": "fixtures/swagger2/flow.yaml",
+      "framework": "swagger2",
+      "key": "PUT /flow/a/{id}"
+    },
+    {
+      "fixture": "fixtures/swagger2/flow.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /flow/a/{id}"
+    },
+    {
+      "fixture": "fixtures/swagger2/flow.yaml",
+      "framework": "swagger2",
+      "key": "POST /flow/b"
+    },
+    {
+      "fixture": "fixtures/swagger2/unicode.yaml",
+      "framework": "swagger2",
+      "key": "GET /de/übersicht"
+    },
+    {
+      "fixture": "fixtures/swagger2/unicode.yaml",
+      "framework": "swagger2",
+      "key": "GET /de/übersicht/{jahr}"
+    },
+    {
+      "fixture": "fixtures/swagger2/unicode.yaml",
+      "framework": "swagger2",
+      "key": "PUT /de/übersicht/{jahr}"
+    },
+    {
+      "fixture": "fixtures/swagger2/unicode.yaml",
+      "framework": "swagger2",
+      "key": "GET /de/页面"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "key": "GET /travel/v1/flights"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "key": "POST /travel/v1/flights"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "key": "GET /travel/v1/flights/{flightId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "key": "DELETE /travel/v1/flights/{flightId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "key": "GET /travel/v1/flights/{flightId}/seats"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "key": "GET /travel/v1/airports"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "key": "GET /travel/v1/airports/{airportId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/hotels.min.json",
+      "framework": "swagger2",
+      "key": "GET /h/hotels"
+    },
+    {
+      "fixture": "fixtures/swagger2/hotels.min.json",
+      "framework": "swagger2",
+      "key": "GET /h/hotels/{hotelId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/hotels.min.json",
+      "framework": "swagger2",
+      "key": "DELETE /h/hotels/{hotelId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/hotels.min.json",
+      "framework": "swagger2",
+      "key": "GET /h/hotels/{hotelId}/rooms"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "key": "GET /diag/trace"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "key": "OPTIONS /diag/trace"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "key": "HEAD /diag/trace"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "key": "PATCH /diag/trace"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "key": "GET /diag/trace/{id}"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "key": "PUT /diag/trace/{id}"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "key": "POST /cook/recipes"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "key": "GET /cook/recipes"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "key": "GET /cook/recipes/{recipeId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "key": "PUT /cook/recipes/{recipeId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "key": "PATCH /cook/recipes/{recipeId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "key": "DELETE /cook/recipes/{recipeId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "key": "GET /cook/recipes/{recipeId}/steps"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /warehouses"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /warehouses"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /warehouses/{warehouseId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PATCH /warehouses/{warehouseId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /warehouses/{warehouseId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /warehouses/{warehouseId}/history"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /stock"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /stock"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /stock/{stockId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "PUT /stock/{stockId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /stock/{stockId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /channels"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "key": "POST /channels"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /channels/{channelId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "key": "DELETE /channels/{channelId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "key": "GET /channels/{channelId}/messages"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/rooms"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "POST /v1/rooms"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/rooms/{roomId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "PUT /v1/rooms/{roomId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /v1/rooms/{roomId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/rooms/{roomId}/history"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/bookings"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "GET /v1/bookings/{bookingId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "key": "DELETE /v1/bookings/{bookingId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "key": "GET /threads"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "key": "POST /threads"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "key": "GET /threads/{threadId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "key": "PATCH /threads/{threadId}"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "key": "GET /threads/{threadId}/replies"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "GET /wh/bins"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "POST /wh/bins"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "GET /wh/bins/{binId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "PATCH /wh/bins/{binId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /wh/bins/{binId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "GET /wh/bins/{binId}/history"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "GET /wh/pallets"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "POST /wh/pallets"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "GET /wh/pallets/{palletId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "PUT /wh/pallets/{palletId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "PATCH /wh/pallets/{palletId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "key": "DELETE /wh/pallets/{palletId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "POST /ev/v2/concerts"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "GET /ev/v2/concerts"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "GET /ev/v2/concerts/{concertId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "PUT /ev/v2/concerts/{concertId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "DELETE /ev/v2/concerts/{concertId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "GET /ev/v2/concerts/{concertId}/history"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "GET /ev/v2/venues"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "POST /ev/v2/venues"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "GET /ev/v2/venues/{venueId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "PUT /ev/v2/venues/{venueId}"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "key": "DELETE /ev/v2/venues/{venueId}"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level summary (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/petstore.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a server URL path (/v1) is not part of the key"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a get: line inside an operation's block-scalar description"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a delete: line inside a folded path description"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/orders.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a paths: block inside info's description"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level servers (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level servers (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/billing.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level description naming methods"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a commented-out get: in a path item"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a commented-out delete: in a path item"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/users.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a comment naming get: above the paths"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "what": "3.1 webhook newSubscription's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "what": "3.1 webhook cancelled's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "what": "3.1 webhook cancelled's get"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/events.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a path item under components.pathItems"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a schema property named get"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a schema property named delete"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a get: key inside an example value"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/catalog.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a post: key inside an example value"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/hooks.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a callback's post under an operation"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/hooks.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a callback expression key that looks like a path"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an x-get extension shaped like an operation"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/shipping.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an x- extension in paths holding a get:"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/unicode.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a get: inside a quoted info description"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level parameters in a flow mapping"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level summary naming get: in a flow mapping"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/tasks.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a schema property named get in flow style"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/reports.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a $ref path item to a file"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/reports.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a $ref path item to components"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/reports.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a paths key without a leading slash"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a get: line in a multi-line quoted description"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a post: line in a multi-line quoted description"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a delete: line in a multi-line quoted summary"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/iot.yaml",
+      "framework": "openapi3-yaml",
+      "what": "method words in a multi-line plain description"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/courses.yaml",
+      "framework": "openapi3-yaml",
+      "what": "paths in a second YAML document after ---"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level description naming post: and get:"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a schema property named paths under components"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/bank.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a property named get under that paths property"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/ci-workflow.yml",
+      "framework": "openapi3-yaml",
+      "what": "a workflow's push paths filter"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/ci-workflow.yml",
+      "framework": "openapi3-yaml",
+      "what": "a workflow's pull_request paths filter"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/ingress.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an Ingress path /users"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/ingress.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an Ingress path /orders"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/serverless.yml",
+      "framework": "openapi3-yaml",
+      "what": "a Serverless http event GET /todos"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/serverless.yml",
+      "framework": "openapi3-yaml",
+      "what": "a Serverless http event POST /todos"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/path-fragment.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a split-out path-item fragment's get"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/path-fragment.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a split-out path-item fragment's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/asyncapi.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an AsyncAPI channel's subscribe"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/asyncapi.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an AsyncAPI channel's publish"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/asyncapi.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a paths map in a document that is not OpenAPI"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/nested-openapi.yaml",
+      "framework": "openapi3-yaml",
+      "what": "openapi and paths nested under another key"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/library.json",
+      "framework": "openapi3-json",
+      "what": "path-level summary (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "what": "path-level servers (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/loans.json",
+      "framework": "openapi3-json",
+      "what": "a server URL path (/api/v3) is not part of the key"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "what": "path-level description naming methods"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/carts.min.json",
+      "framework": "openapi3-json",
+      "what": "a path-level description string in minified JSON"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/unicode.json",
+      "framework": "openapi3-json",
+      "what": "a quoted \"get\": inside a description string"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "what": "3.1 webhook alertFired's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "what": "3.1 webhook alertCleared's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "what": "a path item under components.pathItems"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/alerts.json",
+      "framework": "openapi3-json",
+      "what": "a schema property named paths"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "what": "a callback's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "what": "a callback's get"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "what": "a schema property named put"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "what": "an example's get key"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/jobs.json",
+      "framework": "openapi3-json",
+      "what": "an example's delete key"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "what": "an x- extension in paths holding a get"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/sensors.json",
+      "framework": "openapi3-json",
+      "what": "an x-post extension at path level"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "what": "a $ref path item"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/files.json",
+      "framework": "openapi3-json",
+      "what": "a paths key without a leading slash"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tracker.json",
+      "framework": "openapi3-json",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tsconfig.json",
+      "framework": "openapi3-json",
+      "what": "tsconfig paths /api/*"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/tsconfig.json",
+      "framework": "openapi3-json",
+      "what": "tsconfig paths @/get"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/postman.json",
+      "framework": "openapi3-json",
+      "what": "a Postman request GET /users"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/postman.json",
+      "framework": "openapi3-json",
+      "what": "a Postman request POST /users"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/package.json",
+      "framework": "openapi3-json",
+      "what": "a package.json with a paths map and no openapi key"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/package.json",
+      "framework": "openapi3-json",
+      "what": "an npm script named get"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/nested.json",
+      "framework": "openapi3-json",
+      "what": "an OpenAPI document nested under spec"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/nested.json",
+      "framework": "openapi3-json",
+      "what": "an openapi key that is not a version string"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/har.json",
+      "framework": "openapi3-json",
+      "what": "a HAR entry GET /pets"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/har.json",
+      "framework": "openapi3-json",
+      "what": "a HAR entry DELETE /pets/1"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/swagger2/petstore.yaml",
+      "framework": "swagger2",
+      "what": "the host is not part of the key"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/swagger2/crm.yaml",
+      "framework": "swagger2",
+      "what": "an x-swagger-router-controller at path level"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "what": "a definition property named get"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "what": "a definition property named paths"
+    },
+    {
+      "fixture": "fixtures/swagger2/helpdesk.yaml",
+      "framework": "swagger2",
+      "what": "basePath / adds no prefix"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "what": "path-level summary (not an operation)"
+    },
+    {
+      "fixture": "fixtures/swagger2/notes.yaml",
+      "framework": "swagger2",
+      "what": "path-level description naming methods"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "what": "a get: line in a block-scalar description"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "what": "a post: line in a block-scalar description"
+    },
+    {
+      "fixture": "fixtures/swagger2/media.yaml",
+      "framework": "swagger2",
+      "what": "a commented-out patch:"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "what": "a get key in a response example"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "what": "a post key in a response example"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "what": "path-level parameters"
+    },
+    {
+      "fixture": "fixtures/swagger2/search.yaml",
+      "framework": "swagger2",
+      "what": "an x-ratelimit at path level"
+    },
+    {
+      "fixture": "fixtures/swagger2/flow.yaml",
+      "framework": "swagger2",
+      "what": "an x-get extension in flow style"
+    },
+    {
+      "fixture": "fixtures/swagger2/flow.yaml",
+      "framework": "swagger2",
+      "what": "path-level parameters in flow style"
+    },
+    {
+      "fixture": "fixtures/swagger2/flow.yaml",
+      "framework": "swagger2",
+      "what": "a body schema property named get"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/swagger2/flights.json",
+      "framework": "swagger2",
+      "what": "schemes and host are not part of the key"
+    },
+    {
+      "fixture": "fixtures/swagger2/hotels.min.json",
+      "framework": "swagger2",
+      "what": "an x-get extension shaped like an operation"
+    },
+    {
+      "fixture": "fixtures/swagger2/hotels.min.json",
+      "framework": "swagger2",
+      "what": "an x- extension in paths holding a get"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "what": "a definition property named delete"
+    },
+    {
+      "fixture": "fixtures/swagger2/methods.json",
+      "framework": "swagger2",
+      "what": "a definition property named patch"
+    },
+    {
+      "fixture": "fixtures/swagger2/recipes.json",
+      "framework": "swagger2",
+      "what": "a $ref path item"
+    },
+    {
+      "fixture": "fixtures/swagger2/swagger1.json",
+      "framework": "swagger2",
+      "what": "a Swagger 1.2 api GET /pets"
+    },
+    {
+      "fixture": "fixtures/swagger2/swagger1.json",
+      "framework": "swagger2",
+      "what": "a paths map beside swaggerVersion 1.2"
+    },
+    {
+      "fixture": "fixtures/swagger2/fragment.yaml",
+      "framework": "swagger2",
+      "what": "a paths-only fragment's GET /accounts"
+    },
+    {
+      "fixture": "fixtures/swagger2/fragment.yaml",
+      "framework": "swagger2",
+      "what": "a paths-only fragment's DELETE /accounts/{id}"
+    },
+    {
+      "fixture": "fixtures/swagger2/api-gateway.yaml",
+      "framework": "swagger2",
+      "what": "an API Gateway resource naming GET /pets"
+    },
+    {
+      "fixture": "fixtures/swagger2/api-gateway.yaml",
+      "framework": "swagger2",
+      "what": "an API Gateway resource naming POST /pets"
+    },
+    {
+      "fixture": "fixtures/swagger2/api-gateway.yaml",
+      "framework": "swagger2",
+      "what": "paths beside a swaggerish key, not swagger"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level summary (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level description naming methods"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "an x-get extension shaped like an operation"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "path-level servers (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a schema property named post"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/inventory.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a schema property named head"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "what": "3.1 webhook messageSent's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "what": "3.1 webhook messageRead's put"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a 3.1 webhook whose name looks like a path"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "what": "components.pathItems Ping's get"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "what": "components.pathItems /health's head"
+    },
+    {
+      "fixture": "fixtures/openapi3-yaml/notifications.yaml",
+      "framework": "openapi3-yaml",
+      "what": "a schema property named paths holding a /x property"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "path-level summary (not an operation)"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "path-level description naming methods"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "an x-get extension shaped like an operation"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "a component example's get key"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "a component example's post key"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/booking.json",
+      "framework": "openapi3-json",
+      "what": "a schema property named delete"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "what": "3.1 webhook threadCreated's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "what": "3.1 webhook threadClosed's post"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "what": "3.1 webhook threadClosed's delete"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "what": "components.pathItems /threads/archive's get"
+    },
+    {
+      "fixture": "fixtures/openapi3-json/chat.json",
+      "framework": "openapi3-json",
+      "what": "a components callback's post"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "path-level summary (not an operation)"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "path-level description naming methods"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "an x-get extension shaped like an operation"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "a definition property named post"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "a definition property named options"
+    },
+    {
+      "fixture": "fixtures/swagger2/warehouse.yaml",
+      "framework": "swagger2",
+      "what": "a global parameter named get"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "what": "path-level parameters (not an operation)"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "what": "path-level summary (not an operation)"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "what": "path-level description naming methods"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "what": "an x- extension at path level"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "what": "an x-get extension shaped like an operation"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "what": "a shared response named get"
+    },
+    {
+      "fixture": "fixtures/swagger2/events.json",
+      "framework": "swagger2",
+      "what": "a definition property named put"
+    }
+  ]
+}

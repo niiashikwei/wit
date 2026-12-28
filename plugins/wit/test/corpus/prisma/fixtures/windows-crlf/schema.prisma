@@ -1,0 +1,32 @@
+﻿generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+model Customer {
+  id Int @id @default(autoincrement())
+  name String @db.NVarChar(200)
+  vatNumber String? @unique @map("vat_number")
+  invoices Invoice[]
+
+  @@map("Customers")
+}
+
+model Invoice {
+  id Int @id @default(autoincrement())
+  customerId Int @map("CustomerId")
+  total Decimal @db.Money
+  customer Customer @relation(fields: [customerId], references: [id])
+
+  @@index([customerId])
+  @@map("Invoices")
+}
+
+enum InvoiceKind {
+  Standard
+  Credit
+}

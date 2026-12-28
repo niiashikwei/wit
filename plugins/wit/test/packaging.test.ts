@@ -32,14 +32,64 @@ test("the manifests are valid and consistent", () => {
   assert.match(plugin.version, /^\d+\.\d+\.\d+$/);
 });
 
-// @req PKG-1 PERF-2
-test("every hook command runs the slim built runner with a known handler", () => {
+// @req PKG-1 PKG-13
+test("one version everywhere it lives: the plugin's manifest, package.json, package-lock.json and the CHANGELOG's first section, which is that release with its date", () => {
+  const version = load(PLUGIN, ".claude-plugin", "plugin.json").version;
+  const lock = load(REPO, "package-lock.json");
+  assert.deepEqual([load(REPO, "package.json").version, lock.version, lock.packages[""].version], [version, version, version]);
+  const first = readFileSync(join(REPO, "CHANGELOG.md"), "utf8").match(/^## (.+)$/m)?.[1];
+  assert.match(first ?? "", new RegExp(`^${version.replace(/\./g, "\\.")} \\(\\d{4}-\\d{2}-\\d{2}\\)$`), "the CHANGELOG opens with this release, dated");
+});
+
+// @req UI-35 PKG-1
+test("slash commands, skills and the plugin's descriptions name today's tabs, never a removed one", () => {
+  // 2.16: Setup is Practices, Discover is Improvements, Flow is Code › Delivery; Quality has been Code › Tests since 2.12.
+  const REMOVED = /\b(Discover|Setup|Flow|Quality)\b/;
+  const texts: [string, string][] = [
+    ...md(join(PLUGIN, "commands")).map((f): [string, string] => [relative(REPO, f), readFileSync(f, "utf8")]),
+    ...readdirSync(join(PLUGIN, "skills")).map((d): [string, string] => [`skills/${d}`, readFileSync(join(PLUGIN, "skills", d, "SKILL.md"), "utf8")]),
+    ["plugin.json", load(PLUGIN, ".claude-plugin", "plugin.json").description],
+    ...load(REPO, ".claude-plugin", "marketplace.json").plugins.map((p: { description: string }): [string, string] => ["marketplace.json", p.description]),
+  ];
+  for (const [where, text] of texts) assert.doesNotMatch(text, REMOVED, where);
+  const dashboard = frontmatter(join(PLUGIN, "commands", "dashboard.md")).description!;
+  for (const tab of ["Overview", "Code", "Cost", "Practices", "Coach", "Improvements", "Glossary"]) assert.match(dashboard, new RegExp(`\\b${tab}\\b`), tab);
+});
+
+// @req UI-35
+test("the server's own words name no removed tab: the glossary, the briefing, improvements' steps, the CLI and every tool's text", () => {
+  const REMOVED = /\b(Discover|Setup|Flow|Quality)\b/;
+  // What UI-35 leaves as it is: a metric named for what you set up and a target principle (neither names a tab),
+  // wit_definitions' old-view aliases and the words that explain them, and wit_discover's description naming its tool.
+  const LEFT: [string, RegExp][] = [
+    ["core/definitions.ts", /name: "Setup coverage"/],
+    ["core/targets.ts", /"Quality"/],
+    ["surfaces/api.ts", /as the Quality tab was/],
+    ["surfaces/discover.ts", /description: "Discover: /],
+  ];
+  const src = join(PLUGIN, "src");
+  const named = readdirSync(src, { recursive: true, withFileTypes: true })
+    .filter((d) => d.isFile() && d.name.endsWith(".ts"))
+    .flatMap((d) => {
+      const file = relative(src, join(d.parentPath, d.name));
+      return readFileSync(join(d.parentPath, d.name), "utf8")
+        .split("\n")
+        .map((line, i) => ({ code: line.replace(/\s\/\/\s.*$/, ""), at: `${file}:${i + 1}`, file }))
+        .filter(({ code }) => !/^\s*(\/\/|\*|\/\*)/.test(code) && REMOVED.test(code))
+        .filter(({ code, file }) => !LEFT.some(([f, ok]) => f === file && ok.test(code)))
+        .map(({ at, code }) => `${at} ${code.trim().slice(0, 100)}`);
+    });
+  assert.deepEqual(named, []);
+});
+
+// @req PKG-1 PERF-2 PKG-15
+test("every hook command runs the slim built runner with a known handler, through the Node launcher", () => {
   const hooks = load(PLUGIN, "hooks", "hooks.json").hooks;
   let seen = 0;
   for (const groups of Object.values<any[]>(hooks))
     for (const group of groups)
       for (const h of group.hooks) {
-        const m = h.command.match(/^node "\$\{CLAUDE_PLUGIN_ROOT\}\/(\S+?)" (\w+)$/);
+        const m = h.command.match(/^sh "\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/wit-node" (?:--recheck )?"\$\{CLAUDE_PLUGIN_ROOT\}\/(\S+?)" (\w+)$/);
         assert.ok(m, h.command);
         assert.equal(m[1], "dist/hooks/run.js");
         assert.ok(existsSync(join(PLUGIN, m[1])), m[1]);
@@ -74,12 +124,13 @@ test("skills and commands have frontmatter", () => {
   for (const p of md(join(PLUGIN, "commands"))) assert.ok("description" in frontmatter(p));
 });
 
-// @req PKG-2
+// @req PKG-2 PKG-15
 test("the MCP server, dashboard and commands point at shipped files", () => {
   const server = load(PLUGIN, ".mcp.json").mcpServers.wit;
-  assert.equal(server.command, "node");
-  assert.deepEqual([server.args[0], server.args[2]], ["--disable-warning=ExperimentalWarning", "mcp"]);
-  assert.ok(existsSync(server.args[1].replace("${CLAUDE_PLUGIN_ROOT}", PLUGIN)));
+  assert.equal(server.command, "sh");
+  assert.deepEqual([server.args[0], server.args[1], server.args[2], server.args[4]], ["${CLAUDE_PLUGIN_ROOT}/bin/wit-node", "--recheck", "--disable-warning=ExperimentalWarning", "mcp"]);
+  assert.ok(statSync(join(PLUGIN, "bin", "wit-node")).mode & 0o111, "the launcher is shipped (and runs as `sh <launcher>` either way)");
+  assert.ok(existsSync(server.args[3].replace("${CLAUDE_PLUGIN_ROOT}", PLUGIN)));
   assert.ok(existsSync(join(PLUGIN, "web", "dashboard.html")));
   assert.ok(existsSync(join(PLUGIN, "hooks", "wit-time.sh")));
   const tree = (top: string, ext: string) =>
@@ -92,7 +143,30 @@ test("the MCP server, dashboard and commands point at shipped files", () => {
   for (const name of ["dashboard.md", "process-report.md", "coach.md"])
     assert.ok(readFileSync(join(PLUGIN, "commands", name), "utf8").includes("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js"));
   assert.ok(readFileSync(join(PLUGIN, "commands", "update.md"), "utf8").includes("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/update.js"));
-  assert.ok(readFileSync(join(PLUGIN, "skills", "token-audit", "SKILL.md"), "utf8").includes("${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js audit"));
+  assert.ok(readFileSync(join(PLUGIN, "skills", "token-audit", "SKILL.md"), "utf8").includes('${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js" audit'));
+  // Nothing the plugin starts names a bare `node`: the PATH's first one may be one Wit can't run (PKG-15).
+  // Each as a command line: the MCP server's command and args, hooks.json's commands unescaped, the commands' and skills' text.
+  const line = (cmd: string, args: string[]) => [cmd, ...args.map((x) => (x.includes("${") ? `"${x}"` : x))].join(" ");
+  const shipped: [string, string][] = [
+    [".mcp.json", line(server.command, server.args)],
+    ["hooks/hooks.json", readFileSync(join(PLUGIN, "hooks", "hooks.json"), "utf8").replaceAll('\\"', '"')],
+    ...[...md(join(PLUGIN, "commands")), ...readdirSync(join(PLUGIN, "skills")).map((d) => join(PLUGIN, "skills", d, "SKILL.md")).filter(existsSync)].map((f): [string, string] => [relative(PLUGIN, f), readFileSync(f, "utf8")]),
+  ];
+  for (const [f, text] of shipped) {
+    assert.doesNotMatch(text, /(^|[\s`"(])node\s+"?\$\{CLAUDE_PLUGIN_ROOT\}/m, `${f} starts a bare node`);
+    for (const m of text.matchAll(/\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/[\w/]+\.js/g)) assert.match(text.slice(0, m.index), /sh "\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/wit-node"(?: --[\w=-]+)* "$/, `${f}: ${m[0]} through the launcher`);
+  }
+});
+
+// @req PKG-15
+test("the statusline is set up through the launcher, and the launcher keeps LF line ends on every checkout", () => {
+  for (const f of [join(REPO, "README.md"), join(PLUGIN, "src", "surfaces", "statusline.ts")]) {
+    const text = readFileSync(f, "utf8");
+    assert.doesNotMatch(text, /(^|[\s`"(])node\s+\S*statusline\.js/m, `${relative(REPO, f)} starts the statusline with a bare node`);
+    assert.ok(text.includes("sh /path/to/wit/plugins/wit/bin/wit-node /path/to/wit/plugins/wit/dist/surfaces/statusline.js"), `${relative(REPO, f)} starts it through the launcher`);
+  }
+  // A checkout with core.autocrlf would otherwise end its lines with \r, and sh can't run it.
+  assert.match(readFileSync(join(REPO, ".gitattributes"), "utf8"), /^plugins\/wit\/bin\/wit-node text eol=lf$/m);
 });
 
 // @req HOOK-1 PKG-2

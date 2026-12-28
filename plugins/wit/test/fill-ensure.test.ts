@@ -249,8 +249,8 @@ test("a filler that keeps failing is started again after 30 s, 1, 2, 5 and 15 mi
 
 // @req DATA-15
 test("the filler is handed the leases seen stuck as --take: it takes them over, stops the stuck holder, fills and exits", async (t) => {
-  assert.deepEqual(fillerArgv("/r", "cli.js", [{ token: "a", counter: 3 }, { token: "b", counter: 0 }]).slice(3), ["history-fill", "--project", "/r", "--take=a:3,b:0"]);
-  assert.deepEqual(fillerArgv("/r", "cli.js", []), fillerArgv("/r", "cli.js"), "nothing seen stuck: no --take");
+  assert.deepEqual(fillerArgv("/r", "filler-bin.js", [{ token: "a", counter: 3 }, { token: "b", counter: 0 }]).slice(4), ["filler-bin.js", "history-fill", "--project", "/r", "--take=a:3,b:0"]);
+  assert.deepEqual(fillerArgv("/r", "filler-bin.js", []), fillerArgv("/r", "filler-bin.js"), "nothing seen stuck: no --take");
   assert.deepEqual(parseTake("a:3,b:0"), [{ token: "a", counter: 3 }, { token: "b", counter: 0 }]);
   for (const junk of [undefined, true, "", "a", "a:", ":3", "a:-1", "a:3:4"]) assert.deepEqual(parseTake(junk), [], String(junk));
   assert.deepEqual(parseTake("a:1,junk,b:2"), [{ token: "a", counter: 1 }, { token: "b", counter: 2 }]);

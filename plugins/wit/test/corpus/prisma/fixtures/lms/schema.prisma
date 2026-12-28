@@ -1,0 +1,66 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Course {
+  id Int @id @default(autoincrement())
+  code String @unique
+  title String
+  credits Int
+  lessons Lesson[]
+  enrollments Enrollment[]
+
+  @@map("courses")
+}
+
+model Lesson {
+  id Int @id @default(autoincrement())
+  courseId Int @map("course_id")
+  position Int
+  title String
+  course Course @relation(fields: [courseId], references: [id])
+  quiz Quiz?
+
+  @@unique([courseId, position])
+  @@map("lessons")
+}
+
+model Quiz {
+  id Int @id @default(autoincrement())
+  lessonId Int @map("lesson_id") @unique
+  passMark Int @default(70) @map("pass_mark")
+  lesson Lesson @relation(fields: [lessonId], references: [id])
+
+  @@map("quizzes")
+}
+
+model Student {
+  id Int @id @default(autoincrement())
+  email String @unique
+  name String
+  enrollments Enrollment[]
+
+  @@map("students")
+}
+
+model Enrollment {
+  studentId Int @map("student_id")
+  courseId Int @map("course_id")
+  grade String?
+  student Student @relation(fields: [studentId], references: [id])
+  course Course @relation(fields: [courseId], references: [id])
+
+  @@id([studentId, courseId])
+  @@index([courseId])
+  @@map("enrollments")
+}
+
+type Rubric {
+  criterion String
+  weight Float
+}

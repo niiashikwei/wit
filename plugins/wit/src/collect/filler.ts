@@ -1,5 +1,5 @@
 /**
- * The filler as a process (DATA-15): the detached `wit history-fill` that production starts, and the
+ * The filler as a process (DATA-15): the detached `filler-bin.js history-fill` that production starts, and the
  * in-process modes. A thin shell around runFill: it renices itself, takes the repo's lease, checks
  * git, fills until there is no work, and gives everything back; a failure is counted and classed in
  * the file beside history.db. It opens the main store read-only, for the work's line counts, and
@@ -23,12 +23,18 @@ import { acquire, beat, BEAT_MS, type Holder, holds, keepAlive, lockPath, openLo
 /** How long the filler keeps git's answers within a job: a second, inside PERF-8's 2 s for a HEAD move (which comes as a new job). */
 export const KEEP_GIT_MS = 1000;
 
-/** dist/collect/filler.js → dist/surfaces/cli.js (src/…/cli.ts when run from source), as the snapshot hook finds it. */
-const CLI = join(import.meta.dirname, "..", "surfaces", `cli${extname(import.meta.filename)}`);
+/** dist/collect/filler-bin.js (src/…/filler-bin.ts when run from source): the filler's own entry, which loads the fill alone. */
+const BIN = join(import.meta.dirname, `filler-bin${extname(import.meta.filename)}`);
 
-/** The filler's arguments: Node's experimental warning off and a 384 MB heap, then the command. Never this process's own flags (execArgv). */
-export function fillerArgv(root: string, cli = CLI, take: Take[] = []): string[] {
-  const argv = ["--disable-warning=ExperimentalWarning", "--max-old-space-size=384", cli, "history-fill", "--project", root];
+/**
+ * The filler's arguments: Node's experimental warning off, a 384 MB heap, a 1 MB semi-space and V8 sized for memory, then
+ * its entry and the command. Never this process's own flags (execArgv). V8's young generation, at its default size, was
+ * some 190 MB of the filler's RSS at xl (430 MB at the fold against PERF-8's 256); at 1 MB it is 240, for some 20% more of
+ * the fold's CPU in collections. Without `--optimize-for-size` V8 kept every heap page the fold's base had used (some
+ * 100 MB at xl) to the end of the fill; with it, freed pages go back to the system, and the full fill took no longer.
+ */
+export function fillerArgv(root: string, bin = BIN, take: Take[] = []): string[] {
+  const argv = ["--disable-warning=ExperimentalWarning", "--max-old-space-size=384", "--max-semi-space-size=1", "--optimize-for-size", bin, "history-fill", "--project", root];
   return take.length ? [...argv, `--take=${take.map((t) => `${t.token}:${t.counter}`).join(",")}`] : argv;
 }
 
@@ -49,7 +55,7 @@ type Start = (cmd: string, args: string[], options: SpawnOptions) => ChildProces
 /** Starts the detached filler for `root`, handing it the leases seen stuck, and returns its pid; a filler that can't start is left to the next trigger. */
 export function spawnFiller(root: string, take: Take[] = [], start: Start = spawn): number | undefined {
   try {
-    const child = start(process.execPath, fillerArgv(root, CLI, take), { detached: true, stdio: "ignore", windowsHide: true });
+    const child = start(process.execPath, fillerArgv(root, BIN, take), { detached: true, stdio: "ignore", windowsHide: true });
     child.on("error", () => {});
     child.unref();
     return child.pid;
@@ -85,8 +91,8 @@ export interface BinDeps {
   config: () => WitConfig;
   /** The main store, read-only: none when there is none, "mismatch" when another Wit's version wrote it. */
   store: () => DatabaseSync | null | "mismatch";
-  /** The fill's work on history.db `db`, reading line counts from `store`. */
-  work: (root: string, git: GitRun, db: DatabaseSync, store: DatabaseSync | null, cfg: WitConfig) => Work;
+  /** The fill's work on history.db `db`, reading line counts from `store`; git's answers it keeps are timed on `clock` (the bin's). */
+  work: (root: string, git: GitRun, db: DatabaseSync, store: DatabaseSync | null, cfg: WitConfig, clock: () => number) => Work;
   /** History's scale constants: production's, or a scenario's smaller ones. */
   limits: Readonly<Limits>;
   beatMs: number;
@@ -151,14 +157,14 @@ function defaults(root: string, path: string | null): BinDeps {
     lock: () => openLock(lockPath()),
     config: () => loadConfig(root),
     store: () => openStoreReadOnly(dbPath(root)),
-    work: (root, git, db, store, cfg) => historyWork({ root, git, db, store, cfg, keepGitMs: KEEP_GIT_MS }),
+    work: (root, git, db, store, cfg, clock) => historyWork({ root, git, db, store, cfg, keepGitMs: KEEP_GIT_MS, clock }),
     limits: LIMITS,
     beatMs: BEAT_MS,
   };
 }
 
 /**
- * `wit history-fill --project <root>`: fills History for one repo, under its lease, until there is no
+ * `filler-bin.js history-fill --project <root>`: fills History for one repo, under its lease, until there is no
  * work left (or SIGTERM, after the piece it is writing). Exits 0 when it filled, found another
  * filler holding the lease, or found history.db written by a newer Wit; 1 when it couldn't fill.
  */
@@ -234,7 +240,7 @@ async function fill(root: string, db: DatabaseSync, store: DatabaseSync | null, 
     stopping = true;
   });
   const cfg = d.config();
-  const work = d.work(root, d.git, db, store, cfg);
+  const work = d.work(root, d.git, db, store, cfg, d.clock);
   try {
     const lease = { write: (fn: () => void) => write(db, "fill", token, fn) };
     const gate = d.hold;

@@ -1,0 +1,47 @@
+datasource db {
+  provider = "sqlite"
+  url      = "file:./dev.db"
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+enum Priority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TicketState {
+  OPEN @map("open")
+  PENDING @map("pending")
+  CLOSED @map("closed")
+  @@map("ticket_state")
+}
+
+model Agent {
+  id      Int      @id @default(autoincrement())
+  email   String   @unique
+  name    String
+  tickets Ticket[]
+}
+
+model Ticket {
+  id        Int         @id @default(autoincrement())
+  subject   String
+  priority  Priority    @default(MEDIUM)
+  state     TicketState @default(OPEN)
+  agentId   Int?
+  agent     Agent?      @relation(fields: [agentId], references: [id])
+  createdAt DateTime    @default(now())
+
+  @@index([state, priority])
+}
+
+// model SlaPolicy {
+//   id       Int      @id @default(autoincrement())
+//   priority Priority @unique
+//   hours    Int
+// }

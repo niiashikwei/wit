@@ -1,0 +1,96 @@
+openapi: '3.1.0'
+info:
+  title: Events
+  version: '1.0.0'
+paths:
+  /subscriptions:
+    get:
+      summary: Get subscriptions
+      operationId: getSubscriptions
+      tags:
+        - subscriptions
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post subscriptions
+      operationId: postSubscriptions
+      responses:
+        200:
+          description: OK
+  /subscriptions/{subscriptionId}:
+    get:
+      summary: Get subscription
+      operationId: getSubscription
+      tags:
+        - subscription
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete subscription
+      operationId: deleteSubscription
+      tags:
+        - subscription
+      parameters:
+        - name: subscriptionId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+  /events:
+    get:
+      summary: Get events
+      operationId: getEvents
+      responses:
+        200:
+          description: OK
+webhooks:
+  newSubscription:
+    post:
+      summary: Post subscription-hook
+      operationId: postSubscriptionHook
+      responses:
+        200:
+          description: OK
+  cancelled:
+    post:
+      summary: Post cancel-hook
+      operationId: postCancelHook
+      tags:
+        - cancel-hook
+      responses:
+        200:
+          description: OK
+    get:
+      summary: Get cancel-check
+      operationId: getCancelCheck
+      responses:
+        200:
+          description: OK
+components:
+  pathItems:
+    /internal/ping:
+      get:
+        summary: Get ping
+        operationId: getPing
+        tags:
+          - ping
+        responses:
+          200:
+            description: OK
+  schemas:
+    Event:
+      type: object
+      properties:
+        id:
+          type: string

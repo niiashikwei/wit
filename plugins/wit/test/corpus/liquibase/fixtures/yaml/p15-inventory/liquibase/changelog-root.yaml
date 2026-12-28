@@ -1,0 +1,8 @@
+databaseChangeLog:
+  - include:
+      file: liquibase/v1/index.yaml
+  - include:
+      file: v2/index.yaml
+      relativeToChangelogFile: true
+  - include:
+      file: liquibase/v3/index.yaml   # not written yet

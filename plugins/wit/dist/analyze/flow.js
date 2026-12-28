@@ -42,6 +42,8 @@ export function waitedOnYou(db              , from        , now        ) {
 /** A command that only waits for something else (a poll loop, a sleep) is not a pipeline step. */
 const WAITING = /^(until|while|sleep|for|tail|cat|ls|pgrep|ps|wait)$/;
 const WRAPPERS = new Set(["bash", "sh", "zsh", "time", "nohup", "env", "exec", "command", "caffeinate"]);
+/** Wit's Node launcher (PKG-15): like node, it runs the script after its own flags, so the script is the step. */
+const LAUNCHER = /(^|\/)wit-node$/;
 /** Set-up and look-around commands that come before or after the real step. */
 const CHORES = /^(cd|rm|kill|pkill|killall|mkdir|cp|mv|set|export|unset|echo|printf|date|true|false|source|\.|test|\[|touch|chmod|ln|trap|read|head|grep|wc|sort|jq|git (branch|status|log|fetch|checkout|switch|stash|rev-parse|diff|show|config|worktree))$/;
 /** Tools that run tests, checks and builds: a segment with one of these is the step. */
@@ -51,9 +53,9 @@ const BUILD = /\.(sh|py|ts|js|mjs|rb)$|^(npm|pnpm|yarn|npx|bun|deno|make|gradle|
 const INTERPRETERS = /^(node|python3?|ruby|tsx)$/;
 const SCRIPT = /\.(js|mjs|cjs|ts|py|rb)$/;
 
-/** One command of a shell line as words, without wrappers (`bash`, `timeout 600`, `env`) or the subshell brackets around them. */
+/** One command of a shell line as words, unquoted, without wrappers (`bash`, `timeout 600`, `env`, Wit's launcher) or the subshell brackets around them. */
 function words(segment        )           {
-  const w = segment.split(/\s+/).filter(Boolean);
+  const w = segment.split(/\s+/).filter(Boolean).map((x) => x.replace(/^(["'])(.+)\1$/, "$2"));
   const unbracket = () => {
     while (/^[({]/.test(w[0] ?? "")) {
       w[0] = w[0] .replace(/^[({]+/, "");
@@ -61,7 +63,7 @@ function words(segment        )           {
     }
   };
   unbracket();
-  while (w.length && (WRAPPERS.has(w[0] ) || w[0] === "timeout")) {
+  while (w.length && (WRAPPERS.has(w[0] ) || LAUNCHER.test(w[0] ) || w[0] === "timeout")) {
     if (w.shift() === "timeout") w.shift();
     while (w[0]?.startsWith("-")) w.shift(); // the wrapper's own flags: caffeinate -i, bash -lc
     unbracket(); // time (npx playwright test)

@@ -48,6 +48,25 @@ import { join } from "node:path";
                                                              
                                                                                                                                    
                                    
+                                                                          
+                       
+                                                                                                                                    
+                                
+ 
+
+/** The DDD roles a type can have. */
+export const DDD_ROLES = ["aggregate-root", "entity", "value-object", "repository", "domain-service", "application-service"];
+
+/**
+ * `replay`: `command` is an argv run with no shell (null: the stack's default), `report` where it
+ * writes its report, relative to the clone (null: the default's own, or its output), `env` the
+ * variables passed through beyond the allowlist, `timeoutS` the time limit.
+ */
+                               
+                           
+                        
+                
+                   
  
 
 /**
@@ -84,6 +103,8 @@ export const DEFAULTS            = {
   experiments: [],
   architecture: { depth: null, rules: [] },
   history: { background: true },
+  replay: { command: null, report: null, env: [], timeoutS: 600 },
+  roles: {},
 };
 
 const isGlobMap = (v         )                                =>
@@ -125,6 +146,8 @@ export function normalise(raw         )            {
     );
   out.architecture = architectureOf(c.architecture);
   out.history = historyOf(c.history);
+  out.replay = replayOf(c.replay);
+  out.roles = c.roles && typeof c.roles === "object" && !Array.isArray(c.roles) ? Object.fromEntries(Object.entries(c.roles).filter(([, v]) => DDD_ROLES.includes(v          ))) : {};
   return out;
 }
 
@@ -144,6 +167,23 @@ function architectureOf(v         )                            {
 function historyOf(v         )                       {
   const h                          = v && typeof v === "object" && !Array.isArray(v) ? (v         ) : {};
   return { background: h.background !== false };
+}
+
+const DAY_S = 86_400;
+const word = (x         )              => typeof x === "string" && x.length > 0 && !x.includes("\0");
+/** A path inside the clone: relative, forward or back slashes, no `..` step. */
+const inside = (p        ) => !/^([a-z]:)?[\\/]/i.test(p) && !p.split(/[\\/]/).includes("..");
+
+/** `replay`: each field checked on its own, a wrong one its default; a fresh object every time. */
+function replayOf(v         )               {
+  const r                          = v && typeof v === "object" && !Array.isArray(v) ? (v         ) : {};
+  const t = r.timeoutS;
+  return {
+    command: Array.isArray(r.command) && r.command.length > 0 && r.command.every(word) ? [...r.command] : null,
+    report: word(r.report) && inside(r.report) ? r.report : null,
+    env: Array.isArray(r.env) ? r.env.filter((n)              => typeof n === "string" && /^[A-Za-z_][A-Za-z0-9_]*$/.test(n)) : [],
+    timeoutS: typeof t === "number" && t > 0 && t <= DAY_S ? t : DEFAULTS.replay.timeoutS,
+  };
 }
 
 /** The project's settings: `.claude/wit.json` over the defaults. */

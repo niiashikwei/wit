@@ -1,0 +1,19 @@
+stages: [build, test, deploy]
+
+build:
+  stage: build
+  script:
+    - make build
+
+test:
+  stage: test
+  needs: [build]
+  script:
+    - make test
+
+deploy:
+  stage: deploy
+  needs:
+    - job: test
+  script:
+    - make deploy

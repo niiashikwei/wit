@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <changeSet id="inv-1" author="lee">
+    <createTable tableName="invoices" schemaName="billing">
+      <column name="id" type="UUID"><constraints primaryKey="true"/></column>
+      <column name="account_id" type="UUID"/>
+      <column name="issued_on" type="DATE"/>
+      <column name="amount" type="NUMERIC(12, 2)"/>
+    </createTable>
+    <createIndex tableName="invoices" schemaName="billing" indexName="ix_invoices_account">
+      <column name="account_id"/>
+      <column name="issued_on" descending="true"/>
+    </createIndex>
+  </changeSet>
+  <changeSet id="inv-2" author="lee" ignore="true">
+    <addColumn tableName="invoices" schemaName="billing">
+      <column name="legacy_ref" type="VARCHAR(40)"/>
+    </addColumn>
+  </changeSet>
+  <changeSet id="inv-3" author="lee">
+    <addColumn tableName="invoices" schemaName="billing">
+      <column name="due_on" type="DATE"/>
+    </addColumn>
+    <dropColumn tableName="invoices" schemaName="billing">
+      <column name="issued_on"/>
+    </dropColumn>
+  </changeSet>
+</databaseChangeLog>

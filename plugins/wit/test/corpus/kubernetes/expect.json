@@ -1,0 +1,2179 @@
+{
+  "family": "kubernetes",
+  "gate": "detector",
+  "rule": "A fixture is one manifest file (plain multi-document YAML), or a Helm chart or Kustomize folder for the negatives. A positive is each document whose root is a mapping with a string apiVersion, a string kind and a metadata mapping with a string name, each by Kubernetes' rules (apiVersion `[group/]v<n>[alpha|beta<n>]`; kind a capital letter then letters and digits; name a letter or digit, then letters, digits, `.`, `-`, `_` and `:`, ending in a letter or digit, at most 253; namespace a DNS label), keyed `object <namespace>/<kind>/<name>` with the document's metadata.namespace or `default` when it has none, cluster-scoped kinds keyed with `default` too, as §5's eid is; the same object twice in one file is one. Nothing else is one: Helm templates (any file under the templates/ folder of a chart, a folder holding Chart.yaml, at any depth, or any file holding `{{`) and Kustomize files (kustomization.yaml, kustomization.yml or Kustomization, and the files they name as patches, transformers, generators or replacements), classed \"by file\" and never read for objects; a chart's Chart.yaml, values and requirements; documents missing apiVersion, kind or metadata.name or holding one that isn't text or breaks its rule; a pod or job template's metadata.name, volumeClaimTemplates, ownerReferences, roleRef, subjects, scaleTargetRef, issuerRef, parentRefs, backendRefs, sourceRef and every other reference's kind and name; kind and name keys inside a CRD schema, a ConfigMap's or Secret's data, a spec or an annotation; a manifest quoted inside a block scalar or a string, `---` included; kubeconfig, kind, kubeadm and kubelet configs with no metadata.name; YAML comments.",
+  "positives": [
+    {
+      "fixture": "fixtures/kubernetes/apiservice-webhooks.yaml",
+      "framework": "kubernetes",
+      "key": "object default/APIService/v1beta1.metrics.k8s.io"
+    },
+    {
+      "fixture": "fixtures/kubernetes/apiservice-webhooks.yaml",
+      "framework": "kubernetes",
+      "key": "object kube-system/Service/metrics-server"
+    },
+    {
+      "fixture": "fixtures/kubernetes/apiservice-webhooks.yaml",
+      "framework": "kubernetes",
+      "key": "object default/MutatingWebhookConfiguration/sidecar-injector"
+    },
+    {
+      "fixture": "fixtures/kubernetes/apiservice-webhooks.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ValidatingAdmissionPolicy/replica-limit"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "key": "object argocd/AppProject/team-payments"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "key": "object argocd/Application/payments-api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "key": "object argocd/Application/payments-redis"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "key": "object argocd/ApplicationSet/cluster-addons"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/HorizontalPodAutoscaler/api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/PodDisruptionBudget/api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "key": "object default/PriorityClass/high-priority"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/VerticalPodAutoscaler/worker-vpa"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cassandra-statefulset.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/cassandra"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cassandra-statefulset.yaml",
+      "framework": "kubernetes",
+      "key": "object default/StatefulSet/cassandra"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cassandra-statefulset.yaml",
+      "framework": "kubernetes",
+      "key": "object default/StorageClass/fast"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cert-manager.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ClusterIssuer/letsencrypt-prod"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cert-manager.yaml",
+      "framework": "kubernetes",
+      "key": "object web/Issuer/selfsigned"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cert-manager.yaml",
+      "framework": "kubernetes",
+      "key": "object web/Certificate/web-tls"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cert-manager.yaml",
+      "framework": "kubernetes",
+      "key": "object web/Certificate/internal-ca"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cloudnative-pg.yaml",
+      "framework": "kubernetes",
+      "key": "object db/Cluster/pg-main"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cloudnative-pg.yaml",
+      "framework": "kubernetes",
+      "key": "object db/Pooler/pg-main-rw"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cloudnative-pg.yaml",
+      "framework": "kubernetes",
+      "key": "object db/ScheduledBackup/pg-main-daily"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "key": "object kube-system/ConfigMap/bootstrap-manifests"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "key": "object kube-system/Service/bootstrap"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "key": "object kube-system/ConfigMap/kustomize-snippets"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "key": "object default/CustomResourceDefinition/widgets.example.com"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "key": "object demo/Widget/sample-widget"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crlf-bom.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Namespace/windows-team"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crlf-bom.yaml",
+      "framework": "kubernetes",
+      "key": "object windows-team/Deployment/iis-site"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crlf-bom.yaml",
+      "framework": "kubernetes",
+      "key": "object windows-team/Service/iis-site"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cronjobs.yaml",
+      "framework": "kubernetes",
+      "key": "object ops/CronJob/backup"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cronjobs.yaml",
+      "framework": "kubernetes",
+      "key": "object ops/CronJob/cleanup"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "key": "object default/CompositeResourceDefinition/xpostgresinstances.database.example.org"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Composition/xpostgresinstances.aws.database.example.org"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "key": "object orders/PostgresInstance/orders-db"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Provider/provider-aws-rds"
+    },
+    {
+      "fixture": "fixtures/kubernetes/document-markers.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConfigMap/after-directive"
+    },
+    {
+      "fixture": "fixtures/kubernetes/document-markers.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConfigMap/after-commented-marker"
+    },
+    {
+      "fixture": "fixtures/kubernetes/document-markers.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConfigMap/tagged-document"
+    },
+    {
+      "fixture": "fixtures/kubernetes/document-markers.yaml",
+      "framework": "kubernetes",
+      "key": "object markers/ConfigMap/last-without-end"
+    },
+    {
+      "fixture": "fixtures/kubernetes/duplicate-documents.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/ConfigMap/feature-flags"
+    },
+    {
+      "fixture": "fixtures/kubernetes/duplicate-documents.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConfigMap/feature-flags"
+    },
+    {
+      "fixture": "fixtures/kubernetes/external-secrets.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ClusterSecretStore/aws-parameter-store"
+    },
+    {
+      "fixture": "fixtures/kubernetes/external-secrets.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/ExternalSecret/shop-db"
+    },
+    {
+      "fixture": "fixtures/kubernetes/external-secrets.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/SealedSecret/api-token"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flow-style.yaml",
+      "framework": "kubernetes",
+      "key": "object edge/Service/flow-svc"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flow-style.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConfigMap/flow-cm"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flow-style.yaml",
+      "framework": "kubernetes",
+      "key": "object edge/Deployment/quoted-keys"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flow-style.yaml",
+      "framework": "kubernetes",
+      "key": "object edge/ServiceAccount/json-style"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flow-style.yaml",
+      "framework": "kubernetes",
+      "key": "object edge/Secret/flow-secret"
+    },
+    {
+      "fixture": "fixtures/kubernetes/fluent-bit-daemonset.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Namespace/logging"
+    },
+    {
+      "fixture": "fixtures/kubernetes/fluent-bit-daemonset.yaml",
+      "framework": "kubernetes",
+      "key": "object logging/ServiceAccount/fluent-bit"
+    },
+    {
+      "fixture": "fixtures/kubernetes/fluent-bit-daemonset.yaml",
+      "framework": "kubernetes",
+      "key": "object logging/ConfigMap/fluent-bit-config"
+    },
+    {
+      "fixture": "fixtures/kubernetes/fluent-bit-daemonset.yaml",
+      "framework": "kubernetes",
+      "key": "object logging/DaemonSet/fluent-bit"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flux-gitops.yaml",
+      "framework": "kubernetes",
+      "key": "object flux-system/GitRepository/podinfo"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flux-gitops.yaml",
+      "framework": "kubernetes",
+      "key": "object flux-system/Kustomization/podinfo"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flux-gitops.yaml",
+      "framework": "kubernetes",
+      "key": "object flux-system/HelmRepository/bitnami"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flux-gitops.yaml",
+      "framework": "kubernetes",
+      "key": "object cache/HelmRelease/redis"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gatekeeper-policy.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConstraintTemplate/k8srequiredlabels"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gatekeeper-policy.yaml",
+      "framework": "kubernetes",
+      "key": "object default/K8sRequiredLabels/ns-must-have-owner"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "key": "object default/GatewayClass/envoy"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "key": "object infra/Gateway/prod-gw"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "key": "object web/HTTPRoute/store"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "key": "object infra/ReferenceGrant/allow-web-routes"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/redis-leader"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/redis-leader"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/redis-follower"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/redis-follower"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/frontend"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/frontend"
+    },
+    {
+      "fixture": "fixtures/kubernetes/indentless-and-deep.yaml",
+      "framework": "kubernetes",
+      "key": "object lab/Role/pod-reader"
+    },
+    {
+      "fixture": "fixtures/kubernetes/indentless-and-deep.yaml",
+      "framework": "kubernetes",
+      "key": "object lab/Deployment/deep"
+    },
+    {
+      "fixture": "fixtures/kubernetes/indentless-and-deep.yaml",
+      "framework": "kubernetes",
+      "key": "object lab/ConfigMap/metadata-first"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Namespace/ingress-nginx"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/ServiceAccount/ingress-nginx"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/ServiceAccount/ingress-nginx-admission"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/Role/ingress-nginx"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ClusterRole/ingress-nginx"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ClusterRoleBinding/ingress-nginx"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/ConfigMap/ingress-nginx-controller"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/Service/ingress-nginx-controller"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/Service/ingress-nginx-controller-admission"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/Deployment/ingress-nginx-controller"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object ingress-nginx/Job/ingress-nginx-admission-create"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object default/IngressClass/nginx"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ValidatingWebhookConfiguration/ingress-nginx-admission"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-routes.yaml",
+      "framework": "kubernetes",
+      "key": "object web/Ingress/shop"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-routes.yaml",
+      "framework": "kubernetes",
+      "key": "object traefik/IngressRoute/dashboard"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-routes.yaml",
+      "framework": "kubernetes",
+      "key": "object traefik/Middleware/basic-auth"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "key": "object bookinfo/Gateway/bookinfo-gateway"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "key": "object bookinfo/VirtualService/reviews"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "key": "object bookinfo/DestinationRule/reviews"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "key": "object istio-system/PeerAuthentication/default"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "key": "object bookinfo/AuthorizationPolicy/ratings-viewer"
+    },
+    {
+      "fixture": "fixtures/kubernetes/jobs-and-pods.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Job/pi"
+    },
+    {
+      "fixture": "fixtures/kubernetes/jobs-and-pods.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Pod/busybox-sleep"
+    },
+    {
+      "fixture": "fixtures/kubernetes/jobs-and-pods.yaml",
+      "framework": "kubernetes",
+      "key": "object lab/Pod/init-demo"
+    },
+    {
+      "fixture": "fixtures/kubernetes/jobs-and-pods.yaml",
+      "framework": "kubernetes",
+      "key": "object lab/Job/indexed-work"
+    },
+    {
+      "fixture": "fixtures/kubernetes/keda-scaling.yaml",
+      "framework": "kubernetes",
+      "key": "object orders/TriggerAuthentication/rabbitmq-auth"
+    },
+    {
+      "fixture": "fixtures/kubernetes/keda-scaling.yaml",
+      "framework": "kubernetes",
+      "key": "object orders/ScaledObject/order-processor"
+    },
+    {
+      "fixture": "fixtures/kubernetes/keda-scaling.yaml",
+      "framework": "kubernetes",
+      "key": "object orders/ScaledJob/report-builder"
+    },
+    {
+      "fixture": "fixtures/kubernetes/knative-eventing.yaml",
+      "framework": "kubernetes",
+      "key": "object serverless/Service/hello"
+    },
+    {
+      "fixture": "fixtures/kubernetes/knative-eventing.yaml",
+      "framework": "kubernetes",
+      "key": "object serverless/Broker/default"
+    },
+    {
+      "fixture": "fixtures/kubernetes/knative-eventing.yaml",
+      "framework": "kubernetes",
+      "key": "object serverless/Trigger/hello-on-order"
+    },
+    {
+      "fixture": "fixtures/kubernetes/last-applied-annotations.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/Deployment/api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/last-applied-annotations.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/Service/api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/metallb-config.yaml",
+      "framework": "kubernetes",
+      "key": "object metallb-system/IPAddressPool/lan-pool"
+    },
+    {
+      "fixture": "fixtures/kubernetes/metallb-config.yaml",
+      "framework": "kubernetes",
+      "key": "object metallb-system/L2Advertisement/lan"
+    },
+    {
+      "fixture": "fixtures/kubernetes/metallb-config.yaml",
+      "framework": "kubernetes",
+      "key": "object metallb-system/BGPPeer/tor-switch"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "key": "object checks/ConfigMap/complete"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConfigMap/also-complete"
+    },
+    {
+      "fixture": "fixtures/kubernetes/multiline-scalars.yaml",
+      "framework": "kubernetes",
+      "key": "object batch/Pod/long-args"
+    },
+    {
+      "fixture": "fixtures/kubernetes/multiline-scalars.yaml",
+      "framework": "kubernetes",
+      "key": "object batch/ConfigMap/plain-name-on-next-line"
+    },
+    {
+      "fixture": "fixtures/kubernetes/multiline-scalars.yaml",
+      "framework": "kubernetes",
+      "key": "object batch/ConfigMap/folded-escape"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Namespace/team-a"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Namespace/team-b"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Namespace/team-c"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "key": "object team-a/ResourceQuota/compute-quota"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "key": "object team-a/LimitRange/limits"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "key": "object team-b/ResourceQuota/object-counts"
+    },
+    {
+      "fixture": "fixtures/kubernetes/network-policies.yaml",
+      "framework": "kubernetes",
+      "key": "object payments/NetworkPolicy/default-deny-all"
+    },
+    {
+      "fixture": "fixtures/kubernetes/network-policies.yaml",
+      "framework": "kubernetes",
+      "key": "object payments/NetworkPolicy/allow-dns"
+    },
+    {
+      "fixture": "fixtures/kubernetes/network-policies.yaml",
+      "framework": "kubernetes",
+      "key": "object payments/NetworkPolicy/api-from-gateway"
+    },
+    {
+      "fixture": "fixtures/kubernetes/network-policies.yaml",
+      "framework": "kubernetes",
+      "key": "object payments/NetworkPolicy/db-from-api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/emailservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/emailservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/checkoutservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/checkoutservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/recommendationservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/recommendationservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/paymentservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/paymentservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/productcatalogservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/productcatalogservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/cartservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/cartservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/currencyservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/currencyservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/shippingservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/shippingservice"
+    },
+    {
+      "fixture": "fixtures/kubernetes/owner-references.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/ReplicaSet/web-7d4b9c6f8"
+    },
+    {
+      "fixture": "fixtures/kubernetes/owner-references.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/Pod/web-7d4b9c6f8-x2k9q"
+    },
+    {
+      "fixture": "fixtures/kubernetes/owner-references.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/Endpoints/web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prometheus-operator.yaml",
+      "framework": "kubernetes",
+      "key": "object monitoring/ServiceMonitor/shop-api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prometheus-operator.yaml",
+      "framework": "kubernetes",
+      "key": "object monitoring/PodMonitor/shop-workers"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prometheus-operator.yaml",
+      "framework": "kubernetes",
+      "key": "object monitoring/PrometheusRule/shop-api-rules"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prometheus-operator.yaml",
+      "framework": "kubernetes",
+      "key": "object monitoring/Prometheus/main"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prototype-names.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ConfigMap/constructor"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prototype-names.yaml",
+      "framework": "kubernetes",
+      "key": "object prototype/ConfigMap/tostring"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prototype-names.yaml",
+      "framework": "kubernetes",
+      "key": "object constructor/ConfigMap/hasownproperty"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prototype-names.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Constructor/valueof"
+    },
+    {
+      "fixture": "fixtures/kubernetes/quoting-and-anchors.yaml",
+      "framework": "kubernetes",
+      "key": "object quotes/ConfigMap/single-quoted"
+    },
+    {
+      "fixture": "fixtures/kubernetes/quoting-and-anchors.yaml",
+      "framework": "kubernetes",
+      "key": "object quotes/ServiceAccount/tagged-name"
+    },
+    {
+      "fixture": "fixtures/kubernetes/quoting-and-anchors.yaml",
+      "framework": "kubernetes",
+      "key": "object quotes/Deployment/anchored"
+    },
+    {
+      "fixture": "fixtures/kubernetes/quoting-and-anchors.yaml",
+      "framework": "kubernetes",
+      "key": "object quotes/Service/double-quoted-svc"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "key": "object monitoring/ServiceAccount/prometheus"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ClusterRole/prometheus"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ClusterRoleBinding/prometheus"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "key": "object default/ClusterRole/system:aggregate-to-view-widgets"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "key": "object monitoring/Role/config-reader"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "key": "object monitoring/RoleBinding/config-reader"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rendered-chart-output.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/release-podinfo"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rendered-chart-output.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/release-podinfo"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rendered-chart-output.yaml",
+      "framework": "kubernetes",
+      "key": "object default/HorizontalPodAutoscaler/release-podinfo"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rendered-chart-output.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Pod/release-podinfo-grpc-test-3abc1"
+    },
+    {
+      "fixture": "fixtures/kubernetes/same-name-many-kinds.yaml",
+      "framework": "kubernetes",
+      "key": "object storefront/ServiceAccount/web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/same-name-many-kinds.yaml",
+      "framework": "kubernetes",
+      "key": "object storefront/ConfigMap/web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/same-name-many-kinds.yaml",
+      "framework": "kubernetes",
+      "key": "object storefront/Deployment/web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/same-name-many-kinds.yaml",
+      "framework": "kubernetes",
+      "key": "object storefront/Service/web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/same-name-many-kinds.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/same-name-many-kinds.yaml",
+      "framework": "kubernetes",
+      "key": "object storefront/Ingress/web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/secrets-and-configmaps.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/Secret/app-credentials"
+    },
+    {
+      "fixture": "fixtures/kubernetes/secrets-and-configmaps.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/Secret/shop-tls"
+    },
+    {
+      "fixture": "fixtures/kubernetes/secrets-and-configmaps.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/Secret/registry-pull"
+    },
+    {
+      "fixture": "fixtures/kubernetes/secrets-and-configmaps.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/ConfigMap/shop-settings"
+    },
+    {
+      "fixture": "fixtures/kubernetes/secrets-and-configmaps.yaml",
+      "framework": "kubernetes",
+      "key": "object shop/ConfigMap/shop-settings-v2"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "key": "object default/PersistentVolume/pv-nfs-01"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "key": "object default/PersistentVolume/pv-nfs-02"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "key": "object data/PersistentVolumeClaim/claim-a"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "key": "object default/StorageClass/gp3"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "key": "object default/VolumeSnapshotClass/csi-snapclass"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "key": "object data/VolumeSnapshot/claim-a-nightly"
+    },
+    {
+      "fixture": "fixtures/kubernetes/tekton-pipeline.yaml",
+      "framework": "kubernetes",
+      "key": "object ci/Task/build-image"
+    },
+    {
+      "fixture": "fixtures/kubernetes/tekton-pipeline.yaml",
+      "framework": "kubernetes",
+      "key": "object ci/Pipeline/build-and-deploy"
+    },
+    {
+      "fixture": "fixtures/kubernetes/tekton-pipeline.yaml",
+      "framework": "kubernetes",
+      "key": "object ci/EventListener/github-push"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "key": "object i18n/ConfigMap/greetings"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "key": "object i18n/ConfigMap/x.y-z.0"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Secret/mysql-pass"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/wordpress-mysql"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "key": "object default/PersistentVolumeClaim/mysql-pv-claim"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/wordpress-mysql"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Service/wordpress"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "key": "object default/PersistentVolumeClaim/wp-pv-claim"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "key": "object default/Deployment/wordpress"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/kubernetes/alert-rules-go-template.yaml",
+      "framework": "kubernetes",
+      "what": "the PrometheusRule node-alerts in a file holding {{ (classed with Helm templates by file)"
+    },
+    {
+      "fixture": "fixtures/kubernetes/alert-rules-go-template.yaml",
+      "framework": "kubernetes",
+      "what": "the ConfigMap alertmanager-templates in a file holding {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ansible-jinja-manifest.yaml",
+      "framework": "kubernetes",
+      "what": "the Deployment named by a {{ app_name }} expression"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ansible-jinja-manifest.yaml",
+      "framework": "kubernetes",
+      "what": "the Service static-name-in-a-template in a file holding {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/apiservice-webhooks.yaml",
+      "framework": "kubernetes",
+      "what": "the webhook's name sidecar.example.com"
+    },
+    {
+      "fixture": "fixtures/kubernetes/apiservice-webhooks.yaml",
+      "framework": "kubernetes",
+      "what": "the webhook clientConfig's service sidecar-injector-svc in mesh"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "what": "the ApplicationSet template's metadata.name addons-staging"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "what": "the ignoreDifferences entry kind Deployment name payments-worker"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "what": "the destination name in-cluster"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "what": "the clusterResourceWhitelist kind Namespace"
+    },
+    {
+      "fixture": "fixtures/kubernetes/argocd-apps.yaml",
+      "framework": "kubernetes",
+      "what": "the helm values block scalar"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "what": "the HPA's scaleTargetRef Deployment api-target"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "what": "the HPA's describedObject Ingress main-route"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "what": "the VPA's targetRef Deployment worker"
+    },
+    {
+      "fixture": "fixtures/kubernetes/autoscaling-disruption.yaml",
+      "framework": "kubernetes",
+      "what": "the metric names cpu and requests-per-second"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cassandra-statefulset.yaml",
+      "framework": "kubernetes",
+      "what": "the volumeClaimTemplates entry's metadata.name cassandra-data"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cassandra-statefulset.yaml",
+      "framework": "kubernetes",
+      "what": "the container ports named intra-node and cql"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cert-manager.yaml",
+      "framework": "kubernetes",
+      "what": "web-tls's issuerRef ClusterIssuer letsencrypt-prod"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cert-manager.yaml",
+      "framework": "kubernetes",
+      "what": "internal-ca's issuerRef Issuer selfsigned"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cert-manager.yaml",
+      "framework": "kubernetes",
+      "what": "the ACME privateKeySecretRef name letsencrypt-prod-account-key"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cloudnative-pg.yaml",
+      "framework": "kubernetes",
+      "what": "the bootstrap secret name pg-main-app-credentials"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cloudnative-pg.yaml",
+      "framework": "kubernetes",
+      "what": "the backup s3Credentials name backup-creds"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cluster-configs.yaml",
+      "framework": "kubernetes",
+      "what": "a kind Cluster config with a top-level name dev"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cluster-configs.yaml",
+      "framework": "kubernetes",
+      "what": "the InitConfiguration inside a kubeadmConfigPatches block scalar"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cluster-configs.yaml",
+      "framework": "kubernetes",
+      "what": "a kubeadm ClusterConfiguration with clusterName lab"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cluster-configs.yaml",
+      "framework": "kubernetes",
+      "what": "a KubeletConfiguration with no metadata"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cluster-configs.yaml",
+      "framework": "kubernetes",
+      "what": "an audit Policy with no metadata"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "what": "the Pod embedded-pod inside the ConfigMap's data block scalar"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "what": "the Service embedded-service after an indented --- inside the block scalar"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "what": "the Secret embedded-secret in the quoted config.json value"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "what": "the Deployment folded-deployment in the folded notes value"
+    },
+    {
+      "fixture": "fixtures/kubernetes/configmap-embedded-manifest.yaml",
+      "framework": "kubernetes",
+      "what": "the Kustomization quoted-kustomization inside a data block scalar"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "what": "the CRD's spec.names.kind Widget and listKind WidgetList"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "what": "the CRD schema's properties named apiVersion, kind and metadata"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "what": "the CRD schema's spec properties kind and name with their default sprocket"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "what": "the CRD schema's target property with kind default Deployment"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "what": "the version name v1 and the printer column named Kind"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "what": "the Widget's spec.kind Gadget and spec.name sprocket-7"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crd-widgets.yaml",
+      "framework": "kubernetes",
+      "what": "the Widget's target kind Deployment name gadget-runner"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crlf-bom.yaml",
+      "framework": "kubernetes",
+      "what": "the byte-order mark and CRLF line ends around the first apiVersion"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cronjobs.yaml",
+      "framework": "kubernetes",
+      "what": "the backup CronJob's jobTemplate metadata.name backup-run"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cronjobs.yaml",
+      "framework": "kubernetes",
+      "what": "the backup CronJob's pod template metadata.name backup-pod"
+    },
+    {
+      "fixture": "fixtures/kubernetes/cronjobs.yaml",
+      "framework": "kubernetes",
+      "what": "the Job with generateName migrate-db- and no metadata.name"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "what": "the Composition base's Instance composed-instance"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "what": "the XRD's names.kind XPostgresInstance and claimNames.kind PostgresInstance"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "what": "the Composition's compositeTypeRef kind XPostgresInstance"
+    },
+    {
+      "fixture": "fixtures/kubernetes/crossplane-composition.yaml",
+      "framework": "kubernetes",
+      "what": "the claim's writeConnectionSecretToRef name orders-db-conn"
+    },
+    {
+      "fixture": "fixtures/kubernetes/document-markers.yaml",
+      "framework": "kubernetes",
+      "what": "the %YAML directive"
+    },
+    {
+      "fixture": "fixtures/kubernetes/document-markers.yaml",
+      "framework": "kubernetes",
+      "what": "the empty document between ... and ---"
+    },
+    {
+      "fixture": "fixtures/kubernetes/document-markers.yaml",
+      "framework": "kubernetes",
+      "what": "the data values --- and ... quoted inside last-without-end"
+    },
+    {
+      "fixture": "fixtures/kubernetes/duplicate-documents.yaml",
+      "framework": "kubernetes",
+      "what": "the second shop/feature-flags document, the same object again"
+    },
+    {
+      "fixture": "fixtures/kubernetes/external-secrets.yaml",
+      "framework": "kubernetes",
+      "what": "the ExternalSecret's target name shop-db-credentials"
+    },
+    {
+      "fixture": "fixtures/kubernetes/external-secrets.yaml",
+      "framework": "kubernetes",
+      "what": "the ExternalSecret target template's metadata.name shop-db-templated"
+    },
+    {
+      "fixture": "fixtures/kubernetes/external-secrets.yaml",
+      "framework": "kubernetes",
+      "what": "the store's serviceAccountRef external-secrets-sa"
+    },
+    {
+      "fixture": "fixtures/kubernetes/external-secrets.yaml",
+      "framework": "kubernetes",
+      "what": "the SealedSecret template's metadata with name api-token"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flow-style.yaml",
+      "framework": "kubernetes",
+      "what": "the flow ConfigMap's data keys kind and name"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flow-style.yaml",
+      "framework": "kubernetes",
+      "what": "the quoted-keys Deployment's template metadata.name flow-template"
+    },
+    {
+      "fixture": "fixtures/kubernetes/fluent-bit-daemonset.yaml",
+      "framework": "kubernetes",
+      "what": "the [INPUT] and [PARSER] Name lines inside the ConfigMap's block scalars"
+    },
+    {
+      "fixture": "fixtures/kubernetes/fluent-bit-daemonset.yaml",
+      "framework": "kubernetes",
+      "what": "the hostPath volume varlog and the toleration key"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flux-gitops.yaml",
+      "framework": "kubernetes",
+      "what": "the Flux Kustomization's sourceRef GitRepository podinfo-source"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flux-gitops.yaml",
+      "framework": "kubernetes",
+      "what": "the inline patch's Deployment podinfo-patched"
+    },
+    {
+      "fixture": "fixtures/kubernetes/flux-gitops.yaml",
+      "framework": "kubernetes",
+      "what": "the patch target Deployment podinfo"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gatekeeper-policy.yaml",
+      "framework": "kubernetes",
+      "what": "the ConstraintTemplate's crd.spec.names.kind K8sRequiredLabels"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gatekeeper-policy.yaml",
+      "framework": "kubernetes",
+      "what": "the constraint's match kinds Namespace"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gatekeeper-policy.yaml",
+      "framework": "kubernetes",
+      "what": "the rego block scalar's metadata.labels text"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "what": "the HTTPRoute's parentRefs Gateway prod-gw"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "what": "the HTTPRoute's backendRefs Service cart and cart-canary"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "what": "the listener's certificateRefs Secret prod-gw-cert"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "what": "the ReferenceGrant's from HTTPRoute and to Secret prod-gw-cert"
+    },
+    {
+      "fixture": "fixtures/kubernetes/gateway-api.yaml",
+      "framework": "kubernetes",
+      "what": "the listener named https"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "what": "the commented-out frontend-ingress Ingress document after the last object (YAML comments)"
+    },
+    {
+      "fixture": "fixtures/kubernetes/guestbook.yaml",
+      "framework": "kubernetes",
+      "what": "the php-redis container's name and its env GET_HOSTS_FROM"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-app-of-apps",
+      "framework": "kubernetes",
+      "what": "templates/applications.yaml's ranged Application"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-app-of-apps",
+      "framework": "kubernetes",
+      "what": "templates/project.yaml's AppProject app-of-apps with no {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-app-of-apps",
+      "framework": "kubernetes",
+      "what": "values.yaml's applications named payments and search"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-extra-objects",
+      "framework": "kubernetes",
+      "what": "values.yaml's extraObjects ConfigMap extra-from-values"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-extra-objects",
+      "framework": "kubernetes",
+      "what": "values.yaml's extraObjects PodDisruptionBudget extra-pdb"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-extra-objects",
+      "framework": "kubernetes",
+      "what": "templates/extra-list.yaml's range over extraObjects"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-extra-objects",
+      "framework": "kubernetes",
+      "what": "templates/ingress.yaml's Ingress extra-objects with no {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-extra-objects",
+      "framework": "kubernetes",
+      "what": "Chart.yaml's kubeVersion"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-hooks",
+      "framework": "kubernetes",
+      "what": "templates/pre-upgrade-job.yaml's hook Job db-migrate with CRLF line ends and no {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-hooks",
+      "framework": "kubernetes",
+      "what": "templates/cronjob.yaml's CronJob hooks-report"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-hooks",
+      "framework": "kubernetes",
+      "what": "Chart.yaml with CRLF line ends"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-library",
+      "framework": "kubernetes",
+      "what": "a library chart's templates/_deployment.yaml define"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-library",
+      "framework": "kubernetes",
+      "what": "a library chart's templates/_service.yaml Service library-service inside a define"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-library",
+      "framework": "kubernetes",
+      "what": "a library chart's Chart.yaml type library"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-monorepo",
+      "framework": "kubernetes",
+      "what": "deploy/chart/templates/api.yml's Deployment monorepo-api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-monorepo",
+      "framework": "kubernetes",
+      "what": "deploy/chart/templates/workers/queue-worker.yaml, whose {{ is in a comment"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-monorepo",
+      "framework": "kubernetes",
+      "what": "deploy/chart/templates/workers/cron-worker.yaml's CronJob cron-worker, two folders under templates/"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-monorepo",
+      "framework": "kubernetes",
+      "what": "deploy/chart/values-prod.yaml"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-monorepo",
+      "framework": "kubernetes",
+      "what": "deploy/chart/values.schema.json"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-monorepo",
+      "framework": "kubernetes",
+      "what": "deploy/chart/Chart.yaml's name monorepo-api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-operator",
+      "framework": "kubernetes",
+      "what": "a Helm 2 Chart.yaml (apiVersion v1, name legacy-operator)"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-operator",
+      "framework": "kubernetes",
+      "what": "requirements.yaml's dependency named common"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-operator",
+      "framework": "kubernetes",
+      "what": "templates/operator.yaml's Deployment legacy-operator"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-operator",
+      "framework": "kubernetes",
+      "what": "templates/operator.yaml's ServiceAccount legacy-operator after ---"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-operator",
+      "framework": "kubernetes",
+      "what": "templates/clusterrole.yaml's ClusterRole legacy-operator with no {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-static",
+      "framework": "kubernetes",
+      "what": "templates/namespace.yaml's Namespace static-team with no {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-static",
+      "framework": "kubernetes",
+      "what": "templates/configmap.yaml's ConfigMap static-settings with no {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-static",
+      "framework": "kubernetes",
+      "what": "templates/configmap.yaml's second document static-settings-extra"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-static",
+      "framework": "kubernetes",
+      "what": "templates/rbac.yml's ClusterRole static-reader"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-static",
+      "framework": "kubernetes",
+      "what": "Chart.yaml's name static-config"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-umbrella",
+      "framework": "kubernetes",
+      "what": "the umbrella's templates/configmap.yaml"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-umbrella",
+      "framework": "kubernetes",
+      "what": "the subchart's templates/statefulset.yaml StatefulSet redis-master with no {{"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-umbrella",
+      "framework": "kubernetes",
+      "what": "the subchart's templates/headless-svc.yaml Service redis-headless"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-umbrella",
+      "framework": "kubernetes",
+      "what": "the subchart's Chart.yaml name redis"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-umbrella",
+      "framework": "kubernetes",
+      "what": "Chart.yaml's dependency named redis"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-umbrella",
+      "framework": "kubernetes",
+      "what": "the umbrella's and the subchart's values.yaml"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "Chart.yaml's apiVersion v2 and name webapp"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "values.yaml's serviceAccount name and service type"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "templates/_helpers.tpl's define"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "templates/deployment.yaml, a Helm template"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "templates/service.yaml's Service webapp-service, a Helm template"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "templates/serviceaccount.yaml's ServiceAccount webapp-sa inside an if"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "templates/NOTES.txt"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": "templates/tests/test-connection.yaml's Pod with no {{, under templates/"
+    },
+    {
+      "fixture": "fixtures/kubernetes/helm-webapp",
+      "framework": "kubernetes",
+      "what": ".helmignore"
+    },
+    {
+      "fixture": "fixtures/kubernetes/indentless-and-deep.yaml",
+      "framework": "kubernetes",
+      "what": "the probe header named X-Probe"
+    },
+    {
+      "fixture": "fixtures/kubernetes/indentless-and-deep.yaml",
+      "framework": "kubernetes",
+      "what": "the podAffinityTerm's matchExpressions key app"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "what": "the admission Job's pod template metadata.name"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "what": "the webhook's name validate.nginx.ingress.kubernetes.io"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "what": "the webhook clientConfig's service name and namespace"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "what": "the Role's resourceNames entry ingress-nginx-leader"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-nginx.yaml",
+      "framework": "kubernetes",
+      "what": "the fieldRef paths metadata.name and metadata.namespace in env"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-routes.yaml",
+      "framework": "kubernetes",
+      "what": "the Ingress's resource backend StorageBucket static-assets"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-routes.yaml",
+      "framework": "kubernetes",
+      "what": "the Ingress's service backend shop-api and tls secretName shop-tls"
+    },
+    {
+      "fixture": "fixtures/kubernetes/ingress-routes.yaml",
+      "framework": "kubernetes",
+      "what": "the IngressRoute's route kind Rule and service TraefikService api@internal"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "what": "the DestinationRule's subsets named v1, v2 and v3"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "what": "the http route named reviews-v2-route"
+    },
+    {
+      "fixture": "fixtures/kubernetes/istio-mesh.yaml",
+      "framework": "kubernetes",
+      "what": "the server port named http"
+    },
+    {
+      "fixture": "fixtures/kubernetes/jobs-and-pods.yaml",
+      "framework": "kubernetes",
+      "what": "init-demo's init container install and its volume workdir"
+    },
+    {
+      "fixture": "fixtures/kubernetes/keda-scaling.yaml",
+      "framework": "kubernetes",
+      "what": "the ScaledObject's scaleTargetRef name order-processor-deploy"
+    },
+    {
+      "fixture": "fixtures/kubernetes/keda-scaling.yaml",
+      "framework": "kubernetes",
+      "what": "the ScaledJob template's metadata.name report-builder-pod"
+    },
+    {
+      "fixture": "fixtures/kubernetes/keda-scaling.yaml",
+      "framework": "kubernetes",
+      "what": "the TriggerAuthentication's secretTargetRef name rabbitmq-conn"
+    },
+    {
+      "fixture": "fixtures/kubernetes/knative-eventing.yaml",
+      "framework": "kubernetes",
+      "what": "the Knative Service template's metadata.name hello-v2"
+    },
+    {
+      "fixture": "fixtures/kubernetes/knative-eventing.yaml",
+      "framework": "kubernetes",
+      "what": "the traffic entry's revisionName hello-v1"
+    },
+    {
+      "fixture": "fixtures/kubernetes/knative-eventing.yaml",
+      "framework": "kubernetes",
+      "what": "the Trigger subscriber's ref Service hello-subscriber"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kubeconfig.yaml",
+      "framework": "kubernetes",
+      "what": "a kubeconfig's apiVersion v1 and kind Config with no metadata"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kubeconfig.yaml",
+      "framework": "kubernetes",
+      "what": "the kubeconfig's clusters, contexts and users names"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-capitalized",
+      "framework": "kubernetes",
+      "what": "a Kustomization file with no extension, holding metadata.name capitalized-overlay"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-capitalized",
+      "framework": "kubernetes",
+      "what": "canary-patch.yaml, a patch of Deployment checkout in checkout"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-component",
+      "framework": "kubernetes",
+      "what": "a kustomization.yaml of kind Component"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-component",
+      "framework": "kubernetes",
+      "what": "tls-sidecar.yaml, a component's patch of Deployment not-important"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-crlf",
+      "framework": "kubernetes",
+      "what": "a CRLF kustomization.yaml naming a quoted patch"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-crlf",
+      "framework": "kubernetes",
+      "what": "memory.yaml, a CRLF patch of Deployment crlf-app"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-flow-lists",
+      "framework": "kubernetes",
+      "what": "a kustomization.yaml whose lists are flow sequences"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-flow-lists",
+      "framework": "kubernetes",
+      "what": "scale.yaml, a flow-listed patch of Deployment flow-app"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-flow-lists",
+      "framework": "kubernetes",
+      "what": "labels.yaml, a quoted flow-listed patch of Service flow-app"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-flow-lists",
+      "framework": "kubernetes",
+      "what": "annotations.yaml, a flow-mapping patches: path patch of Service flow-target"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-flow-lists",
+      "framework": "kubernetes",
+      "what": "the flow patch target Service flow-target"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-generators",
+      "framework": "kubernetes",
+      "what": "env-patch.yaml, a patch of Deployment billing"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-generators",
+      "framework": "kubernetes",
+      "what": "application.properties, a configMapGenerator source"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-generators",
+      "framework": "kubernetes",
+      "what": "secrets.env, a secretGenerator source"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-generators",
+      "framework": "kubernetes",
+      "what": "the generated ConfigMap billing-config and Secret billing-secrets"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-json6902",
+      "framework": "kubernetes",
+      "what": "a patchesJson6902 target Ingress platform-ingress"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-json6902",
+      "framework": "kubernetes",
+      "what": "a patchesJson6902 target Service platform-gateway"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-json6902",
+      "framework": "kubernetes",
+      "what": "ingress-host.yaml, a JSON 6902 patch list"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-json6902",
+      "framework": "kubernetes",
+      "what": "service-type.yaml, a JSON 6902 patch whose value is shaped like a Service"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-json6902",
+      "framework": "kubernetes",
+      "what": "kustomization.yaml with a remote resource"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-nested-overlays",
+      "framework": "kubernetes",
+      "what": "overlays/staging/kustomization.yaml"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-nested-overlays",
+      "framework": "kubernetes",
+      "what": "overlays/staging/patches/replicas.yaml, a StatefulSet search-index patch"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-nested-overlays",
+      "framework": "kubernetes",
+      "what": "overlays/prod/kustomization.yaml"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-nested-overlays",
+      "framework": "kubernetes",
+      "what": "overlays/prod/shared-limits.yaml, a LimitRange patch named from both overlays"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-nested-overlays",
+      "framework": "kubernetes",
+      "what": "overlays/prod/replicas-prod.yaml, a patch named through patches/../"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-nested-overlays",
+      "framework": "kubernetes",
+      "what": "the ../../../base resources outside the corpus"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-patches-field",
+      "framework": "kubernetes",
+      "what": "kustomization.yml, the .yml spelling"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-patches-field",
+      "framework": "kubernetes",
+      "what": "patches/hpa.yaml, a patches: path patch of HorizontalPodAutoscaler search"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-patches-field",
+      "framework": "kubernetes",
+      "what": "patches/probes.yaml, a patches: path patch of Deployment search in search"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-patches-field",
+      "framework": "kubernetes",
+      "what": "the patches target kind HorizontalPodAutoscaler name search"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-patches-field",
+      "framework": "kubernetes",
+      "what": "the inline JSON patch's target Deployment search-inline-target"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-patches-field",
+      "framework": "kubernetes",
+      "what": "the images entry named search"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-strategic-merge",
+      "framework": "kubernetes",
+      "what": "kustomization.yaml (kind Kustomization)"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-strategic-merge",
+      "framework": "kubernetes",
+      "what": "replicas.yaml, a patchesStrategicMerge patch of Deployment shop-api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-strategic-merge",
+      "framework": "kubernetes",
+      "what": "./resources.yaml, a patch named with ./ holding Deployment shop-api"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-strategic-merge",
+      "framework": "kubernetes",
+      "what": "resources.yaml's second patch document, Deployment shop-worker"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-strategic-merge",
+      "framework": "kubernetes",
+      "what": "the kustomization's remote resource URL"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-transformers",
+      "framework": "kubernetes",
+      "what": "a kustomization.yaml with no apiVersion or kind"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-transformers",
+      "framework": "kubernetes",
+      "what": "label-transformer.yaml, a transformer config named add-team-label"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-transformers",
+      "framework": "kubernetes",
+      "what": "configmap-generator.yaml, a generator config named generated-settings"
+    },
+    {
+      "fixture": "fixtures/kubernetes/kustomize-transformers",
+      "framework": "kubernetes",
+      "what": "replacement.yaml, a replacement's source and target kinds"
+    },
+    {
+      "fixture": "fixtures/kubernetes/last-applied-annotations.yaml",
+      "framework": "kubernetes",
+      "what": "the last-applied-configuration annotation's Deployment api-previous"
+    },
+    {
+      "fixture": "fixtures/kubernetes/last-applied-annotations.yaml",
+      "framework": "kubernetes",
+      "what": "the also-creates annotation's Ingress api-public"
+    },
+    {
+      "fixture": "fixtures/kubernetes/last-applied-annotations.yaml",
+      "framework": "kubernetes",
+      "what": "the manifest annotation's Ingress api-annotated"
+    },
+    {
+      "fixture": "fixtures/kubernetes/metallb-config.yaml",
+      "framework": "kubernetes",
+      "what": "the L2Advertisement's ipAddressPools entry lan-pool"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a document with no apiVersion (no-api-version)"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a document with no kind (no-kind)"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a document with no metadata"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a metadata with labels.name but no name"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a metadata.name left empty"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a metadata.name that is a list"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a kind that is a mapping"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "an apiVersion that is a list"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a Pod whose name is top level, not under metadata"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a metadata that is text"
+    },
+    {
+      "fixture": "fixtures/kubernetes/missing-fields.yaml",
+      "framework": "kubernetes",
+      "what": "a document that is a sequence of manifests"
+    },
+    {
+      "fixture": "fixtures/kubernetes/multiline-scalars.yaml",
+      "framework": "kubernetes",
+      "what": "the folded description's prose kind: Pod and name: other"
+    },
+    {
+      "fixture": "fixtures/kubernetes/multiline-scalars.yaml",
+      "framework": "kubernetes",
+      "what": "the Pod printed-by-python in the command's block scalar"
+    },
+    {
+      "fixture": "fixtures/kubernetes/multiline-scalars.yaml",
+      "framework": "kubernetes",
+      "what": "the --- and apiVersion lines echoed by script.sh"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "what": "an empty document between two --- markers"
+    },
+    {
+      "fixture": "fixtures/kubernetes/namespaces-quotas.yaml",
+      "framework": "kubernetes",
+      "what": "a document holding only a comment"
+    },
+    {
+      "fixture": "fixtures/kubernetes/network-policies.yaml",
+      "framework": "kubernetes",
+      "what": "the commented-out NetworkPolicy allow-all-temporary"
+    },
+    {
+      "fixture": "fixtures/kubernetes/network-policies.yaml",
+      "framework": "kubernetes",
+      "what": "a namespaceSelector's matchLabels name infra"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "what": "the containers named server and the service ports named grpc"
+    },
+    {
+      "fixture": "fixtures/kubernetes/online-boutique.yaml",
+      "framework": "kubernetes",
+      "what": "the env names PORT and DISABLE_PROFILER"
+    },
+    {
+      "fixture": "fixtures/kubernetes/owner-references.yaml",
+      "framework": "kubernetes",
+      "what": "the ReplicaSet's ownerReferences Deployment web"
+    },
+    {
+      "fixture": "fixtures/kubernetes/owner-references.yaml",
+      "framework": "kubernetes",
+      "what": "the Pod's ownerReferences ReplicaSet web-7d4b9c6f8-parent"
+    },
+    {
+      "fixture": "fixtures/kubernetes/owner-references.yaml",
+      "framework": "kubernetes",
+      "what": "the Endpoints' targetRef Pod web-7d4b9c6f8-target"
+    },
+    {
+      "fixture": "fixtures/kubernetes/owner-references.yaml",
+      "framework": "kubernetes",
+      "what": "the Pod's nodeName worker-2"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prometheus-operator.yaml",
+      "framework": "kubernetes",
+      "what": "the rule group name shop-api.rules"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prometheus-operator.yaml",
+      "framework": "kubernetes",
+      "what": "the alertmanagers entry name alertmanager-main"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prototype-names.yaml",
+      "framework": "kubernetes",
+      "what": "a name __proto__ that starts with an underscore"
+    },
+    {
+      "fixture": "fixtures/kubernetes/prototype-names.yaml",
+      "framework": "kubernetes",
+      "what": "a metadata.__proto__ mapping holding name polluted"
+    },
+    {
+      "fixture": "fixtures/kubernetes/quoting-and-anchors.yaml",
+      "framework": "kubernetes",
+      "what": "the trailing comments after double-quoted-svc's name and namespace"
+    },
+    {
+      "fixture": "fixtures/kubernetes/quoting-and-anchors.yaml",
+      "framework": "kubernetes",
+      "what": "the *labels aliases in the anchored Deployment's selector and template"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "what": "the ClusterRoleBinding's roleRef kind ClusterRole name cluster-admin-shadow"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "what": "the ClusterRoleBinding's subject ServiceAccount prometheus-legacy"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "what": "the RoleBinding's subjects User jane and Group system:serviceaccounts:monitoring"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rbac-cluster.yaml",
+      "framework": "kubernetes",
+      "what": "the Role's resourceNames entry prometheus-config"
+    },
+    {
+      "fixture": "fixtures/kubernetes/rendered-chart-output.yaml",
+      "framework": "kubernetes",
+      "what": "the # Source: comments naming the chart's templates"
+    },
+    {
+      "fixture": "fixtures/kubernetes/same-name-many-kinds.yaml",
+      "framework": "kubernetes",
+      "what": "the Ingress backend's service web-backend"
+    },
+    {
+      "fixture": "fixtures/kubernetes/secrets-and-configmaps.yaml",
+      "framework": "kubernetes",
+      "what": "the Secret nested-secret quoted in app-credentials' stringData"
+    },
+    {
+      "fixture": "fixtures/kubernetes/secrets-and-configmaps.yaml",
+      "framework": "kubernetes",
+      "what": "the ConfigMap data keys kind Deployment and name settings-not-an-object"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "what": "pv-nfs-01's claimRef PersistentVolumeClaim claimed-elsewhere"
+    },
+    {
+      "fixture": "fixtures/kubernetes/storage-volumes.yaml",
+      "framework": "kubernetes",
+      "what": "claim-a's dataSource VolumeSnapshot snapshot-source"
+    },
+    {
+      "fixture": "fixtures/kubernetes/tekton-pipeline.yaml",
+      "framework": "kubernetes",
+      "what": "the PipelineRun with generateName only"
+    },
+    {
+      "fixture": "fixtures/kubernetes/tekton-pipeline.yaml",
+      "framework": "kubernetes",
+      "what": "the hub resolver's params named kind and name"
+    },
+    {
+      "fixture": "fixtures/kubernetes/tekton-pipeline.yaml",
+      "framework": "kubernetes",
+      "what": "the Task's step named build-and-push"
+    },
+    {
+      "fixture": "fixtures/kubernetes/tekton-pipeline.yaml",
+      "framework": "kubernetes",
+      "what": "the EventListener's trigger named on-push"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a name with a non-ASCII letter (café)"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a name holding a right-to-left override"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a name holding a space"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a name holding a zero-width space"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a name starting with a dash"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a namespace holding a tab"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "an upper-case namespace"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a lower-case kind configmap"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "an apiVersion with a trailing space"
+    },
+    {
+      "fixture": "fixtures/kubernetes/unicode-and-odd-names.yaml",
+      "framework": "kubernetes",
+      "what": "a name holding a slash"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "what": "a container env's secretKeyRef naming mysql-pass"
+    },
+    {
+      "fixture": "fixtures/kubernetes/wordpress-mysql.yaml",
+      "framework": "kubernetes",
+      "what": "a volume's persistentVolumeClaim claimName mysql-pv-claim"
+    }
+  ]
+}

@@ -8,18 +8,19 @@
 // so a hook that is really slow fails both times.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { availableParallelism, loadavg } from "node:os";
 import { join } from "node:path";
 import { after, test, type TestContext } from "node:test";
-import { DIST_HOOK, DIST_TUNER, type Json, Wit } from "./hooks-helpers.ts";
+import { DIST_HOOK, DIST_TUNER, type Json, PLUGIN, Wit } from "./hooks-helpers.ts";
 // The built modules, as Wit runs them (and so mutation testing never picks this timing file for the source).
 import { PRACTICES, practiceRules, practicesDir, subagentRules } from "../dist/hooks/practices.js";
 import { codebase } from "../dist/analyze/architecture.js";
 import { openStore, setMeta } from "../dist/core/store.js";
 
 const RUNS = 30;
+const LAUNCHER = join(PLUGIN, "bin", "wit-node");
 const WARMUPS = 5;
 // Coverage instruments every process and the suite runs files in parallel, so timings there mean
 // nothing: `npm test` runs this file again on its own, after the coverage run.
@@ -48,17 +49,17 @@ function isolatedEnv(w: Wit) {
  * (run − paired bare start) plus the fastest bare start seen: load that slows every process
  * cancels out, while time the hook itself adds still counts in full against the budget.
  */
-function sample(w: Wit, script: string, args: string[], stdin: string, runs: number): [number, number] {
+function sample(w: Wit, script: string, args: string[], stdin: string, runs: number, via: string[] = []): [number, number] {
   const env = isolatedEnv(w);
-  const time = (argv: string[], input: string) => {
+  const time = (argv: string[], input: string, cmd = process.execPath) => {
     const t = performance.now();
-    const r = spawnSync(process.execPath, argv, { input, encoding: "utf8", env });
+    const r = spawnSync(cmd, argv, { input, encoding: "utf8", env });
     assert.equal(r.status, 0, r.stderr);
     return performance.now() - t;
   };
   const pair = () => {
     const bare = time(["-e", ""], "");
-    return [bare, time([script, ...args], stdin)] as const;
+    return [bare, via.length ? time([...via.slice(1), script, ...args], stdin, via[0]) : time([script, ...args], stdin)] as const;
   };
   for (let i = 0; i < WARMUPS; i++) pair(); // warm the OS file cache and the compile cache
   const pairs = Array.from({ length: runs }, pair);
@@ -93,8 +94,8 @@ function judge(t: TestContext, what: string, p95ms: number, budget: number, busy
   assert.fail(msg);
 }
 
-function measure(w: Wit, name: string, script: string, args: string[], stdin = "", runs = RUNS, budget = BUDGET) {
-  const best = retryOnce(() => sample(w, script, args, stdin, runs), budget);
+function measure(w: Wit, name: string, script: string, args: string[], stdin = "", runs = RUNS, budget = BUDGET, via: string[] = []) {
+  const best = retryOnce(() => sample(w, script, args, stdin, runs, via), budget);
   results.set(name, best);
   return best[1];
 }
@@ -205,6 +206,23 @@ test("hook latency p95 stays within budget", { skip }, (t) => {
   for (const [name, payload] of Object.entries(payloads(w))) {
     judge(t, name, measure(w, name, DIST_HOOK, [name.split(" ")[0]!], JSON.stringify(payload)), BUDGET);
   }
+});
+
+// @req PERF-2 PKG-15
+test("a hook started as the plugin starts it, through the Node launcher with its pick remembered, stays within budget", { skip }, (t) => {
+  const w = new Wit();
+  // Remembered as the launcher's first start would leave it: this Node, with the Node's own times.
+  const memo = join(w.home, "node-path");
+  writeFileSync(memo, `${process.execPath}\n`);
+  const node = statSync(process.execPath);
+  utimesSync(memo, node.atime, node.mtime);
+  // The fast path is what is measured: a start that checked would write node-path again, as a new file.
+  const kept = statSync(memo).ino;
+  const r = spawnSync("sh", [LAUNCHER, "-e", ""], { env: isolatedEnv(w), encoding: "utf8" });
+  assert.equal(r.status, 0, r.stderr);
+  assert.equal(statSync(memo).ino, kept, "the remembered Node ran with no check");
+  const name = "session_start (via wit-node)";
+  judge(t, name, measure(w, name, DIST_HOOK, ["session_start"], JSON.stringify({ session_id: "s", cwd: w.work }), RUNS, BUDGET, ["sh", LAUNCHER]), BUDGET);
 });
 
 // @req PERF-2 MODEL-9

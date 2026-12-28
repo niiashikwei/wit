@@ -4,15 +4,19 @@
  * the story"; the six sections in order with the server's counts; the drill section → item → commits → Show me,
  * whose link sets the focus, filter and selection and keeps the range; the same tree in As table; Copy as
  * Markdown, which writes the page's Markdown for the range to the clipboard and says so in the stage's one live
- * region; and that region the only one on the Code tab in History, in every design.
+ * region; and that region the only one on the Code tab in History, in every design. API and Data are entities
+ * (2.14, ARCH-38): "What did v2.11 add to the API?" in at most 2 actions from landing, and "When did the schema
+ * last change?" in at most 3 through ⌘K, each answer the scenario's own truth.
  *
  * Run: npm run build && npx playwright test code-history-summary
  */
 import assert from "node:assert/strict";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
+import { entityTruth, mainLine } from "../sim/lifecycle.ts";
+import { entityStates, same } from "../sim/scenario-types.ts";
 import { releases } from "../sim/scenarios/releases.ts";
 import { axe, openPage, settle, uiTest, type Page } from "./fixtures.ts";
-import { historyAt, SHAS, seedScenario, timeOf } from "./history.ts";
+import { historyAt, nowAt, SHAS, seedScenario, task, timeOf } from "./history.ts";
 
 const test = uiTest("wit-summary", { extra: seedScenario(releases) });
 const DESIGNS: string[] = (PARADIGMS as { id: string }[]).map((p) => p.id);
@@ -40,9 +44,9 @@ test("the panel renders the server's summary: its headline with one action, ▶ 
     ["Architecture", "1 → 2", "false"],
     ["Design", "No change", "false"],
     ["Tests", "0 → 0 · 4 events", "false"],
-    ["API (by file)", "No change", "false"],
-    ["Data (by file)", "No change", "false"],
-    ["Infra (by file)", "No change", "false"],
+    ["API", "1 → 3", "false"],
+    ["Data", `2 → 2 · 1 event · schema last changed in ${sha7("c20")}`, "false"],
+    ["Infra", "No change", "false"],
   ]);
   // Section → its items, in the server's rank order.
   await page.click("#hs-d-architecture");
@@ -64,7 +68,7 @@ test("the panel renders the server's summary: its headline with one action, ▶ 
   await summaryAt(t.page);
   await t.page.waitForSelector("#hs-table");
   const rows = await t.page.$$eval("#hs-table tbody tr", (trs) => trs.map((tr) => [...tr.children].map((c) => c.textContent!.trim()).join(" | ")));
-  assert.equal(rows.length, 6 + 6, "a row per section and per flag");
+  assert.equal(rows.length, 6 + 6 + 2 + 1 + 2 + 2, "a row per section, per flag, per entity changed and per file of API and Data");
   assert.equal(rows[0], "Architecture: 1 → 2");
   assert.match(rows[1]!, new RegExp(`^#1 \\| introduced \\| a cycle between src/billing/invoice\\.ts and src/billing/tax\\.ts introduced in ${sha7("c13")} \\| ${sha7("c13")} “feat: tax reads invoices” \\| no AI mark \\| Show me$`));
   assert.equal(await t.page.locator("#hs-table a.hs-show").first().getAttribute("href"), href, "the table's Show me is the panel's");
@@ -100,7 +104,7 @@ test("Copy as Markdown writes the page's Markdown for the range to the clipboard
   const md = await page.evaluate(() => navigator.clipboard.readText());
   assert.match(md, /^# v2\.10\.1 → v2\.11\.1 \(10 commits\)\n\nv2\.10\.1 → v2\.11\.1: 5 more flags than were fixed/);
   assert.match(md, /\n## Architecture: 1 → 2\n- a cycle between src\/billing\/invoice\.ts and src\/billing\/tax\.ts introduced in [0-9a-f]{7} \([0-9a-f]{7}, no AI mark\): feat: tax reads invoices\n/);
-  assert.match(md, /\n## Infra \(by file\): No change\n$/);
+  assert.match(md, /\n## Infra: No change\n$/);
   assert.deepEqual(errors, []);
   await page.close();
 });
@@ -143,6 +147,54 @@ test("the Tests View's details in History keep quiet: while the code scan is rea
   const reading = page.locator("#code-analysis .note", { hasText: "Reading the code scan…" });
   await reading.waitFor();
   assert.deepEqual([await reading.getAttribute("role"), await reading.getAttribute("aria-busy")], [null, null]);
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+/** The step that last changed the schema (a table or column added, changed or removed), by the scenario's declarations alone. */
+function schemaLastChanged(): string {
+  const steps = mainLine(releases).steps;
+  const states = entityStates(releases);
+  const schema = (id: string) => [...states.get(id)!.values()].filter((e) => e.kind === "table" || e.kind === "column");
+  return steps.filter((st, i) => i > 0 && !same(schema(steps[i - 1]!.id), schema(st.id))).at(-1)!.id;
+}
+
+// @req ARCH-38
+test("\"What did v2.11 add to the API?\" in at most 2 actions from the Code tab: the teaser opens v2.11 and its API section lists the endpoints it added, an OpenAPI operation and its code endpoint as one, each with its commit", async ({ S }) => {
+  const truth = entityTruth(releases, "c11", "c21").filter((e) => e.kind === "endpoint" && e.class === "added");
+  const names = new Map(releases.steps.flatMap((st) => st.entities?.adds ?? []).map((e) => [e.id, e.name]));
+  const { page, errors } = await openPage(S, "#code");
+  await nowAt(page);
+  const t = task(page, 2);
+  await t.click("#hx-panel .tl-teaser");
+  await summaryAt(page);
+  await t.click("#hs-d-api");
+  await page.waitForSelector("#hs-api .hs-entity");
+  t.done();
+  const added = await page.$$eval("#hs-api .hs-entity", (ls) => ls.filter((l) => l.querySelector(".hs-cls")!.textContent === "added").map((l) => [l.getAttribute("data-key"), l.querySelector(".hs-story")!.textContent]));
+  assert.deepEqual(added.map(([k]) => k).sort(), truth.map((e) => `api:${names.get(e.id)}`).sort(), "the endpoints v2.11 added, by the scenario's truth");
+  assert.deepEqual(added.map(([, story]) => story), [
+    `endpoint POST /invoices added in ${sha7("c12")} (code and OpenAPI)`,
+    `endpoint GET /invoices/:id added in ${sha7("c16")}`,
+  ], "in the server's order: by commit");
+  assert.deepEqual(errors, []);
+  await page.close();
+});
+
+// @req ARCH-38
+test("\"When did the schema last change?\" in at most 3 actions through ⌘K: History opens on the Data root and the Data section names the commit, the scenario's truth", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#code");
+  await nowAt(page);
+  const t = task(page, 3);
+  await t.press("Control+k");
+  await page.waitForSelector("#pal:not([hidden])", { state: "attached" });
+  await t.type("when did the schema last change?");
+  await page.locator("#pal-res li[data-i]").first().waitFor();
+  await t.press("Enter");
+  await summaryAt(page);
+  t.done();
+  assert.equal(new URLSearchParams((await timeOf(page)).hash.split("?")[1]).get("focus"), "db:");
+  assert.equal(await page.textContent('#hx-panel .hs-sec[data-section="data"] .hs-last'), `schema last changed in ${sha7(schemaLastChanged())}`);
   assert.deepEqual(errors, []);
   await page.close();
 });

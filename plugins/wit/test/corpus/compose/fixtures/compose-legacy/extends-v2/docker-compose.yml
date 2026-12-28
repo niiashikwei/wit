@@ -1,0 +1,22 @@
+version: "2"
+services:
+  base:
+    image: example/base:1
+    environment:
+      LOG_LEVEL: info
+  web:
+    extends:
+      service: base
+    command: ./web
+    depends_on:
+      - api
+  api:
+    extends:
+      file: common.yml
+      service: api-base
+    depends_on:
+      - db
+  db:
+    image: postgres:10
+  admin:
+    extends: base

@@ -1,0 +1,5 @@
+name           = "orders"
+sku            = "S2"
+resource_group = "rg-orders"
+location       = "northeurope"
+key_vault_id   = "/subscriptions/0000/resourceGroups/rg/providers/Microsoft.KeyVault/vaults/kv"

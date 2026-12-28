@@ -1,0 +1,6 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/catalog
+    password: Pl4nted-Catalog-Secret
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml

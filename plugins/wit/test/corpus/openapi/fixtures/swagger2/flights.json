@@ -1,0 +1,139 @@
+{
+  "swagger": "2.0",
+  "info": {
+    "title": "Flights",
+    "version": "1.0.0"
+  },
+  "host": "api.example.com",
+  "basePath": "/travel/v1",
+  "schemes": [
+    "https"
+  ],
+  "paths": {
+    "/flights": {
+      "get": {
+        "summary": "Get flights",
+        "operationId": "getFlights",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Post flights",
+        "operationId": "postFlights",
+        "tags": [
+          "flights"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/flights/{flightId}": {
+      "get": {
+        "summary": "Get flight",
+        "operationId": "getFlight",
+        "tags": [
+          "flight"
+        ],
+        "parameters": [
+          {
+            "name": "flightId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete flight",
+        "operationId": "deleteFlight",
+        "tags": [
+          "flight"
+        ],
+        "parameters": [
+          {
+            "name": "flightId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "tenant",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/flights/{flightId}/seats": {
+      "get": {
+        "summary": "Get seats",
+        "operationId": "getSeats",
+        "tags": [
+          "seats"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/airports": {
+      "get": {
+        "summary": "Get airports",
+        "operationId": "getAirports",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/airports/{airportId}": {
+      "get": {
+        "summary": "Get airport",
+        "operationId": "getAirport",
+        "parameters": [
+          {
+            "name": "airportId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,8 @@
+# Not a changelog: no databaseChangeLog key at its root.
+changeSet:
+  id: rows-1
+  changes:
+    - createTable:
+        tableName: rows_table
+        columns:
+          - column: {name: id, type: int}

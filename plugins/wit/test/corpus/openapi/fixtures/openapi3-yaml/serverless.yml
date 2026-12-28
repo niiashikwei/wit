@@ -1,0 +1,14 @@
+service: todo
+provider:
+  name: aws
+functions:
+  list:
+    handler: list.handler
+    events:
+      - http:
+          path: /todos
+          method: get
+  create:
+    handler: create.handler
+    events:
+      - http: {path: /todos, method: post}

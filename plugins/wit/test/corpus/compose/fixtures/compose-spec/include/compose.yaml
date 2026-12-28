@@ -1,0 +1,12 @@
+name: platform
+include:
+  - path: ../shared/compose.yaml
+  - services/compose.yaml
+services:
+  app:
+    image: example/app:1
+    depends_on:
+      - shared-db
+      - queue
+  queue:
+    image: nats:2.10

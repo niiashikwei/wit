@@ -1,0 +1,25 @@
+services:
+  docs:
+    image: example/docs:1
+    command:
+      - sh
+      - -c
+      - |
+        cat <<'EOF' > /tmp/compose.yaml
+        services:
+          shadow:
+            image: busybox
+            depends_on:
+              - docs
+        EOF
+        mkdocs serve
+    labels:
+      description: >
+        services: depends_on: links: none of these
+        are keys here
+  readme:
+    image: example/readme:1
+    environment:
+      COMPOSE_SNIPPET: "services: {phantom: {depends_on: [readme]}}"
+    depends_on:
+      - docs

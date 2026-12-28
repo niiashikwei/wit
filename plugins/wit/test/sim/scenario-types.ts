@@ -1,8 +1,11 @@
 /**
  * The simulated project's declarations: what a scenario is and what its truth records. Part of the
- * declaration layer (with time.ts, truth.ts and scenarios/**), which never imports Wit's code, so the
- * right answers it gives are worked out independently of the code they check.
+ * declaration layer (with time.ts, infra.ts, truth.ts and scenarios/**), which never imports Wit's code,
+ * so the right answers it gives are worked out independently of the code they check.
  */
+import { type InfraInput, infraEntities, infraProblems, plantedForms, renderInfra } from "./infra.ts";
+
+export type { InfraInput };
 
 /** What the generator wrote, for checking Wit's numbers against (test/sim/truth.ts). */
 export type Truth = {
@@ -74,12 +77,24 @@ export type Step = {
   regroups?: Regroup[];
   /** Event findings the commit is (git-proxy TDD, the design breach): they occur in it and never close. */
   events?: Flag[];
-  /** Entities (2.14: endpoints, tables, columns, CI jobs) the commit adds or removes, each by declared id. */
-  entities?: { adds?: Entity[]; removes?: string[] };
+  /** Entities (2.14: endpoints, tables, columns, CI jobs) the commit removes, adds or changes (its name or attributes), each by declared id, in that order. */
+  entities?: { adds?: Entity[]; changes?: Entity[]; removes?: string[] };
+  /** Replay TDD's finished run of the commit (2.14, PRAC-31): its verdict, and the files a replayed flag names. */
+  replays?: Replay;
+  /** Infra files (2.15) the commit writes from their declared structure, or deletes (null): the DSL renders their text into the tree and declares their entities (infra.ts). */
+  infra?: Record<string, InfraInput | null>;
 };
 
-/** The structural families of flags a module carries (the Map's legend). */
-export type Family = "tdd" | "solid" | "coupling" | "cycles" | "complexity" | "hotspot" | "temporal";
+/** Replay TDD's verdicts (PRAC-22's vocabulary): written out here, as the declaration layer imports no Wit code. */
+export const REPLAY_VERDICTS = ["red-then-green", "tests already passed without the change", "tests did not pass at the commit", "inconclusive: a test run hung", "no tests"] as const;
+export type ReplayVerdict = (typeof REPLAY_VERDICTS)[number] | `not runnable: ${string}`;
+/** A commit's replay: its verdict and, for already passed and did not pass, the code files its replayed flag names. */
+export type Replay = { verdict: ReplayVerdict; subjects?: string[] };
+/** Whether a verdict is one Replay gives: a listed one, or "not runnable: " with its reason. */
+export const isReplayVerdict = (v: string): v is ReplayVerdict => (REPLAY_VERDICTS as readonly string[]).includes(v) || /^not runnable: \S/.test(v);
+
+/** The structural families of flags a module carries (the Map's legend; SOLID's L and I from 2.14). */
+export type Family = "tdd" | "solid" | "solid-l" | "solid-i" | "coupling" | "cycles" | "complexity" | "hotspot" | "temporal";
 
 /**
  * A finding as a scenario declares it (§3). Its id is its fid: what Wit's id for it must stay mapped to
@@ -106,8 +121,8 @@ export type FlagUpdate = { id: string; severity?: number; subjects?: string[] };
  * id, in a merge the whole; the other parts are new ids, the other merged ones end.
  */
 export type Regroup = { from: string[]; into: Flag[]; survivor: string };
-/** An entity (2.14) by declared id: its eid. */
-export type Entity = { id: string; kind: string; name: string };
+/** An entity (2.14) by declared id: its eid. `attrs` holds what a change to it is read from (§5): its relations (a table's FK targets, an endpoint's handler) and the like. */
+export type Entity = { id: string; kind: string; name: string; attrs?: Record<string, unknown> };
 /** HEAD as the scenario declares it: each module's flag counts per family, and the regular files it puts outside the Map's universe (lockfiles, binaries, generated files). */
 export type HeadExpect = { modules?: Record<string, Partial<Record<Family, number>>>; outside?: string[] };
 export type Expect = {
@@ -149,14 +164,23 @@ export function problems(s: Scenario): string[] {
   const seen = new Set<string>();
   const reports = new Set<string>();
   const head = s.head ?? "main";
+  const asFiles = new Set(s.steps.flatMap((st) => Object.keys(st.files)));
+  const asInfra = new Set<string>();
   for (const st of s.steps) {
     if (seen.has(st.id)) out.push(`${st.id}: named twice`);
+    for (const [p, input] of Object.entries(st.infra ?? {})) {
+      if (asFiles.has(p) && !asInfra.has(p)) out.push(`${p} is written both as a file and as an infra input`);
+      asInfra.add(p);
+      if (input) for (const why of infraProblems(p, input)) out.push(`${st.id}: ${why}`);
+    }
     if (st.at % 1000) out.push(`${st.id}: its time is not whole seconds`);
     for (const p of st.parents ?? []) if (!seen.has(p)) out.push(`${st.id}: parent ${p} is not an earlier step`);
     seen.add(st.id);
     const on = typeof st.tag === "object" ? st.tag.on : undefined;
     if (on !== undefined && !seen.has(on)) out.push(`${st.id}: tags ${on}, which is not this or an earlier step`);
     if (st.worktree !== undefined && (st.branch ?? "main") === head) out.push(`${st.id}: worktree ${st.worktree} would check out ${head}, which the checkout has`);
+    if (st.replays && !isReplayVerdict(st.replays.verdict)) out.push(`${st.id}: replays "${st.replays.verdict}", which isn't a Replay verdict`);
+    if (st.replays && (st.parents?.length ?? 0) > 1) out.push(`${st.id}: replays a merge, which Replay never runs`);
     for (const r of st.reports ?? []) {
       if (reports.has(r.id)) out.push(`${st.id}: report ${r.id} named twice`);
       if (r.at % 1000) out.push(`${st.id}: report ${r.id}'s time is not whole seconds`);
@@ -185,19 +209,59 @@ function declaredProblems(s: Scenario): string[] {
     }
     return flagChanges(st, before, (why) => out.push(`${st.id}: ${why}`));
   });
-  fold<Entity>(s, (st, before) => {
-    const delta: Record<string, Entity | null> = {};
-    for (const id of st.entities?.removes ?? []) {
-      if (!before.has(id)) out.push(`${st.id}: removes entity ${id}, which doesn't exist`);
-      delta[id] = null;
+  const entityKinds = new Map<string, string>();
+  const kindOfEntity = (st: Step, e: Entity) => {
+    const was = entityKinds.get(e.id);
+    if (was !== undefined && was !== e.kind) out.push(`${st.id}: entity ${e.id} was ${was}, now ${e.kind}`);
+    entityKinds.set(e.id, e.kind);
+  };
+  const declared = fold<Entity>(s, (st, before) => entityChanges(st, before, (why) => out.push(`${st.id}: ${why}`), (e) => kindOfEntity(st, e)));
+  return [...out, ...infraEntityProblems(s, declared, entityKinds)];
+}
+
+/** Where the entities a scenario's infra files give clash: an eid two files (or a file and a step) give at one step, or one whose kind differs from what `kinds` (each declared eid's kind) holds. */
+function infraEntityProblems(s: Scenario, declared: Map<string, Map<string, Entity>>, kinds: Map<string, string>): string[] {
+  if (!s.steps.some((st) => st.infra)) return [];
+  const out: string[] = [];
+  // Infra entities are worked out afresh at each step, so each problem is told once, at its first step.
+  const told = new Set<string>();
+  const tell = (st: Step, why: string) => told.has(why) || (told.add(why), out.push(`${st.id}: ${why}`));
+  const infra = infraStates(s);
+  for (const st of s.steps) {
+    const from = new Map<string, string>();
+    for (const [p, input] of infra.get(st.id)!) {
+      for (const e of infraEntities(p, input)) {
+        const other = from.get(e.id);
+        if (other !== undefined) tell(st, `${other} and ${p} both give entity ${e.id}`);
+        else if (declared.get(st.id)!.has(e.id)) tell(st, `${p} gives entity ${e.id}, which a step declares`);
+        from.set(e.id, p);
+        if (kinds.has(e.id) && kinds.get(e.id) !== e.kind) tell(st, `entity ${e.id} was ${kinds.get(e.id)}, now ${e.kind}`);
+        else kinds.set(e.id, e.kind);
+      }
     }
-    for (const e of st.entities?.adds ?? []) {
-      if (before.has(e.id) && delta[e.id] !== null) out.push(`${st.id}: adds entity ${e.id}, which exists`);
-      delta[e.id] = e;
-    }
-    return delta;
-  });
+  }
   return out;
+}
+
+/** What a step's entity declarations change in the entities that exist before it: removals, additions, then changes; `wrong` hears of each that doesn't hold together, `seen` of each entity added or changed. */
+function entityChanges(st: Step, before: ReadonlyMap<string, Entity>, wrong: (why: string) => void = () => {}, seen: (e: Entity) => void = () => {}): Record<string, Entity | null> {
+  const delta: Record<string, Entity | null> = {};
+  const exists = (id: string) => (id in delta ? delta[id] !== null : before.has(id));
+  for (const id of st.entities?.removes ?? []) {
+    if (!exists(id)) wrong(`removes entity ${id}, which doesn't exist`);
+    delta[id] = null;
+  }
+  for (const e of st.entities?.adds ?? []) {
+    if (exists(e.id)) wrong(`adds entity ${e.id}, which exists`);
+    seen(e);
+    delta[e.id] = e;
+  }
+  for (const e of st.entities?.changes ?? []) {
+    if (!exists(e.id)) wrong(`changes entity ${e.id}, which doesn't exist`);
+    seen(e);
+    delta[e.id] = e;
+  }
+  return delta;
 }
 
 const stateOf = (f: Flag): FlagState => ({ id: f.id, family: f.family, rule: f.rule, subjects: f.subjects, severity: f.severity ?? 1, likely: f.likely ?? false });
@@ -265,7 +329,19 @@ export function parentsOf(s: Scenario): Map<string, string[]> {
 
 /** A commit's files: path to content (or content with a mode). */
 export type Tree = Map<string, Exclude<FileValue, null>>;
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+/**
+ * Whether two declared values are equal by value: arrays item by item in order, objects key by key in
+ * any order, a key holding undefined read as absent (as JSON reads it). The one equality the fold and
+ * the oracle's entity truth share.
+ */
+export function same(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (typeof a !== "object" || typeof b !== "object" || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false;
+  const [x, y] = [a as Record<string, unknown>, b as Record<string, unknown>];
+  const keys = (o: Record<string, unknown>) => Object.keys(o).filter((k) => o[k] !== undefined);
+  const [kx, ky] = [keys(x), keys(y)];
+  return kx.length === ky.length && kx.every((k) => same(x[k], y[k]));
+}
 
 /**
  * Each step's keyed state, from the declarations alone: its first parent's, plus what each merged
@@ -339,14 +415,42 @@ export function fold<V>(
   return keep === null ? states : new Map(s.steps.filter((st) => keep.has(st.id)).map((st) => [st.id, states.get(st.id)!]));
 }
 
+/** What a step writes: its files, and each infra file rendered from its declaration (null: deleted). */
+export function filesOf(st: Step): Files {
+  if (!st.infra) return st.files;
+  const out: Files = { ...st.files };
+  for (const [p, input] of Object.entries(st.infra)) out[p] = input && renderInfra(p, input);
+  return out;
+}
+
 /** Each step's tree (or only the `want`ed steps'), from the declarations alone (`fold`). */
 export function trees(s: Scenario, want?: Iterable<string>): Map<string, Tree> {
-  return fold<Exclude<FileValue, null>>(s, (st) => st.files, { want });
+  return fold<Exclude<FileValue, null>>(s, filesOf, { want });
+}
+
+/** Each step's infra files by path, as declared (or only the `want`ed steps'), from the declarations alone (`fold`). */
+function infraStates(s: Scenario, want?: Iterable<string>): Map<string, Map<string, InfraInput>> {
+  return fold<InfraInput>(s, (st) => st.infra ?? {}, { want });
+}
+
+/** Every secret the scenario's infra inputs plant, in every form their text holds it (raw, and base64 in a Secret's data:), once each, sorted: what no stored row may hold. */
+export function plantedSecrets(s: Scenario): string[] {
+  return [...new Set(s.steps.flatMap((st) => Object.values(st.infra ?? {}).flatMap((input) => (input ? plantedForms(input) : []))))].sort();
 }
 
 /** The findings that hold after each step (or only the `want`ed steps), by declared id, from the declarations alone (`fold`). */
 export function flagStates(s: Scenario, want?: Iterable<string>): Map<string, Map<string, FlagState>> {
   return fold<FlagState>(s, (st, before) => flagChanges(st, before), { want });
+}
+
+/** The entities that exist after each step (or only the `want`ed steps), by declared id, from the declarations alone (`fold`): those its steps declare, and those its infra files at that step declare. */
+export function entityStates(s: Scenario, want?: Iterable<string>): Map<string, Map<string, Entity>> {
+  const keep = want === undefined ? undefined : [...want];
+  const declared = fold<Entity>(s, (st, before) => entityChanges(st, before), { want: keep });
+  if (!s.steps.some((st) => st.infra)) return declared;
+  const infra = infraStates(s, keep);
+  for (const [id, state] of declared) for (const [p, input] of infra.get(id)!) for (const e of infraEntities(p, input)) state.set(e.id, e);
+  return declared;
 }
 
 /** What changes `from` into `to`: the paths added or changed, and null for each removed. */

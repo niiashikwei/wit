@@ -1,0 +1,39 @@
+name: Build in app
+on:
+  push:
+defaults:
+  run:
+    shell: bash
+    working-directory: ./app
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make deps
+      - run: make build
+
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        shell: sh
+        working-directory: ./app/tests
+    steps:
+      - uses: actions/checkout@v4
+      - run: make test
+
+  package:
+    needs: [build, test]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: ./.github/actions/package
+        with:
+          needs: build
+          steps: all

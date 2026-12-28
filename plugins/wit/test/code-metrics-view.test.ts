@@ -120,7 +120,7 @@ test("with no deploys or no DORA answer yet, the four DORA rows are empty with t
 
 // @req ARCH-17
 test("the table: a caption, column headers, one row per metric with its value, a rating pill in words, what it is, how it's measured and links", () => {
-  const html = cvMetrics(rows(), { flowHref: "#flow?project=%2Fx" });
+  const html = cvMetrics(rows(), { deliveryHref: "#code?project=%2Fx&pic=delivery" });
   assert.match(html, /<section class="cv-metrics" aria-labelledby="cv-met-h"><h3 id="cv-met-h">Metrics<\/h3>/);
   assert.match(html, /<caption>/);
   for (const h of ["Metric", "Now", "Rating", "What it is", "How Wit measures it"]) assert.match(html, new RegExp(`<th scope="col"[^>]*>${h}</th>`));
@@ -132,9 +132,9 @@ test("the table: a caption, column headers, one row per metric with its value, a
   assert.match(html, /Elite/);
   assert.match(html, /No data/, "an empty row's pill says so in words");
   assert.match(html, /Code size<\/a><\/th><td class="num">5.0k lines · 40 files · 300 functions<\/td><td><span class="meta">Not rated<\/span>/, "a neutral metric is shown, not rated");
-  assert.equal((html.match(/href="#flow\?project=%2Fx"/g) ?? []).length, 4, "each DORA row links to Flow's charts");
+  assert.equal((html.match(/href="#code\?project=%2Fx&amp;pic=delivery">See delivery</g) ?? []).length, 4, "each DORA row links to Code › Delivery");
   assert.match(html, /<span class="meta">No failed deploy in the range/);
-  const evil = cvMetrics([{ ...rows()[7]!, name: "<b>x</b>", what: "a&b", how: '"q"' }], { flowHref: "#flow" });
+  const evil = cvMetrics([{ ...rows()[7]!, name: "<b>x</b>", what: "a&b", how: '"q"' }], { deliveryHref: "#code?pic=delivery" });
   assert.ok(!evil.includes("<b>x</b>") && evil.includes("&lt;b&gt;") && evil.includes("a&amp;b") && evil.includes("&quot;q&quot;"));
 });
 

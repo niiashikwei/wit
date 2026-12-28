@@ -23,14 +23,14 @@ const open = (S: Suite, hash: string, opts: OpenOptions = {}) => openPage(S, has
 
 // @req UI-9 UI-11
 test("Why? and details levels open from the URL, with a breadcrumb, and pass axe", async ({ S }) => {
-  const { page, errors } = await open(S, "#flow?metric=dora.leadTime&details=1");
+  const { page, errors } = await open(S, "#code?pic=delivery&metric=dora.leadTime&details=1");
   assert.ok(await page.$("#why-panel"), "Why? panel open");
-  assert.equal(await page.$eval("#det-flow", (d) => (d as HTMLElement).hidden), false, "details shown");
+  assert.equal(await page.$eval("#det-code", (d) => (d as HTMLElement).hidden), false, "details shown");
   const crumbs = await page.$$eval(".crumbs li", (l) => l.map((x) => x.textContent));
-  assert.deepEqual(crumbs, ["Flow", "Lead time for changes", "Details"].map((s, i) => (i === 1 ? crumbs[1] : s)));
+  assert.deepEqual(crumbs, ["Code", "Lead time for changes", "Details"].map((s, i) => (i === 1 ? crumbs[1] : s)));
   assert.equal(crumbs.length, 3);
   assert.deepEqual(await axe(page), []);
-  if (shots) await page.screenshot({ path: join(shots, "flow-why-details.png"), fullPage: true });
+  if (shots) await page.screenshot({ path: join(shots, "delivery-why-details.png"), fullPage: true });
   // A related chip navigates to its metric's view.
   const chip = await page.$("#why-panel .chip");
   assert.ok(chip);
@@ -55,10 +55,10 @@ test("⌘K finds an intent by keyboard and opens its view; the ⓘ popover shows
   assert.deepEqual(await axe(page), [], "palette a11y");
   if (shots) await page.screenshot({ path: join(shots, "palette.png") });
   await page.keyboard.press("Enter");
-  await page.waitForFunction(() => location.hash.startsWith("#flow") && location.hash.includes("ci.criticalPath"));
-  await page.waitForSelector("#sum-flow .info", { state: "attached" });
+  await page.waitForFunction(() => location.hash.startsWith("#code") && location.hash.includes("pic=delivery") && location.hash.includes("ci.criticalPath"));
+  await page.waitForSelector("#sum-code .info", { state: "attached" });
   // Clicked in the page: the summary re-renders as each tool answers, so a handle can go stale.
-  await page.$eval("#sum-flow .info", (b) => (b as HTMLElement).click());
+  await page.$eval("#sum-code .info", (b) => (b as HTMLElement).click());
   await page.waitForSelector("#pop-wrap:not([hidden]) .pop dl", { state: "attached" });
   assert.match(await page.$eval("#pop-wrap .pop", (p) => p.textContent ?? ""), /Formula/);
   await page.keyboard.press("Escape");
@@ -142,8 +142,8 @@ test("the Coach opens a prompt's card and the start-fresh dialog by keyboard, in
 test("Do this next opens the Apply dialog by keyboard with the exact diff, in light and dark; Apply writes and Undo restores", async ({ S }) => {
   for (const dark of [false, true]) {
     const { page, errors } = await open(S, "#overview", { dark });
-    await page.waitForSelector("#sum-overview .do-next [data-act=action-apply]", { state: "attached", timeout: 20_000 });
-    await page.focus("#sum-overview .do-next [data-act=action-apply]");
+    await page.waitForSelector("#sum-overview .brief-cards [data-act=action-apply]", { state: "attached", timeout: 20_000 });
+    await page.focus("#sum-overview .brief-cards [data-act=action-apply]");
     await page.keyboard.press("Enter");
     await page.waitForSelector("#apply-dlg[open] .diff", { state: "attached" });
     assert.match(await page.$eval("#apply-dlg", (d) => d.textContent ?? ""), /CLAUDE\.md.*Added: \+ /s);
@@ -204,9 +204,9 @@ test("the product lens: chips by keyboard narrow Cost, kept in the URL; a view n
     await page.waitForSelector("#sum-cost .headline", { state: "attached" });
     assert.deepEqual(await axe(page), [], `lens ${dark ? "dark" : "light"}`);
     if (shots) await page.screenshot({ path: join(shots, `lens${dark ? "-dark" : ""}.png`) });
-    await page.goto(S.base + "#flow?product=claude-code", { waitUntil: "domcontentloaded" });
-    await page.waitForSelector("#sum-flow .lens-note", { state: "attached" });
-    assert.match(await page.$eval("#sum-flow .lens-note", (n) => n.textContent ?? ""), /every product/);
+    await page.goto(S.base + "#code?pic=delivery&product=claude-code", { waitUntil: "domcontentloaded" });
+    await page.waitForSelector("#sum-code .lens-note", { state: "attached" });
+    assert.match(await page.$eval("#sum-code .lens-note", (n) => n.textContent ?? ""), /every product/);
     assert.deepEqual(errors, []);
     await page.close();
   }
@@ -257,11 +257,11 @@ test("Compare opens as a drawer by keyboard from the scope bar and ⌘K, keeps i
 });
 
 // @req DISC-7 BENCH-7 UI-13
-test("Discover's Scan and Bench confirms open by keyboard, name the hosts and --yes, cancel safely, and pass axe in light and dark", async ({ S }) => {
+test("Improvements › Catalogue's Scan and Bench confirms open by keyboard, name the hosts and --yes, cancel safely, and pass axe in light and dark", async ({ S }) => {
   for (const dark of [false, true]) {
-    const { page, errors } = await open(S, "#discover?details=1", { dark });
-    await page.waitForSelector("#sum-discover [data-act=scan-open]", { state: "attached" });
-    await page.focus("#sum-discover [data-act=scan-open]");
+    const { page, errors } = await open(S, "#improvements?pic=catalogue", { dark });
+    await page.waitForSelector("#sum-improvements [data-act=scan-open]", { state: "attached" });
+    await page.focus("#sum-improvements [data-act=scan-open]");
     await page.keyboard.press("Enter");
     await page.waitForSelector("#scan-dlg[open]", { state: "attached" });
     const text = await page.$eval("#scan-dlg", (d) => d.textContent ?? "");
@@ -271,16 +271,16 @@ test("Discover's Scan and Bench confirms open by keyboard, name the hosts and --
     await page.keyboard.press("Escape");
     await page.waitForFunction(() => !document.querySelector("#scan-dlg[open]"));
     assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement)?.dataset.act), "scan-open", "focus returns to Scan");
-    await page.waitForSelector("#v-discover [data-act=bench-open]", { state: "attached", timeout: 15_000 });
-    await page.focus("#v-discover [data-act=bench-open]");
+    await page.waitForSelector("#sum-improvements [data-act=bench-open]", { state: "attached", timeout: 15_000 });
+    await page.focus("#sum-improvements [data-act=bench-open]");
     await page.keyboard.press("Enter");
     await page.waitForSelector("#bench-dlg[open]", { state: "attached" });
     assert.match(await page.$eval("#bench-dlg", (d) => d.textContent ?? ""), /--yes/);
     assert.deepEqual(await axe(page), [], `bench dialog ${dark ? "dark" : "light"}`);
     await page.keyboard.press("Enter"); // Cancel has focus: nothing runs.
     await page.waitForFunction(() => !document.querySelector("#bench-dlg[open]"));
-    assert.ok(!(await page.$eval("#v-discover", (v) => v.textContent ?? "")).includes("Running…"), "cancel runs nothing");
-    assert.deepEqual(await axe(page), [], `discover details ${dark ? "dark" : "light"}`);
+    assert.ok(!(await page.$eval("#sum-improvements", (v) => v.textContent ?? "")).includes("Running…"), "cancel runs nothing");
+    assert.deepEqual(await axe(page), [], `catalogue ${dark ? "dark" : "light"}`);
     assert.deepEqual(errors, []);
     await page.close();
   }
@@ -289,7 +289,7 @@ test("Discover's Scan and Bench confirms open by keyboard, name the hosts and --
 // @req UI-19 UI-13
 test("the project switcher opens by keyboard with sibling projects and a paste box, rejects a bad path in place, and passes axe", async ({ S }) => {
   for (const dark of [false, true]) {
-    const { page, errors } = await open(S, "#setup", { dark });
+    const { page, errors } = await open(S, "#practices?pic=tools", { dark });
     await tabTo(page, "#proj-switch");
     await page.keyboard.press("Enter");
     await page.waitForSelector("#proj-dlg[open] #proj-path", { state: "attached" });
@@ -321,10 +321,19 @@ test("keyboard only: the scope bar's order is project, lens, branch, range, comp
   // Warm: the second load of Overview shows its answer (headline over real numbers) within 300 ms.
   const warm = await S.browser.newPage();
   // Timed by the document timeline (ms since the navigation began): the page's performance.now() is
-  // the test clock's, which does not start again at each load.
+  // the test clock's, which does not start again at each load. A headline in place before the timeline has a
+  // time (none until the page's first frame, which comes later under SwiftShader) is timed at the first frame
+  // that has one, when it is first shown.
   await warm.addInitScript(() => {
+    const stamp = () => {
+      const t = Number(document.timeline.currentTime);
+      if (t > 0) (window as unknown as { __answered: number }).__answered = t;
+      else requestAnimationFrame(stamp);
+    };
     new MutationObserver((_, o) => {
-      if (document.querySelector("#sum-overview .headline")) { (window as unknown as { __answered: number }).__answered = Number(document.timeline.currentTime); o.disconnect(); }
+      if (!document.querySelector("#sum-overview .headline")) return;
+      o.disconnect();
+      stamp();
     }).observe(document, { childList: true, subtree: true });
   });
   await warm.goto(S.base + "#overview", { waitUntil: "domcontentloaded" });
@@ -388,7 +397,7 @@ const paradigmState = (page: Page) =>
 
 // @req UI-11 UI-13 UX-1 UX-11 UI-30
 test("the design switcher: a labelled radiogroup in the design bar; arrows switch by keyboard; kept in the URL and wit-paradigm; view, range and Why? stay", async ({ S }) => {
-  const { page, errors } = await open(S, "#flow?range=30d&metric=dora.leadTime");
+  const { page, errors } = await open(S, "#code?pic=delivery&range=30d&metric=dora.leadTime");
   assert.equal(await page.$eval("#paradigms", (g) => [g.getAttribute("role"), document.getElementById(g.getAttribute("aria-labelledby")!)?.textContent].join(" ")), "radiogroup Design");
   assert.ok(await page.$(".dbar #paradigms"), "in the design bar");
   assert.equal(await page.$(".scopebar #paradigms"), null, "no longer in the scope bar");
@@ -402,13 +411,13 @@ test("the design switcher: a labelled radiogroup in the design bar; arrows switc
   assert.equal(await page.evaluate(() => (document.activeElement as HTMLElement).dataset.paradigm), "samsara", "focus follows the choice");
   const [, saved, checked, hash] = await paradigmState(page);
   assert.deepEqual([saved, checked], ["samsara", "samsara"]);
-  assert.ok(hash!.startsWith("#flow") && hash!.includes("range=30d") && hash!.includes("metric=dora.leadTime"), `view, range and Why? kept: ${hash}`);
+  assert.ok(hash!.startsWith("#code") && hash!.includes("pic=delivery") && hash!.includes("range=30d") && hash!.includes("metric=dora.leadTime"), `view, range and Why? kept: ${hash}`);
   assert.ok(await page.$("#why-panel"), "the open Why? survives the switch");
   assert.match(await page.$eval("#paradigm-style", (s) => s.textContent ?? ""), /:root\[data-paradigm="samsara"\]\{--bg:/);
   // A tab link has no paradigm in it: the choice stays, and the URL gets it back.
-  await page.$eval("#tab-code", (a) => (a as HTMLElement).click());
-  await page.waitForFunction(() => location.hash.startsWith("#code") && location.hash.includes("paradigm=samsara"));
-  assert.ok(await page.$eval("#tab-code", (a) => a.getAttribute("aria-selected") === "true"), "the paradigm's tabs are selected as before");
+  await page.$eval("#tab-cost", (a) => (a as HTMLElement).click());
+  await page.waitForFunction(() => location.hash.startsWith("#cost") && location.hash.includes("paradigm=samsara"));
+  assert.ok(await page.$eval("#tab-cost", (a) => a.getAttribute("aria-selected") === "true"), "the paradigm's tabs are selected as before");
   // A bare link after a reload opens in the saved paradigm.
   await page.goto(S.base + "#overview", { waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => location.hash.includes("paradigm=samsara") && document.documentElement.dataset.paradigm === "samsara" && !!document.querySelector("#sum-overview [data-act=why]"));
@@ -431,7 +440,7 @@ test("the design switcher: a labelled radiogroup in the design bar; arrows switc
 
 // @req UX-1 UI-11
 test("a link that names a design makes it the saved choice, so a bare tab click keeps it", async ({ S }) => {
-  const { page, errors } = await open(S, "#flow?paradigm=matrix");
+  const { page, errors } = await open(S, "#cost?paradigm=matrix");
   await page.evaluate(() => localStorage.removeItem("wit-paradigm"));
   await page.reload({ waitUntil: "domcontentloaded" });
   await page.waitForFunction(() => document.documentElement.dataset.paradigm === "matrix" && !!document.querySelector("#tab-code"));
@@ -462,23 +471,23 @@ test("paradigm tokens follow the theme toggle: system dark, forced dark over a l
 
 // @req DISC-6 BENCH-7
 test("Scan now and Yes, run it each send one POST once confirmed, say so in a toast and read the view again (the network and the round stand in)", async ({ S }) => {
-  const { page, errors, requests } = await open(S, "#discover?details=1");
+  const { page, errors, requests } = await open(S, "#improvements?pic=catalogue");
   const posted: string[] = [];
   for (const [tool, body] of [["wit_scan", { asked: 0 }], ["wit_bench_run", { round: 1 }]] as const)
     await page.route(`**/api/${tool}`, (r) => { posted.push(`${r.request().method()} ${tool} ${r.request().headers()["x-wit"]}`); return r.fulfill({ status: 200, body: JSON.stringify(body), contentType: "application/json" }); });
-  await page.waitForSelector("#sum-discover [data-act=scan-open]", { state: "attached" });
+  await page.waitForSelector("#sum-improvements [data-act=scan-open]", { state: "attached" });
   const reads = () => requests.filter((u) => u.includes("/api/wit_discover?")).length;
   const before = reads();
-  await page.click("#sum-discover [data-act=scan-open]");
+  await page.click("#sum-improvements [data-act=scan-open]");
   await page.click("#scan-dlg button[value=scan]");
-  await page.waitForFunction(() => document.getElementById("toast")?.textContent === "Scanned. Discover now includes what the registries list.", undefined, { timeout: 20_000 });
+  await page.waitForFunction(() => document.getElementById("toast")?.textContent === "Scanned. Catalogue now includes what the registries list.", undefined, { timeout: 20_000 });
   await expect.poll(reads, { timeout: 20_000 }).toBeGreaterThan(before);
-  await page.waitForSelector("#sum-discover [data-act=scan-open]:not([disabled])", { state: "attached" });
-  await page.waitForSelector("#v-discover [data-act=bench-open]", { state: "attached", timeout: 15_000 });
-  await page.click("#v-discover [data-act=bench-open]");
+  await page.waitForSelector("#sum-improvements [data-act=scan-open]:not([disabled])", { state: "attached" });
+  await page.waitForSelector("#sum-improvements [data-act=bench-open]", { state: "attached", timeout: 15_000 });
+  await page.click("#sum-improvements [data-act=bench-open]");
   await page.click("#bench-dlg button[value=run]");
   await page.waitForFunction(() => document.getElementById("toast")?.textContent === "Benchmark round finished. Its results are below.", undefined, { timeout: 20_000 });
-  await page.waitForSelector("#v-discover [data-act=bench-open]:not([disabled])", { state: "attached", timeout: 15_000 });
+  await page.waitForSelector("#sum-improvements [data-act=bench-open]:not([disabled])", { state: "attached", timeout: 15_000 });
   assert.deepEqual(posted, ["POST wit_scan 1", "POST wit_bench_run 1"]);
   assert.deepEqual(errors, []);
   await page.close();

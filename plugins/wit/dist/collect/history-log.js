@@ -16,6 +16,12 @@ const RENAME_LIMIT = 1000;
                                                                                                                                                                     
                                                                                                                                            
 
+/**
+ * `s` as a string of its own. The log's paths and oids are slices of the chunk git streamed, and a slice holds its
+ * whole chunk (megabytes) while it lives: one kept past the chunk (interned for the job) is copied first.
+ */
+export const owned = (s        )         => Buffer.from(s).toString();
+
 /** The `--raw -z` entries after a commit's header. */
 function rawEntries(text        )             {
   const t = text.split("\0");

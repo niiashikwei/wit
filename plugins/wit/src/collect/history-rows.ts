@@ -8,7 +8,7 @@ import { collectBelow } from "../core/history.ts";
 import { commitLines, getMeta, LINES_KEY } from "../core/store.ts";
 import { aiProducts } from "./git.ts";
 import { BEFORE, type Life, type Op } from "./history-lives.ts";
-import { type LogCommit, RS, US } from "./history-log.ts";
+import { type LogCommit, owned, RS, US } from "./history-log.ts";
 import { redact } from "./parse.ts";
 
 const SIDE_FORMAT = `--format=${RS}%H${US}%P${US}%an${US}%b${US}`;
@@ -35,7 +35,7 @@ export function historyRows(db: DatabaseSync, store: DatabaseSync | null | undef
   // Line counts from ingest's read of the same commit; zeros from a partial clone are not counts.
   const counted = store ? getMeta(store, LINES_KEY) === null : false;
   const lines = (sha: string) => (counted ? commitLines(store!, sha) : undefined) ?? { added: null, deleted: null };
-  const ids = new Map<string, number>();
+  let ids = new Map<string, number>();
   let blobIds = new Map<string, number>();
 
   const intern = (table: "paths" | "blobs", value: string, cache: Map<string, number>): number => {
@@ -44,7 +44,8 @@ export function historyRows(db: DatabaseSync, store: DatabaseSync | null | undef
       const col = table === "paths" ? "path" : "oid";
       q(`insert into ${table} (${col}${table === "blobs" ? ", available" : ""}) values (?${table === "blobs" ? ", 'unread'" : ""}) on conflict (${col}) do nothing`).run(value);
       id = (q(`select id from ${table} where ${col} = ?`).get(value) as { id: number }).id;
-      cache.set(value, id);
+      // Kept for the pass: its own copy, never the log's chunk it was sliced from.
+      cache.set(owned(value), id);
     }
     return id;
   };
@@ -149,6 +150,12 @@ export function historyRows(db: DatabaseSync, store: DatabaseSync | null | undef
     /** A blob git doesn't have (a partial clone's): known missing, never fetched. */
     markMissing: (oid: string) => {
       q("update blobs set available = 'missing' where oid = ?").run(oid);
+    },
+
+    /** A read done: the ids interned for it are let go (at xl, 100,000 paths and 120,000 blobs, 18 MB the job held), asked of history.db again by the next. */
+    release: () => {
+      ids = new Map();
+      blobIds = new Map();
     },
 
     /**

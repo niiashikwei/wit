@@ -1,0 +1,11 @@
+ALTER TABLE users ADD COLUMN phone VARCHAR(32) NULL AFTER email;
+ALTER TABLE users ADD avatar_url VARCHAR(512), ADD INDEX idx_users_phone (phone(16));
+ALTER TABLE orders CHANGE COLUMN note customer_note TEXT NULL;
+ALTER TABLE orders MODIFY COLUMN amount DECIMAL(12,2) NOT NULL;
+ALTER TABLE orders DROP FOREIGN KEY fk_orders_user;
+ALTER TABLE orders ADD CONSTRAINT fk_orders_user_v2 FOREIGN KEY (user_id) REFERENCES users (id);
+ALTER TABLE products DROP INDEX ft_products_text, DROP COLUMN description;
+ALTER TABLE users RENAME COLUMN name TO full_name;
+RENAME TABLE order_items TO line_items, products TO catalogue_items;
+ALTER TABLE users DROP updated_at;
+DROP TABLE IF EXISTS `sessions`;

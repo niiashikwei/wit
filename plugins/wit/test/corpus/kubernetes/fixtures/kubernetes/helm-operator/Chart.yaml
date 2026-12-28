@@ -1,0 +1,4 @@
+apiVersion: v1
+name: legacy-operator
+version: 0.0.7
+description: A Helm 2 chart (apiVersion v1)

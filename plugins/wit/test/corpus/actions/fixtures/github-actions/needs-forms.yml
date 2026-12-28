@@ -1,0 +1,38 @@
+name: Needs forms
+on: push
+
+jobs:
+  "checkout-cache":
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo warm
+
+  'unit':
+    needs:
+      - checkout-cache
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm test -- --unit
+      - run: npm test -- --snapshot
+
+  integration:
+    needs: [checkout-cache, unit, unit]
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm test -- --integration
+
+  docs:
+    needs: []
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm run docs
+      - run: npm run docs:check
+
+  release:
+    needs:
+      - integration # the slow one
+      - "docs"
+      - lint
+    runs-on: ubuntu-latest
+    steps:
+      - run: npm publish --dry-run

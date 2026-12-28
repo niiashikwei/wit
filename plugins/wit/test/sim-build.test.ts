@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import test, { after } from "node:test";
 import { CACHE_DIR, cached, contentKey } from "./sim/build/cache.ts";
 import { fastImport, type StreamCommit, stream } from "./sim/build/fastimport.ts";
-import { build, buildCached, keyOf } from "./sim/build/scenario.ts";
+import { BUILD_SOURCES, build, buildCached, keyOf } from "./sim/build/scenario.ts";
 import { scenario, type Step } from "./sim/scenario-types.ts";
 import { DAY, HOUR, MIN, NOW } from "./sim/time.ts";
 
@@ -126,4 +126,17 @@ test("a scenario builds a real repository: its commits, merge, tags, trailers, w
   assert.equal(one.shas.c2, shas.c2, "the same HEAD as the uncached build");
   assert.equal(git(join(one.dir, ".claude/worktrees/f"), "rev-parse", "HEAD"), shas.f1);
   assert.notEqual(keyOf(scenario({ ...sc, name: "other" })), keyOf(sc));
+});
+
+// @req DEF-6
+test("a cached build's key reads every module the build's code imports, so a change to any of them (the infra renderer's too) builds afresh", () => {
+  const imported = new Set<string>();
+  const visit = (file: string) => {
+    if (imported.has(file)) return;
+    imported.add(file);
+    for (const [, spec] of readFileSync(file, "utf8").matchAll(/^import [^;]*? from "(\.{1,2}\/[^"]+)";/gm)) visit(resolve(dirname(file), spec!));
+  };
+  visit(resolve(import.meta.dirname, "sim/build/scenario.ts"));
+  assert.ok(imported.has(resolve(import.meta.dirname, "sim/infra.ts")), "the walk reaches the infra renderer");
+  assert.deepEqual([...BUILD_SOURCES].sort(), [...imported].sort());
 });

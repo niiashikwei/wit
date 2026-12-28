@@ -1,0 +1,89 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: team-payments
+  namespace: argocd
+spec:
+  description: Payments team applications
+  sourceRepos:
+  - https://github.com/example/payments-deploy.git
+  destinations:
+  - namespace: 'payments-*'
+    server: https://kubernetes.default.svc
+    name: in-cluster
+  clusterResourceWhitelist:
+  - group: ''
+    kind: Namespace
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payments-api
+  namespace: argocd
+  finalizers:
+  - resources-finalizer.argocd.argoproj.io
+spec:
+  project: team-payments
+  source:
+    repoURL: https://github.com/example/payments-deploy.git
+    targetRevision: HEAD
+    path: overlays/prod
+  destination:
+    name: in-cluster
+    namespace: payments-prod
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+    - CreateNamespace=true
+  ignoreDifferences:
+  - group: apps
+    kind: Deployment
+    name: payments-worker
+    jsonPointers:
+    - /spec/replicas
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: payments-redis
+  namespace: argocd
+spec:
+  project: team-payments
+  source:
+    chart: redis
+    repoURL: https://charts.bitnami.com/bitnami
+    targetRevision: 18.1.0
+    helm:
+      releaseName: payments-redis
+      values: |
+        architecture: standalone
+        auth:
+          enabled: true
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: payments-prod
+---
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: cluster-addons
+  namespace: argocd
+spec:
+  generators:
+  - list:
+      elements:
+      - cluster: staging
+        url: https://staging.example.com
+  template:
+    metadata:
+      name: addons-staging
+    spec:
+      project: default
+      source:
+        repoURL: https://github.com/example/addons.git
+        path: base
+      destination:
+        server: https://staging.example.com
+        namespace: addons

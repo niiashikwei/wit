@@ -37,8 +37,10 @@ import { hashFid, isSource } from "./findings.js";
 export const REFACTOR = /^refactor(\(.+\))?!?:/i;
 const isTest = (s             ) => s !== null && s.scan !== null && isTestFile(s.path);
 const isCode = (s             ) => s !== null && s.scan !== null && isSource(s.path);
+/** A file's change as `see` reads it: its blob on each side (null: added, or deleted). */
+                                                                                             
 /** Whether the commit changed the file's blob (added counts). */
-const changed = (t       ) => t.after !== null && (t.before === null || t.before.blob !== t.after.blob);
+const changed = (t            ) => t.after !== null && (t.before === null || t.before.blob !== t.after.blob);
 
 /** The events of commit `c`, whose changes are `touches`, after `seen`, over the import graph as it now is. */
 export function eventsOf(c        , touches                    , seen      , g       )          {
@@ -67,7 +69,7 @@ export function eventsOf(c        , touches                    , seen      , g  
 }
 
 /** `seen` after commit `c`: each changed file's last change is `c`, and its no-test state is this commit's. */
-export function see(seen      , c        , touches                    , events         )       {
+export function see(seen      , c        , touches                         , events         )       {
   for (const [id, t] of touches) {
     if (t.after === null) seen.last.delete(id);
     else if (changed(t)) seen.last.set(id, c.pos);

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <changeSet id="pay-1" author="lee">
+    <createTable tableName="payments" schemaName="billing">
+      <column name="id" type="UUID"><constraints primaryKey="true"/></column>
+      <column name="invoice_id" type="UUID">
+        <constraints nullable="false" referencedTableName="invoices" referencedTableSchemaName="billing" referencedColumnNames="id" foreignKeyName="fk_pay_inv"/>
+      </column>
+      <column name="paid_at" type="TIMESTAMP WITH TIME ZONE"/>
+      <column name="method" type="VARCHAR(20)" remarks="card or transfer; a dropTable never touches it"/>
+    </createTable>
+  </changeSet>
+  <changeSet id="pay-2" author="lee">
+    <sql dbms="postgresql">
+      CREATE TABLE billing.refunds (
+        id uuid PRIMARY KEY,
+        payment_id uuid NOT NULL REFERENCES billing.payments (id),
+        reason text
+      );
+      -- ALTER TABLE billing.refunds ADD COLUMN approved_by uuid;
+      INSERT INTO billing.audit_log (msg) VALUES ('CREATE TABLE fake (x int)');
+    </sql>
+    <rollback>
+      <sql>DROP TABLE billing.refunds;</sql>
+    </rollback>
+  </changeSet>
+  <changeSet id="pay-3" author="lee">
+    <renameTable schemaName="billing" oldTableName="refunds" newTableName="payment_refunds"/>
+  </changeSet>
+</databaseChangeLog>

@@ -5,11 +5,12 @@
 // time (window.__inputs: [tool, input, Date.now()]).
 import type { Page } from "@playwright/test";
 
-/** The tools MCP's tools/call refuses (mcp: false and not app): the writes, which go as a POST, and the authors tool. */
+/** The tools MCP's tools/call refuses (mcp: false and not app): the writes, which go as a POST, the authors tool and Replay TDD's (PRAC-31). */
 export const HOST_REFUSED = [
   "wit_action_apply", "wit_action_dismiss", "wit_action_undo", "wit_bench_run", "wit_budget_set", "wit_evolution_authors", "wit_item_toggle",
-  "wit_mute", "wit_pick_folder", "wit_practice_score", "wit_practice_toggle", "wit_practices_all", "wit_prompts_reset", "wit_router_toggle",
-  "wit_router_tune", "wit_scan", "wit_targets_init", "wit_trial_end", "wit_trial_start", "wit_unmute",
+  "wit_mute", "wit_pick_folder", "wit_practice_score", "wit_practice_toggle", "wit_practices_all", "wit_prompts_reset", "wit_rate_set", "wit_replay_cancel",
+  "wit_replay_run", "wit_replay_status", "wit_router_toggle", "wit_router_tune", "wit_scan", "wit_targets_init", "wit_trial_end",
+  "wit_trial_start", "wit_unmute",
 ];
 
 /** The writes MCP does take (the Coach's feedback): Wit's own server takes them only as a POST. */

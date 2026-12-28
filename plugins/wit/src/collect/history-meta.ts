@@ -142,6 +142,7 @@ export function metadataPass(d: MetaDeps) {
     rows.sides(tip, below)();
     setMeta(db, PASS, "done");
     if (unavailable) setMeta(db, UNAVAILABLE, "1");
+    rows.release();
   };
 
   /** New commits above F: read whole (they are few), then written with one pos more each, joined to the lives open at F. */
@@ -169,6 +170,7 @@ export function metadataPass(d: MetaDeps) {
         // Past the horizon by more than the slack: collect below the new floor. Positions never change.
         const top = F.pos + above;
         if (top - edge("min")!.pos + 1 > gcWindow(limits)) rows.collect(top - limits.horizon + 1);
+        rows.release();
       },
     };
   };

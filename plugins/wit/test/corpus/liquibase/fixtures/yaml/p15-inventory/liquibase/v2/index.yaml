@@ -1,0 +1,4 @@
+databaseChangeLog:
+  - include: {file: ../v1/stock.xml, relativeToChangelogFile: true}
+  - include: {file: moves.yaml, relativeToChangelogFile: true}
+  - include: {file: ../changelog-root.yaml, relativeToChangelogFile: true}

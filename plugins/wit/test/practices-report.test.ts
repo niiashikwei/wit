@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { MEASURES, type MeasureContext, onPeriods, practicesReport, readJudged } from "../src/analyze/practices.ts";
+import { MEASURES, type MeasureContext, measure, onPeriods, practicesReport, readJudged } from "../src/analyze/practices.ts";
 import type { Task } from "../src/analyze/tasks.ts";
 import { fileSource, PRACTICES, practiceById, practicesDir, type PracticeSource } from "../src/hooks/practices.ts";
 import { RICH_NOW, richSeed } from "./helpers/practicesSeed.ts";
@@ -60,4 +60,25 @@ test("the file source reads each practice file the way the hook writes it", () =
   assert.deepEqual(fileSource.judged(), files.judged, "broken lines, unknown arms and lines naming no task are skipped");
   rmSync(practicesDir(), { recursive: true, force: true });
   assert.deepEqual([fileSource.arms(), fileSource.state(), fileSource.history(), fileSource.judged()], [[], {}, [], []], "no files: nothing recorded");
+});
+
+// @req PRAC-10
+test("the gain is over the page's range: the verdicts read every task up to its end, the saving counts only the with-arm tasks inside it", () => {
+  const { db, files } = richSeed();
+  const source: PracticeSource = { history: () => files.history, arms: () => files.arms, state: () => files.state, judged: () => files.judged, instructions: () => "" };
+  const all = practicesReport(db, RICH_NOW, true, "/p", source);
+  assert.deepEqual(asJson(practicesReport(db, RICH_NOW, true, "/p", source, { from: -Infinity, to: RICH_NOW })), asJson(all), "the whole history is today's report");
+  const DAY = 86_400_000;
+  const tdd = (r: typeof all) => r.cards.find((c) => c.id === "tdd")!;
+  const taskTimes = measure(db, RICH_NOW).tasks.map((t) => t.at).sort((a, b) => a - b);
+  const mid = taskTimes[Math.floor(taskTimes.length / 2)]!;
+  const late = practicesReport(db, RICH_NOW, true, "/p", source, { from: mid, to: RICH_NOW });
+  assert.equal(tdd(late).verdict, tdd(all).verdict, "the verdict still reads every task");
+  assert.ok(tdd(late).gain!.usd[1] < tdd(all).gain!.usd[1], "a narrower range saves less");
+  assert.ok(late.gain.usd < all.gain.usd && late.gain.minutes <= all.gain.minutes, "and so does the total, each task once");
+  const none = practicesReport(db, RICH_NOW, true, "/p", source, { from: RICH_NOW + DAY, to: RICH_NOW + 2 * DAY });
+  assert.deepEqual(tdd(none).gain!.usd, [0, 0], "no with-arm task in the range: nothing saved in it");
+  assert.deepEqual([none.gain.usd, none.gain.minutes], [0, 0]);
+  const early = practicesReport(db, RICH_NOW, true, "/p", source, { from: -Infinity, to: taskTimes[0]! });
+  assert.ok(early.cards.every((c) => c.nWith + c.nWithout <= 1), "a range that ends early reads only the tasks up to its end");
 });

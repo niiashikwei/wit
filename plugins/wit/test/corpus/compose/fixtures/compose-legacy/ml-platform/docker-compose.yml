@@ -1,0 +1,36 @@
+version: "3"
+services:
+  jupyter:
+    image: jupyter/datascience-notebook:latest
+    depends_on:
+      - postgres
+      - mlflow
+    environment:
+      MLFLOW_TRACKING_URI: http://mlflow:5000
+  mlflow:
+    image: example/mlflow:2
+    depends_on:
+      - postgres
+      - minio
+    command: >
+      mlflow server
+      --backend-store-uri postgresql://mlflow@postgres/mlflow
+      --default-artifact-root s3://mlflow/
+  postgres:
+    image: postgres:15
+  minio:
+    image: minio/minio:latest
+    command: server /data
+  airflow-scheduler:
+    image: apache/airflow:2.9.3
+    depends_on:
+      - postgres
+      - airflow-init
+  airflow-webserver:
+    image: apache/airflow:2.9.3
+    depends_on:
+      - airflow-scheduler
+  airflow-init:
+    image: apache/airflow:2.9.3
+    depends_on:
+      - postgres

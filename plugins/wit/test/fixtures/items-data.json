@@ -3883,6 +3883,7 @@
    ],
    "trials": [
     {
+     "id": 2,
      "name": "Zod",
      "status": "running",
      "startedAt": 1795626400000,
@@ -4019,8 +4020,8 @@
      {
       "title": "Split the parser",
       "problems": [
-        "estimated 340 changed lines exceeds 200; split it"
-       ]
+       "estimated 340 changed lines exceeds 200; split it"
+      ]
      }
     ]
    },
@@ -4220,6 +4221,827 @@
     "tokensCached": 0,
     "verdicts": {}
    }
-  ]
+  ],
+  "wit_briefing": {
+   "v": 1,
+   "range": "7d",
+   "rate": {
+    "usdPerHour": 100,
+    "isDefault": true
+   },
+   "top": 5,
+   "order": "tier 1 by rule, then expected $/month, then the unpriced by band and how sure",
+   "totals": {
+    "critical": 2,
+    "priced": 3,
+    "expectedUsdMonth": 465,
+    "timeUsd": 397,
+    "tokenUsd": 68,
+    "unpriced": 6,
+    "minutesPerWeek": 110,
+    "expectedMinutesPerWeek": 55
+   },
+   "items": [
+    {
+     "valueUsdMonth": null,
+     "confidence": null,
+     "confidenceSource": null,
+     "expectedUsdMonth": null,
+     "unpriced": false,
+     "band": null,
+     "basis": null,
+     "impact": "Waiting 14 min on you; it can't go on until you answer.",
+     "effort": null,
+     "undo": null,
+     "id": "waiting:billing-retries",
+     "tier": 1,
+     "rule": "waiting",
+     "source": "status",
+     "title": "A session waits on you: billing retries",
+     "why": "asks to run npm run db:migrate",
+     "evidence": {
+      "tab": "Overview",
+      "page": {
+       "view": "overview",
+       "pic": null,
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_status",
+      "args": {}
+     },
+     "page": {
+      "view": "overview",
+      "pic": null,
+      "metric": "status.waiting",
+      "item": "billing-retries"
+     },
+     "act": {
+      "by": "you",
+      "how": "Answer the session (billing retries)"
+     },
+     "rank": 1,
+     "rankWhy": "Critical, rule 1 of 5: a session waits on you.",
+     "kind": "Waiting on you",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": null,
+     "minutesPerWeek": null,
+     "change": false,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": null,
+     "confidence": null,
+     "confidenceSource": null,
+     "expectedUsdMonth": null,
+     "unpriced": false,
+     "band": null,
+     "basis": null,
+     "impact": "Main has failed CI for 2 h; a release now would ship a failing build (inferred, not measured).",
+     "effort": null,
+     "undo": null,
+     "id": "ci-main:ci",
+     "tier": 1,
+     "rule": "ci-main",
+     "source": "ci",
+     "title": "ci on main fails: the integration job",
+     "why": "Since c4e91a2 (the integration stage); 3 tests fail locally at c4e91a2; 3 commits wait behind it.",
+     "evidence": {
+      "tab": "Code",
+      "page": {
+       "view": "code",
+       "pic": "delivery",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_ci",
+      "args": {}
+     },
+     "page": {
+      "view": "code",
+      "pic": "delivery",
+      "metric": "ci.runs",
+      "item": "ci"
+     },
+     "act": {
+      "by": "agent",
+      "how": "Fix the failing integration on main"
+     },
+     "rank": 2,
+     "rankWhy": "Critical, rule 2 of 5: failing on main.",
+     "kind": "Failing on main",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": null,
+     "minutesPerWeek": null,
+     "change": false,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": {
+      "low": 534,
+      "high": 534
+     },
+     "confidence": 0.5,
+     "confidenceSource": "unknown",
+     "expectedUsdMonth": 267,
+     "unpriced": false,
+     "band": null,
+     "basis": "74 min/week × 4.33 ÷ 60 × $100/h · CI over the last 7 days (Improvements' rules), if you wait on each run",
+     "impact": null,
+     "effort": "up to a day",
+     "undo": "revert the CI config",
+     "id": "ci-e2e",
+     "tier": 2,
+     "rule": "value",
+     "source": "improvements",
+     "title": "Shorten the e2e stage of CI",
+     "why": "e2e is 74 of the critical path's minutes a week",
+     "evidence": {
+      "tab": "Code",
+      "page": {
+       "view": "code",
+       "pic": "delivery",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_improvements",
+      "args": {}
+     },
+     "page": {
+      "view": "improvements",
+      "pic": "next",
+      "metric": null,
+      "item": "ci-e2e"
+     },
+     "act": {
+      "by": "agent",
+      "how": "Split the e2e job into shards that run side by side"
+     },
+     "rank": 3,
+     "rankWhy": "#3 by expected value: ≈$267 a month.",
+     "kind": "Fix",
+     "paidIn": "time",
+     "assumes": "if you wait on each run",
+     "noPriceWhy": null,
+     "minutesPerWeek": 74,
+     "change": true,
+     "expectedMinutesPerWeek": 37
+    },
+    {
+     "valueUsdMonth": {
+      "low": 260,
+      "high": 260
+     },
+     "confidence": 0.5,
+     "confidenceSource": "unknown",
+     "expectedUsdMonth": 130,
+     "unpriced": false,
+     "band": null,
+     "basis": "36 min/week × 4.33 ÷ 60 × $100/h · Improvements' rules over the last 7 days",
+     "impact": null,
+     "effort": "up to an hour",
+     "undo": "revert the hook",
+     "id": "slow-hook-coverage-gate.sh",
+     "tier": 2,
+     "rule": "value",
+     "source": "improvements",
+     "title": "Make coverage-gate.sh faster",
+     "why": "coverage-gate.sh's p50 is 2.1 s against its 1 s budget",
+     "evidence": {
+      "tab": "Practices",
+      "page": {
+       "view": "practices",
+       "pic": "tools",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_improvements",
+      "args": {}
+     },
+     "page": {
+      "view": "improvements",
+      "pic": "next",
+      "metric": null,
+      "item": "slow-hook-coverage-gate.sh"
+     },
+     "act": {
+      "by": "agent",
+      "how": "Cache its results between runs"
+     },
+     "rank": 4,
+     "rankWhy": "#4 by expected value: ≈$130 a month.",
+     "kind": "Fix",
+     "paidIn": "time",
+     "assumes": null,
+     "noPriceWhy": null,
+     "minutesPerWeek": 36,
+     "change": true,
+     "expectedMinutesPerWeek": 18
+    },
+    {
+     "valueUsdMonth": {
+      "low": 69,
+      "high": 121
+     },
+     "confidence": 0.72,
+     "confidenceSource": "item",
+     "expectedUsdMonth": 68,
+     "unpriced": false,
+     "band": null,
+     "basis": "$16–$28/week × 4.33 · the action's evidence over the last 14 days",
+     "impact": null,
+     "effort": "a minute",
+     "undo": "undo any time (Apply's own undo)",
+     "id": "agent-model-x",
+     "tier": 2,
+     "rule": "value",
+     "source": "actions",
+     "title": "Run x on Haiku",
+     "why": "It only reads files.",
+     "evidence": {
+      "tab": "Practices",
+      "page": {
+       "view": "practices",
+       "pic": "tools",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_actions",
+      "args": {}
+     },
+     "page": {
+      "view": "improvements",
+      "pic": "next",
+      "metric": null,
+      "item": "agent-model-x"
+     },
+     "act": {
+      "by": "dashboard",
+      "how": "Apply… in Improvements › Next, or `wit apply agent-model-x`"
+     },
+     "rank": 5,
+     "rankWhy": "#5 by expected value: ≈$68 a month.",
+     "kind": "Action",
+     "paidIn": "tokens",
+     "assumes": null,
+     "noPriceWhy": null,
+     "minutesPerWeek": null,
+     "change": true,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": null,
+     "confidence": null,
+     "confidenceSource": null,
+     "expectedUsdMonth": null,
+     "unpriced": true,
+     "band": "bad",
+     "basis": null,
+     "impact": null,
+     "effort": null,
+     "undo": null,
+     "id": "hotspot:billing/webhooks.ts",
+     "tier": 2,
+     "rule": "unpriced",
+     "source": "code",
+     "title": "billing/webhooks.ts is the riskiest file to change",
+     "why": "CRAP 48, risky at 30 or more.",
+     "evidence": {
+      "tab": "Code",
+      "page": {
+       "view": "code",
+       "pic": "map",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_codebase",
+      "args": {
+       "focus": "billing/webhooks.ts"
+      }
+     },
+     "page": {
+      "view": "code",
+      "pic": "map",
+      "metric": "code.changeRisk",
+      "item": "billing/webhooks.ts"
+     },
+     "act": {
+      "by": "agent",
+      "how": "Look into it in Code"
+     },
+     "rank": 6,
+     "rankWhy": "Not priced: after the priced, by band (bad), then how sure.",
+     "kind": "Hotspot",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": "Not priced: no dollar estimate yet",
+     "minutesPerWeek": null,
+     "change": false,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": null,
+     "confidence": null,
+     "confidenceSource": null,
+     "expectedUsdMonth": null,
+     "unpriced": true,
+     "band": "warn",
+     "basis": null,
+     "impact": null,
+     "effort": null,
+     "undo": null,
+     "id": "dora.changeFailureRate",
+     "tier": 2,
+     "rule": "unpriced",
+     "source": "dora",
+     "title": "Change failure rate 11%: 2 of 18 deploys needed a fix",
+     "why": "Deploys that needed a fix, as DORA counts them.",
+     "evidence": {
+      "tab": "Code",
+      "page": {
+       "view": "code",
+       "pic": "delivery",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_dora",
+      "args": {
+       "range": "7d"
+      }
+     },
+     "page": {
+      "view": "code",
+      "pic": "delivery",
+      "metric": "dora.changeFailureRate",
+      "item": null
+     },
+     "act": {
+      "by": "agent",
+      "how": "Look into it in Code"
+     },
+     "rank": 7,
+     "rankWhy": "Not priced: after the priced, by band (warn), then how sure.",
+     "kind": "Delivery",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": "Not priced: no dollar estimate yet",
+     "minutesPerWeek": null,
+     "change": false,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": null,
+     "confidence": null,
+     "confidenceSource": null,
+     "expectedUsdMonth": null,
+     "unpriced": true,
+     "band": "warn",
+     "basis": null,
+     "impact": null,
+     "effort": null,
+     "undo": null,
+     "id": "cost.estimated",
+     "tier": 2,
+     "rule": "unpriced",
+     "source": "cost",
+     "title": "Spend is rising: ≈$412.80 in 30 days",
+     "why": "up ≈$63 (18%) on the 30 days before; the saving the briefing can act on is #5 Run x on Haiku.",
+     "evidence": {
+      "tab": "Cost",
+      "page": {
+       "view": "cost",
+       "pic": null,
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_tasks",
+      "args": {
+       "range": "30d"
+      }
+     },
+     "page": {
+      "view": "cost",
+      "pic": null,
+      "metric": "cost.estimated",
+      "item": null
+     },
+     "act": {
+      "by": "agent",
+      "how": "Look into it in Cost"
+     },
+     "rank": 8,
+     "rankWhy": "Not priced: after the priced, by band (warn), then how sure.",
+     "kind": "Cost",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": "Not priced: a rise is not a saving",
+     "minutesPerWeek": null,
+     "change": false,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": null,
+     "confidence": 0.7,
+     "confidenceSource": "grade",
+     "expectedUsdMonth": null,
+     "unpriced": true,
+     "band": null,
+     "basis": null,
+     "impact": null,
+     "effort": "up to an hour",
+     "undo": "remove one MCP entry",
+     "id": "try:mcp:context7",
+     "tier": 2,
+     "rule": "unpriced",
+     "source": "discover",
+     "title": "Try the context7 MCP",
+     "why": "Docs lookups take 4 calls a task.",
+     "evidence": {
+      "tab": "Improvements",
+      "page": {
+       "view": "improvements",
+       "pic": "next",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_discover",
+      "args": {
+       "days": 30
+      }
+     },
+     "page": {
+      "view": "improvements",
+      "pic": "next",
+      "metric": null,
+      "item": "try:mcp:context7"
+     },
+     "act": {
+      "by": "you",
+      "how": "Follow its steps in Improvements › Next"
+     },
+     "rank": 9,
+     "rankWhy": "Not priced: after the priced, by band (none), then how sure.",
+     "kind": "Try",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": "Value unknown until trialled",
+     "minutesPerWeek": null,
+     "change": true,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": null,
+     "confidence": 0.5,
+     "confidenceSource": "unknown",
+     "expectedUsdMonth": null,
+     "unpriced": true,
+     "band": null,
+     "basis": null,
+     "impact": null,
+     "effort": "a minute",
+     "undo": "restore from git",
+     "id": "remove:unused-skills",
+     "tier": 2,
+     "rule": "unpriced",
+     "source": "discover",
+     "title": "Project skill never-used was never loaded",
+     "why": "Not loaded in 30 days.",
+     "evidence": {
+      "tab": "Practices",
+      "page": {
+       "view": "practices",
+       "pic": "tools",
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_discover",
+      "args": {
+       "days": 30
+      }
+     },
+     "page": {
+      "view": "improvements",
+      "pic": "next",
+      "metric": null,
+      "item": "remove:unused-skills"
+     },
+     "act": {
+      "by": "you",
+      "how": "Follow its steps in Improvements › Next"
+     },
+     "rank": 10,
+     "rankWhy": "Not priced: after the priced, by band (none), then how sure.",
+     "kind": "Drop",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": "Not priced: removals aren't valued yet",
+     "minutesPerWeek": null,
+     "change": true,
+     "expectedMinutesPerWeek": null
+    },
+    {
+     "valueUsdMonth": null,
+     "confidence": 0.6,
+     "confidenceSource": "item",
+     "expectedUsdMonth": null,
+     "unpriced": true,
+     "band": null,
+     "basis": null,
+     "impact": null,
+     "effort": "up to an hour",
+     "undo": "nothing to undo",
+     "id": "success-check",
+     "tier": 2,
+     "rule": "unpriced",
+     "source": "actions",
+     "title": "Have Claude verify with `npm run verify`",
+     "why": "3 of 10 prompts said how to check the work.",
+     "evidence": {
+      "tab": "Coach",
+      "page": {
+       "view": "coach",
+       "pic": null,
+       "metric": null,
+       "item": null
+      }
+     },
+     "open": {
+      "tool": "wit_actions",
+      "args": {}
+     },
+     "page": {
+      "view": "improvements",
+      "pic": "next",
+      "metric": null,
+      "item": "success-check"
+     },
+     "act": {
+      "by": "you",
+      "how": "Copy it from Improvements › Next"
+     },
+     "rank": 11,
+     "rankWhy": "Not priced: after the priced, by band (none), then how sure.",
+     "kind": "Action",
+     "paidIn": null,
+     "assumes": null,
+     "noPriceWhy": "Points, not dollars",
+     "minutesPerWeek": null,
+     "change": true,
+     "expectedMinutesPerWeek": null
+    }
+   ],
+   "flagged": [
+    "hotspot:billing/webhooks.ts",
+    "dora.changeFailureRate",
+    "cost.estimated"
+   ],
+   "tabs": [
+    {
+     "tab": "Overview",
+     "page": {
+      "view": "overview",
+      "pic": null,
+      "metric": null,
+      "item": null
+     },
+     "band": "bad",
+     "line": "1 in the briefing: #1 A session waits on you: billing retries",
+     "ids": [
+      "waiting:billing-retries"
+     ],
+     "notRanked": []
+    },
+    {
+     "tab": "Code",
+     "page": {
+      "view": "code",
+      "pic": null,
+      "metric": null,
+      "item": null
+     },
+     "band": "bad",
+     "line": "4 in the briefing: #2 ci on main fails: the integration job",
+     "ids": [
+      "ci-main:ci",
+      "ci-e2e",
+      "hotspot:billing/webhooks.ts",
+      "dora.changeFailureRate"
+     ],
+     "notRanked": []
+    },
+    {
+     "tab": "Cost",
+     "page": {
+      "view": "cost",
+      "pic": null,
+      "metric": null,
+      "item": null
+     },
+     "band": "warn",
+     "line": "1 in the briefing: #8 Spend is rising",
+     "ids": [
+      "cost.estimated"
+     ],
+     "notRanked": []
+    },
+    {
+     "tab": "Practices",
+     "page": {
+      "view": "practices",
+      "pic": null,
+      "metric": null,
+      "item": null
+     },
+     "band": "warn",
+     "line": "3 in the briefing: #4 Make coverage-gate.sh faster",
+     "ids": [
+      "slow-hook-coverage-gate.sh",
+      "agent-model-x",
+      "remove:unused-skills"
+     ],
+     "notRanked": []
+    },
+    {
+     "tab": "Coach",
+     "page": {
+      "view": "coach",
+      "pic": null,
+      "metric": null,
+      "item": null
+     },
+     "band": "warn",
+     "line": "1 in the briefing: #11 Have Claude verify",
+     "ids": [
+      "success-check"
+     ],
+     "notRanked": []
+    },
+    {
+     "tab": "Improvements",
+     "page": {
+      "view": "improvements",
+      "pic": null,
+      "metric": null,
+      "item": null
+     },
+     "band": "warn",
+     "line": "1 in the briefing: #9 Try the context7 MCP",
+     "ids": [
+      "try:mcp:context7"
+     ],
+     "notRanked": [
+      {
+       "text": "context7 MCP: day 4 of 14",
+       "page": {
+        "view": "improvements",
+        "pic": "trials",
+        "metric": null,
+        "item": "1"
+       }
+      }
+     ]
+    }
+   ],
+   "keep": {
+    "id": "keep:mcp:context7",
+    "title": "Keep the context7 MCP",
+    "valueUsdMonth": 57,
+    "grade": "B",
+    "expectedUsdMonth": 40
+   },
+   "more": {
+    "count": 0
+   },
+   "rules": [
+    {
+     "id": "waiting",
+     "label": "waiting",
+     "text": "a session waits on you",
+     "clear": "no session waits on you"
+    },
+    {
+     "id": "ci-main",
+     "label": "failing on main",
+     "text": "failing on main",
+     "clear": "nothing fails on main: CI's latest run on main and the tests there pass"
+    },
+    {
+     "id": "guardrail",
+     "label": "guardrail broken at HEAD",
+     "text": "a guardrail broken at HEAD",
+     "clear": "the guardrails hold at f90c6d1"
+    },
+    {
+     "id": "target",
+     "label": "missed target",
+     "text": "a missed target from your goals file",
+     "clear": "no target from your goals file is missed (you have none; defaults rank in tier 2)"
+    },
+    {
+     "id": "health",
+     "label": "bad stage",
+     "text": "a bad health stage",
+     "clear": "no health stage is bad"
+    }
+   ],
+   "stages": [
+    {
+     "key": "build",
+     "status": "bad",
+     "page": {
+      "view": "code",
+      "pic": "delivery",
+      "metric": null,
+      "item": null
+     },
+     "item": "ci-main:ci",
+     "why": "CI failing on main"
+    },
+    {
+     "key": "test",
+     "status": "warn",
+     "page": {
+      "view": "code",
+      "pic": "tests",
+      "metric": null,
+      "item": null
+     },
+     "item": null,
+     "why": null
+    },
+    {
+     "key": "ai",
+     "status": "warn",
+     "page": {
+      "view": "cost",
+      "pic": null,
+      "metric": null,
+      "item": null
+     },
+     "item": null,
+     "why": null
+    }
+   ],
+   "guardrails": {
+    "ok": true,
+    "at": "f90c6d1aaaa",
+    "head": true,
+    "results": [
+     {
+      "rule": "coverage.lines",
+      "ok": true,
+      "detail": "96.8% → 96.8%",
+      "name": "Lines covered never drop"
+     },
+     {
+      "rule": "coverage.branches",
+      "ok": true,
+      "detail": "91.2% → 91.2%",
+      "name": "Branches covered never drop"
+     },
+     {
+      "rule": "tests.count",
+      "ok": true,
+      "detail": "418 → 419 (declared duplicates: 0)",
+      "name": "No test lost"
+     },
+     {
+      "rule": "tests.not-weakened",
+      "ok": true,
+      "detail": "no skip, only or removed assertion",
+      "name": "Tests not weakened"
+     }
+    ]
+   },
+   "changeKinds": [
+    "Fix",
+    "Action",
+    "Try",
+    "Switch",
+    "Drop"
+   ]
+  }
  }
 }

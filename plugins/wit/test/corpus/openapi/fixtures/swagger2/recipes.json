@@ -1,0 +1,147 @@
+{
+	"swagger": "2.0",
+	"info": {
+		"title": "Recipes",
+		"version": "1.0.0"
+	},
+	"host": "api.example.com",
+	"basePath": "/cook",
+	"schemes": [
+		"https"
+	],
+	"paths": {
+		"/recipes": {
+			"post": {
+				"summary": "Post recipes",
+				"operationId": "postRecipes",
+				"tags": [
+					"recipes"
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			},
+			"get": {
+				"summary": "Get recipes",
+				"operationId": "getRecipes",
+				"tags": [
+					"recipes"
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			}
+		},
+		"/recipes/{recipeId}": {
+			"get": {
+				"summary": "Get recipe",
+				"operationId": "getRecipe",
+				"tags": [
+					"recipe"
+				],
+				"parameters": [
+					{
+						"name": "recipeId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			},
+			"put": {
+				"summary": "Put recipe",
+				"operationId": "putRecipe",
+				"tags": [
+					"recipe"
+				],
+				"parameters": [
+					{
+						"name": "recipeId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			},
+			"patch": {
+				"summary": "Patch recipe",
+				"operationId": "patchRecipe",
+				"tags": [
+					"recipe"
+				],
+				"parameters": [
+					{
+						"name": "recipeId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			},
+			"delete": {
+				"summary": "Delete recipe",
+				"operationId": "deleteRecipe",
+				"tags": [
+					"recipe"
+				],
+				"parameters": [
+					{
+						"name": "recipeId",
+						"in": "path",
+						"required": true,
+						"schema": {
+							"type": "string"
+						}
+					}
+				],
+				"responses": {
+					"204": {
+						"description": "Deleted"
+					}
+				}
+			}
+		},
+		"/recipes/{recipeId}/steps": {
+			"get": {
+				"summary": "Get steps",
+				"operationId": "getSteps",
+				"tags": [
+					"steps"
+				],
+				"responses": {
+					"200": {
+						"description": "OK"
+					}
+				}
+			}
+		},
+		"/recipes/{recipeId}/rate": {
+			"$ref": "rate.json"
+		}
+	}
+}

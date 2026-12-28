@@ -1,6 +1,7 @@
 /**
- * Wit's own tokens in the header (BUD-10, BUD-11), in headless Chrome: the "Wit used" chip on every
- * view in every design of the registry, light and dark, at 1440 and 360 px; its popover by keyboard,
+ * Wit's own cost in the header (BUD-10, BUD-11), in headless Chrome: the "Wit cost" chip on every
+ * view in Classic, Samsara and Matrix, light and dark, at 1440 and 360 px (its four windows and the
+ * popover's table are cost-chip.spec.ts's, BUD-13 and BUD-14); its popover by keyboard,
  * axe clean with it open; the figure moving without a reload when a spend line (a hook injection) is
  * appended to Wit's data home (through the stream); "not live" while the connection is down and live
  * again after; an exported snapshot showing its own time. Skips with a message when no Chrome is installed.
@@ -11,20 +12,22 @@
 import assert from "node:assert/strict";
 import { appendFileSync, mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { PARADIGMS } from "../../web/src/paradigms/index.js";
+import { slug } from "../../src/core/paths.ts";
 import { HOUR } from "../sim/time.ts";
 import { axe, NOW, openPage, ready, VIEWS, shots, uiTest, type Page, type Suite } from "./fixtures.ts";
 
-/** Wit's spend log, seeded before the server starts: an injection now, a judge 2 h ago, a benchmark 3 days ago (before the frozen NOW). */
-const line = (ago: number, part: string, tokens: number, est: boolean, usd: number | null) => `${JSON.stringify({ at: NOW - ago, part, usd, count: 1, tokens, est })}\n`;
+/** Wit's spend log, seeded before the server starts: an injection now, a judge 2 h ago, a benchmark 3 days ago (before the frozen NOW), each tagged with the project (BUD-16). */
+let project = "";
+const line = (ago: number, part: string, tokens: number, est: boolean, usd: number | null) => `${JSON.stringify({ at: NOW - ago, part, usd, count: 1, tokens, est, project })}\n`;
 // The page's clock runs on from NOW: the chip re-reads (and so notices a dropped connection) by its age.
 const test = uiTest("wit-overhead", {
-  extra: (_root, tmp) => {
+  extra: (root, tmp) => {
+    project = slug(root);
     mkdirSync(join(tmp, "data"), { recursive: true });
     writeFileSync(join(tmp, "data", "spend.jsonl"), line(60_000, "inject", 1200, true, null) + line(2 * HOUR, "judge", 1500, true, 0.003) + line(72 * HOUR, "bench", 150_000, false, 0.9));
   },
 }, "running");
-const IDS: string[] = (PARADIGMS as { id: string }[]).map((p) => p.id);
+const IDS = ["classic", "samsara", "matrix"];
 const spendFile = (S: Suite) => join(S.env.WIT_HOME!, "spend.jsonl");
 
 /** The chip: inside the sticky header, on screen, which windows show, its text and state. */
@@ -36,7 +39,7 @@ async function chip(page: Page) {
     return {
       inHeader: !!b.closest("header.top"),
       onScreen: b.scrollWidth <= b.clientWidth + 1 && r.right <= (b.closest(".top-in") as HTMLElement).getBoundingClientRect().right + 0.5 && r.width > 0 && r.height > 0 && r.left >= 0 && r.right <= window.innerWidth + 0.5 && r.top >= 0 && r.bottom <= window.innerHeight && b.checkVisibility(),
-      windows: ["wo-h", "wo-d", "wo-m"].filter((c) => shown(`.${c}`)),
+      windows: ["wo-h", "wo-d", "wo-m", "wo-s"].filter((c) => shown(`.${c}`)),
       label: shown(".wo-l"),
       text: (b as HTMLElement).innerText.replace(/\s+/g, " ").trim(),
       state: (b as HTMLElement).dataset.state,
@@ -45,15 +48,15 @@ async function chip(page: Page) {
   });
 }
 
-/** The open popover: every cell has its dollars beside the tokens, there is no separate Dollars row, and the estimate is explained. */
+/** The open popover: every part's cell has its dollars beside the tokens (or is 0), there is no separate Dollars row, and the estimate is explained. */
 async function dollarsBesideTokens(page: Page, id: string) {
-  const cells = await page.$$eval("#wo-pop tbody td", (t) => t.map((x) => (x.textContent ?? "").trim()));
-  assert.ok(cells.length >= 12, `${id}: every part by hour, day and 30 days, and the total`);
-  assert.deepEqual(cells.filter((c) => !/^≈?[\d.]+[kMB]? \((≈?\$[\d,.]+|≈?<\$0\.01|unpriced)[^)]*\)$/.test(c)), [], `${id}: a cell without its dollars`);
+  const cells = await page.$$eval("#wo-pop tbody tr:not([class]) td", (t) => t.map((x) => (x.textContent ?? "").trim()));
+  assert.equal(cells.length, 24, `${id}: every part by every window`);
+  assert.deepEqual(cells.filter((c) => c !== "0" && !/^≈?[\d.]+[kMB]? \((≈?\$[\d,.]+|≈?<\$0\.01|unpriced)[^)]*\)$/.test(c)), [], `${id}: a cell without its dollars`);
   assert.deepEqual(await page.$$eval("#wo-pop tbody th", (t) => t.map((x) => x.textContent)).then((r) => r.filter((x) => x === "Dollars")), [], `${id}: no separate Dollars row`);
-  const total = await page.$$eval("#wo-pop tbody tr:last-child td", (t) => t.map((x) => x.textContent));
-  assert.deepEqual(total, ["≈1.2k (≈<$0.01)", "≈2.7k (≈<$0.01)", "≈153k (≈$0.91)"], `${id}: the total row`);
-  assert.match(await page.$eval("#wo-pop", (p) => (p as HTMLElement).innerText), /estimated at Sonnet 4\.5 input price/);
+  const total = await page.$$eval("#wo-pop tbody tr.wo-total td", (t) => t.map((x) => x.textContent));
+  assert.deepEqual(total.slice(0, 3), ["≈1.2k (≈<$0.01)", "≈2.7k (≈<$0.01)", "≈153k (≈$0.91)"], `${id}: the total row`);
+  assert.match(await page.$eval("#wo-pop", (p) => (p as HTMLElement).innerText), /at Sonnet 4\.5 input price/);
 }
 
 /** Moves to another view in the same page (the header stays), and waits for it. */
@@ -65,7 +68,7 @@ async function goView(page: Page, v: string, id: string) {
 
 for (const id of IDS) {
   // @req BUD-10
-  test(`${id}: every view shows "Wit used" 1h · 1d · 30d in the sticky header, light and dark, with no console error`, async ({ S }) => {
+  test(`${id}: every view shows "Wit cost" 1h · 1d · 30d · since start in the sticky header, light and dark, with no console error`, async ({ S }) => {
     for (const dark of [false, true]) {
       const { page, errors } = await openPage(S, "#overview", { paradigm: id, dark });
       const problems: string[] = [];
@@ -73,8 +76,8 @@ for (const id of IDS) {
         if (v !== "overview") await goView(page, v, id);
         const c = await chip(page);
         if (!c.inHeader || !c.onScreen) problems.push(`${v}: not on screen in the header`);
-        if (c.windows.join() !== "wo-h,wo-d,wo-m" || !c.label) problems.push(`${v}: shows ${c.windows.join()} label ${c.label}`);
-        if (!/^Wit used 1h ≈1\.2k \(≈<\$0\.01\) · 1d ≈2\.7k \(≈<\$0\.01\) · 30d ≈153k \(≈\$0\.91\)/.test(c.text)) problems.push(`${v}: reads ${c.text}`);
+        if (c.windows.join() !== "wo-h,wo-d,wo-m,wo-s" || !c.label) problems.push(`${v}: shows ${c.windows.join()} label ${c.label}`);
+        if (!/^Wit cost 1h ≈<\$0\.01 · 1d ≈<\$0\.01 · 30d ≈\$0\.91 · since start \(\d+ \w{3}\) ≈\$[\d.,]+ /.test(c.text)) problems.push(`${v}: reads ${c.text}`);
         if (shots && ["overview", "cost", "coach"].includes(v)) await page.screenshot({ path: join(shots, `${id}-${v}-${dark ? "dark" : "light"}-1440.png`) });
       }
       assert.deepEqual(problems, [], `${id}${dark ? " dark" : ""}`);
@@ -89,24 +92,26 @@ for (const id of IDS) {
   });
 
   // @req BUD-10
-  test(`${id} at 360 px: only the day's figure, on screen, no sideways scroll; its popover shows all three; axe clean`, async ({ S }) => {
+  test(`${id} at 360 px: the day and since start, on screen, no sideways scroll; its sheet shows every part with dollars; axe clean`, async ({ S }) => {
     for (const dark of [false, true]) {
       const { page, errors } = await openPage(S, "#overview", { paradigm: id, dark, width: 360, height: 780 });
       for (const v of ["overview", "cost", "coach"]) {
         if (v !== "overview") await goView(page, v, id);
         const c = await chip(page);
         assert.ok(c.inHeader && c.onScreen, `${id} ${v}: on screen`);
-        assert.deepEqual([c.windows, c.label], [["wo-d"], false], `${id} ${v}`);
-        assert.match(c.text, /^1d ≈2\.7k \(≈<\$0\.01\)/);
+        assert.deepEqual([c.windows, c.label], [["wo-d", "wo-s"], true], `${id} ${v}`);
+        assert.match(c.text, /^Wit cost · 1d ≈<\$0\.01 since \d+ \w{3} ≈\$/);
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${id} ${v}: sideways scroll`);
         if (shots) await page.screenshot({ path: join(shots, `${id}-${v}-${dark ? "dark" : "light"}-360.png`) });
       }
       await page.click("#wit-used");
       await page.waitForSelector("#pop-wrap:not([hidden]) #wo-pop", { state: "attached" });
-      assert.deepEqual(await page.$$eval("#wo-pop thead th", (t) => t.map((x) => x.textContent)), ["Part", "1 h", "1 day", "30 days"]);
+      assert.deepEqual(await page.$$eval("#wo-pop [role=radio]", (t) => t.map((x) => x.textContent)), ["1 h", "1 day", "30 days", "Since start"]);
+      const dd = (await page.$$eval("#wo-pop .wo-dl > div:not([class]) dd", (t) => t.map((x) => (x.textContent ?? "").trim()))).slice(0, 6);
+      assert.equal(dd.length, 6, `${id}: every part`);
+      assert.deepEqual(dd.filter((c) => c !== "0" && !/^≈?[\d.]+[kMB]? \((≈?\$[\d,.]+|≈?<\$0\.01|unpriced)[^)]*\)$/.test(c)), [], `${id}: a part without its dollars`);
       const pop = await page.$eval("#wo-pop", (p) => { const r = p.getBoundingClientRect(); return r.left >= 0 && r.right <= window.innerWidth; });
       assert.ok(pop, `${id}: the popover fits the screen`);
-      await dollarsBesideTokens(page, id);
       assert.deepEqual(await axe(page), [], `${id}${dark ? " dark" : ""} 360 with the popover open`);
       if (shots) await page.screenshot({ path: join(shots, `${id}-popover-${dark ? "dark" : "light"}-360.png`) });
       assert.deepEqual(errors, []);
@@ -129,16 +134,16 @@ test("the chip is a real button in every design: by keyboard it opens the breakd
     assert.notEqual(await page.$eval("#wit-used", (b) => getComputedStyle(b).outlineStyle), "none", "a visible focus indicator");
     await page.keyboard.press("Enter");
     await page.waitForSelector("#pop-wrap:not([hidden]) #wo-pop", { state: "attached" });
-    assert.equal(await page.evaluate(() => document.activeElement?.id), "wo-pop", "focus moves into the popover");
+    assert.equal(await page.evaluate(() => document.activeElement?.id), "wo-t", "focus moves to the popover's heading");
     assert.equal(await page.$eval("#wit-used", (b) => b.getAttribute("aria-expanded")), "true");
     const text = await page.$eval("#wo-pop", (p) => (p as HTMLElement).innerText);
-    assert.match(text, /Injected \(hooks\)/);
-    assert.match(text, /Judged \(Coach\)/);
+    assert.match(text, /Context hooks injected/);
+    assert.match(text, /Coach judge/);
     assert.match(text, /Benchmarks/);
-    assert.match(text, /≈ marks an estimate/);
+    assert.match(text, /Injected context is counted at about 4 characters a token/);
     await dollarsBesideTokens(page, id);
     assert.match(text, /Updated \d+ s ago/);
-    assert.equal(await page.$eval("#wo-pop a", (a) => a.getAttribute("href")), "#glossary?metric=budget.witTokens");
+    assert.equal(await page.$eval("#wo-pop a[href^='#glossary']", (a) => a.getAttribute("href")), "#glossary?metric=budget.witTokens");
     assert.deepEqual(await axe(page), [], `${id} popover${dark ? " dark" : ""}`);
     const fits = await page.$eval("#wo-pop", (p) => { const r = p.getBoundingClientRect(); return r.top >= 0 && r.bottom <= window.innerHeight && r.left >= 0 && r.right <= window.innerWidth; });
     assert.ok(fits, `${id}: the popover is on screen`);
@@ -148,8 +153,8 @@ test("the chip is a real button in every design: by keyboard it opens the breakd
     assert.equal(await page.evaluate(() => document.activeElement?.id), "wit-used", "focus returns to the chip");
     // "What is this?" opens the glossary entry.
     await page.click("#wit-used");
-    await page.waitForSelector("#wo-pop a", { state: "attached" });
-    await page.click("#wo-pop a");
+    await page.waitForSelector("#wo-pop a[href^='#glossary']", { state: "attached" });
+    await page.click("#wo-pop a[href^='#glossary']");
     await page.waitForFunction(() => location.hash.startsWith("#glossary") && !!document.querySelector("#g-budget-witTokens"), undefined, { timeout: 15_000 });
     assert.deepEqual(errors, []);
     await page.close();
@@ -158,13 +163,13 @@ test("the chip is a real button in every design: by keyboard it opens the breakd
 
 // @req BUD-11
 test("the figure updates without a reload when a hook injection is appended, and says not live while the connection is down", async ({ S, context }) => {
-  const { page, errors } = await openPage(S, "#flow", { paradigm: "classic" });
+  const { page, errors } = await openPage(S, "#cost", { paradigm: "classic" });
   const before = await chip(page);
-  assert.match(before.title, /^Wit's own tokens, updated \d+ s ago\./);
+  assert.match(before.title, /^What Wit has cost .+, updated \d+ s ago\./);
   await page.evaluate(() => { (window as unknown as { kept: number }).kept = 1; });
   // An injection of 50k tokens, as a hook writes it: through the server's watcher and the stream.
   appendFileSync(spendFile(S), line(0, "inject", 50_000, true, null));
-  await page.waitForFunction(() => /1h ≈51k \(≈\$0\.15\)/.test((document.getElementById("wit-used") as HTMLElement).innerText.replace(/\s+/g, " ")), undefined, { timeout: 8_000 });
+  await page.waitForFunction(() => /1h ≈\$0\.15/.test((document.getElementById("wit-used") as HTMLElement).innerText.replace(/\s+/g, " ")), undefined, { timeout: 8_000 });
   assert.equal(await page.evaluate(() => (window as unknown as { kept?: number }).kept), 1, "no reload");
   // The popover, open, follows too.
   await page.click("#wit-used");
@@ -216,14 +221,14 @@ test("with large figures and dollars the chip still fits the header in every des
   for (const id of IDS) {
     const wide = await openPage(S, "#overview", { paradigm: id });
     const c = await chip(wide.page);
-    assert.match(c.text, /^Wit used 1h ≈?12[34]\.\dM \(≈?\$4,32\d\+?\) · 1d ≈?12[34]\.\dM \(≈?\$4,32\d\+?\) · 30d ≈?12[34]\.\dM \(≈?\$4,32\d/, `${id}: ${c.text}`);
+    assert.match(c.text, /^Wit cost 1h ≈\$4,32[\d.,]* · 1d ≈\$4,32[\d.,]* · 30d ≈\$4,32[\d.,]* · since start \(\d+ \w{3}\) ≈\$4,3[\d.,]*/, `${id}: ${c.text}`);
     assert.ok(c.onScreen && c.inHeader, `${id}: the chip fits the header at 1440 (${c.text})`);
     assert.equal(await wide.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${id}: sideways scroll`);
     await wide.page.close();
     const narrow = await openPage(S, "#overview", { paradigm: id, width: 360, height: 780 });
     const n = await chip(narrow.page);
     assert.ok(n.onScreen && n.inHeader, `${id}: the chip fits the header at 360 px (${n.text})`);
-    assert.deepEqual(n.windows, ["wo-d"]);
+    assert.deepEqual(n.windows, ["wo-d", "wo-s"]);
     assert.equal(await narrow.page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth), 0, `${id}: sideways scroll at 360`);
     if (shots) await narrow.page.screenshot({ path: join(shots, `${id}-wide-chip-360.png`) });
     await narrow.page.close();

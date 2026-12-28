@@ -1,0 +1,58 @@
+version: "3"
+services:
+  front-end:
+    image: weaveworksdemos/front-end:0.3.12
+    depends_on:
+      - catalogue
+      - carts
+      - orders
+      - user
+      - payment
+  edge-router:
+    image: weaveworksdemos/edge-router:0.1.1
+    ports:
+      - "80:80"
+    depends_on:
+      - front-end
+  catalogue:
+    image: weaveworksdemos/catalogue:0.3.5
+    depends_on:
+      - catalogue-db
+  catalogue-db:
+    image: weaveworksdemos/catalogue-db:0.3.0
+    environment:
+      - MYSQL_ROOT_PASSWORD=fake_password
+      - MYSQL_DATABASE=socksdb
+  carts:
+    image: weaveworksdemos/carts:0.4.8
+    depends_on:
+      - carts-db
+  carts-db:
+    image: mongo:3.4
+  orders:
+    image: weaveworksdemos/orders:0.4.7
+    depends_on:
+      - orders-db
+      - shipping
+      - payment
+      - user
+  orders-db:
+    image: mongo:3.4
+  shipping:
+    image: weaveworksdemos/shipping:0.4.8
+    depends_on:
+      - rabbitmq
+  queue-master:
+    image: weaveworksdemos/queue-master:0.3.1
+    depends_on:
+      - rabbitmq
+  rabbitmq:
+    image: rabbitmq:3.6.8
+  payment:
+    image: weaveworksdemos/payment:0.4.3
+  user:
+    image: weaveworksdemos/user:0.4.4
+    depends_on:
+      - user-db
+  user-db:
+    image: weaveworksdemos/user-db:0.4.0

@@ -1,0 +1,23 @@
+# The same object applied twice, as a concatenated kustomize build might give it; it is one object.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: feature-flags
+  namespace: shop
+data:
+  checkout_v2: "false"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: feature-flags
+  namespace: shop
+data:
+  checkout_v2: "true"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: feature-flags
+data:
+  note: "the same name in another namespace is another object"

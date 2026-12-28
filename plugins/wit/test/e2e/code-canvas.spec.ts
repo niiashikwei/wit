@@ -17,7 +17,7 @@ import { SVG_MAX_NODES } from "../../web/src/history/lod.js";
 import { build } from "../sim/build/scenario.ts";
 import { canvasSeed } from "../sim/scenarios/canvas.ts";
 import { axe, openPage, settle, uiTest, type Page } from "./fixtures.ts";
-import { liveUpdateKeepsStage, stageAt, stageOf } from "./stage.ts";
+import { liveUpdateKeepsStage, stageAt, stageOf, type SceneSeam } from "./stage.ts";
 
 const FILES = SVG_MAX_NODES + 1;
 const MODULES = Math.ceil(FILES / 100);
@@ -51,7 +51,7 @@ function items(page: Page) {
 /** The middle of a file's box on the canvas, in the page's pixels (at Fit a layout unit is the canvas's width / 1000), and its path. */
 const fileMiddle = (page: Page) => page.evaluate(() => {
   const c = document.querySelector<HTMLCanvasElement>("#hx-tree canvas")!;
-  const files = (JSON.parse(c.dataset.scene!) as { boxes: { key: string; kind: string; x: number; y: number; w: number; h: number }[] }).boxes.filter((b) => b.kind === "file");
+  const files = ((new Function("return W")() as SceneSeam).scSceneOf(c) as { boxes: { key: string; kind: string; x: number; y: number; w: number; h: number }[] }).boxes.filter((b) => b.kind === "file");
   const f = files[Math.floor(files.length * 0.37)]!;
   const r = c.getBoundingClientRect();
   const k = r.width / 1000;
@@ -153,7 +153,7 @@ const pixel = (page: Page, x: number, y: number) => page.evaluate(([px, py]) => 
 /** The middle of a scene box in backing pixels, at Fit (a layout unit is two backing pixels). */
 const boxPixel = (page: Page, key: string) => page.evaluate((k) => {
   const c = document.querySelector<HTMLCanvasElement>("#hx-tree canvas")!;
-  const b = (JSON.parse(c.dataset.scene!) as { boxes: { key: string; x: number; y: number; w: number; h: number }[] }).boxes.find((x) => x.key === k)!;
+  const b = ((new Function("return W")() as SceneSeam).scSceneOf(c) as { boxes: { key: string; x: number; y: number; w: number; h: number }[] }).boxes.find((x) => x.key === k)!;
   const k2 = c.width / 1000;
   return { mid: [Math.round((b.x + b.w / 2) * k2), Math.round((b.y + b.h / 2) * k2)], ring: [Math.round((b.x + 2.5) * k2), Math.round((b.y + b.h / 2) * k2)] };
 }, key);
@@ -173,7 +173,7 @@ test("on the canvas ⌘ or Ctrl and the wheel zoom about the point under the poi
   // Where the file's middle is now, through the camera the link holds.
   const now = await page.evaluate((key) => {
     const c = document.querySelector<HTMLCanvasElement>("#hx-tree canvas")!;
-    const b = (JSON.parse(c.dataset.scene!) as { boxes: { key: string; x: number; y: number; w: number; h: number }[] }).boxes.find((x) => x.key === key)!;
+    const b = ((new Function("return W")() as SceneSeam).scSceneOf(c) as { boxes: { key: string; x: number; y: number; w: number; h: number }[] }).boxes.find((x) => x.key === key)!;
     const [scale, cx, cy] = new URLSearchParams(location.hash.split("?")[1]).get("zoom")!.split("_").map(Number);
     const w = 1000 / scale!, h = 600 / scale!;
     const r = c.getBoundingClientRect();
@@ -259,7 +259,7 @@ test("under forced colours the canvas draws in the system's colours: a file's ce
   // The two squarest files, so the ring and the middle are apart whatever size SVG_MAX_NODES gives the seed.
   const first = await openPage(S, "#code");
   await stageAt(first.page, "");
-  const [big, other] = await first.page.evaluate(() => (JSON.parse(document.querySelector<HTMLCanvasElement>("#hx-tree canvas")!.dataset.scene!) as { boxes: { key: string; kind: string; w: number; h: number }[] }).boxes.filter((b) => b.kind === "file").sort((a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h)).map((b) => b.key));
+  const [big, other] = await first.page.evaluate(() => ((new Function("return W")() as SceneSeam).scSceneOf(document.querySelector("#hx-tree canvas")) as { boxes: { key: string; kind: string; w: number; h: number }[] }).boxes.filter((b) => b.kind === "file").sort((a, b) => Math.min(b.w, b.h) - Math.min(a.w, a.h)).map((b) => b.key));
   await first.page.close();
   const { page, errors } = await openPage(S, `#code?sel=${encodeURIComponent(big!)}`);
   await stageAt(page, "");

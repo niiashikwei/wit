@@ -1,0 +1,30 @@
+{
+  "family": "sql",
+  "files": {
+    "expect.json": "711c5b8266cdba0629817243aa50b9cd85b6a88319c0ac4f5616bf5b99d1c7f0",
+    "fixtures/mysql/V1__create_users.sql": "36ff46386b44f660488b4b40678f3f2c9b56aeaa196ef05d5a617c70340c2c44",
+    "fixtures/mysql/V2__products.sql": "3483bb31a9bbdf694186b2b8c0706fbd9c0f1e665b214a8300d4067675989fd9",
+    "fixtures/mysql/V3__alter.sql": "c2e4b5d1fcd980700efd7ecd445144bf7da50779a388d033e63b7f1a0bcc4672",
+    "fixtures/mysql/V4__audit.sql": "66069c0340fc242271f774e6ef7132fa5d9778c03b1fc6f7f64cac3164f69f1c",
+    "fixtures/mysql/misc.sql": "f3ac2ad89d02c0faf46fd6e1de36d2f14ba2641a052d2d44a4caf4335b401a8c",
+    "fixtures/mysql/routines.sql": "320f8375d27347725a7b4e66f9a402864dc617430b7340fb351062fef6a8e051",
+    "fixtures/postgres/001_init.sql": "e471a3b7a7778bdd7fb6aff83d4f48a4c7f9ed53f40f53c5cbe4ec6a7be20294",
+    "fixtures/postgres/002_profiles.sql": "1d77c80222df85335701e90693182a8d1acf1e0cbde5b600f26b134d6f24a5cd",
+    "fixtures/postgres/003_billing.sql": "3db68b041e94c3b6f5aadb94a2c185771019b1e6265f650786ddaf8175bcf79e",
+    "fixtures/postgres/004_cleanup.sql": "bc1554b386ee833711ade649c01a9003ac98441006bb0d52310cec6f4b178aa2",
+    "fixtures/postgres/005_audit.sql": "fa4f6a2ff90254fad19861d243d9db09c940186d2d818eab4c8c84888ebf1be8",
+    "fixtures/postgres/dynamic_and_routines.sql": "b3748d4a5b59e6879b2a0becbb60cf70af44bf152eb8b59d42e003e1d2644d51",
+    "fixtures/postgres/views_and_dml.sql": "be8846a902a494a35dc128bfbd9842b20baa296e6ef7e3cbcb5289c1aacfa8fe",
+    "fixtures/sqlite/0001_init.sql": "2cacdfdb2d1c0407908038f791bb5f2856e20a1cb9f11778bb7edb64f83f3a72",
+    "fixtures/sqlite/0002_changes.sql": "0d1d3ddeeb6f331a315944e7a6cc5cb899ab4045f5366c3f5904cdc695107e9d",
+    "fixtures/sqlite/0003_attachments.sql": "596ed748bc3d3c38640103fb8efa6d61711d8388eab5d69b9b877e1408efae25",
+    "fixtures/sqlite/0004_settings.sql": "078bf759ac2ef838b78da475716e7be9c34bb0078570788630a7b121c92d9bc2",
+    "fixtures/sqlite/seed_strings.sql": "3f78a98fb96b984a15bed96e5cbfc10a4b8651283c8e0ece0b65947a448413a1",
+    "fixtures/sqlite/triggers_views.sql": "7df6b8a4ef9e91e2c3c94eef8bc51f58cfc1f1eaa8ca0ed1135c90429b2bff9f",
+    "fixtures/sqlserver/001_Create.sql": "260e73354f40e8929e89b4463a98e3c27088d7d5fe9c04d3862a2489b47711f9",
+    "fixtures/sqlserver/002_Alter.sql": "72af20302cfa00e161ba3a1135d42cc078fdd43dbb31fff1e0b33d56ef55ba44",
+    "fixtures/sqlserver/003_Inventory.sql": "4013d0943d2dcde07d23140091f5baf1cc4c7aea4b5485da011ecb3d3db66c16",
+    "fixtures/sqlserver/004_Audit.sql": "16e671d202dc4e1d65262759cb9c08e8267626e617535b4e5be9ccc66eaab040",
+    "fixtures/sqlserver/procs_and_strings.sql": "5a90fb12de02026665484778a4eef19908ccfb28fda1ed321ae9200042941d99"
+  }
+}

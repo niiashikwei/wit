@@ -63,6 +63,8 @@ export const STATUS_LABEL                         = { suggested: "Suggested", ap
                                                                                                                                     
                                                                           
                     
+                                                                                                    
+                 
  
 
 /** What Wit remembers per action: its status, when it was applied, its backup and a snapshot. */
@@ -174,7 +176,7 @@ function agentActions(x              )                                          
     const impact = { unit: "usd"         , low: a.perWeek.low, high: a.perWeek.high, text: `saves ${range(a.perWeek.low, a.perWeek.high)}/week` };
     const evidence = [{ text: `${a.over} of ${a.runs} ${a.type} runs in the last 14 days were overpowered on ${a.model}; ${Math.round(a.light * 100)}% were light.` }];
     const measure = { metric: `agent.cost:${a.type}`, label: `cost per ${a.type} run`, better: "lower"          };
-    const base = { evidence, impact, confidence: Math.min(0.9, Math.max(0.3, a.over / a.runs)), measure, glossary: "model.avoidable", metrics: ["model.avoidable", "agents.runs"] };
+    const base = { evidence, impact, confidence: Math.min(0.9, Math.max(0.3, a.over / a.runs)), measure, glossary: "model.avoidable", metrics: ["model.avoidable", "agents.runs"], wraps: `model-agent-${a.type}` };
     // A deliberately strong agent (opus by design) is right for its hard work: send it less light work instead.
     if (def && def.scope !== "plugin" && def.tier != null && def.tier >= 3 && DELIBERATE.test(`${def.name} ${def.description ?? ""}`)) {
       const text = x.read(def.file);
@@ -230,7 +232,7 @@ function defaultModelAction(x              ) {
   const what = cheap ? "Turn on Wit's live model hint" : "Default this project to Sonnet";
   const how = cheap ? "a one-line hint when a light question goes to Opus" : '`"model": "sonnet"`, and `/model opus` for the heavy work';
   return {
-    id: "default-model", kind: "default-model", what,
+    id: "default-model", kind: "default-model", what, wraps: p.id,
     why: `${p.evidence} Apply sets ${how} in the project's .claude/settings.json.`,
     evidence: [{ text: p.evidence }],
     principle: "Most questions need no deep reasoning: the cheaper model answers as well, and sooner.",

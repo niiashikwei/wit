@@ -1,0 +1,22 @@
+version: "2"
+services:
+  app:
+    image: example/app:1
+    depends_on:
+      - db
+  db:
+    image: postgres:9.6
+volumes:
+  data:
+    driver: local
+    driver_opts:
+      type: none
+      device: /srv/data
+      o: bind
+networks:
+  default:
+    external:
+      name: shared
+  app:
+    image: example/not-a-service
+    depends_on: [db]

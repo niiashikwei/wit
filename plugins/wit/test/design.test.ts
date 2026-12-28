@@ -1,7 +1,7 @@
 // SOLID's free layer: git proxies for focus, large-file growth, extension and 30-day survival (PRAC-15, QUAL-2).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { designProxies, LARGE_FILE } from "../src/analyze/design.ts";
+import { designHistory, designIn, designProxies, LARGE_FILE } from "../src/analyze/design.ts";
 import { practicesReport } from "../src/analyze/practices.ts";
 import { REWORK_WINDOW } from "../src/analyze/quality.ts";
 import { openStore } from "../src/core/store.ts";
@@ -35,6 +35,16 @@ test("the proxies: files per commit, new code in new files, growth of large file
   assert.ok(LARGE_FILE === 400 && d.largeFileGrowth === 50 / 160, "big.ts was 450 lines before c2");
   assert.equal(d.survivalAi, 1 - 20 / 150, "20 of the 150 AI lines were redone");
   assert.equal(d.survivalOther, 1);
+});
+
+// @req PRAC-15 TARGET-2 PERF-7
+test("one read of the history answers any window: the proxies designProxies gives, each file's size asked once", () => {
+  const db = repo();
+  const asked: string[] = [];
+  const h = designHistory(db, "/nowhere", (p) => (asked.push(p), sizes[p] ?? 0));
+  for (const [from, to] of [[T0 + DAY, T0 + 10 * DAY], [T0, T0 + DAY / 2], [T0 + 20 * DAY, T0 + 30 * DAY]] as const)
+    assert.deepEqual(designIn(h, from, to), designProxies(db, "/nowhere", from, to, (p) => sizes[p] ?? 0), `the window from day ${(from - T0) / DAY}`);
+  assert.deepEqual(asked.sort(), ["src/big.ts", "src/gone.ts", "src/new.ts"], "once each, sources only, whatever the windows asked");
 });
 
 // @req PRAC-15 QUAL-2

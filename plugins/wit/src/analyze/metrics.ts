@@ -348,47 +348,50 @@ export function overview(db: DatabaseSync, scope: Scope, now: number, skills?: s
 export type ItemKind = "hook" | "rule" | "skill" | "agent";
 
 /** One table: every hook script, hook rule, skill or agent type with its numbers. */
-export function items(
-  db: DatabaseSync,
-  kind: ItemKind,
-  scope: Scope,
-  now: number,
-  skills?: string[],
-) {
-  if (kind === "agent") {
-    const by: Record<string, Row[]> = {};
-    for (const r of agentRows(db, scope, now)) (by[r.name] ??= []).push(agentRun(r, now));
-    return Object.entries(by)
-      .map(([name, rows]) => ({
-        name,
-        ...summarise(rows as never),
-        tokens: rows.reduce((s, a) => s + (a.tokens_in ?? 0) + (a.tokens_out ?? 0), 0),
-        tokensCached: rows.reduce((s, a) => s + (a.tokens_cached ?? 0), 0),
-        verdicts: rows.reduce(
-          (v: Record<string, number>, a) =>
-            a.verdict ? { ...v, [a.verdict]: (v[a.verdict] ?? 0) + 1 } : v,
-          {},
-        ),
-      }))
-      .sort((a, b) => b.runs - a.runs);
-  }
-  if (kind === "skill") {
-    const w = where(scope, now, "r.kind = 'skill'");
-    const rows = db
-      .prepare(`select name, duration_ms, outcome, started_at from runs r where ${w.sql}`)
-      .all(...w.args) as Row[];
-    const by: Record<string, Row[]> = {};
-    for (const r of rows) (by[r.name] ??= []).push(r);
-    const missed = hintConversion(db, scope, now, skills).missed;
-    const names = new Set([...Object.keys(by), ...Object.keys(missed)]);
-    return [...names]
-      .map((name) => ({
-        name,
-        ...summarise((by[name] ?? []) as never),
-        hintedNotLoaded: missed[name] ?? 0,
-      }))
-      .sort((a, b) => b.runs - a.runs);
-  }
+export function items(db: DatabaseSync, kind: ItemKind, scope: Scope, now: number, skills?: string[]) {
+  return kind === "agent" ? agentItems(db, scope, now) : kind === "skill" ? skillItems(db, scope, now, skills) : hookItems(db, kind, scope, now);
+}
+
+/** Each agent type's runs: times, tokens and the verdicts its runs ended on. */
+export function agentItems(db: DatabaseSync, scope: Scope, now: number) {
+  const by: Record<string, Row[]> = {};
+  for (const r of agentRows(db, scope, now)) (by[r.name] ??= []).push(agentRun(r, now));
+  return Object.entries(by)
+    .map(([name, rows]) => ({
+      name,
+      ...summarise(rows as never),
+      tokens: rows.reduce((s, a) => s + (a.tokens_in ?? 0) + (a.tokens_out ?? 0), 0),
+      tokensCached: rows.reduce((s, a) => s + (a.tokens_cached ?? 0), 0),
+      verdicts: rows.reduce(
+        (v: Record<string, number>, a) =>
+          a.verdict ? { ...v, [a.verdict]: (v[a.verdict] ?? 0) + 1 } : v,
+        {},
+      ),
+    }))
+    .sort((a, b) => b.runs - a.runs);
+}
+
+/** Each skill's loads, and how often its hint was given and it wasn't loaded. */
+export function skillItems(db: DatabaseSync, scope: Scope, now: number, skills?: string[]) {
+  const w = where(scope, now, "r.kind = 'skill'");
+  const rows = db
+    .prepare(`select name, duration_ms, outcome, started_at from runs r where ${w.sql}`)
+    .all(...w.args) as Row[];
+  const by: Record<string, Row[]> = {};
+  for (const r of rows) (by[r.name] ??= []).push(r);
+  const missed = hintConversion(db, scope, now, skills).missed;
+  const names = new Set([...Object.keys(by), ...Object.keys(missed)]);
+  return [...names]
+    .map((name) => ({
+      name,
+      ...summarise((by[name] ?? []) as never),
+      hintedNotLoaded: missed[name] ?? 0,
+    }))
+    .sort((a, b) => b.runs - a.runs);
+}
+
+/** Each hook script's runs (kind "hook"), or each rule's blocks and warnings (kind "rule"), with the event it runs on most. */
+export function hookItems(db: DatabaseSync, kind: "hook" | "rule", scope: Scope, now: number) {
   const col = kind === "rule" ? "coalesce(r.rule, r.name)" : "r.name";
   const fromLog = kind === "rule" && !scope.session && hasEvents(db);
   const w = where(
@@ -650,7 +653,8 @@ export function gateTarget(
 /**
  * Whether every hook, rule, skill and agent fires when it should: how often it ran, when it last
  * did, how often its work happened without it (a skill gate's warning or block), and a status:
- * active, missed (needed and not used), idle (nothing called for it) or off.
+ * active, missed (needed and not used), idle (nothing called for it) or off. A missed one names its
+ * last 10 gate events, newest first, each with the session it fell in (`misses`, 2.16).
  */
 export function coverage(db: DatabaseSync, now: number, def: Defined, range: Range = "7d") {
   const from = since(range, now);
@@ -678,16 +682,17 @@ export function coverage(db: DatabaseSync, now: number, def: Defined, range: Ran
     ),
   );
   // A warning is logged once per session, a block once per refused call: counted apart.
-  const missed = new Map<string, { warn: number; block: number; last: number }>();
+  const missed = new Map<string, { warn: number; block: number; last: number; at: number[] }>();
   for (const e of all(
     "select detail, ts, type from events where ts >= ? and type in ('warn','block') and (detail like 'skill %' or detail like 'agent %')",
   )) {
     const t = gateTarget(e.detail);
     if (!t) continue;
     const k = `${t.kind}:${t.name}`;
-    const m = missed.get(k) ?? { warn: 0, block: 0, last: 0 };
+    const m = missed.get(k) ?? { warn: 0, block: 0, last: 0, at: [] };
     m[e.type as "warn" | "block"]++;
     m.last = Math.max(m.last, e.ts);
+    m.at.push(e.ts);
     missed.set(k, m);
   }
   const hinted = new Map<string, number>();
@@ -704,6 +709,10 @@ export function coverage(db: DatabaseSync, now: number, def: Defined, range: Ran
           ? "active"
           : "idle";
   const where = (kind: string, name: string) => def.where?.[`${kind}:${name}`] ?? "other";
+  // A gate event names no session (2.16): it fell in the main session that last ran a call before it.
+  const sessionAt = db.prepare("select session from runs where started_at <= ? and session not like '%/agent-%' order by started_at desc limit 1");
+  const missesOf = (at: number[] = []) =>
+    [...at].sort((a, b) => b - a).slice(0, 10).map((ts) => ({ ts, session: ((sessionAt.get(ts) as { session: string } | undefined)?.session ?? null) }));
   const used = (kind: "skill" | "agent", name: string, runs: typeof loads) => {
     const n = runs.get(name)?.n ?? 0;
     const last = runs.get(name)?.last ?? null;
@@ -723,6 +732,7 @@ export function coverage(db: DatabaseSync, now: number, def: Defined, range: Ran
       warned: miss?.warn ?? 0,
       blocked: miss?.block ?? 0,
       lastMissedAt: miss?.last ?? null,
+      misses: missesOf(miss?.at),
       hinted: hints,
       status: status(n, last, miss?.last ?? null),
     };
@@ -740,6 +750,7 @@ export function coverage(db: DatabaseSync, now: number, def: Defined, range: Ran
         needed: null,
         missed: 0,
         lastMissedAt: null,
+        misses: [] as { ts: number; session: string | null }[],
         hinted: 0,
         warned: 0,
         blocked: 0,
@@ -762,6 +773,7 @@ export function coverage(db: DatabaseSync, now: number, def: Defined, range: Ran
         needed: null,
         missed: 0,
         lastMissedAt: null,
+        misses: [] as { ts: number; session: string | null }[],
         hinted: 0,
         warned: 0,
         blocked: 0,

@@ -1,7 +1,7 @@
 // Shared by the fold's tests: history.db prepared over a repository as the filler prepares it, and
 // folded step by step, each step in its own transaction.
 import type { DatabaseSync } from "node:sqlite";
-import { folder } from "../src/analyze/history/fold.ts";
+import { type FoldOpts, folder } from "../src/analyze/history/fold.ts";
 import type { Job } from "../src/collect/fill.ts";
 import { catBlobs, runGit } from "../src/collect/gitrun.ts";
 import { type Need, scanPiece } from "../src/collect/history-scan.ts";
@@ -67,9 +67,9 @@ export function counting(db: DatabaseSync) {
 }
 
 /** Folds from `base` to `to`, each step in its own transaction; each commit's dirty set, by pos. */
-export function foldAll(db: DatabaseSync, root: string, base: number, to: number, fresh = false, cfg: Pick<WitConfig, "architecture"> = normalise({})) {
+export function foldAll(db: DatabaseSync, root: string, base: number, to: number, fresh = false, cfg: Pick<WitConfig, "architecture"> = normalise({}), opts: FoldOpts = {}) {
   const dirty = new Map<number, number[]>();
-  let f = folder(db, cfg);
+  let f = folder(db, cfg, opts);
   for (;;) {
     const s = f.step(base, to);
     if (s.kind === "done") return dirty;
@@ -82,7 +82,7 @@ export function foldAll(db: DatabaseSync, root: string, base: number, to: number
     db.exec("commit");
     dirty.set(s.pos, s.dirty);
     // A filler stopped after every transaction: the next one starts with nothing in memory.
-    if (fresh) f = folder(db, cfg);
+    if (fresh) f = folder(db, cfg, opts);
   }
 }
 

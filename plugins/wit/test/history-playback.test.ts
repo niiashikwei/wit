@@ -313,8 +313,8 @@ test("each key's visible button is there: every keys-table row that names a tran
   assert.match(pbBar(PB_IDLE, PC, { help: true }), /data-pb="help" aria-label="Keys" aria-expanded="true">Keys/);
 });
 
-// @req ARCH-28 UX-24
-test("the chapter notice: persistent and focusable, the release's tag or the summary item's card with its commit, AI mark and Show me, then ▶ Continue and Explore here; text escaped", () => {
+// @req ARCH-28 UX-24 ARCH-38
+test("the chapter notice: persistent and focusable, the release's tag or the summary item's (a flag's or, 2.14, an entity's) card with its commit, AI mark and Show me, then ▶ Continue and Explore here; text escaped", () => {
   const href = (focus: string | null, to: { only?: string | null; sel?: string | null }) => `#code?focus=${focus}&only=${to.only}&sel=${to.sel}`;
   const rel = pbNotice({ kind: "release", name: "v2.11.0", words: "abc1234 'feat: <b>' 3 Mar 2026" }, { href });
   assert.match(rel, /^<section id="pb-notice" class="pb-notice" tabindex="-1" aria-labelledby="pb-notice-h"><h4 id="pb-notice-h">Paused at a chapter<\/h4>/);
@@ -325,6 +325,12 @@ test("the chapter notice: persistent and focusable, the release's tag or the sum
   assert.match(flag, /<span class="hs-rank">#1<\/span> <span class="hs-cls">introduced<\/span> <span class="hs-story">a cycle between src\/b\/i\.ts and src\/b\/t\.ts<\/span>/);
   assert.match(flag, /c13abcd 'feat: tax' 1 Mar 2026 · no AI mark/);
   assert.match(flag, /<a class="hs-show" href="#code\?focus=src\/b&amp;only=cycles&amp;sel=src\/b\/i\.ts">Show me<\/a>/);
+  // A new endpoint or table (2.14): its class and story, its commit and mark, and Show me on its key.
+  const e = { key: "api:POST /invoices", class: "added", story: "endpoint POST /invoices added in c13abcd (code and <OpenAPI>)", commit: { sha: "c13", attribution: { label: "AI (Claude Code)", basis: "trailer" } } };
+  const entity = pbNotice({ kind: "entity", item: e, words: "c13abcd 'feat: create' 1 Mar 2026" }, { href });
+  assert.match(entity, /<p class="pb-card"><span class="hs-cls">added<\/span> <span class="hs-story">endpoint POST \/invoices added in c13abcd \(code and &lt;OpenAPI&gt;\)<\/span><\/p>/);
+  assert.match(entity, /c13abcd 'feat: create' 1 Mar 2026 · AI \(Claude Code\) \(trailer\)/);
+  assert.match(entity, /<a class="hs-show" href="#code\?focus=api:POST \/invoices&amp;only=null&amp;sel=api:POST \/invoices">Show me<\/a>/);
 });
 
 // @req UX-26

@@ -3,7 +3,7 @@
 // and its equal table out; every string escaped, the input never written to. The layout is the
 // dashboard's own squarify (charts.js). Names carry a cv prefix: the page bundle shares one scope.
 import { squarify } from "../charts.js";
-import { esc, fmtNum, fmtPct } from "../format.js";
+import { esc, fmtCount, fmtNum, fmtPct } from "../format.js";
 
 /** The colour measures, with the words a cell and the legend use. */
 export const CV_MEASURES = { complexity: "max complexity", churn: "churn", coverage: "coverage", size: "size" };
@@ -36,17 +36,27 @@ export function cvHeat(measure, n, all) {
 
 /** A module's figure for a measure, in words. */
 function cvMeasureText(measure, n) {
-  if (measure === "churn") return `churn ${fmtNum(n.churn)} lines`;
+  if (measure === "churn") return `churn ${fmtCount(n.churn, "line")}`;
   if (measure === "coverage") return n.coverage == null ? "coverage not measured" : `coverage ${fmtPct(n.coverage)}`;
-  if (measure === "size") return `${fmtNum(n.files)} files`;
+  if (measure === "size") return fmtCount(n.files, "file");
   return n.maxCyclomatic == null ? "max complexity not measured" : `max complexity ${fmtNum(n.maxCyclomatic)}`;
 }
 
 /** A node's name for people: its name, else its path, else "(root)". */
 export const cvName = (n) => n.name || n.path || "(root)";
 
-/** A label cut to fit `chars`, keeping its end (a path's end says most). */
-export const cvFit = (s, chars) => (s.length > chars ? `…${s.slice(-(chars - 1))}` : s);
+/**
+ * A box's label cut to fit `chars` (the treemap's and the dependency map's), keeping its end (a path's end says most):
+ * the whole name when it fits, else its end from the start of a word (after a `/`, `.`, `_`, `-` or space), so what a
+ * box shows is words of its accessible name (axe's label-content-name-mismatch, ARCH-39); a name with no break in its
+ * end keeps the end as it is.
+ */
+export function cvFit(s, chars) {
+  if (s.length <= chars) return s;
+  const tail = s.slice(-(chars - 1));
+  const cut = /[/._\- ]/.test(s[s.length - tail.length - 1]) ? 0 : tail.search(/[/._\- ]/) + 1;
+  return `…${tail.slice(cut)}`;
+}
 
 /** The modules as a table: the same figures as the picture, each module a link to its level. */
 export function cvModuleTable(nodes, href, caption) {
@@ -72,7 +82,7 @@ export function cvRenderTreemap(nodes, opts) {
       const n = byId.get(c.id);
       const heat = cvHeat(measure, n, nodes);
       const name = cvName(n);
-      const words = `${name}: ${fmtNum(n.nloc)} lines, ${cvMeasureText(measure, n)}`;
+      const words = `${name}: ${fmtCount(n.nloc, "line")}, ${cvMeasureText(measure, n)}`;
       const text = c.w > 64 && c.h > 30 ? `<text class="cv-l" x="${(c.x + 7).toFixed(1)}" y="${(c.y + 18).toFixed(1)}" aria-hidden="true">${esc(cvFit(name, Math.floor(c.w / 7.5)))}</text>` : "";
       return `<a class="cv-node" href="${esc(opts.href(n.path))}" data-focus="${esc(n.path)}" tabindex="0" aria-label="${esc(words)}"><rect x="${(c.x + 1).toFixed(1)}" y="${(c.y + 1).toFixed(1)}" width="${Math.max(0, c.w - 2).toFixed(1)}" height="${Math.max(0, c.h - 2).toFixed(1)}" rx="3" fill="var(--cv-heat-${heat ?? "none"})"/>${text}</a>`;
     })

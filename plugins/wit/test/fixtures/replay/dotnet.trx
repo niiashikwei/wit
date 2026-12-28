@@ -1,0 +1,92 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TestRun id="7c5e8dc7-1d74-442f-845f-36009a1123e5" name="@Mac 2026-12-23 16:24:37" xmlns="http://microsoft.com/schemas/VisualStudio/TeamTest/2010">
+  <Times creation="2026-12-23T16:24:37.4804120-05:00" queuing="2026-12-23T16:24:37.4804120-05:00" start="2026-12-23T16:24:37.0878870-05:00" finish="2026-12-23T16:24:37.4837710-05:00" />
+  <TestSettings name="default" id="1912e402-ea00-4e64-9bdd-3f39e9281e89">
+    <Deployment runDeploymentRoot="_Mac_2026-12-23_16_24_37" />
+  </TestSettings>
+  <Results>
+    <UnitTestResult executionId="2c7cdd49-686d-49bd-9cf8-17db2bae5ec3" testId="59099699-e903-4e62-620a-a2e1115cef21" testName="Shop.Tests.CartTests.Discount_applies" computerName="Mac" duration="00:00:00.0010300" startTime="2026-12-23T16:24:37.4246980-05:00" endTime="2026-12-23T16:24:37.4246980-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Failed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="2c7cdd49-686d-49bd-9cf8-17db2bae5ec3">
+      <Output>
+        <ErrorInfo>
+          <Message>Assert.Equal() Failure: Values differ
+Expected: 9
+Actual:   8</Message>
+          <StackTrace>   at Shop.Tests.CartTests.Discount_applies() in /work/Shop.Tests/UnitTest1.cs:line 9
+   at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+   at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)</StackTrace>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="51512f74-fe34-44dd-9fbb-0bb1352d7116" testId="e8a60664-eef2-f5a3-7b0e-87bd83e67b12" testName="Shop.Tests.CartTests.Total_sums_lines" computerName="Mac" duration="00:00:00.0022968" startTime="2026-12-23T16:24:37.4148340-05:00" endTime="2026-12-23T16:24:37.4148340-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="51512f74-fe34-44dd-9fbb-0bb1352d7116" />
+    <UnitTestResult executionId="db5936a7-817b-4687-b9f0-19424a146b5d" testId="be4b68af-4591-e2c2-2a6c-d067c8603ec9" testName="Shop.Tests.CartTests.Positive(n: 1)" computerName="Mac" duration="00:00:00.0001066" startTime="2026-12-23T16:24:37.4142650-05:00" endTime="2026-12-23T16:24:37.4142650-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="db5936a7-817b-4687-b9f0-19424a146b5d" />
+    <UnitTestResult executionId="7e92f029-9e7c-4691-b9c6-19206b0f4100" testId="c0e88759-258e-a851-9f5a-a61c047d3d8f" testName="Shop.Tests.CartTests.Tax_later" computerName="Mac" duration="00:00:00.0010000" startTime="2026-12-23T16:24:37.4147840-05:00" endTime="2026-12-23T16:24:37.4147840-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="NotExecuted" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="7e92f029-9e7c-4691-b9c6-19206b0f4100">
+      <Output>
+        <ErrorInfo>
+          <Message>pending</Message>
+        </ErrorInfo>
+      </Output>
+    </UnitTestResult>
+    <UnitTestResult executionId="ef6ad034-fd0d-4165-97df-6c85c6cec677" testId="61224b26-da0f-d4a8-1252-1bef613b7d75" testName="Shop.Tests.CartTests.Positive(n: 2)" computerName="Mac" duration="00:00:00.0022891" startTime="2026-12-23T16:24:37.4122690-05:00" endTime="2026-12-23T16:24:37.4123110-05:00" testType="13cdc9d9-ddb5-4fa4-a97d-d965ccfc6d4b" outcome="Passed" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" relativeResultsDirectory="ef6ad034-fd0d-4165-97df-6c85c6cec677" />
+  </Results>
+  <TestDefinitions>
+    <UnitTest name="Shop.Tests.CartTests.Discount_applies" storage="/work/shop.tests/bin/debug/net8.0/shop.tests.dll" id="59099699-e903-4e62-620a-a2e1115cef21">
+      <Execution id="2c7cdd49-686d-49bd-9cf8-17db2bae5ec3" />
+      <TestMethod codeBase="/work/Shop.Tests/bin/Debug/net8.0/Shop.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Shop.Tests.CartTests" name="Discount_applies" />
+    </UnitTest>
+    <UnitTest name="Shop.Tests.CartTests.Tax_later" storage="/work/shop.tests/bin/debug/net8.0/shop.tests.dll" id="c0e88759-258e-a851-9f5a-a61c047d3d8f">
+      <Execution id="7e92f029-9e7c-4691-b9c6-19206b0f4100" />
+      <TestMethod codeBase="/work/Shop.Tests/bin/Debug/net8.0/Shop.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Shop.Tests.CartTests" name="Tax_later" />
+    </UnitTest>
+    <UnitTest name="Shop.Tests.CartTests.Positive(n: 2)" storage="/work/shop.tests/bin/debug/net8.0/shop.tests.dll" id="61224b26-da0f-d4a8-1252-1bef613b7d75">
+      <Execution id="ef6ad034-fd0d-4165-97df-6c85c6cec677" />
+      <TestMethod codeBase="/work/Shop.Tests/bin/Debug/net8.0/Shop.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Shop.Tests.CartTests" name="Positive" />
+    </UnitTest>
+    <UnitTest name="Shop.Tests.CartTests.Total_sums_lines" storage="/work/shop.tests/bin/debug/net8.0/shop.tests.dll" id="e8a60664-eef2-f5a3-7b0e-87bd83e67b12">
+      <Execution id="51512f74-fe34-44dd-9fbb-0bb1352d7116" />
+      <TestMethod codeBase="/work/Shop.Tests/bin/Debug/net8.0/Shop.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Shop.Tests.CartTests" name="Total_sums_lines" />
+    </UnitTest>
+    <UnitTest name="Shop.Tests.CartTests.Positive(n: 1)" storage="/work/shop.tests/bin/debug/net8.0/shop.tests.dll" id="be4b68af-4591-e2c2-2a6c-d067c8603ec9">
+      <Execution id="db5936a7-817b-4687-b9f0-19424a146b5d" />
+      <TestMethod codeBase="/work/Shop.Tests/bin/Debug/net8.0/Shop.Tests.dll" adapterTypeName="executor://xunit/VsTestRunner2/netcoreapp" className="Shop.Tests.CartTests" name="Positive" />
+    </UnitTest>
+  </TestDefinitions>
+  <TestEntries>
+    <TestEntry testId="59099699-e903-4e62-620a-a2e1115cef21" executionId="2c7cdd49-686d-49bd-9cf8-17db2bae5ec3" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="e8a60664-eef2-f5a3-7b0e-87bd83e67b12" executionId="51512f74-fe34-44dd-9fbb-0bb1352d7116" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="be4b68af-4591-e2c2-2a6c-d067c8603ec9" executionId="db5936a7-817b-4687-b9f0-19424a146b5d" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="c0e88759-258e-a851-9f5a-a61c047d3d8f" executionId="7e92f029-9e7c-4691-b9c6-19206b0f4100" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestEntry testId="61224b26-da0f-d4a8-1252-1bef613b7d75" executionId="ef6ad034-fd0d-4165-97df-6c85c6cec677" testListId="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+  </TestEntries>
+  <TestLists>
+    <TestList name="Results Not in a List" id="8c84fa94-04c1-424b-9868-57a2d4851a1d" />
+    <TestList name="All Loaded Results" id="19431567-8539-422a-85d7-44ee4e166bda" />
+  </TestLists>
+  <ResultSummary outcome="Failed">
+    <Counters total="5" executed="4" passed="3" failed="1" error="0" timeout="0" aborted="0" inconclusive="0" passedButRunAborted="0" notRunnable="0" notExecuted="0" disconnected="0" warning="0" completed="0" inProgress="0" pending="0" />
+    <Output>
+      <StdOut>[xUnit.net 00:00:00.00] xUnit.net VSTest Adapter v2.5.6+bf9b858c26 (64-bit .NET 8.0.19)
+[xUnit.net 00:00:00.04]   Discovering: Shop.Tests
+[xUnit.net 00:00:00.07]   Discovered:  Shop.Tests
+[xUnit.net 00:00:00.07]   Starting:    Shop.Tests
+[xUnit.net 00:00:00.10]       pending
+[xUnit.net 00:00:00.11]       Assert.Equal() Failure: Values differ
+[xUnit.net 00:00:00.11]       Expected: 9
+[xUnit.net 00:00:00.11]       Actual:   8
+[xUnit.net 00:00:00.11]       Stack Trace:
+[xUnit.net 00:00:00.11]         /work/Shop.Tests/UnitTest1.cs(9,0): at Shop.Tests.CartTests.Discount_applies()
+[xUnit.net 00:00:00.11]            at System.RuntimeMethodHandle.InvokeMethod(Object target, Void** arguments, Signature sig, Boolean isConstructor)
+[xUnit.net 00:00:00.11]            at System.Reflection.MethodBaseInvoker.InvokeWithNoArgs(Object obj, BindingFlags invokeAttr)
+[xUnit.net 00:00:00.11]   Finished:    Shop.Tests
+Test 'Shop.Tests.CartTests.Tax_later' was skipped in the test run.
+</StdOut>
+    </Output>
+    <RunInfos>
+      <RunInfo computerName="Mac" outcome="Warning" timestamp="2026-12-23T16:24:37.4150150-05:00">
+        <Text>[xUnit.net 00:00:00.10]     Shop.Tests.CartTests.Tax_later [SKIP]</Text>
+      </RunInfo>
+      <RunInfo computerName="Mac" outcome="Error" timestamp="2026-12-23T16:24:37.4235410-05:00">
+        <Text>[xUnit.net 00:00:00.11]     Shop.Tests.CartTests.Discount_applies [FAIL]</Text>
+      </RunInfo>
+    </RunInfos>
+  </ResultSummary>
+</TestRun>

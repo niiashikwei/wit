@@ -1,0 +1,75 @@
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-nfs-01
+spec:
+  capacity:
+    storage: 100Gi
+  accessModes:
+  - ReadWriteMany
+  persistentVolumeReclaimPolicy: Retain
+  nfs:
+    server: 10.0.0.12
+    path: /exports/data01
+  claimRef:
+    kind: PersistentVolumeClaim
+    name: claimed-elsewhere
+    namespace: data
+---
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: pv-nfs-02
+spec:
+  capacity:
+    storage: 100Gi
+  accessModes:
+  - ReadWriteMany
+  nfs:
+    server: 10.0.0.12
+    path: /exports/data02
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: claim-a
+  namespace: data
+spec:
+  accessModes:
+  - ReadWriteMany
+  volumeName: pv-nfs-02
+  resources:
+    requests:
+      storage: 50Gi
+  dataSource:
+    name: snapshot-source
+    kind: VolumeSnapshot
+    apiGroup: snapshot.storage.k8s.io
+---
+apiVersion: storage.k8s.io/v1
+kind: StorageClass
+metadata:
+  name: gp3
+  annotations:
+    storageclass.kubernetes.io/is-default-class: "true"
+provisioner: ebs.csi.aws.com
+volumeBindingMode: WaitForFirstConsumer
+parameters:
+  type: gp3
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshotClass
+metadata:
+  name: csi-snapclass
+driver: ebs.csi.aws.com
+deletionPolicy: Delete
+---
+apiVersion: snapshot.storage.k8s.io/v1
+kind: VolumeSnapshot
+metadata:
+  name: claim-a-nightly
+  namespace: data
+spec:
+  volumeSnapshotClassName: csi-snapclass
+  source:
+    persistentVolumeClaimName: claim-a

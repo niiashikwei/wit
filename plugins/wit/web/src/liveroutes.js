@@ -19,12 +19,16 @@ function keepTokens(p, d) {
 function showMoments(p, d) {
   p.coachMoments(d);
 }
-/** A Setup panel's route: its answer goes in `state[key]`, then it is drawn (and `after`, if any). */
-function panelRoute(key, render, after) {
+/** The overview answer for the page's scope: kept (the project it names is the page's project), and the project button drawn again. */
+function keepOverview(p, d) {
+  p.state.overview = d;
+  p.syncProject();
+}
+/** A Practices › Tools panel's route: its answer goes in `state[key]`, then it is drawn. */
+function panelRoute(key, render) {
   return (p, d) => {
     p.state[key] = d;
     p.render[render]();
-    after?.(p);
   };
 }
 
@@ -39,10 +43,8 @@ export const LIVE_ROUTES = {
   wit_definitions: { view: setDefinitions },
   wit_prompts: { view: showMoments },
   wit_tokens: { view: keepTokens, panel: panelRoute("tok", "tokens"), err: "err-tok" },
-  wit_live: { panel: panelRoute("live", "live") },
-  wit_overview: { panel: panelRoute("overview", "overview", (p) => p.syncProject()), err: "err-overview" },
+  wit_overview: { panel: keepOverview },
   wit_timeline: { panel: panelRoute("tl", "timeline"), err: "err-tl" },
-  wit_coverage: { panel: panelRoute("cov", "coverage"), err: "err-cov" },
   wit_items: { panel: panelRoute("rows", "table"), err: "err-table" },
   // History's teaser (ARCH-25): read lazily for the Code tab (its own input, not the views'), kept and drawn there.
   wit_evolution: { lazy: keepTeaser },
@@ -78,13 +80,13 @@ export function liveAnswer(p, tool, args, d) {
     route.panel(p, d);
   }
   // Only the view on screen is drawn again; the others draw from state.sdlc when their tab is clicked.
-  if (p.viewTools().includes(tool) || (isPanel && p.state.view === "setup")) p.redraw();
+  if (p.viewTools().includes(tool) || (isPanel && p.state.view === "practices")) p.redraw();
 }
 
-/** A failed read: a connection problem for the whole page; a Setup panel's on its own line while Setup is on screen; the view on screen's status. */
+/** A failed read: a connection problem for the whole page; a Practices › Tools panel's on its own line while Practices is on screen; the view on screen's status. */
 export function liveFailure(p, tool, args, err) {
   if (CONNECTION_CODES.includes(err?.code)) return p.handleError(err);
   const route = LIVE_ROUTES[tool];
-  if (route?.err && p.state.view === "setup" && forPanel(p, tool, args)) p.handleError(err, route.err);
+  if (route?.err && p.state.view === "practices" && forPanel(p, tool, args)) p.handleError(err, route.err);
   if (p.viewTools().includes(tool)) p.syncStatus();
 }

@@ -1,8 +1,9 @@
 /**
- * Wit's own tool results read in your sessions (BUD-6), in headless Chrome on a frozen store: a
+ * Wit's own tool results read in your sessions (BUD-6, BUD-17), in headless Chrome on a frozen store: a
  * session that called a Wit MCP tool whose result was 4,000 characters, read by Sonnet. The Cost
- * view's card of Wit's own spend shows it as its own part, estimated at about 4 characters a token
- * at that model's input price, beside the API's answer. Skips with a message when no Chrome is installed.
+ * view's card of Wit's own spend shows it as its own part, counted from Claude Code's usage: the
+ * turn's input growth less the last reply (2,000 − 900 − 100) as a cache write at that model's price,
+ * beside the API's answer. Skips with a message when no Chrome is installed.
  *
  * Run: npm run build && npx playwright test req-cost-reads
  */
@@ -10,13 +11,13 @@ import assert from "node:assert/strict";
 import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { slug } from "../../src/core/paths.ts";
-import { costOf } from "../../src/core/pricing.ts";
+import { priceOf } from "../../src/core/pricing.ts";
 import { fmtMoney } from "../../web/src/format.js";
 import { NOW, uiTest } from "./fixtures.ts";
 import { answers, squash, view } from "./req-cost-helpers.ts";
 
 const MODEL = "claude-sonnet-4-5";
-const RESULT_CHARS = 4000;
+const RESULT_CHARS = 4000; // 1,000 tokens at 4 characters a token, as the turn's growth says too
 const test = uiTest("wit-req-reads", {
   extra: (root, tmp) => {
     const b = { sessionId: "w1", cwd: root, gitBranch: "main" };
@@ -34,20 +35,20 @@ const test = uiTest("wit-req-reads", {
 
 type Budget = { cost: number; parts: { id: string; label: string; unit: string; count: number; cost: number; unpriced: number }[] };
 
-// @req BUD-6
-test("Wit's tool results read in a session show as their own part of Wit's spend: about 4 characters a token at the reading model's input price, an estimate", async ({ S }) => {
+// @req BUD-6 BUD-17
+test("Wit's tool results read in a session show as their own part of Wit's spend: counted from Claude Code's usage, the turn's growth as a cache write at the reading model's price", async ({ S }) => {
   const o = await view(S, "#cost");
   const [b] = answers<Budget>(S, o, "wit_budget");
   const reads = b.parts.find((p) => p.id === "reads")!;
-  const expected = costOf(MODEL, { tokensIn: RESULT_CHARS / 4, tokensOut: 0, tokensCached: 0 });
+  const expected = ((2000 - 900 - 100) * priceOf(MODEL)!.cacheWrite) / 1e6;
   assert.equal(reads.count, 1);
   assert.equal(reads.unpriced, 0);
   assert.ok(Math.abs(reads.cost - expected) < 1e-12, `${reads.cost} vs ${expected}`);
   const items = (await o.page.locator("section.budget ul.plain li").allInnerTexts()).map(squash);
   const line = items.find((i) => i.startsWith(reads.label));
   assert.ok(line, `a line for ${reads.label} in ${JSON.stringify(items)}`);
-  assert.equal(line, `${reads.label} 1 result · ${fmtMoney(expected)}`, "its count and its dollars at the reading model's input price");
-  assert.match(reads.label, /estimate/);
+  assert.equal(line, `${reads.label} 1 result · ${fmtMoney(expected)}`, "its count and its dollars at the reading model's cache-write price");
+  assert.match(reads.label, /counted from Claude Code's usage/);
   assert.deepEqual(o.errors, []);
   await o.page.close();
 });

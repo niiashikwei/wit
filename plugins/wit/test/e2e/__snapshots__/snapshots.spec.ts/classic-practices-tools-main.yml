@@ -1,0 +1,703 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Practices
+  - heading "Practices › Tools" [level=1]
+  - paragraph: Are my practices and tools helping?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Practices":
+    - navigation "Practices views":
+      - link "By practice":
+        - /url: "#practices"
+      - link "Tools":
+        - /url: "#practices?pic=tools"
+      - link "Products":
+        - /url: "#practices?pic=products"
+      - link "Machine":
+        - /url: "#practices?pic=machine"
+    - paragraph: Which tools need a look?
+    - paragraph: 28 tools, none needs a look.
+    - button "Hook p95 time – No data yet"
+    - button "What is Hook p95 time?": ⓘ
+    - button "Blocks 0"
+    - paragraph: 0 worked around
+    - button "What is Blocks?": ⓘ
+    - button "Skill hints – No data yet"
+    - button "What is Skill hints?": ⓘ
+    - button "Agent runs 4 trend flat 0%"
+    - button "What is Agent runs?": ⓘ
+    - status
+    - group "Kind":
+      - button "All 28" [pressed]
+      - button "Hooks 9"
+      - button "Skills 12"
+      - button "Agents 7"
+      - button "Rules 0"
+      - button "MCP & built-in 0"
+    - group "Status":
+      - button "Any status" [pressed]
+      - button "Active"
+      - button "Missed 0"
+      - button "Idle 26"
+    - checkbox "Only candidates to remove (0)"
+    - text: Only candidates to remove (0)
+    - region "Wit 26":
+      - heading "Wit 26" [level=2]
+      - 'table "Wit: its hooks, skills and agents"':
+        - caption: "Wit: its hooks, skills and agents"
+        - rowgroup:
+          - row "On Name Kind Wit's usage check Runs p95 Blocks (around) Skill hints Practice served Agent model fit":
+            - columnheader "On"
+            - columnheader "Name"
+            - columnheader "Kind"
+            - columnheader "Wit's usage check"
+            - columnheader "Runs"
+            - columnheader "p95"
+            - columnheader "Blocks (around)"
+            - columnheader "Skill hints"
+            - columnheader "Practice served"
+            - columnheader "Agent model fit"
+        - rowgroup:
+          - row "Wit hook session_start session_start hook idle 7 days 0 – 0 (0) – no practice –":
+            - cell "Wit hook session_start":
+              - switch "Wit hook session_start" [checked]
+            - rowheader "session_start":
+              - button "session_start"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit hook snapshot snapshot hook idle 7 days 0 – 0 (0) – no practice –":
+            - cell "Wit hook snapshot":
+              - switch "Wit hook snapshot" [checked]
+            - rowheader "snapshot":
+              - button "snapshot"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit hook pre_read pre_read hook idle 7 days 0 – 0 (0) – no practice –":
+            - cell "Wit hook pre_read":
+              - switch "Wit hook pre_read" [checked]
+            - rowheader "pre_read":
+              - button "pre_read"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit hook pre_bash pre_bash hook idle 7 days 0 – 0 (0) – no practice –":
+            - cell "Wit hook pre_bash":
+              - switch "Wit hook pre_bash" [checked]
+            - rowheader "pre_bash":
+              - button "pre_bash"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit hook post_tool post_tool hook idle 7 days 0 – 0 (0) – no practice –":
+            - cell "Wit hook post_tool":
+              - switch "Wit hook post_tool" [checked]
+            - rowheader "post_tool":
+              - button "post_tool"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit hook user_prompt user_prompt hook idle 7 days 0 – 0 (0) – TDD, 100% coverage, every requirement and path, Healthy testing pyramid, SOLID design, Requirements fully met, Research first, Plan first, then clarify, Playable mockup before UI work, Parallelise non-conflicting work –":
+            - cell "Wit hook user_prompt":
+              - switch "Wit hook user_prompt" [checked]
+            - rowheader "user_prompt":
+              - button "user_prompt"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "TDD, 100% coverage, every requirement and path, Healthy testing pyramid, SOLID design, Requirements fully met, Research first, Plan first, then clarify, Playable mockup before UI work, Parallelise non-conflicting work"
+            - cell "–"
+          - row "Wit hook subagent_start subagent_start hook idle 7 days 0 – 0 (0) – TDD, 100% coverage, every requirement and path, Healthy testing pyramid, SOLID design, Requirements fully met, Research first, Plan first, then clarify –":
+            - cell "Wit hook subagent_start":
+              - switch "Wit hook subagent_start" [checked]
+            - rowheader "subagent_start":
+              - button "subagent_start"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "TDD, 100% coverage, every requirement and path, Healthy testing pyramid, SOLID design, Requirements fully met, Research first, Plan first, then clarify"
+            - cell "–"
+          - row "Wit hook pre_compact pre_compact hook idle 7 days 0 – 0 (0) – no practice –":
+            - cell "Wit hook pre_compact":
+              - switch "Wit hook pre_compact" [checked]
+            - rowheader "pre_compact":
+              - button "pre_compact"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit hook session_end session_end hook idle 7 days 0 – 0 (0) – no practice –":
+            - cell "Wit hook session_end":
+              - switch "Wit hook session_end" [checked]
+            - rowheader "session_end":
+              - button "session_end"
+            - cell "hook"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "0 (0)"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:api-cost-review wit:api-cost-review skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:api-cost-review":
+              - switch "Wit skill wit:api-cost-review" [checked]
+            - rowheader "wit:api-cost-review":
+              - button "wit:api-cost-review"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:bench wit:bench skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:bench":
+              - switch "Wit skill wit:bench" [checked]
+            - rowheader "wit:bench":
+              - button "wit:bench"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:coach wit:coach skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:coach":
+              - switch "Wit skill wit:coach" [checked]
+            - rowheader "wit:coach":
+              - button "wit:coach"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:compare wit:compare skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:compare":
+              - switch "Wit skill wit:compare" [checked]
+            - rowheader "wit:compare":
+              - button "wit:compare"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:dashboard wit:dashboard skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:dashboard":
+              - switch "Wit skill wit:dashboard" [checked]
+            - rowheader "wit:dashboard":
+              - button "wit:dashboard"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:discover wit:discover skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:discover":
+              - switch "Wit skill wit:discover" [checked]
+            - rowheader "wit:discover":
+              - button "wit:discover"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:export wit:export skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:export":
+              - switch "Wit skill wit:export" [checked]
+            - rowheader "wit:export":
+              - button "wit:export"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:process-report wit:process-report skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:process-report":
+              - switch "Wit skill wit:process-report" [checked]
+            - rowheader "wit:process-report":
+              - button "wit:process-report"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:process-review wit:process-review skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:process-review":
+              - switch "Wit skill wit:process-review" [checked]
+            - rowheader "wit:process-review":
+              - button "wit:process-review"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:token-audit wit:token-audit skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:token-audit":
+              - switch "Wit skill wit:token-audit" [checked]
+            - rowheader "wit:token-audit":
+              - button "wit:token-audit"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit skill wit:update wit:update skill idle 7 days 0 – – – no practice –":
+            - cell "Wit skill wit:update":
+              - switch "Wit skill wit:update" [checked]
+            - rowheader "wit:update":
+              - button "wit:update"
+            - cell "skill"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+          - row "Wit agent wit:implementer wit:implementer agent idle 7 days 0 – – – no practice fits":
+            - cell "Wit agent wit:implementer":
+              - switch "Wit agent wit:implementer" [checked]
+            - rowheader "wit:implementer":
+              - button "wit:implementer"
+            - cell "agent"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "fits"
+          - row "Wit agent wit:practice-design wit:practice-design agent idle 7 days 0 – – – SOLID design fits":
+            - cell "Wit agent wit:practice-design":
+              - switch "Wit agent wit:practice-design" [checked]
+            - rowheader "wit:practice-design":
+              - button "wit:practice-design"
+            - cell "agent"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "SOLID design"
+            - cell "fits"
+          - row "Wit agent wit:practice-requirements wit:practice-requirements agent idle 7 days 0 – – – Requirements fully met fits":
+            - cell "Wit agent wit:practice-requirements":
+              - switch "Wit agent wit:practice-requirements" [checked]
+            - rowheader "wit:practice-requirements":
+              - button "wit:practice-requirements"
+            - cell "agent"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "Requirements fully met"
+            - cell "fits"
+          - row "Wit agent wit:practice-tests wit:practice-tests agent idle 7 days 0 – – – TDD, 100% coverage, every requirement and path, Healthy testing pyramid fits":
+            - cell "Wit agent wit:practice-tests":
+              - switch "Wit agent wit:practice-tests" [checked]
+            - rowheader "wit:practice-tests":
+              - button "wit:practice-tests"
+            - cell "agent"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "TDD, 100% coverage, every requirement and path, Healthy testing pyramid"
+            - cell "fits"
+          - row "Wit agent wit:scout wit:scout agent idle 7 days 0 – – – no practice fits":
+            - cell "Wit agent wit:scout":
+              - switch "Wit agent wit:scout" [checked]
+            - rowheader "wit:scout":
+              - button "wit:scout"
+            - cell "agent"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "fits"
+          - row "Wit agent wit:token-steward wit:token-steward agent idle 7 days 0 – – – no practice fits":
+            - cell "Wit agent wit:token-steward":
+              - switch "Wit agent wit:token-steward" [checked]
+            - rowheader "wit:token-steward":
+              - button "wit:token-steward"
+            - cell "agent"
+            - cell "idle 7 days"
+            - cell "0"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "fits"
+    - region "This project 1":
+      - heading "This project 1" [level=2]
+      - 'table "This project: its hooks, skills and agents"':
+        - caption: "This project: its hooks, skills and agents"
+        - rowgroup:
+          - row "On Name Kind Wit's usage check Runs p95 Blocks (around) Skill hints Practice served Agent model fit":
+            - columnheader "On"
+            - columnheader "Name"
+            - columnheader "Kind"
+            - columnheader "Wit's usage check"
+            - columnheader "Runs"
+            - columnheader "p95"
+            - columnheader "Blocks (around)"
+            - columnheader "Skill hints"
+            - columnheader "Practice served"
+            - columnheader "Agent model fit"
+        - rowgroup:
+          - row "This project agent reviewer reviewer agent active 4 – – – no practice fits":
+            - cell "This project agent reviewer":
+              - switch "This project agent reviewer" [checked]
+            - rowheader "reviewer":
+              - button "reviewer"
+            - cell "agent"
+            - cell "active"
+            - cell "4"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "fits"
+    - region "Home folder 1":
+      - heading "Home folder 1" [level=2]
+      - paragraph: "Set in your home folder (~/.claude): shown here, changed there."
+      - 'table "Home folder: its hooks, skills and agents"':
+        - caption: "Home folder: its hooks, skills and agents"
+        - rowgroup:
+          - row "On Name Kind Wit's usage check Runs p95 Blocks (around) Skill hints Practice served Agent model fit":
+            - columnheader "On"
+            - columnheader "Name"
+            - columnheader "Kind"
+            - columnheader "Wit's usage check"
+            - columnheader "Runs"
+            - columnheader "p95"
+            - columnheader "Blocks (around)"
+            - columnheader "Skill hints"
+            - columnheader "Practice served"
+            - columnheader "Agent model fit"
+        - rowgroup:
+          - row "On · set in ~/.claude; change it there ship built in skill active 8 – – – no practice –":
+            - cell "On · set in ~/.claude; change it there"
+            - rowheader "ship built in":
+              - button "ship"
+              - text: built in
+            - cell "skill"
+            - cell "active"
+            - cell "8"
+            - cell "–"
+            - cell "–"
+            - cell "–"
+            - cell "no practice"
+            - cell "–"
+    - region "Hooks, skills and agents":
+      - heading "Hooks, skills and agents" [level=3]
+      - paragraph: 27 of 27 on
+      - paragraph: "Every switch is backed up and can be undone (switch it back, or `wit undo item:<id>`). Changes take effect in your next session."
+      - region "This project 1 of 1 on":
+        - heading "This project 1 of 1 on" [level=4]
+        - paragraph: Defined in this project's .claude/ folder, or by a plugin enabled for it. Off adds a deny rule to .claude/settings.json, or moves a hook into .claude/wit-disabled-hooks.json.
+        - heading "Hooks (0)" [level=5]
+        - paragraph: None.
+        - heading "Skills (0)" [level=5]
+        - paragraph: None.
+        - heading "Agents (1)" [level=5]
+        - list:
+          - listitem:
+            - text: reviewer .claude/agents/reviewer.md
+            - paragraph: "Off: Wit adds the deny rule `Agent(reviewer)` to .claude/settings.json."
+            - text: "on"
+      - region "Wit 26 of 26 on":
+        - heading "Wit 26 of 26 on" [level=4]
+        - paragraph: "The hooks, skills and agents Wit's plugin brings. Off for this project only: Wit's hooks skip, its skills and agents get a deny rule."
+        - heading "Hooks (9)" [level=5]
+        - list:
+          - listitem:
+            - text: "session_start SessionStart wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "snapshot SessionStart wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "pre_read PreToolUse · Read wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "pre_bash PreToolUse · Bash wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "post_tool PostToolUse · * wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "user_prompt UserPromptSubmit wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "subagent_start SubagentStart wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "pre_compact PreCompact wit: hooks/hooks.json"
+            - paragraph: "Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+          - listitem:
+            - text: "session_end SessionEnd wit: hooks/hooks.json"
+            - paragraph: "Off stops Wit collecting what it records for this project. Off: Wit's hook skips in this project (listed in .claude/wit.json's disabled_hooks)."
+            - text: "on"
+        - heading "Skills (11)" [level=5]
+        - list:
+          - listitem:
+            - text: "wit:api-cost-review wit: skills/api-cost-review/SKILL.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:api-cost-review)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:bench wit: commands/bench.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:bench)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:coach wit: commands/coach.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:coach)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:compare wit: commands/compare.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:compare)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:dashboard wit: commands/dashboard.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:dashboard)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:discover wit: commands/discover.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:discover)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:export wit: commands/export.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:export)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:process-report wit: commands/process-report.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:process-report)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:process-review wit: skills/process-review/SKILL.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:process-review)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:token-audit wit: skills/token-audit/SKILL.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:token-audit)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:update wit: commands/update.md"
+            - paragraph: "Off: Wit adds the deny rule `Skill(wit:update)` to .claude/settings.json."
+            - text: "on"
+        - heading "Agents (6)" [level=5]
+        - list:
+          - listitem:
+            - text: "wit:implementer wit: agents/implementer.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:implementer)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:practice-design wit: agents/practice-design.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:practice-design)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:practice-requirements wit: agents/practice-requirements.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:practice-requirements)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:practice-tests wit: agents/practice-tests.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:practice-tests)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:scout wit: agents/scout.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:scout)` to .claude/settings.json."
+            - text: "on"
+          - listitem:
+            - text: "wit:token-steward wit: agents/token-steward.md"
+            - paragraph: "Off: Wit adds the deny rule `Agent(wit:token-steward)` to .claude/settings.json."
+            - text: "on"
+      - region "Home directory 0 of 0 on":
+        - heading "Home directory 0 of 0 on" [level=4]
+        - paragraph: "Set in your home folder: they affect every project. Shown on or off here, never changed: change them in ~/.claude yourself."
+        - paragraph: "Set in your home folder: shown, not changed here."
+        - heading "Hooks (0)" [level=5]
+        - paragraph: None.
+        - heading "Skills (0)" [level=5]
+        - paragraph: None.
+        - heading "Agents (0)" [level=5]
+        - paragraph: None.
+    - text: Agents' own replies over the last 14 days, judged like prompts
+    - heading "Agent models" [level=2]
+    - paragraph:
+      - text: An agent's
+      - code: "model:"
+      - text: is worth it when its runs are heavy; one that mostly searches or makes small edits costs less on Haiku (
+      - code: scout
+      - text: ) or Sonnet (
+      - code: implementer
+      - text: ).
+    - paragraph: No agents ran in the last 14 days.
+    - region "Timeline":
+      - text: In the order they fired · hover or tab to a bar for what it did, click for its runs
+      - heading "Timeline" [level=2]
+      - text: Session
+      - combobox "Session to show":
+        - option "s2 · feature/x · 6 runs · last 11:05 AM" [selected]
+        - option "s1 · main · 6 runs · last 11:05 AM"
+      - group "Timeline range":
+        - button "Last hour" [pressed]
+        - button "Today"
+      - group "Hooks, skills and agents over time, one lane each":
+        - img "6 runs from 11:00 AM to 12:00 PM": 11:10 AM 11:20 AM 11:30 AM 11:40 AM 11:50 AM 12:00 PM Skills Agents
+      - paragraph: "6 runs · red: blocked, failed or changes required · amber: warned or overridden"
+      - group: The same runs as a list, newest last
+    - region "Work vs orchestration":
+      - text: Last 7 days · new tokens, each reply counted once
+      - heading "Work vs orchestration" [level=2]
+      - paragraph:
+        - text: "Work: tool calls that do the task (edits, tests, builds, reads, browsers). Orchestration: agents, messages, skill loads, plans, task lists, and commands that only look or wait ("
+        - code: git status
+        - text: ","
+        - code: gh run watch
+        - text: "). Replies: turns with no tool call, talking to you or to the agent's parent. A turn with both kinds of call is split by its calls. Cached reads (the same context read again each turn) are shown apart."
+      - text: "Work 0% 0 new · 0 cached reads Orchestration 100% 43k new · 360k cached reads Replies 0% 0 new · 0 cached reads Context from hooks and skills ~0 estimated tokens added · hooks ~0 · skills ~0 work orchestration replies faded: its agents"
+      - heading "By session click to narrow" [level=3]
+      - list:
+        - listitem:
+          - button "s1 · main"
+          - text: 22k · 100% orch.
+        - listitem:
+          - button "s2 · feature/x"
+          - text: 22k · 100% orch.
+      - 'heading "By agent type faded: agents it started" [level=3]'
+      - list:
+        - listitem: No agent ran in this range.
+      - heading "Context added by hooks estimate · output ÷ 4" [level=3]
+      - list:
+        - listitem: Nothing in this range.
+      - heading "Context added by skills estimate · loads × SKILL.md ÷ 4" [level=3]
+      - list:
+        - listitem: Nothing in this range.
+      - 'group "New tokens per day: work, orchestration and replies"':
+        - text: New tokens per day
+        - img "New tokens per day, split into work, orchestration and replies": 0 20k 40k 60k 06-01
+    - region "Rules, MCP and built-in tools, run by run":
+      - text: Click a row to see its runs
+      - heading "Rules, MCP and built-in tools, run by run" [level=2]
+      - group "Table":
+        - button "Hooks" [pressed]
+        - button "Rules that blocked or warned"
+        - button "Skills"
+        - button "Agents"
+        - button "Tools"
+      - paragraph: "Each hook script: how often it ran and how long it took. Red p95 is over the budget for its event (PreToolUse < 1 s, PostToolUse < 10 s, Stop < 60 s). Without hook timing (wit init), only runs that printed are counted."
+      - table:
+        - rowgroup:
+          - row "Name Runs ↓ p50 p95 Max Total Outcomes Last":
+            - columnheader "Name":
+              - button "Name"
+            - columnheader "Runs ↓":
+              - button "Runs ↓"
+            - columnheader "p50":
+              - button "p50"
+            - columnheader "p95":
+              - button "p95"
+            - columnheader "Max":
+              - button "Max"
+            - columnheader "Total":
+              - button "Total"
+            - columnheader "Outcomes":
+              - button "Outcomes"
+            - columnheader "Last":
+              - button "Last"
+        - rowgroup:
+          - row "Nothing in this range and scope.":
+            - cell "Nothing in this range and scope."

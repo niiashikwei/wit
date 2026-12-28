@@ -1,0 +1,6 @@
+# {{ .Values.workers.queue.enabled }} gates this file in the real chart
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: queue-worker
+  namespace: platform

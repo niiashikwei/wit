@@ -51,21 +51,21 @@ test("wit --version, the help's first line and the MCP server's reported version
   assert.equal(JSON.parse(r.stdout.split("\n")[0]!).result.serverInfo.version, VERSION);
 });
 
-// @req PKG-14 PKG-6
-test("every /wit: command, skill and the MCP server start cli.js with Node's experimental warning off, and each command run as written answers with nothing on stderr", () => {
+// @req PKG-14 PKG-6 PKG-15
+test("every /wit: command, skill and the MCP server start cli.js through the Node launcher with Node's experimental warning off, and each command run as written answers with nothing on stderr", () => {
   const { w } = seeded();
   const where = [...readdirSync(join(PLUGIN, "commands")).map((f) => join(PLUGIN, "commands", f)), ...readdirSync(join(PLUGIN, "skills")).map((d) => join(PLUGIN, "skills", d, "SKILL.md")), join(PLUGIN, ".mcp.json")].filter(existsSync);
-  const lines = where.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/node((?: --[\w=-]+)*) "?\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/surfaces\/cli\.js"? ?([a-z]*(?: (?:init|plan))?)/g)].map((m) => ({ f: basename(f), flags: m[1]!.trim(), cmd: m[2]! })));
+  const lines = where.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/sh "\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/wit-node"((?: --[\w=-]+)*) "\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/surfaces\/cli\.js" ?([a-z]*(?: (?:init|plan))?)/g)].map((m) => ({ f: basename(f), flags: m[1]!.trim(), cmd: m[2]! })));
   const mcp = JSON.parse(readFileSync(join(PLUGIN, ".mcp.json"), "utf8")).mcpServers.wit.args as string[];
-  assert.equal(mcp[0], "--disable-warning=ExperimentalWarning", ".mcp.json");
+  assert.deepEqual(mcp.slice(0, 3), ["${CLAUDE_PLUGIN_ROOT}/bin/wit-node", "--recheck", "--disable-warning=ExperimentalWarning"], ".mcp.json");
   assert.ok(lines.length >= 10, String(lines.length));
   for (const l of lines) assert.equal(l.flags, "--disable-warning=ExperimentalWarning", `${l.f}: node ${l.flags} cli.js ${l.cmd}`);
   // Serving waits for ever and a scan asks the public registries: every other one runs here, as written.
   const cmds = [...new Set(lines.map((l) => l.cmd))].filter((c) => c && !["serve", "scan"].includes(c));
   assert.ok(cmds.length >= 8, cmds.join(", "));
-  const script = CLI;
+  // As written: through the launcher, which runs this Node (WIT_NODE), on the CLI the suite tests.
   for (const c of cmds) {
-    const r = spawnSync(process.execPath, ["--disable-warning=ExperimentalWarning", script, ...c.split(" "), ...(c === "audit" ? [w.work] : []), "--project", w.work], { encoding: "utf8", env: env(w) });
+    const r = spawnSync("sh", [join(PLUGIN, "bin", "wit-node"), "--disable-warning=ExperimentalWarning", CLI, ...c.split(" "), ...(c === "audit" ? [w.work] : []), "--project", w.work], { encoding: "utf8", env: { ...env(w), WIT_NODE: process.execPath } });
     ok(r, c);
   }
 });

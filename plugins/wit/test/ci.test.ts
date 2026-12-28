@@ -14,8 +14,9 @@ import { type Improvement, type Inputs, rank } from "../src/improve/improvements
 import { coverageHolds, guardrails, snapshotAt, testCountHolds, testsNotWeakened } from "../src/improve/guardrails.ts";
 import { decide, experiment, hoursPerWeek, hoursSaved, hoursSince, MIN_RUNS, momentOf, samples } from "../src/improve/experiments.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
-import { renderCi, renderDelivery } from "../web/src/views.js";
-import { VIEWS } from "../web/src/nav.js";
+import { renderCi } from "../web/src/views.js";
+import { renderDelivery } from "../web/src/code/delivery.js";
+import { PICS } from "../web/src/code/pics.js";
 import { tmp } from "./sdlc-helpers.ts";
 
 const T0 = Date.parse("2026-11-02T10:00:00Z"); // a Monday
@@ -332,14 +333,14 @@ test("wit_ci and wit_improvements answer through the API, and the Delivery tab s
   assert.equal((tool("wit_improvements").run(p, { around: "2026-11-03" }, now) as any).experiments[1].metric, "ci");
   const plain = tool("wit_improvements").run(p, {}, now) as any;
   assert.equal(plain.experiments.length, 1);
-  // The Flow view reads wit_ci and shows the path and bottlenecks.
-  assert.ok(VIEWS.find((v) => v.key === "flow")!.tools.includes("wit_ci"));
+  // Code › Delivery reads wit_ci and shows the path and bottlenecks (FLOW-14).
+  assert.ok(PICS.code.find((p: { key: string }) => p.key === "delivery")!.tools.includes("wit_ci"));
   const html = renderCi(ci);
   for (const s of ["CI critical path", "Median critical path", "unit", "t-warn", "min/wk"]) assert.ok(html.includes(s), s);
   assert.equal(renderCi(null), "");
   assert.ok(renderCi({ runs: 0 }).includes('"gh": true'));
   assert.ok(renderCi({ ...ci, bottlenecks: [{ stage: "e2e", minutesPerWeek: 1, shareOfCriticalPath: 1, trend: "rising" }] }).includes("var(--s8)"));
-  assert.ok(renderDelivery(null, ci).includes("Waiting"));
+  assert.ok(renderDelivery({ wit_dora: null, wit_ci: ci }, "").includes("Loading…"));
 });
 
 // @req CI-5

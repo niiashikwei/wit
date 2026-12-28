@@ -18,6 +18,7 @@ import {
   log,
   recordSaving,
   saveState,
+  setSpendProject,
              
 } from "./store.js";
 import { notice } from "./update.js";
@@ -278,7 +279,9 @@ export function run(event                    ) {
   try {
     const handler = HANDLERS[event ?? ""];
     if (!handler || !Object.hasOwn(HANDLERS, event )) return;
-    if (disabledHere(event , isDict(inp) ? (inp         ) : {})) return;
+    const input = isDict(inp) ? (inp         ) : {};
+    if (disabledHere(event , input)) return;
+    setSpendProject(process.env.CLAUDE_PROJECT_DIR || (typeof input.cwd === "string" ? input.cwd : null));
     handler(inp         , loadTuning());
   } catch {
     /* hooks never break the session */

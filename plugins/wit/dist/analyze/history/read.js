@@ -41,6 +41,7 @@ export function frameOf(r
                        
                          
                           
+                      
                   
                   
                     
@@ -55,6 +56,7 @@ export function frameOf(r
     reason: why?.reason ?? null,
     retry_after_s: ok && !why ? null : why ? why.retry : 2,
     readiness: r.ready,
+    read: r.read,
     inputs_version: r.inputs_version,
     horizon: r.horizon,
     head: r.head ?? NO_HEAD,

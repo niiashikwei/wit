@@ -1,0 +1,59 @@
+generator client {
+  provider = "prisma-client-js"
+  previewFeatures = ["views"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Page {
+  id Int @default(autoincrement()) @id
+  path String @unique
+  title String
+  status PageStatus
+  revisions Revision[]
+  media Media[]
+
+  @@map("pages")
+}
+
+model Revision {
+  id Int @id @default(autoincrement())
+  pageId Int @map("page_id")
+  body String @db.Text
+  number Int
+  page Page @relation(fields: [pageId], references: [id])
+
+  @@unique([pageId, number])
+  @@map("revisions")
+}
+
+model Media {
+  id Int @id @default(autoincrement())
+  url String
+  alt String?
+  pageId Int? @map("page_id")
+  page Page? @relation(fields: [pageId], references: [id], onDelete: SetNull)
+
+  @@map("media")
+}
+
+enum PageStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+view PublishedPage {
+  id Int @unique
+  path String
+  title String
+  @@map("published_pages")
+}
+
+view RevisionCount {
+  pageId Int @unique
+  revisions Int
+}

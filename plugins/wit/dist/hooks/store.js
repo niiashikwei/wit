@@ -11,9 +11,10 @@
  * contents, file paths, full commands, or tool outputs. WIT_METRICS=off disables recording.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, writeFileSync, appendFileSync } from "node:fs";
-import { join } from "node:path";
+import { chmodSync, closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync, appendFileSync } from "node:fs";
+import { basename, dirname, join, resolve } from "node:path";
 import { get, isDict, pyCompact, pyDumps, pyFixed, pyIndent, pyStr } from "./compat.js";
+import { checkoutOf, slug } from "./checkout.js";
 
 /** `os.path.expanduser`: a leading ~ is the home folder. */
 export const expandUser = (p        ) => (p === "~" || p.startsWith("~/") ? (process.env.HOME ?? "") + p.slice(1) : p);
@@ -114,6 +115,15 @@ export function emit(eventName        , systemMessage                = null, fie
   if (read) recordInjection(eventName, read.length);
 }
 
+/** A folder's project key, as Wit's store names it: the shared git-free resolver (checkout.ts, beside it: a hook imports only its own folder), then its slug. */
+export const projectSlug = (dir        )         => slug(checkoutOf(dir));
+
+/** The project the running hook's spend is for (BUD-16), set once from its event. */
+let spendProject                = null;
+export function setSpendProject(dir               ) {
+  spendProject = dir ? projectSlug(dir) : null;
+}
+
 /**
  * One injection in Wit's spend log (spend.jsonl, read by core/budget.ts): its time, event and size in
  * tokens (about 4 characters a token, rounded up: an estimate), never its text, and unpriced (the
@@ -123,7 +133,7 @@ export function recordInjection(eventName        , chars        ) {
   if (!recording()) return;
   try {
     mkdirSync(home(), { recursive: true });
-    appendFileSync(join(home(), "spend.jsonl"), `${JSON.stringify({ at: Date.now(), part: "inject", usd: null, count: 1, tokens: Math.ceil(chars / 4), est: true, event: eventName })}\n`);
+    appendFileSync(join(home(), "spend.jsonl"), `${JSON.stringify({ at: Date.now(), part: "inject", usd: null, count: 1, tokens: Math.ceil(chars / 4), est: true, event: eventName, ...(spendProject ? { project: spendProject } : {}) })}\n`);
   } catch {
     /* hooks never break the session */
   }

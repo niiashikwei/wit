@@ -1,0 +1,1788 @@
+{
+  "family": "sql",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "table public.users"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.users.id"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.users.email"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.users.display_name"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.users.created_at"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.users.is_admin"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "table public.orders"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.orders.id"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.orders.user_id"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.orders.total_cents"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.orders.status"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "column public.orders.placed_at"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "fk public.orders.user_id -> public.users"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "index public.users(lower(email))"
+    },
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "key": "index public.orders(user_id,placed_at)"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "table profiles"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "column profiles.id"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "column profiles.userid"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "column profiles.bio"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "column profiles.tags"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "column profiles.avatar_url"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "fk profiles.userid -> public.users"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "column public.users.last_login_at"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "column public.users.locale"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "drop column public.users.is_admin"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "rename column public.orders.total_cents -> amount_cents"
+    },
+    {
+      "fixture": "fixtures/postgres/002_profiles.sql",
+      "framework": "postgres",
+      "key": "rename table public.orders -> purchases"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "table public.invoices"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "column public.invoices.id"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "column public.invoices.purchase_id"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "column public.invoices.amount"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "column public.invoices.currency"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "column public.invoices.issued_on"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "fk public.invoices.purchase_id -> public.purchases"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "key": "index public.invoices(issued_on)"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "drop index users_email_lower_idx"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "drop table legacy_sessions"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "drop table legacy_tokens"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "drop column public.users.locale"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "table import_staging"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "column import_staging.line_no"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "column import_staging.payload"
+    },
+    {
+      "fixture": "fixtures/postgres/004_cleanup.sql",
+      "framework": "postgres",
+      "key": "index import_staging(line_no)"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "key": "table audit_log"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "key": "column audit_log.id"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "key": "column audit_log.table_name"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "key": "column audit_log.changed_by"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "key": "column audit_log.changed_at"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "key": "fk audit_log.changed_by -> users"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "table users"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column users.id"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column users.email"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column users.name"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column users.created_at"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column users.updated_at"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "index users(email)"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "index users(created_at)"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "table orders"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column orders.id"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column orders.user_id"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column orders.amount"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column orders.status"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "column orders.note"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "index orders(user_id)"
+    },
+    {
+      "fixture": "fixtures/mysql/V1__create_users.sql",
+      "framework": "mysql",
+      "key": "fk orders.user_id -> users"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "table products"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column products.id"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column products.sku"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column products.title"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column products.price_cents"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column products.description"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "index products(sku)"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "index products(title,description)"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "table order_items"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column order_items.order_id"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column order_items.product_id"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "column order_items.qty"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "fk order_items.order_id -> orders"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "fk order_items.product_id -> products"
+    },
+    {
+      "fixture": "fixtures/mysql/V2__products.sql",
+      "framework": "mysql",
+      "key": "index order_items(product_id)"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "column users.phone"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "column users.avatar_url"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "index users(phone)"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "rename column orders.note -> customer_note"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "fk orders.user_id -> users"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "drop index ft_products_text"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "drop column products.description"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "rename column users.name -> full_name"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "rename table order_items -> line_items"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "rename table products -> catalogue_items"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "drop column users.updated_at"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "key": "drop table sessions"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "table audit_events"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "column audit_events.id"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "column audit_events.actor_id"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "column audit_events.payload"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "index audit_events(actor_id)"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "fk audit_events.actor_id -> users"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "index audit_events(actor_id,id)"
+    },
+    {
+      "fixture": "fixtures/mysql/V4__audit.sql",
+      "framework": "mysql",
+      "key": "drop index idx_items_product"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "table notes"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column notes.id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column notes.title"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column notes.body"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column notes.created_at"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column notes.folder_id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "fk notes.folder_id -> folders"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "table folders"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column folders.id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column folders.name"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column folders.parent_id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "fk folders.parent_id -> folders"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "table tags"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column tags.id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column tags.label"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "table note_tags"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column note_tags.note_id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "column note_tags.tag_id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "index notes(folder_id)"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "key": "index tags(label)"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "column notes.pinned"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "column notes.archived_at"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "rename column notes.body -> content"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "rename table folders -> notebooks"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "rename table note_tags -> note_labels"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "drop column notes.archived_at"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "drop index idx_notes_folder"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "index notes(pinned,created_at)"
+    },
+    {
+      "fixture": "fixtures/sqlite/0002_changes.sql",
+      "framework": "sqlite",
+      "key": "drop table old_cache"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "table attachments_new"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "column attachments_new.id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "column attachments_new.note_id"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "column attachments_new.file_name"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "column attachments_new.size_bytes"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "column attachments_new.mime"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "fk attachments_new.note_id -> notes"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "drop table attachments"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "rename table attachments_new -> attachments"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "key": "index attachments(note_id)"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "table settings"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "column settings.key"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "column settings.value"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "column settings.updated"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "table sync_state"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "column sync_state.device"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "column sync_state.cursor"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "column sync_state.last_seen"
+    },
+    {
+      "fixture": "fixtures/sqlite/0004_settings.sql",
+      "framework": "sqlite",
+      "key": "index sync_state(device)"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "table dbo.customers"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.customerid"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.email"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.displayname"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.createdutc"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.rowversion"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "table dbo.orders"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.orders.orderid"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.orders.customerid"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.orders.total"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.orders.notes"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.orders.placedat"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "fk dbo.orders.customerid -> dbo.customers"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "index dbo.orders(customerid,placedat)"
+    },
+    {
+      "fixture": "fixtures/sqlserver/001_Create.sql",
+      "framework": "sqlserver",
+      "key": "index dbo.customers(email)"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.phone"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.country"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.customers.region"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "drop column dbo.orders.notes"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "rename column dbo.customers.displayname -> fullname"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "rename table dbo.orders -> salesorders"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "column dbo.salesorders.shippedat"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "key": "fk dbo.salesorders.customerid -> dbo.customers"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "table inventory.warehouses"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "column inventory.warehouses.warehouseid"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "column inventory.warehouses.code"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "column inventory.warehouses.city"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "table inventory.stock"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "column inventory.stock.warehouseid"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "column inventory.stock.sku"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "column inventory.stock.quantity"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "column inventory.stock.total"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "fk inventory.stock.warehouseid -> inventory.warehouses"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "index inventory.stock(sku)"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "index inventory.warehouses(city)"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "drop index ix_stock_sku"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "drop table inventory.legacy"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "drop table dbo.temp_import"
+    },
+    {
+      "fixture": "fixtures/sqlserver/003_Inventory.sql",
+      "framework": "sqlserver",
+      "key": "drop table dbo.temp_export"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "table audit.events"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "column audit.events.eventid"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "column audit.events.customerid"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "column audit.events.actor"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "column audit.events.payload"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "column audit.events.at"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "fk audit.events.customerid -> dbo.customers"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "rename column audit.events.at -> occurredat"
+    },
+    {
+      "fixture": "fixtures/sqlserver/004_Audit.sql",
+      "framework": "sqlserver",
+      "key": "index audit.events(occurredat)"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/postgres/001_init.sql",
+      "framework": "postgres",
+      "what": "CREATE SCHEMA, not a table"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "what": "CREATE SEQUENCE, not a table"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "what": "ALTER COLUMN SET DEFAULT adds no column"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "what": "ADD CONSTRAINT PRIMARY KEY is neither a column nor an index"
+    },
+    {
+      "fixture": "fixtures/postgres/003_billing.sql",
+      "framework": "postgres",
+      "what": "ALTER TABLE OWNER TO changes no schema"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE in a comment inside a $$ function body"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "what": "ALTER TABLE ADD COLUMN in an EXECUTE string inside a $$ body"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE inside a $body$ function body"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "what": "DROP TABLE inside a $body$ function body"
+    },
+    {
+      "fixture": "fixtures/postgres/005_audit.sql",
+      "framework": "postgres",
+      "what": "CREATE TRIGGER, not a table"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE VIEW"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE OR REPLACE VIEW with a column list"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE MATERIALIZED VIEW"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE TEMP TABLE"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE TEMPORARY TABLE IF NOT EXISTS"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE LOCAL TEMPORARY TABLE AS SELECT"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE GLOBAL TEMP TABLE"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE in an INSERT string literal"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "DROP TABLE in an INSERT string literal"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "ALTER TABLE ADD COLUMN in an UPDATE string literal"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "DELETE, a DML statement"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE INDEX in a SELECT string literal"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE in a block comment"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "ALTER TABLE ADD COLUMN in a block comment"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "DROP TABLE in a line comment"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE INDEX in a line comment"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE in a string inside a DO $$ block"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE in a COMMENT ON string"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE TYPE AS ENUM"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE DOMAIN"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE EXTENSION"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "DROP VIEW"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "DROP SEQUENCE"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "DROP FUNCTION"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "ALTER COLUMN SET NOT NULL"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "ADD CONSTRAINT CHECK"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "RENAME CONSTRAINT"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "ALTER INDEX RENAME"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "ADD CONSTRAINT UNIQUE (a constraint, not an index)"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "GRANT"
+    },
+    {
+      "fixture": "fixtures/postgres/views_and_dml.sql",
+      "framework": "postgres",
+      "what": "CREATE POLICY"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "ALTER TABLE in a PREPARE string"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "COPY"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE in a format() string"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "CREATE TABLE in an E'' escape string with a backslash quote"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "DROP TABLE in a $tag$ string"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "DROP TABLE in a quoted procedure body"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "a BEGIN ATOMIC function body"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "CREATE RULE"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "ALTER COLUMN TYPE"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "SET SCHEMA"
+    },
+    {
+      "fixture": "fixtures/postgres/dynamic_and_routines.sql",
+      "framework": "postgres",
+      "what": "REFRESH MATERIALIZED VIEW"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "what": "MODIFY COLUMN changes a type and adds no column"
+    },
+    {
+      "fixture": "fixtures/mysql/V3__alter.sql",
+      "framework": "mysql",
+      "what": "DROP FOREIGN KEY drops a constraint"
+    },
+    {
+      "fixture": "fixtures/mysql/routines.sql",
+      "framework": "mysql",
+      "what": "CREATE TABLE inside a DELIMITER procedure body"
+    },
+    {
+      "fixture": "fixtures/mysql/routines.sql",
+      "framework": "mysql",
+      "what": "ALTER TABLE ADD COLUMN inside a procedure body"
+    },
+    {
+      "fixture": "fixtures/mysql/routines.sql",
+      "framework": "mysql",
+      "what": "DROP TABLE inside an IF in a procedure body"
+    },
+    {
+      "fixture": "fixtures/mysql/routines.sql",
+      "framework": "mysql",
+      "what": "CREATE FUNCTION with a DEFINER, not a table"
+    },
+    {
+      "fixture": "fixtures/mysql/routines.sql",
+      "framework": "mysql",
+      "what": "CREATE TRIGGER, not a table"
+    },
+    {
+      "fixture": "fixtures/mysql/routines.sql",
+      "framework": "mysql",
+      "what": "CREATE EVENT whose DO is a DELETE"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE TABLE in a -- comment"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "ALTER TABLE ADD COLUMN in a # comment"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "DROP TABLE in a block comment"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE VIEW"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE OR REPLACE ALGORITHM=MERGE VIEW"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE TEMPORARY TABLE"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE TEMPORARY TABLE ... SELECT"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "DROP TEMPORARY TABLE"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE TABLE in a JSON string literal"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "DROP TABLE in a double-quoted string"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "ALTER TABLE DROP COLUMN in an UPDATE string"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "REPLACE INTO, a DML statement"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "DELETE, a DML statement"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "RENAME TABLE in a SELECT string"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE INDEX in a SET @ddl string"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "ALTER COLUMN SET DEFAULT"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "ADD CONSTRAINT CHECK"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "RENAME INDEX"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "ADD PRIMARY KEY"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "ADD UNIQUE (a constraint, not a named index)"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "DROP PRIMARY KEY"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "ENGINE= table option"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE DATABASE"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "CREATE USER"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "DROP VIEW"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "TRUNCATE TABLE"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "LOCK TABLES"
+    },
+    {
+      "fixture": "fixtures/mysql/misc.sql",
+      "framework": "mysql",
+      "what": "OPTIMIZE TABLE"
+    },
+    {
+      "fixture": "fixtures/sqlite/0001_init.sql",
+      "framework": "sqlite",
+      "what": "PRAGMA foreign_keys"
+    },
+    {
+      "fixture": "fixtures/sqlite/0003_attachments.sql",
+      "framework": "sqlite",
+      "what": "INSERT ... SELECT, a DML statement"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE TABLE in a comment inside a trigger body"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE TRIGGER, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE TRIGGER IF NOT EXISTS with a CASE ... END inside"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "DROP TABLE in a RAISE string"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE VIEW IF NOT EXISTS"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE TEMP VIEW"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE TEMP TABLE"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE TEMPORARY TABLE IF NOT EXISTS"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE VIRTUAL TABLE USING fts5"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE VIRTUAL TABLE USING rtree"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE TABLE in an INSERT string"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "ALTER TABLE ADD COLUMN in an INSERT OR REPLACE string"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "DROP INDEX in an UPDATE string"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "DELETE, a DML statement"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "CREATE INDEX in a SELECT string"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "ALTER TABLE RENAME in a block comment"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "ALTER TABLE DROP COLUMN in a line comment"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "ATTACH DATABASE"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "DROP VIEW"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "DROP TRIGGER"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "REINDEX"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "VACUUM"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "ANALYZE"
+    },
+    {
+      "fixture": "fixtures/sqlite/triggers_views.sql",
+      "framework": "sqlite",
+      "what": "PRAGMA table_info"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "CREATE TABLE in a string"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "CREATE UNIQUE INDEX in a string"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "ALTER TABLE RENAME in a string after a doubled quote"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "DROP TABLE in the same string"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "DROP INDEX in a string after a double-quoted value"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "WITH RECURSIVE, a query"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "CREATE TABLE in a LIKE pattern"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "SELECT from sqlite_schema"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "EXPLAIN QUERY PLAN"
+    },
+    {
+      "fixture": "fixtures/sqlite/seed_strings.sql",
+      "framework": "sqlite",
+      "what": "SAVEPOINT and RELEASE"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "what": "ADD CONSTRAINT DEFAULT ... FOR, a default constraint"
+    },
+    {
+      "fixture": "fixtures/sqlserver/002_Alter.sql",
+      "framework": "sqlserver",
+      "what": "ALTER COLUMN changes a type and adds no column"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TABLE #temp inside a procedure body"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TABLE inside a procedure body"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "ALTER TABLE ADD inside a procedure body"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP TABLE inside a procedure body"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE INDEX in a procedure body with no BEGIN, up to GO"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE FUNCTION, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TRIGGER, not a table"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE VIEW"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TABLE #Staging, a temp table"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TABLE ##GlobalStaging, a global temp table"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DECLARE @t TABLE, a table variable"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TABLE in a SELECT string"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "ALTER TABLE DROP COLUMN in an N'' string"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP TABLE in an UPDATE string"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DELETE, a DML statement"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE INDEX in sp_executesql's string"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "sp_rename of an INDEX"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TABLE in a line comment"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "ALTER TABLE ADD in a block comment"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP TABLE in a nested block comment"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE TYPE AS TABLE, a table type"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE SCHEMA"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE SYNONYM"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "CREATE STATISTICS"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP CONSTRAINT"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "NOCHECK CONSTRAINT"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "ALTER COLUMN"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "SET (LOCK_ESCALATION)"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "ALTER INDEX REBUILD"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP STATISTICS"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP VIEW IF EXISTS"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP PROCEDURE IF EXISTS"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "DROP TABLE #Staging"
+    },
+    {
+      "fixture": "fixtures/sqlserver/procs_and_strings.sql",
+      "framework": "sqlserver",
+      "what": "TRUNCATE TABLE"
+    }
+  ]
+}

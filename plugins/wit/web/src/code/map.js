@@ -9,13 +9,14 @@
 // shares one scope.
 import { esc, fmtBytes, fmtNum, fmtPct } from "../format.js";
 import { PRODUCT_ORDER, productLabel } from "../lens.js";
-import { HX_BOX, hxLayout } from "../history/layout.js";
+import { HX_BOX, HX_ENTITY_ROOTS, hxEntityBoxes, hxEntityLayout, hxEntityRoots, hxLayout } from "../history/layout.js";
 import { hxCameraOf, hxKeyHint, hxNodeId, hxTouchAction, hxViewBox } from "../history/gestures.js";
-import { HX_CHANGES, HX_COLOURS, HX_FAMILIES, HX_GROUPS, hxFlagWords, hxMark, hxNodeName, hxOut, hxSeverity, hxStrip, hxStripWords, hxStroke, hxTone } from "../history/legend.js";
+import { HX_CHANGES, HX_COLOURS, HX_FAMILIES, HX_GROUPS, HX_KINDS, hxChangeWords, hxFlagWords, hxKeyline, hxMark, hxNodeName, hxOut, hxRoleWords, hxSeverity, hxStrip, hxStripWords, hxStroke, hxTone } from "../history/legend.js";
 import { HX_LIMITS, HX_LOD, hxLod, hxStripRoom, hxStripShown, SVG_MAX_NODES } from "../history/lod.js";
 import { COLOUR_LABELS } from "./pics.js";
 import { scGlyph } from "../scene/svg.js";
 import { rendererFor } from "../scene/stage.js";
+import { SC_MAP_SCENE, scHold } from "../scene/model.js";
 import { SC_FORCED_HATCH, SC_HATCH, SC_WHO_HATCH, scHeight, scXray } from "../scene/canvas.js";
 import { tlParts } from "../history/timeline.js";
 
@@ -45,6 +46,35 @@ function cvMapDefs() {
   return `<defs>${sev}${who}${pattern("hx-pwx", "hx-patw", SC_FORCED_HATCH["hx-wx"])}${pattern("hx-pn", "hx-patn", SC_FORCED_HATCH["hx-none"])}${arrow}</defs>`;
 }
 
+/** A kind's keyline (2.14) in a box (`box`: its x, y, width and height attributes): its class, kind and dash, never the outer stroke or the ring. */
+const cvKeyline = (kind, box) => `<rect class="hx-key hx-k-${kind}" data-kind="${kind}" ${box} stroke-dasharray="${HX_KINDS.find((e) => e.id === kind).dash}"/>`;
+
+/** An entity's change at the playhead (MapEntityAt's) as the Kinds legend counts it (ARCH-38): added, changed (a rename too) or removed; not yet added is none of them. */
+const CV_KIND_CHANGES = [["added", "added"], ["changed", "modified"], ["removed", "removed"]];
+/** A kind's cells by their change in History: "(2 added, 1 removed)", or "" with none changed. */
+function cvKindChanges(cells) {
+  const words = CV_KIND_CHANGES.map(([word, of]) => [cells.filter((f) => f.change === of).length, word]).filter(([n]) => n).map(([n, word]) => `${fmtNum(n)} ${word}`);
+  return words.length ? `<span class="hx-kc meta">(${esc(words.join(", "))})</span>` : "";
+}
+/**
+ * The Kinds legend (2.14): each kind at the level (an entity's, or a type's DDD role, likely apart) with its keyline's
+ * sample and how many cells carry it, in the kinds' order, and in History how many of them were added, changed and
+ * removed at the playhead (ARCH-38); none when no cell has a kind.
+ */
+function cvKindsLegend(nodes) {
+  const rows = [];
+  for (const e of HX_KINDS) {
+    for (const likely of [false, true]) {
+      const cells = nodes.filter((f) => hxKeyline(f) === e.id && (f.role?.confidence === "likely") === likely);
+      const n = cells.length;
+      if (!n) continue;
+      const word = likely ? hxRoleWords({ confidence: "likely" }, e.label) : e.label;
+      rows.push(`<li data-kind="${e.id}"><svg class="hx-sw" width="18" height="12" viewBox="0 0 18 12" aria-hidden="true"><rect class="hx-s0" x="0.5" y="0.5" width="17" height="11" rx="2"/>${cvKeyline(e.id, 'x="3" y="3" width="12" height="6"')}</svg><span>${esc(word)}</span><span class="hx-n">${fmtNum(n)}</span>${cvKindChanges(cells)}</li>`);
+    }
+  }
+  return rows.length ? `<div class="hx-kinds"><h5 class="hx-gh">Kinds</h5><ul class="plain">${rows.join("")}</ul></div>` : "";
+}
+
 /** A count in a sentence, in full (2,002). */
 const cvCount = (n) => n.toLocaleString("en-US");
 /**
@@ -66,8 +96,16 @@ const cvMid = (r) => `${(r.x + r.w / 2).toFixed(1)} ${(r.y + r.h / 2).toFixed(1)
 const cvHref = (f, o) => (f.link == null || f.link === f.path ? o.href(f.path) : o.href(f.link, { sel: f.path }));
 const cvBox = (r, inset) => `x="${(r.x + inset).toFixed(1)}" y="${(r.y + inset).toFixed(1)}" width="${Math.max(0, r.w - 2 * inset).toFixed(1)}" height="${Math.max(0, r.h - 2 * inset).toFixed(1)}"`;
 
-/** The tree the layout reads: a file in the focus's own folder (or the root) is a leaf of the root, every other file a leaf of its module, all in path order. */
-function cvMapTree(files, focus) {
+/**
+ * The entity roots (ARCH-36) by their key, each with its words (HX_ENTITY_ROOTS): the root's name and what it holds, in
+ * a name and its header. A root's node is named "API, root: 2 endpoints".
+ */
+const CV_MAP_ROOTS = Object.fromEntries(HX_ENTITY_ROOTS.map((r) => [r.key, r]));
+/** An entity (wit_codebase's or the Map at the playhead's, MapEntity) as the Map draws it: a cell named by its label and kind, with its change; no figure but its flags (none yet). */
+const cvEntityNode = (e) => ({ path: e.key, root: e.root, group: e.parent, label: e.label, kind: e.kind, bytes: 0, scanned: true, nloc: null, complexity: null, churn: 0, coverage: null, who: null, flags: [], measures: ["flags"], ...(e.change ? { change: e.change } : {}) });
+
+/** The tree the layout reads: a file in the focus's own folder (or the root) is a leaf of the root, every other file a leaf of its module, all in path order; after them the entity roots (`nodes`, at the system level), each a module of its entities. */
+function cvMapTree(files, focus, nodes = []) {
   const groups = new Map();
   const kids = [];
   for (const f of files) {
@@ -79,7 +117,18 @@ function cvMapTree(files, focus) {
     }
   }
   kids.sort((a, b) => (a.key < b.key ? -1 : 1));
-  return { key: "", children: kids };
+  const roots = hxEntityRoots(nodes.map((n) => ({ key: n.path, root: n.root, node: n }))).map((r) => ({ key: r.key, children: r.children.map((c) => ({ key: c.key, weight: 1, file: c.entity.node })) }));
+  return { key: "", children: [...kids, ...roots] };
+}
+
+/** The Map's rectangles: the source tree in its box, then (ARCH-36) the entity roots in their column, every entity cell one area; in that order. */
+function cvMapRects(drawn, entities) {
+  const pads = { header: 18, pad: 3 };
+  const boxes = hxEntityBoxes(entities.length);
+  if (!boxes) return hxLayout(drawn, HX_BOX, pads);
+  const source = { ...drawn, children: drawn.children.filter((c) => !CV_MAP_ROOTS[c.key]) };
+  const rects = [...hxLayout(source, boxes.source, pads), ...hxEntityLayout(entities.map((n) => ({ key: n.path, root: n.root })), boxes.entities, pads)];
+  return rects.map((r, i) => ({ ...r, order: i }));
 }
 
 /** A node's place in the tree: treeitem, its stable id, out of the tab order, its position in the level, and whether it is the active item. */
@@ -105,13 +154,16 @@ function cvMapCell(f, r, o) {
   const room = Math.floor((r.w - 10 - shown.length * HX_LOD.slot) / 7);
   const label = lod.label ? `<text class="hx-l" x="${(r.x + 6).toFixed(1)}" y="${(r.y + 16).toFixed(1)}" aria-hidden="true">${esc(cvMapFit(f.label ?? f.path.slice(f.path.lastIndexOf("/") + 1), room))}</text>` : "";
   const ring = sel && lod.ring ? `<rect class="hx-ring" ${cvBox(r, 2.5)} rx="2"/>` : "";
+  // A kind (2.14): its 1 px keyline inset 4 from the cell's rectangle, in the kind's dash; its word is in the name.
+  const kind = lod.keyline ? hxKeyline(f) : null;
+  const keyline = kind ? cvKeyline(kind, cvBox(r, 4.5)) : "";
   // History: the "+" pip in the top-left corner (as big as a ring needs), and a renamed file's arrow from its old place when that is drawn.
   const pip = lod.ring && f.flags.some((x) => x.new) ? `<g class="hx-pip" aria-hidden="true"><rect x="${(r.x + 2).toFixed(1)}" y="${(r.y + 2).toFixed(1)}" width="7" height="7" rx="1.5"/><path d="M${(r.x + 3.5).toFixed(1)} ${(r.y + 5.5).toFixed(1)}h4M${(r.x + 5.5).toFixed(1)} ${(r.y + 3.5).toFixed(1)}v4"/></g>` : "";
   const was = f.change && HX_CHANGES[f.change].arrow && o.rectOf?.get(f.from);
   const arrow = was ? `<path class="hx-ren" d="M${cvMid(was)}L${cvMid(r)}" marker-end="url(#hx-arw)"/>` : "";
   const k = Math.min(8, r.w / 3, r.h / 3);
   const tick = f.touched && o.reduced ? `<path class="hx-tick" d="M${(r.x + r.w - 1).toFixed(1)} ${(r.y + r.h - 1 - k).toFixed(1)}v${k.toFixed(1)}h-${k.toFixed(1)}z" aria-hidden="true"/>` : "";
-  return `<a class="${cls}" href="${esc(cvHref(f, o))}" data-focus="${esc(f.path)}"${f.link != null && f.link !== f.path ? ` data-link="${esc(f.link)}"` : ""} data-path="${esc(f.path)}" data-group="${esc(f.group)}" data-flags="${esc(f.flags.map((x) => x.family).join(" "))}" data-sev="${sev}"${f.change ? ` data-change="${f.change}"` : ""}${cvItem(f.path, o)} aria-label="${esc(hxNodeName(f, o.colour, o))}"><rect ${cvBox(r, 0.5)} rx="2"/>${ring}${label}${glyphs}${pip}${arrow}${tick}</a>`;
+  return `<a class="${cls}" href="${esc(cvHref(f, o))}" data-focus="${esc(f.path)}"${f.link != null && f.link !== f.path ? ` data-link="${esc(f.link)}"` : ""} data-path="${esc(f.path)}" data-group="${esc(f.group)}" data-flags="${esc(f.flags.map((x) => x.family).join(" "))}" data-sev="${sev}"${f.change ? ` data-change="${f.change}"` : ""}${cvItem(f.path, o)} aria-label="${esc(hxNodeName(f, o.colour, o))}"><rect ${cvBox(r, 0.5)} rx="2"/>${keyline}${ring}${label}${glyphs}${pip}${arrow}${tick}</a>`;
 }
 
 /**
@@ -124,11 +176,12 @@ function cvMapCell(f, r, o) {
 function cvMapModule(key, r, files, hidden, o) {
   const small = hidden.length ? ` +${fmtNum(hidden.length)} too small (${fmtNum(hidden.filter((f) => f.flags.length).length)} flagged)` : "";
   const node = cvModNode(key, files);
+  const head = node.label ?? cvMapRel(key, o.focus);
   const name = hxNodeName({ ...node, hidden: hidden.length }, o.colour, o);
   const segs = hxStrip(node.flags);
   const shown = r.header ? hxStripShown(hxStripWords(segs), hxStripRoom(r.w)) : "";
   const room = Math.floor((r.w - 8 - (shown ? shown.length * HX_LOD.char + 6 : 0)) / HX_LOD.char);
-  const label = r.header ? `<text class="hx-ml" x="${(r.x + 5).toFixed(1)}" y="${(r.y + 13).toFixed(1)}" aria-hidden="true">${esc(cvMapFit(`${cvMapRel(key, o.focus)}${small}`, room))}</text>` : "";
+  const label = r.header ? `<text class="hx-ml" x="${(r.x + 5).toFixed(1)}" y="${(r.y + 13).toFixed(1)}" aria-hidden="true">${esc(cvMapFit(`${head}${small}`, room))}</text>` : "";
   const strip = shown ? `<text class="hx-strip" x="${(r.x + r.w - 5).toFixed(1)}" y="${(r.y + 13).toFixed(1)}" text-anchor="end" aria-hidden="true">${esc(shown)}</text>` : "";
   const data = segs.map((x) => `${x.family}:${x.n}`).join(" ");
   return `<a class="cv-node hx-mod${o.sel === key ? " hx-sel" : ""}${o.tree.active === key ? " hx-act" : ""}" href="${esc(o.href(key))}" data-focus="${esc(key)}" data-strip="${data}"${cvItem(key, o)} aria-label="${esc(name)}"><rect class="hx-mbox" ${cvBox(r, 0.5)} rx="3"/>${label}</a>${strip}`;
@@ -172,7 +225,7 @@ function cvMapLegend(files, o) {
   const time = o.hist ? " In History, the Map holds every file of the range, so nothing moves as the playhead does, and each file's outline is its change since the range's start: solid when it changed, dashed when it was removed (a faded ghost keeps its place), dotted when it isn't added yet, with an arrow from a renamed file's old place. Its flags are those held at the playhead; a + marks a file with a flag that is new, worse or back since the start, and a check one with a flag fixed." : "";
   const how = `<details class="hx-how"><summary>How to read the map</summary><p>${o.hist ? "Each rectangle is a file in the range, the last commit's sized as there." : "Each rectangle is a file in the last commit;"} its area is the file's size in bytes. Files sit in their folder's box in path order, along a curve that keeps neighbours in the tree near each other on the map, so a file stays where it is as the code grows. Its colour is the Colour by you chose; with Flags, the more and the worse its flags, the stronger. A glyph names each flag, filled when Wit observed it and hollow when it is likely; a small cell shows the first that fit, and its name lists them all. Hatched cells were not measured by the scan (SQL, Dockerfiles and other config files are sized, not read). Select a family to show only its files. In 3D a building's height is its complexity (cyclomatic, its most complex function's), turned in quarter steps; a module is the flat plate under its files.${time}</p><dl class="hx-defs">${about}</dl></details>`;
   const hist = o.hist ? cvChangeLegend(files, o, { sw, gl }) : "";
-  return `<section class="hx-legend" aria-labelledby="hx-lg-h"><h4 id="hx-lg-h">Legend · Colour by ${esc(COLOUR_LABELS[o.colour])}</h4><ul class="hx-ramp plain">${ramp}</ul>${hist}<ul class="hx-fams plain">${fams}${muted}</ul>${fold}<p class="hx-marks meta">${marks.join(" · ")}</p>${how}</section>`;
+  return `<section class="hx-legend" aria-labelledby="hx-lg-h"><h4 id="hx-lg-h">Legend · Colour by ${esc(COLOUR_LABELS[o.colour])}</h4><ul class="hx-ramp plain">${ramp}</ul>${hist}<ul class="hx-fams plain">${fams}${muted}</ul>${fold}${cvKindsLegend(files)}<p class="hx-marks meta">${marks.join(" · ")}</p>${how}</section>`;
 }
 
 /**
@@ -228,9 +281,9 @@ function cvStage(o, drawing, mini) {
   const tilt = o.canD3 ? `<div class="hx-tilt" role="group" aria-label="3D"><button type="button" class="hx-3d" data-d3="toggle" aria-pressed="${d3 != null}">3D</button>${d3 != null ? `${turn("left", "Turn left", "⟲")}${turn("right", "Turn right", "⟳")}` : ""}</div>` : "";
   const bar = `<div class="hx-bar"><span class="hx-level" data-level="${num}">L${num} ${word}</span>${zoom}${tilt}</div>`;
   const inner = o.scene
-    ? `<canvas class="hx-canvas" width="${CV_CANVAS.w}" height="${CV_CANVAS.h}" aria-hidden="true" data-scene="${esc(JSON.stringify({ ...o.scene, camera }))}"></canvas><div class="hx-fb" role="none">${drawing}</div>`
+    ? `<canvas class="hx-canvas" id="hx-${o.renderer}" data-renderer="${o.renderer}" width="${CV_CANVAS.w}" height="${CV_CANVAS.h}" aria-hidden="true" data-scene-id="${scHold(SC_MAP_SCENE, { ...o.scene, camera })}"></canvas>${o.over ? `<canvas class="hx-over" width="${CV_CANVAS.w}" height="${CV_CANVAS.h}" aria-hidden="true"></canvas>` : ""}<div class="hx-fb" role="none">${drawing}</div>`
     : `<svg class="cv-svg hx-svg" viewBox="${n(v.x)} ${n(v.y)} ${n(v.w)} ${n(v.h)}" role="none">${cvMapDefs()}${drawing}</svg>`;
-  const tree = `<div class="hx-tree" id="hx-tree" role="tree" tabindex="0" style="touch-action:${hxTouchAction(camera)}" aria-label="${esc(o.label)}" aria-describedby="hx-keys" aria-activedescendant="${hxNodeId(o.tree.active)}" data-focus="${esc(o.focus)}" data-items="${o.tree.size}" data-flagged="${o.tree.flagged}">${inner}</div>`;
+  const tree = `<div class="hx-tree" id="hx-tree" role="tree" tabindex="0" style="touch-action:${hxTouchAction(camera)}" aria-label="${esc(o.label)}" aria-describedby="hx-keys" aria-activedescendant="${hxNodeId(o.tree.active)}" data-focus="${esc(o.focus)}"${o.up == null ? "" : ` data-up="${esc(o.up)}"`} data-items="${o.tree.size}" data-flagged="${o.tree.flagged}">${inner}</div>`;
   const map = camera.scale > 1 ? `<svg class="hx-mini" viewBox="0 0 ${HX_BOX.w} ${HX_BOX.h}" aria-hidden="true" focusable="false">${mini.map((r) => `<rect class="hx-mm" ${cvBox(r, 0.5)}/>`).join("")}<rect class="hx-view" x="${n(v.x)}" y="${n(v.y)}" width="${n(v.w)}" height="${n(v.h)}"/></svg>` : "";
   // Time (ARCH-28): the strip above the tree and the panel beside it (a bottom sheet when narrow), when the page has time to show.
   const time = o.time ? tlParts(o.time, o) : { strip: "", panel: "", status: "", data: {}, style: "" };
@@ -250,33 +303,42 @@ function cvFallback(boxes, o) {
   }).join("");
 }
 
-/** A module as the tree names it: its files, how many are flagged and their flags, none too small on a canvas. */
-const cvModNode = (key, files) => ({ path: key, kind: "module", files: files.length, flagged: files.filter((f) => f.flags.length).length, flags: files.flatMap((f) => f.flags), hidden: 0 });
+/** A module as the tree names it: its files, how many are flagged and their flags, none too small on a canvas; an entity root (ARCH-36) its name and how many it holds. */
+function cvModNode(key, files) {
+  const root = CV_MAP_ROOTS[key];
+  if (root) return { path: key, kind: "root", label: root.label, holds: `${fmtNum(files.length)} ${files.length === 1 ? root.one : root.many}`, flags: [] };
+  return { path: key, kind: "module", files: files.length, flagged: files.filter((f) => f.flags.length).length, flags: files.flatMap((f) => f.flags), hidden: 0 };
+}
 
 /** How many of the level's nodes a legend filter keeps, as a status line ("" with none): a live one in Now, quiet in History (UX-26). */
 const cvShown = (nodes, o, what) => (o.only ? `<p class="meta hx-shown"${o.live === false ? "" : ' role="status"'}>${cvCount(nodes.filter((f) => !cvDimmed(f, o.only)).length)} of ${cvCount(nodes.length)} ${what} shown</p>` : "");
 
 /**
  * The Map of a level (wit_codebase's map: { files, other, capped }): opts { level, focus, colour, only, sel, zoom,
- * d3 (2.5D's yaw, or null), href(path, { only }?), tableHref, label, svgMax (SVG_MAX_NODES unless the bench raises
- * it) }. Each module and file is a treeitem named in words. Up to svgMax files it is drawn in SVG; above it, and in
- * 2.5D, on a canvas (ARCH-24) from a scene of every box, its tree a fallback list around the active item; in 2.5D
- * above HX_LIMITS.d3Aggregate files, modules only.
+ * d3 (3D's yaw, or null), href(path, { only }?), tableHref, label, svgMax (SVG_MAX_NODES unless the bench raises
+ * it), caps (what the browser can draw: { webgl2, forced }), fig (the key the figure names its drawing by, data-fig,
+ * for a step) }. Each module and file is a treeitem named in words. Up to svgMax files it is drawn in SVG; above it,
+ * and in 3D, on a canvas (ARCH-24) from a scene of every box, held in the stage's model (the canvas names its key),
+ * its tree a fallback list around the active item; in 3D above HX_LIMITS.d3Aggregate files, modules only. In 3D the
+ * scene is drawn in WebGL2 where rendererFor says (ARCH-43), on a canvas of its own; History's (hist) stays on the
+ * 2.5D canvas, which draws its marks (ARCH-29: change outlines, pips and the step's tick), as the city does not.
  */
 export function cvRenderMap(map, opts) {
   const o = { ...opts, colour: COLOUR_LABELS[opts.colour] ? opts.colour : "flags", all: map.files, canD3: true };
   if (!map.files.length) return `<figure class="cv-fig cv-tree hx-map"><p class="meta">No files to draw: the last commit has none Wit sizes here.</p></figure>`;
   const d3 = o.d3 ?? null;
-  const { renderer, yaw } = rendererFor({ mode: d3 == null ? "2d" : "3d", boxes: map.files.length, caps: { svgMax: opts.svgMax ?? SVG_MAX_NODES }, yaw: Number(d3) });
+  const { renderer, yaw } = rendererFor({ mode: d3 == null ? "2d" : "3d", boxes: map.files.length, caps: { ...opts.caps, ...(o.hist ? { webgl2: false } : {}), svgMax: opts.svgMax ?? SVG_MAX_NODES }, yaw: Number(d3) });
   o.renderer = renderer;
   const canvas = renderer !== "svg";
   const modulesOnly = d3 != null && map.files.length > HX_LIMITS.d3Aggregate;
   if (modulesOnly) o.agg = "modules";
-  const tree = cvMapTree(map.files, o.focus);
+  // The entity roots (ARCH-36): each endpoint and table, at the system level.
+  const entities = (opts.entities ?? []).filter((e) => e.parent === `${e.root}:`).map(cvEntityNode);
+  const tree = cvMapTree(map.files, o.focus, entities);
   const drawn = modulesOnly ? { key: "", children: tree.children.map((c) => (c.children ? { key: c.key, weight: c.children.reduce((t, x) => t + x.weight, 0) } : c)) } : tree;
-  const rects = hxLayout(drawn, HX_BOX, { header: 18, pad: 3 });
+  const rects = cvMapRects(drawn, entities);
   const byGroup = new Map(tree.children.filter((c) => c.children).map((c) => [c.key, c.children.map((x) => x.file)]));
-  const fileOf = new Map(map.files.map((f) => [f.path, f]));
+  const fileOf = new Map([...map.files, ...entities].map((f) => [f.path, f]));
   // Modules only: a selected file's module is the active item.
   const selFile = modulesOnly && fileOf.get(o.sel);
   const active = selFile && byGroup.has(selFile.group) ? selFile.group : o.sel;
@@ -292,7 +354,16 @@ export function cvRenderMap(map, opts) {
   ].filter(Boolean);
   const modRects = rects.filter((x) => byGroup.has(x.key));
   const stage = CV_STAGES[renderer]({ rects, byGroup, fileOf, modRects, active, yaw }, o);
-  return `<figure class="cv-fig cv-tree hx-map">${stage}${cvShown(map.files, o, "files")}<figcaption class="meta">Area: each file's size in bytes, in the last commit.${notes.length ? ` ${esc(notes.join(" "))}` : ""}</figcaption>${cvMapLegend(map.files, o)}${cvMapTable(map.files, o)}</figure>`;
+  const units = entities.length ? cvEntityUnits() : "";
+  return `<figure class="cv-fig cv-tree hx-map"${o.fig ? ` data-fig="${esc(o.fig)}"` : ""}>${stage}${cvShown(map.files, o, "files")}<figcaption class="meta">Area: each file's size in bytes, in the last commit.${units}${notes.length ? ` ${esc(notes.join(" "))}` : ""}</figcaption>${cvMapLegend([...map.files, ...entities], o)}${cvMapTable(map.files, o)}${cvEntityTable(entities, o)}</figure>`;
+}
+
+/** Words joined as a list: "a", "a and b", "a, b and c". */
+const cvAnd = (words) => (words.length < 2 ? words.join("") : `${words.slice(0, -1).join(", ")} and ${words.at(-1)}`);
+
+/** The caption's sentence on the entity roots (ARCH-36): each root's label and the kind it holds, from the roots' table. */
+export function cvEntityUnits(roots = HX_ENTITY_ROOTS) {
+  return ` After the code, ${cvAnd(roots.map((r) => r.label))} ${roots.length === 1 ? "holds" : "hold"} each ${cvAnd(roots.map((r) => r.one))}, each the same unit of area.`;
 }
 
 /** The level in SVG: module boxes, then the files big enough to see (the rest counted on their module). */
@@ -320,6 +391,9 @@ function cvCanvasStage({ rects, byGroup, fileOf, active, yaw }, o) {
     const files = byGroup.get(r.key);
     const node = files ? cvModNode(r.key, files) : fileOf.get(r.key);
     const box = { key: r.key, kind: files ? "module" : "file", x: n(r.x), y: n(r.y), w: n(r.w), h: n(r.h), tone: files ? "" : hxTone(o.colour, node, o.all) };
+    // A kind (2.14): the keyline the canvas draws.
+    const keyline = files ? null : hxKeyline(node);
+    if (keyline) box.keyline = keyline;
     if (cvDimmed(node, o.only)) box.dim = true;
     // History (ARCH-29): a file's change, a new flag's pip and the last step's tick; a module drawn alone (modules only) carries its files'.
     if (!files || r.leaf) Object.assign(box, cvMarks(files ?? [node], !!files));
@@ -352,8 +426,12 @@ function cvMarks(files, module) {
 /** The status line when 2.5D shows modules and the selected file can't be drawn (ARCH-24): its module is the active item; 3 again shows the file. */
 export const cvAggSaid = (module, file) => `Simplified 3D: showing modules. ${module} is active, the module of ${file}; 3 again shows the file.`;
 
-/** Each renderer's stage builder, by the name rendererFor gives (a renderer from a later release adds its own). */
-export const CV_STAGES = { svg: cvSvgStage, canvas: cvCanvasStage };
+/**
+ * Each renderer's stage builder, by the name rendererFor gives: WebGL2 draws the 2.5D canvas's scene (ARCH-43), with a
+ * 2D overlay (o.over) for what the GPU leaves to text, the modules' strips. A canvas is named by its renderer (id
+ * hx-<renderer>, data-renderer), so a page never reuses one renderer's canvas for another and the shell finds its driver.
+ */
+export const CV_STAGES = { svg: cvSvgStage, canvas: cvCanvasStage, webgl2: (at, o) => cvCanvasStage(at, { ...o, over: true }) };
 
 /** The symbol level's table twin: each function with its kind, line, complexity and code lines, a link to its level. */
 function cvSymbolTable(nodes, o) {
@@ -378,6 +456,8 @@ export function cvRenderSymbols(file, opts) {
     return {
       path: n === 1 ? link : `${link}@${n}`, link, label: uses.get(fn.name) > 1 ? `${fn.name} (line ${fn.startLine})` : fn.name, kind: fn.owner ? "method" : "function", group: "", line: fn.startLine, scanned: true,
       nloc: fn.nloc, complexity: fn.cyclomatic, cognitive: fn.cognitive, flags: fn.flags, measures: ["flags", "complexity", "size"],
+      // A method carries its type's DDD role (ARCH-37): its keyline and word.
+      ...(fn.role ? { role: fn.role } : {}),
     };
   });
   const o = { ...opts, colour: COLOUR_LABELS[opts.colour] ? opts.colour : "flags", all: nodes, sel: opts.sel ?? (opts.level === "function" ? opts.focus : null), renderer: "svg" };
@@ -391,4 +471,34 @@ export function cvRenderSymbols(file, opts) {
   const small = rects.length - shown.length;
   const note = small ? ` Too small to draw: ${cvCount(small)}; the table lists them.` : "";
   return `<figure class="cv-fig cv-tree hx-map">${cvStage(o, cells, shown)}${cvShown(nodes, o, "functions")}<figcaption class="meta">Area: each function's code lines, in the order they appear in the file.${note}</figcaption>${cvMapLegend(nodes, o)}${cvSymbolTable(nodes, o)}</figure>`;
+}
+
+/** The entities' table twin (ARCH-36): each entity at the level with its kind and its change in the range, a link to its level; none without entities. */
+function cvEntityTable(nodes, o) {
+  if (!nodes.length) return "";
+  const rows = nodes.map((f) => `<tr><th scope="row"><a href="${esc(o.href(f.path))}" data-focus="${esc(f.path)}">${esc(f.label)}</a></th><td>${esc(f.kind)}</td><td>${esc(hxChangeWords(f).join(", ") || "–")}</td></tr>`).join("");
+  return `<div class="ltbl hx-tblw"><table class="hx-tbl hx-etbl"><caption>${esc(o.label)}: entities, as a table</caption><thead><tr><th scope="col">Entity</th><th scope="col">Kind</th><th scope="col">Change in range</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+
+/**
+ * An entity focus's level (ARCH-36): `entities` (MapEntity, with their change in History) and opts as cvRenderMap's,
+ * `level` the focus's (module: a root, drawing its endpoints, tables or Infra files; file: a table or an Infra file,
+ * drawing its columns or entities in their order; function: an endpoint, a column or an Infra entity, drawing its
+ * root's, table's or file's with it active and ringed). Every cell one
+ * unit; the stage names the focus above (data-up) for Backspace, since a column's table is the entities' to say.
+ */
+/** The kinds that hold others, drawn at their own level: a table its columns, an Infra file (ARCH-41) its entities. */
+const CV_HOLDERS = new Set(["table", "infra-file"]);
+export function cvRenderEntities(entities, opts) {
+  const root = opts.focus.slice(0, opts.focus.indexOf(":") + 1);
+  const self = entities.find((e) => e.key === opts.focus);
+  const group = CV_HOLDERS.has(self?.kind) ? self.key : self ? self.parent : root;
+  const nodes = entities.filter((e) => e.parent === group).map(cvEntityNode);
+  if (!nodes.length) return `<figure class="cv-fig cv-tree hx-map"><p class="meta">No ${CV_MAP_ROOTS[group]?.many ?? "columns"} to draw here.</p></figure>`;
+  const o = { ...opts, colour: COLOUR_LABELS[opts.colour] ? opts.colour : "flags", all: nodes, sel: opts.sel ?? (opts.level === "function" ? opts.focus : null), renderer: "svg", up: opts.focus === root ? "" : (self?.parent ?? root) };
+  const rects = hxLayout({ key: "", children: nodes.map((f) => ({ key: f.path, weight: 1 })) }, HX_BOX);
+  const byKey = new Map(nodes.map((f) => [f.path, f]));
+  o.tree = cvTreeOf(rects.map((r) => r.key), o.sel, (k) => byKey.get(k).flags.length > 0);
+  const cells = rects.map((r) => cvMapCell(byKey.get(r.key), r, o)).join("");
+  return `<figure class="cv-fig cv-tree hx-map">${cvStage(o, cells, rects)}<figcaption class="meta">Area: each the same unit, in order.</figcaption>${cvMapLegend(nodes, o)}${cvEntityTable(nodes, o)}</figure>`;
 }

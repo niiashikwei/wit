@@ -147,7 +147,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .kpi small{font:12px var(--mono);color:var(--muted)}
 .kpi.bad b{color:var(--miss)} .kpi.warn b{color:var(--part)} .kpi.good b{color:var(--ok)}
 .chart{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
-.chart svg{display:block;min-width:520px;width:100%;height:auto}
+/* Chart text is at least 11 px on screen (2.16 §6): a chart is never narrower than its viewBox (--cw, the svg's own width), so 1 unit is at least 1 px; a narrower box scrolls it sideways. */
+.chart svg{display:block;min-width:var(--cw,520px);width:100%;height:auto}
+/* A box that scrolls sideways is a tab stop while it does (scrollers.js, UI-13): its ring drawn inside it, so no parent clips it. */
+[data-sx]:focus-visible{outline:2px solid var(--new);outline-offset:-2px}
 .chart text{fill:var(--muted);font:11px var(--mono)}
 .legend2{display:flex;gap:14px;font-size:12.5px;color:var(--muted);margin-bottom:6px}
 .legend2 i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
@@ -181,9 +184,27 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv-pic-top{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
 .cv-lens{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:8px;overflow:hidden}
 .cv-lens a{padding:6px 12px;font-size:13.5px;text-decoration:none;color:var(--ink)}
-.cv-lens a[aria-current="true"]{background:var(--ink);color:var(--bg)}
+.cv-lens a[aria-current]{background:var(--ink);color:var(--bg)}
+/* Below 640 px a View nav is one row that scrolls sideways, fading only on a side with more Views (UI-13). */
+@media (max-width:640px){.cv-lens{display:flex;flex-wrap:nowrap;overflow-x:auto;max-width:100%;scroll-padding-inline:24px;scrollbar-width:none}.cv-lens a{flex:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}.cv-lens.more-r{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}.cv-lens.more-l{mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}.cv-lens.more-l.more-r{mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}}
 /* The View control heads the Code tab (UI-34), a clear step above the level's breadcrumb. */
 .cv-views{margin:0 0 16px}
+/* Below 640 px the View nav scrolls sideways (UI-34, 2.16): an edge fade on the side with more, the current View scrolled into view. */
+@media (max-width:640px){.cv-views{display:flex;flex-wrap:nowrap;max-width:100%;overflow-x:auto;scroll-padding-inline:28px;scrollbar-width:none}.cv-views a{flex:none;white-space:nowrap;min-height:44px;display:inline-flex;align-items:center}
+.cv-views[data-more="right"]{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.cv-views[data-more="left"]{mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+.cv-views[data-more="both"]{mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}}
+/* The h1 names the tab and its View, the View muted (UI-34). */
+.tt-view{color:var(--muted);font-weight:400}
+/* Code › Delivery (FLOW-14). */
+.sub-warn{color:var(--ink);font-weight:600;white-space:nowrap}.sub-warn>span[aria-hidden]{display:inline-grid;place-items:center;width:1.2em;height:1.2em;border-radius:50%;background:var(--warn-bg,var(--new-bg));color:var(--ink);font-size:.8em;margin-right:2px}
+.dl-alert{margin:0 0 14px;padding:8px 12px;border-left:3px solid var(--bad,var(--s8));background:var(--surface);font-size:14px}.dl-alert p{margin:4px 0}
+.dl-foot{margin:-6px 0 12px}.dl-note{margin:-8px 0 14px}
+.dl-page{display:flex;flex-direction:column;gap:18px}.dl-sec h2{font-size:17px;margin:0 0 6px}
+.dl-scroll{overflow-x:auto;max-width:100%}.dl-chart svg{display:block;min-width:var(--cw,560px);width:100%;height:auto}.dl-chart text{fill:var(--muted);font:11px var(--mono)}
+.dl-key{display:flex;flex-wrap:wrap;align-items:center;gap:6px}.dl-sw{display:inline-block;width:12px;height:12px;border-radius:2px;background:var(--s1)}.dl-sw-fix{background:repeating-linear-gradient(45deg,var(--s8) 0 3px,transparent 3px 6px);border:1px solid var(--s8)}
+.dl-cards{display:none}.dl-cards li{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin:0 0 8px}.dl-cards p{margin:2px 0}
+@media (max-width:640px){.dl-table,.dl-table table{display:none}.dl-cards{display:block}.dl-cards a{display:inline-flex;align-items:center;min-height:44px}}
 .cv-fig{margin:0;display:flex;flex-direction:column;gap:10px}
 .cv-svg{width:100%;height:auto;max-height:70vh;background:var(--surface);border:1px solid var(--line);border-radius:10px}
 .cv-node rect{fill:var(--cv-node);stroke:var(--cv-edge);stroke-width:1}
@@ -192,6 +213,8 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv-node text,.cv-l{fill:var(--cv-node-ink);font:600 12px var(--body);pointer-events:none}
 .cv-node:focus{outline:none}.cv-node:focus-visible rect,.cv-node:hover rect{stroke:var(--new);stroke-width:3}
 .cv-edge{fill:none;stroke:var(--cv-edge)}.cv-arrow{fill:var(--cv-edge)}.cv-edge.cv-ghost{stroke-dasharray:4 3;opacity:.45}
+.cv-node.hx-chg rect{stroke:var(--ink);stroke-width:2}.cv-node.hx-gone rect{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 3;fill-opacity:.35}.cv-node.hx-later rect{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:1.5 3;fill-opacity:.2}
+.cv-band{fill:var(--muted);font:600 11px var(--body)}.cv-reach{margin:.25rem 0 .75rem}
 .cv-cyc path{stroke:var(--cv-cycle);stroke-dasharray:5 4;stroke-width:1.6;fill:none}
 .cv-el{fill:var(--cv-cycle);font:600 11px var(--mono)}
 .cv-list,.cv-ins ol,.cv-cycles ul{font-size:14px}
@@ -200,6 +223,7 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .cv-2 h4{margin:0 0 6px;font-size:14px}
 .cv .ltbl table,.cv-more .ltbl table{min-width:0}
 .cv-matrix td.cv-mcyc{color:var(--miss);font-weight:650}.cv-matrix td.cv-mghost{outline:1px dashed var(--muted);outline-offset:-3px;font-style:italic}
+.cv-matrix th.cv-mh.hx-chg{outline:2px solid var(--ink);outline-offset:-3px}.cv-matrix th.cv-mh.hx-gone{outline:1.5px dashed var(--ink);outline-offset:-3px;opacity:.7}.cv-matrix th.cv-mh.hx-later{outline:1.5px dotted var(--muted);outline-offset:-3px;opacity:.6}
 .cv-reading{font-style:italic}
 /* The Map (ARCH-11, ARCH-22; web/src/code/map.js): files in their modules' boxes, filled by the Colour by, flags as one glyph set; the legend's swatches share the cells' classes. */
 .hx-map .hx-mod .hx-mbox{fill:color-mix(in srgb,var(--cv-node),var(--cv-edge) 10%);stroke:var(--cv-edge);stroke-width:1}
@@ -213,12 +237,15 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .hx-pbg{fill:var(--cv-heat-none)}.hx-pln{stroke:var(--cv-edge);stroke-width:1.2}
 .hx-dim{opacity:.15}.hx-sw .hx-dim{opacity:.35}
 .hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel{fill:none;stroke:var(--new);stroke-width:2.5}
+/* A kind's keyline (2.14, ARCH-36): 1 px in ink, its dash its kind's (the element's own stroke-dasharray), never the outer stroke or the ring. */
+.hx-map a.hx-cell>rect.hx-key,.hx-sw rect.hx-key{fill:none;stroke:var(--ink);stroke-width:1}
 .hx-map .hx-cell.hx-chg>rect:first-child,.hx-sw rect.hx-chg{stroke:var(--ink);stroke-width:2}
 .hx-map .hx-cell.hx-gone>rect:first-child,.hx-sw rect.hx-gone{stroke:var(--ink);stroke-width:1.5;stroke-dasharray:5 3;fill-opacity:.35}
 .hx-map .hx-cell.hx-later>rect:first-child,.hx-sw rect.hx-later{stroke:var(--muted);stroke-width:1.5;stroke-dasharray:1.5 3;fill-opacity:.2}
 .hx-ren{fill:none;stroke:var(--ink);stroke-width:1.5;pointer-events:none}.hx-arwh{fill:var(--ink)}
 .hx-pip rect{fill:var(--new);stroke:var(--surface);stroke-width:1}.hx-pip path{fill:none;stroke:var(--surface);stroke-width:1.4;stroke-linecap:round}
 .hx-change{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px}.hx-change li{display:flex;gap:6px;align-items:center}
+.rp h4{margin:12px 0 2px;font-size:14px;font-weight:600}.rp h4 code{font-family:var(--mono)}.rp .rp-run{margin:6px 0 0;font-size:13.5px}
 .hm-sel h4{margin:8px 0 2px;font:600 14px var(--mono);overflow-wrap:anywhere}.hm-flags{display:flex;flex-direction:column;gap:6px;font-size:13.5px}.hm-flags code{font-size:.9em}
 /* The Map's stage (ARCH-23, UX-23, UX-25): the level's badge, the zoom control, one tree as the tab stop, the mini-map above 1×. */
 .hx-bar{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between}
@@ -227,8 +254,8 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .hx-zoom button{min-width:36px;min-height:32px;padding:4px 10px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--ink);font:600 13px var(--body);cursor:pointer}
 .hx-scale{min-width:5ch;text-align:center;font:12px var(--mono);color:var(--ink)}
 .hx-stage{position:relative}
-.hx-tree{border-radius:10px}
-.hx-canvas{display:block;width:100%;height:auto}.hx-fb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.hx-tilt{display:flex;gap:4px}.hx-tilt button{min-width:32px}
+.hx-tree{position:relative;border-radius:10px}
+.hx-canvas{display:block;width:100%;height:auto}.hx-over{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}#code-stage[data-turn] .hx-over{visibility:hidden}.hx-fb{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}.hx-tilt{display:flex;gap:4px}.hx-tilt button{min-width:32px}
 .hx-tree:focus{outline:none}.hx-tree:focus-visible{outline:3px solid var(--new);outline-offset:2px}
 .hx-tree:focus-visible .hx-act>rect{stroke:var(--new);stroke-width:3}
 .hx-map .hx-mod.hx-sel .hx-mbox{stroke:var(--new);stroke-width:2.5}
@@ -301,9 +328,9 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .hm-flag{display:grid;gap:2px;margin:0 0 8px}.hm-why{font-size:12px}.hm-mute{justify-self:start;min-height:28px}
 .hx-legend{display:flex;flex-direction:column;gap:8px;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--surface);color:var(--ink)}
 .hx-legend h4{margin:0;font-size:13.5px}.hx-legend p{margin:0}
-.hx-ramp,.hx-fams,.hx-grp>ul{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
-.hx-fams{gap:8px 24px}.hx-grp{display:flex;flex-direction:column;gap:4px}.hx-gh{margin:0;font-size:12px;font-weight:650;letter-spacing:.02em}
-.hx-ramp li,.hx-fam,.hx-fam a,.hx-marks span,.hx-defs dt{display:inline-flex;align-items:center;gap:6px}
+.hx-ramp,.hx-fams,.hx-grp>ul,.hx-kinds>ul{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px}
+.hx-fams{gap:8px 24px}.hx-grp,.hx-kinds{display:flex;flex-direction:column;gap:4px}.hx-gh{margin:0;font-size:12px;font-weight:650;letter-spacing:.02em}
+.hx-ramp li,.hx-kinds li,.hx-fam,.hx-fam a,.hx-marks span,.hx-defs dt{display:inline-flex;align-items:center;gap:6px}
 .hx-fam a{min-height:28px;padding:2px 8px;border:1px solid var(--line);border-radius:6px;color:var(--ink);text-decoration:none}
 .hx-fam a[aria-current="true"]{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink);font-weight:650}
 .hx-n{font-variant-numeric:tabular-nums;font-weight:650}
@@ -311,12 +338,14 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .hx-how summary{cursor:pointer;font-size:13.5px;width:max-content}.hx-how p{font-size:13.5px;margin:6px 0 0}
 .hx-defs{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;font-size:13px;margin:8px 0 0}.hx-defs dt{font-weight:650}.hx-defs dd{margin:0}
 /* Under forced colours the Map keeps its own palette: each severity a hatch density, one pattern for a severity's cells and its swatch (ARCH-22). */
-@media (forced-colors: active){.hx-map svg,.hx-legend svg,.hx-canvas{forced-color-adjust:none}.hx-map .hx-cell.hx-s0>rect,.hx-sw rect.hx-s0{fill:url(#hx-p0)}.hx-map .hx-cell.hx-s1>rect,.hx-sw rect.hx-s1{fill:url(#hx-p1)}.hx-map .hx-cell.hx-s2>rect,.hx-sw rect.hx-s2{fill:url(#hx-p2)}.hx-map .hx-cell.hx-s3>rect,.hx-sw rect.hx-s3{fill:url(#hx-p3)}.hx-map .hx-cell.hx-s4>rect,.hx-sw rect.hx-s4{fill:url(#hx-p4)}.hx-map .hx-cell>rect,.hx-sw rect,.hx-map .hx-mod .hx-mbox{stroke:CanvasText}.hx-pbg,.hx-map .hx-mod .hx-mbox{fill:Canvas}.hx-pln{stroke:CanvasText}.hx-l,.hx-ml,.hx-strip{fill:CanvasText}.hx-map .sc-g .sc-box,.hx-legend .sc-g .sc-box{stroke:CanvasText}.sc-obs .sc-box{fill:CanvasText}.sc-lik .sc-box{fill:Canvas}.hx-map .hx-cell.hx-w0>rect,.hx-sw rect.hx-w0{fill:url(#hx-pw0)}.hx-map .hx-cell.hx-w1>rect,.hx-sw rect.hx-w1{fill:url(#hx-pw1)}.hx-map .hx-cell.hx-w2>rect,.hx-sw rect.hx-w2{fill:url(#hx-pw2)}.hx-map .hx-cell.hx-w3>rect,.hx-sw rect.hx-w3{fill:url(#hx-pw3)}.hx-map .hx-cell.hx-w4>rect,.hx-sw rect.hx-w4{fill:url(#hx-pw4)}.hx-map .hx-cell.hx-w5>rect,.hx-sw rect.hx-w5{fill:url(#hx-pw5)}.hx-map .hx-cell.hx-w6>rect,.hx-sw rect.hx-w6{fill:url(#hx-pw6)}.hx-map .hx-cell.hx-w7>rect,.hx-sw rect.hx-w7{fill:url(#hx-pw7)}.hx-map .hx-cell.hx-wx>rect,.hx-sw rect.hx-wx{fill:url(#hx-pwx)}.sc-obs path{stroke:Canvas}.sc-lik path{stroke:CanvasText}.sc-muted .sc-box{fill:Canvas}.sc-muted path,.sc-g .sc-slash{stroke:CanvasText}.hx-map .hx-cell.hx-chg>rect:first-child,.hx-map .hx-cell.hx-gone>rect:first-child,.hx-map .hx-cell.hx-later>rect:first-child,.hx-sw rect.hx-chg,.hx-sw rect.hx-gone,.hx-sw rect.hx-later,.hx-ren{stroke:CanvasText}.hx-arwh,.hx-pip rect{fill:CanvasText}.hx-pip path{stroke:Canvas}.hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel,.hx-tree:focus-visible .hx-act>rect,.hx-map .hx-mod.hx-sel .hx-mbox,.hx-view{stroke:Highlight}.hx-mm{fill:Canvas;stroke:CanvasText}}
+@media (forced-colors: active){.hx-map svg,.hx-legend svg,.hx-canvas{forced-color-adjust:none}.hx-map .hx-cell.hx-s0>rect,.hx-sw rect.hx-s0{fill:url(#hx-p0)}.hx-map .hx-cell.hx-s1>rect,.hx-sw rect.hx-s1{fill:url(#hx-p1)}.hx-map .hx-cell.hx-s2>rect,.hx-sw rect.hx-s2{fill:url(#hx-p2)}.hx-map .hx-cell.hx-s3>rect,.hx-sw rect.hx-s3{fill:url(#hx-p3)}.hx-map .hx-cell.hx-s4>rect,.hx-sw rect.hx-s4{fill:url(#hx-p4)}.hx-map .hx-cell>rect,.hx-sw rect,.hx-map .hx-mod .hx-mbox{stroke:CanvasText}.hx-pbg,.hx-map .hx-mod .hx-mbox{fill:Canvas}.hx-pln{stroke:CanvasText}.hx-l,.hx-ml,.hx-strip{fill:CanvasText}.hx-map .sc-g .sc-box,.hx-legend .sc-g .sc-box{stroke:CanvasText}.sc-obs .sc-box{fill:CanvasText}.sc-lik .sc-box{fill:Canvas}.hx-map .hx-cell.hx-w0>rect,.hx-sw rect.hx-w0{fill:url(#hx-pw0)}.hx-map .hx-cell.hx-w1>rect,.hx-sw rect.hx-w1{fill:url(#hx-pw1)}.hx-map .hx-cell.hx-w2>rect,.hx-sw rect.hx-w2{fill:url(#hx-pw2)}.hx-map .hx-cell.hx-w3>rect,.hx-sw rect.hx-w3{fill:url(#hx-pw3)}.hx-map .hx-cell.hx-w4>rect,.hx-sw rect.hx-w4{fill:url(#hx-pw4)}.hx-map .hx-cell.hx-w5>rect,.hx-sw rect.hx-w5{fill:url(#hx-pw5)}.hx-map .hx-cell.hx-w6>rect,.hx-sw rect.hx-w6{fill:url(#hx-pw6)}.hx-map .hx-cell.hx-w7>rect,.hx-sw rect.hx-w7{fill:url(#hx-pw7)}.hx-map .hx-cell.hx-wx>rect,.hx-sw rect.hx-wx{fill:url(#hx-pwx)}.sc-obs path{stroke:Canvas}.sc-lik path{stroke:CanvasText}.sc-muted .sc-box{fill:Canvas}.sc-muted path,.sc-g .sc-slash{stroke:CanvasText}.hx-map .hx-cell.hx-chg>rect:first-child,.hx-map .hx-cell.hx-gone>rect:first-child,.hx-map .hx-cell.hx-later>rect:first-child,.hx-sw rect.hx-chg,.hx-sw rect.hx-gone,.hx-sw rect.hx-later,.hx-ren{stroke:CanvasText}.hx-arwh,.hx-pip rect{fill:CanvasText}.hx-pip path{stroke:Canvas}.hx-map a.hx-cell>rect.hx-ring,.hx-sw rect.hx-sel,.hx-tree:focus-visible .hx-act>rect,.hx-map .hx-mod.hx-sel .hx-mbox,.hx-view{stroke:Highlight}.hx-mm{fill:Canvas;stroke:CanvasText}.hx-map a.hx-cell>rect.hx-key,.hx-sw rect.hx-key{stroke:CanvasText}.cv-node.hx-chg rect,.cv-node.hx-gone rect,.cv-node.hx-later rect{stroke:CanvasText}.cv-band{fill:CanvasText}}
 .code-open{font-size:14px}
 /* Quality's Code analysis section (views.js renderCodeAnalysis) and the line that leads to it. */
 .code-link{margin:10px 0 0;font-size:14px}
 /* The merge notice (UX-24) and a removed design's notice (UX-29): a panel line above the headline with its Dismiss button, never a toast. */
 .merge-notice,.design-notice{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;margin:0 0 12px;padding:8px 12px;border-left:3px solid var(--new);background:var(--new-bg);color:var(--ink);font-size:14px}
+/* The notice's Dismiss is a 44 px target on a phone (2.16 §6). */
+@media (max-width:640px),(pointer:coarse){.merge-notice [data-act=merge-dismiss],.first-visit [data-act=merge-dismiss]{min-height:44px}}
 .code-an:focus{outline:none}
 .code-an h2 .tag{vertical-align:middle;margin-left:6px}
 .code-path{overflow-wrap:anywhere;word-break:break-word}
@@ -350,7 +379,7 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .tl-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between}
 .tl-bar select{font:13.5px var(--body);padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink);max-width:100%}
 .tl{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;overflow-x:auto}
-.tl svg{display:block;min-width:640px;width:100%;height:auto}
+.tl svg{display:block;min-width:var(--cw,640px);width:100%;height:auto}
 .tl text{fill:var(--muted);font:11px var(--mono)}
 .tl .lane-l{fill:var(--ink);font:600 12px var(--body)}
 .tl rect.ev{cursor:pointer}
@@ -366,9 +395,6 @@ td.heat{text-align:right;font-variant-numeric:tabular-nums;background:color-mix(
 .seq .what{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-width:560px){.seq li{grid-template-columns:62px 50px minmax(0,1fr)} .seq li .o{display:none}}
 /* coverage */
-.cov-sum{display:flex;flex-wrap:wrap;gap:8px}
-.cov-sum button{font:600 13px var(--body);padding:6px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
-.cov-sum button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .s-active{background:var(--ok-bg);color:var(--ok)} .s-missed{background:var(--miss-bg);color:var(--miss)}
 .s-idle{background:var(--code-bg);color:var(--code)} .s-off{background:var(--part-bg);color:var(--part)}
 
@@ -461,7 +487,7 @@ h3.sub{font-size:14px;font-weight:600;color:var(--muted);margin:20px 0 10px}
 .pyr-wrap{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:16px;align-items:start}
 @media (max-width:820px){.pyr-wrap{grid-template-columns:minmax(0,1fr)}}
 .pyr-side{display:flex;flex-direction:column;gap:1px;background:var(--line);border:1px solid var(--line);border-radius:12px;overflow:hidden}
-.chart svg.pyr,.chart svg.tree{min-width:0}
+.chart svg.pyr,.chart svg.tree{min-width:var(--cw,0)}
 .band,.cell{cursor:pointer}
 .band rect,.cell rect{stroke:var(--surface);stroke-width:2}
 .band:focus-visible rect,.cell:focus-visible rect{stroke:var(--ink)}
@@ -495,32 +521,62 @@ html,body{overflow-x:clip}
 .top-in{max-width:1180px;margin:0 auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px));display:flex;gap:12px;align-items:center;min-width:0}
 .brand{font:750 17px var(--display);display:flex;gap:8px;align-items:center;flex:none}
 .top nav{flex:1;min-width:0}
-.views{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none}
+.views{display:flex;gap:2px;overflow-x:auto;scrollbar-width:none;scroll-padding-inline:28px}
 .views::-webkit-scrollbar{display:none}
+/* The tab bar on a narrow screen (2.16 §6): it scrolls, and fades only on a side with more tabs (tabFit sets data-more). */
+.views[data-more="right"]{mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,#000 calc(100% - 28px),transparent)}
+.views[data-more="left"]{mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to left,#000 calc(100% - 28px),transparent)}
+.views[data-more="both"]{mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent);-webkit-mask-image:linear-gradient(to right,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
 .views a{font:600 14px var(--body);color:var(--muted);text-decoration:none;padding:14px 10px 11px;border-bottom:2.5px solid transparent;white-space:nowrap}
 .views a[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--ink)}
 .views a:hover{color:var(--ink)}
 .views a:focus-visible{outline-offset:-2px}
 .theme{flex:none;font:500 13px var(--body)}
 .cmdk{display:flex;gap:10px;align-items:center;color:var(--muted);flex:none}
-/* "Wit used 1h · 1d · 30d": Wit's own tokens (BUD-10); below 640 px only the day's figure, the rest in its popover. */
+/* "Wit cost 1h · 1d · 30d · since start": what Wit has cost (BUD-13); below 640 px two lines, the day's figure and since start, the rest in its popover. */
 .wo{flex:none;display:inline-flex;gap:6px;align-items:baseline;padding:6px 10px;font:500 13px var(--body);white-space:nowrap;font-variant-numeric:tabular-nums}
 .wo .wo-l{color:var(--muted)}
 .wo .wo-k{font:600 11px var(--mono);color:var(--muted)}
 .wo .wo-sep{color:var(--muted)}
+.wo .wo-sep-l,.wo .wo-short{display:none}
 .wo .wo-st{font:700 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
 .wo[data-state="stale"]{border-style:dashed;color:var(--muted)}
 .wo[data-state="stale"] .wo-w{color:var(--muted)}
+.wo-pop{gap:12px;max-height:min(80vh,760px)}
+.wo-pop .wo-head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.wo-pop h2{font:650 17px var(--body);margin:0}
+.wo-pop .wo-x{width:32px;height:32px;padding:0;display:grid;place-items:center;flex:none}
+.wo-pop .wo-big{margin:0;font:750 22px/1.25 var(--body);font-variant-numeric:tabular-nums}
+.wo-pop .wo-sub{margin:3px 0 0;font:13px/1.45 var(--body);color:var(--muted)}
+.wo-pop .wo-scroll{overflow-x:auto}
 .wo-pop .wo-t{border-collapse:collapse;min-width:0;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
-.wo-pop .wo-t th,.wo-pop .wo-t td{padding:4px 6px;border-bottom:1px solid var(--line);text-align:right}
-.wo-pop .wo-t th[scope="row"],.wo-pop .wo-t thead th:first-child{text-align:left;font:500 13px var(--body);color:var(--ink);text-transform:none;letter-spacing:0}
-.wo-pop .wo-t thead th{font:600 11px var(--mono);color:var(--muted)}
-.wo-pop .wo-t tbody tr:nth-last-child(2) th,.wo-pop .wo-t tbody tr:nth-last-child(2) td{font-weight:700}
+.wo-pop .wo-t caption{text-align:left;padding-bottom:4px;font:600 13px var(--body)}
+.wo-pop .wo-t th,.wo-pop .wo-t td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+.wo-pop .wo-t th[scope="row"],.wo-pop .wo-t thead th:first-child{text-align:left;font:500 13px var(--body);color:var(--ink);text-transform:none;letter-spacing:0;white-space:normal}
+.wo-pop .wo-t thead th{font:600 11px var(--mono);color:var(--muted);text-transform:uppercase}
+.wo-pop .wo-total th,.wo-pop .wo-total td{font-weight:700}
+.wo-pop .wo-from td{white-space:normal;font-size:12.5px;color:var(--muted)}
+.wo-pop .wo-apart td{white-space:normal;font-weight:600}
+.wo-pop .wo-if{display:block;font-weight:400;color:var(--muted)}
+.wo-pop .wo-why summary{display:inline-flex;align-items:center;min-height:32px;font:600 13.5px var(--body);cursor:pointer}
+.wo-pop .wo-why p{margin:4px 0 6px;font-size:13px}
+.wo-pop .wo-bp h3{font:600 13px var(--body);margin:0 0 6px}
+.wo-pop .wo-radios{display:flex;gap:6px;flex-wrap:wrap}
+.wo-pop .wo-radio{min-height:44px;padding:0 12px;border-radius:8px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font:600 13px var(--body)}
+.wo-pop .wo-radio[aria-checked="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.wo-pop .wo-dl{display:flex;flex-direction:column;margin:6px 0 0}
+.wo-pop .wo-dl>div{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-bottom:1px solid var(--line);font-size:13px}
+.wo-pop .wo-dl dd{text-align:right;font-variant-numeric:tabular-nums}
+.wo-pop.wo-sheet{border-radius:14px 14px 0 0;max-height:calc(100vh - 16px)}
+.wo-pop.wo-sheet .wo-x{width:44px;height:44px}
+.wo-pop.wo-sheet .wo-why summary{min-height:44px}
+.wo-pop.wo-sheet .wo-radio{min-width:44px}
+.wo-pop.wo-sheet>a{display:inline-flex;align-items:center;min-height:44px;min-width:44px;align-self:flex-start}
 /* With the chip the header's buttons and every tab don't fit one row: the tabs take their own, all of them in view. */
 .top-in{flex-wrap:wrap;row-gap:0;padding-top:6px}
 .top nav{order:9;flex-basis:100%}
 .theme{margin-left:auto}
-@media (max-width:640px){.wo .wo-l,.wo .wo-h,.wo .wo-m,.wo .wo-sep{display:none}.wo{padding:6px 8px}}
+@media (max-width:640px){.wo{display:inline-grid;grid-template-columns:auto auto auto;column-gap:5px;align-content:center;justify-items:start;min-height:44px;padding:3px 9px;font-size:12.5px;line-height:1.3}.wo .wo-h,.wo .wo-m,.wo .wo-sep,.wo .wo-long{display:none}.wo .wo-sep-l,.wo .wo-short{display:inline}.wo .wo-l{color:var(--ink);font-weight:650}.wo .wo-s,.wo .wo-st{grid-column:1/-1}}
 kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:1px 5px;background:var(--surface);color:var(--muted)}
 .vhead{display:flex;flex-direction:column;gap:12px}
 .crumbs ol{display:flex;flex-wrap:wrap;gap:6px;list-style:none;margin:0;padding:0;font:12.5px var(--mono);color:var(--muted)}
@@ -557,9 +613,117 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .chip:hover{border-color:var(--ink)}
 .btn.ghost{background:transparent}
 .btn.more{align-self:flex-start}
-.top-imps{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;gap:10px}
-.top-imps h2{font-size:18px}
-.top-imps ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+/* Overview's briefing (OVER-1): one shape set for bands, the cards, Also flagged, All of it, the tab index, Right now and Classic's Ask. */
+.num-sub{margin:0;padding:0 40px 12px 16px;font-size:12.5px;line-height:1.4;color:var(--ink-2,var(--muted))}
+a.num-sub{display:block;text-decoration:underline;text-underline-offset:3px}
+.sd{flex:none;vertical-align:-2px}
+.sd-good{color:var(--ok)} .sd-warn{color:var(--part)} .sd-bad{color:var(--miss)} .sd-none{color:var(--muted)}
+.brief-since{margin:0;font-size:14px;line-height:1.5;color:var(--ink-2,var(--muted));max-width:90ch}
+.brief-ref{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;font-weight:650}
+.brief,.brief-ask,.brief-index,.brief-flagged{display:flex;flex-direction:column;gap:12px}
+.brief h2,.brief-ask h2,.brief-index h2,.brief-flagged h2{font-size:19px;margin:0}
+.brief-index h3{font-size:16px;margin:8px 0 0}
+.brief-rate{margin:0;font-size:13.5px;color:var(--part)}
+.brief-cards,.brief-flagged ul,.brief-index ul,.brief-answers{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.brief-card{position:relative;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 18px 14px 52px;display:flex;flex-direction:column;gap:6px}
+.brief-card.brief-t1{border-left:4px solid var(--miss)}
+.brief-n{position:absolute;left:14px;top:14px;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--body);background:var(--bg);border:1px solid var(--line)}
+.brief-t1 .brief-n{background:var(--miss);color:var(--surface);border-color:var(--miss)}
+.brief-card h3{margin:0;font-size:17px;line-height:1.35}
+.brief-say,.brief-value p,.brief-chips{margin:0;font-size:14px;line-height:1.5}
+.brief-say{color:var(--ink-2,var(--muted))}
+.bv-ev{font:750 18px var(--display)}
+.bv-sub,.bv-eff{color:var(--muted)}
+.bv-inf{font-size:12.5px;color:var(--muted);font-style:italic}
+.bv-crit .bv-main{color:var(--miss);font-weight:600}
+.brief-chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brief-crit{display:inline-flex;gap:5px;align-items:center;font:700 12px var(--body);letter-spacing:.04em;text-transform:uppercase;color:var(--miss)}
+.brief-acts{margin:0;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center}
+.brief-acts a,.brief-more{display:inline-flex;align-items:center;min-height:32px}
+.brief-more{font:600 13.5px var(--body);padding:0 12px;border:1px solid var(--line);border-radius:8px;background:transparent;color:var(--ink);cursor:pointer}
+.brief-more[aria-expanded="true"]{border-color:var(--ink)}
+.brief-why{border-top:1px solid var(--line);padding-top:10px;display:flex;flex-direction:column;gap:6px;font-size:14px}
+.brief-why h4{margin:6px 0 0;font-size:14px}
+.brief-why p{margin:0}
+.brief-why dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px;margin:8px 0 0}
+.brief-why dt{color:var(--muted)} .brief-why dd{margin:0}
+.brief-flagged li{display:flex;flex-direction:column;gap:4px;padding:10px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.brief-flagged h3{margin:0;font-size:15px;display:flex;gap:8px;align-items:baseline}
+.brief-flagged p{margin:0;font-size:13.5px}
+.brief-keep{margin:0;padding:10px 14px;border:1px dashed var(--line);border-radius:10px;font-size:13.5px;line-height:1.5}
+.brief-keep-tag{font-weight:700;margin-right:6px}
+.brief-all,.brief-now{background:var(--surface);border:1px solid var(--line);border-radius:12px}
+.brief-all>summary,.brief-now>summary{padding:11px 18px;cursor:pointer;display:flex;gap:12px;align-items:center;flex-wrap:wrap;min-height:24px}
+.brief-all-h,.brief-now-h{font:650 15px var(--display)}
+.brief-all>:not(summary),.brief-now>:not(summary){margin:0 18px 14px}
+.brief-filter{display:flex;flex-wrap:wrap;gap:6px}
+.brief-f{font:600 13px var(--body);padding:4px 10px;min-height:28px;border:1px solid var(--line);border-radius:999px;background:var(--bg);color:var(--ink);cursor:pointer}
+.brief-f[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.brief-all tr:focus{outline:2px solid var(--new);outline-offset:-2px}
+.brief-index li{display:grid;grid-template-columns:16px 120px minmax(0,1fr);gap:4px 12px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.brief-index li>.brief-refs,.brief-index li>.brief-why-not{grid-column:3;font-size:13px;color:var(--muted)}
+.brief-tab{font-weight:650}
+.brief-foot{margin:0}
+.brief-askf{display:flex;gap:10px;align-items:center}
+.brief-askf input{flex:1;min-width:0;min-height:40px;padding:6px 12px;font:15px var(--body);border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.brief-try{margin:0;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.brief-tq{font:14px var(--body);min-height:32px;padding:0 10px;border:1px dashed var(--line);border-radius:999px;background:transparent;color:var(--ink);cursor:pointer}
+.brief-ask-empty{margin:0}
+.brief-a{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.brief-aq{margin:0;font-size:15px}
+.brief-ab p,.brief-src{margin:0}
+.brief-a-list{margin:4px 0 0;padding-left:20px}
+@media (max-width:640px){
+.brief-card{padding:12px 14px 12px 46px}
+.brief-index li{grid-template-columns:16px minmax(0,1fr)}
+.brief-index li>.brief-line,.brief-index li>.brief-refs,.brief-index li>.brief-why-not{grid-column:2}
+.brief-index .brief-refs{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.brief-ref,.brief-more,.brief-acts a,.brief-tq,.brief-f{min-height:44px;min-width:44px}
+.brief-why dl{grid-template-columns:1fr}
+.brief-tab{display:inline-flex;align-items:center;min-height:44px}
+.brief-since{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;overflow:hidden}
+}
+@media (pointer:coarse){.brief-ref,.brief-more,.brief-acts a,.brief-tq,.brief-f{min-height:44px;min-width:44px}.brief-tab{display:inline-flex;align-items:center;min-height:44px}}
+/* Improvements (2.16): its Views nav, Next's ranked rows, the critical line, Trials' comparison and Guardrails. */
+.imp-views{margin:0 0 4px}
+.imp-note{margin:0 0 16px}
+.nx-crit{margin:0 0 8px;padding:10px 14px;border:1px solid var(--bad,#c0392b);border-radius:10px}
+.nx-crit h2{font-size:14px;margin:0 0 4px}
+.nx-crit ul{margin:0}
+.nx-crit-line{margin:0 0 12px}
+.nx-note{margin:0 0 12px}
+.nx-kinds{margin:0 0 12px}
+#next-kind-select{display:none;min-height:44px;font:600 14px var(--body);padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+#next-list{list-style:none;margin:0 0 16px;padding:0;display:flex;flex-direction:column;gap:10px}
+.nx-row{position:relative;padding:12px 14px 12px 52px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}
+.nx-top{display:flex;gap:8px;align-items:center}
+.nx-rank{position:absolute;left:14px;top:12px;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font:700 13px var(--body);border:1px solid var(--line)}
+.nx-kind{font:650 11.5px var(--body);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.nx-row h3{margin:2px 0 2px;font-size:15px}
+.nx-ev{margin:0 0 6px}
+.nx-dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 14px;margin:0 0 6px}
+.nx-dl div{min-width:0}
+.nx-dl dt{font-size:12px;color:var(--muted)}
+.nx-dl dd{margin:0;font-size:13.5px;overflow-wrap:anywhere}
+.nx-acts{display:flex;gap:8px;align-items:center;margin:0}
+.nx-open{font:600 13px var(--body);padding:4px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);cursor:pointer}
+.nx-more{margin-top:8px}
+.nx-keep{margin:16px 0}
+.nx-keep h2{font-size:14px;margin:0 0 6px}
+.nx-trial{margin:8px 0}
+.nx-trial-more{margin:12px 0}
+#guard-rules li{margin:4px 0}
+.nx-rate{margin:0 0 12px}
+.nx-rate-short{display:none}
+@media (max-width:640px){
+.nx-kinds-btns{display:none}
+#next-kind-select{display:block;width:100%}
+.nx-dl{grid-template-columns:1fr 1fr}
+.nx-rate-long{display:none}
+.nx-rate-short{display:inline}
+/* Phone targets: every row link and button, the Views links, the critical links and Trials' and Catalogue's buttons are 44 px. */
+.nx-open,.nx-acts .btn,.imp-views a,#next-critical a,.nx-ev a,.nx-rate a,.nx-compare .btn,.dc-acts .btn,[data-act="scan-open"]{min-height:44px;display:inline-flex;align-items:center}
+}
 .pr-group{display:flex;flex-direction:column;gap:12px;margin-top:22px}
 .pr-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:14px}
 .pr-card.off{border-style:dashed;background:transparent}
@@ -587,6 +751,8 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .pr-sw[aria-checked="true"]::after{left:25px;background:var(--surface)}
 .pr-sw:disabled{cursor:not-allowed;opacity:.6}
 .pr-sw:focus-visible{outline:2px solid var(--new);outline-offset:2px}
+/* Every switch has a 44 px hit area around its track (2.16 §6). */
+.pr-sw::before{content:"";position:absolute;left:50%;top:50%;width:max(100%,44px);height:max(100%,44px);transform:translate(-50%,-50%)}
 .it-wrap{margin-top:28px;display:flex;flex-direction:column;gap:6px}
 .it-wrap h3{margin:0;font-size:17px}
 .it-group{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:12px}
@@ -614,7 +780,48 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .pr-shared{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;font-size:12.5px}@media(max-width:560px){.pr-shared{grid-template-columns:repeat(2,1fr)}}
 .pr-shared div{background:var(--code-bg);border-radius:8px;padding:6px 8px}.pr-shared span{display:block;color:var(--muted);font-size:11.5px}
 .pr-shared i{font-style:normal;font-variant-numeric:tabular-nums}.pr-shared em{font-style:normal;color:var(--muted)}.pr-shared .good{color:var(--ok)}.pr-shared .bad{color:var(--miss)}
-.pr-trend svg{width:100%;height:150px;display:block}.pr-trend svg text{fill:var(--muted);font:10px var(--mono)}
+/* Practices' Views (2.16): the Views nav, the rate line, Needs a look, each card's own tools, the toggle panel, Tools' filters, scope tables and phone cards, Machine. */
+.pr-views{margin-top:4px}
+.pr-rate{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:baseline;margin-top:12px;font-size:14px}
+.pr-rate-d summary{cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px}
+.pr-rate-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}.pr-rate-f input{width:7em;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--ink)}
+.pr-needs{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin-top:14px}
+.pr-needs h2{margin:0 0 8px;font-size:16px}.pr-needs li{padding:6px 0;border-top:1px solid var(--line)}.pr-needs li:first-child{border-top:0}
+.pr-carriers{margin:14px 0 0}
+.pr-all h2{margin:0;font-size:16px}
+.pr-own{display:flex;flex-direction:column;gap:6px;border-top:1px solid var(--line);padding-top:12px}
+.pr-tools{display:flex;flex-direction:column;gap:4px}.pr-tool{font-size:13.5px}.pr-tool.warn b,.pr-tcard.warn b{color:var(--ink)}
+.pr-why{color:var(--ink);font-size:13px}.pr-next{font-size:13px;margin-left:6px}
+.pr-cost{margin:0;font-size:13.5px}.pr-cost.warn{font-weight:600}
+.pr-how summary,.pr-missed summary{cursor:pointer;font-size:13px;color:var(--muted)}
+.pr-panel{border:1px solid var(--ink);border-radius:12px;padding:14px 16px;background:var(--surface);display:flex;flex-direction:column;gap:8px}
+.pr-panel h3{margin:0;font-size:16px}.pr-panel h4{margin:6px 0 0;font-size:13.5px}
+.pr-ov li{padding:6px 0;border-top:1px solid var(--line)}.pr-ov p{margin:2px 0}
+.pr-trade{display:grid;grid-template-columns:max-content 1fr;gap:4px 14px;margin:0;font-size:13.5px}.pr-trade dt{color:var(--muted)}.pr-trade dd{margin:0}
+.pr-also{display:flex;gap:8px;align-items:center;font-size:13.5px}
+.pr-panel-b{display:flex;gap:8px;justify-content:flex-end;margin-top:6px}
+.pr-filters{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0 4px}.pr-sel{display:none;font-size:13.5px;gap:6px;align-items:center}
+.pr-scope{margin-top:20px}.pr-scope h2{font-size:16px;margin:0 0 6px}
+.pr-table tr.warn th{font-weight:650}
+.pr-cards{display:none;flex-direction:column;gap:8px}.pr-tcard{display:flex;gap:10px;justify-content:space-between;align-items:center;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}.pr-tcard[hidden]{display:none}.pr-tcard p{margin:4px 0 0}
+.pr-showall{display:none}
+.pr-ro,.pr-on{font-size:13px;white-space:nowrap}
+.pr-swc{display:inline-flex;gap:8px;align-items:center}
+.pr-cand{display:inline-flex;flex-wrap:wrap;gap:4px 6px;align-items:center;font-size:13px}.pr-tcard .pr-cand{margin-top:4px}
+.pr-only{display:inline-flex;gap:8px;align-items:center;min-height:44px;font-size:13.5px}.pr-only input{width:18px;height:18px;margin:0}
+.pr-rules,.pr-mcp,.pr-usage{margin-top:20px}.pr-rules h2,.pr-mcp h2,.pr-usage h2{font-size:16px;margin:0 0 6px}
+.pr-chart{overflow-x:auto;max-width:100%}.pr-chart svg{display:block}.pr-chart text{fill:var(--muted);font-family:var(--mono)}
+.pr-axis{stroke:var(--line)}.pr-lead{stroke:var(--muted);stroke-width:1;opacity:.7}.pr-halo{fill:var(--surface)}
+.pr-usage .pr-legend{flex-wrap:wrap;margin-top:6px}.pr-usage .pr-legend span{display:inline-flex;gap:6px;align-items:center}
+.sd-unknown{color:var(--muted)}
+.mc-live{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}.mc-live p{margin:0}
+.mc-live button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+@media (max-width:640px){
+  .pr-filters .seg{display:none}.pr-sel{display:inline-flex}
+  .pr-table{display:none}.pr-cards{display:flex}.pr-showall{display:inline-flex;margin-top:8px}
+  .pr-panel.sheet{position:fixed;left:0;right:0;bottom:0;z-index:40;max-height:85vh;overflow:auto;border-radius:16px 16px 0 0;box-shadow:0 -8px 30px rgba(0,0,0,.25)}
+}
+.pr-trend{overflow-x:auto}.pr-trend svg{width:100%;min-width:var(--cw,0);height:auto;display:block}.pr-trend svg text{fill:var(--muted);font:11px var(--mono)}
 .pr-legend{display:flex;gap:14px;font-size:12.5px;color:var(--muted)}.pr-legend i{display:inline-block;width:18px;height:3px;border-radius:2px;vertical-align:middle;margin-right:5px}
 .pr-router{display:flex;flex-direction:column;gap:24px}
 .details{display:flex;flex-direction:column;gap:40px;border-top:1px dashed var(--line);padding-top:28px}
@@ -623,9 +830,14 @@ kbd{font:600 11px var(--mono);border:1px solid var(--line);border-bottom-width:2
 .skel{display:flex;flex-direction:column;gap:18px}
 .sk{display:block;border-radius:10px;background:linear-gradient(90deg,var(--code-bg),var(--line),var(--code-bg));background-size:200% 100%;animation:sk 1.4s linear infinite}
 .sk-line{height:26px;width:min(560px,90%)} .sk-num{height:96px}
+/* Overview before wit_briefing answers (PERF-6): its tiles' values and the briefing's parts as placeholders, nothing to press. */
+.sk-val{height:34px;width:72px;margin-block:2px}.num.pending .num-main{cursor:default;pointer-events:none}
+.brief-wait{display:flex;flex-direction:column;gap:8px}.brief-sk{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px}
+.sk-card{height:84px}.sk-row{height:18px;width:min(560px,90%)}
 @keyframes sk{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){.sk,.num.hl{animation:none}*{scroll-behavior:auto!important;transition:none!important}}
 .pop-wrap{position:fixed;inset:0;z-index:70;pointer-events:none}
+.pop-wrap.modal{pointer-events:auto;background:rgba(10,14,20,.35)}
 .pop{position:fixed;pointer-events:auto;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:0 12px 40px rgba(0,0,0,.18);display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}
 .pop h3{font-size:16px}
 .pop dl{display:grid;grid-template-columns:auto 1fr;gap:4px 10px;margin:0;font-size:13.5px}
@@ -743,6 +955,8 @@ dialog.confirm .acts{display:flex;justify-content:flex-end;gap:10px}
 #scan-body,#bench-body,#proj-body{display:flex;flex-direction:column;gap:10px}
 dialog.confirm ul.plain{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
 dialog.confirm code{overflow-wrap:anywhere}
+/* Replay TDD's dialog (PRAC-31): what it runs, where and for how long, as a term list. */
+dialog.confirm .rp-what{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0}dialog.confirm .rp-what dt{color:var(--muted);font-size:13px}dialog.confirm .rp-what dd{margin:0}
 #proj-body li{display:flex;flex-direction:column;align-items:flex-start;gap:0;padding:4px 0;border-bottom:1px solid var(--line)}
 #proj-body li:last-child{border-bottom:0} #proj-body > .btn{align-self:flex-start}
 #proj-body h3.sub{margin:4px 0 0;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em;font-family:var(--mono)}
@@ -826,17 +1040,13 @@ dialog.confirm code{overflow-wrap:anywhere}
   </div>
 
   <section class="viewpanel" data-view="overview" role="tabpanel" aria-labelledby="tab-overview" hidden>
-    <div class="summary" id="sum-overview"></div><div class="err" id="err-sum-overview" role="alert" hidden></div>
+    <div class="summary" id="sum-overview"></div><div class="err" id="err-sum-overview" role="alert" hidden></div><p class="sr" id="brief-ask-live" role="status" aria-live="polite"></p>
     <div class="details" id="det-overview" hidden><div class="view" id="v-status"></div><div class="err" id="err-status" role="alert" hidden></div><div class="view" id="v-health"></div><div class="err" id="err-health" role="alert" hidden></div></div>
-  </section>
-  <section class="viewpanel" data-view="flow" role="tabpanel" aria-labelledby="tab-flow" hidden>
-    <div class="summary" id="sum-flow"></div><div class="err" id="err-sum-flow" role="alert" hidden></div>
-    <div class="details" id="det-flow" hidden><div class="view" id="v-delivery"></div><div class="err" id="err-delivery" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="code" role="tabpanel" aria-labelledby="tab-code" hidden>
     <div class="summary" id="sum-code"></div><div class="err" id="err-sum-code" role="alert" hidden></div>
     <div class="code-link" id="code-link-code"></div>
-    <div class="details" id="det-code" hidden><div class="view" id="v-codetables"></div><div class="view" id="v-churn"></div><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-changes"></div><div class="err" id="err-changes" role="alert" hidden></div><div class="view" id="v-code"></div></div>
+    <div class="details" id="det-code" hidden><div class="view" id="v-codetables"></div><div class="view" id="v-cipaths"></div><div class="view" id="v-churn"></div><div class="view" id="v-tests"></div><div class="err" id="err-tests" role="alert" hidden></div><div class="view" id="v-changes"></div><div class="err" id="err-changes" role="alert" hidden></div><div class="view" id="v-code"></div></div>
   </section>
   <section class="viewpanel" data-view="cost" role="tabpanel" aria-labelledby="tab-cost" hidden>
     <div class="summary" id="sum-cost"></div><div class="err" id="err-sum-cost" role="alert" hidden></div>
@@ -844,26 +1054,7 @@ dialog.confirm code{overflow-wrap:anywhere}
   </section>
   <section class="viewpanel" data-view="practices" role="tabpanel" aria-labelledby="tab-practices" hidden>
     <div class="summary" id="sum-practices"></div><div class="err" id="err-sum-practices" role="alert" hidden></div>
-    <div class="details" id="det-practices"><div class="view" id="v-practices"></div><div class="err" id="err-practices" role="alert" hidden></div><div class="err" id="err-router" role="alert" hidden></div></div>
-  </section>
-  <section class="viewpanel" data-view="setup" role="tabpanel" aria-labelledby="tab-setup" hidden>
-    <div class="summary" id="sum-setup"></div><div class="err" id="err-sum-setup" role="alert" hidden></div>
-    <div class="details" id="det-setup" hidden><div class="legacy">
-  <section id="s-next" aria-labelledby="h-next">
-    <div class="eyebrow">Ranked by minutes saved a week plus risk, per hour of work · last 7 days</div>
-    <h2 id="h-next">Next improvements</h2>
-    <ol class="next" id="next"><li><p class="ev">Waiting for the first numbers…</p></li></ol>
-  </section>
-
-  <section aria-labelledby="h-now">
-    <div class="eyebrow">Sessions active in the last 10 minutes</div>
-    <h2 id="h-now">Running now</h2>
-    <div class="now">
-      <div class="panel"><h3>Sessions <span class="stamp" id="sess-count"></span></h3><div id="sessions" style="display:flex;flex-direction:column;gap:8px"><p class="meta">No session has run anything in the last 10 minutes.</p></div></div>
-      <div class="panel"><h3>Latest hooks, skills and agents <span class="stamp">click one for its detail</span></h3><ul class="feed" id="feed"></ul></div>
-    </div>
-  </section>
-
+    <p class="sr" id="pr-status" role="status"></p><div class="details" id="det-practices"><div class="view" id="v-practices"></div><div class="view" id="v-prtools" hidden></div><div class="view" id="v-modelfit" hidden></div><div class="err" id="err-modelfit" role="alert" hidden></div><div class="view legacy" id="v-trace" data-static hidden>
   <section aria-labelledby="h-tl">
     <div class="eyebrow">In the order they fired · hover or tab to a bar for what it did, click for its runs</div>
     <h2 id="h-tl">Timeline</h2>
@@ -879,24 +1070,6 @@ dialog.confirm code{overflow-wrap:anywhere}
     <details><summary class="meta">The same runs as a list, newest last</summary><ul class="seq" id="tl-list"></ul></details>
     <div class="err" id="err-tl" hidden></div>
   </section>
-
-  <section aria-labelledby="h-cov">
-    <div class="eyebrow">Last 7 days · does each fire when its work comes up?</div>
-    <h2 id="h-cov">Coverage</h2>
-    <p class="note">Everything defined in the project, your user folder and installed plugins, plus anything that ran without being defined there. Active: it ran. Missed: its work came up without it (a gate in a hook warned or blocked). Idle: nothing called for it. Off: switched off. Hinted counts prompts whose hook named it.</p>
-    <div class="cov-sum" role="group" aria-label="Filter by status" id="cov-sum"></div>
-    <div class="ltbl"><table id="cov"><thead><tr><th>Kind</th><th>Name</th><th>Status</th><th class="num">Ran</th><th class="num">Missed</th><th class="num">Hinted</th><th>Last</th></tr></thead><tbody></tbody></table></div>
-    <div class="err" id="err-cov" hidden></div>
-  </section>
-
-  <section aria-labelledby="h-nums">
-    <div class="eyebrow" id="nums-range">Last 7 days</div>
-    <h2 id="h-nums">Usage, speed and effect</h2>
-    <div class="kpis" id="kpis"></div>
-    <div class="err" id="err-overview" hidden></div>
-    <div class="chart" id="chart" role="group" aria-label="Time spent in hooks and agents per day"></div>
-  </section>
-
   <section aria-labelledby="h-tok">
     <div class="eyebrow" id="tok-range">Last 7 days · new tokens, each reply counted once</div>
     <h2 id="h-tok">Work vs orchestration</h2>
@@ -914,10 +1087,9 @@ dialog.confirm code{overflow-wrap:anywhere}
     <div class="chart" id="tok-chart" role="group" aria-label="New tokens per day: work, orchestration and replies"></div>
     <div class="err" id="err-tok" hidden></div>
   </section>
-
   <section aria-labelledby="h-tables">
     <div class="eyebrow">Click a row to see its runs</div>
-    <h2 id="h-tables">Every hook, rule, skill, agent and tool</h2>
+    <h2 id="h-tables">Rules, MCP and built-in tools, run by run</h2>
     <div class="ttabs" role="group" aria-label="Table" id="ttabs">
       <button type="button" data-k="hook" aria-pressed="true">Hooks</button>
       <button type="button" data-k="rule" aria-pressed="false">Rules that blocked or warned</button>
@@ -929,16 +1101,11 @@ dialog.confirm code{overflow-wrap:anywhere}
     <div class="ltbl"><table id="tbl"><thead></thead><tbody></tbody></table></div>
     <div class="err" id="err-table" hidden></div>
   </section>
-
-</div><div class="view" id="v-products"></div><div class="view" id="v-modelfit"></div><div class="err" id="err-modelfit" role="alert" hidden></div><div class="view" id="v-resources"></div><div class="err" id="err-resources" role="alert" hidden></div></div>
+</div><div class="view" id="v-products" hidden></div><div class="view" id="v-machine" hidden></div><div class="err" id="err-resources" role="alert" hidden></div><div class="err" id="err-practices" role="alert" hidden></div><div class="err" id="err-router" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="coach" role="tabpanel" aria-labelledby="tab-coach" hidden>
     <div class="summary" id="sum-coach"></div><div class="err" id="err-sum-coach" role="alert" hidden></div>
     <div class="details" id="det-coach" hidden><div class="view" id="v-coach"></div><div class="err" id="err-coach" role="alert" hidden></div></div>
-  </section>
-  <section class="viewpanel" data-view="discover" role="tabpanel" aria-labelledby="tab-discover" hidden>
-    <div class="summary" id="sum-discover"></div><div class="err" id="err-sum-discover" role="alert" hidden></div>
-    <div class="details" id="det-discover" hidden><div class="view" id="v-discover"></div><div class="err" id="err-discover" role="alert" hidden></div></div>
   </section>
   <section class="viewpanel" data-view="improvements" role="tabpanel" aria-labelledby="tab-improvements" hidden>
     <div class="summary" id="sum-improvements"></div><div class="err" id="err-sum-improvements" role="alert" hidden></div>
@@ -984,6 +1151,12 @@ dialog.confirm code{overflow-wrap:anywhere}
     <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="run">Yes, run it</button></div>
   </form>
 </dialog>
+<dialog class="confirm" id="replay-dlg" aria-labelledby="replay-h" aria-describedby="replay-d">
+  <form method="dialog">
+    <div id="replay-body"></div>
+    <div class="acts"><button type="submit" class="btn" value="cancel" autofocus>Cancel</button><button type="submit" class="btn solid" value="run" id="replay-go" hidden>Run the tests</button></div>
+  </form>
+</dialog>
 <dialog class="confirm" id="proj-dlg" aria-labelledby="proj-h">
   <form method="dialog">
     <h2 id="proj-h">Switch project</h2>
@@ -1019,27 +1192,37 @@ const state = {
   sort: { key: "runs", dir: -1 },
   overview: null, live: null, rows: [], updatedAt: null, mcp: null, unsub: [], sample: undefined,
   tl: null, tlSession: null, tlRange: store.get("wit-tl-range", "1h"),
-  cov: null, covFilter: store.get("wit-cov", "all"),
+
   project: store.get("wit-project", "") || null,
   view: "overview", metric: null, details: false, defs: null,
   // The Code tab's View and Map colour (UI-34), the old tab a link came from, and where this browser stands with the merge notice (UX-24).
-  pic: null, colour: null, only: null, legacyFrom: null, merge: W.mergeStanding((k) => store.get(k, null)),
+  pic: null, colour: null, only: null, legacyFrom: null, merge: W.mergeStanding((k) => store.get(k, null)), merge216: W.merge216Standing((k) => store.get(k, null)),
   // The removed design (Bleach, Stormlight or Hybrid) the link or the saved choice asked for, when its notice is owed (UX-29): read before Classic is saved.
   removed: W.removedOwed(W.removedFrom(location.hash, store.get("wit-paradigm", null), location.search), (k) => store.get(k, null)),
   tests: { grouping: store.get("wit-tests-grouping", "layer"), path: "" },
   tasks: { sort: store.get("wit-tasks-sort", "tokens"), category: null },
   router: { scenario: store.get("wit-router-scenario", "b"), period: "day", route: "", only: false, show: null },
   coach: { selected: null, judging: false, error: null },
-  practices: { scoring: false, open: [] },
+  // Practices (2.16): the toggle panel's practice, Tools' filters and its scope groups shown in full on a phone.
+  practices: { scoring: false, open: [], panel: null, filter: { kind: "all", status: "any", cand: false }, all: [] },
+  // Practices › Machine's live updates, paused by its toggle.
+  machinePaused: false,
   product: null, compare: null,
+  // Improvements › Next: the rows opened and the Kind picked (UI state, not the link).
+  improvements: { open: [], kind: null },
   discover: { dismissed: (() => { try { return JSON.parse(store.get("wit-dismissed", "[]")); } catch { return []; } })(), scanning: false, moreOpen: false },
   bench: undefined, benchRunning: false, lensList: [], changes: null, cmp: { data: null, error: null, label: null }, proj: { choices: null, error: null }, projects: [],
   sdlc: {},
   answers: [], // the shown design's Ask answers, newest first (paradigms/index.js addAnswer)
+  // Overview's briefing (OVER-1): open Details, All of it's tab filter, what is open, Classic's Ask answers, and the look before this one (since you looked).
+  brief: { open: [], tab: null, all: false, rightNow: false, answers: [], seen: null, seenKey: null }, briefJump: null,
+  // The element a link's item= names on its page (a practice's card, a row of Next), scrolled to and focused once drawn.
+  itemJump: null,
 };
 
 // The merge notice's standing is saved as found, before anything else is, so someone new stays new (UX-24).
 if (store.get(W.MERGE_KEY, null) == null) store.set(W.MERGE_KEY, state.merge);
+if (store.get(W.MERGE_KEY_216, null) == null) store.set(W.MERGE_KEY_216, state.merge216);
 
 // ---------- formatting ----------
 // One way to write a time, the same as every view's (format.js).
@@ -1071,9 +1254,10 @@ function renderScope() {
   $("#lens").innerHTML = W.lensChips(state.lensList, state.product);
   const branches = [...new Set([...(state.sdlc.wit_tasks?.byBranch ?? []).map((b) => b.branch), ...(state.tok?.sessions ?? []).map((x) => x.branch), state.branch].filter(Boolean))].sort();
   $("#branch").innerHTML = `<option value="">All branches</option>${branches.map((b) => `<option value="${esc(b)}"${b === state.branch ? " selected" : ""}>${esc(b)}</option>`).join("")}`;
-  $("#nums-range").textContent = RANGE_LABEL[state.range] + (state.session ? ` · session ${shortSession(state.session)}` : "") + (state.branch ? ` · ${state.branch}` : "");
 }
 $("#branch").addEventListener("change", (e) => { state.branch = e.target.value || null; changed(); });
+// Improvements › Next's Kind, as a phone's select.
+document.getElementById("main").addEventListener("change", (e) => { if (e.target.matches?.("#next-kind-select")) { state.improvements.kind = e.target.value || null; renderSdlc(); document.getElementById("next-kind-select")?.focus(); } });
 function narrow(k, v) { state[k] = v; closeDrawer(); changed(); }
 document.getElementById("ranges").addEventListener("click", (e) => {
   const r = e.target.closest("button")?.dataset.r;
@@ -1108,19 +1292,17 @@ async function call(tool, input) {
 // while the page is hidden), and a tab shows them from memory the moment it is clicked.
 /** The input a view's tool is read with, its project included: the live data's key. */
 const liveArgs = (tool) => withProject(sdlcArgs(tool));
-/** Setup's own panels (live sessions, overview, timeline, coverage, tokens, the table), with their own inputs. */
+/** Practices › Tools' own panels (overview, timeline, tokens, the run-by-run table), with their own inputs. */
 const panelArgs = () => ({
-  wit_live: withProject({ ...(state.session ? { session: state.session } : {}), ...(state.branch ? { branch: state.branch } : {}) }),
   wit_overview: withProject(scopeArgs()),
   wit_timeline: withProject(tlArgs()),
-  wit_coverage: withProject({ range: "7d" }),
   wit_tokens: withProject(scopeArgs()),
   wit_items: withProject({ kind: state.table, ...scopeArgs() }),
 });
 function liveEntries() {
   // Every view's answers, the Code view's map (wit_codebase, ARCH-9) among them, are read ahead so each tab shows at once.
   const out = W.VIEWS.flatMap((v) => v.tools.map((tool) => ({ tool, args: liveArgs(tool), views: [v.key], always: tool === "wit_definitions" })));
-  for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["setup"] });
+  for (const [tool, args] of Object.entries(panelArgs())) out.push({ tool, args, views: ["practices"] });
   // History's teaser (ARCH-25): read last, one lazy read at a time, until it is ready; History's own event reads it again.
   out.push({ tool: "wit_evolution", args: withProject({ detail: "teaser" }), views: ["code"], lazy: true, until: W.teaserReached, on: "history" });
   return out;
@@ -1142,7 +1324,7 @@ const livePage = {
   handleError: (err, section) => handleError(err, section),
   syncStatus: () => syncStatus(),
   redraw: () => { syncStatus(); renderSdlc(); },
-  render: { live: () => renderLive(), overview: () => renderOverview(), timeline: () => renderTimeline(), coverage: () => renderCoverage(), tokens: () => renderTokens(), table: () => renderTable() },
+  render: { timeline: () => renderTimeline(), tokens: () => renderTokens(), table: () => renderTable() },
 };
 /** The view's error line and stale mark from its tools' last reads: the last good answers stay on screen. */
 function syncStatus() {
@@ -1177,23 +1359,35 @@ document.addEventListener("visibilitychange", () => live.visibility());
 const canChange = () => !!state.http && !window.WIT_SNAPSHOT;
 // The Code tab's details by View (UI-34): the structure Views (Map, Dependencies, Matrix) share the tables and the churn hotspots; Tests holds what Quality's details held.
 const structureDetails = { codetables: () => W.renderCodeDetails(state.sdlc.wit_codebase, W.codeCtx(pageState())), churn: () => W.renderChurnHotspots(state.sdlc.wit_quality) };
+// Every Improvements View's details are the same: the actions Wit can apply and every improvement, in full.
+const improvementsDetails = { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: canChange() }) + W.renderImprovements(state.sdlc.wit_improvements) };
+/** On a phone the toggle panel is a modal sheet (2.16, PRAC-38). */
+const phoneWide = matchMedia("(max-width: 640px)");
+/** What Practices' renderers get: the switches' state, the open panel, Tools' filters and links that keep the page's scope. */
+const practicesState = () => ({ canToggle: canChange(), scoring: state.practices.scoring, open: state.practices.open, panel: state.practices.panel, modal: phoneWide.matches, filter: state.practices.filter, all: state.practices.all, discover: state.sdlc.wit_discover, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: canChange() }), link: (patch) => W.toHash({ ...hashState(), metric: null, details: false, alt: null, item: null, session: null, ...patch }) });
 const DETAIL_RENDER = {
-  overview: { status: () => W.renderStatus(state.sdlc.wit_status), health: () => W.renderHealth(state.sdlc.wit_health) },
-  flow: { delivery: () => W.renderDelivery(state.sdlc.wit_dora) + W.renderCi(state.sdlc.wit_ci) },
+  overview: { health: () => W.renderHealth(state.sdlc.wit_health) },
+  // Code › Delivery's page is its summary (FLOW-14); its details are CI's critical paths and heat map.
+  "code:delivery": { cipaths: () => W.renderCi(state.sdlc.wit_ci) },
   "code:map": structureDetails,
   "code:deps": structureDetails,
   "code:matrix": structureDetails,
   "code:tests": { tests: () => W.renderTests(state.sdlc.wit_tests, state.tests), changes: () => W.renderQuality(state.sdlc.wit_quality), code: () => W.renderCodeAnalysis(state.sdlc.wit_quality === undefined ? undefined : state.sdlc.wit_quality.code ?? null, { defs: state.defs ?? [], now: Date.now(), scope: hashState(), live: !W.codeInHistory("code", state) }) },
   cost: { tokens: () => W.renderTokens(state.sdlc.wit_tasks, state.tasks), ai: () => W.renderAI(state.sdlc.wit_quality, state.sdlc.wit_tasks), costprod: () => W.renderProducts(state.sdlc.wit_products) },
-  practices: { practices: () => W.renderPractices(state.sdlc.wit_practices, { canToggle: canChange(), scoring: state.practices.scoring, open: state.practices.open, routerData: state.sdlc.wit_router, routerScenario: state.router.scenario, routerHtml: W.renderRouter(state.sdlc.wit_router, { ...state.router, canToggle: canChange() }) }) },
-  setup: { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), resources: () => W.renderResources(state.sdlc.wit_resources) },
+  // Practices' four Views (2.16): By practice the cards, Tools every tool with the Timeline and the run-by-run tables (v-trace, drawn by its own panels), Products and Machine.
+  "practices:cards": { practices: () => W.renderPractices(state.sdlc.wit_practices, practicesState()) },
+  "practices:tools": { prtools: () => W.renderPracticeTools(state.sdlc.wit_practices, practicesState()) + W.renderItems(state.sdlc.wit_practices?.items, practicesState()), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), trace: null },
+  "practices:products": { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed) },
+  "practices:machine": { machine: () => W.renderMachine(state.sdlc.wit_resources, { paused: !!state.machinePaused, at: live.get("wit_resources", liveArgs("wit_resources"))?.at ?? null, now: Date.now() }) },
   coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: canChange(), now: Date.now() }) },
-  discover: { discover: () => { const d = state.sdlc.wit_discover; return d ? W.renderNeeds(d.needs) + W.renderTrials(d.trials, { canChange: canChange() }) + W.renderBench(state.bench, { canChange: canChange(), running: state.benchRunning }) : W.skeleton(); } },
-  improvements: { improvements: () => W.renderActions(state.sdlc.wit_actions, { canApply: canChange() }) + W.renderImprovements(state.sdlc.wit_improvements) },
+  "improvements:next": improvementsDetails,
+  "improvements:trials": improvementsDetails,
+  "improvements:guardrails": improvementsDetails,
+  "improvements:catalogue": improvementsDetails,
   glossary: { glossary: () => W.renderGlossary(state.defs, $("#g-filter").value, state.metric) },
 };
 for (const p of document.querySelectorAll(".viewpanel")) p.id = `panel-${p.dataset.view}`;
-const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, from: state.from, to: state.to, at: state.at });
+const hashState = () => ({ view: state.view, range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product, compare: state.compare, metric: state.metric, details: state.details, paradigm: state.paradigm, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, layers: state.layers, from: state.from, to: state.to, at: state.at });
 // The paradigm (Classic, Samsara, Matrix): saved in wit-paradigm and kept in the URL;
 // a link without one keeps the saved choice. It sets <html data-paradigm>, its tokens and its tabs,
 // and wires the page for it (the stage disposes the previous paradigm's wiring first).
@@ -1212,6 +1406,8 @@ function applyParadigm() {
 }
 // The design bar's height as --dbar-h on <html>, for a design that fixes something to the page's top edge.
 new ResizeObserver(() => document.documentElement.style.setProperty("--dbar-h", `${$("#paradigm-pick").offsetHeight}px`)).observe($("#paradigm-pick"));
+// A chart or table wider than its box is a named tab stop while it is (UI-13): scrollers.js watches them all.
+W.watchScrollers(document, window);
 function pickParadigm(id) { store.set("wit-paradigm", id); go({ paradigm: id, alt: null }); }
 $("#paradigm-pick").addEventListener("click", (e) => { const b = e.target.closest("[data-paradigm]"); if (b) pickParadigm(b.dataset.paradigm); });
 // The radiogroup pattern: arrows (and Home/End) move the choice and the focus together.
@@ -1227,7 +1423,7 @@ function go(patch, replace = false) {
   // here: the link may leave a cleared one out, and a link that leaves it out keeps the state's (UI-30).
   for (const k of W.SCOPE) if (k in patch) state[k] = patch[k];
   // Another view, unless the patch names a View: the Code tab opens where its metric lives, else the Map (UI-34).
-  if ("view" in patch && !("pic" in patch)) patch = { ...patch, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null };
+  if ("view" in patch && !("pic" in patch)) patch = { ...patch, pic: null, colour: null, only: null, sel: null, zoom: null, d3: null, layers: null };
   // Another level opens the Map at Fit with nothing selected, unless the patch names them (ARCH-23).
   if ("focus" in patch && (patch.focus ?? null) !== (state.focus ?? null)) patch = { sel: null, zoom: null, ...patch };
   const h = W.toHash({ ...hashState(), ...patch });
@@ -1243,6 +1439,9 @@ function applyHash() {
   // A link that doesn't name the project, range or AI product keeps the ones chosen (UI-30).
   const named = W.parseHash(location.hash);
   Object.assign(state, W.withScope(location.hash, state));
+  // A briefing item in the link (#overview?item=<id>): its card, flag or All of it row is shown and focused once drawn.
+  if (state.view === "overview" && named.item) state.briefJump = named.item;
+  itemJumpFrom(named);
   const kept = W.SCOPE.some((k) => state[k] !== named[k]);
   if (state.view === "code" && was.view === "code") {
     // A new level (focus), View or colour on the Code tab: keyboard focus follows it once it is drawn.
@@ -1253,9 +1452,11 @@ function applyHash() {
   store.set("wit-project", state.project ?? "");
   store.set("wit-paradigm", state.paradigm);
   // The link then names what the page shows (the design, the scope kept, an old tab or lens= as the View it opened), so a reload keeps it.
-  if (kept || state.paradigm !== named.paradigm || state.legacyFrom) history.replaceState(null, "", W.toHash(hashState()));
+  if (kept || state.paradigm !== named.paradigm || state.legacyFrom || W.legacyLink(location.hash)) history.replaceState(null, "", W.toHash(hashState()));
   hxFollow(was);
-  // A change of the Map's own keys alone (sel, zoom, colour, d3) is the stage's (UX-22): the summary is drawn in place.
+  // A change of the Map's own keys alone (sel, zoom, colour, d3) is the stage's (UX-22): the summary is drawn in place;
+  // the playhead's alone is a step, which draws the Map's figure alone (PERF-8).
+  if (W.scStepOnly(was, hashState())) return renderStep();
   if (W.scStageOnly(was, hashState())) {
     renderSummary();
     return cvFocusNow();
@@ -1265,7 +1466,7 @@ function applyHash() {
   syncCompare();
 }
 window.addEventListener("hashchange", applyHash);
-let lastView = null, lastProject;
+let lastView = null, lastProject, lastTimers = null;
 /**
  * Shows the view from the answers already in memory, at once; the scope's answers are kept live
  * (a new range, branch, session or product reads only the inputs that changed; a new project, all).
@@ -1273,8 +1474,9 @@ let lastView = null, lastProject;
 function showView() {
   const v = W.VIEWS.find((x) => x.key === state.view);
   for (const a of document.querySelectorAll("#tabbar a")) { const on = a.dataset.view === state.view; a.setAttribute("aria-selected", on); a.tabIndex = on ? 0 : -1; if (on) a.setAttribute("aria-current", "page"); else a.removeAttribute("aria-current"); }
+  tabFit();
   for (const p of document.querySelectorAll(".viewpanel")) p.hidden = p.dataset.view !== state.view;
-  $("#tab-title").textContent = v.label;
+  $("#tab-title").innerHTML = W.pageHeading(state.view, state.pic);
   $("#tab-lede").textContent = v.question;
   $("#crumbs").innerHTML = W.crumbs(hashState(), state.defs);
   const det = document.getElementById(`det-${state.view}`);
@@ -1286,9 +1488,11 @@ function showView() {
   if (state.view !== lastView) {
     lastView = state.view;
     live.focus(state.view);
-    viewTimers();
-    if (state.view === "discover") loadBench();
+    if (state.view === "improvements") loadBench();
   }
+  // A view's own clock follows its page: Practices › Machine samples, its other Views don't.
+  const timersFor = `${state.view}:${state.pic ?? ""}`;
+  if (timersFor !== lastTimers) { lastTimers = timersFor; viewTimers(); }
   renderSdlc();
   if (state.mcp) syncStatus();
 }
@@ -1304,7 +1508,26 @@ $("#tabbar").addEventListener("keydown", (e) => {
   t.click();
 });
 /** The page state a paradigm's present, frame, ask and askSlot get (with defs and view), its hooks included. */
-const pageState = () => ({ metric: state.metric, details: state.details, canApply: canChange(), product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, from: state.from, to: state.to, at: state.at, time: state.view === "code" ? hxTimeState() : null, notice: hxNotice(), removed: state.removed, scope: hashState(), now: Date.now() });
+const pageState = () => ({ metric: state.metric, details: state.details, canApply: canChange(), product: state.product, discover: { dismissed: state.discover.dismissed, scanning: state.discover.scanning, moreOpen: state.discover.moreOpen, now: Date.now() }, improvements: state.improvements, bench: state.bench, benchRunning: state.benchRunning, coachLine: state.view === "overview" ? overviewCoachLine() : null, items, answers: state.answers, alt: state.alt, focus: state.focus, pic: state.pic, colour: state.colour, only: state.only, sel: state.sel, zoom: state.zoom, d3: state.d3, caps: mapCaps(), layers: state.layers, from: state.from, to: state.to, at: state.at, time: state.view === "code" ? hxTimeState() : null, notice: hxNotice(), removed: state.removed, scope: hashState(), now: Date.now(), brief: state.brief });
+/**
+ * A step (ARCH-29, UX-22, PERF-8): the playhead moved, its frame came or the transport ticked, so only the stage's time
+ * changed. The Map's figure is drawn again at it (W.cvStepFigure, by the drawing the figure names) and patched in place,
+ * never the whole Code view; with no such figure on the page (another View, a design's own), the summary is drawn.
+ */
+function renderStep() {
+  const fig = state.view === "code" ? document.querySelector("#sum-code figure.hx-map[data-fig]") : null;
+  const html = fig && W.cvStepFigure(fig.dataset.fig, hxTimeState());
+  if (!html) return renderSummary();
+  const tpl = document.createElement("template");
+  tpl.innerHTML = html;
+  W.scMorph(fig, tpl.content.firstElementChild);
+  afterStageDraw();
+}
+/** What follows any draw of the stage, a step's or the summary's: its canvas drawn, the pulses started counted. */
+function afterStageDraw() {
+  mapDraw();
+  pbPulsesCount();
+}
 function renderSummary() {
   const el = document.getElementById(`sum-${state.view}`);
   if (!el || state.view === "glossary") return;
@@ -1312,8 +1535,7 @@ function renderSummary() {
   const tpl = document.createElement("template");
   tpl.innerHTML = W.presentView(W.paradigmOf(state.paradigm), state.view, state.sdlc, state.defs ?? [], pageState());
   W.keepMorph(el, tpl, "[data-keep]");
-  mapDraw();
-  pbPulsesCount();
+  afterStageDraw();
   mapLevelSay();
   // Code › Tests' one line to its Code analysis section, with the page's scope in the link.
   const link = state.view === "code" && state.pic === "tests" ? W.codeAnalysisLink(hashState()) : "";
@@ -1328,6 +1550,10 @@ function jumpNow() {
   const el = document.getElementById(state.jump);
   if (!el || el.closest("[hidden]")) return;
   state.jump = null;
+  scrollFocus(el);
+}
+/** Scrolls an element to the top of the page and gives it keyboard focus, without a second scroll. */
+function scrollFocus(el) {
   el.scrollIntoView({ block: "start" });
   el.focus({ preventScroll: true });
 }
@@ -1358,13 +1584,90 @@ async function askNow(text) {
   state.answers = W.addAnswer(state.answers, text, a, Date.now());
   renderSdlc();
 }
+// ---------- Overview's briefing (OVER-1): since you looked, a #n link's item, Classic's Ask ----------
+/** Before Overview is drawn: the last look for this project and range (once per key), the next one saved, and an item to show opened up. */
+function briefBefore() {
+  const b = state.sdlc.wit_briefing;
+  // Just after a range change the briefing in memory is the old range's: no look is read or saved for it.
+  const key = W.briefLookKey(b, state.project, state.range);
+  if (!key) return;
+  if (state.brief.seenKey !== key) {
+    let was = null;
+    try { was = JSON.parse(localStorage.getItem(key) ?? "null"); } catch {}
+    state.brief.seenKey = key;
+    state.brief.seen = was && typeof was.at === "number" && was.items ? was : null;
+    // A look is a visit (this page, this project and range): its record is saved once, as the visit starts, so a page left open never rolls another tab's.
+    const next = W.briefSeenNext(state.brief.seen, b, Date.now());
+    if (next) store.set(key, JSON.stringify(next));
+  }
+  if (state.briefJump && W.briefTarget(b, state.briefJump) === "brief") { state.brief.all = true; state.brief.tab = null; }
+}
+/** After Overview is drawn: the item a link named is scrolled to and focused, once. */
+function briefAfter() {
+  const b = state.sdlc.wit_briefing;
+  const id = state.briefJump;
+  if (!b || !id) return;
+  state.briefJump = null;
+  const where = W.briefTarget(b, id);
+  const el = where && document.getElementById(`${where === "card" ? "card" : where === "flag" ? "flag" : "brief"}-${id}`);
+  if (!el) return;
+  el.scrollIntoView({ block: "center" });
+  el.focus({ preventScroll: true });
+}
+/** Classic's Ask the briefing: answered from wit_briefing alone, newest first, the newest announced. */
+function briefAskNow(text) {
+  const a = W.briefAsk(text, state.sdlc.wit_briefing, state.defs ?? []);
+  const next = W.addAnswer(state.brief.answers, text, a, Date.now());
+  if (next === state.brief.answers) return;
+  state.brief.answers = next;
+  renderSdlc();
+  // The answers are a list, not a live region: the one status line says an answer is ready, and focus stays where it was.
+  $("#brief-ask-live").textContent = "";
+  requestAnimationFrame(() => { $("#brief-ask-live").textContent = "Answer ready"; });
+}
+// Your rate (2.16 §1): saved through the POST-only wit_rate_set, for this machine.
+document.getElementById("main").addEventListener("submit", async (e) => {
+  const f = e.target.closest("form[data-rate-form]");
+  if (!f) return;
+  e.preventDefault();
+  try {
+    await state.http.post("wit_rate_set", withProject({ usd: Number(f.querySelector("input").value) }));
+    toast("Your rate is saved on this machine.");
+    subscribe();
+  } catch (err) {
+    handleError(err, "err-practices");
+  }
+});
+document.getElementById("main").addEventListener("change", (e) => {
+  // Only candidates to remove (a checkbox) and the phone's Kind and Status selects filter Practices › Tools.
+  const only = e.target.closest('input[data-act="pr-only"]');
+  const sel = e.target.closest('select[data-act="pr-filter-sel"]');
+  if (!only && !sel) return;
+  state.practices.filter = only ? { ...state.practices.filter, cand: only.checked } : { ...state.practices.filter, [sel.dataset.f]: sel.value };
+  renderSdlc();
+});
+document.getElementById("main").addEventListener("submit", (e) => {
+  const f = e.target.closest("form[data-brief-ask]");
+  if (!f) return;
+  e.preventDefault();
+  const input = f.querySelector("input");
+  const q = input.value.trim();
+  input.value = "";
+  if (q) briefAskNow(q); else input.focus();
+});
+// All of it and Right now stay as the user left them when the page draws again.
+document.getElementById("main").addEventListener("toggle", (e) => {
+  const k = e.target.dataset?.brief;
+  if (k === "all") state.brief.all = e.target.open;
+  else if (k === "rightnow") state.brief.rightNow = e.target.open;
+}, true);
 /** A selector that finds the focused control again after a re-render, so live updates never drop keyboard focus. */
 function focusKey() {
   const a = document.activeElement;
   if (!a || a === document.body || !a.closest("#main")) return null;
   if (a.id) return `#${CSS.escape(a.id)}`;
   if (!a.dataset.act) return null;
-  return `[data-act="${CSS.escape(a.dataset.act)}"]${["id", "metric", "product", "listing", "decision", "root", "mode"].filter((k) => a.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join("")}`;
+  return `[data-act="${CSS.escape(a.dataset.act)}"]${["id", "metric", "product", "listing", "decision", "root", "mode", "tab", "q"].filter((k) => a.dataset[k] != null).map((k) => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join("")}`;
 }
 function renderSdlc() {
   const fk = focusKey();
@@ -1380,13 +1683,19 @@ function renderSdlc() {
 }
 function renderSdlcNow() {
   renderAskSlot();
+  if (state.view === "overview") briefBefore();
   renderSummary();
+  lensFit(document.getElementById(`sum-${state.view}`));
+  if (state.view === "overview") briefAfter();
+  cvViewsNow();
   cvFocusNow();
-  if (state.view !== "glossary" && state.view !== "practices" && !state.details) return;
+  // A page with no details open has drawn all it will (a row of Next is in the summary): the jump is made now.
+  if (state.view !== "glossary" && state.view !== "practices" && !state.details) return itemJumpNow();
   const page = DETAIL_RENDER[W.pageKey(state.view, state.pic)] ?? {};
-  // On the Code tab only the View's own sections show (UI-34).
-  if (state.view === "code") for (const el of document.querySelectorAll("#det-code > .view")) if ((el.hidden = !(el.id.slice(2) in page))) el.innerHTML = "";
+  // On the Code tab only the View's own sections show (UI-34), and on Practices (2.16); a section drawn by its own panels (data-static, null here) keeps its content.
+  if (state.view === "code" || state.view === "practices") for (const el of document.querySelectorAll(`#det-${state.view} > .view`)) if ((el.hidden = !(el.id.slice(2) in page)) && !el.hasAttribute("data-static")) el.innerHTML = "";
   for (const [key, fn] of Object.entries(page)) {
+    if (!fn) continue;
     const el = document.getElementById(`v-${key}`);
     const open = [...el.querySelectorAll("details[open]")].map((x) => x.querySelector("summary")?.textContent);
     el.innerHTML = fn();
@@ -1394,8 +1703,85 @@ function renderSdlcNow() {
   }
   if (state.view === "glossary" && state.metric) document.getElementById(`g-${state.metric.replace(/\./g, "-")}`)?.scrollIntoView({ block: "center" });
   jumpNow();
+  itemJumpNow();
 }
+/**
+ * The pages where a link's item= names an element to go to: its id's prefix, and what must change first
+ * for it to be shown. A practice's card on By practice (Go to the card, a headline's tool, PRAC-10); a row
+ * of Improvements › Next (a candidate to remove, PRAC-39), whatever kind Next was filtered to.
+ */
+const ITEM_JUMPS = {
+  "practices:cards": { prefix: "practice-" },
+  "improvements:next": { prefix: "next-", show: () => { state.improvements.kind = null; } },
+  // A hook, skill or agent on Tools (⌘K's, item=<kind>:<name>): its runs open in the item drawer, once.
+  "practices:tools": { prefix: "drawer:" },
+};
+/** An item in the link, opened or followed: on a page that has a target for it, that element is the jump. */
+function itemJumpFrom(named) {
+  const j = ITEM_JUMPS[W.pageKey(state.view, state.pic)];
+  state.itemJump = j && named.item ? `${j.prefix}${named.item}` : null;
+  if (state.itemJump) j.show?.();
+}
+/** Once the page has drawn the element the link named, it is scrolled to and focused, once. */
+function itemJumpNow() {
+  const tool = /^drawer:(hook|skill|agent):(.+)$/.exec(state.itemJump ?? "");
+  if (tool) {
+    if (!state.mcp) return;
+    state.itemJump = null;
+    return void openItem(tool[1], tool[2]);
+  }
+  const el = state.itemJump && document.getElementById(state.itemJump);
+  if (!el) return;
+  state.itemJump = null;
+  scrollFocus(el);
+}
+// A link to the item the page already names (Go to the card again, after scrolling away) changes no hash, so
+// the browser fires no hashchange: it is applied here, and the jump made again (PRAC-10).
+document.addEventListener("click", (e) => {
+  const a = e.target.closest?.("a[href^='#']");
+  if (!a || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || a.hash !== location.hash || !W.parseHash(a.hash).item) return;
+  e.preventDefault();
+  applyHash();
+});
+/** The tab bar when it doesn't fit (2.16 §6): the selected tab scrolled into it, and the edge fade on the side with more. */
+function tabFit() {
+  const bar = $("#tabbar");
+  const on = bar.querySelector('[aria-selected="true"]');
+  if (on && bar.scrollWidth > bar.clientWidth) {
+    const a = on.getBoundingClientRect();
+    const b = bar.getBoundingClientRect();
+    if (a.left < b.left + 28 || a.right > b.right - 28) bar.scrollLeft += a.left < b.left + 28 ? a.left - b.left - 28 : a.right - b.right + 28;
+  }
+  tabMore(bar);
+}
+const tabMore = (bar) => { bar.dataset.more = W.edgeMore(bar.scrollLeft, bar.scrollWidth, bar.clientWidth); };
+$("#tabbar").addEventListener("scroll", (e) => tabMore(e.currentTarget), { passive: true });
+addEventListener("resize", () => tabMore($("#tabbar")), { passive: true });
+/** Below 640 px a View nav is one row that scrolls (UI-13): the current View is scrolled into it, and it fades only on a side with more. */
+function lensFit(root) {
+  for (const n of root?.querySelectorAll(".cv-lens") ?? []) {
+    const a = n.querySelector("a[aria-current]")?.getBoundingClientRect();
+    const b = n.getBoundingClientRect();
+    if (a && (a.left < b.left || a.right > b.right)) n.scrollLeft += a.left - b.left - 24;
+    lensFade(n);
+  }
+}
+function lensFade(n) {
+  n.classList.toggle("more-l", n.scrollLeft > 1);
+  n.classList.toggle("more-r", n.scrollLeft + n.clientWidth < n.scrollWidth - 1);
+}
+document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(".cv-lens")) lensFade(e.target); }, true);
 $("#g-filter").addEventListener("input", () => renderSdlc());
+/** The View nav on a phone (UI-34): the current View scrolled into view, and the edge fade on the side with more. */
+function cvViewsNow() {
+  for (const nav of document.querySelectorAll("#main .cv-views")) {
+    const cur = nav.querySelector("[aria-current]");
+    if (cur && nav.scrollWidth > nav.clientWidth) nav.scrollLeft = Math.max(0, cur.offsetLeft - nav.offsetLeft - (nav.clientWidth - cur.offsetWidth) / 2);
+    cvMore(nav);
+  }
+}
+const cvMore = (nav) => { nav.dataset.more = W.edgeMore(nav.scrollLeft, nav.scrollWidth, nav.clientWidth); };
+document.addEventListener("scroll", (e) => { if (e.target instanceof Element && e.target.matches(".cv-views")) cvMore(e.target); }, true);
 /** After a drill-down, Back or a breadcrumb, the new level's heading takes keyboard focus once drawn; after a new View or colour, its control keeps it. */
 function cvFocusNow() {
   if (!state.cvMove || state.view !== "code") return;
@@ -1422,14 +1808,8 @@ function cvFocusNow() {
  * a new level pushed).
  */
 const mapTree = () => document.querySelector("#sum-code #hx-tree");
-/** The canvas's scene (ARCH-24), parsed once per drawing: its boxes in the tree's order. */
-let mapSceneOf = { text: null, scene: null };
-function mapScene(tree) {
-  const text = tree?.querySelector("canvas.hx-canvas")?.dataset.scene;
-  if (!text) return null;
-  if (mapSceneOf.text !== text) mapSceneOf = { text, scene: JSON.parse(text) };
-  return mapSceneOf.scene;
-}
+/** The canvas's scene (ARCH-24), from the stage's model by the id the canvas carries: its boxes in the tree's order. */
+const mapScene = (tree) => W.scSceneOf(tree?.querySelector("canvas.hx-canvas"));
 const mapForced = matchMedia("(forced-colors: active)");
 /** A system colour (Canvas, CanvasText, Highlight) as the page resolves it now: read off the canvas, which keeps the colours it is given. */
 function mapSystemColour(canvas, name) {
@@ -1438,22 +1818,63 @@ function mapSystemColour(canvas, name) {
   canvas.style.color = "";
   return v;
 }
+/*
+ * The WebGL2 city (ARCH-43): W.cityStage on the stage's own canvas (#hx-webgl2), made when that canvas first draws and
+ * given back when it leaves the page; the modules' strips go on the 2D overlay over it. A canvas that gives no WebGL2
+ * context sends 3D to the 2.5D canvas for the page's life; forced colours do while they are on (rendererFor).
+ */
+let mapGl = null;
+let mapNoGl = false;
+/** What the browser can draw, for the Map's renderer table. */
+const mapCaps = () => ({ webgl2: !mapNoGl, forced: mapForced.matches });
+const mapStill = matchMedia("(prefers-reduced-motion: reduce)");
+/** A colour as the browser normalises it (a 2D context's fillStyle), as the city's bytes. */
+const mapInk = document.createElement("canvas").getContext("2d");
+const mapRgb = (c) => { mapInk.fillStyle = "#888888"; mapInk.fillStyle = c; return W.cityRgb(mapInk.fillStyle); };
+/** The yaw a turn drew, on the stage while the turn is under way (data-turn). */
+const mapTurn = (yaw) => (yaw == null ? document.getElementById("code-stage")?.removeAttribute("data-turn") : document.getElementById("code-stage")?.setAttribute("data-turn", yaw));
+function mapDrawGl(canvas, scene, pal) {
+  if (mapGl?.canvas !== canvas) {
+    const city = W.cityStage(canvas.getContext("webgl2", { preserveDrawingBuffer: true }), { frame: (f) => requestAnimationFrame(f), now: () => performance.now(), still: () => mapStill.matches, onTurn: mapTurn });
+    mapGl = city && { canvas, city };
+    if (!city) { mapNoGl = true; return renderSummary(); }
+  }
+  const over = canvas.parentNode.querySelector("canvas.hx-over");
+  W.cityDraw(mapGl.city, over.getContext("2d"), scene, pal, mapRgb, mapSize(canvas));
+  // The strips' overlay is a 2D canvas the browser may drop and give back blank too (ARCH-24): write it again then.
+  over.oncontextrestored = mapDraw;
+}
+const mapSize = (canvas) => ({ w: canvas.width, h: canvas.height });
+/**
+ * The Map's canvas drivers, by the renderer its canvas names (data-renderer): draw(canvas, scene, pal) draws the
+ * scene in a palette, pick(canvas, scene, x, y) is the item at a canvas point. A new canvas renderer is a row here.
+ */
+const MAP_DRIVERS = {
+  canvas: {
+    draw(canvas, scene, pal) {
+      W.scDraw(canvas.getContext("2d"), scene, pal, mapSize(canvas));
+      // The browser may drop a canvas's context (GPU pressure) and give it back blank: draw it again then.
+      canvas.oncontextrestored = mapDraw;
+    },
+    pick: (canvas, scene, x, y) => W.scHit(scene, x, y, mapSize(canvas)),
+  },
+  webgl2: { draw: mapDrawGl, pick: (canvas, scene, x, y) => mapGl?.city.pick(x, y) ?? null },
+};
 /** Draws the Map's canvas, when it has one, in the design's colours as they are now (under forced colours, the system's). */
 function mapDraw() {
+  if (mapGl && !mapGl.canvas.isConnected) { mapGl.city.dispose(); mapGl = null; }
   const tree = mapTree();
   const scene = mapScene(tree);
   if (!scene) return;
   const canvas = tree.querySelector("canvas.hx-canvas");
   const css = getComputedStyle(canvas);
   const pal = mapForced.matches ? W.scForcedPalette({ canvas: mapSystemColour(canvas, "Canvas"), text: mapSystemColour(canvas, "CanvasText"), highlight: mapSystemColour(canvas, "Highlight") }) : W.scPalette((t) => css.getPropertyValue(t));
-  W.scDraw(canvas.getContext("2d"), scene, pal, { w: canvas.width, h: canvas.height });
-  // The browser may drop a canvas's context (GPU pressure) and give it back blank: draw it again then.
-  canvas.oncontextrestored = mapDraw;
+  MAP_DRIVERS[canvas.dataset.renderer].draw(canvas, scene, pal);
 }
-// A theme, design or forced colours change redraws the canvas in its colours.
+// A theme or design change redraws the canvas in its colours; forced colours draw the page again (3D's renderer follows them).
 new MutationObserver(mapDraw).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "data-paradigm", "class", "style"] });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", mapDraw);
-mapForced.addEventListener("change", mapDraw);
+mapForced.addEventListener("change", () => renderSummary());
 function mapEvent(e, ev) {
   const tree = mapTree();
   if (!tree) return;
@@ -1461,7 +1882,8 @@ function mapEvent(e, ev) {
   const scene = mapScene(tree);
   const nodes = scene ? null : [...tree.querySelectorAll('[role="treeitem"]')].map((x) => ({ focus: x.dataset.focus, link: x.dataset.link, skip: x.classList.contains("hx-dim"), pos: Number(x.getAttribute("aria-posinset")) }));
   const active = document.getElementById(tree.getAttribute("aria-activedescendant"))?.dataset.focus ?? null;
-  const st = { active, sel: document.getElementById("code-stage")?.dataset.sel ?? null, focus: state.focus ?? null, parent: W.cvParent(state.focus), camera: W.hxCameraOf(state.zoom), d3: state.d3 ?? null };
+  // Up from an entity is the level the stage names (a column's table: the answer's to say), else the focus's parent.
+  const st = { active, sel: document.getElementById("code-stage")?.dataset.sel ?? null, focus: state.focus ?? null, parent: tree.dataset.up ?? W.cvParent(state.focus), camera: W.hxCameraOf(state.zoom), d3: state.d3 ?? null };
   const act = W.hxGesture(st, ev, { items: W.hxItems(scene, nodes) }).act;
   if (!act || act.native) return;
   e.preventDefault();
@@ -1504,7 +1926,7 @@ const hxHead = W.createHead({ pin: (sha) => go({ to: sha }, true), say: (text) =
 const hxFrames = W.createFrames({
   fetch: (args) => call("wit_evolution_page", args),
   schedule: pageTimer,
-  onFrame: () => { hxAskEarlier(); hxSayStep(); if (pb.st.buffering) return pbAdvance(); if (state.view === "code") renderSummary(); },
+  onFrame: () => { hxAskEarlier(); hxSayStep(); if (pb.st.buffering) return pbAdvance(); if (state.view === "code") renderStep(); },
 });
 function hxMapLoad() {
   const history = state.view === "code" && (state.from || state.to);
@@ -1555,6 +1977,66 @@ function nmMuteNow(btn) {
   const key = JSON.parse(btn.dataset.nowMute);
   return muteWrite(btn.getAttribute("aria-pressed") !== "true", key, W.nmWords([key.rule, key.paths, key.name], state.sel));
 }
+/**
+ * Redraws the page for Replay with focus kept: the panel is drawn afresh, so focus on its Stop or Replay goes back to
+ * Stop while a run is in flight, else to Replay (Stop gone once the run ends).
+ */
+function hxReplayDraw() {
+  const was = document.activeElement;
+  const mine = was?.id === "rp-stop" || !!was?.matches("#hx-panel [data-replay]");
+  renderSummary();
+  if (mine) ($("#hx-panel #rp-stop") ?? $("#hx-panel [data-replay]"))?.focus();
+}
+/**
+ * Replay TDD (PRAC-31; web/src/history/replay.js): a run's status read every second while it runs, each answer
+ * redrawing the panel; its end is said on the stage's status line (focus kept on Stop while it runs, then on Replay).
+ */
+const hxReplay = W.createReplayWatch({
+  fetch: (args) => call("wit_replay_status", args),
+  schedule: (fn, ms) => { const t = setTimeout(fn, ms); return () => clearTimeout(t); },
+  onRun: (run) => { hxUi.replay = run; hxReplayDraw(); },
+  onEnd: (run) => {
+    if (run) hxUi.status = W.rpRunWords(run);
+    hxReplayDraw();
+  },
+});
+/** Replay's dialog: the command, folder and time limit wit_replay_status gives for the commit, Cancel focused. */
+const hxReplayDlg = W.createReplayDialog({
+  status: (sha) => call("wit_replay_status", { sha }),
+  show: (d) => { $("#replay-body").innerHTML = d.html; $("#replay-go").hidden = !d.run; $("#replay-go").textContent = d.run?.label ?? ""; },
+  watch: (sha) => hxReplay.watch(sha),
+});
+/** Opens Replay's dialog for the panel's commit; Esc or Cancel give focus back to Replay, Run starts the run. */
+function hxReplayOpen(btn) {
+  const dlg = $("#replay-dlg");
+  dlg.returnValue = "";
+  dlg.addEventListener("close", () => {
+    if (dlg.returnValue === "run") return hxReplayRun(hxReplayDlg.confirm());
+    hxReplayDlg.dismiss();
+    (btn.isConnected ? btn : $("#hx-panel [data-replay]"))?.focus();
+  }, { once: true });
+  dlg.showModal();
+  hxReplayDlg.open(btn.dataset.replay);
+}
+/** Starts the run the dialog showed (a same-origin POST with the argv's hash it showed) and watches it, focus on Stop; a refusal is said. */
+async function hxReplayRun(input) {
+  if (!input) return;
+  try {
+    const { run } = await state.http.post("wit_replay_run", withProject(input));
+    hxUi.replay = run;
+    renderSummary();
+    $("#hx-panel #rp-stop")?.focus();
+    hxReplay.watch(run.sha);
+  } catch (e) {
+    hxUi.status = W.rpRefusedWords(e?.message);
+    renderSummary();
+  }
+}
+/** Stops the replay running (its whole process group); the watch then reads it stopped. */
+async function hxReplayStop() {
+  try { await state.http.post("wit_replay_cancel", withProject({})); }
+  catch (e) { hxUi.status = W.rpRefusedWords(e?.message, "stop"); hxReplayDraw(); }
+}
 /** The commit the stage shows: the column the transport or a key holds (the strip's SHA), else the link's `at=` as written (so the frame is asked for before the strip has come). */
 function hxShownAt() {
   const col = pb.st.col ?? hxUi.draft?.at;
@@ -1577,8 +2059,8 @@ const hxProbe = W.createProbe({
 });
 const hxWide = matchMedia("(min-width: 720px)");
 hxWide.addEventListener("change", () => { if (state.view === "code") renderSummary(); });
-/** The stage's own time state: the frames last drawn, the drafts the keys hold, the sheet and the link it was opened on, the summary's open drill, what the stage's status region last said, the step by hand whose line waits for its frame, the files the last step touched, and the level a drill or level up went to, until it is said. */
-const hxUi = { last: null, draft: null, hold: false, sheet: false, sheetHash: null, push: null, at: null, drill: [], status: "", say: null, touched: [], level: null };
+/** The stage's own time state: the frames last drawn, the drafts the keys hold, the sheet and the link it was opened on, the summary's open drill, what the stage's status region last said, the step by hand whose line waits for its frame, the files the last step touched, the level a drill or level up went to, until it is said, and the newest Replay run the page knows of. */
+const hxUi = { last: null, draft: null, hold: false, sheet: false, sheetHash: null, push: null, at: null, drill: [], status: "", say: null, touched: [], level: null, replay: null };
 /** The transport's state (playback.js), its ⋯ menu and key list, its timer and clock, its Play entry's token, the commit before the last step (for the files it touched), the playhead the stage last wrote into the link, how many touched-file pulses have started and the cells pulsing at the last draw. */
 const pb = { st: W.PB_IDLE, menu: false, help: false, timer: null, last: 0, token: 0, from: null, wrote: null, pulses: 0, pulsing: new Set() };
 const hxReduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -1586,7 +2068,7 @@ hxReduced.addEventListener("change", () => { if (state.view === "code") renderSu
 /** What the stage shows of time without the Map at the playhead: the answers, drafts, link and transport. */
 function hxTimeBase() {
   const history = !!(state.from || state.to);
-  return { history, teaser: state.teaser, frames: history ? hx.get("wit_evolution_frames") : undefined, last: hxUi.last, page: history ? hx.get("wit_evolution_page") : undefined, at: state.at, draft: hxUi.draft, sheet: hxWide.matches ? "side" : hxUi.sheet ? "open" : "peek", sel: state.sel, drill: hxUi.drill, status: hxUi.status, play: pb.st, menu: pb.menu, help: pb.help, pulses: pb.pulses, reduced: hxReduced.matches, canMute: canChange(), openHead: history ? hxHead.openHead(state) : null, now: history ? null : state.sdlc.wit_codebase?.now };
+  return { history, teaser: state.teaser, frames: history ? hx.get("wit_evolution_frames") : undefined, last: hxUi.last, page: history ? hx.get("wit_evolution_page") : undefined, at: state.at, draft: hxUi.draft, sheet: hxWide.matches ? "side" : hxUi.sheet ? "open" : "peek", sel: state.sel, drill: hxUi.drill, status: hxUi.status, play: pb.st, menu: pb.menu, help: pb.help, pulses: pb.pulses, reduced: hxReduced.matches, canMute: canChange(), canReplay: canChange(), replay: hxUi.replay, openHead: history ? hxHead.openHead(state) : null, now: history ? null : state.sdlc.wit_codebase?.now };
 }
 /**
  * What the stage shows of time, for timeline.js: with the Map at the playhead and the files the last step touched.
@@ -1605,8 +2087,8 @@ function hxTimeState() {
 }
 /** The first-visit card (UX-24): the merge words where owed, and History's disclosure on the Code tab until dismissed. */
 function hxNotice() {
-  const card = W.firstVisit({ legacyFrom: state.legacyFrom, view: state.view, standing: state.merge });
-  return card && { merge: card.merge, disclosure: card.disclosure ? W.hxDisclosure(state.teaser?.horizon?.total || null) : null };
+  const card = W.firstVisit({ legacyFrom: state.legacyFrom, view: state.view, standing: state.merge, standing216: state.merge216, dismissed216: state.merge216 === "seen" });
+  return card && { merge: card.merge, disclosure: card.disclosure ? W.hxDisclosure(state.teaser?.horizon?.total || null) : null, from: card.from, moves: !!card.moves };
 }
 /** After a link change: the loader follows the range on the Code tab; a playhead from the link ends its draft; an open sheet keeps the link; in History the stamp keeps quiet (UX-26). */
 function hxFollow(was) {
@@ -1643,7 +2125,7 @@ function tlMove(id, v) {
   const at = (id) => tlNum(document.getElementById(id), "now");
   if (id === "tl-at") hxUi.draft = { ...hxUi.draft, at: v };
   else hxUi.draft = { ...hxUi.draft, a: id === "tl-a" ? v : at("tl-a"), b: id === "tl-b" ? v : at("tl-b") };
-  renderSummary();
+  renderStep();
 }
 /** The range the draft holds, pushed once the keys stop (one history entry for a burst); a playhead outside it is dropped. */
 function tlPushSoon(ms) {
@@ -1758,7 +2240,7 @@ function pbAdvance(waited = 0) {
   if (pb.st.buffering && !was.buffering) hxSay(W.SAID_WAITING);
   pbAhead(pc);
   pbSchedule();
-  renderSummary();
+  renderStep();
 }
 /** Play stopped: the playhead written into the Play entry (replaced), what happened said once. */
 function pbSettle(said) {
@@ -1808,7 +2290,7 @@ function pbStepBy(dir, unit) {
     hxFrame(pbSha(st.col));
     tlAtSoon();
   }
-  renderSummary();
+  renderStep();
 }
 /** A or B set at the playhead (pushed, as a brush release is); A can't be B. */
 function pbSetEnd(end) {
@@ -1956,17 +2438,21 @@ mainEl.addEventListener("click", (e) => {
   if (mute) return hxMute(mute);
   const nowMute = e.target.closest?.("#hx-panel [data-now-mute]");
   if (nowMute) return nmMuteNow(nowMute);
+  const replay = e.target.closest?.("#hx-panel [data-replay]");
+  if (replay) return hxReplayOpen(replay);
+  if (e.target.closest?.("#hx-panel #rp-stop")) return hxReplayStop();
   const zoom = e.target.closest?.("#sum-code .hx-zoom [data-zoom]");
   if (zoom) return mapEvent(e, { type: "zoom", to: zoom.dataset.zoom });
   // 2.5D's button and turns (ARCH-24).
   if (e.target.closest?.('#sum-code [data-d3="toggle"]')) return mapEvent(e, { type: "d3" });
   const yaw = e.target.closest?.("#sum-code [data-yaw]");
   if (yaw) return mapEvent(e, { type: "yaw", dir: yaw.dataset.yaw });
-  // On a canvas the box under the pointer is the item clicked.
+  // On a canvas the box under the pointer is the item clicked (in WebGL2, the one its colour ID picks).
   const canvas = e.target.closest?.("#hx-tree canvas.hx-canvas");
   if (canvas) {
     const r = canvas.getBoundingClientRect();
-    const hit = W.scHit(mapScene(mapTree()), ((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height, { w: canvas.width, h: canvas.height });
+    const [x, y] = [((e.clientX - r.left) / r.width) * canvas.width, ((e.clientY - r.top) / r.height) * canvas.height];
+    const hit = MAP_DRIVERS[canvas.dataset.renderer].pick(canvas, mapScene(mapTree()), x, y);
     if (hit) mapEvent(e, { type: "click", item: hit, button: e.button, meta: e.metaKey, ctrl: e.ctrlKey, shift: e.shiftKey });
     return;
   }
@@ -2004,6 +2490,8 @@ for (const end of ["pointerup", "pointercancel"]) mainEl.addEventListener(end, (
 });
 /** The input each SDLC tool gets from the page's state. */
 function sdlcArgs(tool) {
+  // The page reads the briefing in full (every item, past MCP's 8 KB cut), over the page's range.
+  if (tool === "wit_briefing") return { range: state.range, full: "1" };
   // Tests follows the Code tab's focus (UI-34): its folder, file or function's file.
   if (tool === "wit_tests") return { grouping: state.tests.grouping, path: state.tests.path, ...(state.view === "code" && state.focus ? { scope: state.focus } : {}) };
   if (tool === "wit_tasks") return { ...scopeArgs(), sort: state.tasks.sort, ...(state.tasks.category ? { category: state.tasks.category } : {}) };
@@ -2013,7 +2501,7 @@ function sdlcArgs(tool) {
   if (tool === "wit_prompts") return { range: state.range };
   // The answer says whether a path is a file or a folder (ARCH-9); the page names only a function's level.
   if (tool === "wit_codebase") return { ...(W.cvLevelOf(state.focus) === "function" ? { level: "function" } : {}), focus: state.focus ?? "", range: state.range };
-  if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router" || tool === "wit_practices") return {};
+  if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router") return {};
   return { range: state.range };
 }
 // "More recommendations" stays as the user left it when the page draws again (toggle doesn't bubble).
@@ -2035,14 +2523,16 @@ document.getElementById("main").addEventListener("click", (e) => {
   else if (act === "router-route") { state.router.route = v; state.router.show = null; renderSdlc(); return; }
   else if (act === "router-only") { state.router.only = !state.router.only; state.router.show = null; renderSdlc(); return; }
   else if (act === "router-more") { state.router.show = (state.router.show ?? W.ROUTER_PAGE) + W.ROUTER_PAGE; renderSdlc(); return; }
-  else if (act === "tab") { go({ view: W.parseHash(v).view, metric: null, details: true }); return; }
+  else if (act === "tab") { const t = W.parseHash(v); go({ view: t.view, pic: t.pic, metric: null, details: true }); return; }
   resync();
 });
 // Levels 2→3→4: a key number opens "Why?", ⓘ opens its definition, "Show details" the rest.
 /** The merge notice dismissed (UX-24): saved, gone from this page and the next, and keyboard focus to the page's title. */
-function mergeDismiss() {
-  store.set(W.MERGE_KEY, "1");
-  state.merge = "seen";
+function mergeDismiss(el) {
+  // 2.16's variants are dismissed under their own key; 2.12's standing is left as it was. 2.12's words dismissed,
+  // 2.16's line still owed waits for the next page load (state.merge216 "later"; the store keeps "owed").
+  if (el?.dataset.key === W.MERGE_KEY_216) { store.set(W.MERGE_KEY_216, "1"); state.merge216 = "seen"; }
+  else { store.set(W.MERGE_KEY, "1"); state.merge = "seen"; if (state.merge216 === "owed") state.merge216 = "later"; }
   state.legacyFrom = null;
   renderSdlc();
   $("#tab-title").focus();
@@ -2061,14 +2551,20 @@ function onAct(el, e) {
   else if (act === "close-why") go({ metric: null });
   else if (act === "details") go({ details: !state.details });
   else if (act === "code-jump") { e.preventDefault(); jumpTo("code-analysis"); go({ view: "code", pic: "tests", metric: null, details: true, alt: null }); }
-  else if (act === "merge-dismiss") mergeDismiss();
+  else if (act === "merge-dismiss") mergeDismiss(el);
   else if (act === "design-dismiss") designDismiss();
   else if (act === "info") { e.stopPropagation(); openPop(el, id); }
   else if (act === "related" || act === "close-pop") { closePop(); }
   else if (act.startsWith("coach-")) coachAct(act, el);
   else if (act.startsWith("action-")) actionAct(act, el);
-  else if (act === "router-toggle") routerToggle(el);
-  else if (act === "practice-toggle") practiceToggle(el);
+  // A practice's switch (the router's too) opens its toggle panel first; Confirm switches it (2.16, PRAC-38).
+  else if (act === "router-toggle" || act === "practice-toggle") practicePanel(el.dataset.id);
+  else if (act === "practice-cancel") practicePanelClose(el.dataset.id);
+  else if (act === "practice-confirm") practiceConfirm(el);
+  else if (act === "pr-filter") { state.practices.filter = { ...state.practices.filter, [el.dataset.f]: el.dataset.v }; renderSdlc(); }
+  else if (act === "pr-show-all") { const g = el.dataset.g; state.practices.all = state.practices.all.includes(g) ? state.practices.all.filter((x) => x !== g) : [...state.practices.all, g]; renderSdlc(); }
+  else if (act === "pr-open") openItem(el.dataset.kind, el.dataset.name);
+  else if (act === "machine-pause") { state.machinePaused = !state.machinePaused; renderSdlc(); }
   else if (act === "practice-all") practiceAll(el);
   else if (act === "item-toggle") itemToggle(el);
   else if (act === "practice-open") {
@@ -2078,6 +2574,27 @@ function onAct(el, e) {
     document.querySelector(`#v-practices [data-id="${el.dataset.id}"] .pr-exp`)?.focus();
   }
   else if (act === "practice-score") practiceScore();
+  else if (act === "brief-details") {
+    const o = state.brief.open;
+    state.brief.open = o.includes(el.dataset.id) ? o.filter((x) => x !== el.dataset.id) : [...o, el.dataset.id];
+    renderSdlc();
+  }
+  else if (act === "next-open") {
+    const o = state.improvements.open;
+    state.improvements.open = o.includes(el.dataset.id) ? o.filter((x) => x !== el.dataset.id) : [...o, el.dataset.id];
+    renderSdlc();
+    document.querySelector(`[data-act="next-open"][data-id="${CSS.escape(el.dataset.id)}"]`)?.focus();
+  }
+  else if (act === "next-kind") { state.improvements.kind = el.dataset.kind || null; renderSdlc(); document.querySelector(`#next-kinds [data-act="next-kind"][data-kind="${CSS.escape(el.dataset.kind)}"]`)?.focus(); }
+  else if (act === "brief-tab") { state.brief.tab = el.dataset.tab || null; state.brief.all = true; renderSdlc(); }
+  else if (act === "brief-try") briefAskNow(el.dataset.q);
+  else if (act === "bench-round") {
+    // The last round's results, further down the same section: focus moves there and the page stays.
+    e.preventDefault();
+    const r = document.getElementById(`bench-round-${el.dataset.round}`);
+    r.scrollIntoView({ block: "start" });
+    r.focus({ preventScroll: true });
+  }
   else lensAct(act, el);
 }
 // ---------- Wit 2.0: the lens, Compare, Discover, the budget and the project switcher ----------
@@ -2100,8 +2617,10 @@ function lensAct(act, el) {
     store.set("wit-dismissed", JSON.stringify(state.discover.dismissed));
     if (act === "rec-dismiss") toast("Dismissed. The next recommendation is shown; “Show dismissed” brings it back.");
     renderSdlc();
-    document.querySelector("#sum-discover .dcard h3, #sum-discover .empty")?.setAttribute("tabindex", "-1");
-    document.querySelector("#sum-discover .dcard h3, #sum-discover .empty")?.focus();
+    // Focus moves to what is shown now: the next row's heading, or the list's heading when none is left.
+    const next = document.querySelector("#next-list > li:not([hidden]) h3, #next-h");
+    next?.setAttribute("tabindex", "-1");
+    next?.focus();
   }
   else if (act === "trial-start") change("wit_trial_start", { listing: el.dataset.listing }, "Trial started. Install it yourself; Wit compares your sessions before and since.");
   else if (act === "trial-end") change("wit_trial_end", { id: Number(el.dataset.id), decision: el.dataset.decision }, el.dataset.decision === "keep" ? "Kept. The trial is closed." : "Marked to revert: undo it with the steps on its card.");
@@ -2113,7 +2632,7 @@ function lensAct(act, el) {
     dlg.addEventListener("close", async () => {
       if (dlg.returnValue !== "scan") return el.focus();
       state.discover.scanning = true; renderSdlc();
-      try { await change("wit_scan", { days: rangeDays() }, "Scanned. Discover now includes what the registries list."); }
+      try { await change("wit_scan", { days: rangeDays() }, "Scanned. Catalogue now includes what the registries list."); }
       finally { state.discover.scanning = false; renderSdlc(); }
     }, { once: true });
   }
@@ -2146,7 +2665,7 @@ async function change(tool, input, done) {
   }
 }
 async function loadBench() {
-  if (!state.http || state.view !== "discover") return;
+  if (!state.http || state.view !== "improvements") return;
   try { state.bench = await call("wit_bench", {}); } catch { state.bench = undefined; }
   renderSdlc();
 }
@@ -2208,6 +2727,8 @@ function switchTo(root) {
   state.session = null; state.branch = null; state.tlSession = null; state.product = null;
   state.sdlc = {};
   state.overview = null;
+  // A replay watched in the old project is its own: the new one's panel offers Replay afresh.
+  hxReplay.stop(); hxUi.replay = null;
   state.http?.stream();
   loadLens();
   loadOverhead(true);
@@ -2294,13 +2815,40 @@ async function coachAct(act, el) {
 // ---------- Actions ----------
 // Apply shows the exact diff first and needs a click on "Apply this change"; it is only ever a POST
 // to Wit's own server (never MCP). Undo restores the backup.
+/** The toggle panel opens beside its card (a sheet on a phone), focus on Cancel; nothing changes yet. */
+function practicePanel(id) {
+  state.practices.panel = id;
+  renderSdlc();
+  document.querySelector(`#pr-panel-${CSS.escape(id)} [data-act="practice-cancel"]`)?.focus();
+}
+/** Cancel (or Escape): the panel goes, nothing changed, focus back on the switch. */
+function practicePanelClose(id) {
+  state.practices.panel = null;
+  renderSdlc();
+  document.querySelector(`#v-practices .pr-card[data-id="${CSS.escape(id)}"] .pr-sw`)?.focus();
+}
+addEventListener("keydown", (e) => { if (e.key === "Escape" && state.practices.panel) practicePanelClose(state.practices.panel); });
+/** Confirm: the practice is switched (and a project hook that carries it alone, when ticked), the page's one status line says so, focus back on the switch. */
+async function practiceConfirm(el) {
+  const id = el.dataset.id;
+  const also = [...document.querySelectorAll(`#pr-panel-${CSS.escape(id)} input[data-also]:checked`)];
+  state.practices.panel = null;
+  // The status line says only what the server took: a refusal is said in place, by the error line.
+  const took = id === "router" ? await routerToggle(el) : await practiceToggle(el);
+  if (took) for (const x of also) await itemToggle({ dataset: { id: x.dataset.also, on: "false", expect: x.dataset.expect } });
+  const line = document.getElementById("pr-status");
+  if (line) line.textContent = took ? `${el.dataset.on === "true" ? "Switched on" : "Switched off"}${also.length ? `, with ${also.length} hook${also.length === 1 ? "" : "s"}` : ""}.` : "";
+  document.querySelector(`#v-practices .pr-card[data-id="${CSS.escape(id)}"] .pr-sw`)?.focus();
+}
 async function routerToggle(el) {
   try {
     const r = await state.http.post("wit_router_toggle", withProject({ on: el.dataset.on === "true" }));
     toast(r.enabled ? "Router on. It starts with your next prompt." : "Router off.");
     subscribe();
+    return true;
   } catch (e) {
     handleError(e, "err-router");
+    return false;
   }
 }
 async function practiceAll(el) {
@@ -2318,8 +2866,10 @@ async function practiceToggle(el) {
     const r = await state.http.post("wit_practice_toggle", withProject({ id: el.dataset.id, on: el.dataset.on === "true" }));
     toast(r?.on ? "Practice on." : "Practice off.");
     subscribe();
+    return true;
   } catch (e) {
     handleError(e, "err-practices");
+    return false;
   }
 }
 async function itemToggle(el) {
@@ -2414,37 +2964,75 @@ let popFrom = null;
 function openPop(btn, id) {
   showPop(btn, W.infoPopover(W.byId(state.defs, id)) || `<div class="pop" role="dialog" aria-label="Definition"><p class="meta">Definitions are still loading.</p></div>`);
 }
-function showPop(btn, html) {
+/**
+ * Shows a popover by its button: `width` wide (never past the screen), below the button or above it,
+ * focus on `focus` (else the popover). A `modal` one (the cost sheet on a phone, BUD-14) sits at the
+ * bottom, makes the rest of the page inert and keeps focus inside until Close or Escape.
+ */
+function showPop(btn, html, { width = 360, focus = null, modal = false } = {}) {
   const wrap = $("#pop-wrap");
   if (!wrap.hidden && popFrom === btn) return closePop();
   wrap.innerHTML = html;
   wrap.hidden = false;
   popFrom = btn;
   btn.setAttribute("aria-expanded", "true");
-  const r = btn.getBoundingClientRect(), pop = wrap.firstElementChild, w = Math.min(360, innerWidth - 16);
+  const r = btn.getBoundingClientRect(), pop = wrap.firstElementChild, w = Math.min(width, innerWidth - 16);
   pop.style.width = `${w}px`;
   pop.style.left = `${Math.max(8, Math.min(innerWidth - w - 8, r.right - w))}px`;
-  // Below its button, or above when there is no room, and never off the screen.
-  const h = pop.offsetHeight, below = r.bottom + 6;
-  pop.style.top = `${Math.max(8, below + h <= innerHeight - 8 ? below : Math.min(r.top - 6 - h, innerHeight - 8 - h))}px`;
+  if (modal) {
+    pop.style.bottom = "0";
+    for (const el of document.body.children) if (el !== wrap) el.inert = true;
+    wrap.classList.add("modal");
+  } else {
+    // Below its button, or above when there is no room, and never off the screen.
+    const h = pop.offsetHeight, below = r.bottom + 6;
+    pop.style.top = `${Math.max(8, below + h <= innerHeight - 8 ? below : Math.min(r.top - 6 - h, innerHeight - 8 - h))}px`;
+  }
   pop.tabIndex = -1;
-  pop.focus();
+  (focus && pop.querySelector(focus) || pop).focus();
 }
 function closePop() {
   const wrap = $("#pop-wrap");
   if (wrap.hidden) return;
+  if (wrap.classList.contains("modal")) {
+    for (const el of document.body.children) el.inert = false;
+    wrap.classList.remove("modal");
+  }
   wrap.hidden = true;
   popFrom?.setAttribute("aria-expanded", "false");
   popFrom?.focus();
   popFrom = null;
 }
-$("#pop-wrap").addEventListener("click", (e) => { if (e.target.closest("a")) closePop(); });
+$("#pop-wrap").addEventListener("click", (e) => {
+  if (e.target.closest("a, button[data-act=close-pop]")) return closePop();
+  // The cost sheet's window radio group (BUD-14): one window at a time.
+  const radio = e.target.closest("[data-wo-win]");
+  if (radio) pickWoWindow(radio.dataset.woWin);
+});
+$("#pop-wrap").addEventListener("keydown", (e) => {
+  const radio = e.target.closest("[data-wo-win]");
+  const keys = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+  if (radio && e.key in keys) {
+    e.preventDefault();
+    const all = [...document.querySelectorAll("#wo-pop [data-wo-win]")], i = all.indexOf(radio);
+    pickWoWindow(all[(i + keys[e.key] + all.length) % all.length].dataset.woWin);
+  }
+  // A modal sheet keeps Tab inside it.
+  if (e.key === "Tab" && $("#pop-wrap").classList.contains("modal")) {
+    const f = [...document.querySelectorAll("#wo-pop a[href], #wo-pop button:not([tabindex='-1']), #wo-pop summary, #wo-pop [tabindex='0']")];
+    const first = f[0], last = f[f.length - 1];
+    if (e.shiftKey && (document.activeElement === first || document.activeElement.id === "wo-t")) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  }
+});
 document.addEventListener("click", (e) => { if (!e.target.closest("#pop-wrap, [data-act=info], #wit-used")) closePop(); });
 
 // ---------- Wit's own tokens in the header (BUD-10, BUD-11) ----------
 // Read on every stream event, every 10 s while the page is visible, and when it is shown or focused;
 // "not live" while the stream is down or the last read failed or is old. Never a live region.
-const wo = { data: null, okAt: null, failedAt: null, stream: null, busy: false, again: false, last: 0 };
+const wo = { data: null, okAt: null, failedAt: null, stream: null, busy: false, again: false, last: 0, win: "start" };
+/** Below 640 px the popover is a modal sheet (BUD-14). */
+const woSheet = () => matchMedia("(max-width: 640px)").matches;
 async function loadOverhead(force) {
   if (!state.mcp) return;
   // One read at a time; an event that arrives meanwhile reads once more after it.
@@ -2465,13 +3053,37 @@ function renderOverhead() {
   b.dataset.state = ui.state;
   b.innerHTML = W.overheadChip(wo.data, ui);
   b.title = W.overheadTitle(wo.data, ui);
-  // Open: its numbers follow too, without moving focus.
+  // Open: its numbers follow too, keeping what was open, where focus was and the table's scroll (BUD-14).
   const body = !$("#pop-wrap").hidden && popFrom === b && document.getElementById("wo-body");
-  if (body) body.innerHTML = W.overheadBody(wo.data, ui);
+  if (body) redrawKeeping(body, W.overheadBody(wo.data, ui, { sheet: $("#wo-pop").classList.contains("wo-sheet"), win: wo.win }));
+}
+/**
+ * Draws `html` into `el` as it was being read: each disclosure as open as before, focus on the same
+ * control (by its kind and place among its kind) and each scroller where it was.
+ */
+function redrawKeeping(el, html) {
+  const open = [...el.querySelectorAll("details")].map((d) => d.open);
+  const scrolls = [...el.querySelectorAll(".wo-scroll")].map((x) => x.scrollLeft);
+  const a = document.activeElement;
+  const kind = a && el.contains(a) && a !== el ? (a.matches(".wo-scroll") ? ".wo-scroll" : a.tagName.toLowerCase()) : null;
+  const at = kind ? [...el.querySelectorAll(kind)].indexOf(a) : -1;
+  el.innerHTML = html;
+  el.querySelectorAll("details").forEach((d, i) => { if (open[i]) d.open = true; });
+  el.querySelectorAll(".wo-scroll").forEach((x, i) => { x.scrollLeft = scrolls[i] ?? 0; });
+  if (kind) el.querySelectorAll(kind)[at]?.focus({ preventScroll: true });
+}
+/** The sheet's window, chosen in its radio group: its rows drawn again, focus on the chosen radio. */
+function pickWoWindow(win) {
+  wo.win = win;
+  renderOverhead();
+  document.querySelector(`#wo-pop [data-wo-win="${win}"]`)?.focus();
 }
 function overheadStream(open) { wo.stream = open; renderOverhead(); }
 renderOverhead();
-$("#wit-used").addEventListener("click", () => showPop($("#wit-used"), W.overheadPopover(wo.data, overheadUi())));
+$("#wit-used").addEventListener("click", () => {
+  const sheet = woSheet();
+  showPop($("#wit-used"), W.overheadPopover(wo.data, overheadUi(), { sheet, win: wo.win }), { width: sheet ? innerWidth : 760, focus: "#wo-t", modal: sheet });
+});
 setInterval(() => { renderOverhead(); if (document.visibilityState === "visible" && !window.WIT_SNAPSHOT && Date.now() - wo.last >= 10_000) loadOverhead(false); }, 5000);
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") loadOverhead(true); });
 addEventListener("focus", () => loadOverhead(false));
@@ -2525,8 +3137,9 @@ function palPick(i) {
   if (r.target.switcher) return openSwitcher();
   if (r.target.item) {
     const it = r.target.item;
-    if (it.kind === "session") go({ view: "setup", session: it.name, metric: null, details: true });
-    else { go({ view: "setup", details: true }); openItem(it.kind, it.name); }
+    // A session scopes Practices › Tools to it; a hook, skill or agent is named in the link (item=<kind>:<name>), which opens its runs.
+    if (it.kind === "session") go({ view: "practices", pic: "tools", session: it.name, metric: null, details: true });
+    else go({ view: "practices", pic: "tools", item: `${it.kind}:${it.name}`, metric: null, details: true });
     return;
   }
   if (r.target.section) jumpTo(r.target.section);
@@ -2555,7 +3168,7 @@ function subscribe() {
   if (!state.mcp) return;
   live.set(liveEntries());
   live.refresh();
-  if (state.view === "discover") loadBench();
+  if (state.view === "improvements") loadBench();
 }
 /** An input changed (a drill-down, a sort, the table, the timeline's session or range): its new answer is read, the rest kept. */
 function resync() {
@@ -2571,15 +3184,15 @@ function viewTimers() {
     const timer = setInterval(() => live.refresh("wit_status", liveArgs("wit_status")), 10_000);
     state.unsub.push(() => clearInterval(timer));
   }
-  // Resource use changes by the second: sample every five seconds while Setup's details are open.
-  if (state.view === "setup") {
-    const timer = setInterval(() => { if (state.details) live.refresh("wit_resources", liveArgs("wit_resources")); }, 5000);
+  // Resource use changes by the second: sample every five seconds while Practices › Machine is open, unless its live updates are paused.
+  if (state.view === "practices" && state.pic === "machine") {
+    const timer = setInterval(() => { if (!state.machinePaused) live.refresh("wit_resources", liveArgs("wit_resources")); }, 5000);
     state.unsub.push(() => clearInterval(timer));
   }
 }
 function changed() { go({ range: state.range, branch: state.branch, session: state.session, project: state.project, product: state.product }); }
 $("#refresh").onclick = () => { if (state.mcp) { $("#stamp").textContent = "Refreshing…"; subscribe(); } };
-$("#allow").onclick = async () => { try { state.live = await call("wit_live", {}); connection("ok"); renderLive(); subscribe(); } catch (e) { handleError(e); } };
+$("#allow").onclick = async () => { try { await call("wit_live", {}); connection("ok"); subscribe(); } catch (e) { handleError(e); } };
 /** "Updated … ago" for the view on screen: as old as the oldest answer it shows; "Refreshing…" while one has yet to come. */
 function tick() {
   if (!state.mcp) return;
@@ -2634,7 +3247,7 @@ function renderTimeline() {
   const span = t1 - t0, steps = [60e3, 5 * 60e3, 10 * 60e3, 15 * 60e3, 30 * 60e3, 3600e3, 2 * 3600e3];
   const step = steps.find((s) => span / s <= 8) ?? 4 * 3600e3;
   for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) ticks.push(t);
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${evs.length} runs from ${clock(t0)} to ${clock(t1)}">
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="img" aria-label="${evs.length} runs from ${clock(t0)} to ${clock(t1)}">
     ${ticks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${T - 6}" y2="${H}" stroke="var(--line)"/><text x="${x(t) + 3}" y="12">${clock(t)}</text>`).join("")}
     ${used.map((i) => `<text class="lane-l" x="0" y="${laneY[i] + RH - 3}">${esc(LANES[i][2])}</text>`).join("")}
     ${placed.map((p, n) => `<rect class="ev ${tone(p.e)}" data-n="${n}" tabindex="0" x="${p.x0.toFixed(1)}" y="${laneY[p.lane] + p.row * (RH + 3)}" width="${(p.x1 - p.x0).toFixed(1)}" height="${RH}" rx="2" opacity="${p.e.kind === "hook" && p.e.outcome === "ok" ? 0.55 : 0.9}"><title>${esc(p.e.name)} · ${esc(p.e.outcome)}</title></rect>`).join("")}
@@ -2658,29 +3271,6 @@ $("#tl-session").addEventListener("change", (e) => { state.tlSession = e.target.
 $("#tl-ranges").addEventListener("click", (e) => {
   const r = e.target.closest("button")?.dataset.r;
   if (r) { state.tlRange = r; store.set("wit-tl-range", r); resync(); }
-});
-
-// ---------- render: coverage ----------
-function renderCoverage() {
-  const c = state.cov;
-  if (!c) return;
-  const f = state.covFilter;
-  $("#cov-sum").innerHTML = [["all", `All ${c.rows.length}`], ["missed", `Missed ${c.totals.missed ?? 0}`], ["idle", `Idle ${c.totals.idle ?? 0}`], ["active", `Active ${c.totals.active ?? 0}`], ["off", `Off ${c.totals.off ?? 0}`]]
-    .map(([k, label]) => `<button type="button" data-f="${k}" aria-pressed="${f === k}">${esc(label)}</button>`).join("");
-  const order = { missed: 0, idle: 1, off: 2, active: 3 };
-  const rows = c.rows.filter((r) => f === "all" || r.status === f).sort((a, b) => order[a.status] - order[b.status] || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name));
-  const tb = $("#cov tbody");
-  tb.innerHTML = rows.map((r, n) => `<tr data-n="${n}" tabindex="0"><td><span class="k k-${r.kind === "rule" ? "hook" : esc(r.kind)}">${esc(r.kind)}</span></td><td>${esc(r.name)}${r.mode && r.mode !== "block" ? ` <span class="stamp">${esc(r.mode)}</span>` : ""}${r.scope && r.scope !== "project" ? ` <span class="stamp">${esc(W.scopeLabel(r.scope))}</span>` : ""}</td><td><span class="o s-${esc(r.status)}">${esc(r.status)}</span></td><td class="num">${num(r.used)}</td><td class="num">${r.missed ? `<span class="over">${r.missed}</span>` : "–"}</td><td class="num">${r.hinted ? num(r.hinted) : "–"}</td><td class="meta">${r.lastAt ? ago(r.lastAt) : "never"}</td></tr>`).join("") || `<tr><td colspan="7" class="meta">Nothing with this status.</td></tr>`;
-  tb.querySelectorAll("tr[data-n]").forEach((tr) => {
-    const r = rows[Number(tr.dataset.n)];
-    const open = () => openItem(r.kind, r.name);
-    tr.onclick = open;
-    tr.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } };
-  });
-}
-$("#cov-sum").addEventListener("click", (e) => {
-  const k = e.target.closest("button")?.dataset.f;
-  if (k) { state.covFilter = k; store.set("wit-cov", k); renderCoverage(); }
 });
 
 // ---------- render: work vs orchestration ----------
@@ -2741,136 +3331,7 @@ function renderTokChart(days) {
     }
     if (days.length <= 16 || i % 2 === 0) g += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${d.day.slice(5)}</text>`;
   });
-  el.innerHTML = `<div class="legend2">New tokens per day</div><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="New tokens per day, split into work, orchestration and replies">${g}</svg>`;
-}
-
-// ---------- render: next 10 ----------
-function renderNext() {
-  const list = state.overview?.improvements ?? [];
-  const el = $("#next");
-  el.innerHTML = "";
-  for (const i of list) {
-    const li = document.createElement("li");
-    li.innerHTML = `
-      <h3>${esc(i.title)} <span class="tag k-${["hook", "skill", "agent"].includes(i.area) ? i.area : "hint"}">${esc(i.area)}</span></h3>
-      <div class="roi"><b>${i.roi}</b>ROI</div>
-      <p class="ev">${esc(i.evidence)}</p>
-      <p>${esc(i.how)}</p>
-      <div class="acts">
-        <span class="meta-row">saves ~${i.minutesPerWeek} min/week · risk ${i.risk}/3 · ~${i.effortHours} h of work</span>
-        ${i.link ? `<button class="btn quiet" type="button" data-see>See the data</button>` : ""}
-        ${state.sample ? `<button class="btn quiet" type="button" data-explain>Explain</button>` : ""}
-      </div>`;
-    li.querySelector("[data-see]")?.addEventListener("click", () => openItem(i.link.kind, i.link.name));
-    li.querySelector("[data-explain]")?.addEventListener("click", (e) => explain(i, li, e.currentTarget));
-    el.appendChild(li);
-  }
-  if (!list.length) el.innerHTML = `<li><p class="ev">No numbers yet.</p></li>`;
-}
-async function explain(i, li, btn) {
-  let box = li.querySelector(".why");
-  if (!box) { box = document.createElement("div"); box.className = "why"; li.appendChild(box); }
-  btn.disabled = true;
-  box.textContent = "Thinking…";
-  const k = state.overview?.kpis ?? {};
-  const prompt = W.explainPrompt(i, { ...k, hookP95: ms(k.hookP95) });
-  try {
-    const r = await state.sample(prompt, { modelTier: "quick", onText: ({ text }) => { box.textContent = text; } });
-    box.textContent = r.text;
-  } catch (e) {
-    box.textContent = W.explainFailure(e?.code);
-  }
-  btn.disabled = false;
-}
-
-// ---------- render: live ----------
-function renderLive() {
-  const d = state.live;
-  if (!d) return;
-  const box = $("#sessions");
-  $("#sess-count").textContent = `${d.sessions.length} active`;
-  box.innerHTML = d.sessions.length ? "" : `<p class="meta">No session has run anything in the last 10 minutes.</p>`;
-  for (const s of d.sessions) {
-    const div = document.createElement("div");
-    div.className = "sess";
-    const cur = s.current;
-    div.innerHTML = `
-      <div class="who"><button class="link" type="button" data-s title="Narrow the page to this session">${esc(shortSession(s.session))}</button>
-        ${s.branch ? `<button class="link" type="button" data-b title="Narrow the page to this branch">${esc(s.branch)}</button>` : ""}
-        <span class="stamp">last ${ago(s.last_at)}</span></div>
-      ${s.prompt ? `<div class="prompt">“${esc(s.prompt)}”</div>` : ""}
-      ${cur ? `<div class="doing">${esc(cur.kind === "agent" ? `agent ${cur.name}` : cur.name)} · ${ms(d.now - cur.started_at)} so far${cur.trigger ? ` · ${esc(cur.trigger)}` : ""}</div>` : ""}
-      ${s.agents.map((a) => `<div class="doing" style="color:var(--agent);background:var(--agent-bg)">agent ${esc(a.name)} · ${esc(a.detail ?? "")} · ${(a.active_ms ? `${ms(a.active_ms)} active` : ms(d.now - a.first_at))}</div>`).join("")}`;
-    div.querySelector("[data-s]").onclick = () => narrow("session", s.session);
-    div.querySelector("[data-b]")?.addEventListener("click", () => narrow("branch", s.branch));
-    box.appendChild(div);
-  }
-  const feed = $("#feed");
-  feed.innerHTML = "";
-  for (const r of d.feed) {
-    const li = document.createElement("li");
-    const kindFor = r.kind === "hint" ? "skill" : r.kind;
-    const label = r.kind === "hook" ? `${r.name}${r.rule && r.rule !== r.name ? ` → ${r.rule}` : ""}` : r.kind === "hint" ? "skill hint" : r.name;
-    li.innerHTML = `<time>${clock(r.started_at)}</time><span class="k k-${r.kind}">${r.kind}</span>
-      <span class="what"><b>${esc(label)}</b>${r.detail && r.kind === "hook" ? ` <span class="stamp">${esc(r.detail)}</span>` : ""}<small>${esc(r.trigger ?? r.output ?? "")}</small></span>
-      <span style="display:flex;gap:6px;align-items:baseline"><span class="ms">${ms(r.duration_ms)}</span><span class="o o-${esc(r.outcome)}">${esc(r.outcome)}</span></span>`;
-    li.tabIndex = 0;
-    const open = () => r.kind !== "hint" && openItem(kindFor, r.name);
-    li.onclick = open;
-    li.onkeydown = (e) => { if (e.key === "Enter") { e.preventDefault(); open(); } };
-    feed.appendChild(li);
-  }
-  if (!d.feed.length) feed.innerHTML = `<li style="cursor:default"><span></span><span></span><span class="what">Nothing recorded in this scope yet.</span><span></span></li>`;
-}
-
-// ---------- render: overview ----------
-function renderOverview() {
-  const o = state.overview;
-  if (!o) return;
-  renderNext();
-  const k = o.kpis;
-  const pct = (a, b) => (b ? Math.round((100 * a) / b) : null);
-  const conv = pct(k.hintsConverted, k.hints);
-  const timedFrom = k.timingSince ? new Date(k.timingSince).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : null;
-  const tiles = [
-    ["Active time in hooks and agents", ms(k.processMs), "idle gaps over 15 min left out", ""],
-    ["Hook runs", num(k.hookRuns), `p95 ${ms(k.hookP95)}${timedFrom ? ` · every run timed since ${timedFrom}` : " · only runs that printed"}`, k.hookP95 > 3000 ? "warn" : ""],
-    ["Blocks", num(k.blocks), `${k.workedAround} followed within 3 min by a passing command`, k.blocks && k.workedAround / k.blocks > 0.5 ? "warn" : ""],
-    ["Skill hints followed", conv == null ? "–" : `${conv}%`, `${k.hintsConverted} of ${k.hints} hints, loaded then or earlier in the session · ${k.skillLoads} loads`, conv != null && conv < 30 ? "bad" : conv >= 60 ? "good" : ""],
-    ["Agent runs", num(k.agentRuns), `${num(k.agentTokens)} new tokens · ${num(k.agentTokensCached)} cached reads`, ""],
-    ["Sessions", num(k.sessions), "top-level Claude Code sessions in range", ""],
-    ["Overrides", num(k.overrides), "named in your hooks' events log", k.overrides ? "warn" : ""],
-  ];
-  $("#kpis").innerHTML = tiles.map(([label, v, sub, cls]) => `<div class="kpi ${cls}"><span>${esc(label)}</span><b>${esc(v)}</b><small>${esc(sub)}</small></div>`).join("");
-  renderChart(o.days);
-}
-function renderChart(days) {
-  const el = $("#chart");
-  if (!days?.length) { el.innerHTML = ""; return; }
-  const W = 720, H = 200, L = 46, B = 26, T = 10, bw = (W - L - 8) / days.length;
-  const vals = days.map((d) => (d.hookMs + d.agentMs) / 60_000);
-  const max = Math.max(1, ...vals);
-  // About four gridlines at a round step (1, 2 or 5 × a power of ten), in hours past 3 hours.
-  const hours = max > 180;
-  const unitMax = hours ? max / 60 : max;
-  const raw = unitMax / 4, pow = 10 ** Math.floor(Math.log10(raw));
-  const nice = [1, 2, 5, 10].map((m) => m * pow).find((s) => s >= raw);
-  const step = (hours ? 60 : 1) * nice;
-  const top = Math.ceil(max / step) * step;
-  const y = (m) => T + (H - T - B) * (1 - m / top);
-  const label = (m) => (hours ? `${+(m / 60).toFixed(1)} h` : `${+m.toFixed(1)} min`);
-  let g = "";
-  for (let v = 0; v <= top + 1e-9; v += step) g += `<line x1="${L}" x2="${W - 4}" y1="${y(v)}" y2="${y(v)}" stroke="var(--line)" stroke-width="1"/><text x="${L - 6}" y="${y(v) + 4}" text-anchor="end">${label(v)}</text>`;
-  days.forEach((d, i) => {
-    const x = L + i * bw + 3, w = Math.max(2, bw - 6);
-    const hm = d.hookMs / 60_000, am = d.agentMs / 60_000;
-    g += `<rect x="${x}" y="${y(hm)}" width="${w}" height="${y(0) - y(hm)}" fill="var(--hook)" rx="2"><title>${d.day}: hooks ${ms(d.hookMs)}</title></rect>`;
-    g += `<rect x="${x}" y="${y(hm + am)}" width="${w}" height="${y(hm) - y(hm + am)}" fill="var(--agent)" rx="2"><title>${d.day}: agents ${ms(d.agentMs)}</title></rect>`;
-    if (d.skillLoads) g += `<circle cx="${x + w / 2}" cy="${y(hm + am) - 7}" r="3.5" fill="var(--skill)"><title>${d.skillLoads} skill loads</title></circle>`;
-    if (days.length <= 16 || i % 2 === 0) g += `<text x="${x + w / 2}" y="${H - 8}" text-anchor="middle">${d.day.slice(5)}</text>`;
-  });
-  el.innerHTML = `<div class="legend2"><span><i style="background:var(--hook)"></i>hooks</span><span><i style="background:var(--agent)"></i>agents</span><span><i style="background:var(--skill);border-radius:50%"></i>skill loads</span></div>
-    <svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Minutes per day in hooks and agents">${g}</svg>`;
+  el.innerHTML = `<div class="legend2">New tokens per day</div><svg viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="img" aria-label="New tokens per day, split into work, orchestration and replies">${g}</svg>`;
 }
 
 // ---------- render: tables ----------
@@ -2940,7 +3401,12 @@ $("#ttabs").addEventListener("click", (e) => {
 
 // ---------- drawer ----------
 let lastFocus = null;
-function closeDrawer() { if (state.compare) return go({ compare: null }); $("#drawer").hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.(); }
+function closeDrawer() {
+  if (state.compare) return go({ compare: null });
+  $("#drawer").hidden = true; $("#scrim").hidden = true; lastFocus?.focus?.();
+  // A tool the link named (⌘K's item=<kind>:<name>) is done with once its runs close: the link drops it, so it doesn't open again.
+  if (/^(hook|skill|agent):/.test(state.item ?? "")) go({ item: null }, true);
+}
 $("#scrim").onclick = closeDrawer;
 addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#drawer").hidden) closeDrawer(); });
 async function openItem(kind, name) {
@@ -2962,7 +3428,7 @@ async function openItem(kind, name) {
     }).join("");
     d.innerHTML = `<header><div><div class="eyebrow">${esc(kind)} · ${esc(RANGE_LABEL[state.range])}</div><h2 id="d-title">${esc(name)}</h2></div><button class="btn" type="button" id="d-close">Close</button></header>
       <div class="stats"><div><b>${num(s.runs)}</b><span>runs</span></div><div><b>${ms(s.p50)}</b><span>p50</span></div><div><b>${ms(s.p95)}</b><span>p95</span></div><div><b>${ms(s.totalMs)}</b><span>total</span></div></div>
-      <div class="chart" style="padding:10px"><div class="legend2">How long runs took</div><svg viewBox="0 0 ${x.histogram.length * 44 + 8} 92" style="min-width:0">${hist}</svg></div>
+      <div class="chart" style="padding:10px"><div class="legend2">How long runs took</div><svg viewBox="0 0 ${x.histogram.length * 44 + 8} 92" style="--cw:${x.histogram.length * 44 + 8}px">${hist}</svg></div>
       <div><h3 style="font-size:15px;margin-bottom:6px">By session</h3><div class="sessrows">${x.bySession.slice(0, 8).map((b) => `<button type="button" data-session="${esc(b.session)}"><span>${esc(shortSession(b.session))} ${b.branch ? "· " + esc(b.branch) : ""}</span><span>${b.runs} runs · ${ms(b.ms)}</span></button>`).join("") || `<p class="meta">None.</p>`}</div></div>
       <div><h3 style="font-size:15px;margin-bottom:6px">Recent runs, and what each was doing</h3><ul class="runs">${x.recent.map((r) => `<li>
         <div class="top"><span>${new Date(r.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span><span>${ms(r.ms)}</span><span class="o o-${esc(r.outcome)}">${esc(r.outcome)}</span>${r.rule && r.rule !== name ? `<span>rule ${esc(r.rule)}</span>` : ""}${r.event ? `<span>${esc(r.event)}</span>` : ""}${r.verdict ? `<span>verdict ${esc(r.verdict)}</span>` : ""}${r.tokens ? `<span>${num(r.tokens)} tokens</span>` : ""}${r.branch ? `<button class="link" type="button" data-branch="${esc(r.branch)}">${esc(r.branch)}</button>` : ""}</div>
@@ -2984,12 +3450,13 @@ const arrived = W.parseHash(location.hash);
 if (!/[?&]range=/.test(location.hash) && state.range !== "7d") history.replaceState(null, "", W.toHash({ ...arrived, range: state.range }));
 const stored = state.project;
 Object.assign(state, W.parseHash(location.hash), { legacyFrom: arrived.legacyFrom });
+itemJumpFrom(state);
 if (!state.project && stored) { state.project = stored; history.replaceState(null, "", W.toHash(hashState())); }
 state.paradigm = W.paradigmFrom(location.hash, store.get("wit-paradigm", "classic"), location.search);
 store.set("wit-paradigm", state.paradigm); // a link's ?paradigm= is the choice from now on, so a bare tab click keeps it
 // A design named before the # moves into the hash (and the query goes), so it can't outlive a later pick.
 // An old tab or lens= link is rewritten as the View it opened (UI-34).
-if (state.paradigm !== W.parseHash(location.hash).paradigm || new URLSearchParams(location.search).has("paradigm") || state.legacyFrom) history.replaceState(null, "", location.pathname + W.toHash(hashState()));
+if (state.paradigm !== W.parseHash(location.hash).paradigm || new URLSearchParams(location.search).has("paradigm") || state.legacyFrom || W.legacyLink(location.hash)) history.replaceState(null, "", location.pathname + W.toHash(hashState()));
 $("#paradigm-pick").innerHTML = W.paradigmSwitcher(state.paradigm);
 applyParadigm();
 showView();
@@ -3062,9 +3529,8 @@ function syncProject() {
   syncTitle();
 }
 function syncTitle() {
-  const v = W.VIEWS.find((x) => x.key === state.view);
   const name = W.projectName(currentProject());
-  document.title = `${v.label} · ${name ? `${name} · ` : ""}Wit`;
+  document.title = `${W.pageTitle(state.view, state.pic)} · ${name ? `${name} · ` : ""}Wit`;
 }
 
 // Every project with Claude Code transcripts (the switcher lists them; Matrix's Construct draws them).

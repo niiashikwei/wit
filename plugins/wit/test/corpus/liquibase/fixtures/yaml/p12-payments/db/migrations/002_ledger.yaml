@@ -1,0 +1,60 @@
+databaseChangeLog:
+  - changeSet:
+      id: ledger-1
+      author: raj
+      changes:
+        - createTable:
+            schemaName: pay
+            tableName: ledger_entries
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+              - column:
+                  name: account_id
+                  type: uuid
+                  constraints:
+                    nullable: false
+                    foreignKeyName: fk_ledger_account
+                    referencedTableName: accounts
+                    referencedTableSchemaName: pay
+                    referencedColumnNames: id
+              - column:
+                  name: amount_minor
+                  type: bigint
+              - column:
+                  name: memo
+                  type: text
+        - createIndex:
+            schemaName: pay
+            tableName: ledger_entries
+            indexName: ix_ledger_account
+            columns:
+              - column:
+                  name: account_id
+  - changeSet:
+      id: ledger-2
+      author: raj
+      changes:
+        - sql:
+            dbms: postgresql
+            sql: >
+              ALTER TABLE pay.ledger_entries
+              ADD COLUMN posted_at timestamptz;
+        - sql:
+            sql: |
+              -- CREATE TABLE pay.ledger_archive (id bigint);
+              UPDATE pay.ledger_entries SET memo = 'CREATE TABLE nope (x int)' WHERE memo IS NULL;
+      rollback:
+        - sql:
+            sql: ALTER TABLE pay.ledger_entries DROP COLUMN posted_at;
+  - changeSet:
+      id: ledger-3
+      author: raj
+      changes:
+        - renameColumn:
+            schemaName: pay
+            tableName: ledger_entries
+            oldColumnName: memo
+            newColumnName: description
+            columnDataType: text

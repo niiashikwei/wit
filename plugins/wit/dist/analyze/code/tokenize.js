@@ -59,7 +59,33 @@ export const isDigit = (c        ) => c >= 48 && c <= 57;
 
                                                                      
 
+/** While `sharingLex` runs: the last text lexed under each language's rules, and its tokens. */
+let shared                                                  = null;
+
+/**
+ * Runs `fn` with lexing shared: a text lexed again under the same rules gives the tokens it gave first,
+ * its work counted once. The scan pass reads a blob with the scanner and then its detectors, each of
+ * which lexes the text as the scanner does (DATA-16's budget); the tokens are never changed by a reader.
+ */
+export function sharingLex   (fn         )    {
+  const was = shared;
+  shared = new Map();
+  try {
+    return fn();
+  } finally {
+    shared = was;
+  }
+}
+
 export function lex(s        , rules          , work      )        {
+  const hit = shared?.get(rules);
+  if (hit?.s === s) return hit.out;
+  const out = lexText(s, rules, work);
+  shared?.set(rules, { s, out });
+  return out;
+}
+
+function lexText(s        , rules          , work      )        {
   const L        = { s, n: s.length, i: 0, line: 1, lineStart: 0, firstOnLine: true, logical: true, depth: 0, tokStart: 0, tokLine: 1, tokCol: 0, noRegexBefore: -1, toks: [], work };
   while (L.i < L.n) {
     work.n++;

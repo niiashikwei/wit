@@ -1,0 +1,44 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Folder {
+  id        Int        @default(autoincrement()) @id
+  name      String
+  parentId  Int?       @map("parent_id")
+  parent    Folder?    @relation("Tree", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Folder[]   @relation("Tree")
+  documents Document[]
+
+  @@unique([parentId, name])
+  @@map("folders")
+}
+
+model Document {
+  id       Int     @id @default(autoincrement())
+  folderId Int     @map("folder_id")
+  title    String
+  ownerId  Int     @map("owner_id")
+  editorId Int?    @map("editor_id")
+  folder   Folder  @relation(fields: [folderId], references: [id])
+  owner    Member  @relation("owned", fields: [ownerId], references: [id])
+  editor   Member? @relation("edited", fields: [editorId], references: [id])
+
+  @@index([ownerId])
+  @@index([editorId])
+  @@map("documents")
+}
+
+model Member {
+  id     Int        @id @default(autoincrement())
+  email  String     @unique
+  owned  Document[] @relation("owned")
+  edited Document[] @relation("edited")
+
+  @@map("members")
+}

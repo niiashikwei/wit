@@ -9,8 +9,10 @@
 // prefix: the page bundle shares one scope.
 import { HX_BOX } from "../history/layout.js";
 import { HX_LOD, hxStripRoom, hxStripShown } from "../history/lod.js";
+import { HX_KINDS } from "../history/legend.js";
 import { hxViewBox } from "../history/gestures.js";
 import { scYaw } from "./stage.js";
+import { CITY_TALL, cityAt, cityFit, cityTurn } from "./project.js";
 
 /** Each class and part the canvas draws, and the CSS token its colour is (as the SVG's CSS colours them). */
 export const SC_TOKENS = {
@@ -50,8 +52,7 @@ const SC_PIP = 7;
 /** A filtered box's opacity, as the SVG's; a building in front of the selection, in x-ray. */
 export const SC_DIM = 0.15;
 export const SC_XRAY = 0.25;
-/** The tallest building, in layout units, and the complexity that reaches it. */
-const SC_TALL = 66;
+/** The complexity that reaches the tallest building (CITY_TALL layout units). */
 const SC_TALL_AT = 40;
 
 /** The colours a draw uses: each token read once through css(token); one the page lacks is grey. */
@@ -75,22 +76,19 @@ export const SC_FORCED_HATCH = {
 /** The forced palette from the system's colours (sys { canvas, text, highlight }, resolved): every fill Canvas, every line CanvasText, the selection Highlight. */
 export const scForcedPalette = (sys) => ({ ...Object.fromEntries(Object.keys(SC_TOKENS).map((k) => [k, sys.canvas])), edge: sys.text, line: sys.text, ink: sys.text, sel: sys.highlight, chg: sys.text, later: sys.text, pip: sys.text, pipInk: sys.canvas, forced: true });
 
-/** A building's height for a complexity: fixed, 6 units up to SC_TALL at SC_TALL_AT and over; 2 when not measured. */
-export const scHeight = (c) => (c == null ? 2 : 6 + Math.round(((SC_TALL - 6) * Math.min(1, c / SC_TALL_AT)) * 10) / 10);
+/** A building's height for a complexity: fixed, 6 units up to CITY_TALL at SC_TALL_AT and over; 2 when not measured. */
+export const scHeight = (c) => (c == null ? 2 : 6 + Math.round(((CITY_TALL - 6) * Math.min(1, c / SC_TALL_AT)) * 10) / 10);
 
 /** A box's fill: a module's own colour, else its class's (Low's when the class is unknown). */
-const scFill = (b, pal) => (b.kind === "module" ? pal.mod : (pal[b.tone] ?? pal["hx-s0"]));
+export const scFill = (b, pal) => (b.kind === "module" ? pal.mod : (pal[b.tone] ?? pal["hx-s0"]));
 
 /**
- * Fills a 2D box's hatch, [angle, spacing, crossed] as an SVG pattern's: lines `spacing` apart turned by the angle
- * from upright, from the box's origin (as userSpaceOnUse), inside the box; crossed adds the lines a quarter turn on.
+ * A box's hatch lines, [angle, spacing, crossed] as an SVG pattern's: lines `spacing` apart turned by the angle from
+ * upright, from the box's origin (as userSpaceOnUse), across the box; crossed adds the lines a quarter turn on. Each
+ * line is its two ends in layout units.
  */
-function scHatch(ctx, b, pal, lw, [angle, gap, crossed]) {
-  ctx.save();
-  ctx.beginPath();
-  ctx.rect(b.x, b.y, b.w, b.h);
-  ctx.clip();
-  ctx.beginPath();
+function scHatchLines(b, [angle, gap, crossed]) {
+  const out = [];
   const cx = b.x + b.w / 2, cy = b.y + b.h / 2, r = Math.hypot(b.w, b.h) / 2;
   for (const deg of crossed ? [angle, angle + 90] : [angle]) {
     const a = (deg * Math.PI) / 180;
@@ -98,15 +96,31 @@ function scHatch(ctx, b, pal, lw, [angle, gap, crossed]) {
     const [nx, ny, dx, dy] = [Math.cos(a), Math.sin(a), -Math.sin(a), Math.cos(a)];
     const mid = cx * nx + cy * ny, along = cx * dx + cy * dy;
     for (let k = Math.floor((mid - r) / gap); k * gap <= mid + r; k++) {
-      ctx.moveTo(nx * k * gap + dx * (along - r), ny * k * gap + dy * (along - r));
-      ctx.lineTo(nx * k * gap + dx * (along + r), ny * k * gap + dy * (along + r));
+      out.push([[nx * k * gap + dx * (along - r), ny * k * gap + dy * (along - r)], [nx * k * gap + dx * (along + r), ny * k * gap + dy * (along + r)]]);
     }
+  }
+  return out;
+}
+
+/** Strokes hatch lines (each two points, in the context's units) inside a clip `path(ctx)` draws, in the palette's edge colour, `lw` wide. */
+function scHatch(ctx, path, lines, pal, lw) {
+  ctx.save();
+  ctx.beginPath();
+  path(ctx);
+  ctx.clip();
+  ctx.beginPath();
+  for (const [[x0, y0], [x1, y1]] of lines) {
+    ctx.moveTo(x0, y0);
+    ctx.lineTo(x1, y1);
   }
   ctx.strokeStyle = pal.edge;
   ctx.lineWidth = lw;
   ctx.stroke();
   ctx.restore();
 }
+
+/** A polygon's outline as the context's current path, unclosed (a clip closes it). */
+const scPoly = (pts) => (ctx) => pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
 
 /**
  * A module's family count strip (ARCH-22; box.strip, its segments' words): the leading segments that fit `room`
@@ -141,7 +155,7 @@ function scDraw2d(ctx, scene, pal, size) {
     ctx.globalAlpha = b.dim ? SC_DIM : 1;
     // Not measured is hatched always; under forced colours each class is its pattern's hatch.
     const hatch = pal.forced ? (SC_FORCED_HATCH[b.tone] ?? null) : b.tone === "hx-none" ? SC_FORCED_HATCH["hx-none"] : null;
-    if (hatch) scHatch(ctx, b, pal, 1.2 / k, hatch);
+    if (hatch) scHatch(ctx, (c) => c.rect(b.x, b.y, b.w, b.h), scHatchLines(b, hatch), pal, 1.2 / k);
     ctx.strokeStyle = b.kind === "module" ? pal.edge : pal.line;
     ctx.lineWidth = 1 / k;
     ctx.strokeRect(b.x, b.y, b.w, b.h);
@@ -195,39 +209,29 @@ function scTick(ctx, pal, x, y, k) {
   ctx.fill();
 }
 
-/** 2D: a file's History marks, as the SVG's cell has them: its change's outline, its pip (where a ring fits) and its tick. */
+/** 2D: a kind's keyline (ARCH-36), as the SVG's cell has it: 1 unit wide in ink, inset 4, in the kind's dash, where it fits. */
+function scKeyline(ctx, b, pal) {
+  const kind = HX_KINDS.find((k) => k.id === b.keyline);
+  if (!kind || b.w < HX_LOD.keyline || b.h < HX_LOD.keyline) return;
+  ctx.strokeStyle = pal.ink;
+  ctx.lineWidth = 1;
+  ctx.setLineDash(kind.dash.split(" ").map(Number));
+  ctx.strokeRect(b.x + 4.5, b.y + 4.5, b.w - 9, b.h - 9);
+  ctx.setLineDash([]);
+}
+
+/** 2D: a file's History marks, as the SVG's cell has them: its kind's keyline, its change's outline, its pip (where a ring fits) and its tick. */
 function scMarks2d(ctx, b, pal) {
+  if (b.keyline) scKeyline(ctx, b, pal);
   if (b.change) scOutline(ctx, pal, b.change, () => { ctx.beginPath(); ctx.rect(b.x + 0.5, b.y + 0.5, Math.max(0, b.w - 1), Math.max(0, b.h - 1)); });
   if (b.pip && b.w >= HX_LOD.ring && b.h >= HX_LOD.ring) scPip(ctx, pal, b.x + 2, b.y + 2, SC_PIP);
   if (b.touched) scTick(ctx, pal, b.x + b.w - 1, b.y + b.h - 1, Math.min(8, b.w / 3, b.h / 3));
 }
 
-/** A ground point turned by the yaw about the box's middle. */
-function scTurn(x, y, yaw) {
-  const dx = x - HX_BOX.w / 2;
-  const dy = y - HX_BOX.h / 2;
-  return yaw === 90 ? [-dy, dx] : yaw === 180 ? [-dx, -dy] : yaw === 270 ? [dy, -dx] : [dx, dy];
-}
-const SC_C = Math.cos(Math.PI / 6);
-/** A turned point at height z, seen from above at 30° (before the fit). */
-const scSee = (rx, ry, z) => [(rx - ry) * SC_C, (rx + ry) / 2 - z];
-
-/** The fit of the whole box (turned, up to the tallest building) into the canvas: scale and offset, the same for any content. */
+/** The fit of the whole box into the canvas (the shared projection, scene/project.js), each point rounded to the hundredth. */
 function scFit(yaw, size) {
-  const pts = [[0, 0], [HX_BOX.w, 0], [HX_BOX.w, HX_BOX.h], [0, HX_BOX.h]].flatMap(([x, y]) => {
-    const [rx, ry] = scTurn(x, y, yaw);
-    return [scSee(rx, ry, 0), scSee(rx, ry, SC_TALL)];
-  });
-  const xs = pts.map((p) => p[0]);
-  const ys = pts.map((p) => p[1]);
-  const pad = 8;
-  const s = Math.min((size.w - 2 * pad) / (Math.max(...xs) - Math.min(...xs)), (size.h - 2 * pad) / (Math.max(...ys) - Math.min(...ys)));
-  const ox = (size.w - s * (Math.max(...xs) - Math.min(...xs))) / 2 - s * Math.min(...xs);
-  const oy = (size.h - s * (Math.max(...ys) - Math.min(...ys))) / 2 - s * Math.min(...ys);
-  return (rx, ry, z) => {
-    const [x, y] = scSee(rx, ry, z);
-    return [+(ox + s * x).toFixed(2), +(oy + s * y).toFixed(2)];
-  };
+  const fit = cityFit(yaw, size);
+  return (rx, ry, z) => fit(rx, ry, z).map((v) => +v.toFixed(2));
 }
 
 /** The bounds of a set of points. */
@@ -243,7 +247,7 @@ export function scIso(scene, size) {
   const yaw = scYaw(scene.yaw);
   const at = scFit(yaw, size);
   const out = scene.boxes.map((b) => {
-    const turned = [[b.x, b.y], [b.x + b.w, b.y + b.h]].map(([x, y]) => scTurn(x, y, yaw));
+    const turned = [[b.x, b.y], [b.x + b.w, b.y + b.h]].map(([x, y]) => cityTurn(x, y, yaw));
     const [rx0, rx1] = [Math.min(turned[0][0], turned[1][0]), Math.max(turned[0][0], turned[1][0])];
     const [ry0, ry1] = [Math.min(turned[0][1], turned[1][1]), Math.max(turned[0][1], turned[1][1])];
     // A file not there at the playhead lies flat: a footprint, never a building.
@@ -301,6 +305,23 @@ function scMarks3d(ctx, b, pal) {
   if (b.touched) scTick(ctx, pal, (r.x0 + r.x1) / 2 + 4, r.y1 - 1, 6);
 }
 
+/** A module's strip on its roof, centred, within half the roof's width so it stays inside the diamond; drawn over the buildings. */
+function scRoofStrips(ctx, iso, pal, size) {
+  const unit = size.w / HX_BOX.w;
+  for (const b of iso) {
+    if (b.kind !== "module") continue;
+    const r = scBounds(b.roof);
+    scStrip(ctx, b, pal, (r.x1 - r.x0) / 2 / unit, [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], "center", unit);
+  }
+}
+
+/** The 3D scene's strips alone, on a cleared canvas, where the 2.5D canvas writes them: the WebGL2 city's overlay (ARCH-22, ARCH-43). */
+export function scStrips(ctx, scene, pal, size) {
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.clearRect(0, 0, size.w, size.h);
+  scRoofStrips(ctx, scIso(scene, size), pal, size);
+}
+
 /**
  * 2.5D: the buildings back to front, sides shaded, the selection's roof ringed; says how many it faded in x-ray.
  * The sides are shaded by a black overlay, not the context's filter, which Chrome rasters too slowly for a city.
@@ -309,6 +330,9 @@ function scDraw3d(ctx, scene, pal, size) {
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.clearRect(0, 0, size.w, size.h);
   const iso = scIso(scene, size);
+  // Under forced colours a roof is its class's hatch (as 2D draws it), in the layout's units carried onto the roof.
+  const at = cityAt(scYaw(scene.yaw), size);
+  const boxOf = new Map(scene.boxes.map((b) => [b.key, b]));
   ctx.strokeStyle = pal.line;
   ctx.lineWidth = 0.5;
   for (const b of iso) {
@@ -316,18 +340,18 @@ function scDraw3d(ctx, scene, pal, size) {
     scFace(ctx, b.sides[0], b.alpha, SC_SHADE[0]);
     scFace(ctx, b.sides[1], b.alpha, SC_SHADE[1]);
     scFace(ctx, b.roof, b.alpha);
+    const hatch = pal.forced ? SC_FORCED_HATCH[b.tone] : null;
+    if (hatch) {
+      const box = boxOf.get(b.key);
+      const lines = scHatchLines(box, hatch).map((l) => l.map(([x, y]) => at(x, y, box.z)));
+      scHatch(ctx, scPoly(b.roof), lines, pal, 1.2);
+    }
     scMarks3d(ctx, b, pal);
     ctx.strokeStyle = pal.line;
     ctx.lineWidth = 0.5;
   }
   ctx.globalAlpha = 1;
-  // A module's strip on its roof, centred, within half the roof's width so it stays inside the diamond; drawn over the buildings.
-  const unit = size.w / HX_BOX.w;
-  for (const b of iso) {
-    if (b.kind !== "module") continue;
-    const r = scBounds(b.roof);
-    scStrip(ctx, b, pal, (r.x1 - r.x0) / 2 / unit, [(r.x0 + r.x1) / 2, (r.y0 + r.y1) / 2], "center", unit);
-  }
+  scRoofStrips(ctx, iso, pal, size);
   const sel = iso.find((b) => b.key === scene.sel);
   if (sel) {
     ctx.strokeStyle = pal.sel;

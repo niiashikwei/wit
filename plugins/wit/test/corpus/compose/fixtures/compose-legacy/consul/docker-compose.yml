@@ -1,0 +1,26 @@
+version: "3"
+x-common: &common
+  restart: unless-stopped
+  depends_on:
+    - consul
+x-worker: &worker
+  image: example/worker:1
+  command: work
+services:
+  consul:
+    image: hashicorp/consul:1.19
+  registrator:
+    image: gliderlabs/registrator
+    depends_on:
+      - consul
+  worker-a:
+    image: example/worker:1
+    depends_on:
+      - consul
+      - registrator
+  worker-b:
+    image: example/worker:1
+    depends_on:
+      - consul
+x-notes:
+  worker-c: planned

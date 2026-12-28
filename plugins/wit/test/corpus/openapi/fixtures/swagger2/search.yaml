@@ -1,0 +1,47 @@
+swagger: '2.0'
+info:
+  title: Search
+  version: '1.0.0'
+host: api.example.com
+basePath: /s
+schemes:
+- https
+paths:
+  /search/:
+    get:
+      summary: Get search
+      operationId: getSearch
+      tags:
+      - search
+      responses:
+        200:
+          description: OK
+  /search/suggest:
+    get:
+      summary: Get suggest
+      operationId: getSuggest
+      tags:
+      - suggest
+      responses:
+        200:
+          description: OK
+    parameters:
+    - name: q
+      in: query
+      type: string
+  /search/{index}/docs:
+    post:
+      summary: Post docs
+      operationId: postDocs
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put docs
+      operationId: putDocs
+      tags:
+      - docs
+      responses:
+        200:
+          description: OK
+    x-ratelimit: 10

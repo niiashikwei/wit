@@ -13,7 +13,8 @@ import { benchRun, benchView, discoverView, scanView, setBenchRunner, setScanWir
 import { benchText, discoverText } from "../src/surfaces/commands.ts";
 import { readScan } from "../src/collect/scan/catalog.ts";
 import { readTrials } from "../src/improve/discover/trials.ts";
-import { setBudget } from "../src/core/budget.ts";
+import { readSpend, setBudget } from "../src/core/budget.ts";
+import { slug } from "../src/core/paths.ts";
 import type { ProcessRunner } from "../src/improve/bench/sandbox.ts";
 import { fakeNet } from "./scan-helpers.ts";
 import { byProduct } from "../src/analyze/products.ts";
@@ -118,6 +119,7 @@ test("Discover reads this machine and the cache: needs from the project's data, 
   assert.deepEqual([r.catalog.fetchedAt, r.catalog.stale, r.catalog.listings > 5, r.days], [null, true, true, 30]);
   const kinds = r.recommendations.map((x) => x.id);
   assert.ok(kinds.includes("remove:unused-agents"), kinds.join());
+  assert.ok(r.recommendations.find((x) => x.id === "remove:unused-agents")!.tools!.every((t) => t.kind === "agent"), "it names the agents it takes out");
   assert.ok(kinds.includes("switch:codex"), kinds.join());
   assert.ok(kinds.some((k) => /^(keep|reconsider):mcp:lint$/.test(k)), kinds.join());
   const sw = r.recommendations.find((x) => x.id === "switch:codex")!;
@@ -153,7 +155,7 @@ test("Discover's switch is worth the busiest product's prompts at the other's ra
   assert.deepEqual([none.value.monthly, /Not known yet/.test(none.value.basis)], [null, true], "nothing priced: no spend, no value");
 });
 
-// @req DISC-5 DISC-2
+// @req DISC-5 DISC-2 BUD-16
 test("a scan asks the registries about Wit's own topics only, then Discover suggests what fits", async () => {
   const p = seeded("scanned");
   const net = fakeNet({
@@ -171,10 +173,11 @@ test("a scan asks the registries about Wit's own topics only, then Discover sugg
   assert.deepEqual([pr.listing!.stars, pr.evidence.grade, pr.switching.steps], [500, "C", ["claude mcp add pr-review -- npx -y @acme/pr-review@1.0.0"]]);
   assert.equal(r.catalog.stale, false);
   assert.equal(readScan()!.requests, net.asked.length);
+  assert.deepEqual(readSpend().filter((s) => s.part === "scan" && s.at === NOW).map((s) => s.project), [slug(p.root)], "the scan's requests are tagged with the project scanned for (BUD-16)");
   setScanWiring();
 });
 
-// @req TRIAL-1
+// @req TRIAL-1 DISC-13
 test("trials start from a catalog listing and end with a decision; Discover shows them", () => {
   const p = seeded("trialled");
   p.db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, product) values ('z', 'zm', ?, 'm', 1, 1, 0, 'mystery')").run(NOW - DAY);
@@ -184,8 +187,13 @@ test("trials start from a catalog listing and end with a decision; Discover show
   assert.deepEqual(view.trials.map((x) => [x.id, x.status]), [[t.id, "waiting"]]);
   assert.match(discoverText(view), /Trial #\d+ io\.github\.acme\/pr-review: waiting/);
   assert.equal(view.recommendations.find((x) => x.listing?.id === "mcp:io.github.acme/pr-review")?.trial ?? t.id, t.id);
+  // Each need the trialled listing fits (a pull-request reviewer fits both code review and the GitHub host) is in trial while the trial is open (DISC-13); the others are not.
+  assert.deepEqual(view.needs.map((n) => [n.id, n.trial]), [["language-server:typescript", null], ["code-review", t.id], ["code-host:github", t.id]]);
   assert.equal((tool("wit_trial_end").run(p, { id: t.id, decision: "revert" }, NOW) as any).decision, "revert");
   assert.equal(readTrials().find((x) => x.id === t.id)!.endedAt, NOW);
+  assert.ok(discoverView(p, {}, NOW).needs.every((n) => n.trial === null), "an ended trial leaves no need in trial");
+  // Ending it saves its verdict and figures as they stood (a waiting trial has neither).
+  assert.deepEqual([readTrials().find((x) => x.id === t.id)!.verdict, readTrials().find((x) => x.id === t.id)!.rows], [null, []]);
   assert.match(discoverText({ ...view, trials: [{ ...view.trials[0]!, status: "ready", verdict: { advice: "keep", label: "Helping", headline: "Helping." } }], recommendations: [], needs: [] }), /No Recommendations yet\.\nTrial #\d+ .*: ready · keep: Helping\./);
 });
 

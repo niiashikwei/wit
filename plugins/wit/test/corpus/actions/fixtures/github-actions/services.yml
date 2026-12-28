@@ -1,0 +1,49 @@
+name: Integration
+on:
+  pull_request:
+    branches: [main]
+
+jobs:
+  db-check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: ./scripts/check-migrations.sh
+
+  integration:
+    needs: db-check
+    runs-on: ubuntu-latest
+    container:
+      image: node:20-bookworm
+      env:
+        NODE_ENV: test
+      options: --cpus 2
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm ci
+      - run: npm run db:migrate
+        env:
+          DATABASE_URL: postgres://postgres:postgres@postgres:5432/app
+      - run: npm run test:integration
+      - if: always()
+        run: docker logs "${{ job.services.postgres.id }}"
+
+  report:
+    needs: [integration]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "integration finished"

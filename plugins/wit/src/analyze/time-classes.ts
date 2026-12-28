@@ -6,7 +6,7 @@
  * - **asOf**: from the report at or before each end (coverage, failing tests), "not measured at A" with none;
  * - **window**: over the source files changed in (A, B], from the report at or before B;
  * - **global**: not per commit, shown for the dashboard's own range (DORA, CI, flaky tests, guardrails, AI share and rework,
- *   churn hotspots).
+ *   churn hotspots, and Code › Delivery's deploys, reviews, CI and local pipeline from 2.16).
  *
  * The Code metrics are the glossary's Code view (Quality's tests, coverage and code-analysis groups
  * moved there in 2.12, as Code › Tests and the Map), and the delivery and AI numbers History labels
@@ -19,7 +19,7 @@ export type TimeClass = "structural" | "asOf" | "window" | "global";
 export const TIME_CLASSES: Record<TimeClass, readonly string[]> = {
   structural: [
     "arch.modules", "arch.cycles", "arch.ruleBreaks", "arch.hubs", "arch.orphans", "arch.instability", "arch.coupling", "arch.externals",
-    "code.complexity", "code.cohesion", "code.cognitive", "code.nesting", "code.maintainability", "code.duplication", "code.size", "code.churn", "code.hotspots",
+    "code.complexity", "code.cohesion", "code.cognitive", "code.nesting", "code.maintainability", "code.duplication", "code.size", "code.churn", "code.hotspots", "code.designBreaks",
     "tests.testedness", "tests.count", "tests.pyramidShape", "history.flagsHeld",
   ],
   asOf: ["coverage.lines", "coverage.branches", "tests.failingShare", "tests.slowest", "tests.duration", "code.changeRisk", "code.pyramidShape"],
@@ -27,6 +27,10 @@ export const TIME_CLASSES: Record<TimeClass, readonly string[]> = {
   global: [
     "dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate", "dora.timeToRestore", "ci.buildDuration", "ci.buildSuccess", "git.commitsToMain",
     "tests.flaky", "guardrails.ok", "tests.ratio", "ai.rework", "ai.commitShare", "quality.hotspots",
+    // Code › Delivery's (Flow's until 2.16): deploys, reviews, CI and the local pipeline's waits, none per commit.
+    "dora.deploys", "cost.perDeploy", "review.prShare", "review.agentApproval", "review.landedReviewed", "ci.passRate", "ci.medianRun", "ci.runs",
+    "ci.criticalPath", "ci.bottleneckShare", "ci.stageMinutes", "pipeline.runs", "pipeline.failRate", "pipeline.lostTime", "wait.total", "wait.p50",
+    "hooks.waitPerPrompt",
   ],
 };
 

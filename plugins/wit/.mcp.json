@@ -1,8 +1,8 @@
 {
   "mcpServers": {
     "wit": {
-      "command": "node",
-      "args": ["--disable-warning=ExperimentalWarning", "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js", "mcp"]
+      "command": "sh",
+      "args": ["${CLAUDE_PLUGIN_ROOT}/bin/wit-node", "--recheck", "--disable-warning=ExperimentalWarning", "${CLAUDE_PLUGIN_ROOT}/dist/surfaces/cli.js", "mcp"]
     }
   }
 }

@@ -340,7 +340,8 @@ const TOOLS: Call[] = [
   { name: "mcp__github__get_issue", input: { number: 12 } },
   { name: "WebSearch", input: { query: "node test coverage" } },
 ];
-const PROMPTS = [
+/** The prompts the simulated sessions are made of (SNAP-3's golden export test looks for each). */
+export const PROMPTS = [
   "add a retry to the billing client and cover it with a test",
   "fix the failing parser test",
   "why is the build slow? measure it first",

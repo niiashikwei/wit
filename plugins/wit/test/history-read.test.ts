@@ -21,12 +21,13 @@ test("why a history.db can't answer: a newer Wit's first, then git too old, thre
 });
 
 const range = (n: number): Resolved => ({ from: { pos: 1, tag: "v1" }, to: { pos: 1 + n, tag: null }, at: 1 + n, rule: null, n, notice: null });
-const base = { stop: null, range: range(3), ready: "complete" as const, teaser: false, intent: true, head: null, inputs_version: "v", horizon: { filled: 1, total: 2 } };
+const base = { stop: null, range: range(3), ready: "complete" as const, read: 100, teaser: false, intent: true, head: null, inputs_version: "v", horizon: { filled: 1, total: 2 } };
 
 // @req ARCH-32
-test("the frame: ready at complete, a teaser at tier0 until the repo's intent is set; an empty range is empty_range; a reason keeps its retry, still reading retries in 2 s", () => {
+test("the frame: ready at complete, a teaser at tier0 until the repo's intent is set; an empty range is empty_range; a reason keeps its retry, still reading retries in 2 s; the share of the range read (\"reading… k%\")", () => {
   const f = (over: Partial<Parameters<typeof frameOf>[0]>) => frameOf({ ...base, ...over });
-  assert.deepEqual(f({}), { ready: true, reason: null, retry_after_s: null, readiness: "complete", inputs_version: "v", horizon: { filled: 1, total: 2 }, head: NO_HEAD });
+  assert.deepEqual(f({}), { ready: true, reason: null, retry_after_s: null, readiness: "complete", read: 100, inputs_version: "v", horizon: { filled: 1, total: 2 }, head: NO_HEAD });
+  assert.deepEqual([f({ ready: "tier2", read: 40 }).read, f({ range: null, ready: null, read: null }).read], [40, null]);
   assert.deepEqual([f({ ready: "tier0" }).ready, f({ ready: "tier0", teaser: true, intent: false }).ready, f({ ready: "tier0", teaser: true }).ready], [false, true, false]);
   assert.deepEqual([f({ ready: "tier2" }).retry_after_s, f({ ready: null }).retry_after_s], [2, 2]);
   assert.deepEqual([f({ range: range(0), ready: null }).reason, f({ range: range(0), ready: null }).retry_after_s], ["empty_range", null]);
@@ -39,7 +40,7 @@ test("the frame: ready at complete, a teaser at tier0 until the repo's intent is
 test("the range echoed by SHA and tag, labelled as the summary labels it; none without a range", () => {
   const sha = (pos: number) => String(pos).repeat(40);
   assert.deepEqual(echoOf(range(2), sha), { from: { sha: sha(1), tag: "v1" }, to: { sha: sha(3), tag: null }, at: sha(3), rule: null, n: 2, label: "v1 → 3333333 (2 commits)", notice: null });
-  assert.equal(echoOf({ ...range(1), rule: 3 }, sha).label, "Last 1 commits");
+  assert.equal(echoOf({ ...range(1), rule: 3 }, sha).label, "Last 1 commit");
   assert.equal(echoOf(null, sha), NO_RANGE);
 });
 

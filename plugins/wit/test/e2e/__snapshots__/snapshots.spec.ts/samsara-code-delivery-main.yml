@@ -1,0 +1,188 @@
+- main:
+  - navigation "Breadcrumb":
+    - list:
+      - listitem: Code
+  - heading "Code › Delivery" [level=1]
+  - paragraph: How is the code put together, is it tested, and where is it tangled?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Code":
+    - paragraph: Realm 1 of 6 · Delivery
+    - paragraph: Delivery is healthy.
+    - paragraph: 3 helping 1 not judged
+    - paragraph: What changed No key number moved by 5% or more over the range.
+    - navigation "Turn the wheel":
+      - link "Overview":
+        - /url: "#overview"
+      - link "Code":
+        - /url: "#code"
+    - button "Deploy frequency 4.0/wk Good Why?"
+    - button "What is Deploy frequency?": ⓘ
+    - button "Lead time for changes 0 ms Good Why?"
+    - button "What is Lead time for changes?": ⓘ
+    - button "Change failure rate 0% Good Why?"
+    - button "What is Change failure rate?": ⓘ
+    - button "Median critical path – No data yet Why?"
+    - button "What is Median critical path?": ⓘ
+    - paragraph:
+      - text: These figures are for the whole range (7 days), not one commit. A deploy is each commit landed on main (rule
+      - code: main
+      - text: ", picked from this project's tags and branches; set"
+      - code: "\"deploy\""
+      - text: in
+      - code: .claude/wit.json
+      - text: to choose).
+    - navigation "View":
+      - link "Map":
+        - /url: "#code?paradigm=samsara"
+      - link "Dependencies":
+        - /url: "#code?paradigm=samsara&pic=deps"
+      - link "Matrix":
+        - /url: "#code?paradigm=samsara&pic=matrix"
+      - link "Tests":
+        - /url: "#code?paradigm=samsara&pic=tests"
+      - link "Delivery":
+        - /url: "#code?paradigm=samsara&pic=delivery"
+    - paragraph: How fast and safely does code ship?
+    - region "Deploys per week":
+      - heading "Deploys per week" [level=2]
+      - region "Deploys per week, scrolls sideways":
+        - img "Deploys per week, those that needed a fix hatched": 0 2.50 5 05-25
+      - paragraph: "Deploys Needed a fix (hatched): 0 deploys of 4"
+      - paragraph: "Time to restore: no deploy needed a fix in this range."
+    - region "Lead time":
+      - heading "Lead time" [level=2]
+      - region "Lead time, scrolls sideways":
+        - img "Deploys by their median commit lead time; median in < 1 h, p90 in < 1 h": < 1 h 4 median · p90 < 1 day < 1 week < 1 month longer
+      - paragraph: Each deploy's median commit lead time (4 deploys). Median of deploys 0 ms · p90 0 ms.
+    - region "CI":
+      - heading "CI" [level=2]
+      - paragraph:
+        - text: No CI runs read. Add
+        - code: "\"gh\": true"
+        - text: to
+        - code: .claude/wit.json
+        - text: to read GitHub Actions with the
+        - code: gh
+        - text: CLI.
+    - region "Recent deploys":
+      - heading "Recent deploys" [level=2]
+      - paragraph: Lines covered is ≈, estimated from each touched file's line rate in today's report; the worst file is the touched file riskiest to change (CRAP).
+      - region "Recent deploys, scrolls sideways":
+        - table "Recent deploys, newest first":
+          - caption: Recent deploys, newest first
+          - rowgroup:
+            - row "When Deploy What Files Worst file Lines covered Lead time Result Map":
+              - columnheader "When"
+              - columnheader "Deploy"
+              - columnheader "What"
+              - columnheader "Files"
+              - columnheader "Worst file"
+              - columnheader "Lines covered"
+              - columnheader "Lead time"
+              - columnheader "Result"
+              - columnheader "Map"
+          - rowgroup:
+            - 'row "2026-06-01 66b4ec8234d8eb67c8105c65377d22e3a321c824 66b4ec8234 feat: change 3 1 not measured not measured 0 ms ok"':
+              - cell "2026-06-01"
+              - cell "66b4ec8234d8eb67c8105c65377d22e3a321c824 66b4ec8234":
+                - text: 66b4ec8234d8eb67c8105c65377d22e3a321c824
+                - code: 66b4ec8234
+              - 'cell "feat: change 3"'
+              - cell "1"
+              - cell "not measured"
+              - cell "not measured"
+              - cell "0 ms"
+              - cell "ok"
+              - cell
+            - 'row "2026-06-01 8c0b49c6493325b66a9df217614b52af8936d8bf 8c0b49c649 feat: change 2 1 not measured not measured 0 ms ok"':
+              - cell "2026-06-01"
+              - cell "8c0b49c6493325b66a9df217614b52af8936d8bf 8c0b49c649":
+                - text: 8c0b49c6493325b66a9df217614b52af8936d8bf
+                - code: 8c0b49c649
+              - 'cell "feat: change 2"'
+              - cell "1"
+              - cell "not measured"
+              - cell "not measured"
+              - cell "0 ms"
+              - cell "ok"
+              - cell
+            - 'row "2026-06-01 eebbebd36e142d2ff59a7a73e1a648fd55628a35 eebbebd36e feat: change 1 1 not measured not measured 0 ms ok"':
+              - cell "2026-06-01"
+              - cell "eebbebd36e142d2ff59a7a73e1a648fd55628a35 eebbebd36e":
+                - text: eebbebd36e142d2ff59a7a73e1a648fd55628a35
+                - code: eebbebd36e
+              - 'cell "feat: change 1"'
+              - cell "1"
+              - cell "not measured"
+              - cell "not measured"
+              - cell "0 ms"
+              - cell "ok"
+              - cell
+            - 'row "2026-06-01 7b6dc7ae3c88d5ede5981866fa25fb5d8b3b8c49 7b6dc7ae3c feat: change 0 3 not measured not measured 0 ms ok"':
+              - cell "2026-06-01"
+              - cell "7b6dc7ae3c88d5ede5981866fa25fb5d8b3b8c49 7b6dc7ae3c":
+                - text: 7b6dc7ae3c88d5ede5981866fa25fb5d8b3b8c49
+                - code: 7b6dc7ae3c
+              - 'cell "feat: change 0"'
+              - cell "3"
+              - cell "not measured"
+              - cell "not measured"
+              - cell "0 ms"
+              - cell "ok"
+              - cell
+      - list:
+        - listitem:
+          - paragraph: 66b4ec8234d8eb67c8105c65377d22e3a321c824 2026-06-01 · ok
+          - paragraph: "Worst file: not measured"
+          - paragraph: "Lines covered: not measured · lead time 0 ms"
+        - listitem:
+          - paragraph: 8c0b49c6493325b66a9df217614b52af8936d8bf 2026-06-01 · ok
+          - paragraph: "Worst file: not measured"
+          - paragraph: "Lines covered: not measured · lead time 0 ms"
+        - listitem:
+          - paragraph: eebbebd36e142d2ff59a7a73e1a648fd55628a35 2026-06-01 · ok
+          - paragraph: "Worst file: not measured"
+          - paragraph: "Lines covered: not measured · lead time 0 ms"
+        - listitem:
+          - paragraph: 7b6dc7ae3c88d5ede5981866fa25fb5d8b3b8c49 2026-06-01 · ok
+          - paragraph: "Worst file: not measured"
+          - paragraph: "Lines covered: not measured · lead time 0 ms"
+    - region "Review":
+      - heading "Review" [level=2]
+      - paragraph: A landing is the commits that reach main within ten minutes of each other.
+      - list:
+        - listitem: "Changes landed by merge or PR: 0 of 4 changes"
+        - listitem: "Landings approved by a review agent: 0 of 1 landing"
+        - listitem: "Landings reviewed by either route: 0 of 1 landing"
+    - region "Local pipeline":
+      - heading "Local pipeline" [level=2]
+      - paragraph: "Practices › Machine counts a different set: every command timed on this machine, not only the background runs Claude started."
+      - paragraph:
+        - text: No background commands in this range. Steps appear when Claude runs tests, checks or builds with
+        - code: run_in_background
+        - text: .
+    - region "Waiting":
+      - heading "Waiting" [level=2]
+      - paragraph: Hooks on one call run side by side, so each call's wait is given to its longest hook and the hooks add up to the time on hooks.
+      - list:
+        - listitem: "In all: 0 ms"
+        - listitem: "On hooks: 0 ms"
+        - listitem: "On you: 0 ms 0 answers"
+    - button "Show details"

@@ -1,0 +1,2 @@
+# Wit's Node launcher is run by sh, which can't read \r\n line ends (PKG-15).
+plugins/wit/bin/wit-node text eol=lf

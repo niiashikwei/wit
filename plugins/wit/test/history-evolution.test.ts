@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
 import { test } from "node:test";
-import { COMPACT_MAX, compactOf, type Frame, FRAMES_MAX, NO_HEAD, NO_RANGE, PAGE_MAX, pageOf, releaseTags, VERSION_MAX } from "../src/analyze/history/evolution.ts";
+import { COMPACT_MAX, compactOf, type Frame, FRAMES_MAX, markdownOf, NO_HEAD, NO_RANGE, PAGE_MAX, pageOf, releaseTags, VERSION_MAX } from "../src/analyze/history/evolution.ts";
 import { FOLD_BASE, FOLDED } from "../src/analyze/history/fold-rows.ts";
 import { readiness } from "../src/analyze/history/readiness.ts";
 import { REF_FORMS, REF_PATTERN } from "../src/analyze/history/refs.ts";
@@ -61,7 +61,7 @@ const at = (v: unknown, path: string): boolean => {
 
 // ---------------------------------------------------------------- pure: the shapes
 
-const FRAME: Frame = { ready: true, reason: null, retry_after_s: null, readiness: "complete", inputs_version: "v", horizon: { filled: 30, total: 30 }, head: { sha: "f".repeat(40), refsHash: "r", branch: "main", aheadOfMain: 0 } };
+const FRAME: Frame = { ready: true, reason: null, retry_after_s: null, readiness: "complete", read: 100, inputs_version: "v", horizon: { filled: 30, total: 30 }, head: { sha: "f".repeat(40), refsHash: "r", branch: "main", aheadOfMain: 0 } };
 const sha = (c: string) => c.repeat(40);
 const item = (i: number, more: Partial<RangeItem> = {}): RangeItem => ({
   fid: i.toString(16).padStart(16, "0"), class: "introduced", family: "cycles", rule: "file-cycle", severity: 1, blame: "exact", event: false,
@@ -73,6 +73,51 @@ const input = (findings: RangeItem[]): SummaryInput => ({
 });
 const RANGE = { ...NO_RANGE, from: { sha: sha("0"), tag: "v2.10.1" }, to: { sha: sha("f"), tag: "v2.11.1" }, at: sha("f"), rule: 2, n: 10, label: "What v2.11 shipped" };
 const PICK = { only: null, focus: null, offset: 0 };
+
+// @req ARCH-32 ARCH-38 ARCH-41
+test("the compact answer carries the range's entities changed (2.14): the top 5 by rank with their key, class and story and +N more, narrowed by focus api:, db:<key> or ci:<file> and only api, data or infra, which leave every flag out; none before the fold reaches B", () => {
+  const ep = (i: number) => ({ eid: `e${i}`, kind: "endpoint" as const, key: `api:GET /items/${i}`, label: `GET /items/${i}`, source: "code" as const });
+  const col = (eid: string, label: string) => ({ eid, kind: "column" as const, key: `db:sql:db.${label}`, label, source: null });
+  const job = (eid: string, key: string) => ({ eid, kind: "job" as const, key: `ci:${key}`, label: key, source: null });
+  const commit = { sha: sha("c"), subject: "feat: c", attribution: { mark: "none", label: "no AI mark", basis: null } } as const;
+  const added = (e: ReturnType<typeof ep> | ReturnType<typeof col> | ReturnType<typeof job>, pos: number) => ({ ...e, class: "added" as const, pos, commit, was: null });
+  const eps = Array.from({ length: 7 }, (_, i) => ep(i));
+  const cols = [col("c1", "users.email"), col("c2", "users2.id")];
+  const s = summarize({ ...input([item(1)]), entities: { a: [], b: [...eps, ...cols], changes: [...eps.map((e, i) => added(e, i + 1)), added(cols[0]!, 9), added(cols[1]!, 9)], last: commit } });
+  const c = compactOf(FRAME, RANGE, s, PICK, []);
+  assert.deepEqual(c.entities.map((e) => e.key), ["api:GET /items/0", "api:GET /items/1", "api:GET /items/2", "api:GET /items/3", "api:GET /items/4"]);
+  assert.deepEqual(c.entities[0], { key: "api:GET /items/0", class: "added", story: `endpoint GET /items/0 added in ${"c".repeat(7)}` });
+  assert.deepEqual([c.entityTotal, c.entitiesMore], [9, "+4 more: narrow with focus=api:, db:<table> or ci:<file>"]);
+  const api = compactOf(FRAME, RANGE, s, { ...PICK, focus: "api:" }, []);
+  assert.deepEqual([api.total, api.entityTotal, api.findings], [0, 7, []], "focus api: names no flag");
+  assert.deepEqual(compactOf(FRAME, RANGE, s, { ...PICK, focus: "db:sql:db.users" }, []).entities.map((e) => e.key), ["db:sql:db.users.email"], "a table's key holds its columns, never another table's");
+  assert.deepEqual(compactOf(FRAME, RANGE, s, { ...PICK, focus: "db:sql:db.users2.id" }, []).entities.map((e) => e.key), ["db:sql:db.users2.id"]);
+  assert.deepEqual([compactOf(FRAME, RANGE, s, { ...PICK, only: "data" }, []).entityTotal, compactOf(FRAME, RANGE, s, { ...PICK, only: "cycles" }, []).entityTotal], [2, 0]);
+  assert.equal(compactOf(FRAME, RANGE, s, { ...PICK, only: "data" }, []).entitiesMore, null);
+  const t0 = compactOf({ ...FRAME, readiness: "tier2", read: 40 }, RANGE, s, PICK, []);
+  assert.deepEqual([t0.entities, t0.entityTotal, t0.entitiesMore, t0.read], [[], null, null, 40]);
+  // 2.15 (ARCH-41): Infra's entities by focus ci:, an Infra file's path (its key's part before #) or an entity's key, and only infra.
+  const jobs = [job("j1", ".github/workflows/ci.yml#test"), job("j2", ".github/workflows/ci.yml.bak#test")];
+  const si = summarize({ ...input([]), entities: { a: [], b: jobs, changes: jobs.map((e, i) => added(e, i + 1)), last: null } });
+  assert.deepEqual(compactOf(FRAME, RANGE, si, { ...PICK, focus: "ci:" }, []).entityTotal, 2);
+  assert.deepEqual(compactOf(FRAME, RANGE, si, { ...PICK, focus: "ci:.github/workflows/ci.yml" }, []).entities.map((e) => e.key), ["ci:.github/workflows/ci.yml#test"], "an Infra file's path holds its entities, never another file's");
+  assert.deepEqual(compactOf(FRAME, RANGE, si, { ...PICK, only: "infra" }, []).entities.map((e) => e.story), [`CI job .github/workflows/ci.yml#test added in ${"c".repeat(7)}`, `CI job .github/workflows/ci.yml.bak#test added in ${"c".repeat(7)}`]);
+  // Long keys: fewer fit, within the budget.
+  const long = Array.from({ length: 12 }, (_, i) => ({ ...ep(i), key: `api:GET /${"very-long-segment/".repeat(10)}${i}`, label: `GET /${"very-long-segment/".repeat(10)}${i}` }));
+  const big = compactOf(FRAME, RANGE, summarize({ ...input(Array.from({ length: 12 }, (_, i) => item(i))), entities: { a: [], b: long, changes: long.map((e, i) => added(e, i)), last: null } }), PICK, []);
+  assert.ok(bytes(big) <= COMPACT_MAX && big.entities.length < 5 && big.findings.length < 10, `${big.entities.length} entities, ${big.findings.length} flags, ${bytes(big)} bytes`);
+});
+
+// @req ARCH-38 SNAP-6
+test("Copy as Markdown below complete says how much of the range is read in every section (Infra's entities too, from 2.15), never No change; complete, each section's change; nothing to copy without a summary", () => {
+  const s = summarize(input([]));
+  const below = markdownOf({ ...FRAME, readiness: "tier2", read: 40 }, s)!;
+  assert.match(below, /^# /, "an export's \"History was still being read\" line is an export's alone");
+  for (const t of ["Architecture", "Design", "Tests", "API", "Data", "Infra"]) assert.match(below, new RegExp(`^## ${t}: reading… 40%$`, "m"), t);
+  assert.ok(!/^## (API|Data): No change$/m.test(below));
+  assert.match(markdownOf(FRAME, s)!, /^## API: No change$/m);
+  assert.equal(markdownOf(FRAME, null), null);
+});
 
 // @req ARCH-32
 test("the compact answer: the top 10 flags by rank with their fids, +N more fetched with offset, the newest 20 release tags; within 3.6 KB however many flags or how long their paths", () => {
@@ -95,6 +140,13 @@ test("the compact answer: the top 10 flags by rank with their fids, +N more fetc
   assert.deepEqual(carried.findings.map((f) => f.fid), [item(3).fid]);
   assert.match(carried.hint!, /call again with flag=<its fid> to read earlier history/);
   assert.equal(c.hint, null, "no bounded flag shown");
+  // No hint when reading earlier history would tell nothing (readsEarlier): a design proxy's search that stopped (its joins ran out, the
+  // history read), a flag bounded at History's first commit, and a design proxy bounded at the fold's base (its blame is bisected over what is read).
+  const only = (more: Partial<RangeItem>) => compactOf(FRAME, RANGE, summarize(input([item(1, { class: "carried", blame: "bounded", ...more })])), PICK, tags);
+  assert.equal(only({ stopped: "joins", source: "proxy", confidence: "likely" }).hint, null, "stopped: joins");
+  assert.equal(only({ horizon: true, progress: { k: 100, reading: false } }).hint, null, "horizon: true");
+  assert.equal(only({ horizon: false, progress: { k: 10, reading: false }, source: "proxy", confidence: "likely" }).hint, null, "a design proxy at the fold's base");
+  assert.match(only({ horizon: false, progress: { k: 10, reading: false } }).hint!, /flag=<its fid>/, "a stored flag at the fold's base");
   // focus by path or module; only by section, class or family.
   assert.deepEqual(compactOf(FRAME, RANGE, s, { ...PICK, focus: "src/deep/deep/deep/deep/deep/deep/a7.ts" }, tags).findings.map((f) => f.fid), [item(7).fid]);
   assert.equal(compactOf(FRAME, RANGE, s, { ...PICK, focus: "src/deep/" }, tags).total, 60);
@@ -120,14 +172,14 @@ test("the compact answer: the top 10 flags by rank with their fids, +N more fetc
   assert.match(ahead.headline!, /\. 2 commits on feat are not counted; see wit_codebase$/);
   assert.match(compactOf({ ...FRAME, head: { ...FRAME.head, branch: null, aheadOfMain: 1 } }, RANGE, s, PICK, tags).headline!, /1 commit on HEAD are not counted/);
   // Before the fold reaches B: the sections holding the fold's state flags are unknown, every section's events too, no headline, no flags.
-  // Tests holds events alone, so its A → B counts are Tier 0's, as API, Data and Infra's are.
+  // Tests holds events alone, so its A → B counts are Tier 0's; API's, Data's and Infra's entities are the fold's (2.14, 2.15).
   const t0 = compactOf({ ...FRAME, ready: false, readiness: "tier0", retry_after_s: 2 }, RANGE, s, PICK, tags);
-  assert.deepEqual(t0.sections.map((x) => [x.id, x.a, x.b, x.events]), [["architecture", null, null, null], ["design", null, null, null], ["tests", 0, 0, null], ["api", 0, 0, null], ["data", 0, 0, null], ["infra", 0, 0, null]]);
+  assert.deepEqual(t0.sections.map((x) => [x.id, x.a, x.b, x.events]), [["architecture", null, null, null], ["design", null, null, null], ["tests", 0, 0, null], ["api", null, null, null], ["data", null, null, null], ["infra", null, null, null]]);
   assert.deepEqual([t0.headline, t0.findings, t0.total, t0.regressions], [null, [], null, null]);
 });
 
-// @req ARCH-32
-test("the page's answer is the whole summary within 400 KB: past it, the lowest-ranked flags are cut from the list and their sections, and counted", () => {
+// @req ARCH-32 ARCH-38
+test("the page's answer is the whole summary within 400 KB: past it, the lowest-ranked flags are cut from the list and their sections, then (2.14) the lowest-ranked entities, each counted", () => {
   const small = pageOf(FRAME, RANGE, summarize(input([item(1)])), ["v1", "v2"]);
   assert.deepEqual([small.cut, small.releaseTags, small.summary!.findings.length], [0, ["v2", "v1"], 1]);
   const huge = summarize(input(Array.from({ length: 4000 }, (_, i) => item(i))));
@@ -136,6 +188,16 @@ test("the page's answer is the whole summary within 400 KB: past it, the lowest-
   assert.ok(page.cut > 0 && page.summary!.findings.length === 4000 - page.cut);
   assert.equal(page.summary!.sections.find((x) => x.id === "architecture")!.items.length, page.summary!.findings.length);
   assert.deepEqual(pageOf({ ...FRAME, ready: false, readiness: null }, NO_RANGE, null, []).summary, null);
+  assert.equal(small.entitiesCut, 0);
+  // 2.14: past it with every flag cut, the lowest-ranked entities are cut from the list and their sections, and counted.
+  const cols = Array.from({ length: 6000 }, (_, i) => ({ eid: `c${i}`, kind: "column" as const, key: `db:sql:db.t${i}.${"long_column_name_".repeat(3)}${i}`, label: `t${i}.${"long_column_name_".repeat(3)}${i}`, source: null }));
+  const commit = { sha: sha("c"), subject: "feat: many columns", attribution: { mark: "none", label: "no AI mark", basis: null } } as const;
+  const wide = summarize({ ...input([item(1)]), entities: { a: [], b: cols, changes: cols.map((e, i) => ({ ...e, class: "added" as const, pos: i, commit, was: null })), last: commit } });
+  const p2 = pageOf(FRAME, RANGE, wide, []);
+  assert.ok(bytes(p2) <= PAGE_MAX, `${bytes(p2)} bytes`);
+  assert.ok(p2.entitiesCut > 0 && p2.summary!.entities.length === 6000 - p2.entitiesCut, `${p2.entitiesCut} cut`);
+  assert.deepEqual(p2.summary!.sections.find((x) => x.id === "data")!.entities, p2.summary!.entities, "the section lists what the list keeps");
+  assert.deepEqual(p2.summary!.entities.map((e) => e.key), wide.entities.slice(0, p2.summary!.entities.length).map((e) => e.key), "the highest-ranked kept");
 });
 
 // @req ARCH-32 DEF-3
@@ -162,7 +224,7 @@ test("each History tool's schema, pinned: from, to and at carry the ref grammar;
     properties: {
       ...range,
       at: ref("A commit in [from, to] to read the flags held at (default to)"),
-      focus: { type: "string", maxLength: 300, description: "Only flags in this path or module." },
+      focus: { type: "string", maxLength: 300, description: "Only flags in this path or module; or only entities under api:, db: or ci:, or a key such as api:GET /users, db:<namespace>.<table> or ci:<infra file>, which names no flag." },
       detail: { type: "string", enum: ["compact", "teaser", "state", "version"], description: "compact (default), teaser, state or version." },
       flag: { type: "string", pattern: "^[0-9a-z]{1,32}$", description: "A flag's fid: read its earlier history when it was there before the range." },
       only: { type: "string", enum: ONLY, description: "Only this section, class or family." },
@@ -171,12 +233,12 @@ test("each History tool's schema, pinned: from, to and at carry the ref grammar;
   });
   assert.deepEqual(tool("wit_evolution_page").inputSchema, {
     type: "object",
-    properties: { ...range, at: ref("A commit in [from, to]"), focus: { type: "string", maxLength: 300, description: "The path or module in view." }, detail: { type: "string", enum: ["page", "markdown", "map"], description: "page (default), markdown, or map: the Map at `at` (each file's change in (from, at], the range's files HEAD doesn't have, the flags held at `at` and those fixed, and the import edges)." } },
+    properties: { ...range, at: ref("A commit in [from, to]"), focus: { type: "string", maxLength: 300, description: "The path or module in view." }, detail: { type: "string", enum: ["page", "markdown", "map", "seesoft", "multiples"], description: "page (default), markdown, map: the Map at `at` (each file's change in (from, at], the range's files HEAD doesn't have, the flags held at `at` and those fixed, the import edges, and the range's endpoints, tables and columns with their change in (from, at], and the entity graphs at `at`: tables and their foreign keys, endpoint → module → table, and Layers by role), seesoft (needs focus) or multiples." } },
   });
   assert.deepEqual(tool("wit_evolution_frames").inputSchema, { type: "object", properties: range });
   assert.deepEqual(tool("wit_evolution_authors").inputSchema, { type: "object", properties: { project: PROJECT_PROP, shas: { type: "string", maxLength: 13_000, description: "Comma-separated commit SHAs (at most 200)." } }, required: ["shas"] });
   // only: the sections, the classes and the families flags have (summary.ts's tables, so a new one is listed by itself).
-  assert.deepEqual(ONLY, ["architecture", "design", "tests", "api", "data", "infra", "introduced", "reintroduced", "worse", "carried", "fixed", "cycles", "coupling", "complexity", "solid", "tdd"]);
+  assert.deepEqual(ONLY, ["architecture", "design", "tests", "api", "data", "infra", "introduced", "reintroduced", "worse", "carried", "fixed", "cycles", "coupling", "complexity", "solid", "solid-l", "solid-i", "tdd"], "2.14 adds SOLID's L and I");
   // The contract the description pins: echo the range's SHAs; a missing mark isn't human authorship; the ref forms.
   const d = tool("wit_evolution").description;
   for (const words of ["Pass the range's from and to SHAs it echoes to follow-up calls", "a missing AI mark is not proof of human authorship", REF_FORMS]) assert.ok(d.includes(words), words);
@@ -213,7 +275,7 @@ function seedProject(dir: string) {
   return { p, ask: (name: string, args: Record<string, unknown> = {}) => answer(name, args, { root: dir, sdlcMinMs: 0 }) as Record<string, any> };
 }
 
-// @req ARCH-32 PRIV-8 SNAP-6
+// @req ARCH-32 PRIV-8 SNAP-6 ARCH-38
 test("on the releases seed: before History holds anything an answer is not ready with the ready shape, and records intent once; filled, the compact answer is v2.11's range with the oracle's flags, within budget, and the page, Markdown, frames, state and version answers are within theirs; no author is named but by the HTTP-only authors tool", async () => {
   const { dir, shas } = buildCached(releases);
   rmHistory(dir);
@@ -271,7 +333,7 @@ test("on the releases seed: before History holds anything an answer is not ready
   assert.deepEqual([narrowed({ only: "architecture" }).length, narrowed({ only: "cycles" }).length, narrowed({ only: "design" }), narrowed({ only: "fixed" })], [2, 2, [], []]);
   // The Map at c14 (ARCH-29): the files changed in (A, c14], no file HEAD lacks, the flags held at c14 with their blame (the api cycle's exact: the named range's fold read below it), source and mark; app-only, like the page.
   const map = ask("wit_evolution_page", { detail: "map", at: shas.c14 });
-  assert.deepEqual(map.map.changes.map((x: { path: string; change: string }) => `${x.change} ${x.path}`), ["modified src/billing/invoice.ts", "modified src/billing/tax.ts", "modified src/work/w0.ts", "modified test/billing-tax.test.ts", "modified test/work-w0.test.ts"]);
+  assert.deepEqual(map.map.changes.map((x: { path: string; change: string }) => `${x.change} ${x.path}`), ["later db/3_drop_name.sql", "later db/4_amount.sql", "modified openapi.yaml", "modified src/billing/invoice.ts", "modified src/billing/tax.ts", "modified src/server/app.ts", "modified test/billing-tax.test.ts", "modified test/server-app.test.ts"]);
   assert.deepEqual([map.map.extra, map.map.fixed, map.range], [[], [], { ...c.range, at: shas.c14 }]);
   // Each commit once, in map.commits, each flag's its index there (PERF-8's 400 KB on the large sim); the page reads it back (frames.js).
   const told = (map.map.flags as (Omit<RangeItem, "commit"> & { commit: number | null })[]).map((f) => [f.class, f.family, f.blame, f.source, f.confidence, f.commit === null ? null : map.map.commits[f.commit].attribution.label].join(" ")).sort();
@@ -285,6 +347,19 @@ test("on the releases seed: before History holds anything an answer is not ready
   const page = ask("wit_evolution_page");
   assert.ok(bytes(page) <= PAGE_MAX);
   assert.equal(page.summary.findings.length, 6);
+  // API and Data as entities (ARCH-38): v2.11's endpoints added (POST /invoices in the code and in OpenAPI, one endpoint), its column dropped and renamed, from the fold's entity spans.
+  const sec = (id: string) => page.summary.sections.find((x: { id: string }) => x.id === id);
+  assert.deepEqual([sec("api").a, sec("api").b, sec("api").change, sec("data").a, sec("data").b, sec("data").events], [1, 3, "1 → 3", 2, 2, 1]);
+  assert.deepEqual(sec("api").entities.map((e: { story: string }) => e.story), [`endpoint POST /invoices added in ${shas.c12!.slice(0, 7)} (code and OpenAPI)`, `endpoint GET /invoices/:id added in ${shas.c16!.slice(0, 7)}`]);
+  assert.deepEqual(sec("data").entities.map((e: { key: string; story: string }) => [e.key, e.story]), [
+    ["db:sql:db.customers.name", `column customers.name removed in ${shas.c16!.slice(0, 7)}: a Data event, by db/3_drop_name.sql`],
+    ["db:sql:db.invoices.amount", `column invoices.amount renamed from total in ${shas.c20!.slice(0, 7)}`],
+  ]);
+  assert.deepEqual([sec("data").last.sha, sec("data").files.map((f: { path: string }) => f.path), sec("api").files.map((f: { path: string }) => f.path)], [shas.c20, ["db/3_drop_name.sql", "db/4_amount.sql"], ["openapi.yaml"]]);
+  assert.deepEqual(c.sections.filter((x) => x.id === "api" || x.id === "data").map((x) => [x.id, x.a, x.b, x.events]), [["api", 1, 3, 0], ["data", 2, 2, 1]], "the compact answer counts them too");
+  assert.deepEqual([c.entities.map((e) => e.key), c.entityTotal, c.read], [["api:POST /invoices", "api:GET /invoices/:id", "db:sql:db.customers.name", "db:sql:db.invoices.amount"], 4, 100], "and lists them, the range read");
+  assert.deepEqual((ask("wit_evolution", { focus: "db:" }) as Compact).entities.map((e) => e.class), ["removed", "changed"], "focus db: over MCP");
+  assert.deepEqual((ask("wit_evolution", { focus: "api:POST /invoices" }) as Compact).entities.map((e) => e.story), [`endpoint POST /invoices added in ${shas.c12!.slice(0, 7)} (code and OpenAPI)`]);
   const md = ask("wit_evolution_page", { detail: "markdown" });
   assert.match(md.markdown, /^# What v2\.11 shipped/);
   const frames = ask("wit_evolution_frames");
@@ -575,7 +650,10 @@ test("every reason a history.db gives: needs a newer Wit, git too old, a fill th
   assert.deepEqual([ask(t.root, { detail: "teaser" }).ready, ask(t.root, { detail: "teaser" }).readiness], [true, "tier0"], "no intent: Tier 0 is its target");
   // A state, page, Markdown and frames read before the fold: empty, and the version probe has no fold yet.
   assert.deepEqual((answer("wit_evolution", { detail: "state" }, { root: t.root }) as any).held, []);
-  assert.equal((answer("wit_evolution_page", { detail: "markdown" }, { root: t.root }) as any).markdown.startsWith("# "), true);
+  const early = answer("wit_evolution_page", { detail: "markdown" }, { root: t.root }) as any;
+  assert.equal(early.markdown.startsWith("# "), true);
+  // Below complete, Markdown says how much of the range is read (markdownOf), never No change, in every section.
+  assert.deepEqual(early.markdown.match(/^## .*$/gm).map((l: string) => l.replace(/: reading… \d+%$/, ": reading…")), ["## Architecture: reading…", "## Design: reading…", "## Tests: reading…", "## API: reading…", "## Data: reading…", "## Infra: reading…"]);
   assert.equal((answer("wit_evolution_frames", {}, { root: t.root }) as any).frames.bucket, 1);
   assert.equal((answer("wit_evolution", { detail: "version" }, { root: t.root }) as any).folded_pos, null);
   // With the fold complete and the repo's flag unset, a read asks for it (one repo-only intent), once.

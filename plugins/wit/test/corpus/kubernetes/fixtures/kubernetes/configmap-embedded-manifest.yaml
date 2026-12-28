@@ -1,0 +1,51 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: bootstrap-manifests
+  namespace: kube-system
+data:
+  pods.yaml: |
+    apiVersion: v1
+    kind: Pod
+    metadata:
+      name: embedded-pod
+    spec:
+      containers:
+      - name: c
+        image: busybox
+    ---
+    apiVersion: v1
+    kind: Service
+    metadata:
+      name: embedded-service
+    ---
+  config.json: '{"apiVersion": "v1", "kind": "Secret", "metadata": {"name": "embedded-secret"}}'
+  notes: >
+    kind: Deployment
+    metadata:
+      name: folded-deployment
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: bootstrap
+  namespace: kube-system
+spec:
+  selector:
+    app: bootstrap
+  ports:
+  - port: 8080
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: kustomize-snippets
+  namespace: kube-system
+data:
+  kustomization.yaml: |-
+    apiVersion: kustomize.config.k8s.io/v1beta1
+    kind: Kustomization
+    metadata:
+      name: quoted-kustomization
+    resources:
+    - deployment.yaml

@@ -49,7 +49,7 @@ export function parseScores(out        )                                        
  * wrote them (buildTasks); one still relative (git's view) is read from the session's folder. Which files are code is judged by their path in the project (`root`,
  * else the session's folder), never by the folders above it.
  */
-export function judgeSolid(db              , now        , root               , run                            = (i) => claudeRunner(i, undefined, "sonnet")) {
+export function judgeSolid(db              , now        , root               , run                            = (i) => claudeRunner(i, undefined, "sonnet"), project         ) {
   let judged = 0;
   let skipped = 0;
   const cwdOf = db.prepare("select cwd from runs where session = ? and cwd is not null order by started_at desc limit 1");
@@ -78,7 +78,7 @@ export function judgeSolid(db              , now        , root               , r
     const input = files.length ? solidPrompt(files) : null;
     const scored = input === null ? null : parseScores(run(input));
     // Wit's own spend (BUD-2): an estimate at Sonnet's list price for each prompt sent.
-    if (input !== null) recordSpend({ at: now, part: "solid", usd: costOf("claude-sonnet-4-5", { tokensIn: Math.ceil(input.length / 4), tokensOut: 300, tokensCached: 0 }), count: 1, tokens: Math.ceil(input.length / 4) + 300, est: true });
+    if (input !== null) recordSpend({ at: now, part: "solid", usd: costOf("claude-sonnet-4-5", { tokensIn: Math.ceil(input.length / 4), tokensOut: 300, tokensCached: 0 }), count: 1, tokens: Math.ceil(input.length / 4) + 300, est: true, ...(project ? { project } : {}) });
     if (!scored) {
       skipped++;
       record({ task: task.id, session: task.session, arm, skipped: input === null ? "unreadable" : "unscored" });

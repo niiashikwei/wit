@@ -12,7 +12,8 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request } from "@playwright/test";
-import { fmtMoney, fmtNum, fmtPct } from "../../web/src/format.js";
+import { slug } from "../../src/core/paths.ts";
+import { fmtMoney, fmtNum, fmtPct, fmtTok } from "../../web/src/format.js";
 import { DAY, HOUR } from "../sim/time.ts";
 import { answersFor, apiQuiet, NOW, settle, uiTest } from "./fixtures.ts";
 import { answers, squash, view } from "./req-cost-helpers.ts";
@@ -31,9 +32,10 @@ const SPEND: Line[] = [
 ];
 const test = uiTest("wit-req-budget", {
   bench: true,
-  extra: (_root, tmp) => {
+  extra: (root, tmp) => {
     mkdirSync(join(tmp, "data"), { recursive: true });
-    writeFileSync(join(tmp, "data", "spend.jsonl"), SPEND.map((l) => `${JSON.stringify(l)}\n`).join(""));
+    // Each line tagged with this project, as Wit writes them from 2.16 (BUD-16).
+    writeFileSync(join(tmp, "data", "spend.jsonl"), SPEND.map((l) => `${JSON.stringify({ ...l, project: slug(root) })}\n`).join(""));
   },
 });
 
@@ -143,7 +145,7 @@ test("Setting the budget on the Cost view: within budget, past 80% (a warning an
   const imp2 = await view(S, "#improvements?details=1");
   await expect(imp2.page.locator("#det-improvements table tbody tr", { hasText: "Wit's own budget is spent" })).toContainText("benchmark runs are blocked until it frees up");
   await imp2.page.close();
-  const disc = await view(S, "#discover?details=1");
+  const disc = await view(S, "#improvements?pic=catalogue");
   const bench = disc.page.locator("section[aria-labelledby=bench-h]");
   await expect(bench).toContainText("Blocked Wit's budget ($0.50 a week) has nothing left.");
   assert.equal(await bench.locator("[data-act=bench-open]").count(), 0, "no run button");
@@ -159,10 +161,10 @@ test("Setting the budget on the Cost view: within budget, past 80% (a warning an
 });
 
 type Window = { from: number; to: number; tokens: number; usd: number; unpriced: number; estimated: boolean; parts: { part: string; count: number; tokens: number; usd: number; unpriced: number }[] };
-type Overhead = { now: number; since: number | null; hour: Window; day: Window; month: Window };
+type Overhead = { now: number; hour: Window; day: Window; month: Window; start: Window };
 
-// @req BUD-9
-test("wit_overhead over the HTTP API: Wit's own tokens over the rolling hour, day and 30 days, both ends in, later lines left out, by part, the same answer twice", async ({ S }) => {
+// @req BUD-9 BUD-13
+test("wit_overhead over the HTTP API: Wit's own tokens over the rolling hour, day and 30 days and since start, both ends in, later lines left out, by part, the same answer twice", async ({ S }) => {
   const api = await request.newContext({ baseURL: S.base });
   const res = await api.get("api/wit_overhead");
   assert.equal(res.status(), 200);
@@ -187,7 +189,8 @@ test("wit_overhead over the HTTP API: Wit's own tokens over the rolling hour, da
   assert.equal(a.day.tokens, 1500 + 2000 + 5000);
   assert.equal(a.month.parts.find((p) => p.part === "inject")!.tokens, 1000);
   assert.equal(a.month.parts.find((p) => p.part === "judge")!.count, 2);
-  assert.equal(a.since, NOW - 30 * DAY - 1, "the oldest line");
+  assert.ok(a.start.from <= NOW - 30 * DAY - 1 && a.start.to === NOW, "since start reaches back to the oldest line at least");
+  assert.equal(a.start.parts.find((p) => p.part === "judge")!.count, 3, "since start has the judge older than 30 days");
   // Read-only and repeatable: the same data and moment give the same answer; it can't be written to.
   assert.deepEqual(await (await api.get("api/wit_overhead")).json(), a);
   assert.equal((await api.post("api/wit_overhead", { data: {}, headers: { "x-wit": "1" } })).status(), 405);
@@ -197,7 +200,8 @@ test("wit_overhead over the HTTP API: Wit's own tokens over the rolling hour, da
   assert.deepEqual([tool.write ?? false, tool.mcp ?? true], [false, true]);
   // The chip in the header reads the same day.
   const o = await view(S, "#overview");
-  await expect(o.page.locator("#wit-used")).toContainText(`1d ≈${fmtNum(a.day.tokens)}`);
+  await expect(o.page.locator("#wit-used .sr")).toContainText(`about ${fmtTok(a.day.tokens, false)} (`);
+  await expect(o.page.locator("#wit-used .sr")).toContainText(") in the last day");
   await o.page.close();
   await api.dispose();
 });

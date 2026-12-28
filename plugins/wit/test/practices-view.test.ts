@@ -47,7 +47,9 @@ test("cards are grouped in order, escaped, tagged, and switches are accessible",
   assert.match(html, /rule only/);
   assert.match(html, /agent: practice-tests/);
   assert.match(html, /class="pr-tag">hook</);
-  assert.match(html, /role="switch" aria-checked="true" aria-label="TDD" data-act="practice-toggle" data-id="tdd" data-on="false">/);
+  assert.match(html, /role="switch" aria-checked="true" aria-label="TDD" aria-expanded="false" data-act="practice-toggle" data-id="tdd" data-on="false">/);
+  assert.match(html, /<section class="pr-group" aria-labelledby="pr-g-Testing"><h2 id="pr-g-Testing">Testing<\/h2>/, "each group under an h2");
+  assert.match(html, /<article class="pr-card" data-id="tdd" id="practice-tdd" tabindex="-1">/, "each card has the id Needs a look links to");
   assert.ok(!/disabled/.test(html.replace(/ROUTER BODY/, "")), "switches work when the page can toggle");
   const ro = renderPractices(data([card()]), { canToggle: false });
   assert.match(ro, /data-on="false" disabled>/);
@@ -57,7 +59,7 @@ test("cards are grouped in order, escaped, tagged, and switches are accessible",
 test("the Router card has the same switch as every practice, wired to the router toggle, with the router markup under it", () => {
   const html = renderPractices(data([routerCard]), { canToggle: true, routerHtml: `<div class="pwr"><button role="switch" data-act="router-toggle">Router on</button></div>` });
   assert.match(html, /<div class="pr-router"><div class="pwr">/);
-  assert.match(html, /class="pr-sw" role="switch" aria-checked="true" aria-label="Model router" data-act="router-toggle" data-id="router" data-on="false">/);
+  assert.match(html, /class="pr-sw" role="switch" aria-checked="true" aria-label="Model router" aria-expanded="false" data-act="router-toggle" data-id="router" data-on="false">/);
   assert.ok(!/practice-toggle/.test(html));
   const off = renderPractices(data([{ ...routerCard, on: false }]), { canToggle: false });
   assert.match(off, /pr-card off" data-id="router"/);
@@ -229,8 +231,8 @@ test("the Practices view follows Cost, asks its question and reads wit_practices
   assert.equal(keys[keys.indexOf("cost") + 1], "practices");
   const v = VIEWS.find((x: any) => x.key === "practices")!;
   assert.equal(v.label, "Practices");
-  assert.equal(v.question, "Which working practices are on, and are they paying off?");
-  assert.deepEqual(v.tools, ["wit_practices", "wit_router"]);
+  assert.equal(v.question, "Are my practices and tools helping?");
+  assert.deepEqual(v.tools, ["wit_practices", "wit_router", "wit_overview", "wit_tokens", "wit_model_fit", "wit_products", "wit_what_changed", "wit_resources", "wit_discover"], "Tools reads Discover for its candidates to remove (PRAC-39)");
 });
 
 // @req PRAC-13
@@ -265,19 +267,15 @@ test("an expanded card shows its details and a way back, and a collapsed router 
 });
 
 // @req PRAC-14
-test("one switch above the cards turns every practice on or off, and shows a half state when only some are on", () => {
+test("one button above the cards turns the practices that are off on, never a mixed switch; each card keeps its own", () => {
   const sw = (cards: unknown[], state: object = { canToggle: true }) => renderPractices(data(cards), state);
-  const on = sw([card(), card({ id: "plan" })]);
-  assert.match(on, /role="switch" aria-checked="true" aria-label="All practices" data-act="practice-all" data-on="false">/);
-  assert.match(on, /All 2 are on\. Switch off to pause every practice\./);
-  const none = sw([card({ on: false }), card({ id: "plan", on: false })]);
-  assert.match(none, /aria-checked="false" aria-label="All practices" data-act="practice-all" data-on="true">/);
-  assert.match(none, /All 2 are off\. Switch on to turn every practice on\./);
-  const some = sw([card(), card({ id: "plan", on: false })]);
-  assert.match(some, /aria-checked="mixed" aria-label="All practices" data-act="practice-all" data-on="true">/);
-  assert.match(some, /1 of 2 are on\. Switch on to turn the rest on\./);
-  assert.match(sw([card()], {}), /data-act="practice-all" data-on="false" disabled>/);
-  assert.ok(!/practice-all/.test(sw([])), "no cards, no master switch");
+  const some = sw([card(), card({ id: "plan", on: false }), card({ id: "solid", on: false })]);
+  assert.match(some, /<h2>All practices<\/h2><p class="meta">1 of 3 are on\.<\/p><\/div><button type="button" class="btn" data-act="practice-all" data-on="true">Turn the other 2 on<\/button>/);
+  assert.ok(!/aria-checked="mixed"/.test(some), "no mixed-state switch");
+  assert.match(sw([card()]), /All 1 practices are on\./);
+  assert.ok(!/data-act="practice-all"/.test(sw([card()])), "nothing to turn on, no button");
+  assert.match(sw([card({ on: false })], {}), /data-act="practice-all" data-on="true" disabled>Turn the other 1 on/);
+  assert.ok(!/practice-all/.test(sw([])), "no cards, no button");
 });
 
 // @req PRAC-15

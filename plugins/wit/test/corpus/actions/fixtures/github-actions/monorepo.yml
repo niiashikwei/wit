@@ -1,0 +1,60 @@
+name: Monorepo
+on:
+  pull_request:
+    paths:
+      - 'api/**'
+      - 'web/**'
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    outputs:
+      api: ${{ steps.filter.outputs.api }}
+      web: ${{ steps.filter.outputs.web }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dorny/paths-filter@v3
+        id: filter
+        with:
+          filters: |
+            api:
+              - 'api/**'
+            web:
+              - 'web/**'
+            e2e:
+              - 'e2e/**'
+
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: make -C api deps
+      - run: make -C api test
+
+  web:
+    needs: changes
+    if: ${{ needs.changes.outputs.web == 'true' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: npm --prefix web ci
+      - run: npm --prefix web test
+
+  e2e:
+    needs: [api, web]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose up -d
+      - run: npm run e2e
+      - if: failure()
+        run: docker compose logs
+
+  all-green:
+    if: always()
+    needs: [api, web, e2e]
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "${{ toJSON(needs) }}"

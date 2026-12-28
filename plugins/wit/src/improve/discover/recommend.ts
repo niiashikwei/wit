@@ -48,6 +48,8 @@ export interface Recommendation {
   value: { monthly: number | null; low: number | null; high: number | null; basis: string };
   /** An open trial of it. */
   trial: number | null;
+  /** For a removal: the skills and agents it takes out, so Practices › Tools can mark each a candidate (PRAC-39). */
+  tools?: { kind: string; name: string }[];
 }
 
 /**
@@ -65,7 +67,7 @@ export interface RecommendInput {
   now: number;
   days: number;
   /** Set up here and idle: what to take out. */
-  idle: { id: string; title: string; why: string; steps: string[] }[];
+  idle: { id: string; title: string; why: string; steps: string[]; tools: { kind: string; name: string }[] }[];
   /** Tools added or first used in the range, each compared before and after that moment. */
   tools: { id: string; label: string; compared: Compared; scope: Scope }[];
   /** Each other product against the busiest one (B is the other), with each side's tasks (a task is a prompt). */
@@ -147,6 +149,7 @@ function own(x: RecommendInput, byTool: Map<string, Listing>): Draft[] {
       evidence: evidence("A", `Not used in the last ${x.days} days.`), trust: null,
       switching: switching("minute", i.steps, ["Git keeps what you take out: restore it from history."]),
       value: { monthly: null, low: null, high: null, basis: "Less standing context on every turn; not priced." }, trial: null,
+      tools: i.tools,
     });
   for (const t of x.tools) {
     if (trialled.has(t.id)) continue;

@@ -9,7 +9,7 @@ import { hmAsks, hmFiles, hmGraph, hmPanel } from "../web/src/history/timemap.js
 import { cvLayered, cvRenderDepMap } from "../web/src/code/depmap.js";
 import { cvMatrixRows, cvRenderMatrix } from "../web/src/code/depmatrix.js";
 import { cvRenderMap } from "../web/src/code/map.js";
-import { renderCodeView } from "../web/src/code/view.js";
+import { cvStepFigure, renderCodeView } from "../web/src/code/view.js";
 import { codeCtx } from "../web/src/nav.js";
 import { CODEBASE } from "./helpers/paradigmFixture.ts";
 
@@ -121,6 +121,8 @@ test("the selected file in History's panel: its change, then each flag held at t
       item("carried", "solid", ["src/a.ts"], { blame: "bounded", commit: at("1"), progress: { k: 40, reading: true }, horizon: false, source: "proxy", confidence: "likely" }),
       item("carried", "hotspot", ["src/a.ts"], { blame: "bounded", commit: at("2"), progress: { k: 100, reading: false }, horizon: true }),
       item("carried", "cycles", ["src/a.ts", "src/b.ts"], { fid: "k2", blame: "bounded", commit: at("3"), progress: { k: 10, reading: false }, horizon: false }),
+      item("introduced", "solid-i", ["src/a.ts"], { fid: "j1", blame: "bounded", commit: at("4"), stopped: "joins", source: "proxy", confidence: "likely" }),
+      item("carried", "solid-l", ["src/a.ts"], { fid: "j2", blame: "bounded", commit: at("5"), progress: { k: 10, reading: false }, horizon: false, source: "proxy", confidence: "likely" }),
       item("introduced", "tdd", ["src/a.ts"], { blame: "pending", commit: null, event: true, source: "proxy", confidence: "likely" }),
       item("carried", "coupling", ["src/a.ts"], { fid: "m", muted: true }),
       item("introduced", "cycles", ["src/zzz.ts"]),
@@ -137,6 +139,8 @@ test("the selected file in History's panel: its change, then each flag held at t
     "Single responsibility · carried · proxy, likely: introduced at or before 1111111 (reading earlier history, 40%)",
     "Hotspot · carried · observed, certain: introduced at or before 2222222, the first commit History reads",
     "Import cycles · carried · observed, certain: introduced at or before 3333333: the earlier history isn't read yet",
+    "Interface segregation · introduced · proxy, likely: introduced at or before 4444444: the search for its commit stopped there",
+    "Liskov substitution · carried · proxy, likely: introduced at or before 5555555, where the history read starts (a design proxy is looked for only in what is read)",
     "Test-first broken · introduced · proxy, likely: blame pending, History is still reading earlier commits",
     "Coupling and layering · carried, muted · observed, certain: introduced in aaaaaaa “s” · no AI mark",
     "Complexity and change risk · fixed · observed, certain: fixed in fffffff · no AI mark",
@@ -202,7 +206,7 @@ test("Mute in the panel (ARCH-31): where a change can be made, each state flag h
 });
 
 // @req ARCH-26
-test("hmAsks: the fids of the selected file's flags whose blame stops at the range's start with earlier history not read yet, so opening the file asks History to read it (plan §3); none reading now, at History's first commit, exact, or on another file", () => {
+test("hmAsks: the fids of the selected file's flags whose blame stops at the range's start with earlier history not read yet, so opening the file asks History to read it (plan §3); none reading now, at History's first commit, or a design proxy's (its blame is bisected over the history read, never read by the filler: one whose search stopped or one at the fold's base), exact, or on another file", () => {
   const sha = "1".repeat(40);
   const at = { sha, subject: null, attribution: { mark: "none", label: "no AI mark", basis: null } };
   const m = {
@@ -211,6 +215,8 @@ test("hmAsks: the fids of the selected file's flags whose blame stops at the ran
       item("carried", "cycles", ["src/a.ts", "src/b.ts"], { fid: "b1", blame: "bounded", commit: at, progress: { k: 10, reading: false }, horizon: false }),
       item("carried", "solid", ["src/a.ts"], { fid: "b2", blame: "bounded", commit: at, progress: { k: 40, reading: true }, horizon: false }),
       item("carried", "hotspot", ["src/a.ts"], { fid: "b3", blame: "bounded", commit: at, progress: { k: 100, reading: false }, horizon: true }),
+      item("introduced", "solid-i", ["src/a.ts"], { fid: "b5", blame: "bounded", commit: at, stopped: "joins", source: "proxy" }),
+      item("carried", "solid-l", ["src/a.ts"], { fid: "b6", blame: "bounded", commit: at, progress: { k: 10, reading: false }, horizon: false, source: "proxy" }),
       item("introduced", "complexity", ["src/a.ts"], { fid: "e1" }),
       item("carried", "coupling", ["src/z.ts"], { fid: "b4", blame: "bounded", commit: at, progress: { k: 0, reading: false }, horizon: false }),
     ],
@@ -283,4 +289,39 @@ test("the Code tab draws Dependencies and Matrix from the union once the Map at 
     const now = renderCodeView(CODEBASE.system, ctx({ pic, time: { history: false, sheet: "side" } }));
     assert.ok(!now.includes('data-focus="zz"') && !now.includes("not at the playhead"), `${pic} in Now`);
   }
+});
+
+// @req ARCH-30 ARCH-31
+test("a design proxy's flag in the panel (ARCH-30): its family's label, proxy and likely, and its own evidence sentence in place of the family's words; no Mute, as no span holds it; on the Map its glyph hollow", () => {
+  const evidence = "Square.setWidth refuses what its base Rectangle implements";
+  const m = { ...MAP, changes: [], fixed: [], flags: [item("introduced", "solid-l", ["src/a.ts"], { fid: "p1", source: "proxy", confidence: "likely", evidence }), item("introduced", "cycles", ["src/a.ts"], { fid: "f1" })] };
+  const html = hmPanel(m, "src/a.ts", { mute: true });
+  assert.match(html, /<li class="hm-flag" id="hm-f-p1"><span class="hm-line"><b>Liskov substitution<\/b> · introduced · proxy, likely: /);
+  assert.match(html, new RegExp(`<span class="hm-why meta">Rule <code>solid-l</code>: ${evidence}\\. Seen in src/a\\.ts\\.</span></li>`));
+  assert.deepEqual([...html.matchAll(/data-mute="([^"]+)"/g)].map((x) => x[1]), ["f1"], "Mute only on the flag a span holds");
+  const files = hmFiles([file("src/a.ts", "src")], { ...m, extra: [] }, { focus: "" });
+  assert.deepEqual(files.find((f: { path: string }) => f.path === "src/a.ts")!.flags, [{ family: "solid-l", observed: false, new: true }, { family: "cycles", observed: true, new: true }]);
+});
+
+// @req ARCH-29 UX-22 PERF-8
+test("a step redraws the Map's figure alone (PERF-8's step): the figure names the key its drawing is held under, and cvStepFigure draws that figure again at a new playhead as the whole view would; a key that holds no Map's drawing gives null", () => {
+  const scope = { view: "code", from: "v2.10.1", to: "v2.11.1" };
+  const ctx = (s: Record<string, unknown>) => codeCtx({ scope: { ...scope, ...s }, ...s });
+  const head = CODEBASE.system.map.files[0]!.path;
+  const at = (change: string | null) => ({ changes: change ? [{ path: head, change }] : [], extra: [], flags: [], fixed: [], edges: [], edgesCut: 0 });
+  const figure = (html: string) => /<figure class="cv-fig cv-tree hx-map"[\s\S]*?<\/figure>/.exec(html)![0];
+  const fig = (html: string) => /<figure class="cv-fig cv-tree hx-map" data-fig="([^"]+)"/.exec(html)![1]!;
+  const t1 = { history: true, map: { map: at(null) }, sheet: "side" };
+  const t2 = { history: true, map: { map: at("modified") }, sheet: "side", status: "Step 2" };
+  const before = renderCodeView(CODEBASE.system, ctx({ time: t1 }));
+  const step = cvStepFigure(fig(before), t2)!;
+  const whole = renderCodeView(CODEBASE.system, ctx({ time: t2 }));
+  assert.equal(fig(before), "map-figure");
+  assert.equal(step, figure(whole), "the figure the whole view draws at that playhead, byte for byte");
+  assert.notEqual(step, figure(before), "the step's change is drawn");
+  assert.match(step, /hx-chg/);
+  assert.equal(cvStepFigure(fig(step), t1), figure(before), "a step's figure can be stepped again");
+  assert.equal(cvStepFigure("nope", t2), null);
+  const deps = renderCodeView(CODEBASE.system, ctx({ pic: "deps", time: t1 }));
+  assert.ok(!deps.includes("data-fig="), "only the Map's figure is stepped");
 });

@@ -1,0 +1,2563 @@
+{
+  "family": "migrations-python",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "create_table users"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column users.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column users.username"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column users.email"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column users.password_hash"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column users.created_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "create_index users(email)"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "create_table posts"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column posts.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column posts.title"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column posts.body"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column posts.author_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column posts.published_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "fk posts.author_id -> users"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "create_index posts(author_id)"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "add_column users.bio"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "rename_column users.username -> handle"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "create_table comments"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column comments.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column comments.post_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column comments.author_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column comments.body"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "column comments.created_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "fk comments.post_id -> posts"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "key": "fk comments.author_id -> users"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "create_table inventory.warehouses"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.warehouses.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.warehouses.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.warehouses.city"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "create_table inventory.items"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.items.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.items.sku"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.items.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.items.warehouse_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.items.qty"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "fk inventory.items.warehouse_id -> inventory.warehouses"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "create_index inventory.items(sku)"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "create_table inventory.legacy_counts"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.legacy_counts.item_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "column inventory.legacy_counts.counted"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "rename_table inventory.items -> stock_items"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "rename_column inventory.stock_items.qty -> quantity"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "alter_column inventory.warehouses.city"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "drop_column inventory.warehouses.city"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "key": "drop_table inventory.legacy_counts"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "create_table tenants"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column tenants.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column tenants.slug"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column tenants.plan"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "add_column users.tenant_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "create_index users(tenant_id)"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "fk users.tenant_id -> tenants"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "create_table audit_log"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column audit_log.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column audit_log.tenant_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column audit_log.actor"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column audit_log.action"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "column audit_log.at"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "create_index audit_log(tenant_id,at)"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "key": "alter_column users.tenant_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "create_table categories"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column categories.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column categories.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "create_table products"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column products.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column products.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column products.price"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column products.legacy_code"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "add_column products.slug"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "add_column products.category_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "create_index products(slug)"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "fk products.category_id -> categories"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "drop_column products.legacy_code"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "alter_column categories.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "create_table cart_items"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column cart_items.cart_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column cart_items.product_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "column cart_items.quantity"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "fk cart_items.product_id -> products"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "key": "create_index cart_items(cart_id)"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "create_table events"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column events.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column events.kind"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column events.payload"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column events.occurred_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "create_index events(kind,occurred_at)"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "create_index events(?)"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "create_table sessions"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column sessions.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column sessions.ip_address"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column sessions.started"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "create_table tmp_import"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "column tmp_import.line"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "add_column sessions.user_agent"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "drop_column sessions.ip_address"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "rename_column sessions.started -> started_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "key": "drop_table tmp_import"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "create_table roles"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "column roles.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "column roles.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "column roles.description"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "create_table user_roles"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "column user_roles.user_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "column user_roles.role_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "column user_roles.granted_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "fk user_roles.user_id -> users"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "fk user_roles.role_id -> roles"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "alter_column users.email"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "fk sessions.user_id -> users"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "key": "add_column sessions.revoked"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "create_table regions"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column regions.country_code"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column regions.code"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column regions.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "create_table cities"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column cities.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column cities.country_code"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column cities.region_code"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column cities.name"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column cities.population"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "fk cities.country_code,region_code -> regions"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "create_index cities(name,region_code)"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "create_table retail.shops"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column retail.shops.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column retail.shops.city_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "column retail.shops.opened"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "fk retail.shops.city_id -> public.cities"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "drop_table old_regions"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "create_index retail.shops(city_id,?)"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "add_column cities.ascii_name"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "alter_column cities.population"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "rename_table regions -> subdivisions"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "key": "add_column subdivisions.größe_km2"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "create_table accounts"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column accounts.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column accounts.code"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "create_index accounts(code)"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "create_table ledger"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column ledger.id"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column ledger.account_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column ledger.amount"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column ledger.posted"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "fk ledger.account_id -> accounts"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "add_column accounts.opened"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "add_column ledger.memo"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "drop_column accounts.opened"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "rename_column ledger.posted -> posted_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "alter_column ledger.amount"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "create_table ledger_tags"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column ledger_tags.ledger_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "column ledger_tags.tag"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "key": "fk ledger_tags.ledger_id -> ledger"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "create_table library_author"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_author.id"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_author.name"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_author.born"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "create_table library_genre"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_genre.id"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_genre.name"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "create_table library_book"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_book.id"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_book.title"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_book.isbn"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_book.published"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "column library_book.author_id"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "fk library_book.author_id -> library_author"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "create_table library_book_genres"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "add_column library_book.pages"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "alter_column library_author.name"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "create_index library_book(title)"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "rename_column library_book.published -> published_on"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "rename_column library_book.author_id -> writer_id"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "key": "drop_column library_author.born"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "create_table shop_categories"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column shop_categories.id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column shop_categories.name"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column shop_categories.slug"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column shop_categories.parent_id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "fk shop_categories.parent_id -> shop_categories"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "create_table catalog_product"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column catalog_product.id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column catalog_product.name"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column catalog_product.price"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column catalog_product.SKU"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column catalog_product.category_id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "fk catalog_product.category_id -> shop_categories"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "create_table orders_order"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_order.id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_order.created"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_order.status"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_order.customer_id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "create_table orders_orderline"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_orderline.id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_orderline.quantity"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_orderline.order_id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_orderline.product_id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "fk orders_orderline.order_id -> orders_order"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "fk orders_orderline.product_id -> catalog_product"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "create_table orders_invoice"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_invoice.id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_invoice.number"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "column orders_invoice.order_id"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "fk orders_invoice.order_id -> orders_order"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "rename_table orders_orderline -> order_lines"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "key": "add_column order_lines.discount"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "create_table blog_post"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "column blog_post.id"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "column blog_post.title"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "column blog_post.body"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "column blog_post.is_published"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "create_table blog_draft"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "column blog_draft.id"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "column blog_draft.content"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "rename_table blog_post -> blog_posts"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "add_column blog_posts.summary"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "key": "drop_table blog_draft"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "create_table people_person"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_person.id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_person.first_name"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_person.last_name"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "create_table people_team"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_team.id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_team.name"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "create_table people_employee"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_employee.person_ptr_id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_employee.salary"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "fk people_employee.person_ptr_id -> people_person"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "create_table people_membership"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_membership.id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_membership.role"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_membership.person_id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_membership.team_id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "fk people_membership.person_id -> people_person"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "fk people_membership.team_id -> people_team"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "rename_table people_team -> people_squad"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "rename_column people_squad.name -> title"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "rename_column people_membership.team_id -> squad_id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "create_table people_skill"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_skill.id"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "column people_skill.name"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "create_table people_employee_skills"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "key": "drop_column people_person.last_name"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "create_table events_venue"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_venue.id"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_venue.name"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_venue.city"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "create_table events_event"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_event.id"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_event.title"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_event.starts_at"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_event.capacity"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_event.venue_id"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "fk events_event.venue_id -> events_venue"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "create_index events_event(starts_at)"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "create_index events_event(venue_id,starts_at)"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "create_index events_event(?)"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "alter_column events_event.capacity"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "alter_column events_event.venue_id"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "drop_column events_venue.city"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "create_table events_ticket"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_ticket.code"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_ticket.event_id"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "column events_ticket.holder"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "fk events_ticket.event_id -> events_event"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "key": "create_index events_ticket(event_id,holder)"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "create_table crm_company"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_company.id"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_company.name"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_company.vat"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "create_table crm_contact"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_contact.id"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_contact.email"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_contact.fax"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_contact.company_id"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "fk crm_contact.company_id -> crm_company"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "create_table crm_lead"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_lead.id"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "column crm_lead.source"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "add_column crm_contact.phone"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "drop_column crm_contact.fax"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "rename_column crm_contact.email -> primary_email"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "rename_table crm_company -> crm_account"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "drop_table crm_lead"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "add_column crm_account.owner_id"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "add_column crm_account.parent_id"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "fk crm_account.parent_id -> crm_account"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "key": "create_index crm_contact(company_id,primary_email)"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "create_table SUPPLIERS"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column SUPPLIERS.SUPP_ID"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column SUPPLIERS.SUPP_NAME"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "create_table inventory_tag"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column inventory_tag.id"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column inventory_tag.word"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "create_table ITEMS"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column ITEMS.ITEM_CODE"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column ITEMS.DESCR"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column ITEMS.SUPP_ID"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "fk ITEMS.SUPP_ID -> SUPPLIERS"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "create_table ITEM_TAGS"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "drop_column ITEMS.SUPP_ID"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "drop_table ITEM_TAGS"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "create_table inventory_lager"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column inventory_lager.id"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column inventory_lager.größe"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "column inventory_lager.ort"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "add_column SUPPLIERS.land"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "rename_column inventory_lager.ort -> standort"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "key": "alter_column ITEMS.ITEM_CODE"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "create_table accounts_user"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column accounts_user.id"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column accounts_user.password"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column accounts_user.last_login"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column accounts_user.email"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column accounts_user.is_active"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "create_table accounts_user_groups"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "create_table tenants_tenant"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column tenants_tenant.id"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column tenants_tenant.name"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column tenants_tenant.owner_id"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "create_table tenants_domain"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column tenants_domain.id"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column tenants_domain.domain"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column tenants_domain.is_primary"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "column tenants_domain.tenant_id"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "fk tenants_domain.tenant_id -> tenants_tenant"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "add_column tenants_tenant.schema_name"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "alter_column tenants_domain.domain"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "rename_column tenants_tenant.owner_id -> admin_id"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "key": "drop_column tenants_domain.is_primary"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "create_table polls_question"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "column polls_question.id"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "column polls_question.question_text"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "column polls_question.pub_date"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "create_table polls_choice"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "column polls_choice.id"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "column polls_choice.choice_text"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "column polls_choice.votes"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "column polls_choice.question_id"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "fk polls_choice.question_id -> polls_question"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "add_column polls_question.slug"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "rename_column polls_choice.choice_text -> text"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "drop_column polls_question.pub_date"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "key": "create_index polls_choice(question_id,votes)"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "env.py's run_migrations_offline docstring and context.configure calls are no operation"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "script.py.mako's template upgrade() with op.create_table(\"template_example\") is no Python file"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "sa.PrimaryKeyConstraint('id') in users' create_table is no column"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "sa.UniqueConstraint('username') in users' create_table is no column or index"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "sa.text('now()') server default on users.created_at is no column"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "downgrade() drop_index of ix_posts_author_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of posts"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of users"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "downgrade() batch alter_column of handle back to username"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "downgrade() batch drop_column of users.bio"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "the module docstring's op.drop_table('posts') is no operation"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "the commented-out op.drop_column('users', 'email') is no drop"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "op.execute's UPDATE of posts is no operation (partly read)"
+    },
+    {
+      "fixture": "fixtures/alembic/a01-blog",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of comments"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "alembic.ini's sqlalchemy.url with its password is no operation"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "op.execute's CREATE SCHEMA is no table (partly read)"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "the revision and down_revision strings are no names"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() drop_index of ix_items_sku"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of inventory.items"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of inventory.warehouses"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() alter_column of quantity back to qty"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() rename_table of stock_items back to items"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() alter_column of warehouses.city back to nullable"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() create_table of legacy_counts again"
+    },
+    {
+      "fixture": "fixtures/alembic/a02-inventory",
+      "framework": "alembic",
+      "what": "downgrade() add_column of warehouses.city again"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "downgrade_main() drop_constraint of fk_users_tenant"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "downgrade_main() drop_index of ix_users_tenant_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "downgrade_main() drop_column of users.tenant_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "downgrade_main() drop_table of tenants"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "downgrade_audit() drop_index of ix_audit_log_tenant_at"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "downgrade_audit() drop_table of audit_log"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "downgrade_main() alter_column of users.tenant_id back to nullable"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "the module-level sa.table(\"users\", sa.column(...)) is a lightweight table, no create_table or column"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "conn.execute of an update through op.get_bind() is no operation"
+    },
+    {
+      "fixture": "fixtures/alembic/a03-saas-multidb",
+      "framework": "alembic",
+      "what": "env.py's context.configure with upgrade tokens is no operation"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "op.bulk_insert of the categories rows is no operation"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of products"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of categories"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() batch alter_column of categories.name back"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() batch add_column of products.legacy_code again"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() batch drop_constraint of fk_products_category"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() batch drop_index of ix_products_slug"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() batch drop_column of products.category_id"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() batch drop_column of products.slug"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "downgrade() drop_index and drop_table of cart_items"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "shop/models.py's db.Column model attributes are no migration operation"
+    },
+    {
+      "fixture": "fixtures/alembic/a04-shop-sqlite",
+      "framework": "alembic",
+      "what": "shop/models.py's def upgrade() helper with a local alembic import is no migration"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "the EVENTS and SESSIONS constants are no tables in themselves"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "the PARTITIONED tuple's names are no tables"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "op.add_column in a loop over PARTITIONED names no table it can read (partly read)"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "op.drop_table of an f-string events_{year} is never a drop (partly read)"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "op.execute's DELETE is no operation (partly read)"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of tmp_import, sessions and events"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "downgrade() drop_index of ix_events_lower_kind and ix_events_kind_time"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "downgrade() drop_column of deleted_at in a loop"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "downgrade() alter_column of started_at back to started"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "downgrade() add_column of sessions.ip_address again"
+    },
+    {
+      "fixture": "fixtures/alembic/a05-analytics",
+      "framework": "alembic",
+      "what": "downgrade() drop_column of sessions.user_agent"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "upgrade()'s docstring op.drop_table(\"users\") is no drop"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "the printed op.create_table('permissions') string is no table"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "sa.PrimaryKeyConstraint and sa.UniqueConstraint named by op.f are no columns"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "op.drop_constraint of uq_users_email is no drop_column"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "op.create_unique_constraint on users.email is no index"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "op.drop_index of ix_sessions_token is no drop"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "op.create_check_constraint's expression is no column"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of user_roles and roles"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "downgrade() drop_column of sessions.revoked"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "downgrade() create_index of ix_sessions_token"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "downgrade() alter_column of users.email back"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "tests/test_migrations.py's FakeOp().create_table(\"fake\") is no migration"
+    },
+    {
+      "fixture": "fixtures/alembic/a06-auth",
+      "framework": "alembic",
+      "what": "tests/test_migrations.py's alembic.command upgrade and downgrade calls are no operations"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "the composite PrimaryKeyConstraint on regions is no column"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "downgrade() drop_index and drop_tables of cities and regions"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "downgrade() create_table of old_regions again"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "downgrade() drop_constraint of fk_shops_city"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of retail.shops"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "downgrade() drop_column of subdivisions.größe_km2"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "downgrade() rename_table of subdivisions back to regions"
+    },
+    {
+      "fixture": "fixtures/alembic/a07-geo",
+      "framework": "alembic",
+      "what": "downgrade() drop_column of cities.ascii_name"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "create_audit_table(), a function upgrade() never calls, creates no ledger_audit"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "Helper.upgrade, a method and not the revision's upgrade(), drops no ledger"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "downgrade() drop_column of accounts.opened"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of ledger and accounts"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "downgrade() drop_table of ledger_tags"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "downgrade() alter_column of ledger.amount back"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "downgrade() alter_column of posted_at back to posted"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "downgrade() add_column of accounts.opened again"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "downgrade() drop_column of ledger.memo"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "scripts/rebuild.py's upgrade() without an alembic import creates no scratch table"
+    },
+    {
+      "fixture": "fixtures/alembic/a08-legacy",
+      "framework": "alembic",
+      "what": "scripts/rebuild.py's upgrade() without an alembic import drops no ledger"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "the genres ManyToManyField is no column of library_book"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "Genre's options ordering is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "RunPython(fill_pages) is no operation (partly read)"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "fill_pages' Book.objects updates are no operation"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "RunSQL's ALTER TABLE ADD CONSTRAINT is no operation (partly read)"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "RunSQL's reverse_sql DROP CONSTRAINT is no drop"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "library/models.py's Book model is no migration operation"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "library/models.py's Meta indexes are no create_index"
+    },
+    {
+      "fixture": "fixtures/django/d01-library",
+      "framework": "django",
+      "what": "the dependencies tuples name no table"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "the default table name catalog_category, which db_table replaces, is no table"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "the sku field's own name, which db_column replaces, is no column"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "the customer foreign key to settings.AUTH_USER_MODEL names no table it can read, so gives no fk"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "migrations.swappable_dependency(settings.AUTH_USER_MODEL) is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "status's choices tuples are no columns"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "Category's options verbose_name_plural and ordering are no operations"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "AlterModelOptions of order's ordering is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "AlterUniqueTogether of orderline is no column or index"
+    },
+    {
+      "fixture": "fixtures/django/d02-shop",
+      "framework": "django",
+      "what": "the related_name values children and lines are no columns"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "LegacyStats, unmanaged (managed False), creates no stats_view table"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "LegacyStats' post_id and views fields are no columns"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "PublishedPost, a proxy model, creates no table"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "SeparateDatabaseAndState's state_operations CreateModel of Tag creates no tags table"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "SeparateDatabaseAndState's state_operations AlterField of post.title alters no column"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "RenameModel of Post, whose table is set explicitly, renames no table"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "AddField of shares on the unmanaged LegacyStats adds no column"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "RemoveField of views on the unmanaged LegacyStats drops no column"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "DeleteModel of the proxy PublishedPost drops no table"
+    },
+    {
+      "fixture": "fixtures/django/d03-blog",
+      "framework": "django",
+      "what": "the Migration docstring is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "what": "Employee's bases ('people.person',) is no column"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "what": "AddField of members, a ManyToManyField through Membership, creates no join table"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "what": "AlterUniqueTogether of membership is no index"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "what": "RemoveField of members, a ManyToManyField through Membership, drops no join table and no column"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "what": "the ManyToManyField's related_name teams is no column"
+    },
+    {
+      "fixture": "fixtures/django/d04-hr",
+      "framework": "django",
+      "what": "the skills ManyToManyField is no column of people_employee"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "AddConstraint of a CheckConstraint on capacity is no column or index"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "the CheckConstraint's Q((\"capacity__gte\", 1)) tuple is no column"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "RemoveIndex of events_start_idx is no drop"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "RenameIndex of events_venue_start_idx is no rename_table or rename_column"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "RemoveConstraint of events_capacity_positive is no drop"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "Ticket's unique_together option is no index"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "the Lower(\"title\") expression is no column named title"
+    },
+    {
+      "fixture": "fixtures/django/d05-events",
+      "framework": "django",
+      "what": "the related_name tickets is no column"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "RunSQL(sql=CREATE INDEX ...) is no create_index (partly read)"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "RunSQL's reverse_sql DROP INDEX is no drop"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "the owner foreign key to settings.AUTH_USER_MODEL gives no fk"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "models.CASCADE and models.SET_NULL passed by position are no targets"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "related_name=\"+\" is no column"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "operations.py's OPS list, outside a migrations folder, creates no Scratch table"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "operations.py's OPS list drops no Account table"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "operations.py's Migration class outside a migrations folder removes no phone column"
+    },
+    {
+      "fixture": "fixtures/django/d06-crm",
+      "framework": "django",
+      "what": "migrations.swappable_dependency in dependencies is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "what": "RenameField of descr, whose db_column DESCR stays, renames no column"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "what": "the field names code, descr and supplier, which db_column replaces, are no columns"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "what": "the default table names inventory_item and inventory_supplier are no tables"
+    },
+    {
+      "fixture": "fixtures/django/d07-legacy-names",
+      "framework": "django",
+      "what": "the default join table ITEMS_tags, which the field's db_table replaces, is no table"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "the groups ManyToManyField is no column of accounts_user"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "User's options abstract False is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "the owner foreign key to settings.AUTH_USER_MODEL gives no fk"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "the dependency on auth's 0012 migration is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "the commented-out RemoveField of is_primary in 0002 is no drop there"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "RunPython(create_public_tenant, elidable=True) is no operation (partly read)"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "tenants/migrations/utils.py's make_ops AddField of plan, outside a Migration, adds no column"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "tenants/migrations/utils.py's Tenant.objects.get_or_create is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d08-tenancy",
+      "framework": "django",
+      "what": "tenants/tests.py's Migration class outside a migrations folder creates no Fake table"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "pub_date's datetime default is no column"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "forwards' schema_editor.execute DROP TABLE is no drop_table"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "RunPython(forwards) is no operation (partly read)"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "the Migration docstring's migrations.DeleteModel('Choice') is no drop"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "slug's help_text string migrations.RemoveField('question', 'pub_date') is no drop there"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "AddConstraint of a UniqueConstraint on slug is no index"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "AlterModelManagers of question is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "AlterModelOptions of choice's ordering is no operation"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "SeparateDatabaseAndState's state_operations AddField of weight adds no column"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "the module-level extra list's DeleteModel of Choice, outside operations, drops no table"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "the module-level extra list's AddField of archived adds no column"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "the describe() method's DeleteModel of Question drops no table"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "migrations/README.md's DeleteModel and op.drop_table are no Python"
+    },
+    {
+      "fixture": "fixtures/django/d09-polls",
+      "framework": "django",
+      "what": "management/commands/seed.py's RemoveField of votes, outside a migrations folder, drops no column"
+    }
+  ]
+}

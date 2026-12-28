@@ -1,0 +1,32 @@
+databaseChangeLog:
+  - changeSet:
+      id: mv-1
+      author: ola
+      changes:
+        - renameColumn: {schemaName: inv, tableName: stock_levels, oldColumnName: on_hand, newColumnName: quantity}
+        - addColumn:
+            schemaName: inv
+            tableName: stock_levels
+            columns:
+              - column: {name: reserved, type: int}
+              - column: {name: updated_at, type: timestamp}
+        - dropColumn: {schemaName: inv, tableName: warehouses, columnName: city}
+        - renameTable: {schemaName: inv, oldTableName: stock_levels, newTableName: stock}
+  - changeSet:
+      id: mv-2
+      author: ola
+      changes:
+        - createTable:
+            schemaName: inv
+            tableName: transfers
+            columns:
+              - column: {name: id, type: bigint}
+              - column: {name: from_wh, type: int, constraints: {references: inv.warehouses(id), foreignKeyName: fk_tr_from}}
+              - column: {name: to_wh, type: int, constraints: {references: inv.warehouses(id), foreignKeyName: fk_tr_to}}
+      rollback:
+        - dropTable: {schemaName: inv, tableName: transfers}
+  - changeSet:
+      id: mv-3
+      author: ola
+      changes:
+        - dropTable: {schemaName: inv, tableName: transfers_draft}

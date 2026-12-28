@@ -11,7 +11,7 @@ import { buildTasks, type SubTask, type Task, tasksReport } from "../src/analyze
 import { alias, demandOf, type FitInput, fitAll, fitView, judge, judgeAgent, kindOf, modelFitReport, money } from "../src/analyze/modelFit.ts";
 import { coachReport, modelFocus, savePrompt } from "../src/analyze/coach.ts";
 import { rank } from "../src/improve/improvements.ts";
-import { TOOLS } from "../src/surfaces/api.ts";
+import { judgedTasks, modelFit, TOOLS } from "../src/surfaces/api.ts";
 import { lightAsk, modelHint } from "../src/hooks/modelHint.ts";
 import { DEFINITIONS } from "../src/core/definitions.ts";
 import { coachLine, KEY_NUMBERS, keyNumbers, overList, playbook, VIEWS, whyPanel } from "../web/src/nav.js";
@@ -248,7 +248,7 @@ test("tasks carry the main thread's model, effort and fast mode, folders, test r
 });
 
 // @req MODEL-7 COACH-17
-test("the Coach, the Cost view, Setup, Improvements and the Overview line all show model fit", () => {
+test("the Coach, the Cost view, Practices › Tools, Improvements and the Overview line all show model fit", () => {
   const db = store();
   const c = coachReport(db, NOW, { session: "s", at: NOW - 3 * 86_400_000 }) as any;
   assert.equal(c.modelFit.judged, 12);
@@ -281,7 +281,7 @@ test("the Coach, the Cost view, Setup, Improvements and the Overview line all sh
   // Key numbers: Coach and Cost each swap one in, still 4.
   assert.equal(KEY_NUMBERS.coach.length, 4);
   assert.equal(KEY_NUMBERS.cost.length, 4);
-  assert.ok(VIEWS.find((v) => v.key === "setup")!.tools.includes("wit_model_fit"));
+  assert.ok(VIEWS.find((v) => v.key === "practices")!.tools.includes("wit_model_fit"), "Practices › Tools shows it (2.16)");
   const nums = keyNumbers("coach", { wit_prompts: c }, defs);
   assert.equal(nums[3]!.display, String(c.modelFit.score));
   assert.equal(keyNumbers("coach", { wit_prompts: { ...c, modelFit: { ...c.modelFit, calibrating: true, judged: 4 } } }, defs)[3]!.display, "Calibrating 4/10");
@@ -308,11 +308,13 @@ test("the Coach, the Cost view, Setup, Improvements and the Overview line all sh
   assert.ok(!renderCoach({ ...c, modelFit: { ...c.modelFit, playbook: [] } }, { now: NOW }).includes("Which model for what"));
   has(playbook({ playbook: [{ label: "Your questions", model: "Opus", prompts: 2, matched: 1, held: true }] }), "kept: cheaper runs were corrected");
   assert.equal(playbook(null), "");
-  // Developer hours saved moved from Cost to Improvements only, with its own driver.
-  has(whyPanel("improvements", "savings.developerHours", { wit_improvements: { savings: { tokens: { last_30d: 5 }, developerHours: { allTime: 2 } } } }, defs), "Tokens saved");
-  has(whyPanel("improvements", "savings.developerHours", { wit_improvements: { savings: {} } }, defs), "Tokens saved");
-  has(whyPanel("improvements", "savings.developerHours", {}, defs), "Savings appear");
-  // Setup: does each agent's model fit its work?
+  // Developer hours saved moved from Cost to Improvements only (its Trials View since 2.16), with its own driver.
+  has(whyPanel("improvements", "savings.developerHours", { wit_improvements: { savings: { tokens: { last_30d: 5 }, developerHours: { allTime: 2 } } } }, defs, {}, "trials"), "Tokens saved");
+  has(whyPanel("improvements", "savings.developerHours", { wit_improvements: { savings: {} } }, defs, {}, "trials"), "Tokens saved");
+  has(whyPanel("improvements", "savings.developerHours", {}, defs, {}, "trials"), "Savings appear");
+  const hours = (KEY_NUMBERS as any).improvements.trials.find((k: any) => k.id === "savings.developerHours");
+  assert.deepEqual([hours.get({ wit_improvements: { savings: { developerHours: { perWeek: 1.5 } } } }), hours.get({ wit_improvements: { savings: {} } })], [1.5, null]);
+  // Practices › Tools: does each agent's model fit its work?
   const m = TOOLS.find((x) => x.name === "wit_model_fit")!.run({ db, root: tmpdir() } as never, {}, NOW) as any;
   has(renderAgentFit(m), "Agent models", "Explore", "Overpowered");
   has(renderAgentFit({ agents: [{ type: "a", model: "Opus 5.5", runs: 3, light: 0, under: 0, fits: true, note: "Fits the work it does.", saving: 0 }, { type: "b", model: "Haiku 4.5", runs: 3, light: 0, under: 2, fits: false, note: "x", saving: 0 }] }), "Fits", "Underpowered");
@@ -326,6 +328,22 @@ test("the Coach, the Cost view, Setup, Improvements and the Overview line all sh
   const items = rank({ weeks: 1, now: NOW, hooks: [], rules: [], skills: [], agents: [], tools: [], kpis: { hints: 0, hintsConverted: 0, overrides: 0 }, defined: { hooks: [], skills: [], agents: [] }, lastActivity: null, timingSince: 1, modelFit: modelFitReport(fitAll(buildTasks(db, { range: "30d" }, NOW)), NOW).patterns.concat([{ id: "model-agent-x", title: "x → Haiku", evidence: "e", how: "h", promptsPerWeek: 4, link: { kind: "agent", name: "x" } }]) });
   assert.ok(items.some((i) => i.id === "model-route-questions" && i.area === "tokens"));
   assert.ok(items.some((i) => i.id === "model-agent-x" && i.area === "agent"));
+});
+
+// @req PERF-5 MODEL-7
+test("the last 30 days' tasks are judged once for answers asked together (model fit, improvements, actions, the briefing): kept for 10 s while nothing new is written to the store", () => {
+  const db = store();
+  const p = { db, root: tmpdir() } as never;
+  const judged = judgedTasks(p, NOW);
+  assert.equal(judged.filter((j) => j.fit.verdict !== "unknown").length, 12);
+  assert.equal(judgedTasks(p, NOW + 5_000), judged, "asked again within 10 s: the same judging, not worked out again");
+  assert.equal(modelFit(p, NOW + 5_000).judged, 12);
+  assert.equal(judgedTasks(p, NOW + 5_000), judged, "model fit read the same judging");
+  const later = judgedTasks(p, NOW + 10_000);
+  assert.notEqual(later, judged, "10 s on, worked out again");
+  assert.deepEqual(later.map((j) => j.task.id), judged.map((j) => j.task.id));
+  db.prepare("insert into prompts (session, at, text) values ('new', ?, 'one more')").run(NOW + 9_000);
+  assert.notEqual(judgedTasks(p, NOW + 10_000), later, "a write to the store works it out again");
 });
 
 // @req MODEL-7

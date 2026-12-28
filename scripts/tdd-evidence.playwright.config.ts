@@ -11,7 +11,7 @@
 import { defineConfig, type PlaywrightTestConfig } from "@playwright/test";
 import { join } from "node:path";
 import root from "../playwright.config.ts";
-import { E2E_DIR, SPEC_REPORT } from "./tdd-evidence-lib.ts";
+import { E2E_DIR, SPEC_REPORT } from "./tdd-evidence-paths.ts";
 
 export const tddConfig = (worktree: string, side: "parent" | "commit"): PlaywrightTestConfig => ({
   ...root,

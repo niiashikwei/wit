@@ -1,0 +1,17 @@
+services:
+  web:
+    image: example/web:1
+    depends_on:
+      - api
+  api:
+    image: example/api:1
+---
+services:
+  api:
+    depends_on:
+      - db
+  db:
+    image: postgres:16
+  web:
+    depends_on:
+      - db

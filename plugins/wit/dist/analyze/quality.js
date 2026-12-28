@@ -125,6 +125,25 @@ export function generatedTest(root        )                            {
 }
 
 /**
+ * Time hooks hold the work up, from `from` to `to`: those that run before a prompt, a tool call or a
+ * turn's end wait in line; PostToolUse and SessionStart hooks are left out (they rarely gate the next
+ * step). Hooks on the same call run side by side, so a call waits for its longest one, and that wait
+ * is given to that hook (`byHook`, 2.16): the parts add up to the whole and no wait counts twice.
+ */
+export function hookWait(db              , from        , to        )                                                               {
+  const rows = db
+    .prepare(
+      `select name, max(duration_ms) as ms from runs where kind = 'hook' and duration_ms is not null and started_at >= ? and started_at <= ?
+         and (detail like 'PreToolUse%' or detail like 'UserPromptSubmit%' or detail like 'PermissionRequest%' or detail in ('Stop', 'SubagentStop'))
+       group by coalesce(tool_use_id, id)`,
+    )
+    .all(from, to)                                  ;
+  const byHook                         = {};
+  for (const r of rows) byHook[r.name] = (byHook[r.name] ?? 0) + Number(r.ms);
+  return { ms: rows.reduce((s, r) => s + Number(r.ms), 0), runs: rows.length, byHook };
+}
+
+/**
  * What Claude Code itself says the sessions active in the range cost, over their whole life, next
  * to Wit's estimate from token counts for the same sessions' main threads (Claude Code's total
  * leaves out agents that keep their own transcript). Null when no session recorded its cost.
@@ -166,17 +185,7 @@ export function quality(db              , root        , range       , now       
   const sessionsCtx = contextBySession(db, from, now);
   const replies = sessionsCtx.reduce((s, x) => s + x.replies, 0);
   const cacheReadCost = sessionsCtx.reduce((s, x) => s + x.cacheReadCost, 0);
-  // Time hooks hold the work up: those that run before a prompt, a tool call or a turn's end wait
-  // in line; PostToolUse and SessionStart hooks are left out (they rarely gate the next step).
-  // Hooks on the same call run side by side, so a call waits for its longest one.
-  const wait = db
-    .prepare(
-      `select coalesce(sum(ms), 0) as ms, count(*) as runs from (
-         select max(duration_ms) as ms from runs where kind = 'hook' and duration_ms is not null and started_at >= ? and started_at <= ?
-           and (detail like 'PreToolUse%' or detail like 'UserPromptSubmit%' or detail like 'PermissionRequest%' or detail in ('Stop', 'SubagentStop'))
-         group by coalesce(tool_use_id, id))`,
-    )
-    .get(from, now)                                ;
+  const wait = hookWait(db, from, now);
   const prompts = Number((db.prepare("select count(*) as n from prompts where at >= ? and at <= ?").get(from, now)                 ).n);
   const prs = Number((db.prepare("select count(*) as n from prs where last_at >= ?").get(from)                 ).n);
   const marks = db.prepare("select type, count(*) as n from marks where at >= ? group by type").all(from)                                 ;
@@ -249,8 +258,9 @@ export function quality(db              , root        , range       , now       
       correctionRate: tasks?.tasks ? tasks.corrected / tasks.tasks : null,
       toolCalls: toolTotal,
       toolErrorRate: toolTotal ? toolErrors / toolTotal : null,
-      hookWaitMs: Number(wait.ms),
-      hookWaitPerPrompt: prompts && wait.runs ? Number(wait.ms) / prompts : null,
+      hookWaitMs: wait.ms,
+      hookWaitPerPrompt: prompts && wait.runs ? wait.ms / prompts : null,
+      hookWait: { ms: wait.ms, byHook: wait.byHook },
       apiErrors: mark("api_error"),
       silentTurns: mark("silent"),
       prs,

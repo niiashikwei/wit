@@ -1,0 +1,47 @@
+databaseChangeLog:
+  - changeSet:
+      id: products-1
+      author: noor
+      changes:
+        - createTable:
+            tableName: products
+            columns:
+              - column:
+                  name: id
+                  type: bigint
+                  autoIncrement: true
+                  constraints:
+                    primaryKey: true
+                    nullable: false
+              - column:
+                  name: name
+                  type: varchar(200)
+              - column:
+                  name: price_cents
+                  type: int
+                  defaultValueNumeric: 0
+              - column:
+                  name: sku
+                  type: varchar(40)
+                  constraints:
+                    unique: true
+      rollback:
+        - dropTable:
+            tableName: products
+  - changeSet:
+      id: products-2
+      author: noor
+      changes:
+        - createIndex:
+            tableName: products
+            indexName: ix_products_name
+            columns:
+              - column:
+                  name: name
+        - addColumn:
+            tableName: products
+            columns:
+              - column:
+                  name: archived
+                  type: boolean
+                  defaultValueBoolean: false

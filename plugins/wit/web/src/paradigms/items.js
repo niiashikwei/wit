@@ -8,6 +8,7 @@ import { fmtAgo, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
 import { DEFAULTS, pageKey, toHash } from "../nav.js";
 import { ASK_LABEL, INTENT_LABEL, KIND_LABEL, TASK_PAGE } from "../views.js";
 import { cvName } from "../code/treemap.js";
+import { TRIAL_STATUS } from "../lens.js";
 
 /** Where a Code analysis row leads: Code › Tests with its details open (the section is there). */
 const ITEM_CODE_HREF = "#code?pic=tests&details=1";
@@ -137,11 +138,14 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     tool: "wit_practices",
     title: "Practices",
     columns: ["Practice", "Group", "State"],
-    rows: (a) => [
-      ...itemList(a?.cards).map((c) => ({ id: c.id, cells: [c.label, c.group, c.on ? "On" : "Off"], href: "#practices" })),
-      // Every hook, skill and agent switch, Wit's, the project's and the home folder's (read-only).
-      ...itemList(a?.items?.groups).flatMap((g) => g.kinds.flatMap((k) => k.items.map((i) => ({ id: i.id, cells: [i.name, g.label, `${i.on ? "On" : "Off"}${g.readOnly ? " (read-only)" : ""}`], href: "#practices" })))),
-    ],
+    rows: (a) => itemList(a?.cards).map((c) => ({ id: c.id, cells: [c.label, c.group, c.on ? "On" : "Off"], href: "#practices" })),
+  },
+  // Every hook, skill and agent switch, Wit's, the project's and the home folder's (read-only): Practices › Tools (2.16).
+  "tool-switches": {
+    tool: "wit_practices",
+    title: "Hooks, skills and agents",
+    columns: ["Name", "Where", "State"],
+    rows: (a) => itemList(a?.items?.groups).flatMap((g) => g.kinds.flatMap((k) => k.items.map((i) => ({ id: i.id, cells: [i.name, g.label, `${i.on ? "On" : "Off"}${g.readOnly ? " (read-only)" : ""}`], href: "#practices?pic=tools" })))),
   },
   hooks: itemRuns("hook", "Hook runs"),
   skills: itemRuns("skill", "Skill loads"),
@@ -152,11 +156,24 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     columns: ["Prompt", "For", "Score", "When"],
     rows: (a, now) => itemList(a?.prompts).map((p) => ({ id: `${p.session}:${p.at}`, cells: [p.excerpt, INTENT_LABEL[p.intent] ?? p.intent, p.score == null ? "–" : String(p.score), fmtAgo(p.at, now)], href: "#coach?details=1" })),
   },
+  // Improvements › Next: the briefing's changes (read in full), each keeping its briefing rank.
+  next: {
+    tool: "wit_briefing",
+    title: "Every next step, ranked",
+    columns: ["#", "Change", "Kind"],
+    rows: (a) => itemList(a?.items).filter((x) => x.change).map((x) => ({ id: x.id, cells: [String(x.rank), x.title, x.kind], href: "#improvements" })),
+  },
   recommendations: {
     tool: "wit_discover",
     title: "Recommendations",
     columns: ["Recommendation", "Evidence"],
-    rows: (a) => itemList(a?.recommendations).map((r) => ({ id: r.id, cells: [r.title, r.evidence.label], why: r.why, href: "#discover" })),
+    rows: (a) => itemList(a?.recommendations).map((r) => ({ id: r.id, cells: [r.title, r.evidence.label], why: r.why, href: "#improvements" })),
+  },
+  trials: {
+    tool: "wit_discover",
+    title: "Trials",
+    columns: ["Trial", "Status", "Sessions"],
+    rows: (a) => itemList(a?.trials).map((t) => ({ id: String(t.id), cells: [t.name, TRIAL_STATUS[t.status][1], `${t.sessions.before} sessions before, ${t.sessions.since} since`], href: "#improvements?pic=trials" })),
   },
   actions: {
     tool: "wit_actions",
@@ -183,17 +200,25 @@ const ITEM_ARCH = { "arch.modules": "code-modules", "arch.cycles": "code-cycles"
 /** Each page's list (a view's, a Code View's), and the metrics whose "Why?" is closer to another of its lists. */
 const ITEM_VIEWS = {
   overview: ["status", { "health.score": "backlog", "targets.met": "backlog" }],
-  flow: ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
   "code:map": ["code-insights", { "code.hotspots": "code-hotspots", "code.complexity": "code-functions", ...ITEM_ARCH }],
   "code:deps": ["code-insights", ITEM_ARCH],
   "code:matrix": ["code-insights", ITEM_ARCH],
+  // Delivery (FLOW-14): Flow's lists.
+  "code:delivery": ["deploys", { "ci.criticalPath": "ci-runs", "ci.runs": "ci-runs", "ci.bottleneckShare": "ci-runs" }],
   "code:tests": ["tests-unstable", { "tests.duration": "tests-slowest", "tests.slowest": "tests-slowest", "coverage.lines": "changed-coverage", "coverage.changedCode": "changed-coverage", "guardrails.ok": "guardrails" }],
   cost: ["tasks", {}],
-  practices: ["practices", {}],
-  setup: ["hooks", { "agents.runs": "agents", "hints.followed": "skills" }],
+  // Practices' Views (2.16): By practice the cards; Tools every hook, skill and agent switch (the runs for its
+  // key numbers); Products and Machine the hook runs Setup listed.
+  "practices:cards": ["practices", {}],
+  "practices:tools": ["tool-switches", { "hooks.p95": "hooks", "hooks.blocks": "hooks", "agents.runs": "agents", "hints.followed": "skills" }],
+  "practices:products": ["hooks", {}],
+  "practices:machine": ["hooks", {}],
   coach: ["prompts", {}],
-  discover: ["recommendations", {}],
-  improvements: ["actions", { "improvements.score": "backlog", "improvements.minutesPerWeek": "backlog", "guardrails.ok": "guardrails", "savings.developerHours": "experiments" }],
+  // Improvements' Views (2.16): Next the briefing's changes, Trials the trials, Guardrails the rules, Catalogue Discover's recommendations.
+  "improvements:next": ["next", { "improvements.score": "backlog", "improvements.minutesPerWeek": "backlog", "guardrails.ok": "guardrails", "savings.developerHours": "experiments" }],
+  "improvements:trials": ["trials", { "savings.developerHours": "experiments" }],
+  "improvements:guardrails": ["guardrails", {}],
+  "improvements:catalogue": ["recommendations", {}],
 };
 
 /**

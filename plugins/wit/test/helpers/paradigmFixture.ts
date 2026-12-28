@@ -134,7 +134,8 @@ DATA.wit_codebase = CODEBASE.system;
 
 /**
  * Each page state a view is pinned in: the default, each "Why?" open, details shown, a product lens,
- * still loading; on the Code tab the Map's, then Tests' (what the Quality tab was) as `code?pic=tests…`.
+ * still loading; on the Code tab the Map's, then Tests' (what the Quality tab was) as `code?pic=tests…`
+ * and Delivery's (what the Flow tab was) as `code?pic=delivery…`.
  */
 export function states(view: string): { key: string; s: Record<string, any>; data: Record<string, any> }[] {
   const base: Record<string, any> = { canApply: true, discover: { dismissed: [], scanning: false, now: NOW }, coachLine: view === "overview" ? "You named files in 9 of 10 prompts." : null };
@@ -153,6 +154,14 @@ export function states(view: string): { key: string; s: Record<string, any>; dat
     out.push({ key: "code?pic=tests&product=codex", s: { ...tests, product: "codex" }, data: DATA });
     out.push({ key: "code?pic=tests&readonly", s: { ...tests, canApply: false }, data: DATA });
     out.push({ key: "code?pic=tests#loading", s: tests, data: {} });
+    // Code › Delivery (what the Flow tab was, FLOW-14) in the same states.
+    const dl = { ...base, pic: "delivery" };
+    out.push({ key: "code?pic=delivery", s: dl, data: DATA });
+    for (const k of keyNumbersFor("code", "delivery")) out.push({ key: `code?pic=delivery&metric=${k.id}`, s: { ...dl, metric: k.id }, data: DATA });
+    out.push({ key: "code?pic=delivery&details=1", s: { ...dl, details: true }, data: DATA });
+    out.push({ key: "code?pic=delivery&product=codex", s: { ...dl, product: "codex" }, data: DATA });
+    out.push({ key: "code?pic=delivery&readonly", s: { ...dl, canApply: false }, data: DATA });
+    out.push({ key: "code?pic=delivery#loading", s: dl, data: {} });
     const at = (key: string, s: Record<string, any>, answer: any) => out.push({ key, s: { ...base, ...s }, data: { ...DATA, wit_codebase: answer } });
     at("code?focus=src/analyze", { focus: "src/analyze" }, CODEBASE.module);
     at("code?focus=src/analyze/pyramid.ts", { focus: "src/analyze/pyramid.ts" }, CODEBASE.file);

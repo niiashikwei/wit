@@ -348,8 +348,9 @@ function coverageRows(db              )                {
  * Each subagent run with work of its own is also measured on that work alone (`runs`). With the
  * project's folder, its layer globs and coverage reports are used too.
  */
-export function measure(db              , now        , root                = null) {
-  const tasks = buildTasks(db, { range: "all" }, now, root);
+export function measure(db              , now        , root                = null, to = now) {
+  // A range's end (2.16): only the tasks begun by then are read.
+  const tasks = buildTasks(db, { range: "all" }, now, root).filter((t) => t.at <= to);
   const rows = db
     .prepare(
       "select r.session, r.started_at, r.kind, r.name, r.trigger, r.outcome, coalesce(r.duration_ms, a.last_at - r.started_at) as duration_ms, r.cwd from runs r left join agents a on a.agent_id = r.agent_id where r.kind in ('tool', 'agent') order by r.started_at",
@@ -692,7 +693,7 @@ export const MEASURES                             = [
 function onceEach(cards                                                                                                                ) {
   const best = { usd: new Map                (), minutes: new Map                () };
   for (const c of cards)
-    if (c.verdict === "helping" && c.gain)
+    if (c.verdict === "helping" && c.gain && c.withTasks.length)
       for (const k of ["usd", "minutes"]         ) {
         const per = (c.gain[k][0] + c.gain[k][1]) / 2 / c.withTasks.length;
         for (const t of c.withTasks) best[k].set(t, Math.max(best[k].get(t) ?? 0, per));
@@ -723,12 +724,20 @@ function runContrast(id        , dir                    , pct         , c       
   return { nWith: w.length, nWithout: o.length, prompted, with: avg(vals(w)), without: avg(vals(o)), verdict };
 }
 
+/** The page's range (2.16): from its start to its end, in ms. */
+                                 
+               
+             
+ 
+
 /**
  * `routerOn` is the router's own flag: it lives apart from the other practices' state file. The
- * practice files are read through `source` (the files in Wit's data home by default).
+ * practice files are read through `source` (the files in Wit's data home by default). Over a
+ * `range`, the verdicts read every task up to its end and the saving counts only the with-arm tasks
+ * inside it, so a narrower range saves less but judges the same.
  */
-export function practicesReport(db              , now        , routerOn = false, root                = null, source                 = fileSource) {
-  const { tasks, per, runs } = measure(db, now, root);
+export function practicesReport(db              , now        , routerOn = false, root                = null, source                 = fileSource, range                 = { from: -Infinity, to: now }) {
+  const { tasks, per, runs } = measure(db, now, root, range.to);
   // SOLID's free layer: git proxies over the last 30 days, whenever the project's folder is known (PRAC-15).
   const proxies = root === null ? null : designProxies(db, root, now - 30 * DAY, now);
   const state = source.state();
@@ -758,7 +767,8 @@ export function practicesReport(db              , now        , routerOn = false,
     const min = (x     ) => x.task.durationMs / 60_000;
     const corr = (x     ) => (x.task.corrected ? 100 : 0);
     const rew = (x     ) => (x.reworked ? 100 : 0);
-    const saved = (f                    ) => savingRange(savedPerTask(col(w, f), col(o, f), clusters), w.length);
+    const inRange = w.filter((x) => x.task.at >= range.from);
+    const saved = (f                    ) => savingRange(savedPerTask(col(w, f), col(o, f), clusters), inRange.length);
     let gain = null;
     if (verdict === "helping") {
       const fewer = saved(corr).map((x) => Math.round(x / 100));
@@ -798,7 +808,7 @@ export function practicesReport(db              , now        , routerOn = false,
       proxies: m.proxies ? proxies : null,
       reviewer: findings.get(p.id) ?? null,
     };
-    return { card, holdout: m.holdout, withTasks: w.map((x) => x.task.id) };
+    return { card, holdout: m.holdout, withTasks: inRange.map((x) => x.task.id) };
   });
   const cards = built.map((b) => b.card);
   const live = built.filter((b) => b.card.on && b.holdout).map((b) => b.card);

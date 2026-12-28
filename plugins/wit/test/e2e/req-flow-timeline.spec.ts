@@ -5,7 +5,7 @@
  * and then removed, a skill updated from 1.0 to 1.1, an agent removed, a skill removed and added back
  * on the same day, a hook gaining a version) and serves it with the same serve.ts under the same
  * frozen clock, which adds its own snapshot of the project as it is. The tuner's history and a
- * practice switched on sit in Wit's data home. Setup's details list the timeline newest first, each
+ * practice switched on sit in Wit's data home. Practices › Products lists the timeline newest first, each
  * change a click from its before/after comparison; the local HTTP API returns it, at most 200
  * events, optionally only the last n days. Expected text comes from the tool's own answer.
  *
@@ -75,7 +75,7 @@ const WORD: Record<string, string> = { added: "Added", updated: "Updated", remov
 const api = async (T: Suite, q = "") => (await (await fetch(`${T.base}api/wit_what_changed${q}`)).json()) as { events: Ev[]; total: number };
 
 // @req TIME-1 TIME-3
-test("Setup lists what was added, updated (with the version change, ? when unknown) and removed, and first uses, newest first, one event for the same change twice a day; each opens its before/after", async ({ T }) => {
+test("Practices › Products lists what was added, updated (with the version change, ? when unknown) and removed, and first uses, newest first, one event for the same change twice a day; each opens its before/after", async ({ T }) => {
   const { events, total } = await api(T);
   // Between snapshots: lint 1.0 → 1.1, the hook's version unknown → 2.0, old-helper removed, format added once on its day.
   const find = (kind: string, label: string) => events.filter((e) => e.kind === kind && e.label === label);
@@ -92,7 +92,7 @@ test("Setup lists what was added, updated (with the version change, ? when unkno
   // Newest first.
   assert.deepEqual(events.map((e) => e.at), [...events.map((e) => e.at)].sort((a, b) => b - a));
 
-  const { page, errors } = await openPage(T, "#setup?details=1");
+  const { page, errors } = await openPage(T, "#practices?pic=products");
   await page.waitForSelector("ol.changes li");
   const shown = await page.$$eval("ol.changes li", (ls) => ls.map((l) => (l as HTMLElement).innerText.replace(/\s+/g, " ").trim()));
   assert.deepEqual(shown, events.slice(0, 30).map((e) => `${WORD[e.kind]} ${e.label}${e.detail ? ` ${e.detail}` : ""} ${fmtDate(e.at)} Before/after`));
@@ -123,22 +123,23 @@ test("the tuner's changes to the hooks, with their reasons, and the practices sw
   const i = (e: Ev) => events.indexOf(e);
   const guard = events.find((e) => e.kind === "updated" && e.label === "guard")!;
   assert.ok(i(practice) < i(guard) && i(guard) < i(tuned), "practice (1 day ago), guard (2 days), tuner (3 days)");
-  const { page, errors } = await openPage(T, "#setup?details=1");
+  const { page, errors } = await openPage(T, "#practices?pic=products");
   await page.waitForSelector("ol.changes li");
   const shown = await page.$$eval("ol.changes li", (ls) => ls.map((l) => (l as HTMLElement).innerText.replace(/\s+/g, " ").trim()));
   assert.ok(shown.includes(`Tuned read_guard.mode: warn -> nudge full reads of big files kept coming back ${fmtDate(TUNED_AT)} Before/after`));
   assert.ok(shown.includes(`Practice on tdd ${fmtDate(PRACTICE_AT)} Before/after`));
   assert.ok(shown.indexOf(`Practice on tdd ${fmtDate(PRACTICE_AT)} Before/after`) < shown.findIndex((s) => s.startsWith("Tuned ")));
   // ⌘K's question finds it.
-  await page.evaluate(() => { location.hash = "#flow"; });
-  await ready(page, "flow");
+  await page.evaluate(() => { location.hash = "#cost"; });
+  await ready(page, "cost");
   await page.keyboard.press("Control+k");
   await page.waitForSelector("#pal:not([hidden])", { state: "attached" });
   await page.keyboard.type("what changed");
   await page.waitForFunction(() => [...document.querySelectorAll("#pal li")].some((l) => l.textContent?.includes("What changed, and when?")));
   for (let n = 0; n < 6 && !(await page.$eval("#pal li[aria-selected=true]", (l) => l.textContent?.includes("What changed, and when?"))); n++) await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
-  await ready(page, "setup");
+  await ready(page, "practices");
+  assert.match(await page.evaluate(() => location.hash), /^#practices\?pic=products/, "what changed is Practices › Products' (2.16)");
   await page.waitForSelector("ol.changes li");
   assert.deepEqual(errors, []);
 });

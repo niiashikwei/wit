@@ -22,8 +22,9 @@ import {
   tokens,
   toolsTable,
 } from "../analyze/metrics.ts";
-import { dbPath, listProjects, mainCheckout, projectRoot } from "../core/paths.ts";
+import { dbPath, listProjects, mainCheckout, projectRoot, slug } from "../core/paths.ts";
 import { getMeta, openStore, OVERLAY_SEQ } from "../core/store.ts";
+import { keepBeforeDrop } from "./budget.ts";
 import { loadConfig } from "../core/config.ts";
 import { deployFor, ingestGit, readRefs } from "../collect/git.ts";
 import { runGit } from "../collect/gitrun.ts";
@@ -61,14 +62,18 @@ import { h, home as hooksHome } from "../hooks/store.ts";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { learn, routerReport } from "../analyze/router.ts";
-import { practicesReport, verifiedTasks } from "../analyze/practices.ts";
+import { verifiedTasks } from "../analyze/practices.ts";
 import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
-import { itemsView, toggleItem } from "./items.ts";
+import { toggleItem } from "./items.ts";
+import { practicesPage } from "./practicesPage.ts";
 import { MORE_TOOLS } from "./tools.ts";
 import { EVOLUTION_TOOLS } from "./evolution.ts";
 import { MUTE_TOOLS } from "./mutes.ts";
-import { discoverTools } from "./discover.ts";
+import { REPLAY_TOOLS } from "./replay.ts";
+import { discoverTools, discoverView } from "./discover.ts";
+import { briefingOf, compactBriefing } from "../analyze/briefing.ts";
+import { ciMain, headGuardrails, readRates, reportGuardrails, spendWindows, testsOnMain } from "./briefing.ts";
 import { keptTargets } from "../analyze/targets.ts";
 import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.ts";
 import { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.ts";
@@ -104,7 +109,7 @@ export function project(root?: string | null, opts: { db?: string; projectsDir?:
     const file = opts.db ?? dbPath(r);
     p = {
       root: r,
-      db: openStore(file),
+      db: openStore(file, slug(r), keepBeforeDrop),
       def: inventory(r),
       defAt: Date.now(),
       readAt: 0,
@@ -283,8 +288,20 @@ export function codebaseView(p: Project, input: Record<string, unknown>, now: nu
   // Now's mutes (ARCH-31), from the main store alone, read only where the Map is drawn.
   let muted: ReturnType<typeof nowFlags> | undefined;
   const mutes = () => mutedOnMap((muted = nowFlags(p.db, p.cfg)));
-  const a = codebase(p.db, p.root, codebaseScope(input), { from: since(scopeOf(input).range, now), now, architecture: p.cfg.architecture, generated, tree: () => headTree(p.root, { generated }), mutes });
+  const a = codebase(p.db, p.root, codebaseScope(input), { ...codebaseOptions(p, input, now, generated), tree: () => headTree(p.root, { generated, run: p.git }), mutes });
   return muted ? withNowMutes(a, muted, p.cfg.architecture.rules) : a;
+}
+
+/** What codebase() reads for an input, but HEAD's tree and the mutes, which only the Map needs. */
+const codebaseOptions = (p: Project, input: Record<string, unknown>, now: number, generated: (path: string) => boolean) => ({ from: since(scopeOf(input).range, now), now, architecture: p.cfg.architecture, generated });
+
+/**
+ * The Code view's figures without its Map (its key and metrics: what wit_briefing reads, OVER-1): the same scan
+ * first, then no listing of HEAD's tree and no Map drawn, the larger part of the view's time on a big project.
+ */
+export function codebaseFigures(p: Project, input: Record<string, unknown>, now: number) {
+  rescan(p, now, CODE_DEPS);
+  return codebase(p.db, p.root, codebaseScope(input), codebaseOptions(p, input, now, generatedTest(p.root)));
 }
 
 /** Everything the health scorecard needs, computed once. */
@@ -302,6 +319,44 @@ export function healthView(p: Project, input: Record<string, unknown>, now: numb
     ai: q.ai,
     improvements: improvements(p, now).slice(0, 5),
   };
+}
+
+/**
+ * The briefing (OVER-1): every source the ranking reads, worked out once, then ranked by the pure
+ * briefingOf, every item in full. Bands and the critical rules follow the range; dollars a month use
+ * each source's own window (Improvements 7 days, actions 14, Discover 30). wit_briefing cuts it to 8 KB.
+ */
+export function briefingFull(p: Project, input: Record<string, unknown>, now: number) {
+  const { range } = scopeOf(input);
+  const d = dora(p.db, range, now, p.cfg);
+  const t = tasksReport(p.db, { range }, now, { limit: 0 });
+  const q = quality(p.db, p.root, range, now, t.totals);
+  const tv = pyramidNode(allTests(p.db, p.root, p.cfg, tests(p, now)), latestCoverage(p.db), "layer", []).node;
+  // The first code scan writes the store, which drops what is kept for answers asked together (PERF-5): it goes
+  // before the kept reads (the targets report, the judged tasks), none of which reads what it writes.
+  const code = codebaseFigures(p, { range }, now);
+  const targets = keptTargets(p.db, p.root, now);
+  const head = headGuardrails(p.root);
+  const found = discoverView(p, { days: 30 }, now);
+  return briefingOf(
+    {
+      range,
+      status: status(p.db, now),
+      health: health(p.db, range, now, { dora: d, tasks: t, quality: q, tests: { node: tv }, pipeline: d.pipeline, ghOn: p.cfg.gh, targets: targets.targets }),
+      targets,
+      improvements: improvements(p, now),
+      actions: actions(p, now),
+      discover: { recommendations: found.recommendations, trials: found.trials },
+      guardrails: { results: [...reportGuardrails(p.db), ...head.results], sha: head.sha },
+      tests: testsOnMain(p.db),
+      ciMain: ciMain(p.db, p.cfg.ciStages),
+      dora: { failureRate: d.failureRate, deploys: d.deploys },
+      cost: spendWindows(p.db, now),
+      code: { changeRisk: code.metrics?.changeRisk, cycles: code.key.cycles, ruleBreaks: code.key.ruleBreaks },
+    },
+    readRates(p.root),
+    now,
+  );
 }
 
 // ---------------------------------------------------------------- actions
@@ -434,10 +489,18 @@ export const TOOLS: Tool[] = [
     run: (p, input, now) => live(p.db, now, scopeOf(input)),
   },
   {
+    name: "wit_briefing",
+    description:
+      "Start here: what matters most right now across every tab, and what it's worth, as one ranking. Critical items first by five rules in order (a session waiting on you, failing on main, a guardrail broken at HEAD, a missed target from your goals file, a bad health stage), each with its impact; then changes by expected dollars a month (value × how sure, each source in its own window, your time at your rate, $100/h by default); then what can't be priced, by band. Each item names where its evidence is, the Wit tool to open for it (open), who acts and how, its effort and undo. Keep is apart and in no sum. At most 8 KB: the first 5 items in full.",
+    metrics: { "totals.critical": "briefing.critical", "flagged": "briefing.flagged", "totals.expectedUsdMonth": "briefing.valueUsdMonth" },
+    inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project, full: { type: ["boolean", "string"], description: "true (or \"1\") for every item in full, past the 8 KB cut: the dashboard's read" } } },
+    run: (p, input, now) => (input.full === true || input.full === "1" ? briefingFull(p, input, now) : compactBriefing(briefingFull(p, input, now))),
+  },
+  {
     name: "wit_overview",
     metrics: { "kpis.sessions": "sessions.count", "kpis.hookRuns": "hooks.runs", "kpis.processMs": "hooks.time", "kpis.hookP95": "hooks.p95", "kpis.blocks": "hooks.blocks", "kpis.overrides": "hooks.overrides", "kpis.hintsConverted": "hints.followed", "kpis.skillLoads": "skills.loads", "kpis.agentRuns": "agents.runs", "kpis.agentTokens": "agents.tokens", "improvements[].score": "improvements.score", "improvements[].minutesPerWeek": "improvements.minutesPerWeek" },
     description:
-      "Headline numbers for a range and scope (hook runs and time, blocks, hints followed, skill loads, agent runs and tokens), time per day, and the next improvements ranked by ROI.",
+      "Headline numbers for a range and scope (hook runs and time, blocks, hints followed, skill loads, agent runs and tokens), time per day, and wit_improvements' list, for the dashboard. For what to do next, ask wit_briefing: it is the one ranking across every tab.",
     inputSchema: { type: "object", properties: scopeProps },
     run: (p, input, now) => ({
       ...overview(p.db, scopeOf(input), now, p.def.skills),
@@ -536,7 +599,8 @@ export const TOOLS: Tool[] = [
     description:
       "The four DORA metrics (deploy frequency, lead time for changes, change failure rate, time to restore) with their performance bands, weekly trend, recent deploys and CI pass rate. From git, or GitHub when opted in.",
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
-    run: (p, input, now) => dora(p.db, scopeOf(input).range, now, p.cfg),
+    // CI on main rides along for Code › Delivery's headline and alert (FLOW-14).
+    run: (p, input, now) => ({ ...dora(p.db, scopeOf(input).range, now, p.cfg), ciMain: ciMain(p.db, p.cfg.ciStages) }),
   },
   {
     name: "wit_tests",
@@ -601,14 +665,14 @@ export const TOOLS: Tool[] = [
   },
   {
     name: "wit_codebase",
-    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn", "metrics.instability": "arch.instability", "metrics.coupling.median": "arch.coupling", "metrics.changeRisk.share": "code.changeRisk", "key.hubs": "arch.hubs", "key.orphans": "arch.orphans", "external[].files": "arch.externals", "metrics.testedness": "tests.testedness", "metrics.cohesion.share": "code.cohesion" },
+    metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn", "metrics.instability": "arch.instability", "metrics.coupling.median": "arch.coupling", "metrics.changeRisk.share": "code.changeRisk", "key.hubs": "arch.hubs", "key.orphans": "arch.orphans", "key.designBreaks": "code.designBreaks", "external[].files": "arch.externals", "metrics.testedness": "tests.testedness", "metrics.cohesion.share": "code.cohesion" },
     description:
       "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages; at the system and a folder, the Map's files: HEAD's code and config files (SQL, Dockerfiles, workflows and the like) with their blob bytes, module, the scan's figures, the AI product of the newest commit that changed each, and its flags by family (single responsibility, likely; coupling and layering, import cycles, complexity and change risk, hotspot, observed); over MCP the Map is a summary: how many files, how many flagged, each family's count and the 50 files with the most observed flags. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name, or path#Owner.name for a method), with its file as the file level gives it. A path is a file when the scan has that file, else a folder. An unknown focus answers an empty level with a note.",
     inputSchema: {
       type: "object",
       properties: {
         level: { type: "string", enum: LEVELS, description: "system, module, file or function; default from the focus." },
-        focus: { type: "string", description: "A folder, a file, a function as path#name or a method as path#Owner.name (at most 400 characters, no .. part); empty for the whole system." },
+        focus: { type: "string", description: "A folder, a file, a function as path#name or a method as path#Owner.name, or an entity: api: or db: alone (the endpoints' or tables' root) or followed by its display key (api:GET /users; db:<namespace>.<table>[.<column>]) (at most 400 characters, no .. part); empty for the whole system." },
         lens: { type: "string", enum: MEASURES, description: "How modules are ordered: size (default), complexity, churn or coverage (least covered first)." },
         depth: { type: "number", description: "The module folder depth (1–20); default .claude/wit.json's architecture.depth, else chosen from the tree." },
         range: scopeProps.range,
@@ -738,9 +802,9 @@ export const TOOLS: Tool[] = [
     name: "wit_practices",
     metrics: { on: "practices.on", adherence: "practices.adherence", "gain.usd": "practices.gain", "items.on": "practices.itemsOn", "verified.share": "tasks.verified" },
     description:
-      "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved so far once the difference is proven; and `verified`, the share (0–1) of fix and feature tasks that changed source with a passing run after their last source edit.",
-    inputSchema: { type: "object", properties: { project: scopeProps.project } },
-    run: (p, _input, now) => ({ ...practicesReport(p.db, now, isEnabled(), p.root), items: itemsView(p.root) }),
+      "The working practices (TDD, coverage, testing pyramid, SOLID, requirements, research, plan, mockup, parallel work) and the router: each one's switch, how well tasks followed it, and with-versus-without contrast on its measure, cost, time, corrections and rework, with a verdict and what it saved in the range (default 30d) once the difference is proven; `verified`, the share (0–1) of fix and feature tasks that changed source with a passing run after their last source edit; `rate`, your hourly rate; and `tools`: which hooks, skills and agents carry each practice, what their waits cost at your rate against the time it saved, every tool with its runs, p95, blocks, status and why it needs a look, and the practices that need one.",
+    inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project } },
+    run: (p, input, now) => practicesPage(p, input.range === undefined ? "30d" : scopeOf(input).range, now, isEnabled()),
   },
   {
     name: "wit_item_toggle",
@@ -772,7 +836,7 @@ export const TOOLS: Tool[] = [
     mcp: false,
     description: "Asks Claude (Sonnet, through your own claude CLI login) to score the SOLID design of a sample of recent coding tasks without being told which had the practice. Spends tokens and sends code to Claude: only when asked.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
-    run: (p, _input, now) => judgeSolid(p.db, now, p.root),
+    run: (p, _input, now) => judgeSolid(p.db, now, p.root, undefined, slug(p.root)),
   },
   {
     name: "wit_actions",
@@ -819,7 +883,7 @@ export const TOOLS: Tool[] = [
       properties: { session: { type: "string" }, at: { type: "number" }, project: scopeProps.project },
       required: ["session", "at"],
     },
-    run: (p, input, now) => judge(p.db, String(input.session), Number(input.at), now),
+    run: (p, input, now) => judge(p.db, String(input.session), Number(input.at), now, slug(p.root)),
   },
   {
     name: "wit_prompt_feedback",
@@ -846,12 +910,12 @@ export const TOOLS: Tool[] = [
   {
     name: "wit_definitions",
     description:
-      "What every number Wit shows means: name, plain-language definition, formula, data source, unit, which way is better, good/bad bands, related metrics and dashboard view (and, on Code, the View: pic tests, else the Map). Give an id (e.g. tokens.cacheHitRate) for one metric and its related ones, or a view (overview, flow, code, cost, practices, setup, coach, discover; quality is an alias for the metrics on Code › Tests).",
+      "What every number Wit shows means: name, plain-language definition, formula, data source, unit, which way is better, good/bad bands, related metrics and dashboard view (and, on Code, the View: pic tests or delivery, else the Map; on Practices, pic tools, products or machine, else By practice). Give an id (e.g. tokens.cacheHitRate) for one metric and its related ones, or a view (overview, code, cost, practices, coach, improvements; quality is an alias for the metrics on Code › Tests, flow for those on Code › Delivery, setup for those on Practices' Tools, Products and Machine, discover for Improvements').",
     inputSchema: {
       type: "object",
       properties: {
         id: { type: "string", description: "One metric id, e.g. ci.medianRun." },
-        view: { type: "string", enum: ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover", "quality"], description: "Only this view's metrics; quality: the Tests View's, as the Quality tab was." },
+        view: { type: "string", enum: ["overview", "flow", "code", "cost", "practices", "coach", "improvements", "discover", "quality", "setup"], description: "Only this view's metrics; quality: the Tests View's, as the Quality tab was; flow: the Delivery View's, as the Flow tab was; setup: Practices' Tools, Products and Machine Views', as Setup's were; discover: Improvements', as Discover's are there now." },
       },
     },
     run: (_p, input) => definitionsView(input),
@@ -867,6 +931,7 @@ export const TOOLS: Tool[] = [
   ...discoverTools(),
   ...EVOLUTION_TOOLS,
   ...MUTE_TOOLS,
+  ...REPLAY_TOOLS,
 ];
 
 /**

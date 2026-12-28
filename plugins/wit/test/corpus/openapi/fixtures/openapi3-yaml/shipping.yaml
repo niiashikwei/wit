@@ -1,0 +1,85 @@
+openapi: '3.0.1'
+info:
+  title: Shipping
+  version: '1.0.0'
+x-tagGroups:
+  - name: Core
+    tags:
+      - shipments
+paths:
+  /shipments:
+    post:
+      summary: Post shipments
+      operationId: postShipments
+      tags:
+        - shipments
+      responses:
+        200:
+          description: OK
+    get:
+      summary: Get shipments
+      operationId: getShipments
+      tags:
+        - shipments
+      responses:
+        200:
+          description: OK
+    x-controller: items
+  /shipments/{shipmentId}:
+    get:
+      summary: Get shipment
+      operationId: getShipment
+      parameters:
+        - name: shipmentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    patch:
+      summary: Patch shipment
+      operationId: patchShipment
+      parameters:
+        - name: shipmentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete shipment
+      operationId: deleteShipment
+      tags:
+        - shipment
+      parameters:
+        - name: shipmentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        204:
+          description: Deleted
+    x-get:
+      summary: vendor extension
+      responses:
+        200:
+          description: OK
+  /shipments/{shipmentId}/tracking:
+    get:
+      summary: Get tracking
+      operationId: getTracking
+      tags:
+        - tracking
+      responses:
+        200:
+          description: OK
+  x-amazon-apigateway-any-method:
+    get:
+      responses:
+        200:
+          description: proxy

@@ -1,0 +1,152 @@
+- main:
+  - heading "Practices › Products" [level=1]
+  - paragraph: Are my practices and tools helping?
+  - group "Scope":
+    - 'button "Project: proj. Switch project"': "Project: proj ▾"
+    - text: Branch
+    - combobox "Branch":
+      - option "All branches" [selected]
+      - option "feature/x"
+      - option "main"
+    - group "Narrowed to"
+    - group "Time range":
+      - button "1 h"
+      - button "Today"
+      - button "7 days" [pressed]
+      - button "30 days"
+      - button "90 days"
+      - button "All"
+    - button "Compare…"
+    - button "Refresh"
+    - text: Updated 0 s ago
+  - tabpanel "Practices":
+    - 'region "Depth: Operator, Practices"':
+      - navigation "Depth path":
+        - list:
+          - listitem:
+            - button "Construct"
+          - listitem:
+            - text: /
+            - button "proj"
+          - listitem: / Practices
+      - paragraph: "Depth: Operator, Practices"
+      - group "Operator terminal. + and − go deeper or up, arrows pan, Enter goes deeper, Escape goes up."
+      - paragraph: Operator · Practices
+      - navigation "Practices views":
+        - link "By practice":
+          - /url: "#practices?paradigm=matrix"
+        - link "Tools":
+          - /url: "#practices?paradigm=matrix&pic=tools"
+        - link "Products":
+          - /url: "#practices?paradigm=matrix&pic=products"
+        - link "Machine":
+          - /url: "#practices?paradigm=matrix&pic=machine"
+      - paragraph: Which AI product does better here?
+      - paragraph: 1 AI product worked here; Claude Code the most, with 2 sessions.
+      - paragraph: 3 signals
+      - group "Choose your depth":
+        - 'button "Blue pill Up: Mainframe"'
+        - 'button "Red pill Deeper: Source"'
+      - group "Pan":
+        - button "Pan up"
+        - button "Pan left"
+        - button "Pan right"
+        - button "Pan down"
+      - paragraph: Depth
+      - list "Depth":
+        - listitem:
+          - 'button "Construct : Every project"'
+        - listitem:
+          - 'button "Mainframe : The seven views"'
+        - listitem:
+          - 'button "Operator : Key numbers"'
+        - listitem:
+          - 'button "Source : One metric"'
+        - listitem:
+          - 'button "Code : Series and tables"'
+        - listitem:
+          - 'button "Wire : The items"'
+      - 'list "Signals: the key numbers"':
+        - listitem:
+          - button "AI products in use 1"
+          - button "What is AI products in use?": ⓘ
+        - listitem:
+          - button "Cost by product $0.31"
+          - button "What is Cost by product?": ⓘ
+        - listitem:
+          - button "Uses 12"
+          - button "What is Uses?": ⓘ
+      - region "Trace":
+        - heading "Trace" [level=2]
+        - list:
+          - listitem: AI products in use 1 Not judged
+          - listitem: Cost by product $0.31 Not judged
+          - listitem: Uses 12 Not judged
+          - listitem: Read the code for the full detail.
+    - status
+    - text: Code
+    - region "AI products":
+      - heading "AI products" [level=2]
+      - paragraph: Last 7 days. ≈ marks a cost partly priced by model family; unpriced tokens are never counted as $0.
+      - region "Each AI product's activity":
+        - table "Each AI product's activity":
+          - caption: Each AI product's activity
+          - rowgroup:
+            - row "Product Sessions Prompts Tokens Cost":
+              - columnheader "Product"
+              - columnheader "Sessions"
+              - columnheader "Prompts"
+              - columnheader "Tokens"
+              - columnheader "Cost"
+          - rowgroup:
+            - row "Claude Code 2 12 403k $0.31":
+              - rowheader "Claude Code"
+              - cell "2"
+              - cell "12"
+              - cell "403k"
+              - cell "$0.31"
+      - heading "Set up here" [level=3]
+      - list:
+        - listitem: Claude Code This project
+    - region "Most used":
+      - heading "Most used" [level=2]
+      - paragraph: Built-in tools, MCP servers (their tools together), skills, agents and hooks, across every product.
+      - region "Everything used, most first":
+        - table "Everything used, most first":
+          - caption: Everything used, most first
+          - rowgroup:
+            - row "Rank Name Kind Used from Uses Last used":
+              - columnheader "Rank"
+              - columnheader "Name"
+              - columnheader "Kind"
+              - columnheader "Used from"
+              - columnheader "Uses"
+              - columnheader "Last used"
+          - rowgroup:
+            - row "1 ship Skill Claude Code 8 54 min ago":
+              - cell "1"
+              - rowheader "ship"
+              - cell "Skill"
+              - cell "Claude Code"
+              - cell "8"
+              - cell "54 min ago"
+            - row "2 reviewer Agent Claude Code 4 56 min ago":
+              - cell "2"
+              - rowheader "reviewer"
+              - cell "Agent"
+              - cell "Claude Code"
+              - cell "4"
+              - cell "56 min ago"
+    - region "What changed":
+      - heading "What changed" [level=2]
+      - paragraph: Installs, updates, removals, first uses, the tuner's changes and practices switched on, newest first.
+      - list:
+        - listitem:
+          - text: First used ship 2026-06-01
+          - button "Before/after"
+        - listitem:
+          - text: First used reviewer 2026-06-01
+          - button "Before/after"
+        - listitem:
+          - text: First used Claude Code 2026-06-01
+          - button "Before/after"

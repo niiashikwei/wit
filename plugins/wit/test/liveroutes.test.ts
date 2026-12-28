@@ -4,12 +4,10 @@ import { test } from "node:test";
 import { CONNECTION_CODES, LIVE_ROUTES, liveAnswer, liveFailure, teaserReached } from "../web/src/liveroutes.js";
 
 const VIEW_ARGS = { range: "7d" };
-/** Setup's panels and the inputs they read with, as the page's panelArgs() gives them. */
+/** Practices › Tools' panels (what Setup's were, 2.16) and the inputs they read with, as the page's panelArgs() gives them. */
 const PANELS: Record<string, Record<string, unknown>> = {
-  wit_live: {},
-  wit_overview: { range: "30d" },
+  wit_overview: { range: "7d" },
   wit_timeline: { range: "24h" },
-  wit_coverage: { range: "7d" },
   wit_tokens: { range: "30d" },
   wit_items: { kind: "skill", range: "30d" },
 };
@@ -71,61 +69,61 @@ test("the definitions, tokens and prompts answers also set the page's own state"
 });
 
 // @req UI-26
-test("an answer for a Setup panel's input sets its state, hides its error line and draws it; the view is drawn again only on Setup", () => {
+test("an answer for a Practices panel's input sets its state, hides its error line and draws it; the view is drawn again only on Practices", () => {
   const cases: [string, string, string[]][] = [
-    ["wit_live", "live", ["render live"]],
-    ["wit_overview", "overview", ["hide err-overview", "render overview", "syncProject"]],
+    ["wit_overview", "overview", ["syncProject"]],
     ["wit_timeline", "tl", ["hide err-tl", "render timeline"]],
-    ["wit_coverage", "cov", ["hide err-cov", "render coverage"]],
     ["wit_tokens", "tok", ["hide err-tok", "render tokens"]],
     ["wit_items", "rows", ["hide err-table", "render table"]],
   ];
   for (const [tool, key, did] of cases) {
-    const p = page("setup", ["wit_products", "wit_definitions"]);
+    const p = page("practices", ["wit_products", "wit_definitions"]);
     liveAnswer(p, tool, PANELS[tool]!, { from: tool });
     assert.deepEqual(p.state[key], { from: tool }, tool);
     assert.deepEqual(p.did, ["connected", ...did, "redraw"], tool);
     const q = page("overview");
     liveAnswer(q, tool, PANELS[tool]!, { from: tool });
-    assert.deepEqual(q.did, ["connected", ...did], `${tool}: drawn, but the view on screen is not Setup`);
+    assert.deepEqual(q.did, ["connected", ...did], `${tool}: drawn, but the view on screen is not Practices`);
   }
-  // The panel's input and the views' alike (coverage reads 7d both ways): kept for the views and drawn in the panel.
-  const p = page("setup", ["wit_coverage"]);
-  liveAnswer(p, "wit_coverage", VIEW_ARGS, { c: 1 });
-  assert.deepEqual([p.state.sdlc.wit_coverage, p.state.cov], [{ c: 1 }, { c: 1 }]);
+  // The panel's input and the views' alike (overview reads 7d both ways): kept for the views and in the panel.
+  const p = page("practices", ["wit_overview"]);
+  liveAnswer(p, "wit_overview", VIEW_ARGS, { c: 1 });
+  assert.deepEqual([p.state.sdlc.wit_overview, p.state.overview], [{ c: 1 }, { c: 1 }]);
   // An answer for a panel's old input is not the panel's.
-  const q = page("setup");
+  const q = page("practices");
   liveAnswer(q, "wit_timeline", { range: "7d", session: "old" }, { old: true });
   assert.equal(q.state.tl, undefined);
   assert.deepEqual(q.did, ["connected"]);
 });
 
 // @req UI-26
-test("every Setup panel has a route that draws it, and each panel with an error line names it", () => {
+test("every Practices panel has a route that draws it, and each panel with an error line names it", () => {
   for (const tool of Object.keys(PANELS)) assert.equal(typeof LIVE_ROUTES[tool]?.panel, "function", tool);
+  // Setup's Running now and Coverage panels are gone (2.16): Overview has what's running, Tools' scope tables the usage check.
+  assert.ok(!("wit_live" in LIVE_ROUTES) && !("wit_coverage" in LIVE_ROUTES));
   assert.deepEqual(Object.entries(LIVE_ROUTES).filter(([, r]) => r.err).map(([t, r]) => [t, r.err]), [
-    ["wit_tokens", "err-tok"], ["wit_overview", "err-overview"], ["wit_timeline", "err-tl"], ["wit_coverage", "err-cov"], ["wit_items", "err-table"],
+    ["wit_tokens", "err-tok"], ["wit_timeline", "err-tl"], ["wit_items", "err-table"],
   ]);
 });
 
 // @req UI-26
-test("a failure: a connection problem is the page's; a Setup panel's shows on its line while Setup is on screen; the view on screen's marks it stale", () => {
+test("a failure: a connection problem is the page's; a Practices panel's shows on its line while Practices is on screen; the view on screen's marks it stale", () => {
   for (const code of CONNECTION_CODES) {
     const p = page();
     liveFailure(p, "wit_status", VIEW_ARGS, { code, message: code });
     assert.deepEqual(p.did, [`error ${code} page`], code);
   }
-  const p = page("setup");
+  const p = page("practices");
   liveFailure(p, "wit_timeline", PANELS.wit_timeline!, { code: "tool_error", message: "boom" });
   assert.deepEqual(p.did, ["error boom err-tl"]);
   const q = page("overview");
   liveFailure(q, "wit_timeline", PANELS.wit_timeline!, { code: "tool_error", message: "boom" });
-  assert.deepEqual(q.did, [], "Setup is not on screen");
-  const r = page("setup");
+  assert.deepEqual(q.did, [], "Practices is not on screen");
+  const r = page("practices");
   liveFailure(r, "wit_timeline", { range: "7d" }, new Error("old input"));
   assert.deepEqual(r.did, [], "the panel reads another input now");
-  const s = page("setup", ["wit_live"]);
-  liveFailure(s, "wit_live", PANELS.wit_live!, new Error("no line"));
+  const s = page("practices", ["wit_overview"]);
+  liveFailure(s, "wit_overview", PANELS.wit_overview!, new Error("no line"));
   assert.deepEqual(s.did, ["syncStatus"], "a panel with no error line of its own: only the view's status");
   const t = page();
   liveFailure(t, "wit_status", VIEW_ARGS, null);

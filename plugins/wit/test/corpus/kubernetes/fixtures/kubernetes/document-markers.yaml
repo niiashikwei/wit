@@ -1,0 +1,29 @@
+%YAML 1.2
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: after-directive
+...
+--- # a comment on the marker line
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: after-commented-marker
+...
+---
+...
+--- !!map
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: tagged-document
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: last-without-end
+  namespace: markers
+data:
+  separator: "---"
+  ender: "..."

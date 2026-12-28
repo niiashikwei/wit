@@ -1,0 +1,17 @@
+services:
+  base:
+    image: example/base:1
+    depends_on:
+      - logger
+  logger:
+    image: fluent/fluent-bit:3
+  web:
+    extends:
+      service: base
+    ports: ["80:80"]
+  admin:
+    extends:
+      file: common-services.yaml
+      service: webapp
+    depends_on:
+      - web

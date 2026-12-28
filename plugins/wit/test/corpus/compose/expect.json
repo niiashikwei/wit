@@ -1,0 +1,2439 @@
+{
+  "family": "compose",
+  "gate": "detector",
+  "rule": "A fixture is one compose file (compose-spec: compose.yaml with no version:; compose-legacy: docker-compose.yml with version \"2\" or \"3\"). A positive is each service, a key of a document's top-level services: mapping whose value is a mapping and whose key fits compose's service-name rule (letters, digits, '.', '_' and '-'), by its key (`service <key>`), and each of its depends_on entries in list form or map (condition) form naming another service the file defines, once (`depends <service> <dependency>`); a file's documents (---) are merged, as compose merges them. Nothing else is one: top-level x- extension blocks and x- fields, networks, volumes, configs, secrets and include:; links:, external_links:, volumes_from:, network_mode: service: and extends:; services: nested under another key or written as a list; depends_on text in a healthcheck test:, a command, an entrypoint, a label, an environment value, a block scalar or a comment; a depends_on entry naming the service itself, no service of the file, or that is not a name; depends_on written as a bare string; a services key whose value is not a mapping or whose key breaks the name rule. No labelled entity relies on a << merge key or an alias (the YAML-subset reader reads aliases as null, CODE-15).",
+  "positives": [
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service metrics"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends api db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends api cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service queue"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service worker"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service scheduler"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends worker queue"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends scheduler queue"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends scheduler worker"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends app db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service proxy"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends proxy app"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends app db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service base"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service logger"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service admin"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends base logger"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends admin web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service gateway"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service auth"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service orders"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service orders-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends gateway auth"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends gateway orders"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends orders orders-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service vpn"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service torrent"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service data"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service backup"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends torrent vpn"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service frontend"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service backend"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service migrate"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service search"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends frontend backend"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends frontend search"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends backend db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends backend migrate"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends migrate db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/documents/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/documents/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/documents/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/documents/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/documents/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends api db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/documents/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web.v2"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service api_v2"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service auth-svc"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service 1worker"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web.v2 api_v2"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web.v2 auth-svc"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends 1worker web.v2"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service storefront"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service catalog"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service catalog-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service search"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service cart"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service session"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service checkout"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service payments"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service payments-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service orders"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service orders-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service events"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service mailer"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends storefront catalog"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends storefront cart"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends storefront checkout"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends storefront session"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends catalog catalog-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends catalog search"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends cart session"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends checkout payments"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends checkout orders"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends checkout cart"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends payments payments-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends payments events"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends orders orders-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends orders events"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends mailer events"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service dev"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service postgres"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service mailhog"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service minio"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service createbuckets"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends dev postgres"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends dev mailhog"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends dev minio"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends createbuckets minio"
+    },
+    {
+      "fixture": "fixtures/compose-spec/override/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/override/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service debugger"
+    },
+    {
+      "fixture": "fixtures/compose-spec/override/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/override/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web debugger"
+    },
+    {
+      "fixture": "fixtures/compose-spec/override/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service loop"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service sidecar"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service probe"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends loop sidecar"
+    },
+    {
+      "fixture": "fixtures/compose-spec/include/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-spec/include/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service queue"
+    },
+    {
+      "fixture": "fixtures/compose-spec/include/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends app queue"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service vault-agent"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends app vault-agent"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service wait"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service queue"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends wait db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service worker"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends web cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service docs"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service readme"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends readme docs"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service keycloak"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service keycloak-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends keycloak keycloak-db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service frontend"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends frontend api"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "key": "depends api db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/wordpress/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service wordpress"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/wordpress/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/wordpress/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends wordpress db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service pgdata"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends web postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service sidekiq"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends app db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends app redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends sidekiq db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends sidekiq redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service visualizer"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service vote"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service result"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service worker"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends vote redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends result db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends worker db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends worker redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service rails"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service webpacker"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends rails postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends rails redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends rails webpacker"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service front-end"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service edge-router"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service catalogue"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service catalogue-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service carts"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service carts-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service orders"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service orders-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service shipping"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service queue-master"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service rabbitmq"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service payment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service user"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service user-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends front-end catalogue"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends front-end carts"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends front-end orders"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends front-end user"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends front-end payment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends edge-router front-end"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends catalogue catalogue-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends carts carts-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends orders orders-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends orders shipping"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends orders payment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends orders user"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends shipping rabbitmq"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends queue-master rabbitmq"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/sock-shop/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends user user-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service nginx"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service mysql"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service memcached"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service mailer"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service phpmyadmin"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends nginx app"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends phpmyadmin mysql"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/swarm-configs/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/swarm-configs/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/swarm-configs/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends web redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service api"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service worker"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends api db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends worker db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service gateway"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service kong-migrations"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service kong-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service konga"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends gateway kong-migrations"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends gateway kong-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends kong-migrations kong-db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends konga gateway"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service elasticsearch"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service logstash"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service kibana"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service filebeat"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service apm-server"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service curator"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends logstash elasticsearch"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends kibana elasticsearch"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends filebeat logstash"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends apm-server elasticsearch"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends apm-server kibana"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends curator elasticsearch"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service base"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service api"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service admin"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends web api"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends api db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service jupyter"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service mlflow"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service minio"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service airflow-scheduler"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service airflow-webserver"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service airflow-init"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends jupyter postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends jupyter mlflow"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends mlflow postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends mlflow minio"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends airflow-scheduler postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends airflow-scheduler airflow-init"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends airflow-webserver airflow-scheduler"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends airflow-init postgres"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/network-lookalike/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/network-lookalike/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/network-lookalike/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends app db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/flow-style/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service proxy"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/flow-style/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service whoami"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/flow-style/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service dashboard"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/flow-style/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends proxy whoami"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/flow-style/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends proxy dashboard"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/flow-style/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends dashboard whoami"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends web db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service api"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service traefik"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends api redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends traefik api"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service migrate"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service web"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service celery"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service rabbit"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends migrate db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends web migrate"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends web db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends celery db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service app"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service mongo"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service elastic"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service queue"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends app queue"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service consul"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service registrator"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service worker-a"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service worker-b"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends registrator consul"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends worker-a consul"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends worker-a registrator"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends worker-b consul"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service ok"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "service helper"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "key": "depends ok helper"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's links: entry metrics, which is no depends_on edge"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the pgdata volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/webapp/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the backend network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the x-service-defaults extension block"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the x-worker extension block shaped like a service"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the depends_on on queue inside the x-worker extension block"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a service-shaped ghost under the x-services extension block"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extensions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "ghost's depends_on on queue under x-services"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "what": "depends_on=db text in app's command"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "what": "depends_on: [cache] text in app's healthcheck test"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "what": "depends_on.sql in db's folded command"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a commented depends_on on cache inside db's block-scalar healthcheck test"
+    },
+    {
+      "fixture": "fixtures/compose-spec/command-text/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a commented-out depends_on on db under cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the nginx_conf config under top-level configs:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the app_settings config under top-level configs:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a fake service inside the app_settings config's content"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the db_password secret under top-level secrets:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/top-level-resources/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the site_cert secret under top-level secrets:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's extends: of base, which is no depends_on edge"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extends/compose.yaml",
+      "framework": "compose-spec",
+      "what": "admin's extends: of webapp in another file"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the edge network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the internal network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a depends_on label on the internal network"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the monitoring network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/networks/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the order-service network alias of orders"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "what": "backup's volumes_from: data, which is no depends_on edge"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "what": "backup's network_mode service:vpn, which is no depends_on edge"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the shared volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shared-namespaces/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the media volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the condition key inside frontend's depends_on entry for backend"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the required: false key inside frontend's depends_on entry for search"
+    },
+    {
+      "fixture": "fixtures/compose-spec/conditions/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the search profile named on the search service"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a services label under web's deploy:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a depends_on label on api naming cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a DEPENDS_ON environment variable on api naming cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a SERVICES environment variable on api naming worker"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a services: mapping nested under the profiles_doc key"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the worker service shape under the nested services:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/labels-and-env/compose.yaml",
+      "framework": "compose-spec",
+      "what": "worker's depends_on on api under the nested services:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a service key in Han script, which compose's name rule refuses"
+    },
+    {
+      "fixture": "fixtures/compose-spec/names/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a service key with a space, which compose's name rule refuses"
+    },
+    {
+      "fixture": "fixtures/compose-spec/shop/compose.yaml",
+      "framework": "compose-spec",
+      "what": "mailer's external_links: entry smtp_relay_1:smtp, a container outside the file"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the pg volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/devenv/compose.yaml",
+      "framework": "compose-spec",
+      "what": "minio named inside createbuckets' folded entrypoint"
+    },
+    {
+      "fixture": "fixtures/compose-spec/override/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's depends_on on cache, a service only the base file defines"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "what": "loop's depends_on on itself"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "what": "sidecar's depends_on entries that are a list, a mapping and an empty string"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "what": "probe's depends_on written as a bare string, which compose refuses"
+    },
+    {
+      "fixture": "fixtures/compose-spec/odd-entries/compose.yaml",
+      "framework": "compose-spec",
+      "what": "notes, a services key whose value is text"
+    },
+    {
+      "fixture": "fixtures/compose-spec/include/compose.yaml",
+      "framework": "compose-spec",
+      "what": "app's depends_on on shared-db, a service an included file defines"
+    },
+    {
+      "fixture": "fixtures/compose-spec/include/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the include: entries naming other compose files"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the x-depends extension block holding a depends_on list"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's x-depends_on extension field naming cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's x-owner extension field"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a depends_on label on web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a links label on web naming cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "what": "db's x-backup extension field with its own depends_on on web"
+    },
+    {
+      "fixture": "fixtures/compose-spec/extension-fields/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a logging tag on cache holding depends_on text"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the vault_token secret under top-level secrets:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the app_key external secret"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a db secret read from the environment"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the agent_hcl config under top-level configs:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a config named web shaped like a service"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the depends_on on app inside the web config"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a volume named app, like the app service"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a depends_on label on the app volume"
+    },
+    {
+      "fixture": "fixtures/compose-spec/vault/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the default network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "what": "depends_on text naming cache and queue in wait's folded command"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a comment naming db after db's healthcheck test"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "what": "depends_on text naming queue in cache's healthcheck test list"
+    },
+    {
+      "fixture": "fixtures/compose-spec/scripts/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a commented depends_on on cache in queue's entrypoint script"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's links: entry db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's links: entry db:database"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "what": "worker's links: entry db:postgres"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "what": "worker's external_links: entry redis_1"
+    },
+    {
+      "fixture": "fixtures/compose-spec/links/compose.yaml",
+      "framework": "compose-spec",
+      "what": "worker's external_links: entry project_db_1:mysql"
+    },
+    {
+      "fixture": "fixtures/compose-spec/services-list/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a services: list entry postgres:16"
+    },
+    {
+      "fixture": "fixtures/compose-spec/services-list/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a services: list entry redis:7 with alias cache"
+    },
+    {
+      "fixture": "fixtures/compose-spec/services-list/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a CI job named test at the root, with needs:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/nested/compose.yaml",
+      "framework": "compose-spec",
+      "what": "api under a services: mapping nested in stack:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/nested/compose.yaml",
+      "framework": "compose-spec",
+      "what": "db under the services: nested in stack:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/nested/compose.yaml",
+      "framework": "compose-spec",
+      "what": "api's depends_on on db under the services: nested in stack:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/nested/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web under services: nested in environments.staging"
+    },
+    {
+      "fixture": "fixtures/compose-spec/nested/compose.yaml",
+      "framework": "compose-spec",
+      "what": "web's depends_on on api in environments.staging"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the shadow service written inside docs' command block scalar"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "what": "shadow's depends_on on docs inside the command block scalar"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "what": "services: and depends_on: text in docs' description label"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a phantom service in readme's COMPOSE_SNIPPET environment value"
+    },
+    {
+      "fixture": "fixtures/compose-spec/block-scalars/compose.yaml",
+      "framework": "compose-spec",
+      "what": "phantom's depends_on on readme in COMPOSE_SNIPPET"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the kc_admin_password secret under top-level secrets:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the kc_db_password secret read from the environment"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a secret named keycloak, like the keycloak service"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the kc-data volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the kc-backups volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the idp network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the public network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the realm_json config under top-level configs:"
+    },
+    {
+      "fixture": "fixtures/compose-spec/identity/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the theme config with depends_on text in its content"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the x-env extension block"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the x-healthcheck extension block"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "what": "the x-api-template extension block shaped like a service"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "what": "x-api-template's depends_on on db"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a website key under the x-aliases extension block"
+    },
+    {
+      "fixture": "fixtures/compose-spec/templates/compose.yaml",
+      "framework": "compose-spec",
+      "what": "a database key under the x-aliases extension block"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/wordpress/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a wordpress volume under top-level volumes:, like the wordpress service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/wordpress/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a db volume under top-level volumes:, like the db service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/wordpress/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "WORDPRESS_DB_HOST naming db in wordpress's environment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "web's links: entry redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "postgres's volumes_from: pgdata"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-conditions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "sidekiq's extends: of app, which is no depends_on edge"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the frontend network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the backend network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the db-data volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/voting-swarm/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the restart_policy condition under vote's deploy:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the x-logging extension block"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the x-app extension block shaped like a service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/rails-extensions/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the depends_on list inside x-app"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "app's links: entry mysql"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "app's links: entry memcached"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "mailer's network_mode service:app"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/php-stack/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "phpmyadmin's external_links: entry shared_mysql_1:db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/swarm-configs/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the my_config config under top-level configs:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/swarm-configs/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the my_other_config config under top-level configs:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/swarm-configs/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the my_secret secret under top-level secrets:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/swarm-configs/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the my_other_secret secret under top-level secrets:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a commented-out services: block above services:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a commented-out legacy service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a commented-out depends_on entry cache under api"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a commented-out cache service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "depends_on=db text in worker's command"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/commented/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a trailing comment naming api after worker's depends_on"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "KONG_PG_HOST naming kong-db in gateway's environment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a depends_on=kong-db entry in konga's list environment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/kong/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "DB_HOST=kong-db in konga's list environment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the memlock ulimit under elasticsearch"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/elk/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the elk network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "web's extends: of base"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "api's extends: of api-base in common.yml"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/extends-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "admin's extends: base written as a string"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "MLFLOW_TRACKING_URI naming mlflow in jupyter's environment"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/ml-platform/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "postgres named inside mlflow's folded command"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/network-lookalike/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the data volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/network-lookalike/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the default network with an external name"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/network-lookalike/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a network named app shaped like a service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/network-lookalike/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the depends_on on db inside the app network"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a depends_on label on web naming cache"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a links label on web naming db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a commented-out links: on db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a volume named web, like the web service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the db-data volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a commented-out cache service at the end"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/labels-v2/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the commented-out depends_on of cache on db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the traefik services label under api's deploy:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the resource limits under api's deploy:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the web entrypoint named in traefik's command"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/traefik-deploy/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the traefik-public network under top-level networks:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/planned/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "search under services: nested in x-planned"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/planned/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "ingest under services: nested in x-planned"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/planned/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "search's depends_on on ingest in x-planned"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/planned/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the search-data volume under top-level volumes:"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "db named in migrate's wait-for command"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "migrate named in web's folded command"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/django-wait/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a --depends_on rabbit argument in celery's entrypoint"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "app's links: entry mongo"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "app's links: entry elastic:search"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "app's external_links: entry legacy_redis_1:redis"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/links-v3/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "queue's links: entry mongo:db"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the x-common extension block"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the depends_on list inside x-common"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the x-worker extension block shaped like a service"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/consul/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a worker-c key under x-notes"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "ok's depends_on on itself"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "ok's depends_on on missing, a service the file doesn't define"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "broken, a services key whose value is text"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "listy, a services key whose value is a list"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "a service key with a space, which compose's name rule refuses"
+    },
+    {
+      "fixture": "fixtures/compose-legacy/odd-values/docker-compose.yml",
+      "framework": "compose-legacy",
+      "what": "the depends_on on helper of the key with a space"
+    }
+  ]
+}

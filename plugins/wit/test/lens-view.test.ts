@@ -11,6 +11,7 @@ import {
   lensProducts, parseCompare, PRODUCT_ORDER, productColor, productLabel, renderBench, renderChanges, renderCompare, renderNeeds, renderProducts, renderRanking,
   renderSwitcher, renderTrials, SCAN_HOSTS, scanDisclosure, scanPanel, targetsDriver, targetsLead, targetsShow, valueText,
 } from "../web/src/lens.js";
+import { fmtDate } from "../web/src/format.js";
 
 const has = (html: string, ...parts: string[]) => {
   for (const p of parts) assert.ok(html.includes(p), `expected ${JSON.stringify(p)} in ${html.slice(0, 300)}`);
@@ -35,7 +36,7 @@ test("the product lens: fixed identity colours by product, chips with names, URL
   has(chips, 'role="group" aria-label="AI product"', '>All</button>', 'data-product="codex" aria-pressed="true"', 'data-product="" aria-pressed="false"', "Claude Code", 'class="sw"', "var(--s2)");
   has(lensChips(list, null), 'data-product="" aria-pressed="true"');
   has(lensChips(["claude-code"], "aider"), 'data-product="aider" aria-pressed="true"', "Aider");
-  assert.deepEqual(LENS_VIEWS, ["cost", "setup"]);
+  assert.deepEqual(LENS_VIEWS, ["cost", "practices"]);
   assert.equal(lensNote("flow", null), "");
   assert.equal(lensNote("cost", "codex"), "");
   has(lensNote("flow", "codex"), "Showing every product here", "Codex CLI lens");
@@ -72,8 +73,9 @@ test("every value Discover shows is a counterfactual, so it always carries ≈, 
 test("where something is set up reads the same everywhere: This project, Home folder · all projects, a plugin, or built-in", async () => {
   const { scopeLabel } = await import("../web/src/format.js");
   assert.deepEqual(["project", "user", "plugin", "other", undefined].map(scopeLabel), ["This project", "Home folder · all projects", "A plugin", "Built-in or elsewhere", "Built-in or elsewhere"]);
-  const shell = readFileSync(join(import.meta.dirname, "..", "web", "src", "shell.html"), "utf8");
-  assert.ok(shell.includes("W.scopeLabel(r.scope)"), "the Setup table uses the same words");
+  // 2.16: Practices › Tools' scope tables are headed the same way.
+  const tools = readFileSync(join(import.meta.dirname, "..", "web", "src", "practices.js"), "utf8");
+  assert.ok(tools.includes('[["wit", "Wit"], ["project", "This project"], ["home", "Home folder"]]'), "Tools' scope tables use the same words");
 });
 
 // @req INV-3 PROD-12
@@ -208,7 +210,7 @@ test("trials show where each stands, its verdict with confounders, and keep or r
   has(renderTrials([t("ready", { verdict: { advice: "revert", label: "Hurting", headline: "h" } })]), "p-bad", "Revert");
 });
 
-// @req BENCH-7
+// @req BENCH-7 DISC-13
 test("benchmarks: the plan, its likely cost against the budget, a confirm that names --yes, and results by arm", () => {
   has(renderBench(undefined), "wit serve", "wit bench run");
   has(renderBench({ suite: null }), "No benchmark suite", "wit bench init", "bench.json");
@@ -222,7 +224,13 @@ test("benchmarks: the plan, its likely cost against the budget, a confirm that n
   has(renderBench(b({ blocked: "Wit's budget has nothing left." })), "Blocked", "nothing left");
   has(renderBench(b({ runs: [] }), { canChange: true }), "wit bench run --yes");
   const round = { id: 1, startedAt: NOW, status: "done", note: "stopped early", runs: 4, results: [{ arm: "base", runs: 2, passed: 2, passRate: null, cost: null, minutes: null }, { arm: "tdd", runs: 2, passed: 1, passRate: cmp("hurting", "Hurting"), cost: cmp("helping", "Helping"), minutes: cmp("early", "Too early") }] };
-  has(renderBench(b({}, null, [round, { ...round, id: 2, note: null }])), "Round 1", "stopped early", "Round 2", "2 of 2", "baseline", "Hurting", "Helping", "Too early");
+  const two = renderBench(b({}, null, [round, { ...round, id: 2, note: null, startedAt: NOW + 86_400_000 }]));
+  has(two, "Round 1", "stopped early", "Round 2", "2 of 2", "baseline", "Hurting", "Helping", "Too early");
+  // The benchmarks are not a tile: the section leads with the last round, its date and arms, and Bench → goes to its results.
+  assert.ok(two.startsWith(`<section aria-labelledby="bench-h"><h2 id="bench-h">Benchmarks</h2><p class="bench-last">Last round: ${fmtDate(NOW + 86_400_000)}, base against tdd (<a href="#improvements?pic=catalogue" data-act="bench-round" data-round="2">Bench →</a>)</p>`), two.slice(0, 300));
+  has(two, '<li id="bench-round-2" tabindex="-1"><b>Round 2</b>', '<li id="bench-round-1" tabindex="-1"><b>Round 1</b>');
+  not(fresh, "bench-last");
+  assert.ok(fresh.startsWith('<section aria-labelledby="bench-h"><h2 id="bench-h">Benchmarks</h2><p class="note">Each run is a fresh git clone'), "with no round, the note leads");
   has(benchConfirm(b({ estimate: 3 })), "Run 4 benchmark runs?", "about $3.00", "wit bench run --yes", 'id="bench-dlg-h"', 'id="bench-dlg-d"');
   has(benchConfirm(b({})), "isn't known yet");
 });
@@ -324,7 +332,7 @@ test("a product lens with no sessions in the range says so, instead of $0 and a 
   const cost = renderSummary("cost", none, defs, { product: "codex" });
   assert.ok(cost.includes("No sessions for Codex CLI in this range."), cost.slice(0, 300));
   assert.ok(!cost.includes("$0.00") && !/healthy/.test(cost), "no $0 and no healthy headline");
-  assert.ok(renderSummary("setup", none, defs, { product: "codex" }).includes("No sessions for Codex CLI in this range."));
+  assert.ok(renderSummary("practices", none, defs, { product: "codex", pic: "tools" }).includes("No sessions for Codex CLI in this range."));
   assert.ok(!renderSummary("cost", none, defs, {}).includes("No sessions for"), "without a lens it is the whole project's numbers");
   const some = { ...none, wit_tasks: { ...none.wit_tasks, totals: { ...none.wit_tasks.totals, tasks: 3, cost: 1.5 } } };
   assert.ok(!renderSummary("cost", some, defs, { product: "codex" }).includes("No sessions for"));

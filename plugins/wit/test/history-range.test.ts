@@ -73,6 +73,16 @@ test("each rule's label: since the last release with its unreleased commits, wha
 });
 
 // @req ARCH-25
+test("a range's label counts one commit as one: 1 commit, 2 commits, in each rule's form", () => {
+  assert.equal(rangeLabel(1, "v2.11.1", "a1b2c3d", 1), "Since v2.11.1: 1 unreleased commit");
+  assert.equal(rangeLabel(1, "v2.11.1", "a1b2c3d", 2), "Since v2.11.1: 2 unreleased commits");
+  assert.equal(rangeLabel(2, "v2.11.0", "v2.11.1", 1), "What v2.11 shipped (v2.11.0 → v2.11.1, 1 commit)");
+  assert.equal(rangeLabel(2, "v2.11.0", "v2.11.1", 2), "What v2.11 shipped (v2.11.0 → v2.11.1, 2 commits)");
+  assert.equal(rangeLabel(3, "a1b2c3d", "e4f5a6b", 1), "Last 1 commit");
+  assert.equal(rangeLabel(3, "a1b2c3d", "e4f5a6b", 2), "Last 2 commits");
+});
+
+// @req ARCH-25
 test("the default range by its three rules gives the oracle's range, commit count and label for every case and every default-range seed", () => {
   for (const [name, s] of CASES) assert.deepEqual(srcRange(s), oracleRange(s), name);
   // Each seed forces its own rule.

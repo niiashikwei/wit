@@ -1,0 +1,7 @@
+databaseChangeLog:
+  - includeAll:
+      path: migrations/
+      relativeToChangelogFile: true
+  - include:
+      file: db/seed/seed.yml
+      context: test

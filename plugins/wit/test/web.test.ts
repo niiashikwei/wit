@@ -1,14 +1,15 @@
 import assert from "node:assert/strict";
+import { renderDelivery } from "../web/src/code/delivery.js";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bundle, inlinePage, MODULES } from "../build/inline.ts";
 import { hbars, histogram, legend, lineChart, niceMax, pyramid, ring, seriesVar, sparkline, squarify, stackedBars, treemap } from "../web/src/charts.js";
 import {
-  bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill,
+  bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtCount, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill,
 } from "../web/src/format.js";
 import {
-  categoryColor, renderAI, renderChurnHotspots, renderDelivery, renderHealth, renderQuality, renderResources, renderTests, renderTokens, TASK_PAGE,
+  categoryColor, renderAI, renderChurnHotspots, renderHealth, renderQuality, renderResources, renderTests, renderTokens, TASK_PAGE,
 } from "../web/src/views.js";
 
 const WEB = join(import.meta.dirname, "..", "web");
@@ -61,6 +62,13 @@ test("charts are SVG strings with themed colours, axes, tooltips and empty state
   const h = histogram([{ label: "< 1 h", count: 3 }, { label: "longer", count: 0 }], { color: "pink", label: "H", width: 200, height: 100 });
   has(h, "pink", 'aria-label="H"', ">3<", "&lt; 1 h");
   has(histogram([]), "Histogram");
+  // Marks over buckets (lead time's median and p90): a label above the bar, joined to it by a dashed line.
+  const m = histogram([{ label: "a", count: 4 }, { label: "b", count: 0 }], { label: "M", width: 200, height: 100, marks: [{ index: 1, label: "p90" }] });
+  has(m, '<g class="hist-mark" data-bucket="b">', ">p90</text>", "stroke-dasharray");
+  assert.ok(!histogram([{ label: "a", count: 4 }]).includes("hist-mark"));
+  // The marks take a band at the top, so the tallest bar's count stays below them.
+  const top = (svg: string) => Number(svg.match(/<rect class="seg" x="[\d.]+" y="([\d.]+)"/)![1]);
+  assert.ok(top(m) > top(histogram([{ label: "a", count: 4 }, { label: "b", count: 0 }], { width: 200, height: 100 })));
 });
 
 // @req QUAL-1 UI-3
@@ -73,6 +81,10 @@ test("the pyramid draws layers sized by their share and coloured by coverage, ea
   assert.ok(Number(pyramid([{ key: "unit", tests: 1 }], { width: 200 }).match(/width="([\d.]+)"/)![1]) <= 192, "a narrow chart caps the minimum");
   has(pyramid([]), "0 tests");
   has(pyramid([{ key: "e2e", label: "E", tests: 0 }]), 'data-path="e2e"');
+  // A one-test layer is "1 test", in its band and its tip; the tip's number is written as the band's is.
+  const one = pyramid([{ key: "unit", tests: 1 }, { key: "e2e", tests: 1_200 }]);
+  has(one, "1 test · 0%", "Unit: 1 test (0%)", "1.2k tests · 100%", "End-to-end: 1.2k tests (100%)");
+  assert.ok(!one.includes("1 tests"), "never 1 tests");
 });
 
 // @req QUAL-1 UI-3
@@ -130,17 +142,15 @@ const doraData = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-// @req FLOW-1 UI-3
-test("the delivery tab shows the four DORA metrics, weekly deploys, lead times, CI and recent deploys", () => {
-  const html = renderDelivery(doraData());
-  has(html, "Deployment frequency", "0.7/wk", "High · 3 deploys", "Lead time for changes", "Change failure rate", "33%", "Time to restore", "rule <code>main</code>", "Deploys per week", "Lead time distribution", "Runs passing", "95%", "tests", "Recent deploys", "abcdef1234", "Add &lt;x&gt;", "t-ai", "revert · fixed in 5.0 s", "pending", "incident");
-  const warnCi = renderDelivery(doraData({ ci: { runs: 4, passRate: 0.8, p50: null, workflows: [] } }));
-  has(warnCi, "kpi warn");
-  const badCi = renderDelivery(doraData({ ci: { runs: 4, passRate: 0.5, p50: null, workflows: [] } }));
-  has(badCi, "kpi bad");
-  const empty = renderDelivery(doraData({ deploys: 0, source: "gh", recent: [], ci: { runs: 0, passRate: null, p50: null, workflows: [] }, frequency: { perDay: 0, perWeek: 0, band: null } }));
-  has(empty, "GitHub", "No deploys in this range.", '"gh": true', "–");
-  has(renderDelivery(null), "Waiting");
+// @req FLOW-1 UI-3 FLOW-14
+test("Code › Delivery shows weekly deploys, lead times, CI and recent deploys (the DORA four are its key numbers)", () => {
+  const html = renderDelivery({ wit_dora: doraData() }, "");
+  has(html, "rule <code>main</code>", "Deploys per week", "Lead time", "Runs passing", "95%", "Recent deploys", "abcdef1234", "Add &lt;x&gt;", "revert · fixed in 5.0 s", "pending", "incident");
+  const warnCi = renderDelivery({ wit_dora: doraData({ ci: { runs: 4, passRate: 0.8, p50: null, workflows: [] } }) }, "");
+  has(warnCi, "below 100%: 1 failed");
+  const empty = renderDelivery({ wit_dora: doraData({ deploys: 0, source: "gh", rule: "gh-deployments", recent: [], ci: { runs: 0, passRate: null, p50: null, workflows: [] }, frequency: { perDay: 0, perWeek: 0, band: null } }) }, "");
+  has(empty, "GitHub", "No deploys in this range.", '"gh": true');
+  has(renderDelivery({ wit_dora: null }, ""), "Loading…");
 });
 
 const node = (key: string, tests: number, over: Record<string, unknown> = {}) => ({
@@ -250,6 +260,19 @@ const qualityData = (over: Record<string, unknown> = {}) => ({
   changedCoverage: { files: 5, measured: 3, lines: 0.75, lowest: [{ path: "a.ts", lines: 0.5, linesTotal: 10 }, { path: "b.ts", lines: 0.7, linesTotal: 10 }, { path: "c.ts", lines: 0.9, linesTotal: 10 }] },
   weeks: [{ week: 0, commits: 3, aiCommits: 2, tokens: 10 }],
   ...over,
+});
+
+// @req UI-3
+test("a count and its noun: one is one, any other count takes the plural, the number formatted as fmtNum", () => {
+  assert.deepEqual([fmtCount(1, "commit"), fmtCount(2, "commit"), fmtCount(0, "file"), fmtCount(12_000, "line"), fmtCount(1, "child", "children"), fmtCount(3, "child", "children")], ["1 commit", "2 commits", "0 files", "12k lines", "1 child", "3 children"]);
+});
+
+// @req QUAL-2 UI-3
+test("the AI co-authored commits tiles count one commit as one: 1 commit, 2 commits", () => {
+  has(renderAI(qualityData({ commits: 1, ai: { commits: 1, share: 1, linesAdded: 5, lineShare: 1 } }), tasksData()), "1 of 1 commit ·");
+  has(renderAI(qualityData(), tasksData()), "6 of 10 commits ·");
+  has(renderHealth(healthData({ ai: { share: 1, commits: 1 } })), ">1 commit<");
+  has(renderHealth(healthData()), ">2 commits<");
 });
 
 // @req QUAL-2 UI-3
@@ -378,13 +401,19 @@ test("the page is built from its modules into one file, with each module's expor
   const page = inlinePage("<p>x</p><!-- @inline lib -->", () => 'export const s = "</script>";');
   assert.ok(page.includes("<\\/script>"));
   assert.throws(() => inlinePage("<p>no marker</p>", () => ""), /marker/);
-  assert.deepEqual(MODULES.slice(0, 6), ["format.js", "charts.js", "lens.js", "views.js", "code/pics.js", "nav.js"], "the Code tab's Views before nav.js, which reads them as it loads");
-  assert.equal(MODULES[6], "live.js", "the live data manager is on W before the paradigms and the shell");
+  assert.deepEqual(MODULES.slice(0, 11), ["format.js", "charts.js", "lens.js", "views.js", "briefing.js", "briefing-ask.js", "improvements.js", "code/pics.js", "code/metric-pics.js", "practices.js", "nav.js"], "the Pages' Views (Code's, Practices' and Improvements'), each Code metric's View, the Overview briefing and Practices' Views before nav.js, which reads them as it loads");
+  assert.equal(MODULES[11], "live.js", "the live data manager is on W before the paradigms and the shell");
   // The committed page is what the build makes from web/src.
   const built = inlinePage(readFileSync(join(WEB, "src", "shell.html"), "utf8"), (f) => readFileSync(join(WEB, "src", f), "utf8"));
   assert.equal(readFileSync(join(WEB, "dashboard.html"), "utf8"), built, "run npm run build");
-  for (const v of ["overview", "flow", "code", "cost", "setup", "improvements", "glossary"]) assert.ok(built.includes(`data-view="${v}"`), v);
+  for (const v of ["overview", "code", "cost", "practices", "improvements", "glossary"]) assert.ok(built.includes(`data-view="${v}"`), v);
+  assert.ok(!built.includes('data-view="setup"'), "Setup is Practices › Tools now (2.16): no panel of its own");
+  assert.ok(!built.includes('data-view="flow"'), "Flow is Code › Delivery now (2.16): no panel of its own");
+  // Every element the shell's script reaches by id is in the page or one of its templates (a removed panel's id would throw on load).
+  const refs = new Set([...built.matchAll(/\$\("#([\w-]+)"\)|getElementById\("([\w-]+)"\)/g)].map((m) => m[1] ?? m[2]));
+  assert.deepEqual([...refs].filter((id) => !built.includes(`id="${id}`)), [], "ids the script reaches that nothing makes");
   assert.ok(!built.includes('data-view="quality"'), "Quality is Code › Tests now (UI-34): no panel of its own");
+  assert.ok(!built.includes('data-view="flow"'), "Flow is Code › Delivery now (FLOW-14): no panel of its own");
   assert.ok(!/fonts\.googleapis|https:\/\/cdn/.test(built), "no CDN dependency");
 });
 
@@ -412,9 +441,9 @@ test("the tokens tab costs each git branch whole, and says when a reply had no b
 });
 
 // @req FLOW-2
-test("the delivery tab says when the deploy rule was picked automatically, and how to choose one", () => {
-  has(renderDelivery(doraData({ rule: "tag:v*", ruleDetected: true })), "tag:v*", "picked from this project's tags and branches", ".claude/wit.json");
-  assert.ok(!renderDelivery(doraData()).includes("picked from"));
+test("Code › Delivery says when the deploy rule was picked automatically, and how to choose one", () => {
+  has(renderDelivery({ wit_dora: doraData({ rule: "tag:v*", ruleDetected: true }) }, ""), "tag:v*", "picked from this project's tags and branches", ".claude/wit.json");
+  assert.ok(!renderDelivery({ wit_dora: doraData() }, "").includes("picked from"));
 });
 
 // @req FLOW-3

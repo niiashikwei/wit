@@ -1,0 +1,129 @@
+{
+    "openapi": "3.0.3",
+    "info": {
+        "title": "Loans",
+        "version": "1.0.0"
+    },
+    "servers": [
+        {
+            "url": "https://lib.example.com/api/v3"
+        }
+    ],
+    "paths": {
+        "/loans": {
+            "post": {
+                "summary": "Post loans",
+                "operationId": "postLoans",
+                "tags": [
+                    "loans"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "get": {
+                "summary": "Get loans",
+                "operationId": "getLoans",
+                "tags": [
+                    "loans"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "servers": [
+                {
+                    "url": "https://files.example.com/v2",
+                    "description": "get: files host"
+                }
+            ]
+        },
+        "/loans/{loanId}": {
+            "get": {
+                "summary": "Get loan",
+                "operationId": "getLoan",
+                "tags": [
+                    "loan"
+                ],
+                "parameters": [
+                    {
+                        "name": "loanId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "patch": {
+                "summary": "Patch loan",
+                "operationId": "patchLoan",
+                "tags": [
+                    "loan"
+                ],
+                "parameters": [
+                    {
+                        "name": "loanId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            },
+            "delete": {
+                "summary": "Delete loan",
+                "operationId": "deleteLoan",
+                "tags": [
+                    "loan"
+                ],
+                "parameters": [
+                    {
+                        "name": "loanId",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "204": {
+                        "description": "Deleted"
+                    }
+                }
+            },
+            "x-controller": "items"
+        },
+        "/loans/{loanId}/renewals": {
+            "get": {
+                "summary": "Get renewals",
+                "operationId": "getRenewals",
+                "tags": [
+                    "renewals"
+                ],
+                "responses": {
+                    "200": {
+                        "description": "OK"
+                    }
+                }
+            }
+        }
+    }
+}

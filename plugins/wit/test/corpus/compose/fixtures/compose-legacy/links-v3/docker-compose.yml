@@ -1,0 +1,19 @@
+version: "3"
+services:
+  app:
+    image: example/app:7
+    links:
+      - mongo
+      - "elastic:search"
+    external_links:
+      - legacy_redis_1:redis
+    depends_on:
+      - queue
+  mongo:
+    image: mongo:4.4
+  elastic:
+    image: elasticsearch:7.17.22
+  queue:
+    image: rabbitmq:3.8
+    links:
+      - mongo:db

@@ -1,0 +1,52 @@
+apiVersion: keda.sh/v1alpha1
+kind: TriggerAuthentication
+metadata:
+  name: rabbitmq-auth
+  namespace: orders
+spec:
+  secretTargetRef:
+  - parameter: host
+    name: rabbitmq-conn
+    key: uri
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledObject
+metadata:
+  name: order-processor
+  namespace: orders
+spec:
+  scaleTargetRef:
+    name: order-processor-deploy
+  minReplicaCount: 0
+  maxReplicaCount: 30
+  triggers:
+  - type: rabbitmq
+    metadata:
+      queueName: orders
+      mode: QueueLength
+      value: "20"
+    authenticationRef:
+      name: rabbitmq-auth
+---
+apiVersion: keda.sh/v1alpha1
+kind: ScaledJob
+metadata:
+  name: report-builder
+  namespace: orders
+spec:
+  jobTargetRef:
+    template:
+      metadata:
+        name: report-builder-pod
+      spec:
+        containers:
+        - name: builder
+          image: ghcr.io/example/report-builder:1.0
+        restartPolicy: Never
+  triggers:
+  - type: cron
+    metadata:
+      timezone: Etc/UTC
+      start: 0 6 * * *
+      end: 0 7 * * *
+      desiredReplicas: "1"

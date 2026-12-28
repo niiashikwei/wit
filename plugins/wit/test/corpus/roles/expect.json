@@ -1,0 +1,1794 @@
+{
+  "family": "roles",
+  "gate": "detector",
+  "rule": [
+    "A positive is one type that plays a DDD role, keyed `<role> <Symbol>` with the role one of aggregate-root, entity, value-object, repository, domain-service and application-service, and never the file.",
+    "Types are classes, interfaces, records and structs (TypeScript and JavaScript classes and interfaces, Python classes, Java and Kotlin classes, interfaces and records, C# classes, interfaces, records and structs), nested ones included, in files outside test code (test, tests and __tests__ folders, test source sets and *.UnitTests projects, test_*.py modules).",
+    "A type takes a role only from its own declaration: a type-level marker on it, or a base it names (extends, implements, a C# or Kotlin base list, Python's bases), read by the base's last dotted name with generic arguments dropped. Names alone, folders, annotations on members (Axon's @CommandHandler and @EventHandler methods), generic constraints (`<T extends Entity>`, `where T : Entity`), parameter, field and return types, class literals, comments and strings give nothing.",
+    "Markers: jMolecules' @AggregateRoot, @Entity, @ValueObject, @Repository and @Service (a domain service) from org.jmolecules.ddd.annotation, imported, wildcard-imported or fully qualified; a project's own @AggregateRoot, @ValueObject or @DomainService annotation; Axon's @Aggregate and @AggregateRoot; Spring's @Repository stereotype; NestJS CQRS's @CommandHandler(…) and @QueryHandler(…) (an application service); protean's @<domain>.aggregate, .entity, .value_object, .repository, .domain_service and .application_service; eventsourcing's @aggregate.",
+    "Not markers: JPA, Jakarta and Hibernate @Entity, @Embeddable and @MappedSuperclass, TypeORM's and MikroORM's @Entity(), EF Core's [Table] and [Owned], Spring's @Service and @Component, NestJS's @Injectable(), @Controller, @EventsHandler and @Saga, Axon's @Saga, and protean's .event and .command.",
+    "Bases: aggregate-root for AggregateRoot, IAggregateRoot, Aggregate, BaseAggregate and any name ending in AggregateRoot (ABP's FullAuditedAggregateRoot); entity for Entity, IEntity, EntityBase, protean's BaseEntity and ABP's FullAuditedEntity, AuditedEntity and CreationAuditedEntity; value-object for ValueObject, IValueObject, BaseValueObject and jMolecules' Identifier; repository for any name ending in Repository (Repository, IRepository, IReadRepository, AbstractRepository, BaseRepository, Spring Data's JpaRepository and CrudRepository, MikroORM's EntityRepository, ABP's EfCoreRepository, a project's own IOrderRepository) and RepositoryBase; domain-service for DomainService, IDomainService and BaseDomainService; application-service for any name ending in ApplicationService or AppService (ABP's CrudAppService), UseCase, IUseCase, CommandHandler, ICommandHandler, QueryHandler, IQueryHandler and MediatR's IRequestHandler.",
+    "When a type has several roles the first of aggregate-root, entity, value-object, repository, domain-service and application-service is its role (`Order : Entity, IAggregateRoot` is an aggregate root).",
+    "No role: the base types themselves (a type named exactly as a base above, such as a seedwork AggregateRoot that extends Entity); a base that resolves to an unrelated library that gives the same name (Home Assistant's Entity, Django's Aggregate, Pulp's Repository, Pony ORM's db.Entity, PyGithub's Repository, Backstage's Entity, Excalibur's Entity, nodegit's Repository, mongoose's Aggregate, Minecraft's, Bukkit's and Ashley's Entity, JGit's Repository and FileRepository, Dynamics' Microsoft.Xrm.Sdk Entity, LibGit2Sharp's Repository, Open RIA Services' DomainService); persistence-only types with no DDD base (ORM entities, active records, embeddables, mapped superclasses, Django, SQLAlchemy and pydantic models); events, commands, queries, notification and event handlers (INotificationHandler, IEventHandler, EventHandler), sagas, pipeline behaviors, DTOs, enumerations and exceptions; and types merely named *Entity, *AggregateRoot, *ValueObject, *Repository, *DomainService or *Service.",
+    "The labels are exhaustive: every type in a fixture that plays a role is a positive, and every planted lookalike is a negative saying what it imitates; a type that imitates nothing (a helper, a message with no base) needs no label."
+  ],
+  "positives": [
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/domain/order.aggregate.ts",
+      "framework": "node",
+      "key": "aggregate-root Order"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/domain/order-line.entity.ts",
+      "framework": "node",
+      "key": "entity OrderLine"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/shared/domain/money.ts",
+      "framework": "node",
+      "key": "value-object Money"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/domain/order.repository.ts",
+      "framework": "node",
+      "key": "repository OrderRepository"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/infrastructure/typeorm-order.repository.ts",
+      "framework": "node",
+      "key": "repository TypeOrmOrderRepository"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/application/commands/place-order.handler.ts",
+      "framework": "node",
+      "key": "application-service PlaceOrderHandler"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/application/queries/get-order.handler.ts",
+      "framework": "node",
+      "key": "application-service GetOrderHandler"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/invoice.ts",
+      "framework": "node",
+      "key": "aggregate-root Invoice"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/invoice.ts",
+      "framework": "node",
+      "key": "entity InvoiceLine"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/invoice.ts",
+      "framework": "node",
+      "key": "value-object InvoiceNumber"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/tax-policy.ts",
+      "framework": "node",
+      "key": "domain-service TaxPolicy"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/application/issue-invoice.ts",
+      "framework": "node",
+      "key": "application-service IssueInvoice"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/invoice-repository.ts",
+      "framework": "node",
+      "key": "repository InvoiceRepository"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/infra/knex-invoice-repository.ts",
+      "framework": "node",
+      "key": "repository KnexInvoiceRepository"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/currency.ts",
+      "framework": "node",
+      "key": "value-object Currency"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/customer.ts",
+      "framework": "node",
+      "key": "aggregate-root Customer"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/payment.js",
+      "framework": "node",
+      "key": "entity Payment"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/payment.js",
+      "framework": "node",
+      "key": "value-object PaymentMethod"
+    },
+    {
+      "fixture": "fixtures/node/rental/src/rental/domain/car.ts",
+      "framework": "node",
+      "key": "aggregate-root Car"
+    },
+    {
+      "fixture": "fixtures/node/rental/src/rental/domain/plate.ts",
+      "framework": "node",
+      "key": "value-object Plate"
+    },
+    {
+      "fixture": "fixtures/node/rental/src/rental/domain/booking.ts",
+      "framework": "node",
+      "key": "entity Booking"
+    },
+    {
+      "fixture": "fixtures/node/rental/src/rental/domain/pricing.domain-service.ts",
+      "framework": "node",
+      "key": "domain-service RentalPricing"
+    },
+    {
+      "fixture": "fixtures/node/rental/src/rental/app/rent-car.use-case.ts",
+      "framework": "node",
+      "key": "application-service RentCarUseCase"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/loan.ts",
+      "framework": "node",
+      "key": "aggregate-root Loan"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/patron.ts",
+      "framework": "node",
+      "key": "aggregate-root Patron"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/patron-id.ts",
+      "framework": "node",
+      "key": "value-object PatronId"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/hold.ts",
+      "framework": "node",
+      "key": "value-object HoldId"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/hold.ts",
+      "framework": "node",
+      "key": "entity Hold"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/patrons.ts",
+      "framework": "node",
+      "key": "repository Patrons"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/infra/mikro-patrons.ts",
+      "framework": "node",
+      "key": "repository MikroPatrons"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/overdue-policy.ts",
+      "framework": "node",
+      "key": "domain-service OverduePolicy"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/application/place-hold.ts",
+      "framework": "node",
+      "key": "application-service PlaceHold"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/application/checkout-book.ts",
+      "framework": "node",
+      "key": "application-service CheckoutBookHandler"
+    },
+    {
+      "fixture": "fixtures/node/library/src/catalog/domain/book.js",
+      "framework": "node",
+      "key": "aggregate-root Book"
+    },
+    {
+      "fixture": "fixtures/node/library/src/catalog/domain/isbn.js",
+      "framework": "node",
+      "key": "value-object Isbn"
+    },
+    {
+      "fixture": "fixtures/node/library/src/catalog/infra/sequelize-book-repo.js",
+      "framework": "node",
+      "key": "repository SequelizeBookRepository"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/transaction.aggregate.ts",
+      "framework": "node",
+      "key": "aggregate-root Transaction"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/refund.entity.ts",
+      "framework": "node",
+      "key": "entity Refund"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/card.ts",
+      "framework": "node",
+      "key": "value-object CardNumber"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/card.ts",
+      "framework": "node",
+      "key": "value-object ExpiryDate"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/card.ts",
+      "framework": "node",
+      "key": "entity CardHolder"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/fraud-check.service.ts",
+      "framework": "node",
+      "key": "domain-service FraudCheck"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/application/capture-payment.handler.ts",
+      "framework": "node",
+      "key": "application-service CapturePaymentHandler"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/application/payment-app.service.ts",
+      "framework": "node",
+      "key": "application-service PaymentAppService"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/transaction.repository.ts",
+      "framework": "node",
+      "key": "repository ITransactionRepository"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/infra/pg-transaction.repository.ts",
+      "framework": "node",
+      "key": "repository PgTransactionRepository"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/model.py",
+      "framework": "python",
+      "key": "value-object OrderLine"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/model.py",
+      "framework": "python",
+      "key": "entity Batch"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/model.py",
+      "framework": "python",
+      "key": "aggregate-root Product"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/adapters/repository.py",
+      "framework": "python",
+      "key": "repository SqlAlchemyRepository"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/allocation_policy.py",
+      "framework": "python",
+      "key": "domain-service AllocationPolicy"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "key": "aggregate-root Product"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "key": "entity Variant"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "key": "value-object Price"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "key": "repository ProductRepository"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "key": "domain-service Pricing"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "key": "application-service CatalogService"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/aggregates.py",
+      "framework": "python",
+      "key": "value-object Address"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/aggregates.py",
+      "framework": "python",
+      "key": "entity LineItem"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/aggregates.py",
+      "framework": "python",
+      "key": "aggregate-root Order"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/repository.py",
+      "framework": "python",
+      "key": "repository OrderRepository"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/services.py",
+      "framework": "python",
+      "key": "domain-service ShippingCalculator"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/services.py",
+      "framework": "python",
+      "key": "application-service OrderingService"
+    },
+    {
+      "fixture": "fixtures/python/es_school/dogschool/domainmodel.py",
+      "framework": "python",
+      "key": "aggregate-root Dog"
+    },
+    {
+      "fixture": "fixtures/python/es_school/dogschool/domainmodel.py",
+      "framework": "python",
+      "key": "aggregate-root School"
+    },
+    {
+      "fixture": "fixtures/python/es_school/dogschool/trainer.py",
+      "framework": "python",
+      "key": "aggregate-root Trainer"
+    },
+    {
+      "fixture": "fixtures/python/es_school/dogschool/trainer.py",
+      "framework": "python",
+      "key": "aggregate-root Session"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/domain.py",
+      "framework": "python",
+      "key": "value-object AccountNumber"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/domain.py",
+      "framework": "python",
+      "key": "value-object Balance"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/domain.py",
+      "framework": "python",
+      "key": "aggregate-root Account"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/domain.py",
+      "framework": "python",
+      "key": "entity Statement"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/repository.py",
+      "framework": "python",
+      "key": "repository AccountRepository"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/repository.py",
+      "framework": "python",
+      "key": "repository SqlAccountRepository"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/transfer.py",
+      "framework": "python",
+      "key": "domain-service TransferService"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/app.py",
+      "framework": "python",
+      "key": "application-service OpenAccount"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/app.py",
+      "framework": "python",
+      "key": "application-service CloseAccount"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/handlers.py",
+      "framework": "python",
+      "key": "application-service OpenAccountHandler"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/vehicle.py",
+      "framework": "python",
+      "key": "value-object Vin"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/vehicle.py",
+      "framework": "python",
+      "key": "value-object Mileage"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/vehicle.py",
+      "framework": "python",
+      "key": "entity Engine"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/vehicle.py",
+      "framework": "python",
+      "key": "aggregate-root Vehicle"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/maintenance.py",
+      "framework": "python",
+      "key": "domain-service MaintenancePlanner"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/ports.py",
+      "framework": "python",
+      "key": "repository VehicleRepository"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/adapters/mongo.py",
+      "framework": "python",
+      "key": "repository MongoVehicleRepository"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/application/commands.py",
+      "framework": "python",
+      "key": "application-service RegisterVehicleHandler"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/application/commands.py",
+      "framework": "python",
+      "key": "application-service ScheduleServiceHandler"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/application/queries.py",
+      "framework": "python",
+      "key": "application-service VehicleByVinHandler"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/Order.java",
+      "framework": "jvm",
+      "key": "aggregate-root Order"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/Order.java",
+      "framework": "jvm",
+      "key": "value-object OrderId"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/LineItem.java",
+      "framework": "jvm",
+      "key": "entity LineItem"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/Quantity.java",
+      "framework": "jvm",
+      "key": "value-object Quantity"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/Orders.java",
+      "framework": "jvm",
+      "key": "repository Orders"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/OrderPricing.java",
+      "framework": "jvm",
+      "key": "domain-service OrderPricing"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/customer/Customer.java",
+      "framework": "jvm",
+      "key": "aggregate-root Customer"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/customer/Customer.java",
+      "framework": "jvm",
+      "key": "value-object CustomerId"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/customer/Address.java",
+      "framework": "jvm",
+      "key": "value-object Address"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/customer/Customers.java",
+      "framework": "jvm",
+      "key": "repository Customers"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/customer/ContactPoint.java",
+      "framework": "jvm",
+      "key": "entity ContactPoint"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/customer/ContactPoint.java",
+      "framework": "jvm",
+      "key": "value-object ContactPointId"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/inventory/InventoryItem.java",
+      "framework": "jvm",
+      "key": "aggregate-root InventoryItem"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/inventory/Sku.java",
+      "framework": "jvm",
+      "key": "value-object Sku"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/inventory/Warehouse.java",
+      "framework": "jvm",
+      "key": "aggregate-root Warehouse"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/inventory/Warehouse.java",
+      "framework": "jvm",
+      "key": "entity Bin"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/billing/FeeCalculator.java",
+      "framework": "jvm",
+      "key": "domain-service FeeCalculator"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-bank/src/main/java/bank/account/BankAccount.java",
+      "framework": "jvm",
+      "key": "aggregate-root BankAccount"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-bank/src/main/java/bank/account/Overdraft.java",
+      "framework": "jvm",
+      "key": "aggregate-root Overdraft"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/owner/OwnerRepository.java",
+      "framework": "jvm",
+      "key": "repository OwnerRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/vet/VetRepository.java",
+      "framework": "jvm",
+      "key": "repository VetRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/visit/JdbcVisitRepository.java",
+      "framework": "jvm",
+      "key": "repository JdbcVisitRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/Book.kt",
+      "framework": "jvm",
+      "key": "value-object BookId"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/Book.kt",
+      "framework": "jvm",
+      "key": "aggregate-root Book"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/Patron.kt",
+      "framework": "jvm",
+      "key": "value-object PatronId"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/Patron.kt",
+      "framework": "jvm",
+      "key": "value-object HoldId"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/Patron.kt",
+      "framework": "jvm",
+      "key": "entity Hold"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/Patron.kt",
+      "framework": "jvm",
+      "key": "aggregate-root Patron"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/PatronRepository.kt",
+      "framework": "jvm",
+      "key": "repository PatronRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/infra/JdbcPatronRepository.kt",
+      "framework": "jvm",
+      "key": "repository JdbcPatronRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/HoldPolicy.kt",
+      "framework": "jvm",
+      "key": "domain-service HoldPolicy"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/app/PlaceOnHold.kt",
+      "framework": "jvm",
+      "key": "application-service PlaceOnHold"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-giftcard/src/main/kotlin/giftcard/command/GiftCard.kt",
+      "framework": "jvm",
+      "key": "aggregate-root GiftCard"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-giftcard/src/main/kotlin/giftcard/query/CardSummaryRepository.kt",
+      "framework": "jvm",
+      "key": "repository CardSummaryRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/domain/Ticket.java",
+      "framework": "jvm",
+      "key": "aggregate-root Ticket"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/domain/TicketId.java",
+      "framework": "jvm",
+      "key": "value-object TicketId"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/domain/Comment.java",
+      "framework": "jvm",
+      "key": "entity Comment"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/domain/Comment.java",
+      "framework": "jvm",
+      "key": "value-object CommentId"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/domain/TicketRepository.java",
+      "framework": "jvm",
+      "key": "repository TicketRepository"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/domain/EscalationPolicy.java",
+      "framework": "jvm",
+      "key": "domain-service EscalationPolicy"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/application/OpenTicketService.java",
+      "framework": "jvm",
+      "key": "application-service OpenTicketService"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/application/CloseTicketHandler.java",
+      "framework": "jvm",
+      "key": "application-service CloseTicketHandler"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/application/TicketByIdHandler.java",
+      "framework": "jvm",
+      "key": "application-service TicketByIdHandler"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/adapter/out/persistence/JpaTicketRepositoryAdapter.java",
+      "framework": "jvm",
+      "key": "repository JpaTicketRepositoryAdapter"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/adapter/out/persistence/SpringDataTicketRepository.java",
+      "framework": "jvm",
+      "key": "repository SpringDataTicketRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/Order.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Order"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderItem.cs",
+      "framework": "dotnet",
+      "key": "entity OrderItem"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/Address.cs",
+      "framework": "dotnet",
+      "key": "value-object Address"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/IOrderRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IOrderRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/Buyer.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Buyer"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs",
+      "framework": "dotnet",
+      "key": "entity PaymentMethod"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/IBuyerRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IBuyerRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/Repositories/OrderRepository.cs",
+      "framework": "dotnet",
+      "key": "repository OrderRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/Repositories/BuyerRepository.cs",
+      "framework": "dotnet",
+      "key": "repository BuyerRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Commands/CreateOrderCommandHandler.cs",
+      "framework": "dotnet",
+      "key": "application-service CreateOrderCommandHandler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Commands/CancelOrderCommandHandler.cs",
+      "framework": "dotnet",
+      "key": "application-service CancelOrderCommandHandler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Domain/Books/Book.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Book"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Domain/Books/BookComment.cs",
+      "framework": "dotnet",
+      "key": "entity BookComment"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Domain/Books/Isbn.cs",
+      "framework": "dotnet",
+      "key": "value-object Isbn"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Domain/Authors/Author.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Author"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Domain/Authors/AuthorManager.cs",
+      "framework": "dotnet",
+      "key": "domain-service AuthorManager"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Domain/Authors/IAuthorRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IAuthorRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Application/Books/BookAppService.cs",
+      "framework": "dotnet",
+      "key": "application-service BookAppService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Application/Authors/AuthorAppService.cs",
+      "framework": "dotnet",
+      "key": "application-service AuthorAppService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Application.Contracts/Authors/IAuthorAppService.cs",
+      "framework": "dotnet",
+      "key": "application-service IAuthorAppService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.EntityFrameworkCore/Authors/EfCoreAuthorRepository.cs",
+      "framework": "dotnet",
+      "key": "repository EfCoreAuthorRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Core/ScheduleAggregate/Schedule.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Schedule"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Core/ScheduleAggregate/Appointment.cs",
+      "framework": "dotnet",
+      "key": "entity Appointment"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Core/ScheduleAggregate/DateTimeOffsetRange.cs",
+      "framework": "dotnet",
+      "key": "value-object DateTimeOffsetRange"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Core/Services/AppointmentScheduler.cs",
+      "framework": "dotnet",
+      "key": "domain-service AppointmentScheduler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Infrastructure/Data/EfRepository.cs",
+      "framework": "dotnet",
+      "key": "repository EfRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.UseCases/Appointments/Create/CreateAppointmentHandler.cs",
+      "framework": "dotnet",
+      "key": "application-service CreateAppointmentHandler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.UseCases/Appointments/List/ListAppointmentsHandler.cs",
+      "framework": "dotnet",
+      "key": "application-service ListAppointmentsHandler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Shipment.cs",
+      "framework": "dotnet",
+      "key": "value-object ShipmentId"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Shipment.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Shipment"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Parcel.cs",
+      "framework": "dotnet",
+      "key": "value-object ParcelId"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Parcel.cs",
+      "framework": "dotnet",
+      "key": "entity Parcel"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/TrackingNumber.cs",
+      "framework": "dotnet",
+      "key": "value-object TrackingNumber"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/TrackingNumber.cs",
+      "framework": "dotnet",
+      "key": "value-object Weight"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/IShipmentRepository.cs",
+      "framework": "dotnet",
+      "key": "repository IShipmentRepository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Routing/RouteFinder.cs",
+      "framework": "dotnet",
+      "key": "domain-service RouteFinder"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Carrier.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Carrier"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Carrier.cs",
+      "framework": "dotnet",
+      "key": "value-object Code"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Depot.cs",
+      "framework": "dotnet",
+      "key": "aggregate-root Depot"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Application/Shipments/DispatchShipment.cs",
+      "framework": "dotnet",
+      "key": "application-service DispatchShipmentHandler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Application/Shipments/ShipmentService.cs",
+      "framework": "dotnet",
+      "key": "application-service ShipmentService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Application/Shipments/GetShipment.cs",
+      "framework": "dotnet",
+      "key": "application-service GetShipmentHandler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Infrastructure/Persistence/ShipmentRepository.cs",
+      "framework": "dotnet",
+      "key": "repository ShipmentRepository"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/domain/events/order-placed.event.ts",
+      "framework": "node",
+      "what": "OrderPlacedEvent: a CQRS event; IEvent names no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/shared/domain/entity.ts",
+      "framework": "node",
+      "what": "Entity: the seedwork base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/shared/domain/value-object.ts",
+      "framework": "node",
+      "what": "ValueObject: the seedwork base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/shared/domain/repository.ts",
+      "framework": "node",
+      "what": "Repository: the seedwork repository interface itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/infrastructure/typeorm-order.repository.ts",
+      "framework": "node",
+      "what": "Repository<OrderRecord>: TypeORM's repository as a constructor parameter's type is no base"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/infrastructure/order.record.ts",
+      "framework": "node",
+      "what": "OrderRecord: a TypeORM @Entity with no DDD base is persistence only"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/application/commands/place-order.command.ts",
+      "framework": "node",
+      "what": "PlaceOrderCommand: a CQRS command; ICommand names no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/application/queries/get-order.handler.ts",
+      "framework": "node",
+      "what": "GetOrderQuery: a CQRS query; IQuery names no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/application/events/order-placed.handler.ts",
+      "framework": "node",
+      "what": "OrderPlacedHandler: an @EventsHandler is no command or query handler"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/application/order.saga.ts",
+      "framework": "node",
+      "what": "OrderSaga: a Nest @Saga provider plays no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/orders.service.ts",
+      "framework": "node",
+      "what": "OrdersService: Nest's @Injectable() alone states no DDD role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/orders.controller.ts",
+      "framework": "node",
+      "what": "OrdersController: a Nest controller plays no role"
+    },
+    {
+      "fixture": "fixtures/node/nest-orders/src/orders/__tests__/in-memory-order.repository.ts",
+      "framework": "node",
+      "what": "InMemoryOrderRepository: a test double under __tests__ is test code"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/core/ddd.ts",
+      "framework": "node",
+      "what": "AggregateRoot: the seedwork base, though it extends Entity, plays no role"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/core/ddd.ts",
+      "framework": "node",
+      "what": "Entity, ValueObject: seedwork bases play no role"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/core/ddd.ts",
+      "framework": "node",
+      "what": "IDomainService and IApplicationService: seedwork marker interfaces play no role"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/core/repository.ts",
+      "framework": "node",
+      "what": "IRepository: the seedwork repository interface itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/invoice.ts",
+      "framework": "node",
+      "what": "InvoiceProps: a props interface beside an aggregate has no base"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/currency.ts",
+      "framework": "node",
+      "what": "CurrencyEntity: a class merely named *Entity, with no base"
+    },
+    {
+      "fixture": "fixtures/node/billing/src/invoicing/domain/payment.js",
+      "framework": "node",
+      "what": "PaymentEntity: a class merely named *Entity, with no base"
+    },
+    {
+      "fixture": "fixtures/node/billing/test/fakes/fake-invoice-repository.ts",
+      "framework": "node",
+      "what": "FakeInvoiceRepository: a test double under test/ is test code"
+    },
+    {
+      "fixture": "fixtures/node/rental/src/rental/domain/booking.ts",
+      "framework": "node",
+      "what": "BookingCreated: an event class with no base"
+    },
+    {
+      "fixture": "fixtures/node/rental/src/shared/ddd.ts",
+      "framework": "node",
+      "what": "DomainService: the shared base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/library/src/kernel/aggregate-root.ts",
+      "framework": "node",
+      "what": "AggregateRoot: the kernel base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/library/src/kernel/entity.ts",
+      "framework": "node",
+      "what": "Entity: the kernel base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/library/src/kernel/value-object.ts",
+      "framework": "node",
+      "what": "ValueObject: the kernel base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/library/src/kernel/repository.ts",
+      "framework": "node",
+      "what": "Repository, DomainService, UseCase: the kernel's interfaces play no role"
+    },
+    {
+      "fixture": "fixtures/node/library/src/kernel/base-repository.js",
+      "framework": "node",
+      "what": "BaseRepository: the kernel base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/domain/events.ts",
+      "framework": "node",
+      "what": "LoanOpened: a bus event; Event names no role"
+    },
+    {
+      "fixture": "fixtures/node/library/src/lending/application/checkout-book.ts",
+      "framework": "node",
+      "what": "CheckoutBook: the command a handler names plays no role"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/application/capture-payment.handler.ts",
+      "framework": "node",
+      "what": "CapturePayment: a command class with no base"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/payment-events.ts",
+      "framework": "node",
+      "what": "PaymentCaptured: a domain event; DomainEvent names no role"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/payment-events.ts",
+      "framework": "node",
+      "what": "PaymentRefunded: implements IDomainEvent, no role"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/domain/payment-events.ts",
+      "framework": "node",
+      "what": "PaymentDeclinedError: an error class"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/infra/entity-mapper.ts",
+      "framework": "node",
+      "what": "EntityMapper: Entity appears only in a type-parameter constraint"
+    },
+    {
+      "fixture": "fixtures/node/payments/src/payments/infra/entity-mapper.ts",
+      "framework": "node",
+      "what": "snapshot: AggregateRoot appears only as a parameter type"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/catalog/template-entity.ts",
+      "framework": "node",
+      "what": "TemplateEntityV1beta3: extends Backstage's catalog Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/game/spawner.ts",
+      "framework": "node",
+      "what": "Spawner: extends Excalibur's game Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/git/mirror.ts",
+      "framework": "node",
+      "what": "BareRepository: extends nodegit's git Repository, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/users/user.model.ts",
+      "framework": "node",
+      "what": "User: a TypeORM active record (@Entity, BaseEntity) is persistence only"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/books/book.entity.ts",
+      "framework": "node",
+      "what": "Book: a MikroORM @Entity with no DDD base is persistence only"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/reports/sales.aggregate.ts",
+      "framework": "node",
+      "what": "SalesPipeline: extends mongoose's Aggregate pipeline, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/legacy/customer-repository.ts",
+      "framework": "node",
+      "what": "CustomerRepository: merely named *Repository, no base or marker"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/legacy/customer-repository.ts",
+      "framework": "node",
+      "what": "OrderRepositoryLike: an interface with no base"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/legacy/pricing-domain-service.ts",
+      "framework": "node",
+      "what": "PricingDomainService: merely named *DomainService"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/legacy/pricing-domain-service.ts",
+      "framework": "node",
+      "what": "OrderAggregateRoot: merely named *AggregateRoot"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/legacy/pricing-domain-service.ts",
+      "framework": "node",
+      "what": "MoneyValueObject: merely named *ValueObject"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/docs/examples.ts",
+      "framework": "node",
+      "what": "Fake, Commented: declarations inside comments"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/docs/examples.ts",
+      "framework": "node",
+      "what": "Quoted, Templated: declarations inside strings"
+    },
+    {
+      "fixture": "fixtures/node/lookalikes/src/docs/examples.ts",
+      "framework": "node",
+      "what": "Anon: a class expression declares no type"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/seedwork.py",
+      "framework": "python",
+      "what": "Entity, AggregateRoot, ValueObject, DomainService: the seedwork bases play no role"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/events.py",
+      "framework": "python",
+      "what": "Allocated, OutOfStock: domain events play no role"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/domain/commands.py",
+      "framework": "python",
+      "what": "Allocate: a command plays no role"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/adapters/repository.py",
+      "framework": "python",
+      "what": "AbstractRepository: the abstract repository base itself plays no role"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/service_layer/unit_of_work.py",
+      "framework": "python",
+      "what": "SqlAlchemyUnitOfWork: a unit of work, its repository only an attribute's type"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/service_layer/unit_of_work.py",
+      "framework": "python",
+      "what": "InvalidSku: an exception"
+    },
+    {
+      "fixture": "fixtures/python/allocation/src/allocation/adapters/orm.py",
+      "framework": "python",
+      "what": "BatchRow: a SQLAlchemy model is persistence only"
+    },
+    {
+      "fixture": "fixtures/python/allocation/tests/unit/test_handlers.py",
+      "framework": "python",
+      "what": "FakeRepository: a test double in a test module is test code"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "what": "ProductAdded: a protean @domain.event plays no role"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/catalog/model.py",
+      "framework": "python",
+      "what": "AddProduct: a protean @domain.command plays no role"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/aggregates.py",
+      "framework": "python",
+      "what": "shipping = ValueObject(Address): protean's ValueObject field, not a base"
+    },
+    {
+      "fixture": "fixtures/python/protean_shop/shop/orders/repository.py",
+      "framework": "python",
+      "what": "Meta: a nested options class plays no role"
+    },
+    {
+      "fixture": "fixtures/python/es_school/dogschool/domainmodel.py",
+      "framework": "python",
+      "what": "School.Created: a nested event class based on Aggregate.Created"
+    },
+    {
+      "fixture": "fixtures/python/es_school/dogschool/domainmodel.py",
+      "framework": "python",
+      "what": "School.Joined: a nested event class based on Aggregate.Event"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/shared/ddd.py",
+      "framework": "python",
+      "what": "Entity, AggregateRoot, ValueObject: the shared bases play no role"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/shared/ddd.py",
+      "framework": "python",
+      "what": "Repository, DomainService, ApplicationService: the shared bases play no role"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/shared/cqrs.py",
+      "framework": "python",
+      "what": "CommandHandler, EventHandler: the shared handler bases play no role"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/domain.py",
+      "framework": "python",
+      "what": "Iban: a frozen dataclass with no DDD base"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/handlers.py",
+      "framework": "python",
+      "what": "AccountOpenedHandler: an event handler is no command or query handler"
+    },
+    {
+      "fixture": "fixtures/python/banking/bank/accounts/handlers.py",
+      "framework": "python",
+      "what": "OpenAccountCmd, AccountOpened: messages play no role"
+    },
+    {
+      "fixture": "fixtures/python/banking/tests/unit/test_accounts.py",
+      "framework": "python",
+      "what": "FakeAccountRepository: a test double in a test module is test code"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/kernel/__init__.py",
+      "framework": "python",
+      "what": "Entity, AggregateRoot, ValueObject, Repository: the kernel bases play no role"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/kernel/__init__.py",
+      "framework": "python",
+      "what": "DomainService, CommandHandler, QueryHandler: the kernel bases play no role"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/kernel/__init__.py",
+      "framework": "python",
+      "what": "DomainEvent, Command, Query: the kernel's message bases play no role"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/maintenance.py",
+      "framework": "python",
+      "what": "ServiceDue: a domain event plays no role"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/domain/ports.py",
+      "framework": "python",
+      "what": "Clock: a Protocol port plays no role"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/application/commands.py",
+      "framework": "python",
+      "what": "RegisterVehicle: a command plays no role"
+    },
+    {
+      "fixture": "fixtures/python/fleet/fleet/vehicles/application/queries.py",
+      "framework": "python",
+      "what": "VehicleByVin: a query plays no role"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/custom_components/garage/sensor.py",
+      "framework": "python",
+      "what": "GarageDoorSensor: a Home Assistant SensorEntity"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/custom_components/garage/sensor.py",
+      "framework": "python",
+      "what": "GarageLight: extends Home Assistant's Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/reports/aggregates.py",
+      "framework": "python",
+      "what": "Median: extends Django's SQL Aggregate, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/reports/aggregates.py",
+      "framework": "python",
+      "what": "GroupConcat: extends models.Aggregate from Django"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/pulp_npm/app/models.py",
+      "framework": "python",
+      "what": "NpmRepository: extends Pulp's package Repository model, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/people/models.py",
+      "framework": "python",
+      "what": "Person: extends Pony ORM's db.Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/gh/mirror.py",
+      "framework": "python",
+      "what": "MirroredRepository: extends PyGithub's Repository, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/shop/models.py",
+      "framework": "python",
+      "what": "Customer: a Django model is persistence only"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/shop/models.py",
+      "framework": "python",
+      "what": "CustomerEntity: merely named *Entity, a Django model"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/legacy/naming.py",
+      "framework": "python",
+      "what": "OrderRepository: merely named *Repository"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/legacy/naming.py",
+      "framework": "python",
+      "what": "PricingDomainService: merely named *DomainService"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/legacy/naming.py",
+      "framework": "python",
+      "what": "CartAggregateRoot: merely named *AggregateRoot"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/legacy/naming.py",
+      "framework": "python",
+      "what": "MoneyValueObject: merely named *ValueObject"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/api/schemas.py",
+      "framework": "python",
+      "what": "OrderEntity: a pydantic model merely named *Entity"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/docs/snippets.py",
+      "framework": "python",
+      "what": "Fake: a declaration in a comment"
+    },
+    {
+      "fixture": "fixtures/python/lookalikes/docs/snippets.py",
+      "framework": "python",
+      "what": "Quoted, Documented: declarations in strings"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/OrderManagement.java",
+      "framework": "jvm",
+      "what": "OrderManagement: Spring's @Service alone names no DDD role"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/order/OrderController.java",
+      "framework": "jvm",
+      "what": "OrderController: a Spring controller plays no role"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/ddd/DomainService.java",
+      "framework": "jvm",
+      "what": "DomainService: the annotation's own declaration plays no role"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/test/java/example/order/OrderTests.java",
+      "framework": "jvm",
+      "what": "TestAggregate, Id: types in a test source set are test code"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/doc/Snippets.java",
+      "framework": "jvm",
+      "what": "Commented, Blocked: declarations in comments"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/doc/Snippets.java",
+      "framework": "jvm",
+      "what": "Quoted: a declaration in a string"
+    },
+    {
+      "fixture": "fixtures/jvm/jmolecules-shop/src/main/java/example/doc/Snippets.java",
+      "framework": "jvm",
+      "what": "AggregateRoot.class: a class literal declares nothing"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-bank/src/main/java/bank/account/AccountMessages.java",
+      "framework": "jvm",
+      "what": "OpenAccountCommand: an Axon command record"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-bank/src/main/java/bank/account/AccountMessages.java",
+      "framework": "jvm",
+      "what": "AccountOpenedEvent: an Axon event record"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-bank/src/main/java/bank/account/TransferSaga.java",
+      "framework": "jvm",
+      "what": "TransferSaga: an Axon @Saga plays no role"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-bank/src/main/java/bank/account/AccountProjection.java",
+      "framework": "jvm",
+      "what": "AccountProjection: @EventHandler and @QueryHandler on methods state no role for the class"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-bank/src/main/java/bank/account/TransferHandler.java",
+      "framework": "jvm",
+      "what": "TransferHandler: an @CommandHandler method states no role for its class"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/model/BaseEntity.java",
+      "framework": "jvm",
+      "what": "BaseEntity: a JPA mapped superclass, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/model/NamedEntity.java",
+      "framework": "jvm",
+      "what": "NamedEntity: extends the JPA BaseEntity, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/owner/Owner.java",
+      "framework": "jvm",
+      "what": "Owner: a JPA @Entity with no DDD base is persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/owner/Pet.java",
+      "framework": "jvm",
+      "what": "Pet: a JPA @Entity extending NamedEntity, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/visit/Visit.java",
+      "framework": "jvm",
+      "what": "Visit: a JPA @Entity, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/visit/Visit.java",
+      "framework": "jvm",
+      "what": "VisitSlot: a JPA @Embeddable, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/system/AuditLog.java",
+      "framework": "jvm",
+      "what": "AuditLog: a fully qualified JPA @Entity, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/petclinic/src/main/java/petclinic/system/AuditLog.java",
+      "framework": "jvm",
+      "what": "OrderNumberGenerator: a Spring @Component plays no role"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/ddd/Ddd.kt",
+      "framework": "jvm",
+      "what": "Entity, AggregateRoot, ValueObject: the kernel bases play no role"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/ddd/Ddd.kt",
+      "framework": "jvm",
+      "what": "Repository, DomainService, ApplicationService: the kernel interfaces play no role"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/main/kotlin/library/lending/events/BookPlacedOnHold.kt",
+      "framework": "jvm",
+      "what": "BookPlacedOnHold: a domain event plays no role"
+    },
+    {
+      "fixture": "fixtures/jvm/kotlin-library/src/test/kotlin/library/lending/InMemoryPatronRepository.kt",
+      "framework": "jvm",
+      "what": "InMemoryPatronRepository: a test double in a test source set is test code"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-giftcard/src/main/kotlin/giftcard/api/Messages.kt",
+      "framework": "jvm",
+      "what": "IssueCmd, IssuedEvt: Axon messages play no role"
+    },
+    {
+      "fixture": "fixtures/jvm/axon-giftcard/src/main/kotlin/giftcard/query/CardSummary.kt",
+      "framework": "jvm",
+      "what": "CardSummary: a JPA @Entity data class, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/ddd/Kernel.java",
+      "framework": "jvm",
+      "what": "Entity, AggregateRoot, ValueObject, Repository: the kernel's nested bases play no role"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/ddd/Kernel.java",
+      "framework": "jvm",
+      "what": "DomainService, ApplicationService, CommandHandler, QueryHandler: the kernel's interfaces play no role"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/ddd/Kernel.java",
+      "framework": "jvm",
+      "what": "Command: a message marker plays no role"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/application/CloseTicketHandler.java",
+      "framework": "jvm",
+      "what": "CloseTicket: a command record plays no role"
+    },
+    {
+      "fixture": "fixtures/jvm/tickets/src/main/java/tickets/adapter/out/persistence/TicketJpaEntity.java",
+      "framework": "jvm",
+      "what": "TicketJpaEntity: a JPA @Entity merely named *Entity, persistence only"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/mod/entity/ThrownRock.java",
+      "framework": "jvm",
+      "what": "ThrownRock: extends Minecraft's world Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/plugin/CustomNpc.java",
+      "framework": "jvm",
+      "what": "CustomNpc: extends Bukkit's Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/game/PlayerEntity.java",
+      "framework": "jvm",
+      "what": "PlayerEntity: extends Ashley's ECS Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/vcs/MirrorRepository.java",
+      "framework": "jvm",
+      "what": "MirrorRepository: extends JGit's FileRepository, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/vcs/ShallowClone.java",
+      "framework": "jvm",
+      "what": "ShallowClone: extends JGit's git Repository, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/legacy/Names.java",
+      "framework": "jvm",
+      "what": "OrderAggregateRoot: merely named *AggregateRoot"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/legacy/Names.java",
+      "framework": "jvm",
+      "what": "CustomerEntity: merely named *Entity"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/legacy/Names.java",
+      "framework": "jvm",
+      "what": "PriceValueObject: merely named *ValueObject"
+    },
+    {
+      "fixture": "fixtures/jvm/lookalikes/src/main/java/legacy/Names.java",
+      "framework": "jvm",
+      "what": "InvoiceRepository: merely named *Repository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/Entity.cs",
+      "framework": "dotnet",
+      "what": "Entity: the seedwork base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/IAggregateRoot.cs",
+      "framework": "dotnet",
+      "what": "IAggregateRoot: the seedwork marker interface itself plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/ValueObject.cs",
+      "framework": "dotnet",
+      "what": "ValueObject: the seedwork base class itself plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/SeedWork/IRepository.cs",
+      "framework": "dotnet",
+      "what": "IRepository: the seedwork repository interface itself plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/OrderAggregate/OrderStatus.cs",
+      "framework": "dotnet",
+      "what": "OrderStatus: an Enumeration plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/AggregatesModel/BuyerAggregate/PaymentMethod.cs",
+      "framework": "dotnet",
+      "what": "CardType: an Enumeration plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/Events/OrderStartedDomainEvent.cs",
+      "framework": "dotnet",
+      "what": "OrderStartedDomainEvent: a MediatR notification plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Domain/Exceptions/OrderingDomainException.cs",
+      "framework": "dotnet",
+      "what": "OrderingDomainException: an exception"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/OrderingContext.cs",
+      "framework": "dotnet",
+      "what": "OrderingContext: a DbContext and unit of work plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.Infrastructure/EntityConfigurations/OrderEntityTypeConfiguration.cs",
+      "framework": "dotnet",
+      "what": "OrderEntityTypeConfiguration: EF Core mapping, IEntityTypeConfiguration names no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Commands/CreateOrderCommand.cs",
+      "framework": "dotnet",
+      "what": "CreateOrderCommand: a MediatR request plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Commands/CancelOrderCommandHandler.cs",
+      "framework": "dotnet",
+      "what": "CancelOrderCommand: a MediatR request plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/DomainEventHandlers/ValidateOrAddBuyerAggregateWhenOrderStartedDomainEventHandler.cs",
+      "framework": "dotnet",
+      "what": "ValidateOrAddBuyerAggregate…Handler: a notification handler is no command or query handler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/src/Ordering.API/Application/Behaviors/LoggingBehavior.cs",
+      "framework": "dotnet",
+      "what": "LoggingBehavior: a MediatR pipeline behavior plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Ordering/tests/Ordering.UnitTests/Builders/FakeOrderRepository.cs",
+      "framework": "dotnet",
+      "what": "FakeOrderRepository: a test double in a test project is test code"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Domain/Books/BookCreatedEto.cs",
+      "framework": "dotnet",
+      "what": "BookCreatedEto: an event transfer object plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Acme.BookStore/src/Acme.BookStore.Application.Contracts/Books/BookDto.cs",
+      "framework": "dotnet",
+      "what": "BookDto: an ABP AuditedEntityDto is a DTO, no entity"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Core/ValueObjects/AnimalType.cs",
+      "framework": "dotnet",
+      "what": "AnimalType: a record with no DDD base"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Core/ScheduleAggregate/Events/AppointmentConfirmedEvent.cs",
+      "framework": "dotnet",
+      "what": "AppointmentConfirmedEvent: a domain event plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.Core/ScheduleAggregate/Events/AppointmentConfirmedEvent.cs",
+      "framework": "dotnet",
+      "what": "AppointmentConfirmedHandler: a notification handler is no command or query handler"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.UseCases/Appointments/Create/CreateAppointmentHandler.cs",
+      "framework": "dotnet",
+      "what": "CreateAppointmentCommand: a command record plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Clinic/src/Clinic.UseCases/Appointments/List/ListAppointmentsHandler.cs",
+      "framework": "dotnet",
+      "what": "ListAppointmentsQuery: a query record plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Kernel/Kernel.cs",
+      "framework": "dotnet",
+      "what": "Entity, AggregateRoot, ValueObject, IValueObject: the kernel bases play no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Kernel/Kernel.cs",
+      "framework": "dotnet",
+      "what": "IRepository, IDomainService: the kernel interfaces play no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Kernel/Kernel.cs",
+      "framework": "dotnet",
+      "what": "IDomainEvent: the event marker plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Domain/Shipments/Events/ShipmentDispatched.cs",
+      "framework": "dotnet",
+      "what": "ShipmentDispatched: a domain event plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Application/Abstractions/Messaging.cs",
+      "framework": "dotnet",
+      "what": "ICommandHandler, IApplicationService: the application's own interfaces play no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Application/Abstractions/Messaging.cs",
+      "framework": "dotnet",
+      "what": "ICommand: the command marker plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Application/Shipments/DispatchShipment.cs",
+      "framework": "dotnet",
+      "what": "DispatchShipment: a command record plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Shipping/src/Shipping.Application/Shipments/GetShipment.cs",
+      "framework": "dotnet",
+      "what": "GetShipment: a MediatR request plays no role"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Crm.Model/Contact.cs",
+      "framework": "dotnet",
+      "what": "Contact: extends Dynamics' Microsoft.Xrm.Sdk.Entity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/GitTools/MirrorRepository.cs",
+      "framework": "dotnet",
+      "what": "MirrorRepository: extends LibGit2Sharp's git Repository, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Ria/OrganizationService.cs",
+      "framework": "dotnet",
+      "what": "OrganizationService: extends Open RIA Services' DomainService, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Ria/OrganizationService.cs",
+      "framework": "dotnet",
+      "what": "CatalogDomainService: a RIA LinqToEntitiesDomainService merely named *DomainService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Storage/Rows.cs",
+      "framework": "dotnet",
+      "what": "CustomerRow: an Azure Tables ITableEntity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Storage/LegacyRows.cs",
+      "framework": "dotnet",
+      "what": "OrderRow: a Cosmos TableEntity, an unrelated library"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Persistence/ProductRecord.cs",
+      "framework": "dotnet",
+      "what": "ProductRecord: an EF [Table] class, persistence only"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Persistence/ProductRecord.cs",
+      "framework": "dotnet",
+      "what": "Dimensions: an EF [Owned] type, persistence only"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Legacy/Names.cs",
+      "framework": "dotnet",
+      "what": "OrderEntity: merely named *Entity"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Legacy/Names.cs",
+      "framework": "dotnet",
+      "what": "CustomerAggregateRoot: merely named *AggregateRoot"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Legacy/Names.cs",
+      "framework": "dotnet",
+      "what": "PriceValueObject: merely named *ValueObject"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Legacy/Names.cs",
+      "framework": "dotnet",
+      "what": "ProductRepository: merely named *Repository"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Legacy/Names.cs",
+      "framework": "dotnet",
+      "what": "TaxDomainService: merely named *DomainService"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Infrastructure/EntityMapper.cs",
+      "framework": "dotnet",
+      "what": "EntityMapper: Entity and IAggregateRoot appear only in a where constraint"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Docs/Samples.cs",
+      "framework": "dotnet",
+      "what": "Commented, Documented: declarations in comments"
+    },
+    {
+      "fixture": "fixtures/dotnet/Lookalikes/src/Docs/Samples.cs",
+      "framework": "dotnet",
+      "what": "Quoted, Verbatim: declarations in strings"
+    }
+  ]
+}

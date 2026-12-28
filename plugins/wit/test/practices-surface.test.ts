@@ -16,6 +16,8 @@ import { handle } from "../src/surfaces/mcp.ts";
 import { practicesSummary } from "../src/surfaces/practices.ts";
 import { serveWeb } from "../src/surfaces/server.ts";
 import { PLUGIN } from "./hooks-helpers.ts";
+import { slug } from "../src/core/paths.ts";
+import { apply } from "../src/collect/ingest.ts";
 
 const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "CLAUDE_CONFIG_DIR", "WIT_PORT", "CLAUDE_PROJECT_DIR", "WIT_CLAUDE_BIN"] as const;
 const saved = Object.fromEntries(ENV.map((k) => [k, process.env[k]]));
@@ -249,7 +251,7 @@ test("the default judge runs Sonnet through the claude CLI and says so when it c
   }
 });
 
-// @req PRAC-9
+// @req PRAC-9 BUD-16
 test("a skipped task is recorded with why, so unreadable tasks can't hold the sample up or be billed again", () => {
   reset();
   const db = judged();
@@ -258,9 +260,29 @@ test("a skipped task is recorded with why, so unreadable tasks can't hold the sa
   const skipped = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l));
   assert.deepEqual([skipped.length, new Set(skipped.map((l) => l.skipped)).size], [SAMPLE, 2], "unreadable and unscored, said apart");
   assert.ok(skipped.every((l) => typeof l.task === "string" && l.score === undefined));
-  const again = judgeSolid(db, NOW, JUDGE_SRC, () => (calls++, '{"S":50,"O":50,"L":50,"I":50,"D":50}'));
+  const again = judgeSolid(db, NOW, JUDGE_SRC, () => (calls++, '{"S":50,"O":50,"L":50,"I":50,"D":50}'), "-p-acme");
   assert.deepEqual([again.judged, again.skipped, calls], [6, 0, SAMPLE - 1 + 6], "the next run moves on to the rest");
+  assert.deepEqual([...new Set(readSpend().filter((l) => l.part === "solid").map((l) => l.project))], [undefined, "-p-acme"], "each spend line names the project it judged for, when given (BUD-16)");
   assert.equal(practicesReport(db, NOW).cards.find((c) => c.id === "solid")!.nWith + practicesReport(db, NOW).cards.find((c) => c.id === "solid")!.nWithout, 6, "skips are not scores");
+});
+
+// @req BUD-16
+test("wit_practice_score tags the SOLID judge's spend with the project it judged, from the project's folder", () => {
+  reset();
+  // The project's folder is the judged code's (JUDGE_SRC): the judge reads a task's files by their path in it (PRAC-9, 2.13).
+  const root = JUDGE_SRC;
+  const p = { ...project(root), db: judged() };
+  const bin = join(tmp, "fake-claude-tag.sh");
+  writeFileSync(bin, '#!/bin/sh\ncat >/dev/null\necho \'{"S":60,"O":60,"L":60,"I":60,"D":60}\'\n', { mode: 0o755 });
+  process.env.WIT_CLAUDE_BIN = bin;
+  try {
+    TOOLS.find((t) => t.name === "wit_practice_score")!.run(p, {}, NOW);
+  } finally {
+    delete process.env.WIT_CLAUDE_BIN;
+  }
+  const tags = readSpend().filter((l) => l.part === "solid").map((l) => l.project);
+  assert.ok(tags.length > 0, "the judge ran");
+  assert.deepEqual([...new Set(tags)], [slug(root)]);
 });
 
 // @req PRAC-9
@@ -421,4 +443,45 @@ test("wit practices on all and off all switch everything, and say what they coul
   assert.match(err.pop()!, /^router: Refused/);
   assert.equal(codes.pop(), 1);
   rmSync(join(tmp, "claude", "settings.json"));
+});
+
+// @req PRAC-10 PRAC-39
+test("wit_practices answers over the page's range (30 days unless asked), with your rate and the practices' tools", () => {
+  reset();
+  const root = join(tmp, "proj-tools");
+  mkdirSync(join(root, ".claude", "hooks"), { recursive: true });
+  writeFileSync(join(root, ".claude", "settings.json"), JSON.stringify({ hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: ".claude/hooks/coverage-gate.sh" }] }] } }));
+  const p = project(root);
+  const tool = TOOLS.find((t) => t.name === "wit_practices")!;
+  assert.deepEqual(Object.keys(tool.inputSchema.properties as object), ["range", "project"]);
+  const r = tool.run(p, {}, NOW) as any;
+  assert.equal(r.range, "30d");
+  assert.deepEqual([r.rate.usdPerHour, r.rate.isDefault], [100, true]);
+  assert.deepEqual(r.hookWait, { ms: 0, byHook: {} });
+  const gate = r.tools.tools.find((t: any) => t.name === "coverage-gate");
+  assert.deepEqual([gate.group, gate.practices, gate.matched], ["project", ["coverage"], "name"]);
+  assert.deepEqual(r.tools.own.coverage.map((t: any) => t.name), ["coverage-gate"]);
+  assert.ok(r.tools.shared.some((t: any) => t.name === "user_prompt"), "Wit's prompt hook carries every rule");
+  assert.equal((tool.run(p, { range: "7d" }, NOW) as any).range, "7d");
+});
+
+// @req PRAC-39
+test("wit_practices' tools carry the rules that blocked or warned and the MCP and built-in tools that ran, read from the store", () => {
+  reset();
+  const root = join(tmp, "proj-rules");
+  mkdirSync(root, { recursive: true });
+  const p = project(root);
+  const run = (o: object) => ({ kind: "hook", name: "x", detail: null, session: "s1", branch: "main", cwd: null, startedAt: NOW - 60_000, durationMs: null, outcome: "ok", toolUseId: null, trigger: null, output: null, ...o });
+  apply(p.db, {
+    runs: [
+      run({ id: "b1", name: "guard", detail: "PreToolUse:Bash", outcome: "block", rule: "branch-guard", toolUseId: "tb" }),
+      run({ id: "t1", kind: "tool", name: "mcp__github__get_issue", durationMs: 300 }),
+      run({ id: "t2", kind: "tool", name: "Read", durationMs: 20 }),
+    ] as never,
+    results: [], prompts: [], usage: [], lastText: null, at: null,
+  });
+  const r = TOOLS.find((t) => t.name === "wit_practices")!.run(p, {}, NOW) as any;
+  assert.deepEqual(r.tools.rules.map((x: any) => [x.name, x.blocks, x.warns]), [["branch-guard", 1, 0]]);
+  assert.deepEqual(r.tools.mcp.map((x: any) => [x.label, x.kind, x.runs]).sort(), [["Read", "built-in", 1], ["github", "MCP", 1]]);
+  assert.deepEqual([r.tools.counts.kind.rule, r.tools.counts.kind.tool], [undefined, undefined], "counted from their own rows, not twice");
 });

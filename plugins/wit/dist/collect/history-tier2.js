@@ -20,7 +20,7 @@ import { getMeta } from "../core/store.js";
                                             
 import { FillBlocked } from "./fillBlocked.js";
 import { catBlobs } from "./gitrun.js";
-import { dropOldScans, scanPiece } from "./history-scan.js";
+import { dropOldScans, scanPiece, schemaText } from "./history-scan.js";
                                                                   
 
 /** Commits a flag request's first segment folds backward from A; later ones fold as many as are folded already. */
@@ -40,8 +40,9 @@ export function freeBytesBeside(db              )                {
 /** Tier 2's pieces over `d`, with the default range as `rangeOf` gives it (Tier 0's `currentRange`). */
 export function tier2(d           , rangeOf                                         ) {
   const { db, root } = d;
-  const fold = folder(db, d.cfg);
   const read = d.readBlobs ?? ((oids) => catBlobs(root, oids));
+  // The schema replay reads the texts a schema reader keeps (ARCH-35), through the same reader.
+  const fold = folder(db, d.cfg, { text: schemaText(db, read) });
   const free = d.freeBytes ?? (() => freeBytesBeside(db));
   const need = d.minFreeBytes ?? MIN_FREE_BYTES;
   return {

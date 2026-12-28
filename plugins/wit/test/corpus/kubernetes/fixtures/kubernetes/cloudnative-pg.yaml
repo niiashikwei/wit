@@ -1,0 +1,48 @@
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: pg-main
+  namespace: db
+spec:
+  instances: 3
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.2
+  storage:
+    size: 20Gi
+    storageClass: gp3
+  bootstrap:
+    initdb:
+      database: app
+      owner: app
+      secret:
+        name: pg-main-app-credentials
+  backup:
+    barmanObjectStore:
+      destinationPath: s3://backups/pg-main
+      s3Credentials:
+        accessKeyId:
+          name: backup-creds
+          key: ACCESS_KEY_ID
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: pg-main-rw
+  namespace: db
+spec:
+  cluster:
+    name: pg-main
+  instances: 2
+  type: rw
+  pgbouncer:
+    poolMode: session
+---
+apiVersion: postgresql.cnpg.io/v1
+kind: ScheduledBackup
+metadata:
+  name: pg-main-daily
+  namespace: db
+spec:
+  schedule: "0 0 0 * * *"
+  backupOwnerReference: self
+  cluster:
+    name: pg-main

@@ -1,0 +1,9 @@
+databaseChangeLog:
+  - changeSet:
+      id: test-1
+      author: yu
+      changes:
+        - createTable:
+            tableName: fake_tenants
+            columns:
+              - column: {name: id, type: bigint}

@@ -1,0 +1,20 @@
+databaseChangeLog:
+  - changeSet:
+      id: fx-1
+      author: raj
+      changes:
+        - createTable:
+            schemaName: pay
+            tableName: fx_rates
+            columns:
+              - column: {name: base, type: char(3)}
+              - column: {name: quote, type: char(3)}
+              - column: {name: rate, type: "numeric(18, 8)"}
+        - createIndex:
+            schemaName: pay
+            tableName: fx_rates
+            indexName: ux_fx_pair
+            unique: true
+            columns:
+              - column: {name: base}
+              - column: {name: quote}

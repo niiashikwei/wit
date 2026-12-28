@@ -6,8 +6,9 @@ import { execFileSync } from "node:child_process";
 import { closeSync, cpSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
 import { homedir, platform, userInfo } from "node:os";
 import * as nodePath from "node:path";
-import { basename, dirname, join, resolve } from "node:path";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { isolatedGitEnv } from "./gitenv.js";
+import { checkoutOf as projectCheckout, slug } from "../hooks/checkout.js";
 
 /** The retired name, read only to carry old settings and data over for one release. */
 const OLD = "MORPHEUS"; // @legacy
@@ -34,8 +35,7 @@ function guarded(path        )         {
 /** Claude Code's transcripts, one folder per project path. */
 export const projectsBase = () => join(claudeHome(), "projects");
 
-/** Claude Code names a project's transcript folder after its path, with every other character a dash. */
-export const slug = (path        ) => path.replace(/[^A-Za-z0-9]/g, "-");
+export { slug } from "../hooks/checkout.js";
 
 /** git's shared folder for a checkout (the same for all its worktrees), or null outside git; a GIT_DIR in the environment never redirects it. */
 export function gitCommonDir(from        )                {
@@ -60,11 +60,8 @@ export function projectRoot(from = process.cwd())         {
   return set ? resolve(set) : mainCheckout(from);
 }
 
-/** A folder's project: the main checkout of the git repository it is in (from a sub-folder or a worktree), else the folder. */
-export function mainCheckout(dir        )         {
-  const common = gitCommonDir(dir);
-  return common && common.endsWith(".git") ? dirname(common) : resolve(dir);
-}
+/** A folder's project: the main checkout of the git repository it is in (from a sub-folder or a worktree), else the folder; read from the folders, as the hooks read it (checkout.ts). */
+export const mainCheckout = (dir        )         => projectCheckout(dir);
 
 /** The transcript folders for a project and each of its worktrees (their paths start with it). */
 export function projectDirs(root        , base = projectsBase())           {

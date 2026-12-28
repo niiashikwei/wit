@@ -1,0 +1,30 @@
+x-env: &env
+  TZ: UTC
+x-healthcheck: &hc
+  interval: 10s
+  timeout: 3s
+x-api-template:
+  image: example/api:1
+  depends_on:
+    db:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://localhost/health"]
+x-aliases:
+  website: frontend
+  database: db
+
+services:
+  frontend:
+    image: example/frontend:1
+    environment: *env
+    depends_on: [api]
+  api:
+    image: example/api:1
+    environment: *env
+    healthcheck: *hc
+    depends_on:
+      db:
+        condition: service_healthy
+  db:
+    image: postgres:16

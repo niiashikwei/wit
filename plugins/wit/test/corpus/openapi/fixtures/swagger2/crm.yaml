@@ -1,0 +1,89 @@
+swagger: '2.0'
+info:
+    title: CRM
+    version: '1.0.0'
+host: api.example.com
+basePath: /api/v2/
+schemes:
+    - https
+paths:
+    '/customers':
+        post:
+            summary: Post customers
+            operationId: postCustomers
+            tags:
+                - customers
+            responses:
+                200:
+                    description: OK
+        get:
+            summary: Get customers
+            operationId: getCustomers
+            tags:
+                - customers
+            responses:
+                200:
+                    description: OK
+        x-controller: items
+        x-swagger-router-controller: customers
+    '/customers/{customerId}':
+        get:
+            summary: Get customer
+            operationId: getCustomer
+            parameters:
+                - name: customerId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                200:
+                    description: OK
+        put:
+            summary: Put customer
+            operationId: putCustomer
+            tags:
+                - customer
+            parameters:
+                - name: customerId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                200:
+                    description: OK
+        patch:
+            summary: Patch customer
+            operationId: patchCustomer
+            parameters:
+                - name: customerId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                200:
+                    description: OK
+        delete:
+            summary: Delete customer
+            operationId: deleteCustomer
+            tags:
+                - customer
+            parameters:
+                - name: customerId
+                  in: path
+                  required: true
+                  schema:
+                      type: string
+            responses:
+                204:
+                    description: Deleted
+        x-controller: items
+    '/customers/{customerId}/addresses':
+        get:
+            summary: Get addresses
+            operationId: getAddresses
+            responses:
+                200:
+                    description: OK

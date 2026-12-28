@@ -91,11 +91,15 @@ export function runGit(root: string, args: string[], opts: RunOptions = {}): Git
   return { ok, code, stdout };
 }
 
+/** The longest answer keptGit keeps, in characters: the short ones the pieces repeat, never a tree's listing (8.6 MB at xl). */
+export const KEEP_MAX = 64 * 1024;
+
 /**
  * `run` with its answers kept: the same question (no input) asked again within `ms` of git's answer, in the same
  * scope, gets that answer (a no, exit 1, among them); git given input, a failure, a later time or a new scope asks git again, and `ms` 0 keeps
  * nothing. The filler's pieces each read the main branch, the refs and HEAD in the metadata pass, Tier 0 and Tier 2
- * (some 20 gits a piece): at xl, Tier 2's 400 pieces spent 40 s starting them (PERF-8).
+ * (some 20 gits a piece): at xl, Tier 2's 400 pieces spent 40 s starting them (PERF-8). An answer longer than KEEP_MAX
+ * is read once and not kept: Tier 0's tree listings and the side commits' log, kept, held 21 MB for the whole job.
  */
 export function keptGit(run: GitRun, ms: number, now: () => number): { git: GitRun; scope(s: string): void } {
   let kept = new Map<string, { at: number; r: GitResult }>();
@@ -108,7 +112,7 @@ export function keptGit(run: GitRun, ms: number, now: () => number): { git: GitR
       if (hit && now() - hit.at < ms) return hit.r;
       const r = run(root, args, opts);
       // A no (exit 1: `--verify --quiet`, `--is-ancestor`) is an answer; any other exit is a failure, asked again.
-      if (r.ok || r.code === 1) kept.set(key, { at: now(), r });
+      if ((r.ok || r.code === 1) && r.stdout.length <= KEEP_MAX) kept.set(key, { at: now(), r });
       return r;
     },
     scope(s) {

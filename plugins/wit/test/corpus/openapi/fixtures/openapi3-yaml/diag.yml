@@ -1,0 +1,77 @@
+openapi: '3.0.3'
+info:
+  title: Diagnostics
+  version: '1.0.0'
+paths:
+  /diag:
+    get:
+      summary: Get diag
+      operationId: getDiag
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put diag
+      operationId: putDiag
+      tags:
+        - diag
+      responses:
+        200:
+          description: OK
+    post:
+      summary: Post diag
+      operationId: postDiag
+      responses:
+        200:
+          description: OK
+    delete:
+      summary: Delete diag
+      operationId: deleteDiag
+      tags:
+        - diag
+      responses:
+        204:
+          description: Deleted
+    options:
+      summary: Options diag
+      operationId: optionsDiag
+      tags:
+        - diag
+      responses:
+        200:
+          description: OK
+    head:
+      summary: Head diag
+      operationId: headDiag
+      responses:
+        200:
+          description: OK
+    patch:
+      summary: Patch diag
+      operationId: patchDiag
+      tags:
+        - diag
+      responses:
+        200:
+          description: OK
+    trace:
+      summary: Trace diag
+      operationId: traceDiag
+      responses:
+        200:
+          description: OK
+  /diag/{probe}:
+    get:
+      summary: Get probe
+      operationId: getProbe
+      tags:
+        - probe
+      responses:
+        200:
+          description: OK
+    options:
+      summary: Options probe
+      operationId: optionsProbe
+      responses:
+        200:
+          description: OK

@@ -9,9 +9,8 @@
  * Run: npm run build && npx playwright test req-coach-holdout
  */
 import assert from "node:assert/strict";
-import { DEFINITIONS } from "../../src/core/definitions.ts";
 import { fmtDate } from "../../web/src/format.js";
-import { byId, fmtMetric } from "../../web/src/nav.js";
+import { approxUsd } from "../../web/src/practices.js";
 import { fmtPractice, rangeTime, rangeUsd } from "../../web/src/views.js";
 import { answersFor, axe, openPage, uiTest, type Page, type Suite } from "./fixtures.ts";
 import { holdoutSeed, SWITCHED } from "./req-coach-seed.ts";
@@ -24,8 +23,9 @@ type Card = {
   id: string; label: string; unit: string; on: boolean; state: string; verdict: string; with: number | null; without: number | null; nWith: number; nWithout: number; sWith: number; sWithout: number; neededSessions: number;
   shared: { corrected: Pair; rework: Pair; cost: Pair; minutes: Pair }; gain: { usd: [number, number]; minutes: [number, number] } | null; history: History | null;
 };
-type Practices = { gain: { usd: number; minutes: number }; cards: Card[] };
-const practices = (S: Suite) => answersFor(S, [["wit_practices", {}]])[0] as Practices;
+type Practices = { gain: { usd: number; minutes: number }; cards: Card[]; rate: { usdPerHour: number }; tools: { net: { gainedUsd: number; netUsd: number } } };
+// The saving is over the page's range (2.16): the seed's tasks are within 30 days, so the page and the tool both read 30.
+const practices = (S: Suite) => answersFor(S, [["wit_practices", { range: "30d" }]])[0] as Practices;
 const sel = (id: string) => `#v-practices .pr-card[data-id="${id}"]`;
 const open = async (page: Page, id: string) => {
   await page.click(`${sel(id)} .pr-more`);
@@ -39,7 +39,7 @@ const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? "" : "s"}`;
 // @req PRAC-8 PRAC-37
 test("a helping practice's card contrasts with and without on its measure and on corrected, rework, cost and duration, with each arm's sessions and tasks, the engine's verdict and a saving only once it helps", async ({ S }) => {
   const d = practices(S);
-  const { page, errors } = await openPage(S, "#practices");
+  const { page, errors } = await openPage(S, "#practices?range=30d");
   for (const id of ["research", "plan"]) {
     const c = d.cards.find((x) => x.id === id)!;
     assert.deepEqual([c.state, c.verdict, c.sWith, c.sWithout, c.nWith, c.nWithout], ["helping", "helping", 10, 9, 20, 18], `${id}: past the minimums (8 sessions, 10 tasks an arm)`);
@@ -68,6 +68,8 @@ test("a helping practice's card contrasts with and without on its measure and on
   const covBody = await open(page, "coverage");
   assert.ok(covBody.includes("Not enough data to claim a gain yet: no savings are claimed until the holdout has a verdict."));
   assert.ok(covBody.includes(`Needs ${cov.neededSessions} sessions without it; you have ${cov.sWithout}.`), "the holdout says what it is short of");
+  // Back at the top: scrolled, a card's switch can sit under the sticky header, which axe counts as a too-small target.
+  await page.evaluate(() => scrollTo(0, 0));
   assert.deepEqual(await axe(page), []);
   assert.deepEqual(errors, []);
   await page.close();
@@ -86,9 +88,11 @@ test("the total saving counts each task once: two helping practices on the same 
   const both = helping.reduce((a, c) => a + mid(c), 0);
   assert.equal(d.gain.usd, once);
   assert.ok(d.gain.usd < both, "not the sum of the cards");
-  const { page, errors } = await openPage(S, "#practices");
-  const def = byId(DEFINITIONS as { id: string }[], "practices.gain");
-  assert.equal(await page.$eval('#sum-practices [data-metric="practices.gain"] .num-val', (v) => v.textContent), fmtMetric(def, once));
+  const { page, errors } = await openPage(S, "#practices?range=30d");
+  // The tile is the net at your rate (2.16): its gained side is the same once-each task time, priced.
+  assert.equal(d.tools.net.gainedUsd, Math.round((d.gain.minutes / 60) * d.rate.usdPerHour * 100) / 100);
+  assert.equal(await page.$eval('#sum-practices [data-metric="practices.gain"] .num-val', (v) => v.firstChild!.textContent), approxUsd(d.tools.net.netUsd));
+  assert.ok((await page.$eval('#sum-practices [data-metric="practices.gain"]', (v) => v.textContent!)).includes(`gained ${approxUsd(d.tools.net.gainedUsd)}`));
   // Its Why? lists each helping practice's own saving.
   await page.click('#sum-practices [data-metric="practices.gain"] .num-main');
   await page.waitForSelector("#why-panel", { state: "attached" });
@@ -105,7 +109,7 @@ test("a practice switched on has a history before/after, labelled since you swit
   assert.deepEqual([c.state, c.verdict, h.verdict, h.at], ["before-after", "early", "helping", SWITCHED.coverage]);
   // Before: the 19 sessions before the switch-on; since: the 8 with-arm sessions after it (the one without-arm session is in neither).
   assert.deepEqual([h.nBefore, h.sBefore, h.nSince, h.sSince], [38, 19, 16, 8]);
-  const { page, errors } = await openPage(S, "#practices");
+  const { page, errors } = await openPage(S, "#practices?range=30d");
   assert.deepEqual(await gistOf(page, "coverage"), ["✓ Helping since you switched it on", `Before ${fmtPractice(h.before, c.unit)} vs since ${fmtPractice(h.since, c.unit)}`, "weaker evidence", "Show details ▾"]);
   const body = await open(page, "coverage");
   assert.equal(await page.$eval(`${sel("coverage")} .pr-history .eyebrow`, (e) => e.textContent), `Since you switched it on (${fmtDate(h.at)}) · weaker evidence than the holdout`);

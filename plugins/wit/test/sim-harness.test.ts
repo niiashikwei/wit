@@ -1,5 +1,5 @@
 // The simulated project's scenario harness (DEF-6): the declaration layer (test/sim/time.ts,
-// scenario-types.ts, truth.ts, scenarios/**) states what a scenario is and what Wit should say about
+// scenario-types.ts, infra.ts, truth.ts, scenarios/**) states what a scenario is and what Wit should say about
 // it, without reading Wit's code; the build layer (test/sim/build/) turns a declaration into a repo.
 import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
@@ -7,7 +7,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import test from "node:test";
 import * as now from "./e2e/now.ts";
 import * as seed from "./e2e/req-shell-seed.ts";
-import { changes, flagStates, fold, scenario, type Step, taggedSteps, trees } from "./sim/scenario-types.ts";
+import { changes, entityStates, flagStates, fold, same, scenario, type Step, taggedSteps, trees } from "./sim/scenario-types.ts";
 import * as T from "./sim/time.ts";
 import { headTruth } from "./sim/truth.ts";
 import { DAY, HOUR, NOW } from "./sim/time.ts";
@@ -40,10 +40,10 @@ function importsOf(src: string): { spec: string; typeOnly: boolean }[] {
 }
 
 const CORPUS = join(import.meta.dirname, "corpus");
-/** The declaration layer: the clock, the scenario and truth types, truth, the lifecycle oracle, every scenario and every labelled corpus. */
+/** The declaration layer: the clock, the scenario and truth types, truth, the lifecycle oracle, the briefing's truth, every scenario and every labelled corpus. A sealed corpus (a folder with a SEAL.json) is left out: its fixtures are the source a detector reads as text, never code that runs. */
 function declarationLayer(): string[] {
-  const walk = (d: string): string[] => (existsSync(d) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith(".ts") ? [join(d, e.name)] : [])) : []);
-  return [...["time.ts", "scenario-types.ts", "truth.ts", "lifecycle.ts"].map((f) => join(SIM, f)), ...walk(join(SIM, "scenarios")), ...walk(CORPUS)];
+  const walk = (d: string): string[] => (existsSync(d) && !existsSync(join(d, "SEAL.json")) ? readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(join(d, e.name)) : e.name.endsWith(".ts") ? [join(d, e.name)] : [])) : []);
+  return [...["time.ts", "scenario-types.ts", "infra.ts", "truth.ts", "lifecycle.ts", "briefing-truth.ts"].map((f) => join(SIM, f)).filter((f) => existsSync(f)), ...walk(join(SIM, "scenarios")), ...walk(CORPUS)];
 }
 
 // @req DEF-6
@@ -52,8 +52,10 @@ test("the declaration layer (with the lifecycle oracle and the labelled corpora)
     { spec: "./a.ts", typeOnly: true }, { spec: "../b.ts", typeOnly: false }, { spec: "./c.ts", typeOnly: false }, { spec: "./d.ts", typeOnly: true }, { spec: "./e.ts", typeOnly: false }, { spec: "./f.ts", typeOnly: false },
   ]);
   const layer = declarationLayer();
+  assert.ok(layer.includes(join(CORPUS, "solid-s", "scenario.ts")) && layer.includes(join(CORPUS, "tdd-git", "scenario.ts")), "a labelled corpus's scenario is in the layer");
+  assert.deepEqual(layer.filter((f) => f.startsWith(join(CORPUS, "endpoints-node") + sep)), [], "a sealed corpus's fixtures are source under test, read as text and never run, so they are not in the layer");
   const missing = layer.filter((f) => !existsSync(f));
-  assert.deepEqual(missing, [], "time.ts, scenario-types.ts, truth.ts and lifecycle.ts are all there");
+  assert.deepEqual(missing, [], "time.ts, scenario-types.ts, infra.ts, truth.ts and lifecycle.ts are all there");
   const definitions = resolve(SIM, "../../src/core/definitions.ts");
   const inLayer = (p: string) => layer.includes(p) || p.startsWith(join(SIM, "scenarios") + sep) || p.startsWith(CORPUS + sep);
   const wrong = layer.flatMap((f) =>
@@ -158,6 +160,28 @@ test("a step declares by id each finding it introduces, updates, regroups or rem
 });
 
 // @req DEF-6
+test("a step declares by id each entity it adds, changes or removes, with its attributes; scenario() refuses a change to an entity that doesn't exist and an id that changes its kind", () => {
+  const users = { id: "db:public.users", kind: "table", name: "public.users", attrs: { fks: [] as string[] } };
+  const steps = line(4, (i): Partial<Step> => ([
+    { entities: { adds: [users, { id: "GET /users", kind: "endpoint", name: "GET /users", attrs: { handler: "listUsers" } }] } },
+    { entities: { changes: [{ ...users, attrs: { fks: ["db:public.orgs"] } }] } },
+    { entities: { removes: ["GET /users"], adds: [{ id: "db:public.orgs", kind: "table", name: "public.orgs" }], changes: [{ id: "db:public.orgs", kind: "table", name: "public.orgs", attrs: { fks: ["db:public.users"] } }] } },
+    { entities: { removes: ["db:public.orgs"] } },
+  ] satisfies Partial<Step>[])[i]!);
+  const s = scenario({ name: "entities", steps, expect: {} });
+  const open = entityStates(s);
+  const ids = (st: string) => [...open.get(st)!.keys()].sort();
+  assert.deepEqual([ids("c0"), ids("c2"), ids("c3")], [["GET /users", "db:public.users"], ["db:public.orgs", "db:public.users"], ["db:public.users"]]);
+  assert.deepEqual(open.get("c1")!.get("db:public.users")!.attrs, { fks: ["db:public.orgs"] });
+  assert.deepEqual(open.get("c2")!.get("db:public.orgs")!.attrs, { fks: ["db:public.users"] }, "added, then changed in the same step");
+  assert.deepEqual([...entityStates(s, ["c1"]).keys()], ["c1"], "only the wanted steps");
+  const bad = (i: number, more: Partial<Step>, why: RegExp) => assert.throws(() => scenario({ name: "bad", steps: steps.map((st, k) => (k === i ? { ...st, ...more } : st)), expect: {} }), why);
+  bad(3, { entities: { changes: [{ id: "GET /users", kind: "endpoint", name: "GET /users" }] } }, /c3: changes entity GET \/users, which doesn't exist/);
+  bad(1, { entities: { changes: [{ ...users, kind: "column" }] } }, /c1: entity db:public.users was table, now column/);
+  bad(3, { entities: { removes: ["db:public.orgs"], adds: [{ id: "GET /users", kind: "route", name: "GET /users" }] } }, /c3: entity GET \/users was endpoint, now route/);
+});
+
+// @req DEF-6
 test("each step's open findings come from the declarations alone: a merge brings in what its branch changed since they parted, so a side branch that introduces and then fixes a cycle nets nothing, and one that keeps it lands it", () => {
   const s = scenario({
     name: "side",
@@ -204,4 +228,19 @@ test("trees and each step's changes come from one fold that keeps only the state
   assert.deepEqual(seen, s.steps.map((st) => [st.id, changes(parent(st.id) ? byHand.get(parent(st.id)!)! : new Map(), byHand.get(st.id)!)]));
   assert.deepEqual(seen.at(-1), ["c3", { "src/f2.ts": null }], "a file written as it was is no change");
   assert.deepEqual(trees(s, ["c1"]), new Map([["c1", byHand.get("c1")]]));
+});
+
+// @req DEF-6
+test("same, the equality the fold and the oracle share, compares declared values by value: objects in any key order with an undefined key read as absent, arrays in order, and nothing equal to null or to a value of another shape", () => {
+  assert.ok(same({ a: 1, b: [1, { c: "x" }] }, { b: [1, { c: "x" }], a: 1 }));
+  assert.ok(same({ a: 1, b: undefined }, { a: 1 }));
+  assert.ok(same("x", "x"));
+  assert.ok(!same([1, 2], [2, 1]));
+  assert.ok(!same([1], { 0: 1 }));
+  assert.ok(!same({ a: 1 }, { a: 1, b: 2 }));
+  assert.ok(!same({ a: 1 }, { a: 2 }));
+  assert.ok(!same({ a: 1 }, null));
+  assert.ok(!same(null, { a: 1 }));
+  assert.ok(!same("1", 1));
+  assert.ok(!same({ content: "a", mode: "100755" }, "a"));
 });

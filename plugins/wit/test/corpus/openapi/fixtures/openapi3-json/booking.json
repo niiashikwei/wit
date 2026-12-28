@@ -1,0 +1,204 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Booking",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/v1/rooms": {
+      "get": {
+        "summary": "Get rooms",
+        "operationId": "getRooms",
+        "tags": [
+          "rooms"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "post": {
+        "summary": "Post rooms",
+        "operationId": "postRooms",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "parameters": [
+        {
+          "name": "tenant",
+          "in": "header",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ]
+    },
+    "/v1/rooms/{roomId}": {
+      "get": {
+        "summary": "Get room",
+        "operationId": "getRoom",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "put": {
+        "summary": "Put room",
+        "operationId": "putRoom",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete room",
+        "operationId": "deleteRoom",
+        "parameters": [
+          {
+            "name": "roomId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      },
+      "summary": "Operations on one item"
+    },
+    "/v1/rooms/{roomId}/history": {
+      "get": {
+        "summary": "Get history",
+        "operationId": "getHistory",
+        "tags": [
+          "history"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "description": "get: put: delete: are all allowed here"
+    },
+    "/v1/bookings": {
+      "get": {
+        "summary": "Get bookings",
+        "operationId": "getBookings",
+        "tags": [
+          "bookings"
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "x-controller": "items"
+    },
+    "/v1/bookings/{bookingId}": {
+      "get": {
+        "summary": "Get booking",
+        "operationId": "getBooking",
+        "tags": [
+          "booking"
+        ],
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      },
+      "delete": {
+        "summary": "Delete booking",
+        "operationId": "deleteBooking",
+        "parameters": [
+          {
+            "name": "bookingId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Deleted"
+          }
+        }
+      },
+      "x-get": {
+        "summary": "vendor extension",
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "examples": {
+      "sample": {
+        "value": {
+          "get": "/v1/rooms",
+          "post": {
+            "room": 1
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Room": {
+        "properties": {
+          "delete": {
+            "type": "boolean"
+          }
+        }
+      }
+    }
+  }
+}

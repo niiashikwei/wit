@@ -19,6 +19,16 @@ import { isTestFile } from "../core/code.js";
                  
  
 
+/** Each rule's name as the page shows it (its id goes in a tooltip); a rule with no name here keeps its id. */
+export const RULE_NAMES                         = {
+  "coverage.lines": "Lines covered never drop",
+  "coverage.branches": "Branches covered never drop",
+  "tests.count": "No test lost",
+  "tests.not-weakened": "Tests not weakened",
+  "tests.not-skipped": "No test skipped",
+  "tests.assertions-kept": "No assertion removed",
+};
+
 /** Coverage may wobble this many points from rounding without counting as a drop. */
 export const COVERAGE_TOLERANCE = 0.1;
 

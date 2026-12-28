@@ -1,0 +1,6 @@
+/accounts:
+  get:
+    responses: {'200': {description: OK}}
+/accounts/{id}:
+  delete:
+    responses: {'204': {description: gone}}

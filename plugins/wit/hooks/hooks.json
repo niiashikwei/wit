@@ -1,27 +1,27 @@
 {
   "hooks": {
     "SessionStart": [
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" session_start", "timeout": 5 } ] },
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" snapshot", "timeout": 5, "async": true } ] }
+      { "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" --recheck \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" session_start", "timeout": 5 } ] },
+      { "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" snapshot", "timeout": 5, "async": true } ] }
     ],
     "PreToolUse": [
-      { "matcher": "Read", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_read", "timeout": 5 } ] },
-      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_bash", "timeout": 5 } ] }
+      { "matcher": "Read", "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_read", "timeout": 5 } ] },
+      { "matcher": "Bash", "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_bash", "timeout": 5 } ] }
     ],
     "PostToolUse": [
-      { "matcher": "*", "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" post_tool", "timeout": 5, "async": true } ] }
+      { "matcher": "*", "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" post_tool", "timeout": 5, "async": true } ] }
     ],
     "UserPromptSubmit": [
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" user_prompt", "timeout": 5 } ] }
+      { "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" user_prompt", "timeout": 5 } ] }
     ],
     "SubagentStart": [
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" subagent_start", "timeout": 5 } ] }
+      { "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" subagent_start", "timeout": 5 } ] }
     ],
     "PreCompact": [
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_compact", "timeout": 5, "async": true } ] }
+      { "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" pre_compact", "timeout": 5, "async": true } ] }
     ],
     "SessionEnd": [
-      { "hooks": [ { "type": "command", "command": "node \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" session_end", "timeout": 10 } ] }
+      { "hooks": [ { "type": "command", "command": "sh \"${CLAUDE_PLUGIN_ROOT}/bin/wit-node\" \"${CLAUDE_PLUGIN_ROOT}/dist/hooks/run.js\" session_end", "timeout": 10 } ] }
     ]
   }
 }

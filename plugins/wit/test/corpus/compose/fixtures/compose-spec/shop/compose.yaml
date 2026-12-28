@@ -1,0 +1,51 @@
+services:
+  storefront:
+    image: example/storefront:12
+    depends_on:
+      - catalog
+      - cart
+      - checkout
+      - session
+  catalog:
+    image: example/catalog:12
+    depends_on:
+      - catalog-db
+      - search
+  catalog-db:
+    image: postgres:16
+  search:
+    image: elasticsearch:8.15.0
+  cart:
+    image: example/cart:12
+    depends_on:
+      session:
+        condition: service_started
+  session:
+    image: redis:7
+  checkout:
+    image: example/checkout:12
+    depends_on:
+      payments:
+        condition: service_healthy
+      orders:
+        condition: service_healthy
+      cart:
+        condition: service_started
+  payments:
+    image: example/payments:12
+    depends_on: [payments-db, events]
+  payments-db:
+    image: postgres:16
+  orders:
+    image: example/orders:12
+    depends_on: [orders-db, events]
+  orders-db:
+    image: postgres:16
+  events:
+    image: apache/kafka:3.8.0
+  mailer:
+    image: example/mailer:12
+    depends_on:
+      - events
+    external_links:
+      - smtp_relay_1:smtp

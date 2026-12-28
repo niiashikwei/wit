@@ -1,0 +1,46 @@
+openapi: '3.0.0'
+info:
+  title: Courses
+  version: '1.0.0'
+paths:
+  /lessons:
+    get:
+      summary: Get lessons
+      operationId: getLessons
+      responses:
+        200:
+          description: OK
+  /lessons/{lessonId}:
+    get:
+      summary: Get lesson
+      operationId: getLesson
+      tags:
+        - lesson
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+    put:
+      summary: Put lesson
+      operationId: putLesson
+      parameters:
+        - name: lessonId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        200:
+          description: OK
+---
+paths:
+  /phantom:
+    get:
+      responses:
+        200:
+          description: OK

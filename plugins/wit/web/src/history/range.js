@@ -18,19 +18,21 @@ const HX_ASKS = [
   [/^(?:what\s+(?:has\s+)?changed\s+)?since\s+(\S+)$/i, ([x]) => `Since ${x}`, ([from]) => ({ from, to: "HEAD" })],
   [/^(?:what\s+)?(?!what\s)(\S+)\s+shipped$/i, ([x]) => `What ${x} shipped`, ([to]) => ({ to })],
   [/^play\s+from\s+(\S+)$/i, ([x]) => `Play from ${x}`, ([from]) => ({ from, to: "HEAD" })],
+  [/^(?:when\s+(?:did|was)\s+the\s+(?:database\s+)?schema\s+(?:last\s+)?change(?:d)?|last\s+schema\s+change)$/i, () => "When the schema last changed", () => ({ focus: "db:", to: "HEAD" }), "Code › Map › History › Data"],
 ];
 
 /**
  * ⌘K's range intents: "compare P to Q" (or P..Q), "since X", "what X shipped" and "play from X" open History on
- * the Code tab's Map with those ends (the server resolves a release name to its last patch, and one end alone to
+ * the Code tab's Map with those ends, and "when did the schema last change" (2.14) History to HEAD on the Map's
+ * `db:` root, whose Data section says (ARCH-38) (the server resolves a release name to its last patch, and one end alone to
  * the default's other); a text whose ends aren't refs asks nothing.
  */
 export function rangeIntents(text) {
   const q = String(text).trim().replace(/\?+$/, "").trim();
-  for (const [re, label, target] of HX_ASKS) {
+  for (const [re, label, target, hint = "Code › Map › History"] of HX_ASKS) {
     const m = q.match(re);
     const ends = m ? m.slice(1).map(hxTyped) : [];
-    if (m && ends.every(Boolean)) return [{ kind: "intent", label: label(ends), hint: "Code › Map › History", terms: "", target: { view: "code", pic: "map", ...target(ends) } }];
+    if (m && ends.every(Boolean)) return [{ kind: "intent", label: label(ends), hint, terms: "", target: { view: "code", pic: "map", ...target(ends) } }];
   }
   return [];
 }

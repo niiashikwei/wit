@@ -8,7 +8,11 @@ import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { witHome } from "../core/paths.js";
 import { answer, project, refresh } from "./api.js";
-import { exportPage, snapshot } from "./export.js";
+import { exportPage, historyNote,                   markdownExport, snapshot, tagRefs } from "./export.js";
+import { closeHistories } from "./evolution.js";
+import { historyFill } from "../collect/filler.js";
+import { readRefs } from "../collect/git.js";
+import { excerptOf } from "../analyze/history/answer.js";
                                                              
 import { initSuite } from "../improve/bench/suite.js";
                                                       
@@ -18,7 +22,11 @@ import { initSuite } from "../improve/bench/suite.js";
                               
                                 
                                
+                                                              
+                                  
  
+
+const EXPORT_USAGE = "wit export [--md] [--from <ref>] [--to <ref>] [--out <file>] [--with-prompts] [--with-authors]";
                                               
 
 const pct = (n        ) => `${Math.round(n * 100)}%`;
@@ -113,15 +121,38 @@ export async function runMore(cmd        , args          , flags       , root   
         return true;
       }
       case "export": {
+        if (flags.from === true || flags.to === true) return usage(EXPORT_USAGE);
         const p = project(root);
         refresh(p, 0);
         const now = Date.now();
-        const data = await snapshot((name, input) => answer(name, input, { root }), { withPrompts: !!flags["with-prompts"] });
+        const ask = (name        , input                         ) => answer(name, input, { root });
+        // History's range (SNAP-5): asked through the tools (so a release name resolves by releaseRange), its fill run in-process within the cap.
+        const history              = {
+          ...(typeof flags.from === "string" ? { from: flags.from } : {}),
+          ...(typeof flags.to === "string" ? { to: flags.to } : {}),
+          withAuthors: !!flags["with-authors"],
+          fill: async () => {
+            await historyFill(p.root);
+            closeHistories();
+            // A filler another process holds the lease for is waited on, not raced.
+            await new Promise((r) => setTimeout(r, 250));
+          },
+          progress: (k) => io.status?.(`Reading History: ${k}%\n`),
+        };
+        const prompts = flags["with-prompts"] ? "with" : "without";
         // Into Wit's data home unless --out names a file: nothing is written inside the project unasked.
-        const out = typeof flags.out === "string" ? flags.out : join(witHome(), "exports", `wit-snapshot-${basename(p.root)}-${new Date(now).toISOString().slice(0, 10)}.html`);
+        const dated = (ext        ) => join(witHome(), "exports", `wit-${flags.md ? "history" : "snapshot"}-${basename(p.root)}-${new Date(now).toISOString().slice(0, 10)}.${ext}`);
+        const out = typeof flags.out === "string" ? flags.out : dated(flags.md ? "md" : "html");
         mkdirSync(dirname(out), { recursive: true });
-        writeFileSync(out, exportPage(data, { project: p.root, at: now }));
-        log(`Wrote ${out}: an offline page, home shown as ~, ${flags["with-prompts"] ? "with" : "without"} prompt text.`);
+        if (flags.md) {
+          const { md, label } = await markdownExport(ask, { ...history, withPrompts: !!flags["with-prompts"], excerpt: excerptOf(p.db) });
+          writeFileSync(out, md);
+          log(`Wrote ${out}: History ${label} as Markdown, home shown as ~, ${prompts} prompt text${flags["with-authors"] ? ", with authors" : ""}.`);
+          return true;
+        }
+        const { answers, meta } = await snapshot(ask, { withPrompts: !!flags["with-prompts"], ...history });
+        writeFileSync(out, exportPage(answers, { project: p.root, at: now, refs: { tags: tagRefs(readRefs(p.root)) }, evolution: meta }));
+        log(`Wrote ${out}: an offline page, home shown as ~${historyNote(meta)}, ${prompts} prompt text.`);
         return true;
       }
       case "discover":

@@ -1,0 +1,9 @@
+name: Report
+description: A JavaScript action
+inputs:
+  report:
+    description: Where to write
+runs:
+  using: node20
+  main: dist/index.js
+  post: dist/cleanup.js

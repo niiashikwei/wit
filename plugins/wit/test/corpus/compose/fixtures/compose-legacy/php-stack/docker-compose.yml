@@ -1,0 +1,32 @@
+version: "2"
+services:
+  nginx:
+    image: nginx:1.13
+    volumes_from:
+      - app
+    links:
+      - app:php
+    depends_on:
+      - app
+  app:
+    image: php:7.2-fpm
+    volumes:
+      - ./src:/var/www
+    links:
+      - mysql
+      - memcached
+  mysql:
+    image: mysql:5.7
+    environment:
+      MYSQL_ROOT_PASSWORD: example
+  memcached:
+    image: memcached:1.5
+  mailer:
+    image: example/mailer:1
+    network_mode: "service:app"
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    external_links:
+      - shared_mysql_1:db
+    depends_on:
+      - mysql

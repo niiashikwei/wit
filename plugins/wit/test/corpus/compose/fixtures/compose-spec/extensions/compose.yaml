@@ -1,0 +1,34 @@
+x-service-defaults: &defaults
+  restart: unless-stopped
+  logging:
+    driver: json-file
+
+x-worker:
+  image: example/worker:2
+  depends_on:
+    - queue
+  environment:
+    QUEUE: amqp://queue
+
+x-services:
+  ghost:
+    image: busybox
+    depends_on: [queue]
+
+services:
+  queue:
+    <<: *defaults
+    image: rabbitmq:3-management
+  worker:
+    <<: *defaults
+    image: example/worker:2
+    depends_on:
+      - queue
+  scheduler:
+    <<: *defaults
+    image: example/scheduler:2
+    depends_on:
+      queue:
+        condition: service_healthy
+      worker:
+        condition: service_started

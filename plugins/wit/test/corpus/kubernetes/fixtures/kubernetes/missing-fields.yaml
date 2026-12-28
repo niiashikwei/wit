@@ -1,0 +1,71 @@
+# Documents that are not objects: each lacks apiVersion, kind or metadata.name, or holds one that isn't text.
+kind: ConfigMap
+metadata:
+  name: no-api-version
+data:
+  a: "1"
+---
+apiVersion: v1
+metadata:
+  name: no-kind
+data:
+  a: "1"
+---
+apiVersion: v1
+kind: ConfigMap
+data:
+  a: "no metadata at all"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  labels:
+    name: label-not-name
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name:
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: [list-name]
+---
+apiVersion: v1
+kind: {name: MapKind}
+metadata:
+  name: map-kind
+---
+apiVersion: [v1]
+kind: ConfigMap
+metadata:
+  name: list-api-version
+---
+apiVersion: v1
+kind: Pod
+name: top-level-name
+spec:
+  containers: []
+---
+apiVersion: v1
+kind: ConfigMap
+metadata: just-text
+---
+- apiVersion: v1
+  kind: ConfigMap
+  metadata:
+    name: in-a-sequence
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: complete
+  namespace: checks
+data:
+  ok: "yes"
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: also-complete

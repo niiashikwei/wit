@@ -1,0 +1,34 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Setting {
+  id       Int     @id @default(autoincrement())
+  key      String  @unique
+  value    String  @default("{ \"theme\": \"dark\" }")
+  homepage String  @default("https://example.com/a//b")
+  pattern  String  @default("} model Fake {")
+  note     String? // model Ghost { id Int }
+
+  @@map("settings")
+}
+
+// model NotReal {
+//   id Int @id
+// }
+/// a doc comment above nothing: model AlsoNotReal {}
+
+model Webhook {
+  id     Int      @id @default(autoincrement())
+  url    String   @default("http://localhost:3000/hook")
+  secret String   @default("whsec_{abc}")
+  events String[]
+
+  @@index([url]) // index { not a block }
+  @@map("webhooks")
+}

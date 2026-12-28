@@ -6,7 +6,7 @@ import { test } from "node:test";
 import { REF_PATTERN } from "../src/analyze/history/refs.ts";
 import { HX_REF, hxRefOf, rangeIntents } from "../web/src/history/range.js";
 import { codeCtx, codeIntents, DEFAULTS, parseHash, toHash } from "../web/src/nav.js";
-import { SC_STAGE_KEYS, scStageOnly } from "../web/src/scene/stage.js";
+import { SC_STAGE_KEYS, scStageOnly, scStepOnly } from "../web/src/scene/stage.js";
 
 // @req ARCH-25
 test("from, to and at live in the Code tab's link: a ref the server's grammar takes (a tag, release name, SHA or HEAD), else none; at only beside an end; off Code, none", () => {
@@ -22,9 +22,9 @@ test("from, to and at live in the Code tab's link: a ref the server's grammar ta
   assert.equal(parseHash("#code?at=abc1234").at, null, "at without an end is dropped");
   assert.equal(toHash({ view: "code", at: "abc1234" }), "#code", "and never written");
   assert.deepEqual([parseHash("#code?from=a..b&to=x.lock").from, parseHash("#code?from=a..b&to=x.lock").to], [null, null]);
-  const off = parseHash("#flow?from=v1&to=v2");
+  const off = parseHash("#cost?from=v1&to=v2");
   assert.deepEqual([off.from, off.to, off.at], [null, null, null], "only the Code tab has time");
-  assert.equal(toHash({ view: "flow", from: "v1", to: "v2" }), "#flow");
+  assert.equal(toHash({ view: "cost", from: "v1", to: "v2" }), "#cost");
   assert.equal(toHash({ view: "code", focus: "src", from: "v1", to: "v2", sel: "src/a.ts" }), "#code?focus=src&from=v1&to=v2&sel=src%2Fa.ts", "the range sits before the stage's own keys");
 });
 
@@ -43,8 +43,8 @@ test("the Code renderers' links keep the range (a level, a View) and the time li
   assert.equal(codeCtx({ time }).time, time, "the shell's time passes through to the stage");
 });
 
-// @req ARCH-25 UI-10
-test("⌘K's range intents: compare P to Q, since X, what X shipped and play from X open History on the Code tab's Map; a name that isn't a ref asks nothing", () => {
+// @req ARCH-25 UI-10 ARCH-38
+test("⌘K's range intents: compare P to Q, since X, what X shipped, play from X and when the schema last changed open History on the Code tab's Map; a name that isn't a ref asks nothing", () => {
   const t = (q: string) => rangeIntents(q).map((r: any) => [r.label, r.hint, r.target]);
   assert.deepEqual(t("compare v2.10 to v2.11"), [["Compare v2.10 to v2.11", "Code › Map › History", { view: "code", pic: "map", from: "v2.10", to: "v2.11" }]]);
   assert.deepEqual(t("Compare v2.10 with v2.11?"), [["Compare v2.10 to v2.11", "Code › Map › History", { view: "code", pic: "map", from: "v2.10", to: "v2.11" }]]);
@@ -55,6 +55,10 @@ test("⌘K's range intents: compare P to Q, since X, what X shipped and play fro
   assert.deepEqual(t("v2.11 shipped"), [["What v2.11 shipped", "Code › Map › History", { view: "code", pic: "map", to: "v2.11" }]]);
   assert.deepEqual(t("play from v2.0"), [["Play from v2.0", "Code › Map › History", { view: "code", pic: "map", from: "v2.0", to: "HEAD" }]]);
   for (const q of ["", "compare", "since", "since a..b", "compare a to x.lock", "what shipped", "since 2026-01-02"]) assert.deepEqual(rangeIntents(q), [], q);
+  // 2.14: when the schema last changed, History to HEAD on the Map's Data root, where Data's section says.
+  const schema = { view: "code", pic: "map", focus: "db:", to: "HEAD" };
+  for (const q of ["when did the schema last change?", "When did the schema change", "when was the schema last changed", "last schema change", "when did the database schema last change"]) assert.deepEqual(t(q), [["When the schema last changed", "Code › Map › History › Data", schema]], q);
+  assert.deepEqual(rangeIntents("when did the schema"), []);
   assert.deepEqual(codeIntents("since v2.11.0").map((r: any) => r.label), ["Since v2.11.0"], "the palette's code intents include them");
   assert.equal(codeIntents("since v2.11.0")[0]!.kind, "intent");
 });
@@ -66,4 +70,16 @@ test("the playhead is the stage's own key: moving it alone redraws in place; a n
   assert.equal(scStageOnly(was, { ...was, at: "abc1234" }), true);
   assert.equal(scStageOnly(was, { ...was, from: "v0" }), false);
   assert.equal(scStageOnly(was, { ...was, to: null, from: null }), false);
+});
+
+// @req UX-22 ARCH-29 PERF-8
+test("a step is a link change of the playhead alone, on the Code tab's Map (PERF-8's step redraws the figure alone); any other key with it, another View or tab, or no change is not", () => {
+  const was = { view: "code", pic: "map", from: "v1", to: "v2", at: null };
+  assert.equal(scStepOnly(was, { ...was, at: "abc1234" }), true);
+  assert.equal(scStepOnly({ ...was, pic: undefined }, { ...was, pic: undefined, at: "abc1234" }), true, "the Map is the default View");
+  assert.equal(scStepOnly(was, was), false, "no change");
+  assert.equal(scStepOnly(was, { ...was, at: "abc1234", sel: "src/a.ts" }), false);
+  assert.equal(scStepOnly(was, { ...was, at: "abc1234", from: "v0" }), false);
+  assert.equal(scStepOnly({ ...was, pic: "deps" }, { ...was, pic: "deps", at: "abc1234" }), false);
+  assert.equal(scStepOnly({ ...was, view: "flow" }, { ...was, view: "flow", at: "abc1234" }), false);
 });

@@ -1,0 +1,2448 @@
+{
+  "family": "models-dotnet",
+  "gate": "detector",
+  "positives": [
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "table Blogs"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "column Blogs.BlogId"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "column Blogs.Url"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "column Blogs.Rating"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "table Posts"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.PostId"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.Title"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.Content"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "column Posts.BlogId"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "key": "fk Posts.BlogId -> Blogs"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "table Course"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Course.CourseID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Course.Title"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Course.Credits"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Course.DepartmentID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "fk Course.DepartmentID -> Department"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "table Enrollment"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.EnrollmentID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.CourseID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "fk Enrollment.CourseID -> Course"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.StudentID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "fk Enrollment.StudentID -> Student"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Enrollment.Grade"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "table Student"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Student.ID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Student.LastName"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Student.FirstName"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Student.EnrollmentDate"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "table Department"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Department.DepartmentID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Department.Name"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Department.Budget"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Department.StartDate"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Department.InstructorID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "fk Department.InstructorID -> Instructor"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Department.ConcurrencyToken"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "table Instructor"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Instructor.ID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Instructor.LastName"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Instructor.FirstName"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column Instructor.HireDate"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "table OfficeAssignment"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column OfficeAssignment.InstructorID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "fk OfficeAssignment.InstructorID -> Instructor"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column OfficeAssignment.Location"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "table CourseInstructor"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column CourseInstructor.CoursesCourseID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "fk CourseInstructor.CoursesCourseID -> Course"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "column CourseInstructor.InstructorsID"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "key": "fk CourseInstructor.InstructorsID -> Instructor"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "table sales.customer"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.customer.customer_id"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.customer.email"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.customer.display_name"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "table sales.order"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order.order_id"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order.customer_id"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "fk sales.order.customer_id -> sales.customer"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order.placed_at"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order.status"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "table sales.order_line"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order_line.order_id"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "fk sales.order_line.order_id -> sales.order"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order_line.line_no"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order_line.product_id"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "fk sales.order_line.product_id -> catalog.product"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order_line.quantity"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column sales.order_line.unit_price"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "table catalog.product"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column catalog.product.product_id"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column catalog.product.sku"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column catalog.product.name"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column catalog.product.price"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "key": "column catalog.product.row_version"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "table warehouses"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.Id"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.UpdatedAt"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.Code"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.Name"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.Address_Street"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.Address_City"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column warehouses.Address_PostalCode"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "table stock_items"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.Id"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.UpdatedAt"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.WarehouseId"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "fk stock_items.WarehouseId -> warehouses"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.ProductId"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.Sku"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.Quantity"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column stock_items.Version"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "table purchasing.suppliers"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column purchasing.suppliers.Id"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column purchasing.suppliers.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column purchasing.suppliers.UpdatedAt"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column purchasing.suppliers.supplier_name"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "key": "column purchasing.suppliers.contact_email"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "table Items"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Id"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Title"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Year"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.BranchId"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "fk Items.BranchId -> Branches"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Isbn"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Pages"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Minutes"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Region"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Items.Discriminator"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "table Members"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Members.Id"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Members.Name"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Members.Email"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "table Loans"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Loans.Id"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Loans.LentOn"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Loans.ReturnedOn"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Loans.MemberId"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "fk Loans.MemberId -> Members"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Loans.ItemId"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "fk Loans.ItemId -> Items"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "table Branches"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Branches.Id"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Branches.City"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "table Staff"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Staff.Id"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Staff.FullName"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "column Staff.BranchId"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "key": "fk Staff.BranchId -> Branches"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "table billing.accounts"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.accounts.AccountNumber"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.accounts.holder_name"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.accounts.Balance"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "table billing.invoices"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.invoices.invoice_no"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.invoices.AccountRef"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "fk billing.invoices.AccountRef -> billing.accounts"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.invoices.IssuedOn"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.invoices.CurrencyCode"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "fk billing.invoices.CurrencyCode -> Currencies"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column billing.invoices.Total"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "table payments"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column payments.Id"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column payments.InvoiceNumber"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "fk payments.InvoiceNumber -> billing.invoices"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column payments.amount_cents"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column payments.Method"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "table Refunds"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column Refunds.Id"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column Refunds.PaymentId"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "fk Refunds.PaymentId -> payments"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column Refunds.Reason"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "table Currencies"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column Currencies.Code"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "key": "column Currencies.Name"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "table Articles"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column Articles.Id"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column Articles.Title"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column Articles.Slug"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "table Tags"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column Tags.Id"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column Tags.Name"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "table Authors"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column Authors.Id"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column Authors.Handle"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "table ArticleAuthors"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column ArticleAuthors.ArticleId"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "fk ArticleAuthors.ArticleId -> Articles"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column ArticleAuthors.AuthorId"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "fk ArticleAuthors.AuthorId -> Authors"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column ArticleAuthors.Position"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "table ArticleTag"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column ArticleTag.ArticlesId"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "fk ArticleTag.ArticlesId -> Articles"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "column ArticleTag.TagsId"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "key": "fk ArticleTag.TagsId -> Tags"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "table Regions"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column Regions.RegionId"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column Regions.Name"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column Regions.Code"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "table Stores"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column Stores.Id"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column Stores.Name"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column Stores.RegionId"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "fk Stores.RegionId -> Regions"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "table dw.fact_sales"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column dw.fact_sales.Id"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column dw.fact_sales.RegionId"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "fk dw.fact_sales.RegionId -> Regions"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column dw.fact_sales.Amount"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "key": "column dw.fact_sales.SoldAt"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "table Lists"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Lists.Id"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Lists.Title"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Lists.Tags"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Lists.CreatedAt"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "table Items"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Items.Id"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Items.ListId"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "fk Items.ListId -> Lists"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Items.Note"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Items.Priority"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Items.Done"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Items.DueAt"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Items.LabelId"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "fk Items.LabelId -> Labels"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "table Labels"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Labels.Id"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Labels.Name"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "key": "column Labels.Color"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "table Categories"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Categories.Id"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Categories.Name"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Categories.ParentId"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "fk Categories.ParentId -> Categories"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "table Items"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Items.Id"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Items.Title"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Items.Price"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Items.CategoryId"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "fk Items.CategoryId -> Categories"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "table AuditLogs"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column AuditLogs.Id"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column AuditLogs.Action"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column AuditLogs.At"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column AuditLogs.UserName"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "table Baskets"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Baskets.Id"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column Baskets.BuyerId"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "table BasketLines"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column BasketLines.Id"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column BasketLines.BasketId"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "fk BasketLines.BasketId -> Baskets"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column BasketLines.CatalogItemId"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "key": "column BasketLines.Quantity"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "table tbl_Employee"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column tbl_Employee.emp_id"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column tbl_Employee.first_nm"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column tbl_Employee.last_nm"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column tbl_Employee.hire_dt"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column tbl_Employee.dept_id"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "fk tbl_Employee.dept_id -> hr.tbl_Dept"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column tbl_Employee.mgr_id"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "fk tbl_Employee.mgr_id -> tbl_Employee"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column tbl_Employee.badge_no"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "table hr.tbl_Dept"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column hr.tbl_Dept.dept_id"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "key": "column hr.tbl_Dept.dept_nm"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "table Users"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Users.UserId"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Users.Handle"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Users.Email"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Users.AvatarHash"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "table UserProfiles"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column UserProfiles.Id"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column UserProfiles.UserId"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "fk UserProfiles.UserId -> Users"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column UserProfiles.Bio"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column UserProfiles.Website"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "table Messages"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Messages.Id"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Messages.Body"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Messages.SentAt"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Messages.State"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Messages.SenderUserId"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "fk Messages.SenderUserId -> Users"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Messages.RecipientUserId"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "fk Messages.RecipientUserId -> Users"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Messages.ChannelId"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "fk Messages.ChannelId -> Channel"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "table Attachments"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Attachments.Id"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Attachments.MessageId"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "fk Attachments.MessageId -> Messages"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Attachments.FileName"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Attachments.Content"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Attachments.ContentType"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "table Channel"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Channel.ChannelId"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "key": "column Channel.Name"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "table Widgets"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Widgets.Id"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Widgets.Name"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Widgets.名前"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Widgets.Count"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Widgets.Aliases"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Widgets.Notes"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "table Größen"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Größen.Id"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Größen.Wert"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Größen.Einheit"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "table Events"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Events.Id"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "key": "column Events.class"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "the commented-out DbSet<Draft> Drafts is no table"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "the connection string in OnConfiguring is neither a table nor a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "Blog.Posts is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "Blog.Host is an expression-bodied computed property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "Blog._views is a private field, not a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "Blog.Touch is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "Post.Blog is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "Post.MaxTitle is a static property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "Post.Kind is a constant, not a column"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "BlogDto is a positional record DTO no context includes, not a table"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "PostSummary is a plain DTO class no context includes, not a table"
+    },
+    {
+      "fixture": "fixtures/ef01-blogging",
+      "framework": "efcore",
+      "what": "PostSummary.Title is a DTO property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "the DbSet names Courses, Students and the rest are not the tables, ToTable renames them"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "DbInitializer is a static seeding class, not a table"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Student.FullName is a get-only computed property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Student.FirstMidName is renamed by [Column], so FirstMidName is not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Student.Enrollments is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Grade is an enum, not a table"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Enrollment.Course is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Enrollment.Student is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Course's Display name Number is not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Course.Department is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Course.Enrollments is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Course.Instructors is a many-to-many skip navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Instructor.FullName is an expression-bodied computed property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Instructor.Courses is a many-to-many skip navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Instructor.OfficeAssignment is the principal side of a one-to-one, no foreign key on Instructor"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "OfficeAssignment.Instructor is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Department's TypeName money is a column type, not a column name"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Department.Administrator is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "Department.Courses is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "EnrollmentDateGroup is a view model no context includes, not a table"
+    },
+    {
+      "fixture": "fixtures/ef02-school",
+      "framework": "efcore",
+      "what": "EnrollmentDateGroup.StudentCount is a view-model property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "SalesByMonth is a keyless view (HasNoKey, ToView), not a table"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "v_sales_by_month is a view, not a table"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "SalesByMonth.Month is a view column, not a table column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "SalesByMonth.Total is a view column, not a table column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "Customer.LastSeenLocal is ignored by the fluent Ignore, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "Customer.NormalizedEmail is a computed property in the other partial file, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "Customer.IsVip is [NotMapped], not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "Customer.Orders is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "Order.Customer is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "Order.OrderLines is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "OrderLine.Order is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "OrderLine.Product is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "Product.OrderLines is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "ix_customer_email is an index name, not a column"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "fk_order_customer is a constraint name, not a table"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "the DbSet name Customers is not a table, ToTable renames it"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "the now() default SQL is not stored"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "OrderStatus is an enum, not a table"
+    },
+    {
+      "fixture": "fixtures/ef03-shop-fluent",
+      "framework": "efcore",
+      "what": "OnModelCreatingPartial is a partial method, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "BaseEntity is an abstract base no context includes, not a table"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "BaseEntity.DomainEvents is [NotMapped] and computed, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "BaseEntity._domainEvents is a private field, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "DomainEvent is reached only through a [NotMapped] property, not a table"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "Address is an [Owned] type, not a table of its own"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "Warehouse.Address is an owned navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "Warehouse.Items is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "StockItem.Warehouse is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "StockItem.ProductId has no navigation, so it is no foreign key"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "Supplier.Rating is ignored by the fluent Ignore, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "Supplier.Name is renamed by HasColumnName, so Name is not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "StockReport is [Keyless], not a table"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "StockReport.Sku is a keyless type's property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "the DbSet names Warehouses and StockItems are not tables, ToTable renames them"
+    },
+    {
+      "fixture": "fixtures/ef04-inventory",
+      "framework": "efcore",
+      "what": "ApplyConfigurationsFromAssembly is a call, not a table"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "Book is a derived type in the Items hierarchy, so Books is no table"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "Dvd is a derived type in the Items hierarchy, so Dvds is no table"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "LibraryItem.DisplayTitle is an interpolated computed property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "LibraryItem.Branch is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "Member.Loans is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "Loan.Member is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "Loan.Item is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "Loan.IsOverdue is a method, not a column"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "Branch.Staff is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "LoanRequest is an API DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "LoanRequest.MemberId is a DTO property, not a column or foreign key"
+    },
+    {
+      "fixture": "fixtures/ef05-library-tph",
+      "framework": "efcore",
+      "what": "MemberSummary is a positional record DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Account.Version is a public field, not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Account's constructor is not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Account.Invoices is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Invoice.Account is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Invoice.Currency is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Invoice.IsOverdue is [NotMapped], not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Payment.Invoice is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "Refund.OriginalPayment is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "PaymentMethod is an enum, not a table"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "StatementExport has [Table] but no context includes it, so statements is no table"
+    },
+    {
+      "fixture": "fixtures/ef06-billing-fk",
+      "framework": "efcore",
+      "what": "StatementExport.Pdf is not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "Article.Tags is a many-to-many skip navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "Tag.Articles is a many-to-many skip navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "Article.Authors is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "Author.Articles is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "ArticleAuthor.Article is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "ArticleAuthor.Author is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "the composite HasKey is not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "TagCloudItem is an API DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "TagCloudItem.Count is a DTO property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "ArticleListItem is a positional record DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/ef07-tags-m2m",
+      "framework": "efcore",
+      "what": "TagType is a GraphQL type whose Configure is no entity configuration"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "RegionTotal is a keyless view (HasNoKey, ToView), not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "View_RegionTotals is a view, not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "RegionTotal.RegionName renamed Name is a view column, not a table column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "TopProduct is a keyless ToSqlQuery type, not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "TopProduct.Units is a query column, not a table column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "the SQL in ToSqlQuery names no table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "DailyStat is a keyless table-valued function type, not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "daily_stats is a function, not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "MonthlyRollup is [Keyless], not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "MonthlyRollup.Month is a keyless type's property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "ImportBatch is ignored by modelBuilder.Ignore, not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "Sale.Batch navigates to an ignored type, so BatchId is no column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "CachedSummary is [NotMapped], not a table"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "Sale.Cache navigates to a [NotMapped] type, so CacheId is no column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "Region.Sales is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "Sale.Region is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "Store.Region is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef08-reporting-keyless",
+      "framework": "efcore",
+      "what": "the DbSet name Sales is not a table, ToTable renames it"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "TodoList.Items is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "TodoList.ItemCount is a computed property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "TodoList._cachedTitle is a private field, not a column"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "TodoItem.List is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "TodoItem.Label is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "PriorityLevel is an enum, not a table"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "TodoItemDto is a positional record DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "Point is a record struct, not a table"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "CreateTodoItemCommand is a command DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "CreateTodoItemCommand.ListId is a command property, not a column or foreign key"
+    },
+    {
+      "fixture": "fixtures/ef09-tasks-modern",
+      "framework": "efcore",
+      "what": "the primary-constructor options parameter is not a column"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "Category.Parent is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "Category.Children is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "Category.Items is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "Item.Category is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "Basket.Lines is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "BasketLine.CatalogItemId has no navigation, so it is no foreign key"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "ItemRepository.All is a DbSet in a class that is no context, so All is no table"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "ItemRepository.Cheap is an IQueryable, not a table"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "ItemRepository._db is a field, not a column"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "BaseContext is a context, not a table"
+    },
+    {
+      "fixture": "fixtures/ef10-multi-context",
+      "framework": "efcore",
+      "what": "CatalogContext is a context, not a table"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "the DbSet<Fake> in a string constant is no table"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "the commented-out DbSet<Ghost> is no table"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "the DbSet name Employees is not a table, [Table] renames it"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "Employee.Department is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "Employee.Manager is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "Employee.Reports is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "Employee.FullName is [NotMapped] and get-only, not a column"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "the TypeName date is a column type, not a column name"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "Dept.Employees is a collection navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "EmployeeViewModel is a view model, not a table"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "EmployeeViewModel.Name is a view-model property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef11-legacy-annotations",
+      "framework": "efcore",
+      "what": "EmployeeViewModel.Department is a view-model property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "User.Profile is the principal side of a one-to-one, so ProfileId is no column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "User.DisplayName is a computed property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "UserProfile.User is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "Message.Sender is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "Message.Recipient is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "Message.Channel is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "Attachment.Message is a reference navigation, not a column"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "MessageState is an enum, not a table"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "ChatHub is a SignalR hub, not a table"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "MessageDto is a DTO, not a table"
+    },
+    {
+      "fixture": "fixtures/ef12-chat",
+      "framework": "efcore",
+      "what": "MessageDto.From is a DTO property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "UserRow has a Dapper.Contrib [Table] but no EF Core context, so Users is no table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "UserRow.Id has a Dapper [Key], not a column of an EF table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "UserRow.Login is a Dapper property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "UserRow.Display is a Dapper [Write(false)] property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Product has a linq2db [Table(Name = ...)], not an EF table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Product.Name's linq2db Column Name ProductName is not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Product.ProductID is a linq2db primary key, not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Customer is a MongoDB document, not a table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Customer.Name's BsonElement name is not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Customer.Orders is an embedded Mongo list, not a navigation"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Order is an embedded Mongo document, not a table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "IAppDbContext is an interface, not a context, so Invoices is no table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "FakeAppDbContext implements the interface but is no DbContext, so its DbSet is no table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Invoice is in no EF Core context, not a table"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "Invoice.Number is not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "JsonInvoice's JsonPropertyName id is not a column"
+    },
+    {
+      "fixture": "fixtures/ef13-no-context",
+      "framework": "efcore",
+      "what": "ReportStore.Invoices is a plain list in no context, not a table"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "the DbSet<Ghost> in a raw string literal is no table"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "the CREATE TABLE ghosts in a raw string literal is no table"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "the DbSet<Fake> in an interpolated string is no table"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget.Label is renamed by [Column], so Label is not a column"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget._count is a private field, not a column"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget.Lower is get-only, not a column"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget.Secret is not public, not a column"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget.Empty is static, not a column"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget.Get is a generic method, not a column"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget.Inner is a nested class, not a table"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "Widget.Inner.Depth is a nested class's property, not a column"
+    },
+    {
+      "fixture": "fixtures/ef14-hostile",
+      "framework": "efcore",
+      "what": "WidgetContext.Describe is a method, not a column"
+    }
+  ]
+}

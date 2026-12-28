@@ -291,7 +291,7 @@ test("past prompts are backfilled from transcripts with their full text, and new
   assert.ok(Array.isArray(tasks.list));
 });
 
-// @req COACH-7 COACH-11 MODEL-7
+// @req COACH-7 COACH-11 MODEL-7 BUD-16
 test("wit_prompts and the CLI show the Coach; reset works from the CLI and isn't offered over MCP", async () => {
   const { root, projects } = projectWith([MID(1), "no, I meant the summary page instead of that one", MID(2)], Date.now() - 3600_000);
   const p = project(root, { db: ":memory:", projectsDir: projects });
@@ -320,6 +320,7 @@ test("wit_prompts and the CLI show the Coach; reset works from the CLI and isn't
   setJudgeRunner(() => '{"score": 70, "rewrite": "better"}');
   const j = TOOLS.find((t) => t.name === "wit_prompt_judge")!.run(p, { session: "s9", at: t9 }, Date.now()) as { rewrite: string };
   assert.equal(j.rewrite, "better");
+  assert.equal(readSpend().filter((x) => x.part === "judge").at(-1)!.project, slug(root), "the tool tags the judge's spend with its project (BUD-16)");
   setJudgeRunner();
 });
 

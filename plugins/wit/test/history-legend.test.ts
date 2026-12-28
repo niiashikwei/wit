@@ -5,12 +5,13 @@
 // entry's word.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { HX_CHANGES, HX_COLOURS, HX_FAMILIES, HX_FAMILY_WORDS, HX_GROUPS, HX_LEGEND, HX_RAMPS, hxEntries, hxFlagWords, hxMark, hxNodeName, hxSeverity, hxChangeWords, hxStrip, hxStripWords, hxStroke, hxTone } from "../web/src/history/legend.js";
+import { HX_CHANGES, HX_COLOURS, HX_FAMILIES, HX_FAMILY_WORDS, HX_GROUPS, HX_KINDS, HX_LEGEND, HX_RAMPS, hxEntries, hxKeyline, hxFlagWords, hxMark, hxNodeName, hxSeverity, hxChangeWords, hxStrip, hxStripWords, hxStroke, hxTone } from "../web/src/history/legend.js";
 import { HX_LIMITS, HX_LOD, hxLod, hxStripRoom, hxStripShown, SVG_MAX_NODES } from "../web/src/history/lod.js";
 import { SC_GLYPHS, scGlyph } from "../web/src/scene/svg.js";
-import { cvRenderMap } from "../web/src/code/map.js";
+import { cvRenderMap, cvRenderSymbols } from "../web/src/code/map.js";
 import { COLOURS, MAP_FAMILIES as WEB_FAMILIES, MAP_ONLY } from "../web/src/code/pics.js";
-import { COMPLEX, RISK_LIMIT } from "../src/analyze/codeMetrics.ts";
+import { COMPLEX } from "../src/analyze/codeMetrics.ts";
+import { RISK_LIMIT } from "../src/analyze/code/risk.ts";
 import { LARGE_FILE } from "../src/analyze/design.ts";
 import { MAP_FAMILIES } from "../src/analyze/architecture.ts";
 
@@ -20,7 +21,7 @@ type File = { path: string; group: string; bytes: number; scanned: boolean; nloc
 const file = (path: string, more: Partial<File> = {}): File => ({ path, group: "src", bytes: 4000, scanned: true, nloc: 100, complexity: 4, churn: 10, coverage: 0.9, who: null, flags: [], ...more });
 const href = (focus: string, to: { only?: string | null } = {}) => `#code?focus=${encodeURIComponent(focus)}${to.only ? `&only=${to.only}` : ""}`;
 /** A legend entry (web/src/history/legend.js HX_LEGEND). */
-type Entry = { id: string; channel: string; colour?: string; value: string; word: string; from: string };
+type Entry = { id: string; channel: string; colour?: string; value: string; word: string; from: string; dash?: string; label?: string };
 const ENTRIES = hxEntries(RELEASE) as Entry[];
 const GLYPHS = SC_GLYPHS as Record<string, { letter?: string; d: string[] }>;
 
@@ -152,21 +153,22 @@ test("tone: each colour's five steps, hatched when not measured; Who wrote it by
 });
 
 // @req ARCH-22
-test("small sizes: a cell under 4 is not drawn, a ring needs 8, a glyph 13 and a second glyph 28; a label needs room; SVG draws up to SVG_MAX_NODES files", () => {
-  assert.deepEqual(hxLod(3, 100), { draw: false, ring: false, glyphs: 0, label: false });
-  assert.deepEqual(hxLod(8, 8), { draw: true, ring: true, glyphs: 0, label: false });
-  assert.deepEqual(hxLod(13, 13), { draw: true, ring: true, glyphs: 1, label: false });
-  assert.deepEqual(hxLod(100, 27), { draw: true, ring: true, glyphs: 1, label: true });
-  assert.deepEqual(hxLod(100, 40), { draw: true, ring: true, glyphs: 6, label: true });
-  assert.deepEqual(hxLod(40, 30), { draw: true, ring: true, glyphs: 2, label: false });
-  assert.ok(HX_LOD.cell < HX_LOD.ring && HX_LOD.ring < HX_LOD.glyph && HX_LOD.glyph < HX_LOD.stack);
+test("small sizes: a cell under 4 is not drawn, a ring needs 8, a kind's keyline 12 (2.14: inset 4 px a side), a glyph 13 and a second glyph 28; a label needs room; SVG draws up to SVG_MAX_NODES files", () => {
+  assert.deepEqual(hxLod(3, 100), { draw: false, ring: false, keyline: false, glyphs: 0, label: false });
+  assert.deepEqual(hxLod(8, 8), { draw: true, ring: true, keyline: false, glyphs: 0, label: false });
+  assert.deepEqual(hxLod(12, 40), { draw: true, ring: true, keyline: true, glyphs: 0, label: false });
+  assert.deepEqual(hxLod(13, 13), { draw: true, ring: true, keyline: true, glyphs: 1, label: false });
+  assert.deepEqual(hxLod(100, 27), { draw: true, ring: true, keyline: true, glyphs: 1, label: true });
+  assert.deepEqual(hxLod(100, 40), { draw: true, ring: true, keyline: true, glyphs: 6, label: true });
+  assert.deepEqual(hxLod(40, 30), { draw: true, ring: true, keyline: true, glyphs: 2, label: false });
+  assert.ok(HX_LOD.cell < HX_LOD.ring && HX_LOD.ring < HX_LOD.keyline && HX_LOD.keyline < HX_LOD.glyph && HX_LOD.glyph < HX_LOD.stack);
   // Slice 6's bench:sim -- large run (PERF-8; docs/releases/2.12.md) redrew 6,000 files in 84 ms and 8,000 in 101 ms, over the tab click's 100 ms.
   assert.deepEqual(HX_LIMITS, { SVG_MAX_NODES: 6000, d3Aggregate: 3000 });
   assert.equal(SVG_MAX_NODES, HX_LIMITS.SVG_MAX_NODES);
 });
 
 // @req ARCH-22
-test("the family count strip: each family's count in glyph order (TDD, S, D, cycles, complexity, hotspot, temporal), one segment a family with a count, so at most 7; its text reads TDD 4 · S 2 · cycles 1", () => {
+test("the family count strip: each family's count in glyph order (TDD, S, L, I, D, cycles, complexity, hotspot, temporal), one segment a family with a count, so at most 9; its text reads TDD 4 · S 2 · cycles 1", () => {
   const f = (family: string, observed = true) => ({ family, observed });
   type Seg = { family: string; short: string; n: number; observed: boolean };
   const segs = hxStrip([f("cycles"), f("solid", false), f("tdd"), f("tdd"), f("solid", false), f("tdd"), f("tdd")]) as Seg[];
@@ -174,8 +176,8 @@ test("the family count strip: each family's count in glyph order (TDD, S, D, cyc
   assert.equal(hxStripShown(hxStripWords(segs), Infinity), "TDD 4 · S 2 · cycles 1");
   assert.deepEqual(hxStrip([]), []);
   const every = hxStrip(HX_LEGEND.filter((e) => e.channel === "glyph").map((e) => f(e.value))) as Seg[];
-  assert.deepEqual(every.map((x) => x.short), ["TDD", "S", "D", "cycles", "complexity", "hotspot", "temporal"], "glyph order: the legend's headings, then each heading's families");
-  assert.equal(every.length, 7);
+  assert.deepEqual(every.map((x) => x.short), ["TDD", "S", "L", "I", "D", "cycles", "complexity", "hotspot", "temporal"], "glyph order: the legend's headings, then each heading's families");
+  assert.equal(every.length, 9);
   assert.deepEqual(hxStripWords(hxStrip(Array.from({ length: 1200 }, () => f("hotspot")))), ["hotspot 1.2k"], "as the page writes a number");
 });
 
@@ -213,7 +215,9 @@ test("each family's How to read text says the rule the server applies, with its 
   assert.match(about.complexity!, new RegExp(`cyclomatic complexity ${COMPLEX}\\b`));
   assert.match(about.complexity!, new RegExp(`CRAP score of ${RISK_LIMIT} or more`));
   assert.match(about.cycles!, /a ring of files that import each other/);
-  assert.deepEqual(ENTRIES.filter((e) => e.channel === "glyph").map((e) => e.value), [...MAP_FAMILIES, "tdd"], "Now's families, and History's test-first");
+  assert.deepEqual((HX_FAMILIES as Entry[]).map((e) => e.value), [...MAP_FAMILIES, "tdd"], "Now's families (2.14's with SOLID's L and I), and History's test-first");
+  assert.match(about["solid-l"]!, /refuses or is empty/);
+  assert.match(about["solid-i"]!, /stubs some of an interface's members while it implements others/);
   assert.deepEqual([...WEB_FAMILIES], [...MAP_FAMILIES], "Now's families are the server's");
   assert.deepEqual([...MAP_ONLY], ["tdd", ...MAP_FAMILIES, "new"], "only= takes every family the Map draws, and new");
   assert.match(about.tdd!, /without a test/);
@@ -231,11 +235,11 @@ test("the legend reads its words and samples from the entries: each mark (filled
     assert.ok(mark.toLowerCase().includes((HX_LEGEND as Entry[]).find((e) => e.id === id)!.word), `${id}: its mark says its word`);
   }
   const fams = HX_FAMILIES as (Entry & { observed: boolean; group: string })[];
-  assert.deepEqual(fams.map((e) => [e.value, e.observed]), [["solid", false], ["coupling", true], ["cycles", true], ["complexity", true], ["hotspot", true], ["tdd", false]]);
+  assert.deepEqual(fams.map((e) => [e.value, e.observed]), [["solid", false], ["solid-l", false], ["solid-i", false], ["coupling", true], ["cycles", true], ["complexity", true], ["hotspot", true], ["tdd", false]], "2.14 adds SOLID's L and I, each likely; temporal coupling waits for its detector");
   const how = legend.slice(legend.indexOf('<details class="hx-how"'));
   for (const e of fams) assert.ok(how.includes(`sc-g-${e.value} ${e.observed ? "sc-obs" : "sc-lik"}`), `${e.value}: its sample as the entry says`);
   assert.deepEqual(HX_GROUPS.map((g: { id: string; label: string }) => [g.id, g.label]), [["tdd", "TDD"], ["solid", "SOLID"], ["design", "Good design"]]);
-  assert.deepEqual(fams.map((e) => e.group), ["solid", "solid", "design", "design", "design", "tdd"]);
+  assert.deepEqual(fams.map((e) => e.group), ["solid", "solid", "solid", "solid", "design", "design", "design", "tdd"]);
   assert.match(legend, /<li class="hx-grp" data-group="solid"><h5[^>]*>SOLID<\/h5><ul class="plain">.*data-family="solid".*<\/ul><p class="meta hx-o">O: summary only/);
   assert.match(legend, /<li class="hx-grp" data-group="design"><h5[^>]*>Good design<\/h5><ul class="plain"><li class="hx-fam" data-family="cycles">/);
   assert.ok(!legend.includes('data-group="tdd"'), "no test-first flag here: its heading folds with its family");
@@ -319,4 +323,54 @@ test("a muted flag (ARCH-31): it still shows, its glyph outlined with a slash, b
   assert.ok(!cvRenderMap({ files: [b], other: 0, capped: 0 }, { focus: "", href, tableHref: "#code?details=1", label: "Files", colour: "flags", hist: true }).includes('data-family="muted"'), "no muted flag, no Muted row");
   assert.equal(hxNodeName(a, "flags", { all: [a] }), "src/a.ts, file: 1 flag: import cycle (observed, muted)");
   assert.equal(hxFlagWords([{ family: "solid", observed: false, muted: true }]), "single responsibility (likely, muted)");
+});
+
+/** A cell's markup in a rendered level, by its focus: from its link to its end. */
+const cellOf = (html: string, focus: string) => {
+  const at = html.indexOf(`data-focus="${focus}"`);
+  const start = html.lastIndexOf("<a ", at);
+  return html.slice(start, html.indexOf("</a>", at));
+};
+/** The Kinds legend's rows as they read, tags left out. */
+const kindRows = (html: string) => [...html.slice(html.indexOf('class="hx-kinds"')).matchAll(/<li[^>]*>(.*?)<\/li>/g)].map((m) => m[1]!.replace(/<[^>]+>/g, ""));
+
+// @req ARCH-37
+test("roles are Kinds (2.14): each of the six DDD roles is a keyline entry with its own word; a method whose type has a role is drawn with its keyline, inset 4 px, and its name says the role, likely when only a convention says so; the Kinds legend counts each", () => {
+  const roles = ["aggregate-root", "entity", "value-object", "repository", "domain-service", "application-service"];
+  const kinds = HX_KINDS as Entry[];
+  assert.deepEqual(roles.map((r) => kinds.find((e) => e.id === r)?.word), ["aggregate root", "entity", "value object", "repository", "domain service", "application service"]);
+  const fn = (name: string, owner: string | null, startLine: number, role: { role: string; confidence: string } | null) => ({ name, owner, startLine, cyclomatic: 1, cognitive: 0, nloc: 30, flags: [], role });
+  const file = { path: "src/order.ts", functions: [fn("Order.add", "Order", 2, { role: "aggregate-root", confidence: "medium" }), fn("Repo.find", "Repo", 9, { role: "repository", confidence: "likely" }), fn("free", null, 20, null)] };
+  const html = cvRenderSymbols(file, { level: "file", focus: "src/order.ts", href, tableHref: "#code?details=1", label: "Functions" });
+  const add = cellOf(html, "src/order.ts#Order.add");
+  const agg = kinds.find((e) => e.id === "aggregate-root")!;
+  assert.match(add, /<rect class="hx-key hx-k-aggregate-root" data-kind="aggregate-root" /);
+  assert.ok(add.includes(`stroke-dasharray="${agg.dash}"`), "the role's own dash");
+  const box = (cls: string) => add.match(new RegExp(`<rect class="${cls}[^"]*"[^>]*? x="([\\d.]+)" y="([\\d.]+)"`))!.slice(1).map(Number);
+  const outer = add.match(/<rect x="([\d.]+)" y="([\d.]+)"/)!.slice(1).map(Number);
+  assert.deepEqual(box("hx-key").map((v, i) => +(v - outer[i]!).toFixed(1)), [4, 4], "inset 4 px from the cell's own rectangle");
+  assert.match(add, /aria-label="Order\.add, method: aggregate root, /);
+  assert.match(cellOf(html, "src/order.ts#Repo.find"), /aria-label="Repo\.find, method: repository \(likely\), /);
+  assert.ok(!cellOf(html, "src/order.ts#free").includes("hx-key"), "a free function has no role");
+  assert.deepEqual(kindRows(html), ["Aggregate root1", "Repository (likely)1"]);
+});
+
+// @req ARCH-36
+test("the kind keyline (2.14): each kind (endpoint, table, column, then the six DDD roles) is a keyline entry from 2.14 with its own dash, word and label, apart from 2.13's channels; a node's name says its kind word, a role's after its kind, likely when a convention alone says so", () => {
+  const kinds = HX_KINDS as Entry[];
+  assert.deepEqual(kinds.map((e) => e.id), ["endpoint", "table", "column", "aggregate-root", "entity", "value-object", "repository", "domain-service", "application-service", "infra-file", "job", "stage", "service", "resource"]);
+  assert.ok(kinds.every((e) => e.channel === "keyline" && e.from === (["infra-file", "job", "stage", "service", "resource"].includes(e.id) ? "2.15" : "2.14") && e.value === `hx-k-${e.id}` && e.label && /^[\d.]+( [\d.]+)*$/.test(e.dash!)), "each a keyline class with a dash pattern; Infra's (ARCH-41) from 2.15");
+  assert.equal(hxNodeName({ path: "ci:Dockerfile#deps", label: "deps", kind: "stage", flags: [], measures: ["flags"] }, "flags", {}), "deps, Docker stage: no flags");
+  assert.equal(new Set(kinds.map((e) => e.dash)).size, kinds.length, "one dash pattern per kind");
+  assert.ok(!hxEntries("2.13").some((e) => e.channel === "keyline"), "kinds wait for 2.14");
+  assert.ok(!kinds.some((e) => ENTRIES.some((x) => x.value === e.value)), "never a 2.13 channel's value: not the outer stroke, not the ring");
+  assert.equal(hxNodeName({ path: "api:GET /users", label: "GET /users", kind: "endpoint", flags: [], measures: ["flags"] }, "flags", {}), "GET /users, endpoint: no flags");
+  assert.equal(hxNodeName({ path: "db:sql:db.users", label: "users", kind: "table", flags: [], measures: ["flags"], change: "removed" }, "flags", {}), "users, table: removed in range, no flags");
+  assert.equal(hxNodeName({ path: "a.ts#A.f", label: "A.f", kind: "method", flags: [], role: { role: "value-object", confidence: "high" }, measures: ["flags"] }, "flags", {}), "A.f, method: value object, no flags");
+  assert.equal(hxNodeName({ path: "a.ts#A.f", label: "A.f", kind: "method", flags: [], role: { role: "entity", confidence: "likely" }, measures: ["flags"] }, "flags", {}), "A.f, method: entity (likely), no flags");
+  assert.equal(hxNodeName({ path: "a.ts#A.f", label: "A.f", kind: "method", flags: [], role: { role: "repository", confidence: "set" }, measures: ["flags"] }, "flags", {}), "A.f, method: repository, no flags", "wit.json's role is plain");
+  assert.equal(hxKeyline({ kind: "column" }), "column");
+  assert.equal(hxKeyline({ kind: "method", role: { role: "entity", confidence: "medium" } }), "entity");
+  assert.equal(hxKeyline({ kind: "method", role: { role: "no-such-role", confidence: "set" } }), null, "a role no entry has draws no keyline");
+  assert.equal(hxKeyline({ kind: "file" }), null);
 });

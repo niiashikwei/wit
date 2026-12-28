@@ -239,6 +239,11 @@ const excerpt = (t: string, n = 120) => (t.length > n ? `${t.slice(0, n - 1)}…
 const share = (n: number, of: number) => (of ? n / of : null);
 
 /** The model-fit report: score, avoidable spend, the playbook, agents and patterns worth acting on. */
+/** An agent whose runs were mostly overpowered and almost never under: it fits a cheaper model. */
+export const overpowered = (a: { fits: boolean; under: number }) => !a.fits && a.under < 2;
+/** The pattern an overpowered agent gets once it has run enough to rank (3 runs): its id, else null. */
+export const agentPatternId = (a: { type: string; runs: number; fits: boolean; under: number }) => (a.runs >= 3 && overpowered(a) ? `model-agent-${a.type}` : null);
+
 export function modelFitReport(judged: Judged[], now: number) {
   const recent = judged.filter((j) => j.task.at > now - WINDOW);
   const main = recent.filter((j) => j.fit.verdict !== "unknown");
@@ -309,9 +314,9 @@ export function modelFitReport(judged: Judged[], now: number) {
     });
   }
   for (const a of agents)
-    if (a.runs >= 3 && !a.fits && a.under < 2)
+    if (agentPatternId(a))
       patterns.push({
-        id: `model-agent-${a.type}`, title: `${a.type} → ${a.suggest!} for its ${a.light >= 0.5 ? "light work" : "small fixes"}: saves ${range(perWeek(a.savingLow), perWeek(a.saving))}/week`,
+        id: agentPatternId(a)!, title: `${a.type} → ${a.suggest!} for its ${a.light >= 0.5 ? "light work" : "small fixes"}: saves ${range(perWeek(a.savingLow), perWeek(a.saving))}/week`,
         evidence: `${a.over} of ${a.runs} ${a.type} runs in the last 14 days were overpowered on ${a.model}.`,
         how: `Set \`model: ${a.suggest!.toLowerCase()}\` in ${a.type}'s agent definition, or route its light work to an agent that already runs on ${a.suggest!}.`,
         promptsPerWeek: perWeek(a.runs), link: { kind: "agent", name: a.type }, perWeek: { low: perWeek(a.savingLow), high: perWeek(a.saving) },

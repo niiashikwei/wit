@@ -4,7 +4,7 @@
  * layers, and grouped by layer → module → file → class → test, or by feature. Each group carries
  * its test count, results, time and the coverage of the code its tests target.
  */
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import {              readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, dirname, extname, join } from "node:path";
                                                 
 import { isTestFile } from "../core/code.js";
@@ -88,20 +88,24 @@ export function testFiles(root        , max = 5000)           {
   const out           = [];
   const walk = (rel        , depth        ) => {
     if (out.length >= max || depth > 12) return;
-    let names          ;
+    let entries                     ;
     try {
-      names = readdirSync(join(root, rel));
+      entries = new Map(readdirSync(join(root, rel), { withFileTypes: true }).map((e) => [e.name, e]));
     } catch {
       return;
     }
-    for (const n of names.sort()) {
+    for (const n of [...entries.keys()].sort()) {
+      const e = entries.get(n) ;
       if (SKIP.has(n) || n === "dist" || n === "build" || n === "target" || n === "coverage" || (n.startsWith(".") && n !== ".github")) continue;
       const p = rel ? `${rel}/${n}` : n;
-      let st;
-      try {
-        st = statSync(join(root, p));
-      } catch {
-        continue;
+      // The listing says what each entry is, so a big tree costs no stat a file; a link is stat'ed to follow it to what it names.
+      let st                             = e;
+      if (e.isSymbolicLink()) {
+        try {
+          st = statSync(join(root, p));
+        } catch {
+          continue;
+        }
       }
       if (st.isDirectory()) walk(p, depth + 1);
       // What a test file is has one home (core/code.ts); here, only those in a language read for tests.

@@ -1,0 +1,14 @@
+# Layered over the base file with -f compose.yaml -f override/compose.yaml.
+services:
+  web:
+    environment:
+      DEBUG: "1"
+    depends_on:
+      - debugger
+      - db
+      - cache
+  debugger:
+    image: example/debugger:1
+    ports: ["9229:9229"]
+  db:
+    ports: ["5432:5432"]

@@ -1,0 +1,55 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Patient {
+  id           String         @id @default(uuid())
+  mrn          String         @unique(map: "patients_mrn_key")
+  dob          DateTime       @db.Date
+  record       MedicalRecord?
+  appointments Appointment[]
+
+  @@map("patients")
+}
+
+model MedicalRecord {
+  id        String   @default(uuid()) @id
+  patientId String   @unique @map("patient_id")
+  allergies String[]
+  patient   Patient  @relation(fields: [patientId], references: [id])
+
+  @@map("medical_records")
+}
+
+model Doctor {
+  id           String        @id @default(uuid())
+  license      String        @unique
+  specialty    String
+  appointments Appointment[]
+
+  @@map("doctors")
+}
+
+model Appointment {
+  id        String   @default(uuid()) @id
+  patientId String   @map("patient_id")
+  doctorId  String   @map("doctor_id")
+  startsAt  DateTime @map("starts_at")
+  patient   Patient  @relation(fields: [patientId], references: [id])
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+
+  @@unique([doctorId, startsAt])
+  @@index([patientId])
+  @@map("appointments")
+}
+
+// model Prescription {
+//   id        String @id
+//   patientId String
+//   patient   Patient @relation(fields: [patientId], references: [id])
+// }

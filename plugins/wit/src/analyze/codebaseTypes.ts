@@ -1,4 +1,5 @@
 import type { CodeMetrics } from "./codeMetrics.ts";
+import type { EntityGraphs } from "./history/graph.ts";
 /**
  * The Code view's shared shapes (ARCH-1..ARCH-14): what the scanner adds per file, how imports resolve,
  * and the wit_codebase answer the view draws. Types only: the scanner (analyze/code), the analysis
@@ -6,6 +7,7 @@ import type { CodeMetrics } from "./codeMetrics.ts";
  */
 
 // ---------------------------------------------------------------- (a) scanner output, added to FileScan
+
 export type ImportKind = "static" | "reexport" | "require" | "dynamic" | "include" | "use";
 /** One import as written: the specifier text, never resolved here (the scanner is per file and pure). */
 export type ImportScan = { spec: string; line: number; kind: ImportKind; names: string[] /* imported names, [] if all or unknown */ };
@@ -51,7 +53,7 @@ export interface Edge { from: string; to: string; weight: number /* import state
 /** `muted`: Now's flag for this very cycle or break is muted (ARCH-31); it still counts. */
 export interface Cycle { members: string[]; edges: number; muted?: true }
 export interface RuleBreak { rule: string; from: string; to: string; line: number; spec: string; muted?: true }
-export type InsightKind = "cycle" | "rule" | "hub" | "untested-hub" | "hotspot-in-hub" | "orphan" | "external" | "more-cycles";
+export type InsightKind = "cycle" | "rule" | "hub" | "untested-hub" | "hotspot-in-hub" | "orphan" | "external" | "liskov" | "interface" | "more-cycles";
 /** Where to break a cycle: its lightest edge, with the first import line (null between folders). */
 export interface Cut { from: string; to: string; imports: number; line: number | null }
 export interface Insight {
@@ -67,8 +69,8 @@ export interface Insight {
   anchor?: string;         // an id on the page to jump to instead of a level ("more-cycles": the Import cycles heading)
 }
 
-/** The Map's families of flags in Now (ARCH-22): what the code scan, git and the rules give a file. */
-export type MapFamily = "solid" | "coupling" | "cycles" | "complexity" | "hotspot";
+/** The Map's families of flags in Now (ARCH-22): what the code scan, git and the rules give a file; SOLID's L and I (2.14, ARCH-30) from the design proxies. */
+export type MapFamily = "solid" | "solid-l" | "solid-i" | "coupling" | "cycles" | "complexity" | "hotspot";
 /** A flag on a file: its family, whether it was observed or is only likely, and `muted` when every flag of Now's behind it is muted (ARCH-31). */
 export interface MapFlag { family: MapFamily; observed: boolean; muted?: true }
 /** A file on the Map (ARCH-11): HEAD's path and blob bytes, the group (module or part) it is drawn in, the scan's
@@ -79,6 +81,11 @@ export interface MapFile {
   nloc: number | null; complexity: number | null; churn: number; coverage: number | null; who: string | null;
   flags: MapFlag[];
 }
+/** An entity on the Map (ARCH-36): its focus key (`api:` or `db:` then its display key), root, kind, the label its
+ *  cell shows and the focus above it (its root, or a column's table). */
+export interface MapEntity { key: string; root: "api" | "db" | "ci"; kind: "endpoint" | "table" | "column" | "job" | "stage" | "service" | "resource" | "infra-file"; label: string; parent: string }
+/** A type's DDD role as a method carries it (ARCH-37): the role and its confidence (`likely`: conventions alone; `set`: wit.json). */
+export interface MapRole { role: string; confidence: string }
 /** The Map's files at a level, the project's other files counted (not code), and how many the cap left out. */
 export interface CodeMap { files: MapFile[]; other: number; capped: number }
 /**
@@ -96,7 +103,7 @@ export interface CodebaseAnswer {
   scanned: { files: number; skipped: number; at: number | null; pending: number };
   approximate: true;
   notes: string[];
-  key: { modules: number; cycles: number; ruleBreaks: number; hotspots: number; hubs: number; orphans: number }; // the key numbers; hubs and orphans are every one in scope (arch.hubs, arch.orphans), not only those the insights show
+  key: { modules: number; cycles: number; ruleBreaks: number; hotspots: number; hubs: number; orphans: number; designBreaks: number }; // the key numbers; hubs, orphans and SOLID's likely L and I breaks are every one in scope (arch.hubs, arch.orphans, code.designBreaks), not only those the insights show
   modules: ModuleNode[];   // system: top modules; module: its children
   edges: Edge[];           // between the shown nodes
   cycles: Cycle[];
@@ -111,8 +118,9 @@ export interface CodebaseAnswer {
     symbols: SymbolScan[];
     /** `name` as a focus names it after `#`: Owner.name for a method, so `path#name` opens that very function;
      *  `owner`: the class, struct, interface, impl or object it is a method of, null for a free function;
-     *  `flags`: complexity and change risk (observed) by `flaggedFn`, the rule the Map flags a file by. */
-    functions: { name: string; owner: string | null; startLine: number; cyclomatic: number; cognitive: number; nloc: number; flags: MapFlag[] }[];
+     *  `flags`: complexity and change risk (observed) by `flaggedFn`, the rule the Map flags a file by;
+     *  `role`: its type's DDD role (ARCH-37), null for none. */
+    functions: { name: string; owner: string | null; startLine: number; cyclomatic: number; cognitive: number; nloc: number; flags: MapFlag[]; role: MapRole | null }[];
     churn: number; coverage: number | null; hotspot: boolean;
     claude: { reads: number; edits: number };
   };
@@ -120,6 +128,12 @@ export interface CodebaseAnswer {
   map?: CodeMap | null;
   /** Now's flags by their mute keys (ARCH-31), muted ones said so, wherever the Map is drawn: the panel's Mute names a flag by its key. The page's alone: never over MCP. */
   now?: NowKey[];
+  /** The Map's entities in Now (ARCH-36), at the system and an entity focus: endpoints, then tables and their columns. */
+  entities?: MapEntity[];
+  /** The entity graphs (ARCH-39, history/graph.ts): Layers by role at the system, the ER graph at a `db:` focus, endpoint → module → table at an `api:` one. */
+  graphs?: Partial<EntityGraphs>;
+  /** At db: and its keys: what the schema replay couldn't read and where models and migrations disagree, each a sentence (ARCH-35). */
+  schemaNotes?: string[];
   /** A function: its own `name` and the `owner` it is a method of (null for a free function). */
   fn?: { path: string; name: string; owner: string | null; startLine: number; endLine: number; nloc: number; params: number; cyclomatic: number; cognitive: number; nesting: number };
 }

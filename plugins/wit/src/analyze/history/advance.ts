@@ -8,10 +8,13 @@ import type { LayerRule } from "../../core/config.ts";
 import { isTestFile } from "../../core/code.ts";
 import type { BlobScan } from "../code/scan.ts";
 import type { CommitRows, ModuleKey, Settled } from "./fold-rows.ts";
+import type { EntityRow } from "./entities.ts";
+import { type EntityDeps, type EntityState, type EntitySteps, emptyEntities, entityFolder, type Handlers } from "./entity-fold.ts";
 import { scanKey, type StoredScan } from "./scans.ts";
 import { type Edge, edgeIndex } from "./edges.ts";
 import { type Event, eventsOf, type Seen, see, type Side } from "./events.ts";
 import { complexityAt, type Finding, type Found, hashFid, hubAt, isSource, RULES } from "./findings.ts";
+import { carryAges, diffLines, type FnSpan, hashesOf, type Hunk, type Run, symbolChanges } from "./hunks.ts";
 import { matchSymbols, type Sym, symbolsOf } from "./identity.ts";
 import { emptyModules, type Modules, sweep, type Tree } from "./module-sweep.ts";
 import { inherit, inOrder, sccIndex } from "./scc.ts";
@@ -43,6 +46,10 @@ export type State = {
   cycleNext: number;
   /** What the events so far leave for the next commit's. */
   seen: Seen;
+  /** The entities and mounts (2.14). */
+  entities: EntityState;
+  /** Each code file's line ages (ARCH-45): the commit each line last changed in, as runs. */
+  ages: Map<number, Run[]>;
 };
 
 /** A state with nothing folded at `at`: its symbol lineages from `next`, its fresh cycle fids from `cycleNext`. */
@@ -50,7 +57,8 @@ export function emptyState(at: number, id: (lineage: number) => number, config: 
   return {
     at, id, files: new Map(), index: edgeIndex([], config), config: JSON.stringify(config), fns: new Map(), next,
     graph: sccIndex<number>([]), cycles: new Map(), open: new Map(), complexity: new Map(), hubs: new Set(), modules: emptyModules(key, rules), cycleNext,
-    seen: { last: new Map(), noTest: new Map() },
+    seen: { last: new Map(), noTest: new Map() }, entities: emptyEntities(),
+    ages: new Map(),
   };
 }
 
@@ -85,12 +93,21 @@ export function changes() {
 /** The commit an advance's events are read for: its position, sha and subject, and the side commits it merges (at most two read). */
 export type CommitAt = { pos: number; sha: string; subject: string | null; sides: string[] };
 
-/** One commit's advance over a state, reading each file's blob scan through `scanned` (undefined: not scanned). */
-export function advancer(scanned: (f: FileAt) => StoredScan | undefined) {
+/**
+ * One commit's advance over a state, reading each file's blob scan through `scanned` (undefined: not
+ * scanned) and its entities through `entities` (none by default).
+ */
+export function advancer(scanned: (f: FileAt) => StoredScan | undefined, entities: EntityDeps = { readOf: () => null }) {
   const code = (f: FileAt): BlobScan | null => {
     const s = scanned(f);
     return s && "functions" in s ? s : null;
   };
+  /** A code blob's line hashes; null for one that isn't code, or a scan from before they were kept. */
+  const hashesAt = (f: FileAt | null) => {
+    const s = f && scanned(f);
+    return s && "hashes" in s ? hashesOf(s.hashes) : null;
+  };
+  const spansOf = (f: FileAt, lineages: number[]): FnSpan[] => code(f)!.functions.map((fn, i) => ({ lineage: lineages[i]!, start: fn.startLine, end: fn.endLine }));
   const symsOf = (id: number, f: FileAt): Sym[] => {
     const s = code(f);
     return s ? symbolsOf(id, s) : [];
@@ -112,9 +129,44 @@ export function advancer(scanned: (f: FileAt) => StoredScan | undefined) {
     s.hubs.add(c);
     d.put({ fid, ...RULES.hub, severity: sev, attrs: JSON.stringify({ file: c }) });
   };
+  /**
+   * The touched files' line hunks at `at`: each code file's ages carried (all the commit's when it is new
+   * to the fold or at a base) and, past a base, each function's change from the hunks inside it, with
+   * the lineages it had before (`was`) and has now (`s.fns`).
+   */
+  const lineChanges = (s: State, touched: [number, { before: FileAt | null; after: FileAt | null }][], was: Map<number, number[]>, at: { pos: number; base: boolean }) => {
+    const ages: { file: number; runs: Run[] }[] = [];
+    const files: { hunks: Hunk[]; old: FnSpan[]; now: FnSpan[] }[] = [];
+    for (const [id, { before, after }] of touched) {
+      const a = hashesAt(before);
+      const b = hashesAt(after);
+      const hunks = a && b ? diffLines(a, b) : [{ a: 0, aLen: a?.length ?? 0, b: 0, bLen: b?.length ?? 0 }];
+      if (b) {
+        const kept = !at.base && a ? s.ages.get(id) : undefined;
+        const runs = carryAges(kept ?? null, hunks, b.length, at.pos);
+        s.ages.set(id, runs);
+        ages.push({ file: id, runs });
+      } else if (s.ages.delete(id)) ages.push({ file: id, runs: [] });
+      if (!at.base && (a || b)) files.push({ hunks, old: a ? spansOf(before!, was.get(id)!) : [], now: b ? spansOf(after!, s.fns.get(id) ?? []) : [] });
+    }
+    return { changes: symbolChanges(files), ages };
+  };
   /** The tree a module sweep reads: each file's path, and the file graph. */
   const treeOf = (files: Map<number, FileAt>, graph: Tree["graph"]): Tree => ({ path: (id) => files.get(id)?.path, graph });
   const cycleFinding = (fid: string, members: number[]): Found => ({ fid, ...RULES.fileCycle, severity: 1, attrs: JSON.stringify({ members }) });
+  const ents = entityFolder(entities);
+  /**
+   * A file's handler lookup at `s`: a function's symbol lineage by its name, or by `Owner.name`, which
+   * wins over a bare name; the first of a name wins.
+   */
+  const handlers = (s: State): Handlers => (file) => {
+    const fns = code(s.files.get(file)!)?.functions ?? [];
+    const lineages = s.fns.get(file) ?? [];
+    const byName = new Map<string, number>();
+    for (let i = fns.length - 1; i >= 0; i--) byName.set(fns[i]!.name, lineages[i]!);
+    for (let i = fns.length - 1; i >= 0; i--) if (fns[i]!.owner) byName.set(`${fns[i]!.owner}.${fns[i]!.name}`, lineages[i]!);
+    return (name) => byName.get(name) ?? null;
+  };
 
   return {
     code,
@@ -123,9 +175,11 @@ export function advancer(scanned: (f: FileAt) => StoredScan | undefined) {
     /**
      * The functions of the files whose blob or scan key the commit changed, matched to their identities
      * (identity.ts) and `s.fns` advanced: the lineages whose spans end, those that die and are born, and the
-     * spans that open.
+     * spans that open; and at `at`, the commit's position, its line hunks (ARCH-45): each function's
+     * change (none at a base, where the fold starts) and each changed code file's line ages, `s.ages`
+     * advanced; a file that stops being code ends its ages with none.
      */
-    matchFunctions(s: State, changed: Changed): Pick<CommitRows, "ended" | "died" | "born" | "spans"> {
+    matchFunctions(s: State, changed: Changed, at: { pos: number; base: boolean }): Pick<CommitRows, "ended" | "died" | "born" | "spans" | "changes" | "ages"> {
       const touched = [...changed].filter(([, c]) => !c.before || !c.after || c.before.blob !== c.after.blob || scanKey(c.before.path) !== scanKey(c.after.path));
       const old: (Sym & { lineage: number })[] = [];
       const now: (Sym & { blob: number; idx: number })[] = [];
@@ -138,17 +192,28 @@ export function advancer(scanned: (f: FileAt) => StoredScan | undefined) {
       const lineageOf = new Array<number>(now.length);
       for (const p of m.matched) lineageOf[p.new] = old[p.old]!.lineage;
       const born = m.born.map((i) => (lineageOf[i] = s.next++));
-      for (const [id, { after }] of touched) {
-        if (after) s.fns.set(id, []);
-        else s.fns.delete(id);
-      }
-      now.forEach((n, i) => (s.fns.get(n.file)![n.idx] = lineageOf[i]!));
+      const was = new Map(touched.map(([id]) => [id, s.fns.get(id) ?? []]));
+      // A file keeps a list only while it has functions, as rebuild reads them (an empty one for each of xl's 100,000 files was 5 MB: PERF-8).
+      for (const [id] of touched) s.fns.delete(id);
+      now.forEach((n, i) => {
+        const list = s.fns.get(n.file) ?? [];
+        list[n.idx] = lineageOf[i]!;
+        s.fns.set(n.file, list);
+      });
       return {
+        ...lineChanges(s, touched, was, at),
         ended: old.map((o) => o.lineage),
         died: m.died.map((i) => old[i]!.lineage),
         born: m.born.map((i, k) => ({ id: born[k]!, file: now[i]!.file, kind: now[i]!.kind })),
         spans: now.map((n, i) => ({ lineage: lineageOf[i]!, file: n.file, owner: n.owner, name: n.name, kind: n.kind, blob: n.blob, idx: n.idx })),
       };
+    },
+
+    /** The entities and mounts over one commit (`s.files`, `s.fns` and `s.at` advanced to it). */
+    settleEntities: (s: State, changed: Changed): EntitySteps => ents.advance(s.entities, s.at, s.files, changed, handlers(s)),
+    /** `s`'s entities rebuilt from its files, with `open` (the rows open at `s.at`) as what is open. */
+    rebuildEntities(s: State, open: EntityRow[]): void {
+      s.entities = ents.rebuild(s.at, s.files, handlers(s), open);
     },
 
     /**
@@ -194,19 +259,23 @@ export function advancer(scanned: (f: FileAt) => StoredScan | undefined) {
      */
     eventsAt(s: State, c: CommitAt, changed: Changed, base: boolean): { sha: string; events: Event[] } {
       const commit = c.sides.length === 1 ? { pos: c.pos, sha: c.sides[0]!, subject: null, merge: false } : { pos: c.pos, sha: c.sha, subject: c.subject, merge: c.sides.length > 1 };
+      // A base has no events: its changes, by blob, are all `see` reads, and no scan is read (xl's base read and held every code file's: PERF-8).
+      if (base) {
+        see(s.seen, commit, changed, []);
+        return { sha: commit.sha, events: [] };
+      }
+      // Each side keeps only the counts the events read: the scan itself (its line hashes and all) is let go before the next file's is read.
       const side = (f: FileAt | null): Side | null => {
         if (!f) return null;
         const scan = scanned(f);
-        return { path: f.path, blob: f.blob, scan: scan && "functions" in scan ? scan : null };
+        return { path: f.path, blob: f.blob, scan: scan && "functions" in scan ? { lines: scan.lines, skips: scan.skips, asserts: scan.asserts, shape: scan.shape } : null };
       };
       const touches = new Map([...changed].map(([id, t]) => [id, { before: side(t.before), after: side(t.after) }]));
       const path = (id: number) => s.files.get(id)!.path;
-      const events: Event[] = base
-        ? []
-        : eventsOf(commit, touches, s.seen, {
-            testsOf: (id) => [...s.graph.intoOf(id)].filter((t) => isTestFile(path(t))),
-            importsOf: (id) => [...s.graph.outOf(id)].filter((l) => isSource(path(l))),
-          });
+      const events = eventsOf(commit, touches, s.seen, {
+        testsOf: (id) => [...s.graph.intoOf(id)].filter((t) => isTestFile(path(t))),
+        importsOf: (id) => [...s.graph.outOf(id)].filter((l) => isSource(path(l))),
+      });
       see(s.seen, commit, touches, events);
       return { sha: commit.sha, events };
     },

@@ -43,6 +43,13 @@ const line = (session: string, s: number, extra: Record<string, unknown>) =>
     ...extra,
   })}\n`;
 
+/** A project folder with no transcripts: nothing of its own for the server to watch. */
+function bare(name: string) {
+  const root = join(tmp, name);
+  mkdirSync(root, { recursive: true });
+  return root;
+}
+
 /** A project with one session that ran a skill. */
 function repo(name: string) {
   const root = join(tmp, name);
@@ -76,7 +83,13 @@ function get(port: number, path: string, host: string) {
   });
 }
 
-/** Opens the live stream and reads it until `until` matches what has arrived. */
+/**
+ * How long a stream waits for what it is told: file events reach a watcher late when the machine is busy (fseventsd
+ * seconds behind), so the budget is generous; it still fails, naming what came, when the event never does.
+ */
+const EVENT_BUDGET_MS = 30_000;
+
+/** Opens the live stream and reads it until `until` matches what has arrived, or its budget runs out with nothing more to read. */
 async function stream(port: number, query = "") {
   const ctl = new AbortController();
   const res = await fetch(`http://127.0.0.1:${port}/api/stream${query}`, { signal: ctl.signal });
@@ -84,13 +97,19 @@ async function stream(port: number, query = "") {
   const reader = res.body!.getReader();
   const dec = new TextDecoder();
   let text = "";
-  const until = async (re: RegExp, ms = 5000) => {
+  /** The read waiting for the stream's next chunk: kept across a timed-out wait, since a read can't be taken back. */
+  let next: ReturnType<typeof reader.read> | null = null;
+  const until = async (re: RegExp, ms = EVENT_BUDGET_MS) => {
     const end = Date.now() + ms;
     while (!re.test(text)) {
-      if (Date.now() > end) throw new Error(`timed out waiting for ${re}: ${text}`);
-      const { value, done } = await reader.read();
-      if (done) break;
-      text += dec.decode(value, { stream: true });
+      let timer: NodeJS.Timeout | undefined;
+      const late = new Promise<"late">((ok) => { timer = setTimeout(() => ok("late"), Math.max(0, end - Date.now())); });
+      const got = await Promise.race([(next ??= reader.read()), late]);
+      clearTimeout(timer);
+      if (got === "late") throw new Error(`timed out waiting for ${re}: ${text}`);
+      next = null;
+      if (got.done) break;
+      text += dec.decode(got.value, { stream: true });
     }
     return text;
   };
@@ -245,20 +264,30 @@ test("the live stream says hello, then pushes a changed event when a transcript 
 
 // @req BUD-11 DATA-1
 test("a line appended to Wit's spend log (a hook injection, a judge) pushes a changed event to every open page; other files there don't", async () => {
-  const a = repo("spend-a");
-  const b = repo("spend-b");
-  const s = await serveWeb({ root: a.root, port: 0, debounceMs: 10, pollMs: 60_000, beatMs: 60_000 });
+  // Projects with no transcripts and no poll in reach: a changed event can only come from the spend log's watcher
+  // (a transcript folder's late events from its making would tell the page too, without it).
+  const a = bare("spend-a");
+  const b = bare("spend-b");
+  const s = await serveWeb({ root: a, port: 0, debounceMs: 10, pollMs: 600_000, beatMs: 60_000 });
   const port = portOf(s);
   const one = await stream(port);
-  const two = await stream(port, `?project=${encodeURIComponent(b.root)}`);
+  const two = await stream(port, `?project=${encodeURIComponent(b)}`);
   await one.until(/event: hello/);
   await two.until(/event: hello/);
   appendFileSync(join(process.env.WIT_HOME!, "notes.txt"), "x\n");
   await wait(300);
   assert.doesNotMatch(one.text() + two.text(), /event: changed/, "only the spend log counts");
-  appendFileSync(join(process.env.WIT_HOME!, "spend.jsonl"), `${JSON.stringify({ at: Date.now(), part: "inject", usd: null, count: 1, tokens: 12, est: true })}\n`);
-  await one.until(/event: changed/);
-  await two.until(/event: changed/);
+  // A line every 500 ms until both pages are told: a busy machine's file events come late, and one made as the
+  // watcher starts can be lost.
+  const spend = () => appendFileSync(join(process.env.WIT_HOME!, "spend.jsonl"), `${JSON.stringify({ at: Date.now(), part: "inject", usd: null, count: 1, tokens: 12, est: true })}\n`);
+  spend();
+  const more = setInterval(spend, 500);
+  try {
+    await one.until(/event: changed/);
+    await two.until(/event: changed/);
+  } finally {
+    clearInterval(more);
+  }
   await one.close();
   await two.close();
   await wait(50);
@@ -266,7 +295,7 @@ test("a line appended to Wit's spend log (a hook injection, a judge) pushes a ch
   // A data home that can't be watched (it is a file): the page still opens; the poll catches up.
   const saved = process.env.WIT_HOME;
   process.env.WIT_HOME = join(tmp, "data", "spend.jsonl");
-  const broken = await serveWeb({ root: a.root, port: 0, pollMs: 60_000 });
+  const broken = await serveWeb({ root: a, port: 0, pollMs: 60_000 });
   const three = await stream(portOf(broken));
   await three.until(/event: hello/);
   await three.close();
@@ -467,7 +496,7 @@ test("warm-up waits 200 ms after the last request", async () => {
   await fetch(`${w.base}/api/wit_status`);
   await wait(20);
   w.c.next();
-  assert.equal(w.count("wit_health"), 1, "200 ms after a request, warm-up goes");
+  assert.equal(w.count("wit_briefing"), 1, "200 ms after a request, warm-up goes, Overview's briefing first");
   await stop(w.s);
 });
 

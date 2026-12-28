@@ -1,0 +1,9 @@
+name: db
+on: workflow_dispatch
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - run: liquibase update --contexts=prod
+      - name: dropTable guard
+        run: ./scripts/check.sh createTable

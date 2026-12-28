@@ -1,0 +1,37 @@
+services:
+  vault-agent:
+    image: hashicorp/vault:1.17
+    secrets:
+      - source: vault_token
+        target: token
+    configs:
+      - agent_hcl
+  app:
+    image: example/app:8
+    depends_on:
+      - vault-agent
+    secrets: [app_key]
+
+secrets:
+  vault_token:
+    file: ./secrets/vault-token
+  app_key:
+    external: true
+    name: prod_app_key
+  db:
+    environment: DB_PASSWORD
+
+configs:
+  agent_hcl:
+    file: ./agent.hcl
+  web:
+    image: nginx
+    depends_on: [app]
+
+volumes:
+  app:
+    labels:
+      depends_on: vault-agent
+networks:
+  default:
+    name: secure-net

@@ -12,6 +12,7 @@ import { DEFINITIONS } from "../src/core/definitions.ts";
 import * as lens from "../web/src/lens.js";
 import * as nav from "../web/src/nav.js";
 import * as views from "../web/src/views.js";
+import * as delivery from "../web/src/code/delivery.js";
 
 const DAY = 86_400_000;
 const NOW = Date.now();
@@ -65,7 +66,8 @@ test("every view renders poisoned strings from every tool as text, never as mark
   const data: Record<string, unknown> = {};
   for (const t of TOOLS.filter((t) => !t.write)) {
     try {
-      data[t.name] = poison(t.run(p, t.name === "wit_compare" ? { mode: "tool" } : {}, NOW));
+      // The briefing as the dashboard reads it: in full (its rules and stages are only in that).
+      data[t.name] = poison(t.run(p, t.name === "wit_compare" ? { mode: "tool" } : t.name === "wit_briefing" ? { full: true } : {}, NOW));
     } catch {
       /* a tool that needs more input than this; the others cover its renderer */
     }
@@ -95,7 +97,7 @@ test("every view renders poisoned strings from every tool as text, never as mark
     ["glossary", () => nav.renderGlossary(poison(DEFINITIONS))],
     ["health", () => views.renderHealth(d.wit_health)],
     ["ci", () => views.renderCi(d.wit_ci)],
-    ["delivery", () => views.renderDelivery(d.wit_dora)],
+    ["delivery", () => delivery.renderDelivery({ wit_dora: d.wit_dora, wit_ci: d.wit_ci, wit_quality: d.wit_quality }, "")],
     ["tests", () => views.renderTests(d.wit_tests)],
     ["tokens", () => views.renderTokens(d.wit_tasks)],
     ["ranking", () => lens.renderRanking(d.wit_products, NOW)],

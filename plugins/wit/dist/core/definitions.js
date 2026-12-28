@@ -7,10 +7,10 @@
 
 /** Which way is better: more, less, or neither (a count to read in context). */
                                                        
-/** The dashboard view a metric lives in (Quality is now the Code tab's Tests View, UI-34). */
-                                                                                                        
-/** The Code tab's View a metric lives on, when not the Map (its default). */
-                          
+/** The dashboard view a metric lives in (Quality is now the Code tab's Tests View, UI-34, and Flow its Delivery View, FLOW-14). */
+                                                                                         
+/** The View a metric lives on, when not its view's default: Code's Tests or Delivery (Flow's metrics since 2.16, FLOW-14; else the Map), Practices' Tools, Products or Machine (else By practice, 2.16). */
+                                                                          
                                                                                                                                              
 
 /**
@@ -80,6 +80,26 @@ export const DEFINITIONS               = [
       unit: "minutes", direction: "higher", related: ["improvements.score"],
     },
   }),
+  ...group("overview", "Briefing", {
+    "briefing.critical": {
+      name: "Needs you now", short: "Briefing items that rank critical, before any dollar figure.",
+      definition: "An item is critical when one of five rules applies, in this order: a session waiting on you, failing on main (CI or local tests), a guardrail broken at HEAD, a missed target from your goals file, a bad health stage. Critical items rank first, by rule, whatever they are worth.",
+      formula: "count of items under the 5 critical rules", source: "wit_briefing: Right now, CI on main, local test reports, guardrails, your goals file and Health",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 0 }, related: ["status.waiting", "health.score", "briefing.flagged"],
+    },
+    "briefing.flagged": {
+      name: "Also flagged", short: "Unpriced items banded warn or bad: below the cards, or among them.",
+      definition: "Items the briefing can't put a dollar figure on (a risky file, the change failure rate, rising spend) whose band is needs a look or bad: the Also flagged strip below the top 5 cards (up to 3, one per page), and any that is already one of the cards, as when nothing is critical. They rank after every priced item, by band, then how sure.",
+      formula: "the Also flagged strip's items + the unpriced items banded warn or bad among the top 5", source: "wit_briefing: Code's scan, DORA, spend and the other unpriced sources",
+      unit: "count", direction: "lower", bands: { good: 0, ok: 3 }, related: ["briefing.critical", "code.changeRisk", "dora.changeFailureRate"],
+    },
+    "briefing.valueUsdMonth": {
+      name: "Value a month, expected", short: "What the priced changes are worth a month, weighted by odds.",
+      definition: "Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum.",
+      formula: "Σ (low + high) ÷ 2 × confidence, per month (× 4.33 weeks)", source: "wit_briefing: Improvements' rules, actions and the Catalogue's recommendations, each in its own window",
+      unit: "usd", direction: "neutral", related: ["improvements.minutesPerWeek", "cost.estimated", "briefing.critical"],
+    },
+  }),
   ...group("overview", "Right now", {
     "status.waiting": {
       name: "Waiting on you", short: "Questions, plans and go-aheads sessions need you to answer.",
@@ -106,7 +126,7 @@ export const DEFINITIONS               = [
       unit: "count", direction: "neutral", related: ["status.running"],
     },
   }),
-  ...group("flow", "Delivery (DORA)", {
+  ...group("code", "Delivery (DORA)", {
     "dora.deployFrequency": {
       name: "Deploy frequency", short: "How often changes reach production.",
       definition: "Deploys per week over the range. DORA (DevOps Research and Assessment) rates it elite at daily or more. A deploy is each change landing on main, a release tag, a GitHub deployment or workflow, as configured.",
@@ -161,8 +181,8 @@ export const DEFINITIONS               = [
       formula: "landings via merge or PR, or approved by a review agent since the previous landing ÷ landings", source: `${TRANSCRIPTS} and ${GIT}`,
       unit: "percent", direction: "higher", bands: { good: 0.8, ok: 0.4 }, related: ["review.prShare", "review.agentApproval", "reviewers.catchRate"],
     },
-  }),
-  ...group("flow", "CI", {
+  }, "delivery"),
+  ...group("code", "CI", {
     "ci.passRate": {
       name: "CI runs passing", short: "Share of CI runs that succeeded.",
       definition: "Finished GitHub Actions runs that passed, out of all finished runs in the range.",
@@ -217,8 +237,8 @@ export const DEFINITIONS               = [
       formula: "sum of stage critical-path time per period", source: GH,
       unit: "minutes", direction: "lower", related: ["ci.bottleneckShare"],
     },
-  }),
-  ...group("flow", "Local pipeline and waiting", {
+  }, "delivery"),
+  ...group("code", "Local pipeline and waiting", {
     "pipeline.runs": {
       name: "Background runs", short: "Commands Claude ran on its own in the background.",
       definition: "Background shell commands in the range that run a step (a script or tool), not ones that only wait or look.",
@@ -255,7 +275,7 @@ export const DEFINITIONS               = [
       formula: "blocking hook time ÷ prompts", source: HOOKLOG,
       unit: "ms", direction: "lower", bands: { good: 10_000, ok: 30_000 }, related: ["hooks.p95", "levers.hotHooks"],
     },
-  }),
+  }, "delivery"),
   ...group("code", "Tests", {
     "tests.count": {
       name: "Tests", short: "Tests found in the source code.",
@@ -456,6 +476,12 @@ export const DEFINITIONS               = [
       definition: "Source files in the top tenth for relative churn (lines changed in the range for each line of code) that also have a function with cyclomatic complexity over 10. Change history predicts defects better than code metrics alone, so these are where to look first. The bands are provisional defaults.",
       formula: "count of files in the top 10% by (lines added + deleted) ÷ code lines with a function over cyclomatic 10; ranked by relative churn × max cyclomatic", source: `${GIT} and Wit's scan of the tracked source (approximate)`,
       unit: "count", direction: "lower", bands: { good: 0, ok: 5 }, related: ["code.complexity", "quality.hotspots", "code.patchCoverage"],
+    },
+    "code.designBreaks": {
+      name: "Likely design breaks", short: "Overrides that refuse their base's work (L), part-stubbed interfaces (I).",
+      definition: "SOLID's L and I, each likely: a class that overrides a member its base implements with a body that only refuses or is empty (Liskov substitution), and a class that stubs some of an interface's members while it implements others (interface segregation). Each file is read on its own and the reads are joined across the project by type name, in Now and at each commit History reads.",
+      formula: "count of L flags (Subtype.member) and I flags (Implementer : Interface) over the source files", source: "Wit's scan of the tracked source (approximate)",
+      unit: "count", direction: "lower", related: ["history.flagsHeld", "code.size"],
     },
     "code.complexity": {
       name: "Complex functions", short: "Share of functions with cyclomatic complexity over 10.",
@@ -696,7 +722,7 @@ export const DEFINITIONS               = [
       unit: "status", direction: "neutral", related: ["savings.developerHours", "guardrails.ok"],
     },
   }),
-  ...group("setup", "Hooks", {
+  ...group("practices", "Hooks", {
     "hooks.runs": {
       name: "Hook runs", short: "How many times hooks ran.",
       definition: "Runs of every hook script in the range, by script name.",
@@ -733,8 +759,8 @@ export const DEFINITIONS               = [
       formula: "hints followed ÷ hints", source: `${HOOKLOG} and ${TRANSCRIPTS}`,
       unit: "percent", direction: "higher", related: ["skills.loads", "setup.coverage"],
     },
-  }),
-  ...group("setup", "Skills, agents and sessions", {
+  }, "tools"),
+  ...group("practices", "Skills, agents and sessions", {
     "skills.loads": {
       name: "Skill loads", short: "Times a skill was loaded into a session.",
       definition: "Each time Claude loaded a skill's instructions.",
@@ -765,8 +791,8 @@ export const DEFINITIONS               = [
       formula: "count per status: active, missed, idle, off", source: `the .claude/ setup and ${TRANSCRIPTS}`,
       unit: "count", direction: "neutral", related: ["hints.followed", "skills.loads", "improvements.score"],
     },
-  }),
-  ...group("setup", "Resources", {
+  }, "tools"),
+  ...group("practices", "Resources", {
     "resources.memory": {
       name: "Memory in use", short: "Memory used by Claude Code, MCP servers, hooks, tools and Wit.",
       definition: "Resident memory of each group of processes, with its peak over the range.",
@@ -809,7 +835,7 @@ export const DEFINITIONS               = [
       formula: "median build command duration", source: TRANSCRIPTS,
       unit: "ms", direction: "lower", related: ["commands.testTime", "ci.medianRun"],
     },
-  }),
+  }, "machine"),
   ...group("coach", "Prompting", {
     "coach.promptScore": {
       name: "Prompt score", short: "How well your prompts set Claude up, last 14 days.",
@@ -992,9 +1018,9 @@ export const DEFINITIONS               = [
       unit: "percent", direction: "lower", bands: { good: 0.5, ok: 0.8 }, related: ["budget.spent"],
     },
     "budget.witTokens": {
-      name: "Wit's own tokens", short: "Tokens Wit itself added or spent: last hour, day, 30 days.",
-      definition: "Model tokens that exist because of Wit, over the rolling last hour, day and 30 days: the context its hooks add to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend. Only benchmark runs that report their usage are measured; the rest is an estimate at about 4 characters a token (a line written before 2.5.0 from its dollars at its model's input price), and a figure with any estimate in it is shown with ≈, never as measured. Each figure carries its dollars: the injected context is priced as an estimate (≈) at the input price of the model used most in the last 30 days, and what has no price is shown as unpriced, never as $0.",
-      formula: "Σ tokens recorded in each window, now − 1 h, 24 h or 30 days up to now, by part", source: "Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans) and this project's transcripts (Wit's tool results)",
+      name: "Wit's own tokens", short: "What Wit cost this project: last hour, day, 30 days, since start.",
+      definition: "Model tokens that exist because of Wit, for this project, over the rolling last hour, day and 30 days and since the project began: the context its hooks inject, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend for it. Its tool results are counted from Claude Code's usage (a result alone in its turn as the turn's input growth, priced as a cache write and then a cache read on each later turn until a compaction; results sharing a turn split it by characters, ≈), and the injected context is priced as an estimate (≈) at about 4 characters a token at the input price of the model used most in the last 30 days, with what has no price shown as unpriced, never $0. Spend from before Wit tagged it by project is shown apart, never in the project's figure, so a window with some reads \"or more\" (+); since start is kept by closed day, so it outlives the transcripts Claude Code deletes.",
+      formula: "Σ tokens in each window, now − 1 h, 24 h or 30 days (or the project's first session) up to now, by part", source: "Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans, each tagged with its project), this project's transcripts (Wit's tool results and Claude Code's usage) and the store's kept daily totals",
       unit: "tokens", direction: "lower", related: ["budget.injected", "budget.spent"],
     },
     "budget.injected": {
@@ -1004,7 +1030,7 @@ export const DEFINITIONS               = [
       unit: "tokens", direction: "lower", related: ["budget.witTokens", "tokens.hookContext"],
     },
   }),
-  ...group("setup", "AI products", {
+  ...group("practices", "AI products", {
     "products.used": {
       name: "AI products in use", short: "How many AI coding products worked in this project.",
       definition: "Products with a session, prompt or tool call in the range: Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor. Products set up but idle are listed apart.",
@@ -1023,11 +1049,11 @@ export const DEFINITIONS               = [
       formula: "count of runs in the range, per item", source: "each product's own local history",
       unit: "count", direction: "neutral", related: ["products.used", "hooks.runs"],
     },
-  }),
-  ...group("discover", "Discover", {
+  }, "products"),
+  ...group("improvements", "Catalogue and trials", {
     "discover.recommendations": {
       name: "Recommendations", short: "Things to remove, keep, reconsider, switch to or try.",
-      definition: "Discover's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence.",
+      definition: "The Catalogue's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence.",
       formula: "count of recommendations", source: "this project's store, what is set up here, and the catalog (local, plus the last scan)",
       unit: "count", direction: "neutral", related: ["discover.value", "discover.grade", "trials.open"],
     },
@@ -1055,8 +1081,38 @@ export const DEFINITIONS               = [
       formula: "count of trials not ended", source: "Wit's trials file and this project's sessions",
       unit: "count", direction: "neutral", related: ["discover.recommendations", "compare.costPerPrompt"],
     },
+    "trials.finished": {
+      name: "Trials finished", short: "Trials you ended, kept or reverted.",
+      definition: "Trials you ended by choosing keep or revert, each with the verdict it had when you chose. Shown as how many you kept and how many you reverted.",
+      formula: "count of ended trials, by keep and revert", source: "Wit's trials file",
+      unit: "count", direction: "neutral", related: ["trials.open", "trials.lastVerdict"],
+    },
+    "trials.sessionsSince": {
+      name: "Sessions since", short: "The running trial's sessions since its tool arrived, of those needed.",
+      definition: "Sessions on this project since the trial's tool arrived. A verdict needs 5 on each side (before and since), or the trial's 14 days; past 5 it says how many beyond.",
+      formula: "sessions since the tool arrived, of the 5 needed", source: "this project's sessions and Wit's timeline",
+      unit: "count", direction: "higher", related: ["trials.open", "trials.finished"],
+    },
+    "trials.lastVerdict": {
+      name: "Last trial's verdict", short: "What you chose for the trial you ended last, and why.",
+      definition: "Kept or reverted, for the trial ended most recently, with the day you ended it and the headline of its comparison then. It shows that a change you tried was judged on its figures, beside the guardrails that say nothing got worse.",
+      formula: "the decision of the trial with the latest end", source: "Wit's trials file",
+      unit: "status", direction: "neutral", related: ["trials.finished", "guardrails.ok"],
+    },
+    "discover.needs": {
+      name: "Needs", short: "What this project could use, found in its files and sessions.",
+      definition: "Gaps found in this project: languages read without a language server, test-first below its target, low cache use, standing context re-read, services it depends on. Each lists how many catalogue listings fit it.",
+      formula: "count of needs found", source: "this project's files and sessions",
+      unit: "count", direction: "lower", related: ["discover.recommendations", "discover.lastScan"],
+    },
+    "discover.lastScan": {
+      name: "Last scan", short: "How long ago the registries were scanned, and the candidates found.",
+      definition: "Hours since Wit last read the registries (the MCP registry, npm, GitHub) for listings that fit this project's needs; never until you scan. The candidates are the listings the scan kept.",
+      formula: "now − the catalog's fetch time", source: "the cached catalog in Wit's data folder",
+      unit: "hours", direction: "lower", related: ["discover.needs", "discover.recommendations"],
+    },
   }),
-  ...group("discover", "Compare", {
+  ...group("improvements", "Compare", {
     "compare.costPerPrompt": {
       name: "Cost per prompt", short: "Dollars per prompt, compared between two sets of sessions.",
       definition: "Each side's priced cost divided by its prompts, compared with a 90% bootstrap interval. A difference counts only when the interval clears zero and it is at least 5% of the first side; otherwise it is no difference or too early.",
@@ -1115,6 +1171,12 @@ export function definitionsView(input                          = {}) {
   const view = typeof input.view === "string" ? input.view : null;
   // "quality" names what the Quality tab held before 2.12: the metrics now on Code › Tests.
   if (view === "quality") return { definitions: DEFINITIONS.filter((d) => d.view === "code" && d.pic === "tests") };
+  // Flow is Code › Delivery since 2.16 (FLOW-14): its old name asks for Delivery's metrics.
+  if (view === "flow") return { definitions: DEFINITIONS.filter((d) => d.view === "code" && d.pic === "delivery") };
+  // Discover is Improvements › Next since 2.16: its old name asks for Improvements' metrics.
+  if (view === "discover") return { definitions: DEFINITIONS.filter((d) => d.view === "improvements") };
+  // Setup is Practices › Tools, Products and Machine since 2.16: its old name asks for what it held.
+  if (view === "setup") return { definitions: DEFINITIONS.filter((d) => d.view === "practices" && d.pic) };
   return { definitions: view ? DEFINITIONS.filter((d) => d.view === view) : DEFINITIONS };
 }
 
@@ -1127,9 +1189,29 @@ const fmtBand = (d            ) => {
   return `good ${cmp} ${u(d.bands.good)}, needs a look ${cmp} ${u(d.bands.ok)}, else bad`;
 };
 
+/**
+ * web/src/code/metric-pics.js, generated from the registry: by view, each metric with a `pic` and that
+ * View (Code's other than the Map, Practices' other than By practice). The page reads links
+ * (#code?metric=…, #practices?metric=…) before wit_definitions answers, so it keeps this copy; a new
+ * metric's `pic` is the one edit (DEF-5). Keyed by view, so one view's View is never read as another's.
+ */
+export function metricPicsModule()         {
+  const views = [...new Set(DEFINITIONS.filter((d) => d.pic).map((d) => d.view))];
+  const rows = views.flatMap((v) => [`  ${v}: {`, ...DEFINITIONS.filter((d) => d.view === v && d.pic).map((d) => `    ${JSON.stringify(d.id)}: ${JSON.stringify(d.pic)},`), "  },"]);
+  return [
+    "// Generated from plugins/wit/src/core/definitions.ts by `npm run build`; do not edit by hand.",
+    "// By view, each metric shown on a View other than the view's default, and that View (the registry's `pic`),",
+    "// so a link read before the registry loads lands on the metric's View.",
+    "export const METRIC_PICS = {",
+    ...rows,
+    "};",
+    "",
+  ].join("\n");
+}
+
 /** docs/glossary.md, generated from the registry. */
 export function glossary()         {
-  const views         = ["overview", "flow", "code", "cost", "practices", "setup", "coach", "discover"];
+  const views         = ["overview", "code", "cost", "practices", "coach", "improvements"];
   const out = [
     "# Wit glossary",
     "",

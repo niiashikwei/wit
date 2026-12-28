@@ -15,8 +15,10 @@ export type Period = keyof typeof PERIODS;
 export const WARN_SHARE = 0.8;
 const HOUR = 3_600_000;
 const DAY = 24 * HOUR;
-/** The rolling windows Wit's own tokens are shown over (BUD-9): the last hour, day and 30 days. */
+/** The rolling windows Wit's own tokens are shown over (BUD-9): the last hour, day and 30 days. Since start is a fourth (BUD-13). */
 export const WINDOWS = { hour: HOUR, day: DAY, month: 30 * DAY } as const;
+/** The four windows' keys, in the order the chip and the popover show them. */
+export const WINDOW_KEYS = ["hour", "day", "month", "start"] as const;
 
 export interface Budget {
   /** Dollars. */
@@ -24,15 +26,25 @@ export interface Budget {
   period: Period;
 }
 
+/**
+ * Every part Wit spends on, in the order the popover's By part lists them (BUD-14): its words, its
+ * unit, the mark its row carries for what of it is estimated, whether it is tagged by project
+ * (BUD-16; reads are this project's by the sessions they were read in, never tagged), and for a
+ * benchmark how its row names its latest line (`{date}`: the round Wit judged). `approx` says which of
+ * its dollars are estimated (≈): all of them, only a line marked `est` (reads split by characters,
+ * BUD-17), or none; `inputPriced` that an unpriced line is priced at the session model's input price
+ * (BUD-12: a hook isn't told the model).
+ */
 export const PARTS = [
-  { id: "judge", label: "The Coach's judge", short: "Judged (Coach)", unit: "prompt" },
-  { id: "solid", label: "The SOLID judge", short: "Judged (SOLID)", unit: "task" },
-  { id: "bench", label: "Benchmark runs", short: "Benchmarks", unit: "run" },
-  { id: "scan", label: "Scans of the public registries", short: "Scans", unit: "request" },
-  { id: "reads", label: "Wit's tool results read in your sessions (estimate)", short: "Read (tool results)", unit: "result" },
-  { id: "inject", label: "Context Wit's hooks added to your sessions (estimate)", short: "Injected (hooks)", unit: "injection" },
+  { id: "reads", label: "Wit's tool results read in your sessions (counted from Claude Code's usage, ≈ where results share a turn)", short: "Read: what Wit's tools returned to Claude", unit: "result", mark: " (counted + ≈)", tagged: false, approx: "est", inputPriced: false },
+  { id: "inject", label: "Context Wit's hooks added to your sessions (estimate)", short: "Context hooks injected", unit: "injection", mark: " (≈)", tagged: true, approx: "all", inputPriced: true },
+  { id: "judge", label: "The Coach's judge", short: "Coach judge", unit: "prompt", mark: "", tagged: true, approx: "none", inputPriced: false },
+  { id: "solid", label: "The SOLID judge", short: "SOLID judge", unit: "task", mark: "", tagged: true, approx: "none", inputPriced: false },
+  { id: "bench", label: "Benchmark runs", short: "Benchmarks", unit: "run", mark: "", tagged: true, approx: "none", inputPriced: false, latest: ": Wit judging the {date} round" },
+  { id: "scan", label: "Scans of the public registries", short: "Scans", unit: "request", mark: "", tagged: true, approx: "none", inputPriced: false },
 ] as const;
 export type Part = (typeof PARTS)[number]["id"];
+const PART_OF = new Map(PARTS.map((p) => [p.id as Part, p]));
 
 export interface Spend {
   at: number;
@@ -45,6 +57,13 @@ export interface Spend {
   tokens?: number;
   /** Whether `tokens` is an estimate rather than counts the model reported. */
   est?: boolean;
+  /**
+   * The project it was spent for (BUD-16): its slug, as `paths.slug` makes it from the project's folder.
+   * Missing on lines written before 2.16, which are untagged: shown apart, never in a project's figure.
+   */
+  project?: string;
+  /** How many unpriced lines this one stands for, when it sums several (a closed day's reads); else 1 when `usd` is null, 0 when not. */
+  unpriced?: number;
 }
 
 /**
@@ -91,6 +110,7 @@ export function setBudget(b: { amount: unknown; period?: unknown } | null): Budg
   return { amount, period };
 }
 
+/** Appends a spend line; `project` is the slug of the project it was for (BUD-16). */
 export function recordSpend(s: Spend): void {
   mkdirSync(witHome(), { recursive: true });
   appendFileSync(spendFile(), `${JSON.stringify(s)}\n`);
@@ -109,7 +129,8 @@ export function readSpend(): Spend[] {
       if (typeof s.at !== "number" || !PARTS.some((p) => p.id === s.part)) return [];
       const usd = typeof s.usd === "number" ? s.usd : null;
       const known = typeof s.tokens === "number" && s.tokens >= 0;
-      return [{ at: s.at, part: s.part, usd, count: Number(s.count) || 1, tokens: known ? s.tokens : tokensFromUsd(s.part, usd), est: known ? s.est === true : true }];
+      const project = typeof s.project === "string" && s.project ? { project: s.project } : {};
+      return [{ at: s.at, part: s.part, usd, count: Number(s.count) || 1, tokens: known ? s.tokens : tokensFromUsd(s.part, usd), est: known ? s.est === true : true, ...project }];
     } catch {
       return [];
     }
@@ -136,41 +157,124 @@ export interface InjectPrice {
 }
 
 /**
- * Wit's own tokens (BUD-9) over the rolling last hour, day and 30 days ending `now` (each from
- * now − its span to now, both ends in), by part, with dollars (unpriced apart, never $0) and whether
- * any of it is an estimate. `since` is the oldest line, so a short history reads as one. A hook
- * injection has no price of its own (a hook isn't told the model): with `inject` it is priced as an
- * estimate at that model's input price (BUD-12, `usdEst`), without it it stays unpriced. Pure: the
- * same lines, price and moment give the same answer.
+ * Who a spend line counts for (BUD-16): `project`'s figures, the untagged spend kept apart (a line
+ * written before tagging), or another project's (left out). Without a project every line counts.
  */
-export function overhead(now: number, spend: Spend[] = readSpend(), reads: Spend[] = [], inject: InjectPrice | null = null) {
-  const all = [...spend, ...reads].map((s) => ({ ...s, ...tokensOf(s) })).map((s) => (s.part === "inject" && s.usd === null && inject ? { ...s, usd: (s.tokens * inject.usdPerMTok) / 1e6, usdEst: true } : { ...s, usdEst: false }));
-  const window = (span: number) => {
-    const from = now - span;
-    const mine = all.filter((s) => s.at >= from && s.at <= now);
-    const parts = PARTS.map((p) => {
-      const xs = mine.filter((s) => s.part === p.id);
-      return {
-        part: p.id,
-        label: p.short,
-        count: xs.reduce((n, s) => n + s.count, 0),
-        tokens: xs.reduce((n, s) => n + s.tokens, 0),
-        usd: xs.reduce((n, s) => n + (s.usd ?? 0), 0),
-        unpriced: xs.filter((s) => s.usd === null).length,
-        est: xs.some((s) => s.est),
-        usdEst: xs.some((s) => s.usdEst),
-      };
-    });
-    const sum = (k: "tokens" | "usd" | "unpriced") => parts.reduce((n, p) => n + p[k], 0);
-    return { from, to: now, tokens: sum("tokens"), usd: sum("usd"), unpriced: sum("unpriced"), estimated: parts.some((p) => p.est), usdEst: parts.some((p) => p.usdEst), parts };
+export interface CostScope {
+  /** The project's slug. */
+  project: string;
+  /** Its first session (`min(runs, usage, prompts)`, kept across a rebuild), or null with none. */
+  start: number | null;
+  /** Whether Claude Code had already deleted older transcripts when Wit first saw it: then since start reads "from <date>" (BUD-15). */
+  partial?: boolean;
+  /** The kept closed days' totals (BUD-15): each a line at its day, all before `tailFrom`. */
+  closed?: Spend[];
+  /** Where the closed days end and `reads` take over for since start. */
+  tailFrom?: number;
+}
+
+/** A line's unpriced count: what it says, else 1 for a line without dollars. */
+const unpricedOf = (s: Spend) => s.unpriced ?? (s.usd === null ? 1 : 0);
+/** Whether a line's dollars are estimated (≈), by its part's rule: injected context, and reads split between results that share a turn (BUD-17). */
+const approxOf = (s: Spend) => {
+  const a = PART_OF.get(s.part)!.approx;
+  return a === "all" || (a === "est" && s.est === true);
+};
+
+/** A spend line with its tokens known (or estimated) and its dollars, estimated at the input price where its part takes it. */
+export type PricedLine = Spend & { tokens: number; usdEst: boolean };
+/** A line's tokens, and its dollars: an unpriced line of an `inputPriced` part at `inject`'s input price (BUD-12, `usdEst`), else as recorded. */
+function priceLine(s: Spend, inject: InjectPrice | null): PricedLine {
+  const t = { ...s, ...tokensOf(s) };
+  return s.usd === null && inject && PART_OF.get(s.part)!.inputPriced ? { ...t, usd: (t.tokens * inject.usdPerMTok) / 1e6, unpriced: 0, usdEst: true } : { ...t, usdEst: false };
+}
+
+/**
+ * Who the lines count for (BUD-16), each priced: `mine`, the project's (every line without a scope),
+ * and `untagged`, the lines written before tagging, kept apart; another project's are left out.
+ */
+export function scopeSpend(spend: Spend[], scope: CostScope | null, inject: InjectPrice | null) {
+  return {
+    mine: spend.filter((s) => !scope || s.project === scope.project).map((s) => priceLine(s, inject)),
+    untagged: scope ? spend.filter((s) => s.project === undefined).map((s) => priceLine(s, inject)) : [],
   };
+}
+
+/** One part's row in a window: its words, mark and tag, its latest line, and its figures, what of them is estimated apart. */
+function partRow(p: (typeof PARTS)[number], xs: PricedLine[]) {
+  const ys = xs.filter((s) => s.part === p.id);
+  return {
+    part: p.id,
+    label: p.short,
+    /** The mark its row carries for what of it is estimated, and whether it is tagged by project. */
+    mark: p.mark,
+    tagged: p.tagged,
+    latest: "latest" in p ? p.latest : null,
+    /** Its latest line in the window (a benchmark's round), or null. */
+    last: ys.length ? Math.max(...ys.map((s) => s.at)) : null,
+    count: ys.reduce((n, s) => n + s.count, 0),
+    tokens: ys.reduce((n, s) => n + s.tokens, 0),
+    usd: ys.reduce((n, s) => n + (s.usd ?? 0), 0),
+    unpriced: ys.reduce((n, s) => n + unpricedOf(s), 0),
+    est: ys.some((s) => s.est),
+    usdEst: ys.some((s) => s.usdEst),
+    /** Whether its figures include an estimate (≈): injected context, or reads split by characters. */
+    approx: ys.some(approxOf),
+    /** Its estimated dollars; the rest is counted. */
+    estUsd: ys.filter(approxOf).reduce((n, s) => n + (s.usd ?? 0), 0),
+  };
+}
+
+/** A window's lines summed: a row per part in `PARTS` order, the totals, whether any of it is estimated (≈), and the counted rest. */
+export function sumParts(xs: PricedLine[]) {
+  const parts = PARTS.map((p) => partRow(p, xs));
+  const total = (k: "tokens" | "usd" | "unpriced" | "estUsd") => parts.reduce((n, p) => n + p[k], 0);
+  const usd = total("usd");
+  return { tokens: total("tokens"), usd, unpriced: total("unpriced"), estimated: parts.some((p) => p.est), usdEst: parts.some((p) => p.usdEst), approx: parts.some((p) => p.approx), estUsd: total("estUsd"), counted: usd - total("estUsd"), parts };
+}
+
+/**
+ * Wit's own tokens (BUD-9) over the rolling last hour, day and 30 days ending `now` (each from
+ * now − its span to now, both ends in), and since the project began (BUD-13), by part, with dollars
+ * (unpriced apart, never $0), what of them is estimated, and the untagged spend in each window kept
+ * apart (BUD-16). A hook injection has no price of its own (a hook isn't told the model): with
+ * `inject` it is priced as an estimate at that model's input price (BUD-12, `usdEst`), without it it
+ * stays unpriced. Since start sums the kept closed days and the reads from `tailFrom` on, so it never
+ * reads the whole history. Pure: the same lines, price, scope and moment give the same answer.
+ */
+export function overhead(now: number, spend: Spend[] = readSpend(), reads: Spend[] = [], inject: InjectPrice | null = null, scope: CostScope | null = null) {
+  const { mine: mineSpend, untagged } = scopeSpend(spend, scope, inject);
+  const readLines = reads.map((s) => priceLine(s, inject));
+  const tailFrom = scope?.tailFrom ?? -Infinity;
+  const closed = (scope?.closed ?? []).map((s) => priceLine(s, inject));
+  const apart = (from: number) => {
+    const xs = untagged.filter((s) => s.at >= from && s.at <= now);
+    return { count: xs.length, tokens: xs.reduce((n, s) => n + s.tokens, 0), usd: xs.reduce((n, s) => n + (s.usd ?? 0), 0), unpriced: xs.reduce((n, s) => n + unpricedOf(s), 0) };
+  };
+  const inside = (xs: PricedLine[], from: number) => xs.filter((s) => s.at >= from && s.at <= now);
+  /** A window with its untagged spend apart, and what it would be if all of that was this project's (null with none). */
+  const withApart = (from: number, w: ReturnType<typeof sumParts>) => {
+    const untagged = apart(from);
+    return { from, to: now, ...w, untagged, ifAll: untagged.count ? w.usd + untagged.usd : null };
+  };
+  const window = (span: number) => withApart(now - span, sumParts(inside([...mineSpend, ...readLines], now - span)));
   const month = window(WINDOWS.month);
+  // Since the project's first session, or anything of its spend before it (a benchmark round first).
+  const oldest = [...mineSpend, ...readLines].reduce((n, s) => Math.min(n, s.at), scope?.start ?? Infinity);
+  const from = oldest === Infinity ? now : oldest;
+  const start = withApart(from, sumParts([...inside(mineSpend, from), ...closed, ...inside(readLines, Math.max(from, tailFrom))]));
+  const tagged = spend.filter((s) => s.project !== undefined).reduce((n, s) => Math.min(n, s.at), Infinity);
   return {
     now,
-    since: all.length ? all.reduce((n, s) => Math.min(n, s.at), Infinity) : null,
+    project: scope ? scope.project : null,
+    /** When the project began, and whether that is only the oldest transcript kept (BUD-15). */
+    first: { at: scope?.start ?? null, partial: scope?.partial === true },
+    /** When Wit began tagging spend by project (BUD-16): the oldest tagged line, or null. */
+    taggedFrom: tagged === Infinity ? null : tagged,
     hour: window(WINDOWS.hour),
     day: window(WINDOWS.day),
     month,
+    start,
     parts: month.parts,
     usd: month.usd,
     estimated: month.estimated,

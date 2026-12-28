@@ -2,7 +2,8 @@
 // window, the panel and the theme change only the scale, never where a file is. Children keep their order (path
 // order) along a Hilbert curve: four or more split into quarters by weight, laid out up the left column and down
 // the right, each quarter turned as the curve turns; two or three split along the longer side. A group keeps a
-// header band for its name when it has room. The seed turns the whole picture in one of eight ways. Pure: the
+// header band for its name when it has room. The seed turns the whole picture in one of eight ways. After the source
+// root come the entity roots (2.14, ARCH-36), in a column of their own at the right, every cell one area. Pure: the
 // same tree and seed always give the same rectangles; the input is never written to. Names carry an hx prefix:
 // the page bundle shares one scope.
 
@@ -92,7 +93,7 @@ function hxCurve(items, f, place) {
 }
 
 /**
- * Rectangles for a tree ({ key, weight } leaves; { key, children } groups) in `box`, in curve and path order:
+ * Rectangles for a tree ({ key, weight } leaves; { key, children } groups) in `box` (its x and y 0 unless given), in curve and path order:
  * [{ key, parent, depth, leaf, order, header, x, y, w, h }], the root (the box) left out. opts: { seed, header,
  * pad }: a group is inset by `pad` (at most a quarter of its side) and keeps a `header` band above its children
  * when it is wide and tall enough. Leaves and groups without weight get no rectangle.
@@ -115,4 +116,70 @@ export function hxLayout(root, box = HX_BOX, opts = {}) {
   };
   visit(root, { x: 0, y: 0, ...box }, 0, null);
   return out;
+}
+
+/** An entity cell's area in the box (ARCH-36): one unit, 40 by 30. */
+export const HX_UNIT = 1200;
+/** The share of the box's width the entity roots' column takes: one unit an entity, at least a tenth (so a few cells stay
+ *  big enough to name; they grow alike) and at most half (past it they shrink alike). */
+const HX_ENTITY_SHARE = { min: 0.1, max: 0.5 };
+/**
+ * The entity roots (ARCH-36), in order after the source root, the one table the layout, the renderer and the view read:
+ * each root's name in a focus (`root`, its prefix `key`), its label, what it holds (one, many) and the kind a key it
+ * lacks is taken for. 2.15's Infra (ARCH-41) holds its files, each holding its jobs, stages, services or resources.
+ */
+export const HX_ENTITY_ROOTS = [
+  { root: "api", key: "api:", label: "API", one: "endpoint", many: "endpoints", kind: "endpoint" },
+  { root: "db", key: "db:", label: "Data", one: "table", many: "tables", kind: "table" },
+  { root: "ci", key: "ci:", label: "Infra", one: "infra file", many: "infra files", kind: "infra-file" },
+];
+
+/**
+ * The boxes a Map with `n` entities is laid out in (ARCH-36): the source root's at the left, the entity roots' column at
+ * the right (after it along the page), as wide as `n` units or the share's bounds; null with none (the whole box is the
+ * source's). Every cell in the column has one area, fixed by `n`: given every entity of a range, fixed over it.
+ */
+export function hxEntityBoxes(n, box = HX_BOX) {
+  if (!n) return null;
+  const share = Math.min(HX_ENTITY_SHARE.max, Math.max(HX_ENTITY_SHARE.min, (n * HX_UNIT) / (box.w * box.h)));
+  const w = box.w * share;
+  return { source: { x: 0, y: 0, w: box.w - w, h: box.h }, entities: { x: box.w - w, y: 0, w, h: box.h } };
+}
+
+/**
+ * The virtual roots (ARCH-36) laid out in the entity column: `api:` then `db:`, each holding its entities (`[{ key, root
+ * }]`: the focus key and its root) as leaves of one weight in key order, each leaf carrying its entity, a root with none
+ * left out. A root is as big as the entities it holds, whatever their change.
+ */
+export function hxEntityRoots(entities) {
+  return HX_ENTITY_ROOTS.map(({ root, key }) => ({
+    key,
+    children: entities
+      .filter((e) => e.root === root)
+      .sort((a, b) => (a.key < b.key ? -1 : 1))
+      .map((e) => ({ key: e.key, weight: 1, entity: e })),
+  })).filter((r) => r.children.length);
+}
+
+/**
+ * The entity column's rectangles as the Map draws them (ARCH-36): hxEntityRoots' roots stacked in `box`, api: above
+ * db:, each the column's width, inset by `pad` with a `header` band always kept, and as tall as its cells need, so
+ * every cell (laid out in its root by hxLayout) has the same area whichever root holds it. Rectangles as hxLayout's.
+ */
+export function hxEntityLayout(entities, box, opts = {}) {
+  const head = opts.header ?? 0;
+  const pad = opts.pad ?? 0;
+  const roots = hxEntityRoots(entities);
+  const room = box.w - 2 * pad;
+  const cellH = (box.h - roots.length * (head + 2 * pad)) / entities.length;
+  const out = [];
+  let y = box.y;
+  for (const root of roots) {
+    const h = head + 2 * pad + root.children.length * cellH;
+    out.push({ key: root.key, parent: null, depth: 1, leaf: false, order: 0, header: head > 0, x: box.x, y, w: box.w, h });
+    const inner = hxLayout(root, { x: box.x + pad, y: y + pad + head, w: room, h: h - 2 * pad - head });
+    out.push(...inner.map((r) => ({ ...r, parent: root.key, depth: 2 })));
+    y += h;
+  }
+  return out.map((r, i) => ({ ...r, order: i }));
 }

@@ -22,12 +22,31 @@ export type Config = Omit<ResolveContext, "files" | "probe">;
  * The fold and `commitFacts` both work it out here.
  */
 export function configAt(paths: Iterable<string>, read: (path: string) => unknown): Config {
-  const all = [...paths];
-  return {
-    tsPaths: read("tsconfig.json") as ResolveContext["tsPaths"],
-    goModule: read("go.mod") as string | null,
-    pythonRoots: all.some((p) => p.startsWith("src/")) ? ["", "src"] : [""],
-  };
+  return { ...configFiles((path) => read(path)), pythonRoots: pythonRoots(hasSrc(paths)) };
+}
+/** The config fields read from a file at the root, by the file each is read from (configAt and configAfter both read this). */
+const CONFIG_FILES = { tsPaths: "tsconfig.json", goModule: "go.mod" } as const;
+type FileConfig = { tsPaths: ResolveContext["tsPaths"]; goModule: string | null };
+/** Each file-read field, from `value` given its file's path and the field. */
+const configFiles = (value: (path: string, field: keyof FileConfig) => unknown) =>
+  Object.fromEntries(Object.entries(CONFIG_FILES).map(([field, path]) => [field, value(path, field as keyof FileConfig)])) as FileConfig;
+const SRC = "src/";
+const pythonRoots = (src: boolean) => (src ? ["", "src"] : [""]);
+const hasSrc = (paths: Iterable<string>) => {
+  for (const p of paths) if (p.startsWith(SRC)) return true;
+  return false;
+};
+/**
+ * The config after a commit, from `was` before it: configAt's on the tree after, read again only where the commit's
+ * `moves` (each changed file's path before and after; null: added or gone) reach. A config file changed or gone is
+ * read again, a src/ file there after means a src/ folder, and only a src/ file gone looks through `paths` (the tree
+ * after) for another. A commit touching none of them reads nothing: at xl, configAt over 100,000 files each commit
+ * was most of the fold's garbage (PERF-8's filler RSS).
+ */
+export function configAfter(was: Config, moves: [string | null, string | null][], paths: () => Iterable<string>, read: (path: string) => unknown): Config {
+  const touched = new Set(moves.flat());
+  const src = moves.some(([, after]) => after?.startsWith(SRC)) || (moves.some(([before]) => before?.startsWith(SRC)) ? hasSrc(paths()) : was.pythonRoots!.length > 1);
+  return { ...configFiles((path, field) => (touched.has(path) ? read(path) : was[field])), pythonRoots: pythonRoots(src) };
 }
 /** A file at a commit: its path and its imports as written. */
 export type FileState = { path: string; imports: { spec: string; kind: ImportKind }[] };
@@ -78,7 +97,8 @@ export function edgeIndex(initial: { id: number; state: FileState }[], config: C
       s.add(id);
       reverse.set(k, s);
     }
-    looked.set(id, keys);
+    // A file that looked nothing up (no imports: most files) keeps no entry: an empty set each was 19 MB at xl's base (PERF-8).
+    if (keys.size) looked.set(id, keys);
     diff(id, now, opened, closed);
   };
 

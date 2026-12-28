@@ -1,0 +1,7 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: cron-worker
+  namespace: platform
+spec:
+  schedule: "@hourly"

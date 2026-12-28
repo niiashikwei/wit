@@ -1,0 +1,61 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Player {
+  id String @default(uuid()) @id
+  tag String @unique
+  elo Int @default(1200)
+  matchesA Match[] @relation("playerA")
+  matchesB Match[] @relation("playerB")
+  won Match[] @relation("winner")
+  inventory InventoryItem[]
+
+  @@map("players")
+}
+
+model Match {
+  id String @id @default(uuid())
+  playerAId String @map("player_a_id")
+  playerBId String @map("player_b_id")
+  winnerId String? @map("winner_id")
+  playedAt DateTime @map("played_at")
+  playerA Player @relation("playerA", fields: [playerAId], references: [id])
+  playerB Player @relation("playerB", fields: [playerBId], references: [id])
+  winner Player? @relation("winner", fields: [winnerId], references: [id])
+
+  @@index([playedAt(sort: Desc)])
+  @@map("matches")
+}
+
+model Item {
+  id Int @default(autoincrement()) @id
+  name String @unique
+  rarity Rarity
+  owners InventoryItem[]
+
+  @@map("items")
+}
+
+model InventoryItem {
+  playerId String @map("player_id")
+  itemId Int @map("item_id")
+  count Int @default(1)
+  player Player @relation(fields: [playerId], references: [id])
+  item Item @relation(fields: [itemId], references: [id])
+
+  @@id([playerId, itemId])
+  @@map("inventory_items")
+}
+
+enum Rarity {
+  COMMON
+  RARE
+  EPIC
+  LEGENDARY
+}

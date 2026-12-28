@@ -126,13 +126,16 @@ test("The Router card's switch turns the router on (its hook added to Claude Cod
   const flag = join(S.env.WIT_HOME!, "router", "enabled");
   const settings = join(S.env.CLAUDE_CONFIG_DIR!, "settings.json");
   assert.equal(existsSync(flag), false);
+  // The switch opens its toggle panel first (2.16, PRAC-38); Confirm switches it.
   await sw.click();
+  await page.click("#pr-panel-router [data-act=practice-confirm]");
   await expect(page.locator("#toast")).toHaveText("Router on. It starts with your next prompt.");
   await expect(page.locator("article.pr-card[data-id=router]").getByRole("switch", { name: "Model router" })).toHaveAttribute("aria-checked", "true", { timeout: 15_000 });
   assert.equal(existsSync(flag), true);
   const hooks = JSON.parse(readFileSync(settings, "utf8")).hooks.UserPromptSubmit as { hooks: { command: string }[] }[];
   assert.ok(hooks.some((h) => h.hooks.some((x) => x.command.includes(join(S.env.WIT_HOME!, "router", "route-prompt.py")))));
   await page.locator("article.pr-card[data-id=router]").getByRole("switch", { name: "Model router" }).click();
+  await page.click("#pr-panel-router [data-act=practice-confirm]");
   await expect(page.locator("#toast")).toHaveText("Router off.");
   await expect(page.locator("article.pr-card[data-id=router]").getByRole("switch", { name: "Model router" })).toHaveAttribute("aria-checked", "false", { timeout: 15_000 });
   assert.equal(existsSync(flag), false);

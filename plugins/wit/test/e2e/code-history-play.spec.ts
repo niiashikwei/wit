@@ -10,7 +10,7 @@
  * Run: npm run build && npx playwright test code-history-play
  */
 import assert from "node:assert/strict";
-import type { Route } from "@playwright/test";
+import { expect, type Route } from "@playwright/test";
 import { releases } from "../sim/scenarios/releases.ts";
 import { nudge, openPage, pauseNow, settlePaused, STEP_MS, stepTo, uiTest, type OpenOptions, type Opened, type Suite } from "./fixtures.ts";
 import { historyAt, SHAS, seedScenario } from "./history.ts";
@@ -132,8 +132,9 @@ test("▶ Play the story plays from the range's first commit and pauses at its c
   assert.match((await page.textContent("#pb-notice"))!, /Release v2\.11\.0/);
   // Narrow, the panel is a sheet and the transport carries an I chip, which opens the sheet onto the notice.
   await page.setViewportSize({ width: 600, height: 900 });
+  // The narrow media query's change reaches the page in real time, whatever its paused clock: waited for, as the sheet it draws.
+  await expect.poll(() => page.getAttribute("#code-stage", "data-sheet"), { message: "a sheet (I, wide, opened none)" }).toBe("peek");
   await settlePaused(page, w);
-  assert.equal(await page.getAttribute("#code-stage", "data-sheet"), "peek", "a sheet (I, wide, opened none)");
   await page.click('#code-stage [data-pb="inspect"]');
   await settlePaused(page, w);
   assert.equal(await page.evaluate(() => document.activeElement?.id), "pb-notice", "the chip inspects it");
@@ -277,12 +278,15 @@ test("the keys work only on the tree: . and , step, L plays and K pauses, ] goes
   const hashQ = async () => new URLSearchParams((await page.evaluate(() => location.hash)).split("?")[1]);
   const q = await hashQ();
   assert.equal(q.get("from"), "v2.11.0", "A at the playhead: the tag there");
-  assert.equal(await said(page), "Range start (A) set to v2.11.0.");
+  // A and B push the link: the page draws what they said on the hashchange, which the browser delivers in real time.
+  await expect.poll(() => said(page)).toBe("Range start (A) set to v2.11.0.");
+  await settlePaused(page, w);
   await page.focus("#hx-tree");
   await key(",");
   await key("b");
   assert.equal((await hashQ()).get("to"), sha12("c20"), "B at the playhead, one commit before the old end");
-  assert.equal(await said(page), `Range end (B) set to ${sha7("c20")}.`);
+  await expect.poll(() => said(page)).toBe(`Range end (B) set to ${sha7("c20")}.`);
+  await settlePaused(page, w);
   await page.focus("#hx-tree");
   await key("t");
   assert.equal((await hashQ()).get("details"), "1", "T opens As table");

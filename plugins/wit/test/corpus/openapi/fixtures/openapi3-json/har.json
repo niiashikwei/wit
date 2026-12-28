@@ -1,0 +1,18 @@
+{
+  "log": {
+    "entries": [
+      {
+        "request": {
+          "method": "GET",
+          "url": "https://api.example.com/pets"
+        }
+      },
+      {
+        "request": {
+          "method": "DELETE",
+          "url": "https://api.example.com/pets/1"
+        }
+      }
+    ]
+  }
+}

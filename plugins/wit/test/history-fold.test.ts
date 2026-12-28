@@ -12,6 +12,9 @@ import { rmSync } from "node:fs";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
+import { setFlagsFromString } from "node:v8";
+import { runInNewContext } from "node:vm";
+import { SCAN_PASS } from "../src/analyze/history/detectors.ts";
 import { scanBlob } from "../src/analyze/code/scan.ts";
 import { resolveContext, resolveImport } from "../src/analyze/code/resolve.ts";
 import { collapse, cyclesOf, type Graph, HUB_FAN, hubsOf, moduleOf, ruleIds, under } from "../src/analyze/architecture.ts";
@@ -19,7 +22,8 @@ import { languageOf } from "../src/analyze/code/scan.ts";
 import { edgesAt, filesAt, findingsAt, FOLDED, folder, moduleFindingsAt, pathsOf, symbolsAt } from "../src/analyze/history/fold.ts";
 import { complexityFid, isSource, moduleKey, ruleMatcher, severity } from "../src/analyze/history/findings.ts";
 import { advancer, emptyState, type FileAt } from "../src/analyze/history/advance.ts";
-import { configAt } from "../src/analyze/history/edges.ts";
+import { configAt, configAfter } from "../src/analyze/history/edges.ts";
+import type { StoredScan } from "../src/analyze/history/scans.ts";
 import { CYCLOMATIC_LIMIT } from "../src/analyze/codeAnalysis.ts";
 import { tsPathsOf } from "../src/collect/codescan.ts";
 import { catBlobs } from "../src/collect/gitrun.ts";
@@ -89,6 +93,9 @@ function dump(db: DatabaseSync, canon = false) {
     events: (db.prepare("select e.id, e.rule, e.family, e.pos, e.sha, e.source, e.confidence, s.lineage from finding_events e join finding_event_subjects s on s.event_id = e.id and s.pos = e.pos").all() as { lineage: number }[])
       .map((r) => JSON.stringify({ ...r, lineage: file(r.lineage) }))
       .sort(),
+    changes: sorted(db.prepare("select pos, symbol_lineage, added, deleted, ranges from symbol_changes order by pos, symbol_lineage").all().map((r) => ({ ...r, symbol_lineage: sym(r.symbol_lineage) }))),
+    // Line ages are the forward fold's own: a seam leaves them as the fold wrote them (its old base's lines "at or before" it), so a canonical dump leaves them out.
+    ...(canon ? {} : { ages: (db.prepare("select lineage, pos_b, runs from line_age").all() as { lineage: number; pos_b: number; runs: string }[]).map((r) => ({ ...r, lineage: file(r.lineage) })).sort((a, b) => `${a.lineage} ${a.pos_b}`.localeCompare(`${b.lineage} ${b.pos_b}`)) }),
     folded: getMeta(db, FOLDED),
   };
 }
@@ -153,6 +160,30 @@ test("folded from the first commit, the edges and functions at every commit equa
     db.prepare("select name, from_pos, to_pos from symbol_spans where symbol_lineage = ? order by from_pos").all(lineageOf(db, 0, "src/b.ts#B.total")).map((x) => ({ ...x })),
     [{ name: "total", from_pos: 0, to_pos: 3 }, { name: "sum", from_pos: 3, to_pos: null }],
   );
+});
+
+// @req DATA-15 PERF-8
+test("configAfter: a commit's config is configAt's on the tree after it, read again only where its moves reach (a config file, a src/ file added or gone), so a commit touching neither reads nothing (at xl, 100,000 files a commit)", () => {
+  const scans: Record<string, unknown> = { "tsconfig.json": { "@/*": ["src/*"] }, "go.mod": "example.com/m" };
+  const tree = (paths: string[]) => ({ paths: () => paths, read: (p: string) => (paths.includes(p) ? (scans[p] ?? null) : null) });
+  const never = { paths: (): string[] => assert.fail("paths read"), read: (): unknown => assert.fail("a config read") };
+  const before = ["tsconfig.json", "go.mod", "src/a.ts", "src/b.ts", "lib/c.ts"];
+  const was = configAt(before, tree(before).read);
+  assert.deepEqual(was, { tsPaths: { "@/*": ["src/*"] }, goModule: "example.com/m", pythonRoots: ["", "src"] });
+  // Each case: the moves (path before, after; null: added or gone), the tree after, and whether it may read the tree.
+  const cases: [string, [string | null, string | null][], string[], boolean][] = [
+    ["untouched", [["lib/c.ts", "lib/c.ts"], [null, "lib/d.ts"]], [...before, "lib/d.ts"], false],
+    ["a src/ file added", [[null, "src/e.ts"]], [...before, "src/e.ts"], false],
+    ["a src/ file edited", [["src/a.ts", "src/a.ts"]], before, false],
+    ["tsconfig.json changed", [["tsconfig.json", "tsconfig.json"]], before, true],
+    ["go.mod gone", [["go.mod", null]], before.filter((p) => p !== "go.mod"), true],
+    ["one src/ file gone, one left", [["src/a.ts", null]], before.filter((p) => p !== "src/a.ts"), true],
+    ["the last src/ files gone", [["src/a.ts", null], ["src/b.ts", "lib/b.ts"]], ["tsconfig.json", "go.mod", "lib/c.ts", "lib/b.ts"], true],
+  ];
+  for (const [name, moves, after, reads] of cases) {
+    const t = tree(after);
+    assert.deepEqual(configAfter(was, moves, reads ? t.paths : never.paths, reads ? t.read : never.read), configAt(after, t.read), name);
+  }
 });
 
 // @req DATA-15
@@ -321,7 +352,7 @@ test("a project with no code folds to no edges and no functions, and a filler st
   const dirty = foldAll(db, r.root, 0, 1, true);
   assert.deepEqual([...filesAt(db, 1).values()].sort(), ["README.md", "notes.txt"]);
   assert.equal(dirty.get(1)!.length, 2);
-  assert.deepEqual(dump(db), { edges: [], spans: [], lives: [], findings: [], events: [], folded: "1" });
+  assert.deepEqual(dump(db), { edges: [], spans: [], lives: [], findings: [], events: [], changes: [], ages: [], folded: "1" });
   const none = openHistory("/work/fold-unread", { path: null, filler: true }).db;
   assert.equal(folder(none).step(0, 0).kind, "done", "no history read yet");
   assert.deepEqual(moduleFindingsAt(none, 0), [], "nor any module swept");
@@ -620,7 +651,8 @@ test("a rewrite that keeps the number of commits but moves HEAD's code gives the
     }
   };
   run();
-  const keyOf = () => JSON.stringify(Object.values(moduleKey([...filesAt(db, 1).values()], normalise({}))));
+  // The key holds the scan pass's signature too (DATA-16).
+  const keyOf = () => JSON.stringify([...Object.values(moduleKey([...filesAt(db, 1).values()], normalise({}))), SCAN_PASS]);
   assert.equal(getMeta(db, "module_key"), keyOf());
   // The tip is made again with every file under app/: still two commits, but HEAD's source root moves.
   r.git("reset", "-q", "--hard", "HEAD~1");
@@ -647,6 +679,7 @@ test("earlier history folded onto a fold (a seam) adopts the ids at the seam: no
     foldAll(db, r.root, seam, last, false, RULES_CFG);
     const ids = (pos: number) => [symbolsAt(db, pos).map((x) => `${x.path}#${x.name} ${x.lineage}`).sort(), [...findingsAt(db, pos), ...moduleFindingsAt(db, pos)].map((f) => f.fid).sort()];
     const before = c.map((_, pos) => (pos < seam ? null : ids(pos)));
+    const agesBefore = dump(db).ages;
     // The segment from 0 stops short of the seam (to 2), then goes on to it.
     foldAll(db, r.root, 0, 2, fresh, RULES_CFG);
     assert.equal(getMeta(db, "fold_base"), String(seam), "the seam isn't made until the segment reaches it");
@@ -654,6 +687,7 @@ test("earlier history folded onto a fold (a seam) adopts the ids at the seam: no
     foldAll(db, r.root, 0, last, fresh, RULES_CFG);
     assert.equal(getMeta(db, "fold_base"), "0");
     for (let pos = seam; pos <= last; pos++) assert.deepEqual(ids(pos), before[pos], `ids at ${pos}, seam at ${seam}`);
+    assert.deepEqual(dump(db).ages, agesBefore, `the line ages the fold wrote stay as they were across the seam at ${seam}`);
     assert.deepEqual(dump(db, true), dump(straight, true), `seam at ${seam}, ${fresh ? "stopped after every transaction" : "in one go"}`);
     for (const [table, rule] of [["finding_spans", "file-cycle"], ["finding_spans", "cyclomatic"], ["module_finding_spans", "module-cycle"]] as const) {
       assert.deepEqual(spansOf(db, table, rule), spansOf(straight, table, rule), `${rule}: one fid across the seam at ${seam}`);
@@ -662,17 +696,84 @@ test("earlier history folded onto a fold (a seam) adopts the ids at the seam: no
   }
 });
 
+// @req DATA-15 PERF-8
+test("the fold keeps each file's function lineages only while it has functions, as a state read from the rows does: a list for each of xl's 100,000 files, most of them empty, was 5 MB of the filler's heap (PERF-8's filler RSS)", () => {
+  const two = "export function f() {\n  return 1;\n}\nexport function g() {\n  return 2;\n}\n";
+  const scans = new Map<number, StoredScan>(
+    [[1, two], [2, "export const x = 1;\n"], [4, "export function f() {\n  return 1;\n}\n"], [5, "export const y = 2;\n"]].map(([b, text]) => [b as number, { ...scanBlob("src/a.ts", text as string)!, lines: 3, skips: 0, shape: `s${b}` } as StoredScan]),
+  );
+  const a = advancer((f) => scans.get(f.blob));
+  const s = emptyState(0, (l) => l, configAt([], () => null), moduleKey([], { architecture: { depth: null, rules: [] } }), [], 1, 1);
+  const at = (lineage: number, path: string, blob: number): FileAt => ({ lineage, path, blob, oid: "x", missing: false });
+  const step = (changes: [number, FileAt | null][], base: boolean) => {
+    const changed = new Map(changes.map(([id, f]) => [id, { before: s.files.get(id) ?? null, after: f }]));
+    for (const [id, f] of changes) f ? s.files.set(id, f) : s.files.delete(id);
+    return a.matchFunctions(s, changed, { pos: s.at + 1, base });
+  };
+  // Two functions, none (code without any) and a file that isn't code.
+  step([[1, at(1, "src/a.ts", 1)], [2, at(2, "src/b.ts", 2)], [3, at(3, "README.md", 3)]], true);
+  assert.deepEqual([...s.fns], [[1, [1, 2]]]);
+  // One function left in a, and b gains one (a's g, moved there); then a has none and b is gone.
+  step([[1, at(1, "src/a.ts", 4)], [2, at(2, "src/b.ts", 4)]], false);
+  assert.deepEqual([...s.fns].sort((x, y) => x[0] - y[0]), [[1, [1]], [2, [2]]]);
+  const gone = step([[1, at(1, "src/a.ts", 5)], [2, null]], false);
+  assert.deepEqual([...s.fns], []);
+  assert.deepEqual(gone.died.sort(), [1, 2]);
+});
+
+// @req DATA-15 ARCH-30 PERF-8
+test("a commit's events keep of each file's scan only the counts they read (lines, skips, asserts, shape), never the scan itself while the next file's is read: every file's scan, line hashes and all, was held at once (PERF-8's filler RSS)", () => {
+  setFlagsFromString("--expose-gc");
+  const gc = runInNewContext("gc") as () => void;
+  const n = 100;
+  let before = 0;
+  let held = 0;
+  let read = 0;
+  // Each scan is made afresh with 200 KB of line hashes: the lookup keeps none of them. The last read measures what the events hold.
+  const a = advancer((f) => {
+    if (++read === n) {
+      gc();
+      held = process.memoryUsage().heapUsed - before;
+    }
+    return { functions: [], imports: [], lines: f.blob, skips: 0, asserts: 2, shape: `s${f.blob}`, hashes: Buffer.alloc(200_000, "h").toString() + f.blob } as unknown as StoredScan;
+  });
+  const s = emptyState(0, (l) => l, configAt([], () => null), moduleKey([], { architecture: { depth: null, rules: [] } }), [], 1, 1);
+  const changed = new Map(Array.from({ length: n }, (_, i) => [i + 1, { before: null, after: { lineage: i + 1, path: `src/f${i}.ts`, blob: i + 1, oid: "x", missing: false } }]));
+  gc();
+  before = process.memoryUsage().heapUsed;
+  const got = a.eventsAt(s, { pos: 1, sha: "c", subject: "add", sides: [] }, changed, false);
+  assert.deepEqual(got.events.map((e) => [e.rule, e.subjects.length]), [["no-test", n]]);
+  assert.equal(read, n);
+  assert.ok(held < 5e6, `${(held / 1e6).toFixed(1)} MB held while reading the last file's scan`);
+  assert.equal(s.seen.last.size, n);
+});
+
+// @req DATA-15 ARCH-30 PERF-8
+test("at a base the events read no scan (a base has none): each file's last change is the base, where xl's base read and held every code file's scan for nothing (PERF-8's filler RSS)", () => {
+  let read = 0;
+  const a = advancer(() => (read++, undefined));
+  const s = emptyState(0, (l) => l, configAt([], () => null), moduleKey([], { architecture: { depth: null, rules: [] } }), [], 1, 1);
+  const file = (i: number): FileAt => ({ lineage: i, path: `src/f${i}.ts`, blob: i, oid: "x", missing: false });
+  const changed = new Map([1, 2, 3].map((i) => [i, { before: null, after: file(i) }]));
+  assert.deepEqual(a.eventsAt(s, { pos: 4, sha: "b", subject: "base", sides: [] }, changed, true), { sha: "b", events: [] });
+  assert.equal(read, 0);
+  assert.deepEqual([...s.seen.last], [[1, 4], [2, 4], [3, 4]]);
+});
+
 // @req DATA-15
 test("one commit's advance reads blob scans through a lookup and the commit's rows as data, with no store", () => {
   const body = Array.from({ length: 12 }, (_, i) => `  if (x === ${i}) return ${i};`).join("\n");
-  const scans = new Map([[1, { ...scanBlob("src/a.ts", `export function big(x: number) {\n${body}\n  return 0;\n}\n`)!, lines: 15, skips: 0, shape: "s1" }]]);
+  // A scan from before line hashes were kept (HISTORY_SCAN_VERSION 3): its file has no line hunks and no ages.
+  const scans = new Map<number, StoredScan>([[1, { ...scanBlob("src/a.ts", `export function big(x: number) {\n${body}\n  return 0;\n}\n`)!, lines: 15, skips: 0, shape: "s1" } as StoredScan]]);
   const a = advancer((f) => scans.get(f.blob));
   const key = moduleKey(["src/a.ts"], { architecture: { depth: null, rules: [] } });
   const s = emptyState(0, (l) => l, configAt([], () => null), key, [], 1, 1);
   const file: FileAt = { lineage: 7, path: "src/a.ts", blob: 1, oid: "x", missing: false };
   s.files.set(7, file);
   const changed = new Map([[7, { before: null, after: file }]]);
-  assert.deepEqual(a.matchFunctions(s, changed).born, [{ id: 1, file: 7, kind: "function" }]);
+  const fns = a.matchFunctions(s, changed, { pos: 0, base: true });
+  assert.deepEqual(fns.born, [{ id: 1, file: 7, kind: "function" }]);
+  assert.deepEqual([fns.changes, fns.ages], [[], []]);
   assert.deepEqual(a.settleFindings(s, changed, [], [], new Set([7])).file.opens.map((f) => f.fid), [complexityFid(1)]);
   // A merge that brings in one side commit has its events under the side commit's sha; any other merge has none.
   const one = a.eventsAt(s, { pos: 1, sha: "m", subject: "merge", sides: ["x"] }, changed, false);

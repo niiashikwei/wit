@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog">
+  <include file="changes.xml" relativeToChangelogFile="true"/>
+  <include file="../master.xml" relativeToChangelogFile="true"/>
+  <include file="changelog/release-1.0/tables.xml"/>
+</databaseChangeLog>

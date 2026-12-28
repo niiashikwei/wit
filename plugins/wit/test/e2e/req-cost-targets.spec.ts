@@ -70,23 +70,24 @@ test("Twelve targets, each measured over the range beside the window before, sco
 
 type Overview = { targets: { met: number; measured: number; total: number; sentence: string; missed: string[] } };
 
-// @req TARGET-4 TARGET-5
-test("The Overview's headline opens with targets met of those measured; its key number says the same, and its Why? names the missed ones and where to change them", async ({ S }) => {
+// @req TARGET-4 TARGET-5 OVER-1
+test("A target missed from your goals file is critical on Overview's briefing (rule 4), counted in its headline and Critical tile; the targets tile has left Overview's key numbers", async ({ S }) => {
   const o = await view(S, "#overview");
   const [ov] = answers<Overview>(S, o, "wit_overview");
   const t = ov.targets;
   assert.ok(t.missed.length >= 1 && t.measured < t.total);
   assert.deepEqual(t.missed, ["Cost per prompt"]);
-  const headline = squash(await o.page.locator("#sum-overview .headline").innerText());
-  assert.ok(headline.startsWith(`${t.met} of ${t.measured} targets met`), headline);
-  const num = o.page.locator('#sum-overview button[data-act=why][data-metric="targets.met"]');
-  assert.match(squash(await num.innerText()), new RegExp(`^Targets met ${t.met} of ${t.measured}`));
-  await num.click();
-  const why = o.page.locator("#why-panel");
-  await expect(why).toBeVisible();
-  await expect(why).toContainText(`Missed: ${t.missed.join(", ")}.`);
-  await expect(why).toContainText(`${t.sentence} Targets live in .claude/wit/goals.yml; wit targets init writes the defaults to edit.`);
   assert.match(t.sentence, /\(\d+ not measured yet\)\.$/);
+  await o.page.waitForSelector("#sum-overview #all-of-it", { state: "attached", timeout: 30_000 });
+  const row = o.page.locator('#all-of-it tr[id^="brief-target:"]');
+  await expect(row).toHaveCount(1);
+  assert.match(squash((await row.textContent()) ?? ""), /Missed target: Cost per prompt/, "in All of it, collapsed");
+  const card = o.page.locator('#sum-overview .brief-cards > li[id^="card-target:"]');
+  assert.match(squash(await card.innerText()), /^1 1\. Critical: Missed target: Cost per prompt 0\.03 against your target 0\.01\. Your own target is missed; it marks its stage bad\./, "the first card");
+  const headline = squash(await o.page.locator("#sum-overview .headline").innerText());
+  assert.match(headline, /^\d+ needs? you now/);
+  assert.equal(await o.page.locator('#sum-overview [data-metric="targets.met"]').count(), 0, "the targets tile left Overview");
+  assert.match(squash(await o.page.locator('#sum-overview .num[data-metric="briefing.critical"] .num-sub').innerText()), /1 missed target/);
   assert.deepEqual(o.errors, []);
   await o.page.close();
 });

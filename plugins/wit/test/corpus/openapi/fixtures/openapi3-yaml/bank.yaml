@@ -1,0 +1,167 @@
+openapi: '3.0.3'
+info:
+  title: Bank
+  version: '1.0.0'
+security:
+  - bearer: []
+paths:
+  /api/accounts:
+    get:
+      summary: Get accounts
+      operationId: getAccounts
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Post accounts
+      operationId: postAccounts
+      responses:
+        '200':
+          description: OK
+    description: 'post: creates; get: lists'
+  /api/accounts/{accountId}:
+    get:
+      summary: Get account
+      operationId: getAccount
+      tags:
+        - account
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+    put:
+      summary: Put account
+      operationId: putAccount
+      tags:
+        - account
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+    delete:
+      summary: Delete account
+      operationId: deleteAccount
+      tags:
+        - account
+      parameters:
+        - name: accountId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Deleted
+  /api/accounts/{accountId}/statements:
+    get:
+      summary: Get statements
+      operationId: getStatements
+      tags:
+        - statements
+      responses:
+        '200':
+          description: OK
+  /api/payments:
+    get:
+      summary: Get payments
+      operationId: getPayments
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Post payments
+      operationId: postPayments
+      tags:
+        - payments
+      responses:
+        '200':
+          description: OK
+  /api/payments/{paymentId}:
+    get:
+      summary: Get payment
+      operationId: getPayment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+    put:
+      summary: Put payment
+      operationId: putPayment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+    delete:
+      summary: Delete payment
+      operationId: deletePayment
+      parameters:
+        - name: paymentId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '204':
+          description: Deleted
+  /api/refunds:
+    get:
+      summary: Get refunds
+      operationId: getRefunds
+      tags:
+        - refunds
+      responses:
+        '200':
+          description: OK
+    post:
+      summary: Post refunds
+      operationId: postRefunds
+      responses:
+        '200':
+          description: OK
+  /api/refunds/{refundId}:
+    get:
+      summary: Get refund
+      operationId: getRefund
+      parameters:
+        - name: refundId
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: OK
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+  schemas:
+    Account:
+      type: object
+      properties:
+        paths:
+          type: object
+          properties:
+            get:
+              type: string

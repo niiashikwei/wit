@@ -53,15 +53,25 @@ async function stableAria(loc: Locator): Promise<string> {
  * patterns (/\d+ days/) and matches lists partially, so the snapshot is written from ariaSnapshot()
  * as it is: when missing, or with --update-snapshots.
  */
-async function matchAria(loc: Locator, name: string) {
+async function matchAria(loc: Locator, name: string, mask: (s: string) => string = (s) => s) {
   const file = test.info().snapshotPath(name);
   if (!existsSync(file) || ["all", "changed"].includes(test.info().config.updateSnapshots)) {
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, `${await stableAria(loc)}\n`);
+    writeFileSync(file, `${mask(await stableAria(loc))}\n`);
   }
   const want = readFileSync(file, "utf8").replace(/\n$/, "");
-  await expect.poll(() => loc.ariaSnapshot(), { message: name, timeout: 20_000 }).toBe(want);
+  await expect.poll(async () => mask(await loc.ariaSnapshot()), { message: name, timeout: 20_000 }).toBe(want);
 }
+
+/**
+ * Practices › Machine samples this computer's processes and disk at each read (2.16): its numbers, and
+ * which process groups are running, are the machine running the test, not the frozen store's. So its
+ * snapshot is of its summary (the question, headline, key numbers and Views nav), with numbers and
+ * their byte units masked, and its resources.* key numbers are not compared (the tools' read is a
+ * later sample); its commands' times still are. Its details are checked by shell-handlers.spec.
+ */
+const LIVE_PAGES = new Set(["practices-machine"]);
+const maskLive = (s: string) => s.replace(/\d[\d.,]*( ?[KMGT]?B\b)?/g, "#");
 
 type Num = { id: string; display: string; value: unknown };
 
@@ -85,14 +95,16 @@ for (const id of IDS) {
         const data = Object.fromEntries(tools.map((t, i) => [t, answers[i]]));
         const want = (keyNumbers(view, data, DEFINITIONS, pic) as Num[]).map((n) => ({ id: n.id, display: n.display }));
         assert.ok(want.length >= 3, `${name}: ${want.length} key numbers`);
+        if (LIVE_PAGES.has(name)) want.splice(0, want.length, ...want.filter((n) => !n.id.startsWith("resources.")));
         const shown = await page.evaluate((v: string) => Object.fromEntries([...document.querySelectorAll<HTMLElement>(`#sum-${v} [data-act=why][data-metric]`)].filter((e) => e.checkVisibility()).map((e) => [e.dataset.metric!, (e.textContent ?? "").replace(/\s+/g, " ").trim()])), view);
         for (const n of want) {
           assert.ok(n.id in shown, `${id} ${name}: no visible ${n.id} (shown: ${Object.keys(shown).join(", ")})`);
           assert.ok(shown[n.id]!.includes(n.display), `${id} ${name} ${n.id}: the page shows "${shown[n.id]}", the tools say ${n.display}`);
         }
       }
-      await matchAria(page.locator("header.top"), `${id}-${name}-header.yml`);
-      await matchAria(page.locator("#main"), `${id}-${name}-main.yml`);
+      const mask = LIVE_PAGES.has(name) ? maskLive : undefined;
+      await matchAria(page.locator("header.top"), `${id}-${name}-header.yml`, mask);
+      await matchAria(page.locator(mask ? `#sum-${view}` : "#main"), `${id}-${name}-main.yml`, mask);
       assert.deepEqual(errors, []);
       await page.close();
     });

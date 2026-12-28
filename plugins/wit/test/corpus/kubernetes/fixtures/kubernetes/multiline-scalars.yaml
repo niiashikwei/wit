@@ -1,0 +1,46 @@
+apiVersion: v1
+kind: Pod
+metadata:
+  name: long-args
+  namespace: batch
+  annotations:
+    description: >
+      A pod whose arguments run over several lines;
+      kind: Pod and name: other in this text are prose.
+spec:
+  containers:
+  - name: runner
+    image: python:3.12-slim
+    command:
+    - python
+    - -c
+    - |
+      import json
+      doc = {"apiVersion": "v1", "kind": "Pod",
+             "metadata": {"name": "printed-by-python"}}
+      print(json.dumps(doc))
+    args: [--verbose,
+      --retries=3]
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name:
+    plain-name-on-next-line
+  namespace: batch
+data:
+  script.sh: |+
+    #!/bin/sh
+    echo "---"
+    echo "apiVersion: v1"
+
+  folded: >-
+    one
+    two
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: "folded-\
+    escape"
+  namespace: batch

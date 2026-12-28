@@ -7,7 +7,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { test } from "node:test";
-import { codebase, type CodebaseOptions, type CodebaseScope } from "../src/analyze/architecture.ts";
+import { codebase, codebaseForMcp, type CodebaseOptions, type CodebaseScope } from "../src/analyze/architecture.ts";
+import { entityLevel, MAP_KINDS, mapEntity, orderEntities } from "../src/analyze/code/map-entities.ts";
+import { nowGraphFacts } from "../src/analyze/code/now-graph.ts";
+import { entityGraphs } from "../src/analyze/history/graph.ts";
+import type { MapEntity } from "../src/analyze/codebaseTypes.ts";
 import { openStore, setMeta } from "../src/core/store.ts";
 
 const DAY = 86_400_000;
@@ -114,13 +118,15 @@ test("an empty store answers an empty system with the scan's state and notes, ne
   const a = new Seed().run();
   assert.deepEqual({ ...a, notes: [] }, {
     level: "system", focus: "", depth: 1, scanned: { files: 0, skipped: 0, at: null, pending: 0 }, approximate: true, notes: [],
-    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
+    key: { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 0, hubs: 0, orphans: 0, designBreaks: 0 }, modules: [], edges: [], cycles: [], ruleBreaks: [], insights: [], external: [],
     metrics: {
       complexity: null, cognitive: null, nesting: null, maintainability: null, duplication: { share: null, lines: 0, copies: [] },
       size: { nloc: 0, files: 0, functions: 0 }, coverageLines: null, coverageBranches: null, churnPerWeek: 0, instability: null, hotspots: 0, cycles: 0,
       coupling: { median: null, share: null }, changeRisk: { share: null, risky: 0, measured: 0, worst: [] },
       cohesion: { share: null, classes: 0, worst: [] }, testedness: null,
     },
+    entities: [],
+    graphs: { roles: { nodes: [], edges: [], bands: [] } },
   });
   assert.match(a.notes[0]!, /dynamic loading, reflection and dependency injection aren't seen/);
   assert.ok(a.notes.some((n) => /not been scanned/.test(n)));
@@ -151,7 +157,7 @@ test("the system: modules at the chosen depth with their figures, edges weighted
   assert.deepEqual(a.edges.filter((e) => e.cyclic).map((e) => `${e.from}>${e.to}`), ["src/a>src/b", "src/b>src/a"]);
   assert.equal(a.edges.length, 9, "imports inside a module, to unknown files and unresolved ones are not edges");
   assert.deepEqual(a.cycles, [{ members: ["src/a", "src/b"], edges: 2 }]);
-  assert.deepEqual(a.key, { modules: 7, cycles: 1, ruleBreaks: 1, hotspots: 1, hubs: 1, orphans: 3 });
+  assert.deepEqual(a.key, { modules: 7, cycles: 1, ruleBreaks: 1, hotspots: 1, hubs: 1, orphans: 3, designBreaks: 0 });
   assert.deepEqual(a.ruleBreaks, [{ rule: "src/c/** must not import src/util/**", from: "src/c/c2.ts", to: "src/util/u1.ts", line: 3, spec: "../util/u1" }]);
   assert.deepEqual(a.external, [{ name: "react", files: 2 }, { name: "node:assert", files: 1 }]);
 });
@@ -248,7 +254,7 @@ test("a file: imports and importers with lines, symbols, functions, churn, cover
   s.tool("Read", join(s.root, "src/core/hub.tsx")).tool("Bash", `cat ${join(s.root, "src/core/hub.ts")}`).tool("Read", join(s.root, "x/src/core/hub.ts.bak"));
   const f = s.run({ focus: "src/core/hub.ts" }, { architecture: RULES });
   assert.equal(f.level, "file");
-  assert.deepEqual([f.modules, f.edges, f.cycles, f.key], [[], [], [], { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 1, hubs: 1, orphans: 0 }]);
+  assert.deepEqual([f.modules, f.edges, f.cycles, f.key], [[], [], [], { modules: 0, cycles: 0, ruleBreaks: 0, hotspots: 1, hubs: 1, orphans: 0, designBreaks: 0 }]);
   assert.deepEqual(f.insights.map((i) => i.kind), ["hotspot-in-hub", "untested-hub"]);
   const d = f.file!;
   assert.deepEqual([d.path, d.language, d.nloc, d.churn, d.coverage, d.hotspot], ["src/core/hub.ts", "typescript", 50, 100, 0.3, true]);
@@ -259,7 +265,7 @@ test("a file: imports and importers with lines, symbols, functions, churn, cover
   ]);
   assert.deepEqual(d.symbols, [{ name: "Opt", kind: "type", line: 1, exported: false }, { name: "Store", kind: "class", line: 3, exported: true }]);
   // Each function carries its flags by the server's limit (over cyclomatic CYCLOMATIC_LIMIT), so the Map's symbol level needs no limit of its own.
-  assert.deepEqual(d.functions, [{ name: "route", owner: null, startLine: 5, cyclomatic: 14, cognitive: 15, nloc: 5, flags: [{ family: "complexity", observed: true }] }, { name: "small", owner: null, startLine: 15, cyclomatic: 2, cognitive: 3, nloc: 5, flags: [] }]);
+  assert.deepEqual(d.functions, [{ name: "route", owner: null, startLine: 5, cyclomatic: 14, cognitive: 15, nloc: 5, flags: [{ family: "complexity", observed: true }], role: null }, { name: "small", owner: null, startLine: 15, cyclomatic: 2, cognitive: 3, nloc: 5, flags: [], role: null }]);
   assert.deepEqual(d.claude, { reads: 2, edits: 2 }, "in the range, this file in any checkout; never a longer name, Bash or an older read");
   const a1 = s.run({ focus: "src/a/a1.ts" }).file!;
   assert.deepEqual(a1.imports.map((i) => [i.target, i.external]), [["src/core/hub.ts", false], ["src/a/a2.ts", false], ["src/b/b2.ts", false], ["react", true], ["src/nowhere.ts", false]], "as written, unresolved ones left out");
@@ -437,4 +443,133 @@ test("a function is flagged by the rule its file is flagged by: over cyclomatic 
   assert.deepEqual(flags("src/risky.ts"), [complexity, []], "cyclomatic 6 and uncovered: CRAP 42, as the Map flags the file; cyclomatic 2 uncovered: CRAP 6");
   assert.deepEqual(flags("src/ten.ts"), [[]], "cyclomatic exactly 10 and covered: CRAP 10");
   assert.deepEqual(flags("src/unmeasured.ts"), [[]], "no coverage report measures it: no change risk");
+});
+
+/** Now's entities (ARCH-36, ARCH-37) in code_entities: two endpoints, a third with the first's method and path (OpenAPI's), a table and its columns, two types (one with a role). */
+function withEntities() {
+  const s = owned();
+  const put = (kind: string, eid: string, path: string | null, attrs: Record<string, unknown>) => s.db.prepare("insert into code_entities (kind, eid, path, attrs_json) values (?, ?, ?, ?)").run(kind, eid, path, JSON.stringify(attrs));
+  put("endpoint", "e2", "src/app.ts", { method: "POST", route: "/orders", handler: "create", file: "src/app.ts", source: "code" });
+  put("endpoint", "e1", "src/app.ts", { method: "GET", route: "/users", handler: "list", file: "src/app.ts", source: "code" });
+  put("endpoint", "e3", "openapi.yaml", { method: "GET", route: "/users", handler: null, file: "openapi.yaml", source: "openapi" });
+  put("table", "t1", null, { key: "sql:db.users", name: "users", fks: [], indexes: [] });
+  put("column", "c1", null, { key: "sql:db.users.id", name: "id", type: "integer" });
+  put("column", "c2", null, { key: "sql:db.users.email", name: "email", type: "text" });
+  put("type", "src/two.ts#Reader", "src/two.ts", { name: "Reader", kind: "class", line: 1, role: "repository", confidence: "likely", bases: [], members: ["read"], stubbed: [] });
+  put("type", "src/two.ts#Writer", "src/two.ts", { name: "Writer", kind: "class", line: 5, role: null, confidence: null, bases: [], members: ["read"], stubbed: [] });
+  put("type", "samples/C#/Main.cs#Program", "samples/C#/Main.cs", { name: "Program", kind: "class", line: 1, role: "application-service", confidence: "set", bases: [], members: ["Main"], stubbed: [] });
+  return s;
+}
+const ENTITIES = [
+  { key: "api:GET /users", root: "api", kind: "endpoint", label: "GET /users", parent: "api:" },
+  { key: "api:POST /orders", root: "api", kind: "endpoint", label: "POST /orders", parent: "api:" },
+  { key: "db:sql:db.users", root: "db", kind: "table", label: "users", parent: "db:" },
+  { key: "db:sql:db.users.id", root: "db", kind: "column", label: "id", parent: "db:sql:db.users" },
+  { key: "db:sql:db.users.email", root: "db", kind: "column", label: "email", parent: "db:sql:db.users" },
+];
+
+// @req ARCH-36
+test("Now's entities come from code_entities: the system answer lists each endpoint once by method and path, then each table and its columns in their order, as focus keys with their root, kind, label and parent; MCP's answer counts them", () => {
+  const s = withEntities();
+  const a = s.run();
+  assert.deepEqual(a.entities, ENTITIES);
+  assert.deepEqual(codebaseForMcp(a).entities, { endpoint: 2, table: 1, column: 2 }, "over MCP, a count per kind");
+  assert.equal(s.run({ focus: "src" }).entities, undefined, "a folder's answer has none");
+  assert.deepEqual(repo().run().entities, [], "none stored, none listed");
+});
+
+// @req ARCH-36
+test("an entity focus: api: and db: are roots (module), a table key a file, an endpoint or a column a function, by the answer's set and never the key's look; each carries the entities; an unknown one is an empty level with a note", () => {
+  const s = withEntities();
+  for (const [focus, level] of [["api:", "module"], ["db:", "module"], ["db:sql:db.users", "file"], ["db:sql:db.users.email", "function"], ["api:GET /users", "function"]] as const) {
+    const a = s.run({ focus });
+    assert.deepEqual([a.level, a.focus], [level, focus], focus);
+    assert.deepEqual(a.entities, ENTITIES, focus);
+    assert.ok(!a.notes.some((n) => n.startsWith("Nothing called")), focus);
+  }
+  const none = s.run({ focus: "db:sql:db.nope" });
+  assert.deepEqual([none.level, none.entities], ["function", ENTITIES]);
+  assert.ok(none.notes.some((n) => n.includes("Nothing called db:sql:db.nope in the scan")));
+});
+
+// @req ARCH-39
+test("the entity graphs in Now's answer: the system carries Layers by role, a db: focus the ER graph and an api: focus endpoint → module → table, each from nowGraphFacts; a folder's none; MCP's answer leaves them to the page", () => {
+  const s = withEntities();
+  const graphs = entityGraphs(nowGraphFacts(s.db));
+  assert.deepEqual(s.run().graphs, { roles: graphs.roles });
+  for (const focus of ["db:", "db:sql:db.users", "db:sql:db.nope"]) assert.deepEqual(s.run({ focus }).graphs, { db: graphs.db }, focus);
+  for (const focus of ["api:", "api:GET /users"]) assert.deepEqual(s.run({ focus }).graphs, { api: graphs.api }, focus);
+  assert.deepEqual(graphs.db.nodes.map((n) => [n.path, n.about]), [["db:sql:db.users", "table, 2 columns"]]);
+  assert.deepEqual(graphs.api.nodes.map((n) => n.path), ["api:GET /users", "api:POST /orders", "src/app.ts"], "the endpoints' module, which names no table");
+  assert.equal(s.run({ focus: "src" }).graphs, undefined);
+  assert.equal("graphs" in codebaseForMcp(s.run()), false);
+});
+
+// @req ARCH-41
+test("Now's Infra entities: a ci: focus answers with them, its root a module, a file a file and a job a function, with no graph (the pipeline DAG is 2.17's); MCP counts them by kind", () => {
+  const s = owned();
+  const wf = ".github/workflows/ci.yml";
+  s.db.prepare("insert into code_entities (kind, eid, path, attrs_json) values ('job', 'j1', ?, ?)").run(wf, JSON.stringify({ id: "build", needs: [] }));
+  const a = s.run({ focus: "ci:" });
+  assert.equal(a.level, "module");
+  assert.deepEqual(a.entities!.map((e) => `${e.key} ${e.kind}`), [`ci:${wf} infra-file`, `ci:${wf}#build job`]);
+  assert.equal("graphs" in a, false, "no graph under ci:");
+  assert.equal(s.run({ focus: `ci:${wf}` }).level, "file");
+  assert.equal(s.run({ focus: `ci:${wf}#build` }).level, "function");
+  assert.deepEqual(s.run({ focus: `ci:${wf}#nope` }).notes.at(-1), `Nothing called ci:${wf}#nope in the scan: no such file, folder or function.`);
+  assert.deepEqual(codebaseForMcp(s.run()).entities, { "infra-file": 1, job: 1 });
+});
+
+// @req ARCH-37
+test("a file's methods carry their type's DDD role from code_entities (likely from conventions, set from wit.json), a type with none or a free function none", () => {
+  const s = withEntities();
+  assert.deepEqual(s.run({ focus: "src/two.ts" }).file!.functions.map((f) => [f.name, f.role]), [["Reader.read", { role: "repository", confidence: "likely" }], ["Writer.read", null], ["free", null]]);
+  assert.deepEqual(s.run({ focus: "samples/C#/Main.cs#Program.Main" }).file!.functions.map((f) => f.role), [{ role: "application-service", confidence: "set" }]);
+});
+
+// @req ARCH-36
+test("an entity row the Map doesn't draw is none: an endpoint with no method or path, a table or column with no key or name; a column's parent is its table", () => {
+  assert.equal(mapEntity("endpoint", { method: "GET" }, null), null);
+  assert.equal(mapEntity("endpoint", {}, "/a"), null);
+  assert.equal(mapEntity("table", { name: "t" }, null), null);
+  assert.equal(mapEntity("column", { key: "ns.t.c" }, null), null);
+  assert.deepEqual(mapEntity("endpoint", { method: "GET" }, "/a/{id}"), { key: "api:GET /a/{id}", root: "api", kind: "endpoint", label: "GET /a/{id}", parent: "api:" });
+  assert.deepEqual(mapEntity("column", { key: "prisma:prisma.User.email", name: "email" }, null), { key: "db:prisma:prisma.User.email", root: "db", kind: "column", label: "email", parent: "db:prisma:prisma.User" });
+});
+
+// @req ARCH-36
+test("the Map's order is by root and parent, never by kind: each root's entities by key, api: then db:, each followed by those under it in their own order; a kind the Map learns later is kept, one whose parent isn't there isn't", () => {
+  const e = (key: string, kind: string, parent: string): MapEntity => ({ key, root: key.startsWith("api:") ? "api" : "db", kind: kind as MapEntity["kind"], label: key, parent });
+  const list = [
+    e("db:ns.b", "table", "db:"), e("db:ns.b.z", "column", "db:ns.b"), e("db:ns.b.a", "column", "db:ns.b"),
+    e("api:POST /b", "endpoint", "api:"), e("db:ns.a", "table", "db:"), e("api:GET /a", "endpoint", "api:"),
+    e("db:ns.a.idx", "index", "db:ns.a"), e("db:ns.gone.c", "column", "db:ns.gone"), e("api:GET /a", "endpoint", "api:"),
+  ];
+  assert.deepEqual(orderEntities(list).map((x) => x.key), ["api:GET /a", "api:POST /b", "db:ns.a", "db:ns.a.idx", "db:ns.b", "db:ns.b.z", "db:ns.b.a"]);
+  assert.deepEqual(orderEntities([e("db:ns.t", "table", "db:")]).map((x) => x.key), ["db:ns.t"], "a root with none");
+  assert.equal(mapEntity("constructor", {}, null), null, "only the kinds the Map draws, never an object's own names");
+  assert.deepEqual(JSON.parse(MAP_KINDS), ["endpoint", "table", "column", "job", "stage", "service", "resource"]);
+});
+
+// @req ARCH-41
+test("Infra on the Map (2.15): a CI job, Docker stage, compose service and Terraform resource is drawn under the ci: root by its file, `ci:<path>#<job>` (a stage by its name or #ordinal, a resource as type.name), its file a cell of its own the root holds; without its file or key it is none", () => {
+  const wf = ".github/workflows/ci.yml";
+  assert.deepEqual(mapEntity("job", { id: "build", needs: [] }, null, wf), { key: `ci:${wf}#build`, root: "ci", kind: "job", label: "build", parent: `ci:${wf}` });
+  assert.deepEqual(mapEntity("stage", { name: "#1", from: null }, null, "Dockerfile"), { key: "ci:Dockerfile##1", root: "ci", kind: "stage", label: "#1", parent: "ci:Dockerfile" });
+  assert.deepEqual(mapEntity("service", { key: "db", dependsOn: [] }, null, "compose.yaml"), { key: "ci:compose.yaml#db", root: "ci", kind: "service", label: "db", parent: "ci:compose.yaml" });
+  assert.deepEqual(mapEntity("resource", { type: "aws_s3_bucket", name: "logs" }, null, "infra/main.tf"), { key: "ci:infra/main.tf#aws_s3_bucket.logs", root: "ci", kind: "resource", label: "aws_s3_bucket.logs", parent: "ci:infra/main.tf" });
+  assert.equal(mapEntity("job", { id: "build" }, null, null), null, "no file");
+  assert.equal(mapEntity("job", {}, null, wf), null, "no id");
+  assert.equal(mapEntity("stage", { from: null }, null, "Dockerfile"), null);
+  assert.equal(mapEntity("service", {}, null, "compose.yaml"), null);
+  assert.equal(mapEntity("resource", { type: "aws_s3_bucket" }, null, "infra/main.tf"), null);
+  const e = (key: string) => mapEntity("job", { id: key.slice(key.indexOf("#") + 1) }, null, key.slice(3, key.indexOf("#")))!;
+  const list = [e("ci:b.yml#z"), mapEntity("endpoint", { method: "GET" }, "/a")!, e("ci:a.yml#y"), e("ci:b.yml#a"), mapEntity("table", { key: "ns.t", name: "t" }, null)!];
+  const ordered = orderEntities(list);
+  assert.deepEqual(ordered.map((x) => x.key), ["api:GET /a", "db:ns.t", "ci:a.yml", "ci:a.yml#y", "ci:b.yml", "ci:b.yml#z", "ci:b.yml#a"], "api:, db:, then ci:, each file before its entities in their own order");
+  assert.deepEqual(ordered[2], { key: "ci:a.yml", root: "ci", kind: "infra-file", label: "a.yml", parent: "ci:" });
+  const entities = orderEntities(list);
+  assert.equal(entityLevel({ root: "ci", key: "" }, entities), "module");
+  assert.equal(entityLevel({ root: "ci", key: "a.yml" }, entities), "file");
+  assert.equal(entityLevel({ root: "ci", key: "a.yml#y" }, entities), "function");
 });

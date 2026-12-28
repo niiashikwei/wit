@@ -81,7 +81,7 @@ type Status = {
 const text = (page: Page, sel: string) => page.$eval(sel, (e) => (e as HTMLElement).innerText.replace(/\s+/g, " ").trim());
 /** A section of the status details (by heading): its list items or table rows, as text. */
 const items = (page: Page, heading: string) =>
-  page.$$eval("#v-status section", (ss, h) => {
+  page.$$eval("#rightnow section", (ss, h) => {
     const s = ss.find((x) => x.querySelector("h2")?.textContent === h)!;
     const rows = [...s.querySelectorAll("tbody tr, li")];
     return rows.map((r) => (r as HTMLElement).innerText.replace(/\s+/g, " ").trim());
@@ -104,13 +104,16 @@ test("Overview, the first tab, shows what waits on you oldest first, what runs w
   // Overview is the first tab, and the old Status tab's links land on it.
   const { page, errors } = await openPage(S, "#overview?details=1");
   assert.equal(await page.$eval('[role="tab"]', (t) => t.id), "tab-overview");
-  await page.evaluate(() => { location.hash = "#flow"; });
-  await ready(page, "flow");
+  await page.evaluate(() => { location.hash = "#cost"; });
+  await ready(page, "cost");
   await page.evaluate(() => { location.hash = "#status?details=1"; });
   await ready(page, "overview");
   assert.equal(await page.$eval('[role="tab"][aria-selected="true"]', (t) => t.id), "tab-overview");
-  await page.waitForSelector("#v-status .kpis");
-  const tiles = await page.$$eval("#v-status .kpi", (ks) => ks.map((k) => (k as HTMLElement).innerText.replace(/\s+/g, " ").trim()));
+  // Status is Overview's Right now (OVER-1), collapsed: opened, it shows what the Status tab did.
+  await page.waitForSelector("#rightnow > summary");
+  await page.click("#rightnow > summary");
+  await page.waitForSelector("#rightnow .kpis");
+  const tiles = await page.$$eval("#rightnow .kpi", (ks) => ks.map((k) => (k as HTMLElement).innerText.replace(/\s+/g, " ").trim()));
   assert.deepEqual(tiles, [
     `Waiting on you 3 oldest ${fmtAgo(NOW - 40 * MIN - 30 * SEC, now)}`,
     `Running now ${st.inFlight.length} 1 running past the usual time`,
@@ -128,7 +131,10 @@ test("Overview, the first tab, shows what waits on you oldest first, what runs w
   const running = await items(page, "Running now");
   const row = (label: string) => running.find((r) => r.startsWith(label))!;
   assert.match(row("Build the app"), new RegExp(`^Build the app Command s5 ${fmtAgo(by["Build the app"]!.startedAt, now)} .*overdue: usually done by ${fmtClock(by["Build the app"]!.startedAt + 4 * MIN)}.*from 2 earlier runs$`));
-  assert.match(row("Run unit tests"), new RegExp(`^Run unit tests Command s4 .*about ${fmtClock(by["Run unit tests"]!.eta)} \\(${fmtUntil(by["Run unit tests"]!.eta, now)}\\).*from 2 earlier runs$`));
+  // Right now draws when it is opened, on the page's running clock, so the time left is at most the answer's.
+  const left = /\(in (\d+) s\)/.exec(row("Run unit tests"))?.[1];
+  assert.ok(left !== undefined && Number(left) <= Number(/\d+/.exec(fmtUntil(by["Run unit tests"]!.eta, now))![0]), row("Run unit tests"));
+  assert.match(row("Run unit tests"), new RegExp(`^Run unit tests Command s4 .*about ${fmtClock(by["Run unit tests"]!.eta)} \\(in \\d+ s\\).*from 2 earlier runs$`));
   assert.match(row("ci"), new RegExp(`^ci main CI GitHub .*about ${fmtClock(by["ci"]!.eta)}`));
   assert.match(row("Deploy to staging"), /^Deploy to staging Command s5 .*no history yet$/);
   assert.match(row("Watch the deploy log"), /^Watch the deploy log deploy step 3 of 5 passed Monitor s5 /);
@@ -166,9 +172,9 @@ test("while Overview is open it reads the status again every ten seconds; on ano
   const after = reads();
   await page.clock.fastForward(10_500);
   await expectMore(reads, after);
-  // On Flow, the same ten seconds bring no status read (every answer is still read again in the background once it is 25 s old).
-  await page.evaluate(() => { location.hash = "#flow"; });
-  await ready(page, "flow");
+  // On Code › Delivery, the same ten seconds bring no status read (every answer is still read again in the background once it is 25 s old).
+  await page.evaluate(() => { location.hash = "#code?pic=delivery"; });
+  await ready(page, "code");
   const onFlow = reads();
   await page.clock.fastForward(10_500);
   // A read of our own as a barrier: any status read the timers started went out before it came back.

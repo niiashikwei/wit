@@ -1,0 +1,2414 @@
+{
+  "family": "actions",
+  "gate": "detector",
+  "rule": "A fixture is one file. A positive is each job of a GitHub Actions workflow (a root mapping with an on: key and a jobs: mapping) by its id (`job <id>`), each step of a job's steps: sequence by its ordinal from 1 (`step <job> <ordinal>`; a reusable-workflow job, one with uses:, has none), and each needs: edge to a job the workflow defines, in string or list form, once (`needs <job> <needed job>`). Nothing else is one: keys under on:, services:, container:, strategy.matrix, defaults.run, with:, env:, outputs:, expressions, comments, quoted strings and block scalars, an action.yml's runs.steps, and files that are not Actions workflows (CircleCI, Azure Pipelines, GitLab CI, a nested jobs: mapping).",
+  "positives": [
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "job lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step lint 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step lint 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step lint 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step lint 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "job test"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step test 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step test 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step test 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "needs test lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "job build"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step build 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "step build 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "needs build lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "key": "needs build test"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "job prepare"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "step prepare 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "step prepare 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "step prepare 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "job publish"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "needs publish prepare"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "job notify"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "step notify 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "step notify 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "needs notify prepare"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "key": "needs notify publish"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "job setup"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step setup 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step setup 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "job test"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step test 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step test 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step test 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step test 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "needs test setup"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "job coverage"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step coverage 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step coverage 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "step coverage 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "key": "needs coverage test"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "job db-check"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step db-check 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step db-check 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "job integration"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step integration 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step integration 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step integration 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step integration 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step integration 5"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "needs integration db-check"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "job report"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "step report 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "key": "needs report integration"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "job generate"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "step generate 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "step generate 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "step generate 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "job validate"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "step validate 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "step validate 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "key": "needs validate generate"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "job build"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "step build 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "step build 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "step build 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "job test"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "step test 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "step test 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "needs test build"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "job package"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "step package 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "step package 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "needs package build"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "key": "needs package test"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "job build"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step build 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step build 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step build 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step build 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "job deploy-staging"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step deploy-staging 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step deploy-staging 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step deploy-staging 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "needs deploy-staging build"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "job deploy-production"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step deploy-production 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step deploy-production 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "needs deploy-production deploy-staging"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "job smoke"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step smoke 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "step smoke 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "key": "needs smoke deploy-staging"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "job image"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step image 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step image 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step image 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step image 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step image 5"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "job scan"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step scan 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step scan 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "needs scan image"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "job push"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step push 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step push 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "step push 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "needs push image"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "key": "needs push scan"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "key": "job build"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "key": "step build 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "key": "step build 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "key": "step build 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "key": "job deploy"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "key": "step deploy 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "key": "needs deploy build"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "job build"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "step build 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "step build 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "step build 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "step build 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "job test"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "step test 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "step test 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "key": "needs test build"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "job changes"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step changes 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step changes 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "job api"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step api 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step api 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step api 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "needs api changes"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "job web"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step web 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step web 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step web 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "needs web changes"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "job e2e"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step e2e 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step e2e 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step e2e 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step e2e 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "needs e2e api"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "needs e2e web"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "job all-green"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "step all-green 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "needs all-green api"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "needs all-green web"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "key": "needs all-green e2e"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "job bench"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "step bench 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "step bench 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "step bench 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "job compare"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "step compare 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "step compare 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "key": "needs compare bench"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "job lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step lint 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step lint 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step lint 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "job test"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step test 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step test 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step test 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step test 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step test 5"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "needs test lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "job publish"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step publish 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step publish 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step publish 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "step publish 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "key": "needs publish test"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "job checkout-cache"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "step checkout-cache 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "job unit"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "step unit 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "step unit 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "needs unit checkout-cache"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "job integration"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "step integration 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "needs integration checkout-cache"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "needs integration unit"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "job docs"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "step docs 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "step docs 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "job release"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "step release 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "needs release integration"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "key": "needs release docs"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "job build"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "step build 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "step build 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "step build 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "job ship"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "step ship 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "step ship 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "key": "needs ship build"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "job build-windows"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "step build-windows 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "step build-windows 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "step build-windows 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "step build-windows 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "job package"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "step package 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "step package 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "key": "needs package build-windows"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "job lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "step lint 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "step lint 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "job test"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "step test 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "step test 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "needs test lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "job report"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "step report 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "needs report lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "key": "needs report test"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "key": "job analyze"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "key": "step analyze 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "key": "step analyze 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "key": "step analyze 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "key": "step analyze 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "key": "job dependabot"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "key": "step dependabot 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "key": "step dependabot 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "job unit"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "step unit 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "step unit 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "step unit 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "job db"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "step db 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "step db 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "step db 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "step db 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "key": "needs db unit"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "job triage"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "step triage 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "step triage 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "job label"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "step label 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "needs label triage"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "job comment"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "step comment 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "needs comment triage"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "key": "needs comment label"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "job cross"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step cross 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step cross 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step cross 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step cross 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "job checksum"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step checksum 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step checksum 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step checksum 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "needs checksum cross"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "job attest"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "step attest 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "key": "needs attest checksum"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job fmt"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step fmt 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step fmt 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job clippy"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step clippy 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step clippy 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step clippy 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job test_linux"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step test_linux 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step test_linux 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step test_linux 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step test_linux 4"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs test_linux fmt"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs test_linux clippy"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job test_macos"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step test_macos 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step test_macos 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs test_macos fmt"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs test_macos clippy"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job miri"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step miri 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step miri 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step miri 3"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs miri clippy"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job docs"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step docs 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step docs 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs docs fmt"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job bench"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step bench 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step bench 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs bench test_linux"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "job _gate"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "step _gate 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs _gate test_linux"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs _gate test_macos"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs _gate miri"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs _gate docs"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "key": "needs _gate bench"
+    },
+    {
+      "fixture": "fixtures/github-actions/root-keys.yml",
+      "framework": "github-actions",
+      "key": "job lint"
+    },
+    {
+      "fixture": "fixtures/github-actions/root-keys.yml",
+      "framework": "github-actions",
+      "key": "step lint 1"
+    },
+    {
+      "fixture": "fixtures/github-actions/root-keys.yml",
+      "framework": "github-actions",
+      "key": "step lint 2"
+    }
+  ],
+  "negatives": [
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "what": "a workflow_dispatch input named build, under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "what": "a workflow_dispatch input named deploy, under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "what": "the push trigger's branches list under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "what": "a top-level env: key named test"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "what": "the top-level permissions: mapping"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "what": "a step's with: inputs node-version and cache"
+    },
+    {
+      "fixture": "fixtures/github-actions/ci.yml",
+      "framework": "github-actions",
+      "what": "the lines of a run: | block scalar are no steps"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "what": "job outputs named publish and notify, like jobs"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "what": "a reusable-workflow job's with: inputs are no steps"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "what": "a with: input named steps on a reusable-workflow call"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "what": "a secrets: mapping passed to a reusable workflow"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "what": "an if: expression naming needs.publish is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "what": "a ${{ needs.prepare.outputs.notify }} expression in a run: is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/release.yml",
+      "framework": "github-actions",
+      "what": "the release trigger's types under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "what": "strategy.matrix's job list (unit, integration) names no jobs"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "what": "a strategy.matrix include entry with job: e2e"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "what": "a strategy.matrix include entry with needs: unit is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "what": "a strategy.matrix exclude entry"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "what": "the strategy.matrix os list"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "what": "a job output named matrix"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix.yml",
+      "framework": "github-actions",
+      "what": "strategy.fail-fast"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "what": "a service named postgres under services:"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "what": "a service named redis under services:"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "what": "a service's ports list"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "what": "a service's env: and options"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "what": "the job's container: image and env"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "what": "a step env: holding a connection URL"
+    },
+    {
+      "fixture": "fixtures/github-actions/services.yml",
+      "framework": "github-actions",
+      "what": "a job.services expression in a run:"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a jobs: mapping written inside a run: | block scalar"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a needs: line inside a run: | block scalar"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a steps: list inside a run: | block scalar"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a needs: line inside a folded run: > block scalar"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a commented-out job named deploy"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a commented-out needs: generate"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a needs: lint in a trailing comment is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a double-quoted step name reading needs: [generate]"
+    },
+    {
+      "fixture": "fixtures/github-actions/run-block.yml",
+      "framework": "github-actions",
+      "what": "a single-quoted run: reading jobs: none"
+    },
+    {
+      "fixture": "fixtures/github-actions/composite/action.yml",
+      "framework": "github-actions",
+      "what": "a composite action's first runs.steps step"
+    },
+    {
+      "fixture": "fixtures/github-actions/composite/action.yml",
+      "framework": "github-actions",
+      "what": "a composite action's second runs.steps step"
+    },
+    {
+      "fixture": "fixtures/github-actions/composite/action.yml",
+      "framework": "github-actions",
+      "what": "a composite action's third runs.steps step"
+    },
+    {
+      "fixture": "fixtures/github-actions/composite/action.yml",
+      "framework": "github-actions",
+      "what": "a composite action input named build"
+    },
+    {
+      "fixture": "fixtures/github-actions/composite/action.yml",
+      "framework": "github-actions",
+      "what": "a composite action input named needs"
+    },
+    {
+      "fixture": "fixtures/github-actions/composite/action.yml",
+      "framework": "github-actions",
+      "what": "a composite action output named deploy"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker-action/action.yaml",
+      "framework": "github-actions",
+      "what": "a Docker action's input named test"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker-action/action.yaml",
+      "framework": "github-actions",
+      "what": "a Docker action's runs.args"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker-action/action.yaml",
+      "framework": "github-actions",
+      "what": "a Docker action's runs.image"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker-action/action.yaml",
+      "framework": "github-actions",
+      "what": "a steps key under a Docker action's runs:"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "what": "the workflow's defaults.run is no step"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "what": "a job's defaults.run is no step"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "what": "defaults.run's working-directory"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "what": "a needs key under a step's with: is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "what": "a steps key under a step's with:"
+    },
+    {
+      "fixture": "fixtures/github-actions/defaults.yml",
+      "framework": "github-actions",
+      "what": "the workflow's concurrency group"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "what": "an environment named staging"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "what": "an environment named production"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "what": "an environment url"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "what": "a job env: key named deploy-staging, like a job"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "what": "a job-level concurrency: staging"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "what": "a job output named image"
+    },
+    {
+      "fixture": "fixtures/github-actions/deploy.yml",
+      "framework": "github-actions",
+      "what": "an upload-artifact step's with: name"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "what": "build-args lines naming scan and push inside a block scalar"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "what": "a with: input named push on a build-push step"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "what": "the push trigger's tags list under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "what": "a job's permissions mapping"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "what": "the workflow env REGISTRY and IMAGE"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "what": "a docker login step's username and password inputs"
+    },
+    {
+      "fixture": "fixtures/github-actions/docker.yml",
+      "framework": "github-actions",
+      "what": "a docker:// step's with: args"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "what": "a permissions key named pages"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "what": "a concurrency group named pages"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "what": "an environment named github-pages"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "what": "an environment url naming steps.deployment"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "what": "a step id named deployment"
+    },
+    {
+      "fixture": "fixtures/github-actions/pages.yml",
+      "framework": "github-actions",
+      "what": "workflow_dispatch with no inputs under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "what": "a workflow_call input named build"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "what": "a workflow_call input named test"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "what": "a workflow_call output named deploy"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "what": "a workflow_call output value naming jobs.build"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "what": "a workflow_call secret named token"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "what": "a job output named deploy"
+    },
+    {
+      "fixture": "fixtures/github-actions/reusable-build.yml",
+      "framework": "github-actions",
+      "what": "a step env: naming secrets.token"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "what": "paths-filter filter names api, web and e2e inside a block scalar"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "what": "job outputs named api and web, like jobs"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "what": "an if: expression naming needs.changes is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "what": "a toJSON(needs) expression in a run:"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "what": "the pull_request trigger's paths list under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/monorepo.yml",
+      "framework": "github-actions",
+      "what": "a step id named filter"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "what": "a schedule cron under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "what": "workflow_run's workflows list naming CI and compare"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "what": "workflow_run's types under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "what": "strategy.matrix size entries"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "what": "a strategy.matrix key named compare, like a job"
+    },
+    {
+      "fixture": "fixtures/github-actions/nightly.yml",
+      "framework": "github-actions",
+      "what": "timeout-minutes and continue-on-error"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "what": "strategy.matrix python-version entries"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "what": "strategy.matrix os entries"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "what": "a strategy.matrix include entry marked experimental"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "what": "a step id named publish, like a job"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "what": "an environment named pypi"
+    },
+    {
+      "fixture": "fixtures/github-actions/python.yml",
+      "framework": "github-actions",
+      "what": "a with: password naming a secret"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "what": "a needs: naming lint, which no job of the workflow defines, is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "what": "an empty needs: [] gives no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "what": "a comment after a needs entry"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "what": "unit listed twice in one needs: gives one edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "what": "a run: argument --unit is no job"
+    },
+    {
+      "fixture": "fixtures/github-actions/needs-forms.yml",
+      "framework": "github-actions",
+      "what": "a run: argument --integration is no job"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "what": "a job display name with an emoji is not its id"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "what": "a job display name reading Ship: build"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "what": "the run-name naming build"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "what": "a step name in Japanese is no job"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "what": "a quoted step name reading needs"
+    },
+    {
+      "fixture": "fixtures/github-actions/unicode.yml",
+      "framework": "github-actions",
+      "what": "the workflow's Unicode name"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "what": "a pwsh run: | block naming jobs: and needs"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "what": "the workflow's defaults.run shell pwsh"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "what": "a workflow env: key named package, like a job"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "what": "an upload-artifact step's with: name and path"
+    },
+    {
+      "fixture": "fixtures/github-actions/windows.yml",
+      "framework": "github-actions",
+      "what": "CRLF line ends and a BOM"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "what": "a workflow_dispatch input named lint in a flow mapping"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "what": "a workflow_dispatch input named report in a flow mapping"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "what": "a flow step env: key named test"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "what": "a quoted run: holding a flow needs: [lint]"
+    },
+    {
+      "fixture": "fixtures/github-actions/flow-style.yml",
+      "framework": "github-actions",
+      "what": "the push trigger's branches in a flow mapping"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "what": "strategy.matrix include entries for javascript-typescript and python"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "what": "a permissions key named actions"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "what": "a schedule cron under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "what": "a job display name naming matrix.language"
+    },
+    {
+      "fixture": "fixtures/github-actions/codeql.yml",
+      "framework": "github-actions",
+      "what": "a codeql init step's with: inputs"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "what": "a step id named metadata"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "what": "a with: github-token naming a secret"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "what": "a step env: key PR_URL"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "what": "a permissions key named pull-requests"
+    },
+    {
+      "fixture": "fixtures/github-actions/automerge.yml",
+      "framework": "github-actions",
+      "what": "a step if: naming steps.metadata"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "what": "a container: given as an image string"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "what": "a container: mapping's image"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "what": "a container's credentials"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "what": "a container's volumes list"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "what": "a service named mysql"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "what": "a service named unit, like a job"
+    },
+    {
+      "fixture": "fixtures/github-actions/container-job.yml",
+      "framework": "github-actions",
+      "what": "a service's ports and env"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "what": "a github-script script: | block naming jobs, triage and label"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "what": "a needs: [comment] comment inside a script block scalar"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "what": "a needs key under a labeler step's with:"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "what": "the issues trigger's types under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/labels.yml",
+      "framework": "github-actions",
+      "what": "the pull_request_target trigger's types under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/circleci/config.yml",
+      "framework": "github-actions",
+      "what": "a CircleCI job named build (no on: key, so not a workflow)"
+    },
+    {
+      "fixture": "fixtures/github-actions/circleci/config.yml",
+      "framework": "github-actions",
+      "what": "a CircleCI job named test"
+    },
+    {
+      "fixture": "fixtures/github-actions/circleci/config.yml",
+      "framework": "github-actions",
+      "what": "a CircleCI job's steps"
+    },
+    {
+      "fixture": "fixtures/github-actions/circleci/config.yml",
+      "framework": "github-actions",
+      "what": "a CircleCI workflow's requires: build"
+    },
+    {
+      "fixture": "fixtures/github-actions/circleci/config.yml",
+      "framework": "github-actions",
+      "what": "a CircleCI workflow named main"
+    },
+    {
+      "fixture": "fixtures/github-actions/circleci/config.yml",
+      "framework": "github-actions",
+      "what": "a CircleCI docker image list"
+    },
+    {
+      "fixture": "fixtures/github-actions/azure-pipelines.yml",
+      "framework": "github-actions",
+      "what": "an Azure Pipelines job named Build in a jobs: sequence"
+    },
+    {
+      "fixture": "fixtures/github-actions/azure-pipelines.yml",
+      "framework": "github-actions",
+      "what": "an Azure Pipelines job named Test in a jobs: sequence"
+    },
+    {
+      "fixture": "fixtures/github-actions/azure-pipelines.yml",
+      "framework": "github-actions",
+      "what": "an Azure Pipelines dependsOn: Build"
+    },
+    {
+      "fixture": "fixtures/github-actions/azure-pipelines.yml",
+      "framework": "github-actions",
+      "what": "Azure Pipelines script steps"
+    },
+    {
+      "fixture": "fixtures/github-actions/azure-pipelines.yml",
+      "framework": "github-actions",
+      "what": "an Azure Pipelines pool"
+    },
+    {
+      "fixture": "fixtures/github-actions/gitlab-ci.yml",
+      "framework": "github-actions",
+      "what": "a GitLab job named build at the root"
+    },
+    {
+      "fixture": "fixtures/github-actions/gitlab-ci.yml",
+      "framework": "github-actions",
+      "what": "a GitLab job named test at the root"
+    },
+    {
+      "fixture": "fixtures/github-actions/gitlab-ci.yml",
+      "framework": "github-actions",
+      "what": "a GitLab job named deploy at the root"
+    },
+    {
+      "fixture": "fixtures/github-actions/gitlab-ci.yml",
+      "framework": "github-actions",
+      "what": "a GitLab needs: [build]"
+    },
+    {
+      "fixture": "fixtures/github-actions/gitlab-ci.yml",
+      "framework": "github-actions",
+      "what": "a GitLab needs entry job: test"
+    },
+    {
+      "fixture": "fixtures/github-actions/gitlab-ci.yml",
+      "framework": "github-actions",
+      "what": "a GitLab stages list"
+    },
+    {
+      "fixture": "fixtures/github-actions/nested-config.yml",
+      "framework": "github-actions",
+      "what": "a jobs: mapping nested under pipeline: names no workflow jobs"
+    },
+    {
+      "fixture": "fixtures/github-actions/nested-config.yml",
+      "framework": "github-actions",
+      "what": "a nested job named test with needs: build"
+    },
+    {
+      "fixture": "fixtures/github-actions/nested-config.yml",
+      "framework": "github-actions",
+      "what": "a nested job's steps"
+    },
+    {
+      "fixture": "fixtures/github-actions/nested-config.yml",
+      "framework": "github-actions",
+      "what": "a settings jobs: count"
+    },
+    {
+      "fixture": "fixtures/github-actions/node-action/action.yml",
+      "framework": "github-actions",
+      "what": "a JavaScript action's input named report"
+    },
+    {
+      "fixture": "fixtures/github-actions/node-action/action.yml",
+      "framework": "github-actions",
+      "what": "a JavaScript action's runs.main"
+    },
+    {
+      "fixture": "fixtures/github-actions/node-action/action.yml",
+      "framework": "github-actions",
+      "what": "a JavaScript action's runs.post"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "what": "strategy.matrix include target entries"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "what": "a strategy.matrix include entry with steps: 2"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "what": "strategy.max-parallel"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "what": "the push trigger's branches-ignore under on:"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "what": "an upload-artifact name naming cross"
+    },
+    {
+      "fixture": "fixtures/github-actions/matrix-include.yml",
+      "framework": "github-actions",
+      "what": "a permissions key named attestations"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "what": "a rustup component named miri under with:"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "what": "a step env: RUSTDOCFLAGS"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "what": "the workflow env CARGO_TERM_COLOR"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "what": "a needs.*.result expression in a run: is no edge"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "what": "an if: naming github.event_name"
+    },
+    {
+      "fixture": "fixtures/github-actions/big-pipeline.yml",
+      "framework": "github-actions",
+      "what": "a cargo test --doc argument is no job"
+    },
+    {
+      "fixture": "fixtures/github-actions/root-keys.yml",
+      "framework": "github-actions",
+      "what": "a root outputs: key named build with needs: lint, outside jobs:"
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+- banner:
+  - img "Live connection"
+  - text: Wit
+  - navigation "Views":
+    - tablist "Dashboard views":
+      - tab "Overview"
+      - tab "Code" [selected]
+      - tab "Cost"
+      - tab "Practices"
+      - tab "Coach"
+      - tab "Improvements"
+      - tab "Glossary"
+  - 'button "Colour theme: System. Activate to switch to Light."': "Theme: System"
+  - 'button "Wit cost: about 0 tokens ($0) in the last hour, about 0 ($0) in the last day, about 0 ($0) in the last 30 days, and about 0 ($0) since proj''s start on 1 Jun"'
+  - button "Search or ask… ⌘K"

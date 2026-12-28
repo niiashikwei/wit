@@ -6,6 +6,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { cvRenderMap } from "../web/src/code/map.js";
+import { scHeldOf } from "../web/src/scene/model.js";
 import { HX_FAMILIES, hxStrip, hxStripWords } from "../web/src/history/legend.js";
 import { HX_LOD, hxStripShown } from "../web/src/history/lod.js";
 
@@ -21,12 +22,12 @@ const SHORT = Object.fromEntries((hxStrip(FAMILIES.map((family) => ({ family, ob
 
 /** What the SVG draws: each file's glyphs, each module's strip (its counts and the text it shows) and its box, and the legend's counts. */
 function readSvg(html: string) {
-  const glyphs = new Map([...html.matchAll(/<a class="cv-node hx-cell[^"]*"[^>]*data-path="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((m) => [unesc(m[1]!), new Set([...m[2]!.matchAll(/sc-g-(\w+)/g)].map((g) => g[1]!))]));
+  const glyphs = new Map([...html.matchAll(/<a class="cv-node hx-cell[^"]*"[^>]*data-path="([^"]*)"[^>]*>(.*?)<\/a>/g)].map((m) => [unesc(m[1]!), new Set([...m[2]!.matchAll(/sc-g-([\w-]+)/g)].map((g) => g[1]!))]));
   const modules = new Map([...html.matchAll(/<a class="cv-node hx-mod[^"]*"[^>]*data-focus="([^"]*)"[^>]*data-strip="([^"]*)"[^>]*><rect class="hx-mbox" x="[^"]*" y="[^"]*" width="([^"]*)"[^>]*>.*?<\/a>(?:<text class="hx-strip"[^>]*>([^<]*)<\/text>)?/g)].map((m) => [
     unesc(m[1]!),
     { counts: Object.fromEntries(m[2]!.split(" ").filter(Boolean).map((x) => [x.split(":")[0]!, Number(x.split(":")[1])])), width: Number(m[3]), shown: m[4] ? unesc(m[4]) : "" },
   ]));
-  const legend = Object.fromEntries([...html.matchAll(/<li class="hx-fam" data-family="(\w+)">.*?<span class="hx-n">([\d,]+)<\/span>/g)].map((m) => [m[1]!, Number(m[2]!.replace(/,/g, ""))]));
+  const legend = Object.fromEntries([...html.matchAll(/<li class="hx-fam" data-family="([\w-]+)">.*?<span class="hx-n">([\d,]+)<\/span>/g)].map((m) => [m[1]!, Number(m[2]!.replace(/,/g, ""))]));
   return { glyphs, modules, legend };
 }
 /** A shown strip's segments, family → count. */
@@ -72,7 +73,7 @@ test("on a canvas each module's box in the scene carries its strip's segments, i
   const files = [file("src/a/x.ts", "src/a", 50_000, { flags: flags(["hotspot", true], ["solid", false]) }), file("src/b/y.ts", "src/b", 50_000)];
   for (const d3 of [null, "0"]) {
     const html = cvRenderMap({ files, other: 0, capped: 0 }, opts({ svgMax: 1, d3 }));
-    const scene = JSON.parse(unesc(/data-scene="([^"]*)"/.exec(html)![1]!)) as { boxes: { key: string; strip?: string[] }[] };
+    const scene = scHeldOf(/data-scene-id="([^"]*)"/.exec(html)![1]!) as { boxes: { key: string; strip?: string[] }[] };
     const by = Object.fromEntries(scene.boxes.map((b) => [b.key, b.strip]));
     assert.deepEqual([by["src/a"], by["src/b"], by["src/a/x.ts"]], [["S 1", "hotspot 1"], undefined, undefined], `d3 ${d3}`);
   }
@@ -128,7 +129,7 @@ test("property: over random maps at L0 and L1, in SVG and on a canvas, every fla
       }
       // On a canvas (no glyphs): each module's box counts its files' flags.
       const canvas = cvRenderMap({ files, other: 0, capped: 0 }, opts({ level, focus, svgMax: 1 }));
-      const boxes = (JSON.parse(unesc(/data-scene="([^"]*)"/.exec(canvas)![1]!)) as { boxes: { key: string; kind: string; strip?: string[] }[] }).boxes;
+      const boxes = (scHeldOf(/data-scene-id="([^"]*)"/.exec(canvas)![1]!) as { boxes: { key: string; kind: string; strip?: string[] }[] }).boxes;
       for (const b of boxes.filter((x) => x.kind === "module")) {
         const own = files.filter((f) => groupOf(f) === b.key);
         assert.deepEqual(shownCounts((b.strip ?? []).join(" · ")), Object.fromEntries(FAMILIES.filter((fam) => count(own, fam)).map((fam) => [fam, count(own, fam)])), `run ${run} ${level}: ${b.key} on the canvas`);

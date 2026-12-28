@@ -1,0 +1,27 @@
+version: "2"
+services:
+  migrate:
+    image: example/app:3
+    command: sh -c "./wait-for db:5432 -- python manage.py migrate"
+    depends_on:
+      - db
+  web:
+    image: example/app:3
+    command: >
+      sh -c "./wait-for migrate --
+      gunicorn app.wsgi --bind 0.0.0.0:8000"
+    depends_on:
+      - migrate
+      - db
+    healthcheck:
+      test: curl -f http://localhost:8000/ || exit 1
+  db:
+    image: postgres:11
+  celery:
+    image: example/app:3
+    command: celery -A app worker
+    entrypoint: ["/wait", "--depends_on", "rabbit"]
+    depends_on:
+      - db
+  rabbit:
+    image: rabbitmq:3.7

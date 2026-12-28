@@ -1,0 +1,38 @@
+apiVersion: 'v1'
+kind: "ConfigMap"
+metadata:
+  name: 'single-quoted'
+  namespace: "quotes"
+---
+apiVersion: !!str v1
+kind: !!str ServiceAccount
+metadata:
+  name: !!str tagged-name
+  namespace: quotes
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata: &meta
+  name: anchored
+  namespace: quotes
+  labels: &labels
+    app: anchored
+spec:
+  selector:
+    matchLabels: *labels
+  template:
+    metadata:
+      labels: *labels
+    spec:
+      containers:
+      - name: app
+        image: nginx
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: "double-quoted-svc"   # a trailing comment
+  namespace: 'quotes'         # another
+spec:
+  selector: {app: anchored}
+  ports: [{port: 80}]

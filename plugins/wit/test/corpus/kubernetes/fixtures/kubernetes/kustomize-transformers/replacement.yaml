@@ -1,0 +1,10 @@
+source:
+  kind: ConfigMap
+  name: generated-settings
+  fieldPath: data.MODE
+targets:
+- select:
+    kind: Deployment
+    name: worker
+  fieldPaths:
+  - spec.template.spec.containers.[name=worker].env.[name=MODE].value

@@ -1,0 +1,44 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+/// Chaträume (rooms) 🗨️
+model Room {
+  id           Int           @default(autoincrement()) @id // 🔑 primary key
+  /// Raum-Titel — shown in the sidebar 💬
+  title        String
+  isPrivate    Boolean       @default(false) @map("is_private")
+  messages     Message[]
+  participants Participant[]
+
+  @@map("rooms")
+}
+
+model Message {
+  id       Int         @id @default(autoincrement())
+  roomId   Int         @map("room_id")
+  senderId Int         @map("sender_id")
+  text     String // may contain emoji 😀 or { braces }
+  sentAt   DateTime    @default(now()) @map("sent_at")
+  room     Room        @relation(fields: [roomId], references: [id])
+  sender   Participant @relation(fields: [senderId], references: [id])
+
+  @@index([roomId, sentAt])
+  @@map("messages")
+}
+
+model Participant {
+  id       Int       @id @default(autoincrement())
+  roomId   Int       @map("room_id")
+  nickname String
+  room     Room      @relation(fields: [roomId], references: [id])
+  messages Message[]
+
+  @@unique([roomId, nickname])
+  @@map("participants")
+}

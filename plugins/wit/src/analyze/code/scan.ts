@@ -45,8 +45,10 @@ export type FileScan = {
 };
 
 /** What History's blob scans carry (DATA-15): the file's scan with each function's owner, decorators and
- *  fingerprint, and each symbol's base types, members and decorators (structure.ts). */
-export type BlobScan = Omit<FileScan, "functions" | "symbols"> & { functions: (FnScan & FnStructure)[]; symbols: (SymbolScan & SymbolStructure)[] };
+ *  fingerprint, and each symbol's base types, members and decorators (structure.ts). A function's `owner` is
+ *  structure.ts's (every enclosing named type and function); `type` keeps scanSource's, ARCH-9's (the type it
+ *  is a method of, as the Map names it). */
+export type BlobScan = Omit<FileScan, "functions" | "symbols"> & { functions: (FnScan & FnStructure & { type: string | null })[]; symbols: (SymbolScan & SymbolStructure)[] };
 
 const NONE: Tok = { t: "", k: -1, line: 0, end: 0, col: 0, bol: false, at: 0, to: 0 };
 
@@ -62,7 +64,7 @@ export function scanBlob(path: string, text: string, opts: { work?: Work } = {})
   const s = structureOf(r.spec, r.parts);
   return {
     ...r.scan,
-    functions: r.scan.functions.map((f, i) => ({ ...f, ...s.fns[i]! })),
+    functions: r.scan.functions.map((f, i) => ({ ...f, type: f.owner, ...s.fns[i]! })),
     symbols: r.scan.symbols.map((y, i) => ({ ...y, ...s.symbols[i]! })),
   };
 }
@@ -100,7 +102,7 @@ function read(path: string, text: string, work: Work) {
 }
 
 /** Matching bracket for every ( [ {, both ways; -1 when unmatched. One pass with a stack (bounded look-down). */
-function brackets(toks: Tok[], work: Work): Int32Array {
+export function brackets(toks: Tok[], work: Work): Int32Array {
   const m = new Int32Array(toks.length).fill(-1);
   const stack: number[] = [];
   for (let i = 0; i < toks.length; i++) {

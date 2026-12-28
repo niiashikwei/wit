@@ -1,0 +1,9 @@
+name: Flow style
+on: {push: {branches: [main]}, workflow_dispatch: {inputs: {lint: {type: string}, report: {type: boolean}}}}
+jobs:
+  lint: {runs-on: ubuntu-latest, steps: [{uses: actions/checkout@v4}, {run: make lint}]}
+  test: {needs: lint, runs-on: ubuntu-latest, steps: [{run: make test}, {run: make cover, env: {test: "1"}}]}
+  report:
+    needs: [lint, test]
+    runs-on: ubuntu-latest
+    steps: [{run: "echo {needs: [lint]}"}]

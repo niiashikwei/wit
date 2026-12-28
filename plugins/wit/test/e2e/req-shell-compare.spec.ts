@@ -214,10 +214,10 @@ test("Codex's lens over the last hour says “No sessions for Codex CLI in this 
   await page.waitForFunction(() => document.querySelector("#sum-cost .headline")?.textContent === "No sessions for Codex CLI in this range.", undefined, { timeout: 20_000 });
   assert.deepEqual(await page.$$eval("#sum-cost .num .num-val", (v) => v.map((x) => x.textContent)), ["–", "–", "–", "–"]);
   assert.doesNotMatch(await page.$eval("#sum-cost .nums", (n) => (n as HTMLElement).innerText), /\$0|healthy/i);
-  await page.goto(`${S.base}#setup?product=codex&range=1h`, { waitUntil: "domcontentloaded" });
-  await ready(page, "setup");
-  await page.waitForFunction(() => document.querySelector("#sum-setup .headline")?.textContent === "No sessions for Codex CLI in this range.", undefined, { timeout: 20_000 });
-  assert.deepEqual(await page.$$eval("#sum-setup .num .num-val", (v) => v.map((x) => x.textContent)), ["–", "–", "–", "–"]);
+  await page.goto(`${S.base}#practices?pic=tools&product=codex&range=1h`, { waitUntil: "domcontentloaded" });
+  await ready(page, "practices");
+  await page.waitForFunction(() => document.querySelector("#sum-practices .headline")?.textContent === "No sessions for Codex CLI in this range.", undefined, { timeout: 20_000 });
+  assert.deepEqual(await page.$$eval("#sum-practices .num .num-val", (v) => v.map((x) => x.textContent)), ["–", "–", "–", "–"]);
   await page.close();
   // One benchmark run of Wit's own: "1 run", not "1 runs".
   writeFileSync(join(S.env.WIT_HOME!, "spend.jsonl"), `${JSON.stringify({ at: NOW - HOUR, part: "bench", usd: 0.4, count: 1, tokens: 50_000, est: false })}\n`);

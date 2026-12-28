@@ -1,0 +1,25 @@
+services:
+  app:
+    image: example/app:3
+    command: ["sh", "-c", "until nc -z db 5432; do sleep 1; done; exec app --depends_on=db"]
+    entrypoint: /docker-entrypoint.sh
+    healthcheck:
+      test: ["CMD", "sh", "-c", "echo 'depends_on: [cache]' && curl -f http://localhost:8080/health"]
+      interval: 10s
+      retries: 3
+    depends_on:
+      - db
+  db:
+    image: mariadb:11
+    command: >
+      --character-set-server=utf8mb4
+      --init-file=/init/depends_on.sql
+    healthcheck:
+      test: |
+        mariadb-admin ping -h localhost
+        # depends_on:
+        #   - cache
+  cache:
+    image: memcached:1.6
+    # depends_on:
+    #   - db

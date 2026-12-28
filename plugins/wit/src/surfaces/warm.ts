@@ -10,6 +10,7 @@ import { resolve } from "node:path";
 
 /** The default scope's slow answers, with the inputs the dashboard sends for them (from a query string, so strings), Overview's first. */
 export const WARM_INPUTS: [string, Record<string, string>][] = [
+  ["wit_briefing", { range: "7d", full: "1" }],
   ["wit_health", { range: "7d" }],
   ["wit_overview", { range: "7d" }],
   ["wit_improvements", { range: "7d" }],

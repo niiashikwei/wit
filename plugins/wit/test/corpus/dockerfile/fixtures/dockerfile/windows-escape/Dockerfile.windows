@@ -1,0 +1,10 @@
+# escape=`
+
+FROM mcr.microsoft.com/windows/servercore:ltsc2022 AS base
+RUN mkdir C:\tools\
+FROM base AS tools
+SHELL ["powershell", "-Command", "$ErrorActionPreference = 'Stop';"]
+RUN Invoke-WebRequest -Uri https://example.com/tool.zip -OutFile C:\tools\tool.zip; `
+    Expand-Archive C:\tools\tool.zip -DestinationPath C:\tools
+FROM base
+COPY --from=tools C:\tools C:\tools

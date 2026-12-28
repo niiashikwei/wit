@@ -14,11 +14,12 @@ import { HX_LIMITS } from "../web/src/history/lod.js";
 import { DEFAULTS, normalise } from "../src/core/config.ts";
 import { type FillDeps, fillMode, type FillState, fillStep, type Lease, runFill, type Work } from "../src/collect/fill.ts";
 import { acquire, openLock, PROCS, type Procs, self, write } from "../src/collect/lease.ts";
-import { type BinDeps, fillerArgv, type Gate, historyFill, holdFill, renice, spawnFiller, startFill } from "../src/collect/filler.ts";
+import { type BinDeps, fillerArgv, type Gate, historyFill, holdFill, KEEP_GIT_MS, renice, spawnFiller, startFill } from "../src/collect/filler.ts";
+import { fillerMain } from "../src/collect/filler-bin.ts";
 import { failuresPath, FillBlocked, noteStart, readRecord } from "../src/collect/fillBlocked.ts";
 import { readRefs } from "../src/collect/git.ts";
-import { type GitRun, keptGit, runGit } from "../src/collect/gitrun.ts";
-import { slug } from "../src/core/paths.ts";
+import { type GitRun, KEEP_MAX, keptGit, runGit } from "../src/collect/gitrun.ts";
+import { projectRoot, slug } from "../src/core/paths.ts";
 import { type History, openHistory } from "../src/core/history.ts";
 import { REPO, tempDir, waitFor, Wit } from "./hooks-helpers.ts";
 
@@ -644,12 +645,12 @@ test("a root's in-process fill asks the gate bound to it; unbinding a gate leave
   assert.deepEqual(seen, [first, second, undefined], "the second's gate stands until it is unbound itself");
 });
 
-// @req DATA-15 PKG-14
-test("the detached filler is node with the warning off and a 384 MB heap running cli.js history-fill for the project, never this process's own flags; it fills and exits", async () => {
+// @req DATA-15 PKG-14 PERF-8
+test("the detached filler is node with the warning off, a 384 MB heap, a 1 MB semi-space (V8's young generation, at its default some 190 MB of the filler's RSS at xl) and V8 sized for memory (--optimize-for-size: freed heap pages go back to the system, some 100 MB of the filler's RSS at xl held after the fold's base), running its own entry, filler-bin, with history-fill for the project (PERF-8's filler RSS), never this process's own flags; it fills and exits", async () => {
   const root = gitRepo();
   const argv = fillerArgv(root);
-  assert.deepEqual(argv, ["--disable-warning=ExperimentalWarning", "--max-old-space-size=384", argv[2], "history-fill", "--project", root]);
-  assert.ok(existsSync(argv[2]!) && /[/\\]surfaces[/\\]cli\.(ts|js)$/.test(argv[2]!), argv[2]);
+  assert.deepEqual(argv, ["--disable-warning=ExperimentalWarning", "--max-old-space-size=384", "--max-semi-space-size=1", "--optimize-for-size", argv[4], "history-fill", "--project", root]);
+  assert.ok(existsSync(argv[4]!) && /[/\\]collect[/\\]filler-bin\.(ts|js)$/.test(argv[4]!), argv[4]);
   assert.ok(process.execArgv.length > 0, "the test runner gives this process flags of its own");
   for (const a of process.execArgv) assert.ok(!argv.includes(a) || a === argv[0], `inherits ${a}`);
   const saved = process.env.WIT_DB;
@@ -676,12 +677,39 @@ test("the detached filler is node with the warning off and a 384 MB heap running
   late.emit("error", new Error("ENOENT, after the fact"));
 });
 
+// @req DATA-15 PERF-8
+test("the filler's entry reads `history-fill --project <root> [--take=…]`, fills the project's main checkout with the leases seen stuck handed on, and exits with the fill's code", async () => {
+  const root = gitRepo();
+  const calls: unknown[] = [];
+  const fill = async (r: string, d?: Partial<BinDeps>) => (calls.push([r, d?.take]), 3);
+  assert.equal(await fillerMain(["history-fill", "--project", root, "--take=a:3,b:0"], fill), 3);
+  assert.equal(await fillerMain(["history-fill", "--project", join(root, "sub")], fill), 3);
+  assert.deepEqual(calls, [[projectRoot(root), [{ token: "a", counter: 3 }, { token: "b", counter: 0 }]], [projectRoot(join(root, "sub")), []]]);
+});
+
+// @req PERF-8 DATA-15
+test("the filler's entry loads the fill and nothing of the server, MCP, CLI or dashboard: cli.js's whole graph was some 16 MB of the filler's RSS", () => {
+  const bin = pathToFileURL(fillerArgv("/r")[4]!).href;
+  const out = execFileSync(process.execPath, ["--disable-warning=ExperimentalWarning", "--input-type=module", "-e", `
+    import { registerHooks } from "node:module";
+    const seen = [];
+    registerHooks({ resolve: (s, c, next) => { const r = next(s, c); seen.push(r.url); return r; } });
+    await import(${JSON.stringify(bin)});
+    console.log(JSON.stringify(seen));
+  `], { encoding: "utf8" });
+  const loaded = (JSON.parse(out) as string[]).filter((u) => u.startsWith("file:"));
+  assert.ok(loaded.some((u) => u.endsWith("/collect/filler.ts")), "the fill itself");
+  assert.deepEqual(loaded.filter((u) => /\/(surfaces|web)\//.test(u)), []);
+});
+
 // @req PKG-14
-test("every place in the sources that starts cli.js passes Node's experimental warning off and none passes this process's own flags", () => {
+test("every place in the sources that starts cli.js, or the filler's own entry, passes Node's experimental warning off and none passes this process's own flags", () => {
   const src = join(REPO, "plugins", "wit", "src");
   const files = (readdirSync(src, { recursive: true }) as string[]).filter((f) => f.endsWith(".ts"));
-  const starters = files.filter((f) => /join\(import\.meta\.dirname, "\.\.", "surfaces", `cli\$\{/.test(readFileSync(join(src, f), "utf8")));
-  assert.deepEqual(starters.sort(), [join("collect", "filler.ts"), join("hooks", "snapshot.ts")]);
+  const starts = (entry: RegExp) => files.filter((f) => entry.test(readFileSync(join(src, f), "utf8"))).sort();
+  assert.deepEqual(starts(/join\(import\.meta\.dirname, "\.\.", "surfaces", `cli\$\{/), [join("hooks", "snapshot.ts")]);
+  assert.deepEqual(starts(/join\(import\.meta\.dirname, `filler-bin\$\{/), [join("collect", "filler.ts")]);
+  const starters = [join("collect", "filler.ts"), join("hooks", "snapshot.ts")];
   for (const f of starters) {
     const text = readFileSync(join(src, f), "utf8");
     assert.ok(text.includes('"--disable-warning=ExperimentalWarning"'), f);
@@ -722,11 +750,33 @@ test("keptGit: the same question, asked again within its time and its scope, get
 });
 
 // @req DATA-15 PERF-8
-test("the bin's work keeps git's answers for a second within a job: each piece's metadata pass, Tier 0 and Tier 2 read the main branch and the refs (at xl, some 400 pieces spent 40 s starting gits)", async () => {
+test("keptGit keeps short answers only: a longer one (a tree's listing, the side commits' log, megabytes at xl) is git's again when asked again, so the job never holds it (PERF-8's filler RSS)", () => {
+  let n = 0;
+  const run: GitRun = (_root, args) => ({ ok: true, code: 0, stdout: `${++n}`.padEnd(args[0] === "ls-tree" ? KEEP_MAX + 1 : KEEP_MAX, "x") });
+  const k = keptGit(run, 1000, () => 0);
+  assert.ok(k.git("/r", ["rev-parse"]).stdout.startsWith("1"));
+  assert.ok(k.git("/r", ["rev-parse"]).stdout.startsWith("1"), "an answer of KEEP_MAX characters is kept");
+  assert.ok(k.git("/r", ["ls-tree"]).stdout.startsWith("2"));
+  assert.ok(k.git("/r", ["ls-tree"]).stdout.startsWith("3"), "a longer one is asked again");
+  assert.equal(KEEP_MAX, 64 * 1024);
+});
+
+// @req DATA-15 PERF-8
+test("the bin's work keeps git's answers for a second within a job, a second on the bin's clock: each piece's metadata pass, Tier 0 and Tier 2 read the main branch and the refs (at xl, some 400 pieces spent 40 s starting gits)", async () => {
   const root = gitRepo();
   const asked: string[] = [];
-  const git: GitRun = (at, args, opts) => (asked.push(args.join(" ")), runGit(at, args, opts));
-  const b = bin(root, { git, store: () => null, config: () => normalise({}) });
+  // A busy machine: a git after the first main-branch read takes over a second of real time. The bin's clock stands
+  // still, so the answers are kept on it whatever the machine's load.
+  let slowed = false;
+  const git: GitRun = (at, args, opts) => {
+    if (!slowed && asked.includes("symbolic-ref --quiet refs/remotes/origin/HEAD")) {
+      slowed = true;
+      Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, KEEP_GIT_MS + 50);
+    }
+    asked.push(args.join(" "));
+    return runGit(at, args, opts);
+  };
+  const b = bin(root, { git, store: () => null, config: () => normalise({}), clock: () => 0 });
   delete b.d.work;
   assert.equal(await historyFill(root, b.d), 0);
   const origin = asked.filter((a) => a === "symbolic-ref --quiet refs/remotes/origin/HEAD").length;

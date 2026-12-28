@@ -76,6 +76,60 @@
         - link "Show in Overview":
           - /url: "#overview?metric=improvements.minutesPerWeek"
       - term:
+        - text: Needs you now
+        - code: briefing.critical
+      - definition:
+        - paragraph: "An item is critical when one of five rules applies, in this order: a session waiting on you, failing on main (CI or local tests), a guardrail broken at HEAD, a missed target from your goals file, a bad health stage. Critical items rank first, by rule, whatever they are worth."
+        - paragraph:
+          - text: "Formula:"
+          - code: count of items under the 5 critical rules
+          - text: "· Source: wit_briefing: Right now, CI on main, local test reports, guardrails, your goals file and Health · Better: lower"
+        - paragraph:
+          - link "Waiting on you":
+            - /url: "#glossary?metric=status.waiting"
+          - link "Health score":
+            - /url: "#glossary?metric=health.score"
+          - link "Also flagged":
+            - /url: "#glossary?metric=briefing.flagged"
+        - link "Show in Overview":
+          - /url: "#overview?metric=briefing.critical"
+      - term:
+        - text: Also flagged
+        - code: briefing.flagged
+      - definition:
+        - paragraph: "Items the briefing can't put a dollar figure on (a risky file, the change failure rate, rising spend) whose band is needs a look or bad: the Also flagged strip below the top 5 cards (up to 3, one per page), and any that is already one of the cards, as when nothing is critical. They rank after every priced item, by band, then how sure."
+        - paragraph:
+          - text: "Formula:"
+          - code: the Also flagged strip's items + the unpriced items banded warn or bad among the top 5
+          - text: "· Source: wit_briefing: Code's scan, DORA, spend and the other unpriced sources · Better: lower"
+        - paragraph:
+          - link "Needs you now":
+            - /url: "#glossary?metric=briefing.critical"
+          - link "Change risk (CRAP)":
+            - /url: "#glossary?metric=code.changeRisk"
+          - link "Change failure rate":
+            - /url: "#glossary?metric=dora.changeFailureRate"
+        - link "Show in Overview":
+          - /url: "#overview?metric=briefing.flagged"
+      - term:
+        - text: Value a month, expected
+        - code: briefing.valueUsdMonth
+      - definition:
+        - paragraph: "Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum."
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ (low + high) ÷ 2 × confidence, per month (× 4.33 weeks)
+          - text: "· Source: wit_briefing: Improvements' rules, actions and the Catalogue's recommendations, each in its own window · Better: neutral"
+        - paragraph:
+          - link "Minutes saved a week":
+            - /url: "#glossary?metric=improvements.minutesPerWeek"
+          - link "Estimated cost":
+            - /url: "#glossary?metric=cost.estimated"
+          - link "Needs you now":
+            - /url: "#glossary?metric=briefing.critical"
+        - link "Show in Overview":
+          - /url: "#overview?metric=briefing.valueUsdMonth"
+      - term:
         - text: Waiting on you
         - code: status.waiting
       - definition:
@@ -167,8 +221,8 @@
             - /url: "#glossary?metric=health.score"
         - link "Show in Overview":
           - /url: "#overview?metric=targets.score"
-    - region "Flow":
-      - heading "Flow" [level=2]
+    - region "Code":
+      - heading "Code" [level=2]
       - term:
         - text: Deploy frequency
         - code: dora.deployFrequency
@@ -185,8 +239,8 @@
             - /url: "#glossary?metric=dora.deploys"
           - link "Claude cost per deploy":
             - /url: "#glossary?metric=cost.perDeploy"
-        - link "Show in Flow":
-          - /url: "#flow?metric=dora.deployFrequency"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=dora.deployFrequency&pic=delivery"
       - term:
         - text: Lead time for changes
         - code: dora.leadTime
@@ -203,8 +257,8 @@
             - /url: "#glossary?metric=review.prShare"
           - link "Sessions waited on you":
             - /url: "#glossary?metric=wait.total"
-        - link "Show in Flow":
-          - /url: "#flow?metric=dora.leadTime"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=dora.leadTime&pic=delivery"
       - term:
         - text: Change failure rate
         - code: dora.changeFailureRate
@@ -221,8 +275,8 @@
             - /url: "#glossary?metric=tests.failingShare"
           - link "Changed code covered":
             - /url: "#glossary?metric=coverage.changedCode"
-        - link "Show in Flow":
-          - /url: "#flow?metric=dora.changeFailureRate"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=dora.changeFailureRate&pic=delivery"
       - term:
         - text: Time to restore
         - code: dora.timeToRestore
@@ -237,8 +291,8 @@
             - /url: "#glossary?metric=dora.changeFailureRate"
           - link "Median CI run":
             - /url: "#glossary?metric=ci.medianRun"
-        - link "Show in Flow":
-          - /url: "#flow?metric=dora.timeToRestore"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=dora.timeToRestore&pic=delivery"
       - term:
         - text: Deploys
         - code: dora.deploys
@@ -251,8 +305,8 @@
         - paragraph:
           - link "Deploy frequency":
             - /url: "#glossary?metric=dora.deployFrequency"
-        - link "Show in Flow":
-          - /url: "#flow?metric=dora.deploys"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=dora.deploys&pic=delivery"
       - term:
         - text: Claude cost per deploy
         - code: cost.perDeploy
@@ -267,8 +321,8 @@
             - /url: "#glossary?metric=cost.estimated"
           - link "Deploy frequency":
             - /url: "#glossary?metric=dora.deployFrequency"
-        - link "Show in Flow":
-          - /url: "#flow?metric=cost.perDeploy"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=cost.perDeploy&pic=delivery"
       - term:
         - text: Changes landed by merge or PR
         - code: review.prShare
@@ -283,8 +337,8 @@
             - /url: "#glossary?metric=review.agentApproval"
           - link "Lead time for changes":
             - /url: "#glossary?metric=dora.leadTime"
-        - link "Show in Flow":
-          - /url: "#flow?metric=review.prShare"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=review.prShare&pic=delivery"
       - term:
         - text: Landings approved by a review agent
         - code: review.agentApproval
@@ -299,8 +353,8 @@
             - /url: "#glossary?metric=review.prShare"
           - link "Reviewers' catch rate":
             - /url: "#glossary?metric=reviewers.catchRate"
-        - link "Show in Flow":
-          - /url: "#flow?metric=review.agentApproval"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=review.agentApproval&pic=delivery"
       - term:
         - text: Landings reviewed by either route
         - code: review.landedReviewed
@@ -317,8 +371,8 @@
             - /url: "#glossary?metric=review.agentApproval"
           - link "Reviewers' catch rate":
             - /url: "#glossary?metric=reviewers.catchRate"
-        - link "Show in Flow":
-          - /url: "#flow?metric=review.landedReviewed"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=review.landedReviewed&pic=delivery"
       - term:
         - text: CI runs passing
         - code: ci.passRate
@@ -333,8 +387,8 @@
             - /url: "#glossary?metric=ci.medianRun"
           - link "Flaky tests":
             - /url: "#glossary?metric=tests.flaky"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.passRate"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.passRate&pic=delivery"
       - term:
         - text: Median CI run
         - code: ci.medianRun
@@ -349,8 +403,8 @@
             - /url: "#glossary?metric=ci.criticalPath"
           - link "Bottleneck share":
             - /url: "#glossary?metric=ci.bottleneckShare"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.medianRun"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.medianRun&pic=delivery"
       - term:
         - text: CI runs
         - code: ci.runs
@@ -363,8 +417,8 @@
         - paragraph:
           - link "CI runs passing":
             - /url: "#glossary?metric=ci.passRate"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.runs"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.runs&pic=delivery"
       - term:
         - text: Build duration
         - code: ci.buildDuration
@@ -379,8 +433,8 @@
             - /url: "#glossary?metric=ci.buildSuccess"
           - link "Median CI run":
             - /url: "#glossary?metric=ci.medianRun"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.buildDuration"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.buildDuration&pic=delivery"
       - term:
         - text: Build success
         - code: ci.buildSuccess
@@ -395,8 +449,8 @@
             - /url: "#glossary?metric=ci.buildDuration"
           - link "CI runs passing":
             - /url: "#glossary?metric=ci.passRate"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.buildSuccess"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.buildSuccess&pic=delivery"
       - term:
         - text: Commits to main
         - code: git.commitsToMain
@@ -411,8 +465,8 @@
             - /url: "#glossary?metric=ci.buildSuccess"
           - link "Deploy frequency":
             - /url: "#glossary?metric=dora.deployFrequency"
-        - link "Show in Flow":
-          - /url: "#flow?metric=git.commitsToMain"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=git.commitsToMain&pic=delivery"
       - term:
         - text: Median critical path
         - code: ci.criticalPath
@@ -427,8 +481,8 @@
             - /url: "#glossary?metric=ci.bottleneckShare"
           - link "Stage minutes (heat map)":
             - /url: "#glossary?metric=ci.stageMinutes"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.criticalPath"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.criticalPath&pic=delivery"
       - term:
         - text: Bottleneck share
         - code: ci.bottleneckShare
@@ -445,8 +499,8 @@
             - /url: "#glossary?metric=ci.stageMinutes"
           - link "Improvement score":
             - /url: "#glossary?metric=improvements.score"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.bottleneckShare"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.bottleneckShare&pic=delivery"
       - term:
         - text: Stage minutes (heat map)
         - code: ci.stageMinutes
@@ -459,8 +513,8 @@
         - paragraph:
           - link "Bottleneck share":
             - /url: "#glossary?metric=ci.bottleneckShare"
-        - link "Show in Flow":
-          - /url: "#flow?metric=ci.stageMinutes"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=ci.stageMinutes&pic=delivery"
       - term:
         - text: Background runs
         - code: pipeline.runs
@@ -473,8 +527,8 @@
         - paragraph:
           - link "Runs failing":
             - /url: "#glossary?metric=pipeline.failRate"
-        - link "Show in Flow":
-          - /url: "#flow?metric=pipeline.runs"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=pipeline.runs&pic=delivery"
       - term:
         - text: Runs failing
         - code: pipeline.failRate
@@ -489,8 +543,8 @@
             - /url: "#glossary?metric=pipeline.lostTime"
           - link "Flaky tests":
             - /url: "#glossary?metric=tests.flaky"
-        - link "Show in Flow":
-          - /url: "#flow?metric=pipeline.failRate"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=pipeline.failRate&pic=delivery"
       - term:
         - text: Time in failed runs
         - code: pipeline.lostTime
@@ -503,8 +557,8 @@
         - paragraph:
           - link "Runs failing":
             - /url: "#glossary?metric=pipeline.failRate"
-        - link "Show in Flow":
-          - /url: "#flow?metric=pipeline.lostTime"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=pipeline.lostTime&pic=delivery"
       - term:
         - text: Sessions waited on you
         - code: wait.total
@@ -519,8 +573,8 @@
             - /url: "#glossary?metric=wait.p50"
           - link "Waiting on you":
             - /url: "#glossary?metric=status.waiting"
-        - link "Show in Flow":
-          - /url: "#flow?metric=wait.total"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=wait.total&pic=delivery"
       - term:
         - text: Usual time to answer
         - code: wait.p50
@@ -533,8 +587,8 @@
         - paragraph:
           - link "Sessions waited on you":
             - /url: "#glossary?metric=wait.total"
-        - link "Show in Flow":
-          - /url: "#flow?metric=wait.p50"
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=wait.p50&pic=delivery"
       - term:
         - text: Hooks hold each prompt
         - code: hooks.waitPerPrompt
@@ -549,10 +603,8 @@
             - /url: "#glossary?metric=hooks.p95"
           - link "Hooks on every call":
             - /url: "#glossary?metric=levers.hotHooks"
-        - link "Show in Flow":
-          - /url: "#flow?metric=hooks.waitPerPrompt"
-    - region "Code":
-      - heading "Code" [level=2]
+        - link "Show in Code › Delivery":
+          - /url: "#code?metric=hooks.waitPerPrompt&pic=delivery"
       - term:
         - text: Tests
         - code: tests.count
@@ -1093,6 +1145,22 @@
             - /url: "#glossary?metric=code.patchCoverage"
         - link "Show in Code › Map":
           - /url: "#code?metric=code.hotspots"
+      - term:
+        - text: Likely design breaks
+        - code: code.designBreaks
+      - definition:
+        - paragraph: "SOLID's L and I, each likely: a class that overrides a member its base implements with a body that only refuses or is empty (Liskov substitution), and a class that stubs some of an interface's members while it implements others (interface segregation). Each file is read on its own and the reads are joined across the project by type name, in Now and at each commit History reads."
+        - paragraph:
+          - text: "Formula:"
+          - code: "count of L flags (Subtype.member) and I flags (Implementer : Interface) over the source files"
+          - text: "· Source: Wit's scan of the tracked source (approximate) · Better: lower"
+        - paragraph:
+          - link "Flags held":
+            - /url: "#glossary?metric=history.flagsHeld"
+          - link "Code size":
+            - /url: "#glossary?metric=code.size"
+        - link "Show in Code › Map":
+          - /url: "#code?metric=code.designBreaks"
       - term:
         - text: Complex functions
         - code: code.complexity
@@ -1749,11 +1817,11 @@
         - text: Wit's own tokens
         - code: budget.witTokens
       - definition:
-        - paragraph: "Model tokens that exist because of Wit, over the rolling last hour, day and 30 days: the context its hooks add to your sessions, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend. Only benchmark runs that report their usage are measured; the rest is an estimate at about 4 characters a token (a line written before 2.5.0 from its dollars at its model's input price), and a figure with any estimate in it is shown with ≈, never as measured. Each figure carries its dollars: the injected context is priced as an estimate (≈) at the input price of the model used most in the last 30 days, and what has no price is shown as unpriced, never as $0."
+        - paragraph: "Model tokens that exist because of Wit, for this project, over the rolling last hour, day and 30 days and since the project began: the context its hooks inject, its tool results read in this project's sessions, and what its judges, benchmark runs and scans spend for it. Its tool results are counted from Claude Code's usage (a result alone in its turn as the turn's input growth, priced as a cache write and then a cache read on each later turn until a compaction; results sharing a turn split it by characters, ≈), and the injected context is priced as an estimate (≈) at about 4 characters a token at the input price of the model used most in the last 30 days, with what has no price shown as unpriced, never $0. Spend from before Wit tagged it by project is shown apart, never in the project's figure, so a window with some reads \"or more\" (+); since start is kept by closed day, so it outlives the transcripts Claude Code deletes."
         - paragraph:
           - text: "Formula:"
-          - code: Σ tokens recorded in each window, now − 1 h, 24 h or 30 days up to now, by part
-          - text: "· Source: Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans) and this project's transcripts (Wit's tool results) · Better: lower"
+          - code: Σ tokens in each window, now − 1 h, 24 h or 30 days (or the project's first session) up to now, by part
+          - text: "· Source: Wit's spend log in its data home (spend.jsonl: hook injections, judges, benchmark runs, scans, each tagged with its project), this project's transcripts (Wit's tool results and Claude Code's usage) and the store's kept daily totals · Better: lower"
         - paragraph:
           - link "Context Wit injected":
             - /url: "#glossary?metric=budget.injected"
@@ -1780,6 +1848,282 @@
     - region "Practices":
       - heading "Practices" [level=2]
       - term:
+        - text: Hook runs
+        - code: hooks.runs
+      - definition:
+        - paragraph: Runs of every hook script in the range, by script name.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of hook runs
+          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: neutral"
+        - paragraph:
+          - link "Hook time":
+            - /url: "#glossary?metric=hooks.time"
+          - link "Hook p95 time":
+            - /url: "#glossary?metric=hooks.p95"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=hooks.runs&pic=tools"
+      - term:
+        - text: Hook time
+        - code: hooks.time
+      - definition:
+        - paragraph: The summed time of all hook runs in the range.
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ hook run durations
+          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: lower"
+        - paragraph:
+          - link "Hook p95 time":
+            - /url: "#glossary?metric=hooks.p95"
+          - link "Hooks hold each prompt":
+            - /url: "#glossary?metric=hooks.waitPerPrompt"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=hooks.time&pic=tools"
+      - term:
+        - text: Hook p95 time
+        - code: hooks.p95
+      - definition:
+        - paragraph: The 95th percentile of hook run time; p50 and max are shown beside it. Slow hooks hold up every event they run on.
+        - paragraph:
+          - text: "Formula:"
+          - code: 95th percentile of run durations
+          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: lower"
+        - paragraph:
+          - link "Hooks on every call":
+            - /url: "#glossary?metric=levers.hotHooks"
+          - link "Hook time":
+            - /url: "#glossary?metric=hooks.time"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=hooks.p95&pic=tools"
+      - term:
+        - text: Blocks
+        - code: hooks.blocks
+      - definition:
+        - paragraph: Hook verdicts that denied or blocked a tool call or prompt.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of blocking verdicts
+          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: neutral"
+        - paragraph:
+          - link "Worked around":
+            - /url: "#glossary?metric=hooks.overrides"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=hooks.blocks&pic=tools"
+      - term:
+        - text: Worked around
+        - code: hooks.overrides
+      - definition:
+        - paragraph: A block followed by the same action going ahead, so the hook didn't change the outcome.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of overridden blocks
+          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: lower"
+        - paragraph:
+          - link "Blocks":
+            - /url: "#glossary?metric=hooks.blocks"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=hooks.overrides&pic=tools"
+      - term:
+        - text: Hints followed
+        - code: hints.followed
+      - definition:
+        - paragraph: A hint naming a skill counts as followed when that skill was loaded later in the session.
+        - paragraph:
+          - text: "Formula:"
+          - code: hints followed ÷ hints
+          - text: "· Source: Wit's hook timing and decision logs, else the transcripts and Claude Code's session transcripts · Better: higher"
+        - paragraph:
+          - link "Skill loads":
+            - /url: "#glossary?metric=skills.loads"
+          - link "Setup coverage":
+            - /url: "#glossary?metric=setup.coverage"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=hints.followed&pic=tools"
+      - term:
+        - text: Skill loads
+        - code: skills.loads
+      - definition:
+        - paragraph: Each time Claude loaded a skill's instructions.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of skill loads
+          - text: "· Source: Claude Code's session transcripts · Better: neutral"
+        - paragraph:
+          - link "Skill context (estimate)":
+            - /url: "#glossary?metric=tokens.skillContext"
+          - link "Setup coverage":
+            - /url: "#glossary?metric=setup.coverage"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=skills.loads&pic=tools"
+      - term:
+        - text: Agent runs
+        - code: agents.runs
+      - definition:
+        - paragraph: Subagent runs by agent type, nested agents under the type that started them.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of agent runs
+          - text: "· Source: Claude Code's session transcripts · Better: neutral"
+        - paragraph:
+          - link "Agent tokens":
+            - /url: "#glossary?metric=agents.tokens"
+          - link "Reviewers' catch rate":
+            - /url: "#glossary?metric=reviewers.catchRate"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=agents.runs&pic=tools"
+      - term:
+        - text: Agent tokens
+        - code: agents.tokens
+      - definition:
+        - paragraph: New and cached tokens spent inside subagents.
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ agent reply tokens
+          - text: "· Source: Claude Code's session transcripts · Better: lower"
+        - paragraph:
+          - link "Main session's share":
+            - /url: "#glossary?metric=cost.mainShare"
+          - link "Agent runs":
+            - /url: "#glossary?metric=agents.runs"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=agents.tokens&pic=tools"
+      - term:
+        - text: Sessions
+        - code: sessions.count
+      - definition:
+        - paragraph: Distinct Claude Code sessions with activity in the range.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of sessions
+          - text: "· Source: Claude Code's session transcripts · Better: neutral"
+        - paragraph:
+          - link "Tasks":
+            - /url: "#glossary?metric=tasks.count"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=sessions.count&pic=tools"
+      - term:
+        - text: Setup coverage
+        - code: setup.coverage
+      - definition:
+        - paragraph: Every hook, rule, skill and agent defined for the project, your user folder or plugins, marked active (used), missed (its work came up without it), idle (not needed) or off. Not to be confused with test coverage.
+        - paragraph:
+          - text: "Formula:"
+          - code: "count per status: active, missed, idle, off"
+          - text: "· Source: the .claude/ setup and Claude Code's session transcripts · Better: neutral"
+        - paragraph:
+          - link "Hints followed":
+            - /url: "#glossary?metric=hints.followed"
+          - link "Skill loads":
+            - /url: "#glossary?metric=skills.loads"
+          - link "Improvement score":
+            - /url: "#glossary?metric=improvements.score"
+        - link "Show in Practices › Tools":
+          - /url: "#practices?metric=setup.coverage&pic=tools"
+      - term:
+        - text: Memory in use
+        - code: resources.memory
+      - definition:
+        - paragraph: Resident memory of each group of processes, with its peak over the range.
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ resident memory per process group
+          - text: "· Source: process samples from ps and the operating system · Better: lower"
+        - paragraph:
+          - link "CPU use":
+            - /url: "#glossary?metric=resources.cpu"
+        - link "Show in Practices › Machine":
+          - /url: "#practices?metric=resources.memory&pic=machine"
+      - term:
+        - text: CPU use
+        - code: resources.cpu
+      - definition:
+        - paragraph: CPU percentage of Claude Code, its MCP servers, hooks, other commands and Wit, sampled over time.
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ CPU % per process group
+          - text: "· Source: process samples from ps and the operating system · Better: lower"
+        - paragraph:
+          - link "Machine load":
+            - /url: "#glossary?metric=resources.machineLoad"
+          - link "Memory in use":
+            - /url: "#glossary?metric=resources.memory"
+        - link "Show in Practices › Machine":
+          - /url: "#practices?metric=resources.cpu&pic=machine"
+      - term:
+        - text: Machine load
+        - code: resources.machineLoad
+      - definition:
+        - paragraph: The machine's load and memory in use, beside Claude Code's share.
+        - paragraph:
+          - text: "Formula:"
+          - code: load average ÷ cores
+          - text: "· Source: process samples from ps and the operating system · Better: lower"
+        - paragraph:
+          - link "CPU use":
+            - /url: "#glossary?metric=resources.cpu"
+        - link "Show in Practices › Machine":
+          - /url: "#practices?metric=resources.machineLoad&pic=machine"
+      - term:
+        - text: Free disk
+        - code: resources.freeDisk
+      - definition:
+        - paragraph: Free space on the disk; under 20% needs a look, under 10% is bad.
+        - paragraph:
+          - text: "Formula:"
+          - code: free bytes ÷ total bytes
+          - text: "· Source: process samples from ps and the operating system · Better: higher"
+        - paragraph:
+          - link "Disk footprint":
+            - /url: "#glossary?metric=resources.diskFootprint"
+        - link "Show in Practices › Machine":
+          - /url: "#practices?metric=resources.freeDisk&pic=machine"
+      - term:
+        - text: Disk footprint
+        - code: resources.diskFootprint
+      - definition:
+        - paragraph: Measured at most every ten minutes; a folder that couldn't be sized in time is shown as unsized, not zero.
+        - paragraph:
+          - text: "Formula:"
+          - code: Σ bytes per folder group
+          - text: "· Source: the project's folders · Better: lower"
+        - paragraph:
+          - link "Free disk":
+            - /url: "#glossary?metric=resources.freeDisk"
+        - link "Show in Practices › Machine":
+          - /url: "#practices?metric=resources.diskFootprint&pic=machine"
+      - term:
+        - text: Test command time
+        - code: commands.testTime
+      - definition:
+        - paragraph: Median (and p95) time of Bash commands that ran tests, with how many failed.
+        - paragraph:
+          - text: "Formula:"
+          - code: median test command duration
+          - text: "· Source: Claude Code's session transcripts · Better: lower"
+        - paragraph:
+          - link "Test time":
+            - /url: "#glossary?metric=tests.duration"
+          - link "Build command time":
+            - /url: "#glossary?metric=commands.buildTime"
+        - link "Show in Practices › Machine":
+          - /url: "#practices?metric=commands.testTime&pic=machine"
+      - term:
+        - text: Build command time
+        - code: commands.buildTime
+      - definition:
+        - paragraph: Median (and p95) time of Bash commands that ran builds, with how many failed.
+        - paragraph:
+          - text: "Formula:"
+          - code: median build command duration
+          - text: "· Source: Claude Code's session transcripts · Better: lower"
+        - paragraph:
+          - link "Test command time":
+            - /url: "#glossary?metric=commands.testTime"
+          - link "Median CI run":
+            - /url: "#glossary?metric=ci.medianRun"
+        - link "Show in Practices › Machine":
+          - /url: "#practices?metric=commands.buildTime&pic=machine"
+      - term:
         - text: Practices on
         - code: practices.on
       - definition:
@@ -1793,7 +2137,7 @@
             - /url: "#glossary?metric=practices.adherence"
           - link "Gain so far":
             - /url: "#glossary?metric=practices.gain"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=practices.on"
       - term:
         - text: Practice adherence
@@ -1809,7 +2153,7 @@
             - /url: "#glossary?metric=practices.on"
           - link "Gain so far":
             - /url: "#glossary?metric=practices.gain"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=practices.adherence"
       - term:
         - text: Verified tasks
@@ -1825,7 +2169,7 @@
             - /url: "#glossary?metric=coach.successCheckRate"
           - link "Practice adherence":
             - /url: "#glossary?metric=practices.adherence"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=tasks.verified"
       - term:
         - text: Gain so far
@@ -1843,7 +2187,7 @@
             - /url: "#glossary?metric=practices.adherence"
           - link "Router saved":
             - /url: "#glossary?metric=router.saved"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=practices.gain"
       - term:
         - text: Hooks, skills and agents on
@@ -1857,7 +2201,7 @@
         - paragraph:
           - link "Practices on":
             - /url: "#glossary?metric=practices.on"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=practices.itemsOn"
       - term:
         - text: Router saved
@@ -1875,7 +2219,7 @@
             - /url: "#glossary?metric=router.followed"
           - link "Avoidable spend":
             - /url: "#glossary?metric=model.avoidable"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=router.saved"
       - term:
         - text: Would have saved
@@ -1893,7 +2237,7 @@
             - /url: "#glossary?metric=model.avoidable"
           - link "Model fit":
             - /url: "#glossary?metric=model.fit"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=router.wouldSave"
       - term:
         - text: Reroute score
@@ -1909,7 +2253,7 @@
             - /url: "#glossary?metric=router.followed"
           - link "Router saved":
             - /url: "#glossary?metric=router.saved"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=router.score"
       - term:
         - text: Router hints followed
@@ -1925,286 +2269,8 @@
             - /url: "#glossary?metric=router.score"
           - link "Router saved":
             - /url: "#glossary?metric=router.saved"
-        - link "Show in Practices":
+        - link "Show in Practices › By practice":
           - /url: "#practices?metric=router.followed"
-    - region "Setup":
-      - heading "Setup" [level=2]
-      - term:
-        - text: Hook runs
-        - code: hooks.runs
-      - definition:
-        - paragraph: Runs of every hook script in the range, by script name.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of hook runs
-          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: neutral"
-        - paragraph:
-          - link "Hook time":
-            - /url: "#glossary?metric=hooks.time"
-          - link "Hook p95 time":
-            - /url: "#glossary?metric=hooks.p95"
-        - link "Show in Setup":
-          - /url: "#setup?metric=hooks.runs"
-      - term:
-        - text: Hook time
-        - code: hooks.time
-      - definition:
-        - paragraph: The summed time of all hook runs in the range.
-        - paragraph:
-          - text: "Formula:"
-          - code: Σ hook run durations
-          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: lower"
-        - paragraph:
-          - link "Hook p95 time":
-            - /url: "#glossary?metric=hooks.p95"
-          - link "Hooks hold each prompt":
-            - /url: "#glossary?metric=hooks.waitPerPrompt"
-        - link "Show in Setup":
-          - /url: "#setup?metric=hooks.time"
-      - term:
-        - text: Hook p95 time
-        - code: hooks.p95
-      - definition:
-        - paragraph: The 95th percentile of hook run time; p50 and max are shown beside it. Slow hooks hold up every event they run on.
-        - paragraph:
-          - text: "Formula:"
-          - code: 95th percentile of run durations
-          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: lower"
-        - paragraph:
-          - link "Hooks on every call":
-            - /url: "#glossary?metric=levers.hotHooks"
-          - link "Hook time":
-            - /url: "#glossary?metric=hooks.time"
-        - link "Show in Setup":
-          - /url: "#setup?metric=hooks.p95"
-      - term:
-        - text: Blocks
-        - code: hooks.blocks
-      - definition:
-        - paragraph: Hook verdicts that denied or blocked a tool call or prompt.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of blocking verdicts
-          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: neutral"
-        - paragraph:
-          - link "Worked around":
-            - /url: "#glossary?metric=hooks.overrides"
-        - link "Show in Setup":
-          - /url: "#setup?metric=hooks.blocks"
-      - term:
-        - text: Worked around
-        - code: hooks.overrides
-      - definition:
-        - paragraph: A block followed by the same action going ahead, so the hook didn't change the outcome.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of overridden blocks
-          - text: "· Source: Wit's hook timing and decision logs, else the transcripts · Better: lower"
-        - paragraph:
-          - link "Blocks":
-            - /url: "#glossary?metric=hooks.blocks"
-        - link "Show in Setup":
-          - /url: "#setup?metric=hooks.overrides"
-      - term:
-        - text: Hints followed
-        - code: hints.followed
-      - definition:
-        - paragraph: A hint naming a skill counts as followed when that skill was loaded later in the session.
-        - paragraph:
-          - text: "Formula:"
-          - code: hints followed ÷ hints
-          - text: "· Source: Wit's hook timing and decision logs, else the transcripts and Claude Code's session transcripts · Better: higher"
-        - paragraph:
-          - link "Skill loads":
-            - /url: "#glossary?metric=skills.loads"
-          - link "Setup coverage":
-            - /url: "#glossary?metric=setup.coverage"
-        - link "Show in Setup":
-          - /url: "#setup?metric=hints.followed"
-      - term:
-        - text: Skill loads
-        - code: skills.loads
-      - definition:
-        - paragraph: Each time Claude loaded a skill's instructions.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of skill loads
-          - text: "· Source: Claude Code's session transcripts · Better: neutral"
-        - paragraph:
-          - link "Skill context (estimate)":
-            - /url: "#glossary?metric=tokens.skillContext"
-          - link "Setup coverage":
-            - /url: "#glossary?metric=setup.coverage"
-        - link "Show in Setup":
-          - /url: "#setup?metric=skills.loads"
-      - term:
-        - text: Agent runs
-        - code: agents.runs
-      - definition:
-        - paragraph: Subagent runs by agent type, nested agents under the type that started them.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of agent runs
-          - text: "· Source: Claude Code's session transcripts · Better: neutral"
-        - paragraph:
-          - link "Agent tokens":
-            - /url: "#glossary?metric=agents.tokens"
-          - link "Reviewers' catch rate":
-            - /url: "#glossary?metric=reviewers.catchRate"
-        - link "Show in Setup":
-          - /url: "#setup?metric=agents.runs"
-      - term:
-        - text: Agent tokens
-        - code: agents.tokens
-      - definition:
-        - paragraph: New and cached tokens spent inside subagents.
-        - paragraph:
-          - text: "Formula:"
-          - code: Σ agent reply tokens
-          - text: "· Source: Claude Code's session transcripts · Better: lower"
-        - paragraph:
-          - link "Main session's share":
-            - /url: "#glossary?metric=cost.mainShare"
-          - link "Agent runs":
-            - /url: "#glossary?metric=agents.runs"
-        - link "Show in Setup":
-          - /url: "#setup?metric=agents.tokens"
-      - term:
-        - text: Sessions
-        - code: sessions.count
-      - definition:
-        - paragraph: Distinct Claude Code sessions with activity in the range.
-        - paragraph:
-          - text: "Formula:"
-          - code: count of sessions
-          - text: "· Source: Claude Code's session transcripts · Better: neutral"
-        - paragraph:
-          - link "Tasks":
-            - /url: "#glossary?metric=tasks.count"
-        - link "Show in Setup":
-          - /url: "#setup?metric=sessions.count"
-      - term:
-        - text: Setup coverage
-        - code: setup.coverage
-      - definition:
-        - paragraph: Every hook, rule, skill and agent defined for the project, your user folder or plugins, marked active (used), missed (its work came up without it), idle (not needed) or off. Not to be confused with test coverage.
-        - paragraph:
-          - text: "Formula:"
-          - code: "count per status: active, missed, idle, off"
-          - text: "· Source: the .claude/ setup and Claude Code's session transcripts · Better: neutral"
-        - paragraph:
-          - link "Hints followed":
-            - /url: "#glossary?metric=hints.followed"
-          - link "Skill loads":
-            - /url: "#glossary?metric=skills.loads"
-          - link "Improvement score":
-            - /url: "#glossary?metric=improvements.score"
-        - link "Show in Setup":
-          - /url: "#setup?metric=setup.coverage"
-      - term:
-        - text: Memory in use
-        - code: resources.memory
-      - definition:
-        - paragraph: Resident memory of each group of processes, with its peak over the range.
-        - paragraph:
-          - text: "Formula:"
-          - code: Σ resident memory per process group
-          - text: "· Source: process samples from ps and the operating system · Better: lower"
-        - paragraph:
-          - link "CPU use":
-            - /url: "#glossary?metric=resources.cpu"
-        - link "Show in Setup":
-          - /url: "#setup?metric=resources.memory"
-      - term:
-        - text: CPU use
-        - code: resources.cpu
-      - definition:
-        - paragraph: CPU percentage of Claude Code, its MCP servers, hooks, other commands and Wit, sampled over time.
-        - paragraph:
-          - text: "Formula:"
-          - code: Σ CPU % per process group
-          - text: "· Source: process samples from ps and the operating system · Better: lower"
-        - paragraph:
-          - link "Machine load":
-            - /url: "#glossary?metric=resources.machineLoad"
-          - link "Memory in use":
-            - /url: "#glossary?metric=resources.memory"
-        - link "Show in Setup":
-          - /url: "#setup?metric=resources.cpu"
-      - term:
-        - text: Machine load
-        - code: resources.machineLoad
-      - definition:
-        - paragraph: The machine's load and memory in use, beside Claude Code's share.
-        - paragraph:
-          - text: "Formula:"
-          - code: load average ÷ cores
-          - text: "· Source: process samples from ps and the operating system · Better: lower"
-        - paragraph:
-          - link "CPU use":
-            - /url: "#glossary?metric=resources.cpu"
-        - link "Show in Setup":
-          - /url: "#setup?metric=resources.machineLoad"
-      - term:
-        - text: Free disk
-        - code: resources.freeDisk
-      - definition:
-        - paragraph: Free space on the disk; under 20% needs a look, under 10% is bad.
-        - paragraph:
-          - text: "Formula:"
-          - code: free bytes ÷ total bytes
-          - text: "· Source: process samples from ps and the operating system · Better: higher"
-        - paragraph:
-          - link "Disk footprint":
-            - /url: "#glossary?metric=resources.diskFootprint"
-        - link "Show in Setup":
-          - /url: "#setup?metric=resources.freeDisk"
-      - term:
-        - text: Disk footprint
-        - code: resources.diskFootprint
-      - definition:
-        - paragraph: Measured at most every ten minutes; a folder that couldn't be sized in time is shown as unsized, not zero.
-        - paragraph:
-          - text: "Formula:"
-          - code: Σ bytes per folder group
-          - text: "· Source: the project's folders · Better: lower"
-        - paragraph:
-          - link "Free disk":
-            - /url: "#glossary?metric=resources.freeDisk"
-        - link "Show in Setup":
-          - /url: "#setup?metric=resources.diskFootprint"
-      - term:
-        - text: Test command time
-        - code: commands.testTime
-      - definition:
-        - paragraph: Median (and p95) time of Bash commands that ran tests, with how many failed.
-        - paragraph:
-          - text: "Formula:"
-          - code: median test command duration
-          - text: "· Source: Claude Code's session transcripts · Better: lower"
-        - paragraph:
-          - link "Test time":
-            - /url: "#glossary?metric=tests.duration"
-          - link "Build command time":
-            - /url: "#glossary?metric=commands.buildTime"
-        - link "Show in Setup":
-          - /url: "#setup?metric=commands.testTime"
-      - term:
-        - text: Build command time
-        - code: commands.buildTime
-      - definition:
-        - paragraph: Median (and p95) time of Bash commands that ran builds, with how many failed.
-        - paragraph:
-          - text: "Formula:"
-          - code: median build command duration
-          - text: "· Source: Claude Code's session transcripts · Better: lower"
-        - paragraph:
-          - link "Test command time":
-            - /url: "#glossary?metric=commands.testTime"
-          - link "Median CI run":
-            - /url: "#glossary?metric=ci.medianRun"
-        - link "Show in Setup":
-          - /url: "#setup?metric=commands.buildTime"
       - term:
         - text: AI products in use
         - code: products.used
@@ -2219,8 +2285,8 @@
             - /url: "#glossary?metric=products.cost"
           - link "Uses":
             - /url: "#glossary?metric=products.uses"
-        - link "Show in Setup":
-          - /url: "#setup?metric=products.used"
+        - link "Show in Practices › Products":
+          - /url: "#practices?metric=products.used&pic=products"
       - term:
         - text: Cost by product
         - code: products.cost
@@ -2235,8 +2301,8 @@
             - /url: "#glossary?metric=products.used"
           - link "Estimated cost":
             - /url: "#glossary?metric=cost.estimated"
-        - link "Show in Setup":
-          - /url: "#setup?metric=products.cost"
+        - link "Show in Practices › Products":
+          - /url: "#practices?metric=products.cost&pic=products"
       - term:
         - text: Uses
         - code: products.uses
@@ -2251,8 +2317,8 @@
             - /url: "#glossary?metric=products.used"
           - link "Hook runs":
             - /url: "#glossary?metric=hooks.runs"
-        - link "Show in Setup":
-          - /url: "#setup?metric=products.uses"
+        - link "Show in Practices › Products":
+          - /url: "#practices?metric=products.uses&pic=products"
     - region "Coach":
       - heading "Coach" [level=2]
       - term:
@@ -2479,13 +2545,13 @@
             - /url: "#glossary?metric=process.corrections"
         - link "Show in Coach":
           - /url: "#coach?metric=model.underpowered"
-    - region "Discover":
-      - heading "Discover" [level=2]
+    - region "Improvements":
+      - heading "Improvements" [level=2]
       - term:
         - text: Recommendations
         - code: discover.recommendations
       - definition:
-        - paragraph: "Discover's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence."
+        - paragraph: "The Catalogue's ranked suggestions: remove an idle tool, keep or reconsider one from its before/after verdict, switch products from a product comparison, or try a listing that meets a need found in this project. Ranked by value a month and evidence."
         - paragraph:
           - text: "Formula:"
           - code: count of recommendations
@@ -2497,8 +2563,8 @@
             - /url: "#glossary?metric=discover.grade"
           - link "Trials running":
             - /url: "#glossary?metric=trials.open"
-        - link "Show in Discover":
-          - /url: "#discover?metric=discover.recommendations"
+        - link "Show in Improvements › Catalogue":
+          - /url: "#improvements?metric=discover.recommendations&pic=catalogue"
       - term:
         - text: Value a month
         - code: discover.value
@@ -2513,8 +2579,8 @@
             - /url: "#glossary?metric=discover.recommendations"
           - link "Evidence grade":
             - /url: "#glossary?metric=discover.grade"
-        - link "Show in Discover":
-          - /url: "#discover?metric=discover.value"
+        - link "Show in Improvements › Catalogue":
+          - /url: "#improvements?metric=discover.value&pic=catalogue"
       - term:
         - text: Evidence grade
         - code: discover.grade
@@ -2529,8 +2595,8 @@
             - /url: "#glossary?metric=discover.trust"
           - link "Value a month":
             - /url: "#glossary?metric=discover.value"
-        - link "Show in Discover":
-          - /url: "#discover?metric=discover.grade"
+        - link "Show in Improvements › Catalogue":
+          - /url: "#improvements?metric=discover.grade&pic=catalogue"
       - term:
         - text: Trust score
         - code: discover.trust
@@ -2543,8 +2609,8 @@
         - paragraph:
           - link "Evidence grade":
             - /url: "#glossary?metric=discover.grade"
-        - link "Show in Discover":
-          - /url: "#discover?metric=discover.trust"
+        - link "Show in Improvements › Catalogue":
+          - /url: "#improvements?metric=discover.trust&pic=catalogue"
       - term:
         - text: Trials running
         - code: trials.open
@@ -2559,8 +2625,88 @@
             - /url: "#glossary?metric=discover.recommendations"
           - link "Cost per prompt":
             - /url: "#glossary?metric=compare.costPerPrompt"
-        - link "Show in Discover":
-          - /url: "#discover?metric=trials.open"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=trials.open&pic=trials"
+      - term:
+        - text: Trials finished
+        - code: trials.finished
+      - definition:
+        - paragraph: Trials you ended by choosing keep or revert, each with the verdict it had when you chose. Shown as how many you kept and how many you reverted.
+        - paragraph:
+          - text: "Formula:"
+          - code: count of ended trials, by keep and revert
+          - text: "· Source: Wit's trials file · Better: neutral"
+        - paragraph:
+          - link "Trials running":
+            - /url: "#glossary?metric=trials.open"
+          - link "Last trial's verdict":
+            - /url: "#glossary?metric=trials.lastVerdict"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=trials.finished&pic=trials"
+      - term:
+        - text: Sessions since
+        - code: trials.sessionsSince
+      - definition:
+        - paragraph: Sessions on this project since the trial's tool arrived. A verdict needs 5 on each side (before and since), or the trial's 14 days; past 5 it says how many beyond.
+        - paragraph:
+          - text: "Formula:"
+          - code: sessions since the tool arrived, of the 5 needed
+          - text: "· Source: this project's sessions and Wit's timeline · Better: higher"
+        - paragraph:
+          - link "Trials running":
+            - /url: "#glossary?metric=trials.open"
+          - link "Trials finished":
+            - /url: "#glossary?metric=trials.finished"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=trials.sessionsSince&pic=trials"
+      - term:
+        - text: Last trial's verdict
+        - code: trials.lastVerdict
+      - definition:
+        - paragraph: Kept or reverted, for the trial ended most recently, with the day you ended it and the headline of its comparison then. It shows that a change you tried was judged on its figures, beside the guardrails that say nothing got worse.
+        - paragraph:
+          - text: "Formula:"
+          - code: the decision of the trial with the latest end
+          - text: "· Source: Wit's trials file · Better: neutral"
+        - paragraph:
+          - link "Trials finished":
+            - /url: "#glossary?metric=trials.finished"
+          - link "Guardrails":
+            - /url: "#glossary?metric=guardrails.ok"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=trials.lastVerdict&pic=trials"
+      - term:
+        - text: Needs
+        - code: discover.needs
+      - definition:
+        - paragraph: "Gaps found in this project: languages read without a language server, test-first below its target, low cache use, standing context re-read, services it depends on. Each lists how many catalogue listings fit it."
+        - paragraph:
+          - text: "Formula:"
+          - code: count of needs found
+          - text: "· Source: this project's files and sessions · Better: lower"
+        - paragraph:
+          - link "Recommendations":
+            - /url: "#glossary?metric=discover.recommendations"
+          - link "Last scan":
+            - /url: "#glossary?metric=discover.lastScan"
+        - link "Show in Improvements › Catalogue":
+          - /url: "#improvements?metric=discover.needs&pic=catalogue"
+      - term:
+        - text: Last scan
+        - code: discover.lastScan
+      - definition:
+        - paragraph: Hours since Wit last read the registries (the MCP registry, npm, GitHub) for listings that fit this project's needs; never until you scan. The candidates are the listings the scan kept.
+        - paragraph:
+          - text: "Formula:"
+          - code: now − the catalog's fetch time
+          - text: "· Source: the cached catalog in Wit's data folder · Better: lower"
+        - paragraph:
+          - link "Needs":
+            - /url: "#glossary?metric=discover.needs"
+          - link "Recommendations":
+            - /url: "#glossary?metric=discover.recommendations"
+        - link "Show in Improvements › Catalogue":
+          - /url: "#improvements?metric=discover.lastScan&pic=catalogue"
       - term:
         - text: Cost per prompt
         - code: compare.costPerPrompt
@@ -2575,8 +2721,8 @@
             - /url: "#glossary?metric=compare.tokensPerPrompt"
           - link "Cost per task":
             - /url: "#glossary?metric=cost.perTask"
-        - link "Show in Discover":
-          - /url: "#discover?metric=compare.costPerPrompt"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=compare.costPerPrompt&pic=trials"
       - term:
         - text: Tokens per prompt
         - code: compare.tokensPerPrompt
@@ -2589,8 +2735,8 @@
         - paragraph:
           - link "Cost per prompt":
             - /url: "#glossary?metric=compare.costPerPrompt"
-        - link "Show in Discover":
-          - /url: "#discover?metric=compare.tokensPerPrompt"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=compare.tokensPerPrompt&pic=trials"
       - term:
         - text: Input served from cache
         - code: compare.cacheHit
@@ -2605,8 +2751,8 @@
             - /url: "#glossary?metric=tokens.cacheHitRate"
           - link "Cost per prompt":
             - /url: "#glossary?metric=compare.costPerPrompt"
-        - link "Show in Discover":
-          - /url: "#discover?metric=compare.cacheHit"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=compare.cacheHit&pic=trials"
       - term:
         - text: Tool calls that fail
         - code: compare.toolErrors
@@ -2619,5 +2765,5 @@
         - paragraph:
           - link "Cost per prompt":
             - /url: "#glossary?metric=compare.costPerPrompt"
-        - link "Show in Discover":
-          - /url: "#discover?metric=compare.toolErrors"
+        - link "Show in Improvements › Trials":
+          - /url: "#improvements?metric=compare.toolErrors&pic=trials"
