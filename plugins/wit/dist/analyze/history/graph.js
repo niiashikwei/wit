@@ -19,6 +19,7 @@
  * Union and playhead: reachability, and so what is drawn, is over every fact of the range; an edge is live when the walk
  * over the facts there at the playhead also finds it, else ghosted. Every list is sorted, so a playhead changes no order.
  */
+import { count } from "../../core/count.js";
 
 /** A node's change at the playhead, as a file's on the Map: added or changed (solid), removed (a ghost), not yet added (dotted). */
                                                                      
@@ -60,7 +61,6 @@ const ROLE_WORDS                         = { "aggregate-root": "aggregate root",
 
 const there = (x                          ) => x.change !== "removed" && x.change !== "later";
 const byPath = (a                  , b                  ) => (a.path < b.path ? -1 : 1);
-const plural = (n        , one        ) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const withChange =                   (n   , change                         )    => (change ? { ...n, change } : n);
 
 /** Edges kept once per (from, to, rel), live when any copy is, sorted by from, to and rel. */
@@ -75,7 +75,7 @@ function edgeList(list                                                          
   return [...pairs].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, e]) => ({ ...e, weight: 1, ...(live.has(k) ? {} : { ghost: true          }) }));
 }
 
-const tableNode = (t         )            => withChange({ path: t.key, name: t.name, kind: "table"         , about: `table, ${plural(t.columns, "column")}` }, t.change);
+const tableNode = (t         )            => withChange({ path: t.key, name: t.name, kind: "table"         , about: `table, ${count(t.columns, "column")}` }, t.change);
 
 /** The ER graph: see the header. */
 function erGraph(f            )              {

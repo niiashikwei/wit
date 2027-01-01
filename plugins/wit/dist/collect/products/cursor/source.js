@@ -5,8 +5,9 @@
  * themselves live in User/globalStorage/state.vscdb, table cursorDiskKV: composerData:<id> and
  * bubbleId:<id>:<bubble>, JSON stored as text or as a BLOB.
  *
- * Both databases are opened read-only. Cursor may be writing them: a locked database throws, so
- * the ingest tries again on the next refresh; one that isn't a database, or isn't Cursor's, gives nothing.
+ * Both databases are opened read-only. Cursor may be writing them: a locked database throws, and so
+ * does one that can't be opened or is damaged, so the ingest tries again on the next refresh; one
+ * without Cursor's tables gives nothing.
  */
 import { existsSync } from "node:fs";
 import { join } from "node:path";
@@ -18,9 +19,6 @@ import { projectWorkspaces } from "../workspace-storage.js";
 import { composerEvents } from "./composer.js";
 
                                 
-
-/** SQLite's result codes for a database another connection holds: SQLITE_BUSY and SQLITE_LOCKED. */
-const BUSY = new Set([5, 6]);
 
 export class CursorSource                          {
            family         = "cursor";
@@ -54,10 +52,11 @@ function markOf(db        , global        )                {
   return [g, fileMark(`${global}-wal`), w, fileMark(`${db}-wal`)].join("|");
 }
 
-/** The conversations a workspace lists; none when it never chatted. Throws when Cursor holds it locked. */
+/** The conversations a workspace lists; none when it never chatted. Throws when it can't be read now, or the list isn't JSON. */
 export function workspaceComposers(db        )           {
   return readOnly(db, (d) => {
-    const list = decode(d.prepare("select value from ItemTable where key = 'composer.composerData'").get()?.value)?.allComposers;
+    const stored = d.prepare("select value from ItemTable where key = 'composer.composerData'").get();
+    const list = stored && JSON.parse(textOf(stored.value))?.allComposers;
     return Array.isArray(list) ? list.map((c      ) => c?.composerId).filter((id)               => typeof id === "string") : [];
   });
 }
@@ -72,26 +71,27 @@ function workspaceEvents(db        , global        )                {
   });
 }
 
-/** Runs a query on a database opened read-only. Busy throws; anything else wrong gives nothing. */
+/** Runs a query on a database opened read-only. One without the table asked for gives nothing; anything else wrong throws. */
 function readOnly   (path        , query                           )      {
-  let db                          ;
+  const db = new DatabaseSync(path, { readOnly: true });
   let rows      = [];
   try {
-    db = new DatabaseSync(path, { readOnly: true });
     rows = query(db);
   } catch (e) {
-    if (BUSY.has(Number((e                        ).errcode) & 0xff)) throw e;
+    if (!/^no such table/.test(String(Object(e).message))) throw e;
   } finally {
-    db?.close();
+    db.close();
   }
   return rows;
 }
 
-/** A stored value as JSON: a BLOB or text; junk is undefined. */
+/** A stored value's text: kept as a BLOB or as text. */
+const textOf = (value         )         => (value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value));
+
+/** One conversation or message as JSON; junk is undefined, so the others are still read. */
 function decode(value         )                   {
   try {
-    const text = value instanceof Uint8Array ? new TextDecoder().decode(value) : String(value);
-    const v = JSON.parse(text);
+    const v = JSON.parse(textOf(value));
     return v && typeof v === "object" ? v : undefined;
   } catch {
     return undefined;

@@ -1,12 +1,25 @@
 // The Practices report as a whole: its output for a store that reaches every card's branches is pinned (PRAC-7, PRAC-8).
 import assert from "node:assert/strict";
-import { readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { test } from "node:test";
+import { after, before, test } from "node:test";
 import { MEASURES, type MeasureContext, measure, onPeriods, practicesReport, readJudged } from "../src/analyze/practices.ts";
 import type { Task } from "../src/analyze/tasks.ts";
 import { fileSource, PRACTICES, practiceById, practicesDir, type PracticeSource } from "../src/hooks/practices.ts";
 import { RICH_NOW, richSeed } from "./helpers/practicesSeed.ts";
+
+// The seed writes its practice files under Wit's home: this file's own folder, whatever the run's is (PRIV-7).
+const saved = process.env.WIT_HOME;
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-practice-rep-")));
+before(() => {
+  process.env.WIT_HOME = join(tmp, "home");
+});
+after(() => {
+  if (saved === undefined) delete process.env.WIT_HOME;
+  else process.env.WIT_HOME = saved;
+  rmSync(tmp, { recursive: true, force: true });
+});
 
 /** The report as JSON carries it (an open period's Infinity reads back as null). */
 const asJson = (x: unknown) => JSON.parse(JSON.stringify(x));

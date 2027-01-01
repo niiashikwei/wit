@@ -26,24 +26,32 @@ const q = (input: number, output: number, cacheRead: number): Price => ({ input,
 
 /**
  * Model id → price. A model matches an entry it starts with, unless what follows is a newer version
- * (a digit or a dot): gpt-5-codex is gpt-5, gpt-5.6 isn't. The first match wins, so more specific
- * entries come first.
+ * (a digit, a dot, or a hyphen and a one- or two-digit minor): gpt-5-codex and gpt-5-2025-08-07 are
+ * gpt-5, gpt-5.6 isn't, and claude-opus-4-9 isn't claude-opus-4. The first match wins, so more
+ * specific entries come first, and every minor with a list price has an entry of its own.
  */
 export const PRICES: [string, Price][] = [
   ["claude-fable-5-2", p(8, 40, 0.2)],
   ["claude-mythos-5-2", p(8, 40, 0.2)],
+  ["claude-fable-5-1", p(10, 50, 0.25)],
+  ["claude-mythos-5-1", p(10, 50, 0.25)],
   ["claude-fable-5", p(10, 50)],
   ["claude-mythos-5", p(10, 50)],
+  ["claude-opus-5-6", p(4, 20, 0.2)],
   ["claude-opus-5-5", p(4, 20, 0.2)],
   ["claude-opus-5", p(5, 25)],
   ["claude-opus-4-8", p(5, 25)],
   ["claude-opus-4-7", p(5, 25)],
   ["claude-opus-4-6", p(5, 25)],
   ["claude-opus-4-5", p(5, 25)],
+  ["claude-opus-4-1", p(15, 75)],
   ["claude-opus-4", p(15, 75)],
   ["claude-3-opus", p(15, 75)],
+  ["claude-sonnet-5-6", p(2, 10, 0.1)],
   ["claude-sonnet-5-5", p(2, 10, 0.1)],
   ["claude-sonnet-5", p(2, 10)],
+  ["claude-sonnet-4-6", p(3, 15)],
+  ["claude-sonnet-4-5", p(3, 15)],
   ["claude-sonnet-4", p(3, 15)],
   ["claude-3-7-sonnet", p(3, 15)],
   ["claude-3-5-sonnet", p(3, 15)],
@@ -79,12 +87,14 @@ export const PRICES: [string, Price][] = [
   ["gemini-2.0-flash", q(0.1, 0.4, 0.025)],
 ];
 
+/** Each Claude family's latest listed model: what an unlisted model of it, and its tier on the ladder, is priced as. */
+const LATEST = { haiku: "claude-haiku-5-5", sonnet: "claude-sonnet-5-6", opus: "claude-opus-5-6", fable: "claude-fable-5-2" };
 /** A model with no entry of its own → the entry its family is priced as, usually the family's latest. */
 const FAMILY: [RegExp, string][] = [
-  [/fable|mythos/, "claude-fable-5-2"],
-  [/opus/, "claude-opus-4-5"],
-  [/sonnet/, "claude-sonnet-4"],
-  [/haiku/, "claude-haiku-4-5"],
+  [/fable|mythos/, LATEST.fable],
+  [/opus/, LATEST.opus],
+  [/sonnet/, LATEST.sonnet],
+  [/haiku/, LATEST.haiku],
   [/^gpt-5.*mini/, "gpt-5-mini"],
   [/^gpt-5.*nano/, "gpt-5-nano"],
   [/^gpt-5|codex/, "gpt-5.2"],
@@ -104,10 +114,26 @@ export interface Quote {
   approx: boolean;
 }
 
-/** Lower case, without a partner cloud's prefix (us.anthropic., anthropic.). */
-const normal = (model: string | null | undefined) => String(model ?? "").toLowerCase().replace(/^(?:[a-z]{2}\.)?anthropic\./, "");
+/**
+ * Lower case, without a partner cloud's or gateway's prefix (a region and `anthropic.`, as in
+ * us.anthropic. and us-gov.anthropic.; models/, openai/, anthropic/).
+ */
+const normal = (model: string | null | undefined) =>
+  String(model ?? "")
+    .toLowerCase()
+    .replace(/^(?:models\/|openai\/|anthropic\/|(?:[a-z]+(?:-[a-z]+)*\.)?anthropic\.)/, "");
+/**
+ * What follows an entry when the id is a newer version of it: a digit, a dot, or, after an entry
+ * that ends in its own version number, a hyphen and a one- or two-digit minor (-9, -10-20270101, -9[1m]).
+ * A date (-20250514, -2025-08-07, -05-06, @20250514), a size (-70b) and a minor of zero (-0) are not newer.
+ */
+const NEWER = /^[.\d]/, MINOR = /^-[1-9]\d?(?![\da-z])/, VERSIONED = /\d$/;
 /** Whether a model id is this entry or a release of it, not a newer version. */
-const fits = (model: string, entry: string) => model.startsWith(entry) && !/^[.\d]/.test(model.slice(entry.length));
+const fits = (model: string, entry: string) => {
+  if (!model.startsWith(entry)) return false;
+  const rest = model.slice(entry.length);
+  return !NEWER.test(rest) && !(VERSIONED.test(entry) && MINOR.test(rest));
+};
 
 /**
  * The prices in a prices.json: { "<model>": { input, output, cacheRead?, cacheWrite?, cacheWrite1h? } }
@@ -180,6 +206,15 @@ export function priceTotal(rows: readonly (Tokens & { model: string | null | und
 }
 
 /**
+ * Dollars for many replies as a figure to show: `priceTotal`, with no dollars at all (null) when
+ * none of the replies has a price, so usage that is only unpriced never reads as $0.
+ */
+export function dollarsOf(rows: Parameters<typeof priceTotal>[0]): { usd: number | null; approx: boolean; unpriced: number } {
+  const total = priceTotal(rows);
+  return { ...total, usd: rows.some((r) => isPriced(r.model)) ? total.usd : null };
+}
+
+/**
  * Dollars for one reply's tokens. `tokensIn` includes cache writes (`tokensWrite`), which are
  * priced at the write rate (`tokensWrite1h` of them at the 1-hour rate); cached reads at the read rate.
  */
@@ -198,8 +233,6 @@ export function costOf(
 export const TIERS = ["haiku", "sonnet", "opus", "fable"] as const;
 export type Tier = 1 | 2 | 3 | 4;
 export const TIER_NAME: Record<Tier, string> = { 1: "Haiku", 2: "Sonnet", 3: "Opus", 4: "Fable" };
-/** What each tier is priced at when a reply is costed "as if" on it: the current model of the family. */
-const TIER_MODEL: Record<Tier, string> = { 1: "claude-haiku-4-5", 2: "claude-sonnet-4", 3: "claude-opus-5", 4: "claude-fable-5" };
 
 /** A model's tier on the ladder, from the same family names as the prices; null when unknown. */
 export function tierOf(model: string | null | undefined): Tier | null {
@@ -218,14 +251,17 @@ export function cheaperAlt(model: string | null | undefined): Tier | null {
 }
 
 /**
- * What the same tokens would have cost on a tier: on that family's model of the same generation
- * as `from` when it has a list price (Opus 5.5 → Sonnet 5.5), else on the family's default.
+ * What the same tokens would have cost on a tier. On `from`'s own tier, what they did cost; else on
+ * that family's model of the same generation when it has a list price (Opus 5.5 → Sonnet 5.5), else
+ * on that generation's entry (Fable 5.2 → Sonnet 5), else on the family's latest.
  */
 export function costAt(t: { tokensIn: number; tokensOut: number; tokensCached: number; tokensWrite?: number; tokensWrite1h?: number }, tier: Tier, from?: string | null): number {
+  if (tierOf(from) === tier) return costOf(from, t);
   const family = TIERS[tier - 1]!;
-  const same = String(from ?? "").toLowerCase().replace(/fable|mythos|opus|sonnet|haiku/, family);
+  const same = normal(from).replace(/fable|mythos|opus|sonnet|haiku/, family);
   const listed = PRICES.find(([prefix]) => same.startsWith(prefix));
-  return costOf(listed && listed[0].includes(family) ? same : TIER_MODEL[tier], t);
+  if (!listed || !listed[0].includes(family)) return costOf(LATEST[family], t);
+  return costOf(quote(same)!.approx ? listed[0] : same, t);
 }
 
 /** "claude-opus-5-5" → "Opus 5.5"; the id itself when it isn't a Claude family. */

@@ -1,18 +1,24 @@
 /**
  * How a product that keeps logs and chats (a SourceAdapter) becomes a Product: its sources are read
  * into the store, each event written as Wit's own rows tagged with the product.
- * - A log is read on from where the last read stopped (write.ts, readNew); an unfinished last line waits.
+ * - A log is read on from where the last read stopped (write.ts, readNew), its parser resumed with what
+ *   it remembered then; an unfinished last line waits.
  * - A document rewritten in place is read whole when its mark changes (kept in `meta`). Rows are
  *   keyed by id, so reading one again changes nothing that was already there.
  * - A document the product holds locked is skipped, and read on the next refresh.
+ * - A log line that cannot be read or stored is skipped and counted; a document that fails for any
+ *   other reason than being held is counted and tried again (unread.ts, DATA-17).
  */
 import { homedir, platform } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
+import { letteredLines } from "../../core/promptText.ts";
 import { getMeta, setMeta } from "../../core/store.ts";
 import type { Parsed } from "../parse.ts";
+import { documentsUnread, logRestarted, takeLine, taken } from "../unread.ts";
 import { apply, readNew } from "../write.ts";
-import type { Family, ParsedEvent, Product, ProductContext, SourceAdapter } from "./port.ts";
+import { isBusy } from "./files.ts";
+import type { Family, LineSource, ParsedEvent, Product, ProductContext, SourceAdapter } from "./port.ts";
 
 const empty = (at: number): Parsed => ({ runs: [], results: [], prompts: [], usage: [], lastText: null, at });
 
@@ -47,7 +53,7 @@ export function toParsed(events: ParsedEvent[]): Parsed[] {
     } else if (e.type === "result") {
       p.results.push({ toolUseId: e.callId, at, isError: !e.ok, agentId: null, chars: e.chars });
     } else if (e.type === "prompt") {
-      p.prompts.push({ session: e.session, at: e.at, text: e.text });
+      p.prompts.push({ session: e.session, at: e.at, text: e.text, lines: letteredLines(e.text) });
     } else if (e.type === "session" && e.session.title) {
       p.titles = [{ session: e.session.id, title: e.session.title }];
     } else continue;
@@ -61,6 +67,25 @@ export function writeEvents(db: DatabaseSync, family: Family, events: ParsedEven
   for (const p of toParsed(events)) apply(db, p, undefined, file, family);
 }
 
+/**
+ * Reads a log on from where the last read stopped, its parser taking up what it remembered then
+ * (kept in `meta` beside the position, in the same transaction). A line that cannot be read or stored
+ * is skipped and counted, once the log is read with care. Returns the lines read.
+ */
+function readLog(db: DatabaseSync, family: Family, s: LineSource, careful: boolean): number {
+  const key = `carry:${s.path}`;
+  const kept = getMeta(db, key);
+  s.parser.resume?.(kept);
+  const onLine = (line: string) => takeLine(db, family, s.path, () => writeEvents(db, family, s.parser.parse(line), s.path), careful);
+  const lines = readNew(db, s.path, onLine, undefined, () => {
+    logRestarted(db, family, s.path);
+    s.parser.resume?.(null);
+  });
+  const state = s.parser.state?.();
+  if (state !== undefined && state !== kept) setMeta(db, key, state);
+  return lines;
+}
+
 /** A product read from its sources. `adapter` names them for a project and home. */
 export function sourceProduct(family: Family, adapter: (ctx: ProductContext) => SourceAdapter, needsHome = true): Product {
   return {
@@ -68,9 +93,10 @@ export function sourceProduct(family: Family, adapter: (ctx: ProductContext) => 
     needsHome,
     ingest(db, ctx) {
       let read = 0;
+      const failed: Record<string, unknown> = {};
       for (const s of adapter(ctx).sources()) {
         if (s.kind !== "snapshot") {
-          read += readNew(db, s.path, (line) => writeEvents(db, family, s.parser.parse(line), s.path));
+          read += readLog(db, family, s, !!ctx.careful);
           continue;
         }
         const mark = s.mark();
@@ -79,13 +105,20 @@ export function sourceProduct(family: Family, adapter: (ctx: ProductContext) => 
         let events: ParsedEvent[];
         try {
           events = s.read();
-        } catch {
-          continue; // busy or locked: read it on the next refresh
+        } catch (e) {
+          // Read it on the next refresh. Busy or locked is the product at work; anything else is noted.
+          if (!isBusy(e)) failed[s.path] = e;
+          continue;
         }
-        writeEvents(db, family, events, s.path);
-        setMeta(db, key, mark);
-        read++;
+        // Stored whole and marked as read, or noted and left for the next refresh.
+        const refused = taken(db, () => {
+          writeEvents(db, family, events, s.path);
+          setMeta(db, key, mark);
+        });
+        if (refused) failed[s.path] = refused.error;
+        else read++;
       }
+      documentsUnread(db, family, failed);
       return read;
     },
   };

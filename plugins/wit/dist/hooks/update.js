@@ -13,7 +13,7 @@ import { spawn as spawnChild, spawnSync } from "node:child_process";
 import { accessSync, constants, mkdirSync, statSync } from "node:fs";
 import { delimiter, dirname, extname, join, normalize } from "node:path";
 import { get, isDict, num, pyDumps, pyStr, truthy } from "./compat.js";
-import { expandUser, home, readJson, tuningFile, writeAtomic } from "./store.js";
+import { claudeDir, home, readJson, tuningFile, writeAtomic } from "./store.js";
 
 const PLUGIN = join(import.meta.dirname, "..", "..");
 const DAY = 86400;
@@ -93,8 +93,7 @@ function runClaude(claude        , args          )                {
 
 /** The marketplace this plugin came from: its name and its local copy of Wit's plugin.json. */
 function marketplace()                                        {
-  const cfg = expandUser(process.env.CLAUDE_CONFIG_DIR || "~/.claude");
-  const known = readJson(join(cfg, "plugins", "known_marketplaces.json"), {});
+  const known = readJson(join(claudeDir(), "plugins", "known_marketplaces.json"), {});
   if (!isDict(known)) throw new TypeError("'list' object has no attribute 'items'");
   for (const [name, m] of Object.entries(known)) {
     const loc = get(m, "installLocation");

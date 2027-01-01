@@ -5,7 +5,7 @@
  * each reviewer agent finds something.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { costOf } from "../core/pricing.ts";
+import { costOf, dollarsOf } from "../core/pricing.ts";
 import { percentile } from "./metrics.ts";
 import { SLOW_ANSWER_MS } from "../improve/improvements.ts";
 import { family, tidy } from "./status.ts";
@@ -224,10 +224,13 @@ export function reviewers(db: DatabaseSync, from: number, now: number) {
     .sort((a, b) => b.runs - a.runs);
 }
 
-/** Everything the session cost in a range, for cost per deploy. */
+/**
+ * Everything the sessions cost in a range, for cost per deploy: the dollars of the priced usage
+ * (none, never $0, when nothing was priced) and the tokens that have no price, counted apart.
+ */
 export function spend(db: DatabaseSync, from: number, now: number) {
   const rows = db
-    .prepare("select model, sum(tokens_in) as tin, sum(tokens_out) as tout, sum(tokens_cached) as cached, sum(tokens_write) as tw, sum(tokens_write_1h) as tw1h from usage where at >= ? and at <= ? group by model")
-    .all(from, now) as { model: string | null; tin: number; tout: number; cached: number; tw: number; tw1h: number }[];
-  return rows.reduce((s, r) => s + costOf(r.model, { tokensIn: r.tin, tokensOut: r.tout, tokensCached: r.cached, tokensWrite: r.tw, tokensWrite1h: r.tw1h }), 0);
+    .prepare("select model, sum(tokens_in) as tokensIn, sum(tokens_out) as tokensOut, sum(tokens_cached) as tokensCached, sum(tokens_write) as tokensWrite, sum(tokens_write_1h) as tokensWrite1h from usage where at >= ? and at <= ? group by model")
+    .all(from, now) as unknown as Parameters<typeof dollarsOf>[0];
+  return dollarsOf(rows);
 }

@@ -5,8 +5,8 @@
 #
 # `wit init` writes these for you. The hook gets the same stdin; its stdout, stderr and exit
 # code pass through untouched. One JSON line per run goes to ~/.claude/wit/logs/<project>/runs.jsonl
-# (<project> is the main checkout's path with every other character a dash): when, which script, how long, the exit code, and the
-# event, tool, tool call and session from the hook's input. Nothing else is recorded. If logging
+# (under WIT_HOME when that is set; <project> is the main checkout's path with every other character a dash): when, which script, how long, the exit code, and the
+# event, tool, tool call and session from the hook's input. Nothing else is recorded, and nothing at all with WIT_METRICS=off. If logging
 # fails, the hook's result still stands.
 
 input=$(cat)
@@ -16,12 +16,19 @@ printf '%s' "$input" | "$@"
 code=$?
 t1=$(now_ms)
 
+# WIT_METRICS=off, in any case: Wit records nothing (PRIV-2).
+case $WIT_METRICS in [oO][fF][fF]) exit "$code" ;; esac
+
 {
   root=${CLAUDE_PROJECT_DIR:-$PWD}
   common=$(git -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
   case "$common" in */.git) root=${common%/.git} ;; esac
   key=$(printf '%s' "$root" | sed 's/[^A-Za-z0-9]/-/g')
-  dir=${WIT_LOG_DIR:-${MORPHEUS_LOG_DIR:-${WIT_HOME:-$HOME/.claude/wit}/logs/$key}} # @legacy: the old variable, for one release
+  # Wit's home as Wit itself reads it (PRIV-4): WIT_HOME, a leading ~ the home folder and empty the same as unset.
+  home=$WIT_HOME
+  [ -n "$home" ] || home='~/.claude/wit'
+  case $home in '~' | '~/'*) home=$HOME${home#?} ;; esac
+  dir=${WIT_LOG_DIR:-${MORPHEUS_LOG_DIR:-$home/logs/$key}} # @legacy: the old variable, for one release
   mkdir -p "$dir"
   script=""
   for a in "$@"; do

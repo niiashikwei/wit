@@ -9,7 +9,7 @@ import { readSpend, recordSpend, setBudget } from "../src/core/budget.ts";
 import { openStore } from "../src/core/store.ts";
 import { practicesDir, readState } from "../src/hooks/practices.ts";
 import { judgeSolid, parseScores, SAMPLE, solidPrompt } from "../src/improve/solidJudge.ts";
-import { claudeRunner } from "../src/improve/promptJudge.ts";
+import { claudeRunner, REPLY_TOKENS } from "../src/improve/promptJudge.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
 import { main } from "../src/surfaces/cli.ts";
 import { handle } from "../src/surfaces/mcp.ts";
@@ -210,7 +210,7 @@ test("the judge's answer is five scores in a JSON object, or nothing", () => {
   assert.doesNotMatch(prompt, /\bwith(out)? (the )?practice|\barm\b/i, "the judge isn't told which arm");
 });
 
-// @req PRAC-9
+// @req PRAC-9 BUD-2 BUD-7
 test("the judge scores a sample of unjudged coding tasks without being told their arm, once each", () => {
   reset();
   const db = judged();
@@ -223,6 +223,8 @@ test("the judge scores a sample of unjudged coding tasks without being told thei
   assert.ok(seen.every((s) => s.includes("a.ts")));
   // Each prompt sent is Wit's own tokens (BUD-7): its size at about 4 characters a token plus the reply's allowance, an estimate.
   assert.deepEqual(readSpend().filter((s) => s.part === "solid").map((s) => [s.tokens, s.est]), seen.map((s) => [Math.ceil(s.length / 4) + 300, true]));
+  // Its dollars are the text sent as input and the allowance as output, each once: Sonnet 4.5 at $3 and $15 a million.
+  assert.deepEqual(readSpend().filter((s) => s.part === "solid").map((s) => s.usd), seen.map((s) => (Math.ceil(s.length / 4) * 3 + REPLY_TOKENS * 15) / 1e6), "the unscorable answer included");
   const lines = readFileSync(join(practicesDir(), "solid.jsonl"), "utf8").trim().split("\n").map((l) => JSON.parse(l)).filter((l) => !l.skipped);
   assert.equal(lines.length, SAMPLE - 2);
   assert.deepEqual([lines[0].score, lines[0].principles.S, lines[0].at], [70, 90, NOW]);
@@ -233,7 +235,7 @@ test("the judge scores a sample of unjudged coding tasks without being told thei
   assert.equal(practicesReport(db, NOW).cards.find((c) => c.id === "solid")!.needsScore, false);
 });
 
-// @req PRAC-9
+// @req PRAC-9 BUD-2
 test("the default judge runs Sonnet through the claude CLI and says so when it can't", () => {
   reset();
   const db = judged();
@@ -245,7 +247,9 @@ test("the default judge runs Sonnet through the claude CLI and says so when it c
     assert.equal(claudeRunner("x", bin, "sonnet").trim(), '{"S":10,"O":20,"L":30,"I":40,"D":50}');
     assert.equal(claudeRunner("x", bin).trim(), "wrong-model", "Haiku stays the default");
     process.env.WIT_CLAUDE_BIN = join(tmp, "no-such-claude");
+    const spent = readSpend().length;
     assert.throws(() => judgeSolid(judged(), NOW, JUDGE_SRC), /Couldn't run/);
+    assert.equal(readSpend().length, spent, "a judge that could not be run spent nothing");
   } finally {
     delete process.env.WIT_CLAUDE_BIN;
   }

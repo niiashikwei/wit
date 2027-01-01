@@ -244,7 +244,7 @@ test("wit_briefing passes on what it reads: CI on main, the report guardrails at
   assert.match(g.why, new RegExp(`at ${old.slice(0, 7)}, the newest report's commit, not HEAD`));
   assert.ok(!item(b, "tests-main"), "CI on main already fails: the local tests add nothing");
   db.prepare("delete from ci_runs").run();
-  assert.match(item(briefingFull(p, {}, NOW), "tests-main")!.why, new RegExp(`1 test fail locally at ${old.slice(0, 7)}`));
+  assert.match(item(briefingFull(p, {}, NOW), "tests-main")!.why, new RegExp(`1 test fails locally at ${old.slice(0, 7)}`));
   for (const r of ["lcov.info@c2aaaaaaaaaa", "junit.xml@j1aaaaaaaaaa"]) mapped.run(r, head, head);
   const atHead = item(briefingFull(p, {}, NOW), "guardrail:coverage.lines")!;
   assert.deepEqual([atHead.title, atHead.why], ["A guardrail is broken at HEAD: coverage.lines", `1 problem at HEAD (${head.slice(0, 7)}).`]);
@@ -308,6 +308,7 @@ test("the dashboard asks wit_briefing for every item in full (full=1, no 8 KB cu
   assert.match(definition("briefing.valueUsdMonth")!.formula, /4\.33/);
   assert.match(definition("briefing.valueUsdMonth")!.definition, /A 0\.9 · B 0\.7 · C 0\.4 · D 0\.2/);
   assert.match(definition("briefing.valueUsdMonth")!.definition, /\$100\/h/);
+  assert.match(definition("briefing.valueUsdMonth")!.definition, /switches.*same prompts.*only the one worth most is counted/i);
   assert.match(definition("briefing.critical")!.definition, /a session waiting on you.*failing on main.*guardrail broken at HEAD.*missed target.*bad health stage/);
   assert.deepEqual(WARM_INPUTS[0], ["wit_briefing", { range: "7d", full: "1" }], "Overview's first read");
   assert.ok(SNAPSHOT_TOOLS.includes("wit_briefing") && RANGED_TOOLS.includes("wit_briefing"));

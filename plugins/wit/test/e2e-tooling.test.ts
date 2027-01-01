@@ -4,7 +4,7 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
 import { EventEmitter } from "node:events";
-import { mkdtempSync, readdirSync, readFileSync, realpathSync } from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
@@ -19,7 +19,7 @@ import { getMeta } from "../src/core/store.ts";
 import type { FillController } from "../src/collect/fillControl.ts";
 import { waitsAfterPause } from "./helpers/pausedClock.ts";
 import { answerAll } from "./e2e/answers.ts";
-import { answersFor, DESIGN_NOTICE, envFor, MERGE_NOTICE, MERGE_NOTICE_216, NOW, nudgeLine, pausedRound, type Round, seedProject, serveSeed, serverEnv, settleRounds, simEnv, stepsWith, visitorScript } from "./e2e/fixtures.ts";
+import { answersFor, DESIGN_NOTICE, envFor, homesFor, MERGE_NOTICE, MERGE_NOTICE_216, NOW, nudgeLine, pausedRound, type Round, seedProject, serveSeed, serveWorker, serverEnv, settleRounds, simEnv, stepsWith, visitorScript } from "./e2e/fixtures.ts";
 import { type FillCall, fillClient, type FillReply, runCall, serveCalls } from "./e2e/fill-ipc.ts";
 import { easeMaxSlope, type Frame, turnProblems } from "./e2e/turn.ts";
 import { SAM_EASE, SAM_TURN_MS } from "../web/src/paradigms/samsara.js";
@@ -679,4 +679,28 @@ test("samsara.spec's recorder keeps every field of a frame that turnProblems rea
   // Where each ring draws the wheel's centre (its viewBox's), against where the wheel itself draws it.
   assert.match(spec, /new DOMPoint\(vb\.x \+ vb\.width \/ 2, vb\.y \+ vb\.height \/ 2\)\.matrixTransform\(el\.getScreenCTM\(\)!\)/);
   assert.match(push, /\brotOff: off\(rot\), rimOff: off\(rim\)/);
+});
+
+// @req PRIV-7
+test("a browser-test worker has its throwaway homes in its own environment before anything is seeded, and they are the homes its server gets", async () => {
+  const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-worker-homes-")));
+  const homes = homesFor(tmp);
+  assert.deepEqual(homes, { HOME: join(tmp, "home"), WIT_TEST_HOME: join(tmp, "home"), WIT_HOME: join(tmp, "data"), CLAUDE_CONFIG_DIR: join(tmp, "claude"), CODEX_HOME: join(tmp, "home", ".codex") });
+  const served = envFor(tmp, join(tmp, "work", "proj"));
+  assert.deepEqual(Object.fromEntries(Object.keys(homes).map((k) => [k, served[k]])), homes);
+  // The worker's own seeding (uiTest): a seed's `extra` runs with the homes already moved. The seed stops there, before any server.
+  const was = { ...process.env };
+  const seen: Record<string, string | undefined> = {};
+  const stop = new Error("seeded");
+  try {
+    await assert.rejects(serveWorker(tmp, { extra: () => {
+      for (const k of Object.keys(homes)) seen[k] = process.env[k];
+      throw stop;
+    } }), stop);
+    assert.deepEqual(seen, homes);
+  } finally {
+    for (const k of Object.keys(process.env)) if (!(k in was)) delete process.env[k];
+    Object.assign(process.env, was);
+    rmSync(tmp, { recursive: true, force: true });
+  }
 });

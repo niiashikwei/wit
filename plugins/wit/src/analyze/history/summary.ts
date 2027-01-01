@@ -13,6 +13,7 @@
  */
 import { redact } from "../../collect/parse.ts";
 import { productLabel } from "../../collect/products/port.ts";
+import { count } from "../../core/count.ts";
 import { countLabel } from "../../core/mutes.ts";
 import { CYCLOMATIC_LIMIT } from "../codeAnalysis.ts";
 import { pathClass } from "./path-class.ts";
@@ -139,7 +140,6 @@ export function attributionOf(c: { products: readonly string[]; session: { produ
 
 const short = (sha: string) => sha.slice(0, 7);
 const nameOf = (e: RangeEnd) => e.tag ?? short(e.sha);
-const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** A list in words: "a", "a and b", "a, b and c". */
 const list = (xs: readonly string[]) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
@@ -198,8 +198,8 @@ export function headline(input: Pick<SummaryInput, "range" | "findings" | "commi
   const ends = `${nameOf(input.range.from)} → ${nameOf(input.range.to)}`;
   const d = added - fixed;
   const net = `${ends}: ${
-    d > 0 ? `${plural(d, "more flag", "more flags")} than were fixed`
-    : d < 0 ? `${plural(-d, "more flag", "more flags")} fixed than added`
+    d > 0 ? `${count(d, "more flag", "more flags")} than were fixed`
+    : d < 0 ? `${count(-d, "more flag", "more flags")} fixed than added`
     : added ? `as many flags fixed as added (${added})`
     : "no flags added or fixed"
   }`;
@@ -212,12 +212,12 @@ export function headline(input: Pick<SummaryInput, "range" | "findings" | "commi
 /** New flags per AI-marked commit against per other commit, with its base; null when either side is under MIN_BASE. */
 function rates(commits: SummaryInput["commits"], findings: readonly RangeItem[]): string | null {
   const mark = new Map(commits.map((c) => [c.sha, c.attribution.mark]));
-  const count = (m: Attribution["mark"]) => commits.filter((c) => c.attribution.mark === m).length;
-  const [nAi, nOther, mixed] = [count("ai"), count("none"), count("mixed")];
+  const marked = (m: Attribution["mark"]) => commits.filter((c) => c.attribution.mark === m).length;
+  const [nAi, nOther, mixed] = [marked("ai"), marked("none"), marked("mixed")];
   if (nAi < MIN_BASE || nOther < MIN_BASE) return null;
   const flags = (m: Attribution["mark"]) => findings.filter((f) => (f.class === "introduced" || f.class === "reintroduced") && f.commit && mark.get(f.commit.sha) === m).length;
-  const apart = mixed ? `; ${plural(mixed, "mixed merge")} not compared` : "";
-  return `${rate(flags("ai") / nAi)} flags per AI-marked commit vs ${rate(flags("none") / nOther)} per other commit (${nAi} AI-marked commits and ${nOther} others${apart})`;
+  const apart = mixed ? `; ${count(mixed, "mixed merge")} not compared` : "";
+  return `${rate(flags("ai") / nAi)} flags per AI-marked commit vs ${rate(flags("none") / nOther)} per other commit (${count(nAi, "AI-marked commit")} and ${count(nOther, "other")}${apart})`;
 }
 
 // ---------------------------------------------------------------- sections
@@ -301,16 +301,16 @@ const shown = <T extends { subject: string | null }>(c: T): T => ({ ...c, subjec
 function asOfLabel(m: Measured | null, side: "A" | "B"): Labelled {
   if (!m) return { value: null, label: `not measured at ${side}` };
   if (!m.before) return { value: m.value, label: `as of the report at ${side} (${short(m.sha)})` };
-  return { value: m.value, label: `as of the report at or before ${side}: from ${short(m.sha)}, ${plural(m.before, "commit")} before ${side}` };
+  return { value: m.value, label: `as of the report at or before ${side}: from ${short(m.sha)}, ${count(m.before, "commit")} before ${side}` };
 }
 function windowLabel(m: Measured | null): Labelled {
   if (!m) return { value: null, label: "not measured" };
-  return { value: m.value, label: m.before ? `(A, B], from ${short(m.sha)}, ${plural(m.before, "commit")} before B` : `(A, B], from the report at B (${short(m.sha)})` };
+  return { value: m.value, label: m.before ? `(A, B], from ${short(m.sha)}, ${count(m.before, "commit")} before B` : `(A, B], from the report at B (${short(m.sha)})` };
 }
 
 /** A range's label: the default range's by its rule (rangeLabel), one asked for by its ends (a tag, else the short SHA). */
 export function labelOf(r: SummaryInput["range"]): string {
-  if (r.rule === null) return `${nameOf(r.from)} → ${nameOf(r.to)} (${plural(r.n, "commit")})`;
+  if (r.rule === null) return `${nameOf(r.from)} → ${nameOf(r.to)} (${count(r.n, "commit")})`;
   return rangeLabel(r.rule, nameOf(r.from), nameOf(r.to), r.n);
 }
 

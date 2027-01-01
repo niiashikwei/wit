@@ -57,12 +57,31 @@ test("a ranged read without a prior nudge counts zero", () => {
   assert.deepEqual(saved(w), []);
 });
 
-// @req SAVE-1
-test("a heeded bash hint counts the difference", () => {
+/** A session whose `pytest` runs have averaged 40,000 bytes, so an unlimited one is hinted. */
+function hinting() {
   const w = nudging();
   w.setTuning({ bash: { noisy_families: { pytest: 40000 } } });
-  w.hook("pre_bash", { session_id: "s1", tool_input: { command: "pytest" } });
-  w.post("Bash", { command: "pytest -q" }, ".".repeat(4000));
+  return w;
+}
+/** One Bash call as Claude Code makes it: the hook before it, then the one after it with the same command. */
+function runs(w: Wit, command: string, bytes: number) {
+  w.hook("pre_bash", { session_id: "s1", tool_input: { command } });
+  w.post("Bash", { command }, ".".repeat(bytes));
+}
+
+// @req SAVE-1
+test("a hinted command that runs unchanged counts nothing", () => {
+  const w = hinting();
+  runs(w, "pytest tests", 4000);
+  assert.deepEqual(saved(w), []);
+});
+
+// @req SAVE-1
+test("a heeded bash hint counts the difference once, on the first run after the hint that limits its output", () => {
+  const w = hinting();
+  runs(w, "pytest", 40000); // the hinted run itself
+  runs(w, "pytest -q", 4000);
+  runs(w, "pytest -q", 4000);
   assert.deepEqual(
     saved(w).map((s) => [s.k, s.tok]),
     [["bash", (40000 - 4000) / 4]],
@@ -70,11 +89,29 @@ test("a heeded bash hint counts the difference", () => {
 });
 
 // @req SAVE-1
-test("bigger than usual output counts zero", () => {
-  const w = nudging();
-  w.setTuning({ bash: { noisy_families: { pytest: 40000 } } });
-  w.hook("pre_bash", { session_id: "s1", tool_input: { command: "pytest" } });
-  w.post("Bash", { command: "pytest" }, ".".repeat(90000));
+test("a run piped through tail after `set -o pipefail;`, as the hint words it, is the heeded run", () => {
+  const w = hinting();
+  runs(w, "pytest", 40000);
+  runs(w, "set -o pipefail; pytest | tail -n 60", 4000);
+  runs(w, "pytest -q", 2000); // the hint is spent
+  assert.deepEqual(
+    saved(w).map((s) => [s.k, s.tok]),
+    [["bash", 9000]],
+  );
+});
+
+// @req SAVE-1
+test("unchanged runs that vary around the average total zero", () => {
+  const w = hinting();
+  for (const bytes of [30000, 50000, 36000, 44000, 38000]) runs(w, "pytest", bytes);
+  assert.deepEqual(saved(w), []);
+});
+
+// @req SAVE-1
+test("a heeded run with bigger than usual output counts zero", () => {
+  const w = hinting();
+  runs(w, "pytest", 40000);
+  runs(w, "pytest | tail -n 60", 90000);
   assert.deepEqual(saved(w), []);
 });
 
@@ -97,7 +134,14 @@ test("session start shows last session's and the 30-day savings", () => {
   w.appendEvents({ e: "saved", s: "latest", k: "read", tok: 2500 });
   w.tuner();
   const out = w.hook("session_start", { session_id: "new", cwd: w.work })!;
-  assert.match(out.systemMessage, /saved ~2\.5k tokens last session, ~\d+\.\dk over the last 30 days/);
+  assert.match(out.systemMessage, /saved ~2\.5k tokens last session, ~\d+\.\dk over the last 30 days \(3 sessions\)\./);
+});
+
+// @req SAVE-2 UI-24
+test("savings from one session say 1 session", () => {
+  const w = withSavings();
+  w.setTuning({ savings: { last_session: 100, last_30d: 5000, sessions: 1 } });
+  assert.match(w.hook("session_start", { session_id: "new", cwd: w.work })!.systemMessage, /over the last 30 days \(1 session\)\./);
 });
 
 // @req SAVE-2

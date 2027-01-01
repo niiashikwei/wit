@@ -20,6 +20,7 @@ import { HISTORY_VERSION, openHistory } from "../src/core/history.ts";
 import { normalise } from "../src/core/config.ts";
 import { LIMITS, type Limits } from "../src/core/limits.ts";
 import { LINES_KEY, openStore, openStoreReadOnly, VERSION } from "../src/core/store.ts";
+import { spoilPage } from "./helpers/damage.ts";
 import { HOUR, Repo, tmp } from "./sdlc-helpers.ts";
 
 const T0 = Date.UTC(2026, 2, 2);
@@ -651,6 +652,29 @@ test("lines added and deleted are copied from the main store for the same SHA, e
   const none = historyDb();
   await fill(none, r.root, { store: openStoreReadOnly(file) as DatabaseSync });
   assert.ok(positions(none).every((p) => p.added === null && p.deleted === null));
+});
+
+// @req DATA-14 DATA-19
+test("a main store with a damaged page is read as none: its commits are stored with lines not counted, and the fill doesn't fail; any other failure to read it does", async () => {
+  const { r } = history();
+  for (const table of ["commits", "meta"]) {
+    const file = ingested(r.root);
+    const store = openStore(file);
+    if (table === "meta") store.prepare("insert into meta (key, value) values (?, 'not counted')").run(LINES_KEY);
+    store.close();
+    spoilPage(file, table);
+    const d = binDeps({ store: () => openStoreReadOnly(file) });
+    assert.equal(await historyFill(r.root, d), 0, table);
+    const h = readHistory(d.path);
+    const rows = positions(h);
+    h.close();
+    assert.equal(rows.length, 7);
+    assert.ok(rows.every((p) => p.added === null && p.deleted === null && p.subject !== null), table);
+    assert.equal(existsSync(`${file}.broken`), false, "left for the store's own opener");
+  }
+  const closed = openStore(":memory:");
+  closed.close();
+  await assert.rejects(async () => fill(historyDb(), r.root, { store: closed }), /not open/);
 });
 
 // ---------- In the filler ----------

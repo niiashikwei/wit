@@ -466,6 +466,31 @@ test("Start fresh that the server refuses says why, and the Coach keeps its prom
   await page.close();
 });
 
+// @req COACH-7
+test("Start fresh with a damaged store set aside names its file, which may still hold prompts, and keeps saying so above the button", async ({ S }) => {
+  const { page, errors } = await openPage(S, "#coach?details=1", { width: 360 });
+  const note = "Still on disk: ~/.claude/wit/-Users-you-projects-a-rather-long-project-name.db.broken. Wit set this file aside when the store was damaged, and it may still hold prompts; deleting it clears them.";
+  await page.route("**/api/wit_prompts_reset", (r) => r.fulfill({ body: JSON.stringify({ resetAt: NOW, forget: true, scores: 1, texts: 1, setAside: [], note }), contentType: "application/json" }));
+  await page.click("#v-coach [data-act=coach-reset]");
+  await page.click("#reset-dlg button[value=reset]");
+  await expect(page.locator("#toast")).toHaveText(`Started fresh. Your next prompt starts the Coach again. ${note}`, { timeout: 20_000 });
+  const kept = page.locator("#v-coach [role=note]");
+  await expect(kept).toHaveText(note, { timeout: 20_000 });
+  assert.ok(await kept.evaluate((e) => e.scrollWidth <= e.clientWidth), "the path wraps inside a phone's width");
+  // The files are the reset project's: another project's Coach says nothing of them, and back on this one they are named again.
+  const other = join(S.tmp, "work", "other");
+  mkdirSync(other, { recursive: true });
+  const link = (root: string) => page.evaluate((r) => { location.hash = `#coach?details=1&project=${encodeURIComponent(r)}`; }, root);
+  await link(other);
+  await page.waitForFunction((r) => document.getElementById("proj-switch")?.getAttribute("title") === r, other);
+  await expect(kept).toHaveCount(0);
+  await expect(page.locator("#v-coach [data-act=coach-reset]")).toBeVisible({ timeout: 20_000 });
+  await link(S.root);
+  await expect(kept).toHaveText(note, { timeout: 20_000 });
+  assert.deepEqual(pageErrors(errors), []);
+  await page.close();
+});
+
 // @req PRAC-39 UI-12
 test("a rate the server refuses says why under Practices and is not called saved", async ({ S }) => {
   const { page, errors } = await openPage(S, "#practices");

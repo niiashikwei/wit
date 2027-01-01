@@ -7,6 +7,7 @@
  * project: they look at hooks, rules, skills, agents, tools and tokens as Claude Code defines them.
  */
 
+import { count } from "../core/count.js";
                                                    
 import { ciCandidates, scoreOf } from "./backlog.js";
 
@@ -137,8 +138,6 @@ export const missedImprovementId = (c                                           
 
 const secs = (ms               ) =>
   ms == null ? "–" : ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(ms < 10_000 ? 1 : 0)} s`;
-/** A count with its noun, singular for one: "1 run", "3 runs". */
-export const count = (n        , one        , many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const k = (n        ) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)}M` : `${Math.round(n / 1000)}k`);
 const fresh = (s       ) => s.work + s.orchestration + s.replies;
 
@@ -223,8 +222,8 @@ export function rank(x        )                {
       out.push(
         make({
           id: `overridden-${r.name}`,
-          title: `Look into the ${overrides} overrides of ${r.name}`,
-          evidence: `${overrides} overrides in range.`,
+          title: `Look into the ${count(overrides, "override")} of ${r.name}`,
+          evidence: `${count(overrides, "override")} in range.`,
           how: "If the overrides were right, write the case into the rule; if not, make the override harder to reach.",
           area: "hook",
           minutesPerWeek: perWeek(overrides) * 2,
@@ -280,7 +279,7 @@ export function rank(x        )                {
     out.push(
       make({
         id: "heavy-context",
-        title: heavy.length > 1 ? `Start fresh sessions sooner (${heavy.length} sessions over ${k(HEAVY_CONTEXT)} a reply)` : "Start fresh sessions sooner",
+        title: heavy.length > 1 ? `Start fresh sessions sooner (${count(heavy.length, "session")} over ${k(HEAVY_CONTEXT)} a reply)` : "Start fresh sessions sooner",
         evidence:
           `Session ${top.session.slice(0, 8)} re-reads ${k(top.contextPerReply)} tokens on each of ${top.replies} replies: $${top.cacheReadCost.toFixed(0)} of cache reads.` +
           (x.levers?.context.overCap
@@ -305,7 +304,7 @@ export function rank(x        )                {
       make({
         id: "watch-ci",
         title: "Let a cheap watcher follow CI and PRs",
-        evidence: `${ci.calls} main-session calls checked on CI or PRs (${top}); each re-read about ${k(ci.contextPerCall ?? 0)} tokens, $${ci.cost.toFixed(0)} in all ($${(ci.perCall ?? 0).toFixed(2)} a check).`,
+        evidence: `${count(ci.calls, "main-session call")} checked on CI or PRs (${top}); each re-read about ${k(ci.contextPerCall ?? 0)} tokens, $${ci.cost.toFixed(0)} in all ($${(ci.perCall ?? 0).toFixed(2)} a check).`,
         how: "Wait with one background command that exits when the run finishes (gh run watch, or a Monitor on it) instead of checking in from the main thread, or hand the watch to a Haiku agent that reports back once; turn on the app's CI notifications.",
         area: "tokens",
         minutesPerWeek: (perWeek(ci.calls) * ((ci.contextPerCall ?? 0) / 100_000)) / 60,
@@ -339,7 +338,7 @@ export function rank(x        )                {
       make({
         id: `pipeline:${st.step}`,
         title: `Make "${st.label ?? st.step}" pass first time`,
-        evidence: `It failed ${st.failed} of ${count(st.runs, "background run")}: ${Math.round(st.lostMs / 60_000)} minutes of runs that had to be done again.`,
+        evidence: `It failed ${st.failed} of ${count(st.runs, "background run")}: ${count(Math.round(st.lostMs / 60_000), "minute")} of runs that had to be done again.`,
         how: "Read the failures for a common cause (a flaky test, a missing step before it, a timeout), run the quick part first so it fails fast, and fix the flakiest test before the next run.",
         area: "flow",
         minutesPerWeek: perWeek(st.lostMs / 60_000),
@@ -354,8 +353,8 @@ export function rank(x        )                {
     out.push(
       make({
         id: `reviewer:${r.name}`,
-        title: `Rethink ${r.name}: it approved all ${r.approved} reviews`,
-        evidence: `${r.name} never asked for a change in ${r.approved} verdicts ($${r.cost.toFixed(0)} of runs).`,
+        title: `Rethink ${r.name}: it approved all ${count(r.approved, "review")}`,
+        evidence: `${r.name} never asked for a change in ${count(r.approved, "verdict")} ($${r.cost.toFixed(0)} of runs).`,
         how: "Give it a sharper checklist of what to fail on, run it only on the changes it covers, move it to a cheaper model, or drop it.",
         area: "agent",
         minutesPerWeek: 0,
@@ -376,7 +375,7 @@ export function rank(x        )                {
         title:
           silent.length === 1
             ? `Have ${silent[0] .name} end on a verdict line`
-            : `Have ${silent.length} review agents end on a verdict line`,
+            : `Have ${count(silent.length, "review agent")} end on a verdict line`,
         evidence: `No "VERDICT: …" line in ${silent.map((a) => `${a.name} (${count(a.runs, "run")})`).join(", ")}, so approvals and change requests can't be counted.`,
         how: "End each one's instructions with: finish with one line, VERDICT: approve or VERDICT: changes-required.",
         area: "agent",
@@ -430,7 +429,7 @@ export function rank(x        )                {
         make({
           id: `heavy-skill-${s.name}`,
           title: `Trim ${s.name}: about ${k(s.tokens / s.loads)} tokens a load`,
-          evidence: `${s.loads} loads, about ${k(s.tokens)} tokens of context in range (estimate).`,
+          evidence: `${count(s.loads, "load")}, about ${k(s.tokens)} tokens of context in range (estimate).`,
           how: "Move reference material into files the skill points to, so it's read only when needed; keep the steps.",
           area: "tokens",
           minutesPerWeek: 2,
@@ -466,7 +465,7 @@ export function rank(x        )                {
     out.push(
       make({
         id: "unused-skills",
-        title: unusedSkills.length === 1 ? `Project skill ${unusedSkills[0]} was never loaded` : `${unusedSkills.length} project skills were never loaded`,
+        title: unusedSkills.length === 1 ? `Project skill ${unusedSkills[0]} was never loaded` : `${count(unusedSkills.length, "project skill")} were never loaded`,
         evidence: `Never loaded in range: ${unusedSkills.slice(0, 6).join(", ")}${unusedSkills.length > 6 ? "…" : ""}. Every skill's description costs context on every turn.`,
         how: "Sharpen each description to say when to use it, merge it into a skill that is used, or delete it.",
         area: "skill",
@@ -485,7 +484,7 @@ export function rank(x        )                {
     out.push(
       make({
         id: "unused-agents",
-        title: unusedAgents.length === 1 ? `Project agent ${unusedAgents[0]} never ran` : `${unusedAgents.length} project agents never ran`,
+        title: unusedAgents.length === 1 ? `Project agent ${unusedAgents[0]} never ran` : `${count(unusedAgents.length, "project agent")} never ran`,
         evidence: `Never run in range: ${unusedAgents.slice(0, 6).join(", ")}.`,
         how: "Have the skill or instruction that should dispatch each one name it as a step, or retire it.",
         area: "agent",
@@ -528,7 +527,7 @@ export function rank(x        )                {
             c.kind === "skill"
               ? `Load ${c.name} when its work starts`
               : `Dispatch ${c.name} when its work comes up`,
-          evidence: `Its work came up ${c.missed} times without it, against ${c.used} ${c.kind === "skill" ? "loads" : "runs"}.`,
+          evidence: `Its work came up ${count(c.missed, "time")} without it, against ${c.used} ${c.kind === "skill" ? "loads" : "runs"}.`,
           how:
             c.kind === "skill"
               ? "Read the gate's warnings in the drill-down; if they're right, sharpen the skill's description or block until it's loaded; if not, narrow the gate."

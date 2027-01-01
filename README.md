@@ -94,7 +94,7 @@ AI coding tools are easy to start and hard to steer. After a few weeks most team
 
 **Find out why CI got slow.** With `"gh": true` in `.claude/wit.json`, Code › Delivery shows DORA metrics, each run's critical path, flaky tests and recent failed deploys. Start an experiment ("cache deps") and Wit compares run time before and after.
 
-**Roll Wit out to a team.** Add the marketplace and plugin to the project's `.claude/settings.json` so everyone is offered it. Set the project's targets in `.claude/wit/goals.yml` and the Overview leads with "3 of 5 targets met". Add `npx wit guard` to the pre-commit hook so a skipped test never lands.
+**Roll Wit out to a team.** Add the marketplace and plugin to the project's `.claude/settings.json` so everyone is offered it. Set the project's targets in `.claude/wit/goals.yml` and the Overview leads with "3 of 5 targets met". Add `npx github:niiashikwei/wit guard` to the pre-commit hook so a skipped test never lands.
 
 **Switch a project's hooks and agents off safely.** In Practices, a project's hooks, skills and agents each have a switch. Off writes a deny rule or moves a hook into a stash file, with a backup. Switch it back, or run `wit undo`, and the exact bytes return.
 
@@ -162,7 +162,7 @@ History is read in the background by a separate process with a lease per reposit
 
 Ask ⌘K "who imports src/analyze" or "dependencies of X" (Dependencies), "cycles" or "hotspots in X" (the Map), or "test pyramid" (Tests). It is approximate, and says so: imports and figures are read from tokens, not a parser, so dynamic loading, reflection and dependency injection aren't seen; patch coverage is estimated from each changed file's line rate; anything not measured reads "not measured" (hatched on the Map), never 0. Press **⌘K** (Ctrl+K) to jump to any view, metric, hook, skill, agent or session, or to ask things like "why is CI slow?" or "compare Claude vs Codex". The scope bar holds the project, the AI product lens, the branch, the range and **Compare…**. **Project: <name> ▾** opens the switcher: projects next to this one and recent ones, each with its session count (a filter appears past 12), your folder dialog, or a pasted path. Switching clears the old numbers until the new project's arrive, and the title and a toast name it.
 
-**Optional: time every hook run.** Claude Code only records hooks that print something. To time every run, in the project run `npx github:niiashikwei/wit init` (`--dry-run` to preview, `--undo` to revert). It copies a small bash timer into `.claude/hooks/`, routes simple hook commands through it, and keeps a `.wit-bak` backup of each settings file. Restart your sessions afterwards.
+**Optional: time every hook run.** Claude Code only records hooks that print something. To time every run, in the project run `npx github:niiashikwei/wit init` (`--dry-run` to preview, `--undo` to revert). It copies a small bash timer into `.claude/hooks/`, routes simple hook commands through it, and keeps a `.wit-bak` backup of each settings file. Restart your sessions afterwards. The timer is the project's own copy, so run `wit init` again after an update: it replaces the copy and never wraps a hook twice.
 
 ## The token optimizer
 
@@ -180,7 +180,7 @@ Hook overhead is about 30 ms per call.
 
 **Self-tuning.** At the end of each session the tuner looks at the last 14 days: it moves the read guard from `warn` to `nudge` when large reads persist, loosens it when nudges are often overridden and tightens it when they aren't (400–4000 lines); it learns which shell command families are noisy; and it regenerates tips (top token sink, heavy MCP tools, low cache hits, Opus-heavy output, frequent compaction). Every change is logged with its reason in `~/.claude/wit/tuning.json` under `history`. Set `"pinned": true` there to freeze it.
 
-**Savings** are shown at session start, in `/wit:token-audit`, in the Cost view and (optionally) in the statusline. Only heeded interventions count: a nudged read followed by a ranged read (full size minus what was read), and a heeded bash hint (learned average minus actual output). These are conservative estimates at ~4 bytes per token.
+**Savings** are shown at session start, in `/wit:token-audit`, in the Cost view and (optionally) in the statusline. Only heeded interventions count: a nudged read followed by a ranged read (full size minus what was read), and a heeded bash hint (the next run of that command that limits its output: learned average minus actual output). These are conservative estimates at ~4 bytes per token.
 
 Optional statusline (model, context %, cache hit %, tokens saved, cost): in `~/.claude/settings.json`, with a clone of this repo. It starts through Wit's Node launcher, as the plugin does, so a project's old Node never runs it:
 
@@ -206,7 +206,7 @@ What counts as a deploy is set with `deploy` (see [Configuration](#configuration
 ## Improvements, guardrails and experiments
 
 - **Improvements** ranks what to change next, scored as minutes saved a week × confidence ÷ (effort × (1 + risk)), each with its evidence and fix, including CI bottlenecks.
-- **Guardrails** check that a change doesn't weaken tests. `wit guard` reads the staged diff and exits 1, listing file and line, when a test was skipped or disabled (`it.skip`, `xit`, `@Disabled`, `{ skip: true }`, …) or an assertion was removed. Add `npx wit guard` to `.git/hooks/pre-commit` to run it on every commit.
+- **Guardrails** check that a change doesn't weaken tests. `wit guard` reads the staged diff and exits 1, listing file and line, when a test was skipped or disabled (`it.skip`, `xit`, `@Disabled`, `{ skip: true }`, …) or an assertion was removed. Add `npx github:niiashikwei/wit guard` to `.git/hooks/pre-commit` to run it on every commit.
 - **Experiments** measure a change: list them in `.claude/wit.json` (`"experiments": [{ "name": "cache deps", "at": "2026-11-20", "workflow": "ci" }]`) and Wit compares CI run time (or tokens per session, with `"metric": "tokens"`) before and after, with a verdict.
 
 ## Prompt Coach
@@ -216,7 +216,7 @@ The dashboard's **Coach** view answers "how well am I prompting, and what's my n
 - **A score that trends.** Each prompt is scored 0–100 by rules, for what it was for: a fix or feature is asked for context, a success check, scope and examples; a question only for being specific and the right length. The headline is a 14-day average (85+ Sharp, 70–84 Solid, 60–69 Developing), shown as "Calibrating" until 10 prompts are scored. A correction as your next message, or a run of failing tool calls, counts against a prompt.
 - **What went well and what to add.** Open any prompt for one strength, one gap and your prompt with only the missing part added, highlighted. "Show a better version" asks Claude (Haiku, through your own `claude` login) for a real rewrite: it shows the token cost first, runs only when you click, and is cached for a day. "This tip is wrong" makes that kind of tip count less.
 - **One step at a time.** Six skills with a mastery level each (Learning → Practising → Proficient → Mastered), exactly one focus tip a week with a before/after from your own history, a weekly recap, and a quiet note for a new personal best or a level-up. No streaks, points or leaderboards.
-- **Start fresh.** "Start fresh" on the Coach view (behind a confirm dialog) or `wit prompts reset` deletes this project's prompt scores and the stored text of every prompt so far (`--keep-past` keeps the text). Deleted prompts never come back, even when Wit rebuilds its store.
+- **Start fresh.** "Start fresh" on the Coach view (behind a confirm dialog) or `wit prompts reset` deletes this project's prompt scores and the stored text of every prompt so far (`--keep-past` keeps the text). Deleted prompts don't come back when Wit rebuilds its store, unless the store was too damaged to read its reset point, or you deleted its `.db` file: prompts still in Claude Code's transcripts are then stored again, and you start fresh once more. If Wit once set a damaged store aside, that file may still hold prompts: the answer names it, and deleting it clears them.
 
 `wit prompts` prints the Coach's sentence and this week's focus; `wit_prompts` serves the same over MCP.
 
@@ -251,7 +251,7 @@ Below the working-practice switches, the Practices view lists every hook, skill 
 
 - **Wit**: the hooks, skills and agents Wit's own plugin brings. Switchable, for this project only.
 - **This project**: the project's `.claude/` settings hooks, skills, commands and agents, and plugins enabled for the project. Switchable.
-- **Home directory (read-only)**: your `~/.claude` settings hooks, skills and agents, and plugins installed for you. They show on or off, but their switches are disabled: Wit never writes your home folder for these. Change them in `~/.claude` yourself. The one exception is switching the [model router](#model-router) on, which adds its hook to `~/.claude/settings.json` after a backup.
+- **Home directory (read-only)**: your `~/.claude` settings hooks, skills and agents, and plugins installed for you. They show on or off, but their switches are disabled: Wit never writes your home folder for these. Change them in `~/.claude` yourself. The one exception is switching the [model router](#model-router) on, which adds its hook to `~/.claude/settings.json` after a backup (and, once it is installed, `wit router` or starting the dashboard after an update, which may rewrite that one entry, after a backup too).
 
 On or off is read the way Claude Code reads it: a skill is off when a `permissions.deny` rule `Skill(name)` matches it, an agent when `Agent(name)` (or the older `Task(name)`) does, in the project's `settings.json`, its `settings.local.json` or your user `settings.json` (a deny anywhere wins); a plugin's items go with the plugin's `enabledPlugins` switch. Switching writes only the project's files:
 
@@ -290,10 +290,12 @@ The router sends each prompt to the cheapest model that can do it. It is off unt
 
 - **How it picks.** Free rules go first: overrides, system messages and short follow-ups. Only the rest goes to Haiku, through `ANTHROPIC_API_KEY` or your own `claude -p`. Haiku's pick is used only when it is confident, is not `main` and is not the model the session already runs on. If Haiku can't be reached, the rules decide.
 - **Overrides.** Start a prompt with `!opus`, `!sonnet`, `!haiku` or `!main` to choose the model yourself.
-- **Switching it on.** It copies its script and rules into `router/` in Wit's data home, backs up `~/.claude/settings.json` and adds its hook there. It refuses, changing nothing, if that file is not valid JSON. Switching it off only removes the flag.
+- **Switching it on.** It copies its script and rules into `router/` in Wit's data home, backs up `~/.claude/settings.json` and adds its hook there. It refuses, changing nothing, if that file is not valid JSON. Switching it off only removes the flag: the hook stays and does nothing.
+- **Updates.** When Wit starts, an installed router's script and rules are brought up to the ones it ships. Its hook in `settings.json` is rewritten only by `wit router` or the dashboard's start, after a backup. A router you never installed is never added.
+- **Removing it.** The hook does nothing once Wit's data home is gone, so it is safe to leave. To take it out, delete the `UserPromptSubmit` entry that names `router/route-prompt.py`.
 - **Learning.** `wit router tune` (or the dashboard) turns your overrides and poorly scored reroutes into examples for Haiku and moves the confidence threshold.
 - **What it shows.** The Router card in Practices shows what the router would have saved against what it really saved, by day or week, with a score for each real reroute and a table of every prompt. `wit router` prints the same totals. The router has no with/without comparison: it routes every prompt while on.
-- **Privacy.** Its log keeps the first 80 characters of each prompt, secrets masked, in Wit's data home only.
+- **Privacy.** Its log keeps the first 80 characters of each prompt, and Haiku's short reason or the error it met, secrets masked, in Wit's data home only. With `WIT_METRICS=off` it still routes and logs nothing.
 
 ## What Wit has cost, live in every view
 
@@ -334,7 +336,7 @@ Everything stays on your machine. Nothing is sent anywhere unless you set `"gh":
 | Token optimizer metrics (`~/.claude/wit/`) | counts, byte sizes, token totals, tool names, file extensions, command families from a fixed allowlist; paths, sessions and projects only as hashes salted per machine | prompts, file contents, paths, full commands, tool output |
 | Dashboard store (`~/.claude/wit/db/`) | what happened in your sessions: short excerpts of commands and hook output with secrets masked, your prompts in full (up to 8 KB, secrets masked) for the Coach, agent verdicts | agents' message bodies; prompts never appear in metrics, logs or hook output (the opt-in router's own log is the one exception: 80 characters, secrets masked) |
 
-The web server listens on 127.0.0.1 only and refuses requests not addressed to localhost. `WIT_METRICS=off` records nothing; delete a project's `.db` file to forget it, or `rm -rf ~/.claude/wit` to forget everything.
+The web server listens on 127.0.0.1 only, refuses requests not addressed to localhost, and tells the browser never to show its pages in another page's frame. `WIT_METRICS=off` records nothing but the spend you start yourself (the judges, benchmark runs, Scan): when, which of them, the amounts and the project's folder, never text, so your budget still holds. A project whose hooks an older Wit timed runs its own copy of the timer, which still writes its timings until you run `wit init` again there. Delete a project's `.db` file, and any `.db.broken` files beside it (a damaged store Wit set aside), to forget it, or `rm -rf ~/.claude/wit` to forget everything (if the model router was set up by Wit 2.16.0 or older, start the dashboard or run `wit router` once first: its older hook blocks prompts when its script is gone).
 
 ## Reference
 
@@ -428,7 +430,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 | `wit_inventory` | What the project has set up and where |
 | `wit_projects` | Every project with Claude Code history |
 | `wit_router`, `wit_practices` | The model router's would-have-saved numbers; the working practices with and without |
-| `wit_products` | Each AI product's sessions, prompts, tokens and honest cost, where it is set up, and the most used tools across products |
+| `wit_products` | Each AI product's sessions, prompts, tokens and honest cost, where it is set up, the most used tools across products, and what Wit could not read (a failed read, skipped log lines, unread documents) |
 | `wit_what_changed` | The toolset's changes, newest first |
 | `wit_compare` | Two products, or before and after a moment: each metric with its interval, the verdict and confounders |
 | `wit_targets` | Your targets, each with its value, how much is reached and whether it is met |
@@ -440,7 +442,7 @@ The plugin's `wit` MCP server is read-only, except the Coach's judge and feedbac
 
 ### HTTP API
 
-The dashboard's server answers every read tool at `GET /api/<tool>` (for example `/api/wit_overview`) and pushes live updates over `/api/stream`. The write tools need a `POST` with the header `x-wit: 1`, from the page's own origin; anything else is refused. They are never offered over MCP: `wit_targets_init`, `wit_budget_set`, `wit_rate_set` (your rate in dollars an hour, machine-wide or for this project; kept in Wit's data home, never in the repo), `wit_pick_folder`, `wit_scan`, `wit_trial_start`, `wit_trial_end`, `wit_bench_run`, `wit_router_toggle`, `wit_router_tune`, `wit_item_toggle`, `wit_practice_toggle`, `wit_practices_all`, `wit_practice_score`, `wit_action_apply`, `wit_action_undo`, `wit_action_dismiss`, `wit_prompts_reset`, `wit_mute` and `wit_unmute`.
+The dashboard's server answers every read tool at `GET /api/<tool>` (for example `/api/wit_overview`) and pushes live updates over `/api/stream`. The write tools need a `POST` with the header `x-wit: 1`, from the page's own origin, whichever way the address is spelled (`/api/wit_budget_set` or `/api/budget_set`); anything else is refused before the tool runs. They are never offered over MCP: `wit_targets_init`, `wit_budget_set`, `wit_rate_set` (your rate in dollars an hour, machine-wide or for this project; kept in Wit's data home, never in the repo), `wit_pick_folder`, `wit_scan`, `wit_trial_start`, `wit_trial_end`, `wit_bench_run`, `wit_router_toggle`, `wit_router_tune`, `wit_item_toggle`, `wit_practice_toggle`, `wit_practices_all`, `wit_practice_score`, `wit_action_apply`, `wit_action_undo`, `wit_action_dismiss`, `wit_prompts_reset`, `wit_mute`, `wit_unmute`, `wit_replay_run` and `wit_replay_cancel`.
 
 ### Configuration
 
@@ -472,13 +474,13 @@ The dashboard's server answers every read tool at `GET /api/<tool>` (for example
 | Variable | Effect |
 |---|---|
 | `WIT_GUARD=off\|warn\|nudge` | Override the read guard mode |
-| `WIT_METRICS=off` | Record no token metrics |
+| `WIT_METRICS=off` | Record nothing: no metrics, hook spend, practice arms or hook timings. Still logged, as amounts and never text, so the budget holds: spend you start yourself (the judges, benchmark runs, Scan). In a project timed by 2.16.0 or older, run `wit init` again: its copy of the timer still writes |
 | `WIT_MODEL_HINT=on` | A one-line hint when a light question goes to Opus or Fable |
 | `WIT_UPDATE_CHECK=off` | No daily update check |
 | `WIT_AUTO_UPDATE=on\|off` | Update automatically when a new version is out |
 | `WIT_NODE` | The Node that runs Wit's hooks, MCP server and commands (by default Wit picks the first Node 23.6+ that runs) |
 | `WIT_NODE_DIRS` | The fixed folders, colon-separated, that are searched for Node last (default `/opt/homebrew/bin:/usr/local/bin:/usr/bin`) |
-| `WIT_HOME` | Wit's data home (default `~/.claude/wit`) |
+| `WIT_HOME` | Wit's data home (default `~/.claude/wit`; a leading `~` is the home folder) |
 | `WIT_DB` | Use this one store file |
 | `WIT_LOG_DIR` | The hook log folder |
 | `WIT_PROJECT` | The project to watch |
@@ -487,7 +489,7 @@ The dashboard's server answers every read tool at `GET /api/<tool>` (for example
 
 ### Data location and upgrading
 
-All of Wit's data lives in `~/.claude/wit/`: `tuning.json` and metrics for the token optimizer, `db/<project>.db` (one SQLite file per project) for the dashboard, and `logs/<project>/` for hook logs (`runs.jsonl`, `events.jsonl`; format in [docs/wit-data.md](docs/wit-data.md)). Also there: `spend.jsonl` (what Wit itself spent), `backups/` (the exact bytes before every change), `exports/` (offline snapshots), `practices/` (`state.json`, the switches, and the with/without record), `router/` (the model router's script, rules and log), `prices.json` (your own prices), `scan.json` (the Scan cache) and `trials.json` (Discover's trials).
+All of Wit's data lives in `~/.claude/wit/`: `tuning.json` and metrics for the token optimizer, `db/<project>.db` (one SQLite file per project; a damaged one is kept beside it as `<project>.db.broken` and a new one is made) for the dashboard, and `logs/<project>/` for hook logs (`runs.jsonl`, `events.jsonl`; format in [docs/wit-data.md](docs/wit-data.md)). Also there: `spend.jsonl` (what Wit itself spent), `backups/` (the exact bytes before every change), `exports/` (offline snapshots), `practices/` (`state.json`, the switches, and the with/without record), `router/` (the model router's script, rules and log), `prices.json` (your own prices), `scan.json` (the Scan cache) and `trials.json` (Discover's trials).
 
 Upgrading from a release before 1.0.0: data from the old app-data folder and the old per-repository log folders is copied into `~/.claude/wit/` once, the first time it's needed; the old folders are left for you to delete. Environment variables from earlier releases still work for this release; switch to the `WIT_*` names. See [CHANGELOG.md](CHANGELOG.md).
 

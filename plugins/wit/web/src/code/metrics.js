@@ -2,7 +2,7 @@
 // success, commits to main) and Code (the common static-analysis, testing and design metrics), each row
 // with its value now, a rating, what it is and how Wit measures it. The words come from the metric
 // registry; DORA is rated by its own bands (elite to low), the rest by the registry's.
-import { BAND_LABEL, STATUS_LABEL, bandOf, bandStatus, esc, fmtMs, fmtNum, fmtPct, fmtUnit, pill } from "../format.js";
+import { BAND_LABEL, STATUS_LABEL, bandOf, bandStatus, countOf, esc, fmtCount, fmtMs, fmtNum, fmtPct, fmtUnit, pill } from "../format.js";
 
 export const CV_METRIC_GROUPS = [
   { name: "Pipeline", ids: ["dora.deployFrequency", "dora.leadTime", "dora.changeFailureRate", "dora.timeToRestore", "ci.buildDuration", "ci.buildSuccess", "git.commitsToMain"] },
@@ -17,7 +17,6 @@ export const CV_METRIC_GROUPS = [
 ];
 export const CV_METRIC_IDS = CV_METRIC_GROUPS.flatMap((g) => g.ids);
 const GROUP_OF = Object.fromEntries(CV_METRIC_GROUPS.flatMap((g) => g.ids.map((id) => [id, g.name])));
-const plural = (n, one, many = `${one}s`) => `${fmtNum(n)} ${n === 1 ? one : many}`;
 
 const pct = (v) => fmtPct(v, v < 0.1 && v > 0 ? 1 : 0);
 const NO_SCAN = "No code scan yet.";
@@ -28,17 +27,17 @@ const CODE = {
   "code.complexity": { get: (m) => m.complexity, show: pct, empty: NO_FNS },
   "code.cognitive": { get: (m) => m.cognitive, show: pct, empty: NO_FNS },
   "code.maintainability": { get: (m) => m.maintainability, show: (v) => v.toFixed(1), empty: NO_FNS },
-  "code.duplication": { get: (m) => m.duplication.share, show: (v, m) => `${pct(v)} · ${fmtNum(m.duplication.lines)} lines`, empty: "No code lines scanned." },
+  "code.duplication": { get: (m) => m.duplication.share, show: (v, m) => `${pct(v)} · ${fmtCount(m.duplication.lines, "line")}`, empty: "No code lines scanned." },
   "code.nesting": { get: (m) => m.nesting, show: pct, empty: NO_FNS },
-  "code.size": { get: (m) => m.size.nloc, show: (v, m) => `${fmtNum(v)} lines · ${fmtNum(m.size.files)} files · ${fmtNum(m.size.functions)} functions`, empty: NO_SCAN },
+  "code.size": { get: (m) => m.size.nloc, show: (v, m) => `${fmtCount(v, "line")} · ${fmtCount(m.size.files, "file")} · ${fmtCount(m.size.functions, "function")}`, empty: NO_SCAN },
   "coverage.lines": { get: (m) => m.coverageLines, show: pct, empty: "No coverage report has measured these files." },
   "coverage.branches": { get: (m) => m.coverageBranches, show: pct, empty: "No coverage report has measured branches in these files." },
-  "code.churn": { get: (m) => m.churnPerWeek, show: (v) => `${fmtNum(Math.round(v))} lines/wk`, empty: "The range has no length." },
+  "code.churn": { get: (m) => m.churnPerWeek, show: (v) => `${fmtCount(Math.round(v), "line")}/wk`, empty: "The range has no length." },
   "tests.testedness": { get: (m) => m.testedness, show: (v) => `${v.toFixed(1)} per 100 lines`, empty: "No source lines scanned." },
-  "code.changeRisk": { get: (m) => m.changeRisk.share, show: (v, m) => `${pct(v)} · ${fmtNum(m.changeRisk.risky)} of ${plural(m.changeRisk.measured, "file")}`, empty: "No coverage report has measured these files." },
+  "code.changeRisk": { get: (m) => m.changeRisk.share, show: (v, m) => `${pct(v)} · ${fmtNum(m.changeRisk.risky)} of ${fmtCount(m.changeRisk.measured, "file")}`, empty: "No coverage report has measured these files." },
   "arch.instability": { get: (m) => m.instability, show: (v) => v.toFixed(2), empty: "No imports between modules." },
-  "arch.coupling": { get: (m) => m.coupling.median, show: (v, m) => `${plural(v, "file")}${m.coupling.share == null ? "" : ` · ${pct(m.coupling.share)} of the others`}`, empty: "No source files scanned." },
-  "code.cohesion": { get: (m) => m.cohesion.share, show: (v, m) => `${pct(v)} · ${plural(m.cohesion.classes, "class", "classes")}`, empty: "No class with two or more methods." },
+  "arch.coupling": { get: (m) => m.coupling.median, show: (v, m) => `${fmtCount(v, "file")}${m.coupling.share == null ? "" : ` · ${pct(m.coupling.share)} of the others`}`, empty: "No source files scanned." },
+  "code.cohesion": { get: (m) => m.cohesion.share, show: (v, m) => `${pct(v)} · ${fmtCount(m.cohesion.classes, "class", "classes")}`, empty: "No class with two or more methods." },
   "code.hotspots": { get: (m) => m.hotspots, show: fmtNum, empty: NO_SCAN },
   "arch.cycles": { get: (m) => m.cycles, show: fmtNum, empty: NO_SCAN },
 };
@@ -57,7 +56,7 @@ const DORA = {
 const noRuns = (p) => `No CI runs on ${p.mainBranch ?? "the main branch"} read: turn on GitHub reading, or nothing has run.`;
 const PIPE = {
   "ci.buildDuration": { get: (p) => p.buildDurationP50, show: fmtMs, empty: (p) => (p.builds ? "No green build with a duration in the range." : noRuns(p)) },
-  "ci.buildSuccess": { get: (p) => p.buildSuccess, show: (v, p) => `${pct(v)} · ${plural(p.builds, "build")}`, empty: noRuns },
+  "ci.buildSuccess": { get: (p) => p.buildSuccess, show: (v, p) => `${pct(v)} · ${fmtCount(p.builds, "build")}`, empty: noRuns },
   "git.commitsToMain": { get: (p) => p.commitsToMainPerWeek, show: (v) => `${v}/wk`, empty: () => "No git history read." },
 };
 
@@ -114,7 +113,7 @@ export function cvMetrics(rows, ctx) {
 export function cvCopies(copies, href) {
   const place = (p) => `<a href="${esc(href(p.path))}" data-focus="${esc(p.path)}">${esc(p.path)}</a> lines ${esc(p.startLine)}–${esc(p.endLine)}`;
   const size = (g) => g.reduce((t, p) => t + p.endLine - p.startLine + 1, 0);
-  const items = copies.map((g) => `<li>${g.map(place).join(", ")} <span class="meta">${esc(`${fmtNum(size(g))} lines in ${g.length} ${g.length === 1 ? "place" : "places"}`)}</span></li>`).join("");
+  const items = copies.map((g) => `<li>${g.map(place).join(", ")} <span class="meta">${esc(`${fmtCount(size(g), "line")} in ${countOf(g.length, "place")}`)}</span></li>`).join("");
   return `<section class="cv-dups" aria-labelledby="cv-dup-h"><h3 id="cv-dup-h">Duplicated code</h3>${items ? `<ol class="plain">${items}</ol>` : '<p class="meta">No duplicated code: no run of 50 tokens appears twice.</p>'}</section>`;
 }
 

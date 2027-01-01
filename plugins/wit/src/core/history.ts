@@ -3,10 +3,11 @@
  * its own version and its own lists of tables, so a main-store version bump never touches it, and a
  * History rebuild never touches the main store.
  */
-import { existsSync, renameSync, rmSync, statSync } from "node:fs";
+import { existsSync, rmSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { DatabaseSync, type SQLInputValue } from "node:sqlite";
-import { dataDir, env, slug } from "./paths.ts";
+import { FILES, setAside, UNREADABLE } from "./damaged.ts";
+import { dataDir, env, guarded, slug } from "./paths.ts";
 import { getMeta, ownFiles, privateFolder, setMeta } from "./store.ts";
 
 /** Raise when a derived table changes: the filler rebuilds them, keeping the blob scans. */
@@ -271,16 +272,17 @@ export interface History {
 const memory = new Map<string, DatabaseSync>();
 
 /** SQLite's result codes for a history.db that is damaged: one it can't open (CANTOPEN), corrupt (CORRUPT) or not a database (NOTADB). */
-export const DAMAGED: readonly number[] = [14, 11, 26];
+export const DAMAGED: readonly number[] = [14, ...UNREADABLE];
 
 /**
  * Where a project's history.db lives: `<dataDir>/<slug>.history.db` beside its store, or
  * `<WIT_DB>.<slug>.history.db` under a file WIT_DB (one file per root), or nowhere (null) under
- * ":memory:", where one in-memory connection per process and root is kept instead.
+ * ":memory:", where one in-memory connection per process and root is kept instead. In a test, never a
+ * file inside the account's real ~/.claude (PRIV-7).
  */
 export function historyPath(root: string, db = env("DB")): string | null {
   if (db === ":memory:") return null;
-  return db ? `${db}.${slug(root)}.history.db` : join(dataDir(), `${slug(root)}.history.db`);
+  return db ? guarded(`${db}.${slug(root)}.history.db`) : join(dataDir(), `${slug(root)}.history.db`);
 }
 
 /**
@@ -306,7 +308,7 @@ export function openHistory(root: string, { path = historyPath(root), filler = f
     return { db, state: prepare(db, filler) };
   }
   if (filler) {
-    const aside = broken(path) ? setAside(path) : null;
+    const aside = broken(path) ? replaceAside(path) : null;
     const db = create(path);
     let state: HistoryState;
     try {
@@ -408,12 +410,10 @@ function requestsIn(db: DatabaseSync): number {
 }
 
 /** Moves a broken file and its -wal and -shm to `*.broken` (replacing an older set) and says where. */
-function setAside(path: string): string {
+function replaceAside(path: string): string {
   const aside = `${path}.broken`;
-  const ends = ["", "-wal", "-shm"];
-  for (const e of ends) rmSync(aside + e, { recursive: true, force: true });
-  for (const e of ends.filter((e) => existsSync(path + e))) renameSync(path + e, aside + e);
-  return aside;
+  for (const end of FILES) rmSync(aside + end, { recursive: true, force: true });
+  return setAside(path, aside);
 }
 
 const REPLAY_COLS = "sha, command_hash, lockfile_hash, verdict, red, green, tests, started_at, ended_at, state, seq";

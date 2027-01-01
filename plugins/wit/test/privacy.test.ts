@@ -1,5 +1,6 @@
 // Privacy contract (PRIV-1, PRIV-2, PRIV-3, PRIV-4).
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -125,6 +126,24 @@ test("WIT_METRICS=off with every practice on, through every hook event: only the
   assert.ok(!(tuning.history?.length) && !tuning.saved, "tuning.json keeps no history or savings");
   assert.deepEqual(files(w.env.HOME!), userHome, "nothing in the home folder");
   assert.deepEqual(files(w.work).sort(), [w.big, w.small].sort(), "nothing in the project");
+});
+
+// @req PRIV-2 ROUTE-9
+test("WIT_METRICS=off with the router on: the hook still routes and writes no log line", () => {
+  for (const off of ["off", "OFF"]) {
+    const w = new Wit();
+    mkdirSync(join(w.home, "router"));
+    writeFileSync(join(w.home, "router", "enabled"), "");
+    const route = (prompt: string) => {
+      const env = { ...w.env, WIT_METRICS: off, ROUTER_DISABLE_LLM: "1" };
+      const r = spawnSync("python3", [join(PLUGIN, "router", "route-prompt.py")], { input: JSON.stringify({ prompt, session_id: "s1" }), env, encoding: "utf8" });
+      assert.deepEqual([r.status, r.stderr], [0, ""]);
+      return JSON.parse(r.stdout).hookSpecificOutput.additionalContext as string;
+    };
+    assert.match(route("!opus redesign the cache layer"), /deep-reasoner subagent \(opus\)/);
+    assert.match(route("where is the retry logic for webhooks handled"), /wit:scout subagent \(haiku\)/);
+    assert.deepEqual(files(w.home), [join(w.home, "router", "enabled")]);
+  }
 });
 
 // @req PRIV-3

@@ -81,7 +81,7 @@ export function pickedEntity(e: { section: string; key: string }, p: Omit<Pick, 
 /** The headline, with the commits HEAD's branch has past B₀ named: they aren't counted. */
 function headlineOf(s: Summary, head: Head): string {
   const k = head.aheadOfMain;
-  return k ? `${s.headline.text}. ${k} commit${k === 1 ? "" : "s"} on ${head.branch ?? "HEAD"} are not counted; see wit_codebase` : s.headline.text;
+  return k ? `${s.headline.text}. ${k} commit${k === 1 ? "" : "s"} on ${head.branch ?? "HEAD"} ${k === 1 ? "is" : "are"} not counted; see wit_codebase` : s.headline.text;
 }
 
 /** The newest release tags (`TAGS`), "+N more" past them. */

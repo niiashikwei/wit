@@ -31,12 +31,14 @@ export const RULE_NAMES                         = {
 
 /** Coverage may wobble this many points from rounding without counting as a drop. */
 export const COVERAGE_TOLERANCE = 0.1;
+/** Slack for floating point: 90.2 − 90.1 is a hair over 0.1, and a drop of exactly 0.1 is allowed. Far below the 0.1 between two one-decimal values. */
+const COVERAGE_EPSILON = 1e-9;
 
 export function coverageHolds(before          , after          )                    {
   return (["lines", "branches"]         ).flatMap((k) => {
     const [b, a] = [before[k], after[k]];
     if (b == null || a == null) return [];
-    return [{ rule: `coverage.${k}`, ok: a >= b - COVERAGE_TOLERANCE, detail: `${b}% -> ${a}%` }];
+    return [{ rule: `coverage.${k}`, ok: b - a <= COVERAGE_TOLERANCE + COVERAGE_EPSILON, detail: `${b}% -> ${a}%` }];
   });
 }
 

@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, request } from "@playwright/test";
-import { fmtMoney, fmtNum } from "../../web/src/format.js";
+import { countOf, fmtMoney, fmtNum } from "../../web/src/format.js";
 import { routerBuckets } from "../../web/src/views.js";
 import { apiQuiet, NOW, settle, uiTest, type Page } from "./fixtures.ts";
 import { answers, kpi, rowsOf, sectionOf, squash, view } from "./req-cost-helpers.ts";
@@ -101,15 +101,15 @@ test("The Router card: what it would have saved (router only or with Sonnet, by 
   const want = (rows: Router["rows"]) => rows.slice(0, 25).map((x) => [x.text, fmtMoney(x.actual), fmtMoney(x.estB), fmtMoney(Math.max(0, x.saveB))]);
   const sorted = [...r.rows].sort((a, b) => b.saveB - a.saveB || b.at - a.at);
   assert.deepEqual(await shown(), want(sorted));
-  await expect(every.locator(".eyebrow")).toHaveText(`${r.rows.length} prompts · biggest saving first`);
+  await expect(every.locator(".eyebrow")).toHaveText(`${countOf(r.rows.length, "prompt")} · biggest saving first`);
   await every.getByRole("group", { name: "Replayed route" }).getByRole("button", { name: "Haiku" }).click();
   const haiku = sorted.filter((x) => x.route === "haiku");
-  await expect(every.locator(".eyebrow")).toHaveText(`${haiku.length} prompts · biggest saving first`);
+  await expect(every.locator(".eyebrow")).toHaveText(`${countOf(haiku.length, "prompt")} · biggest saving first`);
   assert.deepEqual(await shown(), want(haiku));
   await every.getByRole("group", { name: "Replayed route" }).getByRole("button", { name: "All" }).click();
   await every.getByRole("button", { name: "Only where it would have saved $0.01 or more" }).click();
   const saving = sorted.filter((x) => x.saveB >= 0.01);
-  await expect(every.locator(".eyebrow")).toHaveText(`${saving.length} prompts · biggest saving first`);
+  await expect(every.locator(".eyebrow")).toHaveText(`${countOf(saving.length, "prompt")} · biggest saving first`);
   assert.deepEqual(await shown(), want(saving));
   // Its numbers have registry definitions.
   await page.goto(`${S.base}#glossary`);

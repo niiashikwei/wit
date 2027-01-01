@@ -10,7 +10,7 @@ export { GENERATED };
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
                                                 
-import { costOf, priceOf } from "../core/pricing.js";
+import { costOf, dollarsOf, priceOf } from "../core/pricing.js";
 import {             since } from "./metrics.js";
 import { HEAVY_CONTEXT } from "../improve/improvements.js";
 import { latestCoverage } from "./pyramid.js";
@@ -146,7 +146,8 @@ export function hookWait(db              , from        , to        )            
 /**
  * What Claude Code itself says the sessions active in the range cost, over their whole life, next
  * to Wit's estimate from token counts for the same sessions' main threads (Claude Code's total
- * leaves out agents that keep their own transcript). Null when no session recorded its cost.
+ * leaves out agents that keep their own transcript). Null when no session recorded its cost; no
+ * estimate, never $0, when none of their usage has a price (PRICE-3).
  */
 export function reportedCost(db              , from        , now        ) {
   const rows = db
@@ -154,13 +155,10 @@ export function reportedCost(db              , from        , now        ) {
     .all(from, now)                                       ;
   if (!rows.length) return null;
   const used = db.prepare(
-    `select model, sum(tokens_in) as tin, sum(tokens_out) as tout, sum(tokens_cached) as cached, sum(tokens_write) as tw, sum(tokens_write_1h) as tw1h
+    `select model, sum(tokens_in) as tokensIn, sum(tokens_out) as tokensOut, sum(tokens_cached) as tokensCached, sum(tokens_write) as tokensWrite, sum(tokens_write_1h) as tokensWrite1h
        from usage where session = ? and agent_id is null group by model`,
   );
-  let estimate = 0;
-  for (const r of rows)
-    for (const u of used.all(r.session)                                                                                                   )
-      estimate += costOf(u.model, { tokensIn: u.tin, tokensOut: u.tout, tokensCached: u.cached, tokensWrite: u.tw, tokensWrite1h: u.tw1h });
+  const estimate = dollarsOf(rows.flatMap((r) => used.all(r.session)                                              )).usd;
   return { sessions: rows.length, cost: rows.reduce((s, r) => s + r.cost, 0), estimate };
 }
 
@@ -180,20 +178,24 @@ export function quality(db              , root        , range       , now       
   const tokensNew = usage.reduce((s, u) => s + u.tokens_in + u.tokens_out, 0);
   const tokensIn = usage.reduce((s, u) => s + u.tokens_in, 0);
   const cached = usage.reduce((s, u) => s + u.tokens_cached, 0);
-  const cost = usage.reduce((s, u) => s + costOf(u.model, { tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h }), 0);
+  // Priced usage only: with none there is no dollar figure, and the unpriced tokens are counted apart (PRICE-3).
+  const { usd: cost, unpriced } = dollarsOf(usage.map((u) => ({ model: u.model, tokensIn: u.tokens_in, tokensOut: u.tokens_out, tokensCached: u.tokens_cached, tokensWrite: u.tokens_write, tokensWrite1h: u.tokens_write_1h })));
   const aiAdded = ai.reduce((s, c) => s + c.added, 0);
   const sessionsCtx = contextBySession(db, from, now);
   const replies = sessionsCtx.reduce((s, x) => s + x.replies, 0);
-  const cacheReadCost = sessionsCtx.reduce((s, x) => s + x.cacheReadCost, 0);
+  const cacheReadCost = cost === null ? null : sessionsCtx.reduce((s, x) => s + x.cacheReadCost, 0);
   const wait = hookWait(db, from, now);
   const prompts = Number((db.prepare("select count(*) as n from prompts where at >= ? and at <= ?").get(from, now)                 ).n);
   const prs = Number((db.prepare("select count(*) as n from prs where last_at >= ?").get(from)                 ).n);
   const marks = db.prepare("select type, count(*) as n from marks where at >= ? group by type").all(from)                                 ;
   const mark = (t        ) => Number(marks.find((m) => m.type === t)?.n ?? 0);
   const sessions = Number((db.prepare("select count(distinct session) as n from prompts where at >= ?").get(from)                 ).n);
-  const toolRuns = db.prepare("select outcome, count(*) as n from runs where kind = 'tool' and started_at >= ? group by outcome").all(from)                                    ;
+  const toolRuns = db.prepare("select outcome, count(*) as n from runs where kind = 'tool' and started_at >= ? and started_at <= ? group by outcome").all(from, now)                                    ;
+  const toolCount = (outcome        ) => Number(toolRuns.find((r) => r.outcome === outcome)?.n ?? 0);
   const toolTotal = toolRuns.reduce((s, r) => s + Number(r.n), 0);
-  const toolErrors = Number(toolRuns.find((r) => r.outcome === "error")?.n ?? 0);
+  const toolErrors = toolCount("error");
+  // A call with no result yet is neither a pass nor a failure: the rate is over calls that finished, as Targets and Compare count it.
+  const toolFinished = toolErrors + toolCount("ok");
   const testLines = (rows           ) => {
     const code = rows.filter((r) => isCode(r.path));
     const test = code.filter((r) => isTestFile(r.path)).reduce((s, r) => s + r.added, 0);
@@ -237,15 +239,16 @@ export function quality(db              , root        , range       , now       
     efficiency: {
       tokensNew,
       cost,
+      unpriced,
       tokensPerCommit: ai.length ? tokensNew / ai.length : null,
-      costPerCommit: ai.length ? cost / ai.length : null,
+      costPerCommit: cost !== null && ai.length ? cost / ai.length : null,
       tokensPerLine: aiAdded ? tokensNew / aiAdded : null,
       cacheHit: cached + tokensIn ? cached / (cached + tokensIn) : null,
       // What carrying the conversation costs: context re-read on each reply, and its share of the bill.
       contextPerReply: replies ? sessionsCtx.reduce((s, x) => s + x.contextPerReply * x.replies, 0) / replies : null,
       cacheReadCost,
       reported,
-      cacheReadShare: cost ? cacheReadCost / cost : null,
+      cacheReadShare: cost ? cacheReadCost  / cost : null,
       heavySessions: sessionsCtx.filter((x) => x.contextPerReply > HEAVY_CONTEXT).slice(0, 8),
     },
     process: {
@@ -257,7 +260,7 @@ export function quality(db              , root        , range       , now       
       corrections: tasks?.corrected ?? null,
       correctionRate: tasks?.tasks ? tasks.corrected / tasks.tasks : null,
       toolCalls: toolTotal,
-      toolErrorRate: toolTotal ? toolErrors / toolTotal : null,
+      toolErrorRate: toolFinished ? toolErrors / toolFinished : null,
       hookWaitMs: wait.ms,
       hookWaitPerPrompt: prompts && wait.runs ? wait.ms / prompts : null,
       hookWait: { ms: wait.ms, byHook: wait.byHook },

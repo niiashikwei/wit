@@ -1,10 +1,10 @@
 // The data store's exact edges: the shipped defaults, the salt's privacy, the metrics timestamp, the
 // savings rule, the "k" boundary, line counting at its buffer and cap, and the command-family allowlist.
 import assert from "node:assert/strict";
-import { readFileSync, statSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, utimesSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { test } from "node:test";
-import { DEFAULTS, commandFamily, countLines, fmtTokens, h, loadState, loadTuning, log, recordSaving } from "../src/hooks/store.ts";
+import { type TestContext, test } from "node:test";
+import { DEFAULTS, commandFamily, countLines, fmtTokens, h, limitsOutput, loadState, loadTuning, log, recordSaving, stateDir, withState, writeAtomic } from "../src/hooks/store.ts";
 import { tempDir } from "./hooks-helpers.ts";
 
 const MB = 1024 * 1024;
@@ -135,6 +135,142 @@ test("command families: env assignments and paths are dropped, only allowlisted 
     ["./bin/git", "git"],
     ["myscript test", "other"],
     ["status git", "other"],
+    // The failure-keeping prefix the bash hint suggests is not the command (SAVE-1).
+    ["set -o pipefail; pytest | tail -n 60", "pytest"],
+    ["  set  -euo  pipefail && npm test", "npm test"],
+    ["set -o pipefail\nCI=1 npm test", "npm test"],
+    ["set -o pipefail", "other"],
+    ["set -x; pytest", "other"],
+    ["echo set -o pipefail; pytest", "other"],
   ];
   for (const [cmd, want] of cases) assert.equal(commandFamily(cmd), want, cmd);
+});
+
+// @req HOOK-5 SAVE-1
+test("a command limits its output with -q, | tail or | head, each on its own, and not otherwise", () => {
+  for (const cmd of ["pytest -q", "pytest | tail -n 60", "pytest | head"]) assert.equal(limitsOutput(cmd), true, cmd);
+  for (const cmd of ["pytest", "pytest tests-q", "tail log", "head log", ""]) assert.equal(limitsOutput(cmd), false, cmd);
+});
+
+/** A clock that only waiting moves, starting at a whole second; `waits` is each wait's arguments after its array. */
+function fakeClock(t: TestContext) {
+  const clock = { now: 1_800_000_000_000, waits: [] as unknown[][] };
+  t.mock.method(Date, "now", () => clock.now);
+  t.mock.method(Atomics, "wait", (_: Int32Array, ...args: number[]) => {
+    clock.waits.push(args);
+    clock.now += args[2]!;
+    return "timed-out";
+  });
+  return clock;
+}
+/** Session `s`'s lock as another hook made it, `at` ms on the clock. */
+function lockedAt(at: number) {
+  mkdirSync(stateDir(), { recursive: true });
+  const path = join(stateDir(), "s.lock");
+  writeFileSync(path, "");
+  utimesSync(path, at / 1000, at / 1000);
+  return path;
+}
+
+// @req HOOK-3
+test("a session's state is changed under its lock: the lock is there during the change, gone after it, and gone when the change fails", () => {
+  withHome(() => {
+    const lock = join(stateDir(), "s.lock");
+    const got = withState("s", (s) => {
+      assert.ok(existsSync(lock));
+      s.saved = 5;
+      return "done";
+    });
+    assert.equal(got, "done");
+    assert.equal(loadState("s").saved, 5);
+    assert.throws(() => withState("s", (s) => { s.saved = 6; throw new Error("no"); }), /^Error: no$/);
+    assert.equal(loadState("s").saved, 5, "a failed change writes nothing");
+    assert.deepEqual(readdirSync(stateDir()), ["s.json"]);
+  });
+});
+
+// @req HOOK-3 HOOK-6 PERF-2
+test("a lock another hook holds is waited for, 2 ms at a time and 50 ms in all; then the caller is told, nothing is changed and nothing throws", (t) => {
+  withHome(() => {
+    const clock = fakeClock(t);
+    const lock = lockedAt(clock.now);
+    const never = () => assert.fail("changed without the lock");
+    assert.equal(withState("s", never), null);
+    assert.deepEqual(clock.waits, Array(25).fill([0, 0, 2]));
+    assert.deepEqual(readdirSync(stateDir()), ["s.lock"], "the other hook's lock is left alone");
+    // A lock whose age can't be read (let go between the two looks) is not one to take over.
+    symlinkSync(join(stateDir(), "gone"), lock.replace("s.lock", "t.lock"));
+    assert.equal(withState("t", never), null);
+  });
+});
+
+// @req HOOK-3
+test("a lock let go while a hook waits is had at once", (t) => {
+  withHome(() => {
+    const clock = fakeClock(t);
+    const lock = lockedAt(clock.now);
+    t.mock.method(Atomics, "wait", () => { renameSync(lock, `${lock}.gone`); return "timed-out"; });
+    assert.equal(withState("s", () => "had"), "had");
+  });
+});
+
+// @req HOOK-3
+test("a lock older than 2 seconds was left by a hook that crashed, and is taken over; one of exactly 2 seconds is not", (t) => {
+  withHome(() => {
+    const clock = fakeClock(t);
+    lockedAt(clock.now);
+    clock.now += 2001;
+    assert.equal(withState("s", () => "had"), "had");
+    assert.deepEqual(clock.waits, [], "with no wait");
+    // At exactly 2 s it is still waited for; the first wait makes it older, and it is taken then.
+    clock.now = 1_800_000_010_000;
+    lockedAt(clock.now);
+    clock.now += 2000;
+    assert.equal(withState("s", () => "had"), "had");
+    assert.deepEqual(clock.waits, [[0, 0, 2]]);
+  });
+});
+
+// @req HOOK-3 HOOK-6
+test("a lock another hook removes first, a crashed one's or this hook's own, breaks nothing", (t) => {
+  withHome(() => {
+    const at = 1_800_000_000_000;
+    const lock = lockedAt(at);
+    let looks = 0;
+    t.mock.method(Date, "now", () => {
+      if (++looks === 2) rmSync(lock); // after its age was read, before it is taken over
+      return at + 3000;
+    });
+    assert.equal(withState("s", () => "had"), "had");
+    assert.equal(looks, 2);
+    assert.equal(withState("s", () => (rmSync(lock), "done")), "done");
+    assert.deepEqual(readdirSync(stateDir()), ["s.json"]);
+  });
+});
+
+// @req HOOK-3 HOOK-6
+test("a lock that can't be made at all, in a folder that can't be written, is an error at once: the hook stays silent instead of waiting", (t) => {
+  withHome(() => {
+    const clock = fakeClock(t);
+    mkdirSync(stateDir(), { recursive: true });
+    chmodSync(stateDir(), 0o555);
+    try {
+      assert.throws(() => withState("s", () => "had"), /EACCES/);
+      assert.deepEqual(clock.waits, []);
+    } finally {
+      chmodSync(stateDir(), 0o755);
+    }
+  });
+});
+
+// @req HOOK-3
+test("a file written whole goes through a temporary file of this process's own, so two writers never share one", () => {
+  withHome((dir) => {
+    const path = join(dir, "f.json");
+    writeFileSync(`${path}.tmp`, "another writer's");
+    writeAtomic(path, "mine");
+    assert.equal(readFileSync(path, "utf8"), "mine");
+    assert.equal(readFileSync(`${path}.tmp`, "utf8"), "another writer's");
+    assert.deepEqual(readdirSync(dir).sort(), ["f.json", "f.json.tmp"], "and its own is gone");
+  });
 });

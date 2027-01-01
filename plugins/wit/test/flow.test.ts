@@ -228,9 +228,9 @@ test("Delivery gives what Claude cost per deploy, and the local pipeline, over t
   const db = openStore(":memory:");
   db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, tokens_write) values ('s', 'm1', ?, 'claude-opus-4-1', 10000, 20000, 0, 0), ('s', 'm2', ?, 'claude-opus-4-1', 1, 1, 0, 0)").run(NOW - DAYS(2), NOW - DAYS(60));
   const spent = costOf("claude-opus-4-1", { tokensIn: 10000, tokensOut: 20000, tokensCached: 0, tokensWrite: 0 });
-  assert.ok(Math.abs(spend(db, NOW - DAYS(7), NOW) - spent) < 1e-9);
+  assert.ok(Math.abs(spend(db, NOW - DAYS(7), NOW).usd! - spent) < 1e-9);
   const cfg = { ...DEFAULTS, deploy: "merge-to-main" };
-  assert.deepEqual(dora(db, "7d", NOW, cfg).cost, { total: spend(db, NOW - DAYS(7), NOW), perDeploy: null }, "no deploys: no cost per deploy");
+  assert.deepEqual(dora(db, "7d", NOW, cfg).cost, { total: spend(db, NOW - DAYS(7), NOW).usd, perDeploy: null, unpriced: 0 }, "no deploys: no cost per deploy");
   db.prepare("insert into deploys (id, at, source, sha, status) values ('git:a', ?, 'git', 'a', 'success'), ('git:b', ?, 'git', 'b', 'success')").run(NOW - DAYS(3), NOW - DAYS(1));
   const d = dora(db, "7d", NOW, cfg);
   assert.ok(Math.abs(d.cost.perDeploy! - spent / 2) < 1e-9);
@@ -238,6 +238,35 @@ test("Delivery gives what Claude cost per deploy, and the local pipeline, over t
 });
 
 const DAYS = (n: number) => n * 86_400_000;
+
+// @req PRICE-3 FLOW-7
+test("a range with only unpriced usage has no cost per deploy, never $0, and its tokens are counted apart", () => {
+  const db = openStore(":memory:");
+  const use = db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, tokens_write) values ('s', ?, ?, ?, ?, ?, ?, 0)");
+  use.run("m1", NOW - DAYS(2), "mystery-model", 2_000_000, 900_000, 100_000);
+  db.prepare("insert into deploys (id, at, source, sha, status) values ('git:a', ?, 'git', 'a', 'success')").run(NOW - DAYS(1));
+  const cfg = { ...DEFAULTS, deploy: "merge-to-main" };
+  assert.deepEqual(spend(db, NOW - DAYS(7), NOW), { usd: null, approx: false, unpriced: 3_000_000 });
+  assert.deepEqual(dora(db, "7d", NOW, cfg).cost, { total: null, perDeploy: null, unpriced: 3_000_000 }, "one deploy, and no dollar figure to divide");
+  // With priced usage beside it the dollars are the priced part's, and the unpriced tokens are still counted.
+  use.run("m2", NOW - DAYS(2), "claude-opus-4-1", 10_000, 20_000, 0);
+  const spent = costOf("claude-opus-4-1", { tokensIn: 10_000, tokensOut: 20_000, tokensCached: 0 });
+  assert.deepEqual(dora(db, "7d", NOW, cfg).cost, { total: spent, perDeploy: spent, unpriced: 3_000_000 });
+  // A model priced as its family is priced (≈), not unpriced.
+  use.run("m3", NOW - DAYS(2), "claude-opus-9", 1_000_000, 0, 0);
+  assert.deepEqual(spend(db, NOW - DAYS(7), NOW), { usd: spent + 4, approx: true, unpriced: 3_000_000 });
+  // No usage at all: nothing was priced, so there is no dollar figure either.
+  assert.deepEqual(spend(db, NOW - DAYS(90), NOW - DAYS(80)), { usd: null, approx: false, unpriced: 0 });
+});
+
+// @req PRICE-3 FLOW-7
+test("deploy frequency's subtitle says unpriced where the answer does, never $0 per deploy", () => {
+  const d = { deploys: 1, recent: [] as unknown[] };
+  assert.equal(deploySub({ ...d, cost: { total: null, perDeploy: null, unpriced: 3_000_000 } }), "3.0M tokens unpriced · no deploys in range");
+  assert.equal(deploySub({ ...d, cost: { total: 9, perDeploy: 9, unpriced: 1500 } }), "≈$9.00 per deploy · 1.5k tokens unpriced · no deploys in range");
+  assert.equal(deploySub({ ...d, cost: { total: 9, perDeploy: 9, unpriced: 0 } }), "≈$9.00 per deploy · no deploys in range");
+  assert.equal(deploySub({ ...d, deploys: 0, cost: { total: null, perDeploy: null, unpriced: 3_000_000 } }), "no deploys in range", "with no deploys there is no cost per deploy to qualify");
+});
 
 // @req FLOW-5 COST-7 QUAL-8
 test("the AI tab shows time waited on you, the main session's share and the reviewers' catch rates", () => {

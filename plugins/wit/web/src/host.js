@@ -2,6 +2,7 @@
  * The page's own small rules, apart from its DOM: where a chart tip goes (UI-31), how long a toast
  * stays (UI-33), and what a desktop-app page says when it can't reach Wit or ask Claude (UI-32).
  */
+import { countOf } from "./format.js";
 
 /** Where a tip of size w×h goes for a point (x, y): 12 px right and above it, kept 8 px inside the screen. */
 export function tipPlace(x, y, w, h, viewW) {
@@ -33,7 +34,7 @@ export function explainPrompt(i, k) {
 Improvement: ${i.title}
 Evidence: ${i.evidence}
 Suggested fix: ${i.how}
-Context, last 7 days: ${k.hookRuns} hook runs, p95 ${k.hookP95}, ${k.blocks} blocks, ${k.hintsConverted}/${k.hints} skill hints followed, ${k.agentRuns} agent runs over ${k.sessions} sessions.`;
+Context, last 7 days: ${countOf(k.hookRuns, "hook run")}, p95 ${k.hookP95}, ${countOf(k.blocks, "block")}, ${k.hintsConverted}/${k.hints} skill hints followed, ${countOf(k.agentRuns, "agent run")} over ${countOf(k.sessions, "session")}.`;
 }
 
 /** What Explain says when Claude can't answer. */

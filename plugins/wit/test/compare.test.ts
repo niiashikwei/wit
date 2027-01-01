@@ -8,6 +8,8 @@ import { contrast, verdictOf } from "../src/analyze/practices.ts";
 import { decide } from "../src/improve/experiments.ts";
 import { measure } from "../src/improve/actions.ts";
 import { openStore } from "../src/core/store.ts";
+import { quality } from "../src/analyze/quality.ts";
+import { measures } from "../src/analyze/targets.ts";
 
 const one = (n: number) => ({ num: n, den: 1 });
 const DAY = 86_400_000;
@@ -349,4 +351,17 @@ test("units of one cluster (a session) are resampled together, and the minimum c
   assert.equal(compareUnits(A, B, { better: "higher", minUnits: 6, minObs: 12 }).verdict, "helping");
   const v = compareValues([1, 2, 3, 4, 5, 6], [11, 12, 13, 14, 15, 16], { better: "higher" }, [], { a: ["x", "x", "x", "y", "y", "y"], b: ["p", "q", "r", "s", "t", "u"] });
   assert.deepEqual([v.kA, v.kB, v.verdict], [2, 6, "early"], "plain values take their clusters beside them");
+});
+
+// @req QUAL-2
+test("Compare's tool error rate is the scorecard's and Targets' figure: failed calls out of calls that finished", () => {
+  const WEEK = 7 * DAY;
+  const db = openStore(":memory:");
+  const call = db.prepare("insert into runs (id, kind, name, session, started_at, outcome) values (?, 'tool', 'Bash', 's', ?, ?)");
+  // Three calls that passed, one that failed, two with no result yet, and one stamped after the moment asked about.
+  ["ok", "ok", "ok", "error", "running", "running"].forEach((outcome, i) => call.run(`c${i}`, T - 60_000 + i, outcome));
+  call.run("late", T + 60_000, "error");
+  const compared = comparePeriods(db, T - WEEK, T - 2 * WEEK, T).metrics.find((m) => m.id === "toolErrors")!.b;
+  assert.equal(compared, 1 / 4);
+  assert.deepEqual([quality(db, "/nowhere", "7d", T).process.toolErrorRate, measures(db, "/nowhere", T - WEEK, T, []).toolErrorRate], [compared, compared]);
 });

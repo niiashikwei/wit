@@ -95,6 +95,8 @@ test("the busy briefing: the waiting session and CI on main first, then the pric
   assert.equal(ci!.title, "CI on main fails: the integration job");
   assert.match(ci!.why, /c4e91a2.*e2e stage.*3 tests fail locally at c4e91a2.*3 commits/);
   assert.match(ci!.impact!, /inferred, not measured/);
+  const one = briefingOf({ ...busy(), ciMain: busy().ciMain!.map((c) => ({ ...c, tests: 1 })) }, rates, NOW);
+  assert.match(one.items.find((x) => x.id === "ci-main:CI")!.why, /; 1 test fails locally at c4e91a2/, "one is one");
   assert.deepEqual([ci!.open.tool, ci!.page, ci!.evidence.tab], ["wit_ci", { view: "code", pic: "delivery", metric: "ci.runs", item: "CI" }, "Code"]);
   assert.equal(e2e!.basis, "74 min/week × 4.33 ÷ 60 × $100/h · CI over the last 7 days (Improvements' rules), if you wait on each run");
   assert.deepEqual([e2e!.confidenceSource, e2e!.evidence.page, e2e!.page], ["unknown", { view: "code", pic: "delivery", metric: null, item: null }, { view: "improvements", pic: "next", metric: null, item: "ci-e2e" }]);
@@ -124,6 +126,21 @@ test("the busy briefing: the waiting session and CI on main first, then the pric
   // What a tab flags but can't rank names its page; the web turns it into a link (toHash), the briefing never builds one.
   assert.deepEqual(tab("Improvements").notRanked, [{ text: "ast-grep MCP: day 4 of 14", page: { view: "improvements", pic: "trials", metric: null, item: "3" } }]);
   assert.deepEqual([tab("Cost").line, tab("Coach").line], ["1 in the briefing: #8 Spend is rising: ≈$412.80 in 30 days", "1 in the briefing: #10 Do success-check"]);
+});
+
+// @req OVER-1 TARGET-3
+test("a missed target says its own 30 days, and is named behind a stage only when its metric is what grades that stage", () => {
+  // Targets are scored over 30 days, the scorecard over the page's range: a target missed there can be met here.
+  const over = (status: string, cacheHit: string) => briefingOf({
+    range: "7d",
+    health: { stages: [stage("ai", "AI efficiency", status, [{ id: "tokens.cacheHitRate", status: cacheHit }, { id: "process.toolErrorRate", status: "warn" }])] },
+    targets: { from: "goals.yml", targets: [{ id: "cache_hit", label: "Cache", status: "missed", metric: { id: "tokens.cacheHitRate" }, value: 0.6, target: 0.95, unit: "pct" }] },
+  }, rates, NOW);
+  const missed = over("warn", "good");
+  const item = missed.items.find((x) => x.id === "target:cache_hit")!;
+  assert.deepEqual([item.why, item.impact], ["60% against your target 95%, over the last 30 days.", "Your own target is missed."]);
+  assert.deepEqual(missed.stages.map((s) => [s.key, s.item, s.why]), [["ai", null, null]], "the week's cache figure meets the target: something else makes the stage need a look");
+  assert.deepEqual(over("bad", "bad").stages.map((s) => [s.key, s.item, s.why]), [["ai", "target:cache_hit", "missed target"]]);
 });
 
 // @req OVER-1
@@ -181,7 +198,7 @@ test("what the pages read is sent, never worked out again on the web: each item'
     ["ai", "bad", "cost", null, "target:cache_hit", "missed target"], ["code", "warn", "code", "map", null, null], ["odd", "warn", "overview", null, null, null],
   ], "a stage's own item first, else what explains it; a warn stage has its page; an unknown stage is Overview's");
   const dflt = briefingOf({ range: "7d", targets: { from: null, targets: [{ id: "tool_errors", label: "Tool errors", status: "missed", metric: null, value: 0.2, target: 0.05, unit: "pct" }] } }, rates, NOW).items[0]!;
-  assert.deepEqual([dflt.kind, dflt.noPriceWhy], ["Missed target", "Not priced: no dollar estimate yet"]);
+  assert.deepEqual([dflt.kind, dflt.noPriceWhy, dflt.why], ["Missed target", "Not priced: no dollar estimate yet", "20% against your target 5%, over the last 30 days."], "a default target says its window too");
   // A recommendation of a kind the briefing has no word for is a Try.
   const odd = briefingOf({ range: "7d", discover: { recommendations: [rec("upgrade:x", "upgrade")], trials: [] } }, rates, NOW).items.find((x) => x.id === "upgrade:x")!;
   assert.equal(odd.kind, "Try");
@@ -222,7 +239,7 @@ test("tier 1's five rules in order, none counted twice: waiting, failing on main
   assert.equal(b.totals.critical, 4);
   // A target with no metric or value: shown on the Overview, its value a dash.
   const odd = briefingOf({ range: "7d", targets: { from: "goals.yml", targets: [{ id: "deploys", label: "Deploys a week", status: "missed", metric: null, value: null, target: 2.5, unit: "perWeek" }] } }, rates, NOW).items[0]!;
-  assert.deepEqual([odd.why, odd.evidence.tab, odd.page, odd.act.how], ["– against your target 2.5.", "Overview", { view: "overview", pic: null, metric: null, item: "deploys" }, "Work toward it, or change it in .claude/wit/goals.yml"]);
+  assert.deepEqual([odd.why, odd.evidence.tab, odd.page, odd.act.how], ["– against your target 2.5, over the last 30 days.", "Overview", { view: "overview", pic: null, metric: null, item: "deploys" }, "Work toward it, or change it in .claude/wit/goals.yml"]);
   // A green CI on main and passing tests raise nothing; tests not known to be on main raise nothing.
   assert.deepEqual(briefingOf({ range: "7d", tests: { failed: 0, sha: "x" } }, rates, NOW).items, []);
   assert.deepEqual(briefingOf({ range: "7d", tests: { failed: 3, sha: null } }, rates, NOW).items, []);
@@ -319,6 +336,34 @@ test("tier 2: a fixed window per source, the range midpoint × how sure, the gra
   assert.deepEqual([rising.band, rising.why], ["warn", "up ≈$20 (20%) on the 30 days before."]);
 });
 
+// @req OVER-1 DISC-10
+test("switches away from the busiest product are priced on the same prompts: only the one worth most is in the totals, and each other names it", () => {
+  const sw = (id: string, grade: string, monthly: number | null) => rec(`switch:${id}`, "switch", { evidence: { grade }, value: { monthly } });
+  const of = (recommendations: ReturnType<typeof rec>[], more: Partial<BriefingSources> = {}) => briefingOf({ range: "7d", discover: { recommendations, trials: [] }, ...more }, rates, NOW);
+  const alt = (b: ReturnType<typeof of>) => b.items.map((x) => [x.id, x.rank, x.expectedUsdMonth, x.alternativeTo]);
+  // A drop is priced on its own tool's sessions, so it isn't an alternative to a switch.
+  const two = of([sw("codex", "A", 70), sw("gemini", "A", 80), rec("reconsider:mcp:x", "reconsider", { evidence: { grade: "D" }, value: { monthly: 50 } })], { improvements: [imp("hook-a", 36)] });
+  assert.deepEqual(alt(two), [["hook-a", 1, 130, null], ["switch:gemini", 2, 72, null], ["switch:codex", 3, 63, "switch:gemini"], ["reconsider:mcp:x", 4, 10, null]], "still ranked and priced as before");
+  assert.deepEqual(two.totals, { critical: 0, priced: 4, expectedUsdMonth: 212, timeUsd: 130, tokenUsd: 82, unpriced: 0, minutesPerWeek: 36, expectedMinutesPerWeek: 18 }, "72 + 10 of tokens, not 63 more");
+  // The one worth most is by expected value, not by its worth if it works; three switches still count one.
+  const three = of([sw("a", "D", 200), sw("b", "A", 80), sw("c", "B", 90)]);
+  assert.deepEqual([alt(three), three.totals.tokenUsd], [[["switch:b", 1, 72, null], ["switch:c", 2, 63, "switch:b"], ["switch:a", 3, 40, "switch:b"]], 72]);
+  const one = of([sw("codex", "A", 70)]);
+  assert.deepEqual([alt(one), one.totals.expectedUsdMonth], [[["switch:codex", 1, 63, null]], 63], "one switch alone is counted");
+  const equal = of([sw("gemini", "A", 70), sw("codex", "A", 70)]);
+  assert.deepEqual([alt(equal), equal.totals.expectedUsdMonth], [[["switch:codex", 1, 63, null], ["switch:gemini", 2, 63, "switch:codex"]], 63], "of two worth the same, the first by id");
+  const unpriced = of([sw("gemini", "A", null), sw("codex", "D", 70)]);
+  assert.deepEqual([alt(unpriced), unpriced.totals.expectedUsdMonth], [[["switch:codex", 1, 14, null], ["switch:gemini", 2, null, null]], 14], "a switch with no value never counts and is never marked");
+  // An agent reads it too: the items given in full say so, and the answer still fits.
+  const compact = compactBriefing(two);
+  assert.equal((compact.items[2] as { alternativeTo: string | null }).alternativeTo, "switch:gemini");
+  assert.ok(Buffer.byteLength(JSON.stringify(compact)) <= MAX_BYTES);
+  // From the sixth on an item is compact: no value to add up, so nothing to say it is left out of.
+  const six = compactBriefing(of([sw("codex", "D", 10), sw("gemini", "A", 80)], { improvements: ["a", "b", "c", "d"].map((x) => imp(`hook-${x}`, 36)) }));
+  assert.deepEqual(six.items[5], { id: "switch:codex", rank: 6, title: six.items[5]!.title, band: null, unpriced: false });
+  assert.equal(six.totals.tokenUsd, 72, "its total still counts the one switch");
+});
+
 // @req OVER-1
 test("property: tier 1 always comes before tier 2, expected value orders the priced, the unpriced come last, ranks run 1..n and no id appears twice", () => {
   let seed = 7;
@@ -346,7 +391,11 @@ test("property: tier 1 always comes before tier 2, expected value orders the pri
     assert.ok(priced.every((x, k) => k === 0 || priced[k - 1]!.expectedUsdMonth! >= x.expectedUsdMonth!), "expected value orders the priced");
     assert.deepEqual(b.items.map((x) => x.rank), b.items.map((_, k) => k + 1));
     assert.equal(new Set(b.items.map((x) => x.id)).size, b.items.length, "one item, one row");
-    assert.equal(b.totals.expectedUsdMonth, priced.reduce((t, x) => t + x.expectedUsdMonth!, 0));
+    const counted = priced.filter((x) => x.alternativeTo === null);
+    assert.equal(b.totals.expectedUsdMonth, counted.reduce((t, x) => t + x.expectedUsdMonth!, 0), "the total is the priced that are not instead of another");
+    assert.equal(b.totals.timeUsd + b.totals.tokenUsd, b.totals.expectedUsdMonth, "split by what it is paid in");
+    const switches = priced.filter((x) => x.kind === "Switch");
+    assert.deepEqual(b.items.filter((x) => x.alternativeTo !== null).map((x) => [x.id, x.alternativeTo]), switches.slice(1).map((x) => [x.id, switches[0]!.id]), "at most one switch counts, the first ranked");
   }
 });
 

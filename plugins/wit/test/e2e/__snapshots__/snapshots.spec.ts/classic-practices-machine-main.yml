@@ -13,7 +13,7 @@
 - button "What is CPU use?": ⓘ
 - button "Memory in use #"
 - button "What is Memory in use?": ⓘ
-- button "Free disk #% Bad"
+- button "Free disk #% (graded)"
 - button "What is Free disk?": ⓘ
 - button "Test command time – No data yet"
 - paragraph: # runs, # failed

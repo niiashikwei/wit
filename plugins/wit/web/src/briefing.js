@@ -4,7 +4,7 @@
 // Also flagged, the Keep, All of it with its tab filter, the tab index with its #n links and what it
 // can't rank, Right now collapsed, and the key numbers' subtitles. Pure functions, like nav.js: the
 // briefing, the page's briefing state and its clock in, HTML or plain values out.
-import { esc, fmtClock } from "./format.js";
+import { countOf, esc, fmtClock } from "./format.js";
 import { actionButton, toHash } from "./nav.js";
 import { renderStatus } from "./views.js";
 
@@ -87,6 +87,10 @@ export const briefSure = (x) => (x.confidenceSource === "unknown" ? "odds unknow
 export const briefWorth = (x) => `worth ${briefRange(x.valueUsdMonth)} if it works${x.valueUsdMonth.low === x.valueUsdMonth.high ? "" : " (unweighted)"} · ${briefSure(x)}`;
 export const briefRateText = (r) => `${briefUsd(r.usdPerHour)}/h${r.isDefault ? ", the default" : ""}`;
 export const briefPriced = (x) => x.tier === 2 && !x.unpriced && x.expectedUsdMonth != null;
+/** The priced items the value a month counts, as the briefing does: all but a switch that is instead of another. */
+export const briefCounted = (x) => briefPriced(x) && !x.alternativeTo;
+/** Why a switch isn't in the total: the rank of the one that is; "" for any other item. */
+export const briefInstead = (x, b) => (x.alternativeTo ? `Instead of #${briefItem(b, x.alternativeTo).rank}, so not in the total` : "");
 
 /** The headline: who needs you now, and the biggest win with its assumption named. */
 export function briefHeadline(b) {
@@ -165,7 +169,8 @@ export function briefValue(x, b) {
   }
   if (briefPriced(x)) {
     const time = briefIsTime(x);
-    return `<div class="brief-value"><p class="bv-main"><span class="bv-ev">≈${briefUsd(x.expectedUsdMonth)}</span> a month, expected · ${time ? `your time${esc(briefAssume(x))}` : "tokens"}</p><p class="bv-sub">${esc(briefWorth(x))}${time ? ` · at ${esc(briefRateText(b.rate))}` : ""}</p>${briefEffort(x)}</div>`;
+    const instead = briefInstead(x, b);
+    return `<div class="brief-value"><p class="bv-main"><span class="bv-ev">≈${briefUsd(x.expectedUsdMonth)}</span> a month, expected · ${time ? `your time${esc(briefAssume(x))}` : "tokens"}</p><p class="bv-sub">${esc(briefWorth(x))}${time ? ` · at ${esc(briefRateText(b.rate))}` : ""}</p>${instead ? `<p class="bv-sub">${esc(instead)}</p>` : ""}${briefEffort(x)}</div>`;
   }
   const band = x.band ? `<p class="bv-sub">${statusDot(x.band, "", true)} ${esc(SD_WORD[x.band])}</p>` : "";
   const sure = x.confidence != null ? `<p class="bv-sub">${esc(briefSure(x))}</p>` : "";
@@ -232,11 +237,12 @@ export function briefAll(b, ctx) {
   const tab = ctx.tab ?? "";
   const btn = (t, label) => `<button type="button" class="brief-f" data-act="brief-tab" data-tab="${esc(t)}" aria-pressed="${t === tab}">${esc(label)}</button>`;
   const row = (x) => {
-    const value = x.tier === 1 ? `<span class="brief-crit">critical: ranks first</span><div class="meta">${esc(x.impact ?? "")}</div>` : briefPriced(x) ? `≈${briefUsd(x.expectedUsdMonth)}<div class="meta">${esc(briefWorth(x))}</div>` : `<span class="meta">${esc(briefNoPrice(x))}</span>`;
+    const instead = briefInstead(x, b);
+    const value = x.tier === 1 ? `<span class="brief-crit">critical: ranks first</span><div class="meta">${esc(x.impact ?? "")}</div>` : briefPriced(x) ? `≈${briefUsd(x.expectedUsdMonth)}<div class="meta">${esc(briefWorth(x))}</div>${instead ? `<div class="meta">${esc(instead)}</div>` : ""}` : `<span class="meta">${esc(briefNoPrice(x))}</span>`;
     return `<tr id="brief-${esc(x.id)}" tabindex="-1"${tab && x.evidence.tab !== tab ? " hidden" : ""}><td class="num">${x.rank}</td><td>${x.band ? statusDot(x.band, "", true) : ""} <a href="${esc(briefHref(x.page))}">${esc(x.title)}</a></td><td>${esc(x.kind)}</td><td>${esc(briefPageLabel(x.evidence.page))}</td><td>${value}</td></tr>`;
   };
   const keep = b.keep ? `<tr id="brief-${esc(b.keep.id)}" tabindex="-1"${tab ? " hidden" : ""}><td></td><td>${esc(b.keep.title)}</td><td>Keep</td><td>Improvements › Next</td><td><span class="meta">Keep: already earning, not ranked or summed</span></td></tr>` : "";
-  return `<details class="brief-all" id="all-of-it" data-brief="all"${ctx.all ? " open" : ""}><summary><span class="brief-all-h">${esc(briefWords(ctx).all)}</span> <span class="meta">${b.items.length} items ranked${b.keep ? " and the Keep" : ""}</span></summary>
+  return `<details class="brief-all" id="all-of-it" data-brief="all"${ctx.all ? " open" : ""}><summary><span class="brief-all-h">${esc(briefWords(ctx).all)}</span> <span class="meta">${countOf(b.items.length, "item")} ranked${b.keep ? " and the Keep" : ""}</span></summary>
     <div class="brief-filter" role="group" aria-label="Show the items whose evidence is in">${btn("", `All ${b.items.length}`)}${briefCounts(b).map(([t, n]) => btn(t, `${t} ${n}`)).join("")}</div>
     <div class="ltbl"><table><caption class="sr">Every briefing item, ranked</caption><thead><tr><th scope="col" class="num">#</th><th scope="col">Item</th><th scope="col">Kind</th><th scope="col">Evidence in</th><th scope="col">Expected a month · worth if it works</th></tr></thead><tbody>${b.items.map(row).join("")}${keep}</tbody></table></div>
   </details>`;
@@ -303,12 +309,12 @@ export function briefFlaggedSub(b) {
   return `${by.length ? by.map(([t, n]) => `${t} ${n}`).join(" · ") : "none below the cards"} · of ${b.totals.unpriced} not priced`;
 }
 /** Critical's Why? with nothing critical: the five checks, each as it found nothing. */
-export const briefClearList = (b) => `<p>The ${b.rules.length} critical rules, checked:</p><ul class="brief-clear">${b.rules.map((r) => `<li>${esc(r.clear)}</li>`).join("")}</ul>`;
+export const briefClearList = (b) => `<p>The ${countOf(b.rules.length, "critical rule")}, checked:</p><ul class="brief-clear">${b.rules.map((r) => `<li>${esc(r.clear)}</li>`).join("")}</ul>`;
 /** The value a month's subtitle: your time and tokens, each with what it assumes and how sure. */
 export function briefValueSub(b) {
   const { timeUsd, tokenUsd } = b.totals;
   if (!timeUsd && !tokenUsd) return "nothing priced yet";
-  const priced = b.items.filter(briefPriced);
+  const priced = b.items.filter(briefCounted);
   const sure = (xs) => (xs.some((x) => x.confidenceSource === "unknown") ? "odds unknown" : `${Math.round(Math.min(...xs.map((x) => x.confidence)) * 100)}% sure`);
   const time = priced.filter(briefIsTime);
   const waits = time.filter((x) => briefAssume(x)).reduce((s, x) => s + x.expectedUsdMonth, 0);

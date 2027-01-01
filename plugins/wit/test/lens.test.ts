@@ -1,6 +1,6 @@
 // The product lens (PROD-13), the ranking across products (INV-3) and the "What changed" tool (TIME-3).
 import assert from "node:assert/strict";
-import { mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -114,6 +114,8 @@ test("one ranking of everything used across products and kinds, MCP tools counte
 
 // @req TIME-3
 test("wit_what_changed lists the toolset's changes newest first, optionally only the last N days", async () => {
+  // A folder that exists: a tool answers only for one (PRIV-6).
+  mkdirSync(join(tmp, "proj"), { recursive: true });
   const p = project(join(tmp, "proj"), { db: ":memory:", projectsDir: join(tmp, "none") });
   recordSnapshot(p.db, NOW - 40 * 86_400_000, [{ id: "skill:a", label: "a", scope: "project", version: null }]);
   recordSnapshot(p.db, NOW - 20 * 86_400_000, [{ id: "skill:a", label: "a", scope: "project", version: null }, { id: "skill:b", label: "b", scope: "project", version: null }]);

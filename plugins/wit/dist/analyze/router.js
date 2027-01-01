@@ -6,7 +6,9 @@
  * and what to do next ranked by value per minute. Pure functions; the files are read by
  * surfaces/router.ts. The free rules come from router/rules.json, shared with the live hook.
  */
+import { count } from "../core/count.js";
 import { costAt, tierOf,           } from "../core/pricing.js";
+import { letteredLines, promptWords, trimPrompt } from "../core/promptText.js";
 import { dayKey } from "./metrics.js";
                                               
 
@@ -35,10 +37,10 @@ const TIER_ROUTE                         = { 1: "haiku", 2: "sonnet", 3: "opus",
 
 /** The overrides, app-message templates and short follow-ups: no classifier needed. Null when the prompt needs one. */
 export function preRoute(prompt        , r       )                                                                        {
-  const p = prompt.trim().toLowerCase();
+  const p = trimPrompt(prompt).toLowerCase();
   for (const [tag, [route]] of Object.entries(r.overrides)) if (p.startsWith(tag)) return { source: "override", route };
   if (new RegExp(r.template).test(p)) return { source: "template", route: "main" };
-  const words = p.split(/\s+/).filter(Boolean).length;
+  const words = promptWords(p);
   if (words <= r.tinyMaxWords || (words <= r.followupMaxWords && new RegExp(r.followup).test(p))) return { source: "followup", route: "main" };
   return null;
 }
@@ -50,21 +52,23 @@ const clauseHolds = (c        , p        , raw        , words        , lines    
   !(c.none ?? []).some((x) => new RegExp(x).test(p)) &&
   (c.rawAll ?? []).every((x) => new RegExp(x).test(raw));
 
-/** The regex rules: the first rule with a matching clause wins; "main" when none does. */
-export function ruleRoute(prompt        , r       )                                              {
-  const p = prompt.trim().toLowerCase();
-  const words = p.split(/\s+/).filter(Boolean).length;
-  const lines = p.split("\n").filter((l) => /[a-z]/.test(l)).length;
+/**
+ * The regex rules: the first rule with a matching clause wins; "main" when none does. `lines` is the prompt's count
+ * of lines with letters as it was typed, for a stored prompt, whose text is one line.
+ */
+export function ruleRoute(prompt        , r       , lines = letteredLines(prompt))                                              {
+  const p = trimPrompt(prompt).toLowerCase();
+  const words = promptWords(p);
   const hit = r.rules.find((rule) => rule.clauses.some((c) => clauseHolds(c, p, prompt, words, lines)));
   return hit ? { route: hit.route, why: hit.why, rule: hit.id } : { route: "main", why: "", rule: "8" };
 }
 
                                                                                                              
 /** Where today's router would send a prompt without Haiku: the free layer, then the regex rules. */
-export function replay(prompt        , r       )         {
+export function replay(prompt        , r       , lines         )         {
   const early = preRoute(prompt, r);
   if (early) return { ...early, why: "" };
-  const { route, why } = ruleRoute(prompt, r);
+  const { route, why } = ruleRoute(prompt, r, lines);
   return { source: "rules", route, why };
 }
 
@@ -215,7 +219,7 @@ export function learn(old        , decisions            , record            )   
   }
   const notes           = [];
   const kept = [...examples.values()].slice(-20);
-  if (fromOverrides + fromReviews) notes.push(`Learned ${fromOverrides + fromReviews} labelled examples (${fromOverrides} from your overrides, ${fromReviews} from poorly scored reroutes); Haiku now sees the latest ${kept.length} as precedents.`);
+  if (fromOverrides + fromReviews) notes.push(`Learned ${count(fromOverrides + fromReviews, "labelled example")} (${fromOverrides} from your overrides, ${fromReviews} from poorly scored reroutes); Haiku now sees the latest ${kept.length} as precedents.`);
   const down = record.filter((x) => x.source === "llm" && x.effect === "cheaper");
   let conf = old.min_conf;
   if (down.length >= 10) {
@@ -251,7 +255,10 @@ export function learn(old        , decisions            , record            )   
                  
                    
               
+                                                                                                                                                      
+                             
  
+                                                             
 
 const sum = (xs          ) => xs.reduce((a, b) => a + b, 0);
 const median = (xs          ) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)] ;
@@ -276,8 +283,11 @@ export function routerReport(x             ) {
   const mix                        = { main: 0, haiku: 0, sonnet: 0, opus: 0 };
   const days = new Map                                                              ();
   let realSaved = 0;
+  let withoutLines = 0;
   for (const t of tasks) {
-    const rp = replay(t.prompt, x.rules);
+    const asked = x.asked?.get(t.id) ?? { text: t.prompt, lines: null };
+    if (asked.lines === null) withoutLines++;
+    const rp = replay(asked.text, x.rules, asked.lines ?? undefined);
     const estA = costOnRoute(t, rp.route, "a");
     const estB = costOnRoute(t, rp.route, "b");
     const d = matchDecision(t, byPrompt);
@@ -305,7 +315,7 @@ export function routerReport(x             ) {
   const you                       = [];
   const share = strongSpend / Math.max(1e-9, sum(recent.map((r) => r.actual)));
   if (share > 0.3) you.push({ title: "Run your sessions on Sonnet", why: `${Math.round(share * 100)}% of last week's spend ran on Opus or stronger as the main model. The router still sends hard prompts to Opus.`, value: 0.8 * Math.max(0, wouldWeek.b - wouldWeek.a), minutes: 1, unit: "$/wk" });
-  if (classifierDown && !classifierUp) you.push({ title: "Log the Claude CLI back in (run `claude`, then /login)", why: `Haiku could not classify ${classifierDown} recent prompts, so the regex rules decided.`, value: null, minutes: 2, unit: "unblocks Haiku routing" });
+  if (classifierDown && !classifierUp) you.push({ title: "Log the Claude CLI back in (run `claude`, then /login)", why: `Haiku could not classify ${count(classifierDown, "recent prompt")}, so the regex rules decided.`, value: null, minutes: 2, unit: "unblocks Haiku routing" });
   if (ignored.length) you.push({ title: "Decide whether routing hints should be enforced", why: `${ignored.length} of ${recentRecord.length} reroutes this week were ignored by the main model. A hint costs tokens but saves nothing if it is not followed.`, value: null, minutes: 10, unit: "accuracy" });
   if (ms.length && median(ms) > 2500) you.push({ title: "Set ANTHROPIC_API_KEY so the classifier calls the API directly", why: `Haiku routing adds a median ${(median(ms) / 1000).toFixed(1)}s to each prompt through the CLI.`, value: null, minutes: 5, unit: "latency" });
   you.push({ title: "Correct bad routes with !opus / !sonnet / !haiku / !main", why: `Each override becomes a labelled example fed back to Haiku. ${tuning.examples.length} learned so far.`, value: null, minutes: 0.2, unit: "accuracy, ongoing" });
@@ -314,9 +324,9 @@ export function routerReport(x             ) {
   const downward = record.filter((r) => r.source === "llm" && r.effect === "cheaper").length;
   const doing          = [
     { title: "Keeps system and app messages on the main model", why: `${x.decisions.filter((d) => d.source === "template").length} kept on the main model so far, with no Haiku call.`, status: "active", score: 80 },
-    { title: "Learns from your overrides and from poorly scored reroutes", why: `${tuning.examples.length} labelled examples are fed to Haiku as precedents.`, status: tuning.examples.length ? "active" : "waiting for data", score: 60 },
+    { title: "Learns from your overrides and from poorly scored reroutes", why: `${count(tuning.examples.length, "labelled example")} fed to Haiku as precedents.`, status: tuning.examples.length ? "active" : "waiting for data", score: 60 },
     { title: "Tunes its confidence threshold", why: `Currently ${tuning.min_conf.toFixed(2)}; moves ±0.05 once 10 or more Haiku downward reroutes show their failure rate.`, status: downward >= 10 ? "active" : "waiting for data", score: 40 },
-    { title: "Falls back to regex rules when Haiku is unavailable", why: `${x.decisions.filter((d) => d.source === "llm-fail").length} fallbacks so far.`, status: "active", score: 20 },
+    { title: "Falls back to regex rules when Haiku is unavailable", why: `${count(x.decisions.filter((d) => d.source === "llm-fail").length, "fallback")} so far.`, status: "active", score: 20 },
   ].sort((a, b) => b.score - a.score)           ;
   const good = record.filter((r) => r.grade === "good").length;
   const poor = record.filter((r) => r.grade === "poor").length;
@@ -324,6 +334,8 @@ export function routerReport(x             ) {
     enabled: x.enabled,
     since: tasks[0]?.at ?? null,
     prompts: tasks.length,
+    /** Prompts stored before 2.16.1, replayed from their one-line text for want of a line count (ROUTE-4). */
+    withoutLines,
     spend: sum(tasks.map((t) => t.cost)),
     would: { a: { all: sum(rows.map((r) => r.saveA)), week: wouldWeek.a }, b: { all: sum(rows.map((r) => r.saveB)), week: wouldWeek.b } },
     mix,

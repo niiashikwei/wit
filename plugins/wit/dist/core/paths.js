@@ -4,11 +4,14 @@
  */
 import { execFileSync } from "node:child_process";
 import { closeSync, cpSync, existsSync, fstatSync, mkdirSync, openSync, readdirSync, readFileSync, readSync, statSync, writeFileSync } from "node:fs";
-import { homedir, platform, userInfo } from "node:os";
+import { homedir, platform } from "node:os";
 import * as nodePath from "node:path";
 import { basename, dirname, join, resolve, sep } from "node:path";
 import { isolatedGitEnv } from "./gitenv.js";
 import { checkoutOf as projectCheckout, slug } from "../hooks/checkout.js";
+import { expandUser, guarded } from "../hooks/store.js";
+
+export { guarded };
 
 /** The retired name, read only to carry old settings and data over for one release. */
 const OLD = "MORPHEUS"; // @legacy
@@ -16,21 +19,12 @@ const OLD = "MORPHEUS"; // @legacy
 /** A setting from WIT_<name>, else its old name for one release. */
 export const env = (name        )                     => process.env[`WIT_${name}`] ?? process.env[`${OLD}_${name}`];
 
-/** Claude Code's home: ~/.claude, or CLAUDE_CONFIG_DIR when set. */
-export const claudeHome = () => guarded(process.env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"));
-
 /**
- * Under the test runner, a path inside the account's real ~/.claude is refused, so a test can never read or
- * write the user's own data (PRIV-7). The real folder comes from the account database, not from $HOME, which
- * the test preload overrides. Outside the test runner nothing is checked.
+ * Claude Code's home, resolved as the hooks resolve it (their `claudeDir`): CLAUDE_CONFIG_DIR, a leading `~`
+ * the home folder and empty the same as unset, else ~/.claude; in a test, never the account's real one (the
+ * hooks' `guarded`, PRIV-7).
  */
-function guarded(path        )         {
-  if (!process.env.NODE_TEST_CONTEXT) return path;
-  const real = join(userInfo().homedir, ".claude");
-  const p = resolve(path);
-  if (p === real || p.startsWith(real + "/")) throw new Error(`a test reached the real data folder: ${path}`);
-  return path;
-}
+export const claudeHome = () => guarded(expandUser(process.env.CLAUDE_CONFIG_DIR || join(homedir(), ".claude")));
 
 /** Claude Code's transcripts, one folder per project path. */
 export const projectsBase = () => join(claudeHome(), "projects");
@@ -72,17 +66,21 @@ export function projectDirs(root        , base = projectsBase())           {
     .map((d) => join(base, d));
 }
 
-/** Wit's one data home, shared with the token optimizer's hooks: WIT_HOME, else ~/.claude/wit. */
 /** The folder an earlier, separate tool kept its goals and bench suite in; read for one release when Wit's own file is missing. */
 export const LEGACY_DIR = ".ai-ted"; // @legacy
 
-export const witHome = () => guarded(process.env.WIT_HOME ?? join(homedir(), ".claude", "wit"));
+/**
+ * Wit's one data home, shared with the token optimizer's hooks and resolved as they resolve it (the hooks'
+ * `home`): WIT_HOME, a leading `~` the home folder and empty the same as unset, else ~/.claude/wit.
+ */
+export const witHome = () => guarded(expandUser(process.env.WIT_HOME || join(homedir(), ".claude", "wit")));
 
 /**
  * Where a project's hook logs (runs.jsonl, events.jsonl) live: WIT_LOG_DIR, else
- * ~/.claude/wit/logs/<project key>, written by hooks/wit-time.sh. Every worktree shares it.
+ * ~/.claude/wit/logs/<project key>, written by hooks/wit-time.sh. Every worktree shares it. In a test,
+ * never a folder inside the account's real ~/.claude (PRIV-7).
  */
-export const logDir = (root        ) => env("LOG_DIR") ?? join(witHome(), "logs", slug(root));
+export const logDir = (root        ) => guarded(env("LOG_DIR") ?? join(witHome(), "logs", slug(root)));
 
 /** The folders holding a project's hook logs: its log folder once it exists (after migrating the old ones). */
 export function logDirs(root        )           {
@@ -94,10 +92,10 @@ export function logDirs(root        )           {
 /** The folder of per-project SQLite stores: ~/.claude/wit/db. */
 export const dataDir = () => join(witHome(), "db");
 
-/** One store per project, so projects never mix and each can be deleted on its own. */
+/** One store per project, so projects never mix and each can be deleted on its own: WIT_DB when set (in a test, never a file inside the account's real ~/.claude, PRIV-7). */
 export function dbPath(root        )         {
   const set = env("DB");
-  if (set) return set;
+  if (set) return guarded(set);
   migrateData(dataDir());
   return join(dataDir(), `${slug(root)}.db`);
 }

@@ -3,7 +3,7 @@
 // (the critical path and its bottlenecks, CI-9) and wit_quality (waiting, hook wait by hook, FLOW-9).
 // Pure functions: data in, HTML or plain values out. Its key numbers are nav.js's KEY_NUMBERS.code.delivery.
 import { hbars, histogram, stackedBars } from "../charts.js";
-import { esc, fmtAgo, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
+import { esc, fmtAgo, fmtCount, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
 import { toHash } from "../nav.js";
 
 /** The View's question, under the View nav. */
@@ -61,11 +61,18 @@ export function deliveryAlert(d, s = {}) {
   return `<div class="dl-alert" id="dl-alert">${f.map(line).join("")}</div>`;
 }
 
-/** Deploy frequency's subtitle (FLOW-7, FLOW-14): cost per deploy (≈, an estimate) and the last deploy. */
+/**
+ * Deploy frequency's subtitle (FLOW-7, FLOW-14): cost per deploy (≈, an estimate) and the last deploy.
+ * The cost is of priced usage only, so tokens with no price are said beside it, never as $0 (PRICE-3).
+ */
 export function deploySub(d) {
   if (!d) return null;
   const last = d.recent?.[0];
-  return [d.cost?.perDeploy != null ? `≈${fmtMoney(d.cost.perDeploy)} per deploy` : null, last ? `last ${fmtAgo(last.at)}` : "no deploys in range"].filter(Boolean).join(" · ");
+  return [
+    d.cost?.perDeploy != null ? `≈${fmtMoney(d.cost.perDeploy)} per deploy` : null,
+    d.deploys && d.cost?.unpriced ? `${fmtCount(d.cost.unpriced, "token")} unpriced` : null,
+    last ? `last ${fmtAgo(last.at)}` : "no deploys in range",
+  ].filter(Boolean).join(" · ");
 }
 /** Its warn part, only while CI on main fails. */
 export const deploySubWarn = (d) => {
@@ -143,7 +150,7 @@ function dlCi(d, c, s) {
   if (!c?.runs || !c.bottlenecks.length) return dlSec("dl-ci", "CI", pass);
   const over = dlRange(c.range);
   const total = Math.round(((c.meanPathMs / 60_000) * c.runsPerWeek) * 10) / 10;
-  const head = `<p>Critical-path min/wk over ${esc(over)}, all branches: <b>${esc(fmtNum(total))} min</b> (${esc(fmtNum(Math.round(c.runsPerWeek * 10) / 10))} runs a week, ${esc(fmtNum(Math.round((c.meanPathMs / 60_000) * 10) / 10))} min average)</p>`;
+  const head = `<p>Critical-path min/wk over ${esc(over)}, all branches: <b>${esc(fmtNum(total))} min</b> (${esc(fmtCount(Math.round(c.runsPerWeek * 10) / 10, "run"))} a week, ${esc(fmtNum(Math.round((c.meanPathMs / 60_000) * 10) / 10))} min average)</p>`;
   const bars = hbars(c.bottlenecks.map((b) => ({ label: b.stage, value: b.minutesPerWeek, sub: `${fmtNum(b.minutesPerWeek)} min/wk · ${b.trend}`, color: b.stage === "queue" ? "var(--s4)" : b.trend === "rising" ? "var(--s8)" : "var(--s1)" })));
   const top = c.bottlenecks.find((b) => b.stage !== "queue") ?? c.bottlenecks[0];
   const recent = c.week?.find((b) => b.stage === top.stage)?.minutesPerWeek ?? 0;

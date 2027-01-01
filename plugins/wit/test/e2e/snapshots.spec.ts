@@ -16,6 +16,7 @@ import { DEFINITIONS } from "../../src/core/definitions.ts";
 import { keyNumbers, VIEW_PAGES } from "../../web/src/nav.js";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { answersFor, apiQuiet, openPage, settle, uiTest } from "./fixtures.ts";
+import { maskLive } from "./live-mask.ts";
 
 const test = uiTest("wit-snap");
 // Each test only reads, so they spread over the workers (each with its own store and server).
@@ -66,12 +67,11 @@ async function matchAria(loc: Locator, name: string, mask: (s: string) => string
 /**
  * Practices › Machine samples this computer's processes and disk at each read (2.16): its numbers, and
  * which process groups are running, are the machine running the test, not the frozen store's. So its
- * snapshot is of its summary (the question, headline, key numbers and Views nav), with numbers and
- * their byte units masked, and its resources.* key numbers are not compared (the tools' read is a
+ * snapshot is of its summary (the question, headline, key numbers and Views nav), with numbers,
+ * their byte units and free disk's grade masked (live-mask.ts), and its resources.* key numbers are not compared (the tools' read is a
  * later sample); its commands' times still are. Its details are checked by shell-handlers.spec.
  */
 const LIVE_PAGES = new Set(["practices-machine"]);
-const maskLive = (s: string) => s.replace(/\d[\d.,]*( ?[KMGT]?B\b)?/g, "#");
 
 type Num = { id: string; display: string; value: unknown };
 

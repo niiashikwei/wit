@@ -3,7 +3,7 @@
  *
  *   metrics.jsonl   one privacy-safe event per line (counts, sizes, salted hashes)
  *   tuning.json     the self-tuned settings, learned tips, savings and change history
- *   state/<s>.json  per-session pending nudges and hints, and the running savings total
+ *   state/<s>.json  per-session pending nudges and hints, and the running savings total (state/<s>.lock while a hook changes it)
  *   .salt           the per-machine salt for hashes (mode 0600)
  *
  * Privacy contract: only counts, byte sizes, tool names, file extensions, coarse command families
@@ -11,16 +11,54 @@
  * contents, file paths, full commands, or tool outputs. WIT_METRICS=off disables recording.
  */
 import { createHash, randomBytes } from "node:crypto";
-import { chmodSync, closeSync, mkdirSync, openSync, readFileSync, readSync, renameSync, statSync, writeFileSync, appendFileSync } from "node:fs";
-import { basename, dirname, join, resolve } from "node:path";
+import { chmodSync, closeSync, mkdirSync, openSync, readFileSync, readSync, realpathSync, renameSync, rmSync, statSync, writeFileSync, appendFileSync } from "node:fs";
+import { basename, dirname, join, resolve, sep } from "node:path";
 import { get, isDict, pyCompact, pyDumps, pyFixed, pyIndent, pyStr } from "./compat.js";
 import { checkoutOf, slug } from "./checkout.js";
 
 /** `os.path.expanduser`: a leading ~ is the home folder. */
 export const expandUser = (p        ) => (p === "~" || p.startsWith("~/") ? (process.env.HOME ?? "") + p.slice(1) : p);
 
+/**
+ * A path's real spelling: made absolute, with links followed through the nearest folder that exists (the rest
+ * may not be made yet), or the absolute path itself when nothing on the way can be read.
+ */
+export function realPath(path        , real                           = realpathSync.native)         {
+  const full = resolve(path);
+  try {
+    return real(full);
+  } catch {
+    const up = dirname(full);
+    return up === full ? full : join(realPath(up, real), basename(full));
+  }
+}
+
+/** One of Wit's own tests (test/*.test.ts, test/e2e/*.spec.ts) as the script a process was started on; what a test file is in a project is core/code.ts's rule (PROD-9), not this. */
+const OWN_TEST = /\.(test|spec)\.ts$/;
+
+/** Whether this process is a test: started by node's test runner, a Playwright worker (or a child of either), or a test file run on its own. */
+const underTest = () => Boolean(process.env.NODE_TEST_CONTEXT || process.env.TEST_WORKER_INDEX) || OWN_TEST.test(String(process.argv[1]));
+
+/**
+ * In a test, a path inside the account's real ~/.claude is refused, so a test can never read or write the
+ * user's own data (PRIV-7); every resolver of Wit's home and of Claude's goes through here. Inside means by
+ * its spelling or by where its links lead, in any case where the disk ignores case (`os`). The real folder
+ * comes from the account database, not from $HOME, which the test preload moves. Outside a test nothing is
+ * checked, nothing on disk is read and node:os is never loaded (a hook stays slim).
+ */
+export function guarded(path        , os         = process.platform)         {
+  if (!underTest()) return path;
+  const real = join(process.getBuiltinModule("node:os").userInfo().homedir, ".claude");
+  const fold = (p        ) => (os === "darwin" || os === "win32" ? p.toLowerCase() : p);
+  const inside = (p        , dir        ) => fold(p) === fold(dir) || fold(p).startsWith(fold(dir) + sep);
+  if (inside(resolve(path), real) || inside(realPath(path), realPath(real))) throw new Error(`a test reached the real data folder: ${path}`);
+  return path;
+}
+
 /** Wit's data home: WIT_HOME, else ~/.claude/wit. */
-export const home = () => expandUser(process.env.WIT_HOME || "~/.claude/wit");
+export const home = () => guarded(expandUser(process.env.WIT_HOME || "~/.claude/wit"));
+/** Claude Code's home as a hook reads it: CLAUDE_CONFIG_DIR, else ~/.claude. */
+export const claudeDir = () => guarded(expandUser(process.env.CLAUDE_CONFIG_DIR || "~/.claude"));
 export const metricsFile = () => join(home(), "metrics.jsonl");
 export const tuningFile = () => join(home(), "tuning.json");
 export const stateDir = () => join(home(), "state");
@@ -56,9 +94,9 @@ export function loadTuning()                      {
   return merged;
 }
 
-/** Writes a file whole, through a temporary file, so readers never see half of it. */
+/** Writes a file whole, through a temporary file of this process's own, so readers never see half of it and two writers never share one. */
 export function writeAtomic(path        , text        ) {
-  const tmp = `${path}.tmp`;
+  const tmp = `${path}.${process.pid}.tmp`;
   writeFileSync(tmp, text);
   renameSync(tmp, path);
 }
@@ -143,7 +181,7 @@ export function recordInjection(eventName        , chars        ) {
                                                                                    
                                                                               
                 
-                        
+                                                                                                     
                        
  
 
@@ -161,9 +199,46 @@ export function loadState(sid        )        {
   return s;
 }
 
-export function saveState(sid        , s       ) {
+/** How long a hook waits for another's lock, how often it looks, and the age past which its holder must have crashed. */
+const LOCK_WAIT_MS = 50;
+const LOCK_LOOK_MS = 2;
+const LOCK_STALE_MS = 2000;
+
+/** Makes the lock file, waiting for another hook's to go; false when it is still held at the end of the wait. */
+function takeLock(path        )          {
+  const end = Date.now() + LOCK_WAIT_MS;
+  for (;;) {
+    try {
+      closeSync(openSync(path, "wx"));
+      return true;
+    } catch (e) {
+      if ((e                         ).code !== "EEXIST") throw e;
+    }
+    // No age (its hook has just let it go) is not an old one. Two hooks taking over one crashed lock at the same
+    // instant can both have it: at worst one change is lost, once, after a crash.
+    if (Number(statSync(path, { throwIfNoEntry: false })?.mtimeMs) < Date.now() - LOCK_STALE_MS) rmSync(path, { force: true });
+    else if (Date.now() >= end) return false;
+    else Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, LOCK_LOOK_MS);
+  }
+}
+
+/**
+ * Changes a session's state, the only way to: read, changed and written under its lock (state/<s>.lock), since
+ * Claude Code runs a session's hooks at the same time and one's write would drop another's (HOOK-3). Returns what
+ * `change` returns, or null, with nothing changed, when another hook holds the lock for too long.
+ */
+export function withState   (sid        , change                 )           {
   mkdirSync(stateDir(), { recursive: true });
-  writeFileSync(join(stateDir(), `${sid}.json`), pyDumps(s));
+  const lock = join(stateDir(), `${sid}.lock`);
+  if (!takeLock(lock)) return null;
+  try {
+    const s = loadState(sid);
+    const result = change(s);
+    writeAtomic(join(stateDir(), `${sid}.json`), pyDumps(s));
+    return result;
+  } finally {
+    rmSync(lock, { force: true });
+  }
 }
 
 /**
@@ -216,6 +291,7 @@ export const SUBCOMMANDS = new Set(
 export function commandFamily(cmd         )         {
   if (typeof cmd !== "string") throw new TypeError(`'${typeof cmd}' object has no attribute 'strip'`);
   const words = cmd
+    .replace(/^\s*set\s+-[a-z]*o\s+pipefail\s*(;|&&|\n)/, "") // the prefix the bash hint suggests
     .trim()
     .split(/\s+/)
     .filter((w) => w && !/^[A-Z_][A-Z0-9_]*=/.test(w));
@@ -225,3 +301,6 @@ export function commandFamily(cmd         )         {
   if (words.length > 1 && SUBCOMMANDS.has(words[1] )) return `${first} ${words[1]}`;
   return first;
 }
+
+/** Whether a command already limits its output: then it gets no hint (HOOK-5), and after one it is the heeded run (SAVE-1). */
+export const limitsOutput = (cmd        ) => cmd.includes("| tail") || cmd.includes("| head") || cmd.includes(" -q");

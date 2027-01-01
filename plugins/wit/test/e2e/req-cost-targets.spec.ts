@@ -83,7 +83,7 @@ test("A target missed from your goals file is critical on Overview's briefing (r
   await expect(row).toHaveCount(1);
   assert.match(squash((await row.textContent()) ?? ""), /Missed target: Cost per prompt/, "in All of it, collapsed");
   const card = o.page.locator('#sum-overview .brief-cards > li[id^="card-target:"]');
-  assert.match(squash(await card.innerText()), /^1 1\. Critical: Missed target: Cost per prompt 0\.03 against your target 0\.01\. Your own target is missed; it marks its stage bad\./, "the first card");
+  assert.match(squash(await card.innerText()), /^1 1\. Critical: Missed target: Cost per prompt 0\.03 against your target 0\.01, over the last 30 days\. Your own target is missed\./, "the first card");
   const headline = squash(await o.page.locator("#sum-overview .headline").innerText());
   assert.match(headline, /^\d+ needs? you now/);
   assert.equal(await o.page.locator('#sum-overview [data-metric="targets.met"]').count(), 0, "the targets tile left Overview");

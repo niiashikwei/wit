@@ -28,6 +28,11 @@ export interface ProductContext {
   home: string;
   /** Claude Code's transcripts folder (tests pass their own). */
   projectsDir?: string;
+  /**
+   * Read each log line whole or not at all (unread.ts, takeLine): set for the second read of a
+   * product whose first, without it, met a line it could not take.
+   */
+  careful?: boolean;
 }
 
 /** One AI coding product: reads what it recorded since the last read into the store. */
@@ -83,9 +88,17 @@ export type ParsedEvent =
 
 export interface LineParser {
   parse(line: string): ParsedEvent[];
+  /**
+   * What the parser must remember of the lines it has read to read the next ones right (for Codex,
+   * the model in use). It is kept with the log's position, so a log read in several refreshes gives
+   * the same rows as one read. A parser with nothing to remember has neither this nor `resume`.
+   */
+  state?(): string;
+  /** Takes up what the last read remembered; null (none kept, or the log is read again from the top) starts afresh. */
+  resume?(state: string | null): void;
 }
 
-/** An append-only log a product writes, with the parser for its lines: read on from where the last read stopped. */
+/** An append-only log a product writes, with the parser for its lines: read on from where the last read stopped, the parser resumed. */
 export interface LineSource {
   kind?: "lines";
   path: string;
@@ -98,7 +111,7 @@ export interface SnapshotSource {
   path: string;
   /** Changes whenever the document does, e.g. its size and modified time; null when it's gone. */
   mark(): string | null;
-  /** Every event in the document. Junk gives none; may throw when it can't be read now (busy, locked). */
+  /** Every event in the document, none when it holds nothing Wit reads. Throws when it can't be read or parsed: never an empty list for that (DATA-17). */
   read(): ParsedEvent[];
 }
 

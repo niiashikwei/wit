@@ -8,6 +8,7 @@
  * compared, never exceeds what those sessions cost a month, and is not known without an interval;
  * measured here (A) takes Practices' bar, side by side; before and after is weaker evidence (B).
  */
+import { count } from "../../core/count.ts";
 import type { comparePeriods } from "../compare.ts";
 import { beforeAfter, EFFORTS, type Effort, effortOf, evidence, type Grade, gradeListing, GRADES, matchScore, type Trust, trustOf } from "./judge.ts";
 import type { Listing } from "./listing.ts";
@@ -146,7 +147,7 @@ function own(x: RecommendInput, byTool: Map<string, Listing>): Draft[] {
   for (const i of x.idle)
     out.push({
       id: `remove:${i.id}`, kind: "remove", title: i.title, why: i.why, need: null, toolId: null, listing: null,
-      evidence: evidence("A", `Not used in the last ${x.days} days.`), trust: null,
+      evidence: evidence("A", `Not used in the last ${count(x.days, "day")}.`), trust: null,
       switching: switching("minute", i.steps, ["Git keeps what you take out: restore it from history."]),
       value: { monthly: null, low: null, high: null, basis: "Less standing context on every turn; not priced." }, trial: null,
       tools: i.tools,
@@ -160,7 +161,7 @@ function own(x: RecommendInput, byTool: Map<string, Listing>): Draft[] {
     out.push({
       id: `${keep ? "keep" : "reconsider"}:${t.id}`, kind: keep ? "keep" : "reconsider", title: `${keep ? "Keep" : "Reconsider"} ${t.label}`,
       why: `Since it arrived: ${c.label}${c.mixed ? ` (better on ${c.gains.join(", ")}; worse on ${c.losses.join(", ")})` : ""}.`, need: null, toolId: t.id, listing: l ? view(l) : null,
-      evidence: beforeAfter(`Compared over ${c.unitsA + c.unitsB} sessions: ${c.unitsA} before it, ${c.unitsB} since. Before and since are different periods, so other changes may explain some of it.`), trust: null,
+      evidence: beforeAfter(`Compared over ${count(c.unitsA + c.unitsB, "session")}: ${c.unitsA} before it, ${c.unitsB} since. Before and since are different periods, so other changes may explain some of it.`), trust: null,
       switching: keep ? switching("minute", [], []) : switching("minute", l?.uninstall.length ? l.uninstall : [`Take ${t.label} out of where it's set up`], l?.install ?? []),
       value: valueOf(c, keep ? 1 : -1, t.scope, keep ? "What its sessions since it arrived save a month against those before it, at their pace." : "What dropping it would save a month on the sessions since it arrived, at their pace."),
       trial: null,
@@ -173,7 +174,7 @@ function own(x: RecommendInput, byTool: Map<string, Listing>): Draft[] {
     out.push({
       id: `switch:${p.family}`, kind: "switch", title: `Move more work to ${p.label}`, why: `Against ${p.main}: ${c.label}${c.mixed ? ` (better on ${c.gains.join(", ")}; worse on ${c.losses.join(", ")})` : ""}.`,
       need: null, toolId: `product:${p.family}`, listing: l ? view(l) : null,
-      evidence: sideBySide(c, p.tasks, `Compared over ${c.unitsA + c.unitsB} sessions in the last ${x.days} days: ${c.unitsA} in ${p.main}, ${c.unitsB} in ${p.label}.`), trust: null,
+      evidence: sideBySide(c, p.tasks, `Compared over ${count(c.unitsA + c.unitsB, "session")} in the last ${count(x.days, "day")}: ${c.unitsA} in ${p.main}, ${c.unitsB} in ${p.label}.`), trust: null,
       switching: switching("day", [`Use ${p.label} for more of this project's work`], [`Go back to ${p.main}`]),
       value: valueOf(c, 1, p.scope, `What it would save a month if your ${p.main} prompts cost what they do in ${p.label}.`),
       trial: null,

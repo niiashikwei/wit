@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, appendFileSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -8,6 +8,7 @@ import { type Inputs, rank } from "../src/improve/improvements.ts";
 import { apply, ingest, readNew } from "../src/collect/ingest.ts";
 import { logDir, projectDirs, projectRoot } from "../src/core/paths.ts";
 import { handle } from "../src/surfaces/mcp.ts";
+import { requirements } from "../build/trace.ts";
 import { project, TOOLS } from "../src/surfaces/api.ts";
 import { parseArgs } from "../src/surfaces/cli.ts";
 import { rewrite, wrappable } from "../src/surfaces/init.ts";
@@ -492,7 +493,7 @@ test("unused skills and agents count only the project's own", () => {
 
 // @req IMPR-1 UI-24
 test("counts read right for one: a single unused skill or agent is named, never '1 project agents'", async () => {
-  const { count } = await import("../src/improve/improvements.ts");
+  const { count } = await import("../src/core/count.ts");
   assert.deepEqual([count(1, "run"), count(2, "run"), count(0, "run"), count(1, "child", "children")], ["1 run", "2 runs", "0 runs", "1 child"]);
   const one = rank({ ...quiet, defined: { hooks: ["h"], skills: ["mine"], agents: ["solo"], where: { "skill:mine": "project", "agent:solo": "project" } } });
   assert.equal(one.find((i) => i.id === "unused-skills")?.title, "Project skill mine was never loaded");
@@ -841,6 +842,29 @@ test("each rule fires on its evidence, and the list is ranked by ROI", () => {
 test("no silent-hook alarm before the hooks time every run", () => {
   const r = rank({ ...quiet, lastActivity: quiet.now - 1000 });
   assert.ok(!r.some((i) => i.id.startsWith("silent-")));
+});
+
+// @req UI-5
+test("tools/list is exactly the registry's tools not marked mcp:false, and UI-5 and the README name every one that is not read-only", () => {
+  const list = (handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as { result: { tools: { name: string; annotations: { readOnlyHint: boolean } }[] } }).result.tools;
+  // Every tool a model is offered, by name: adding or hiding one is a change to this list.
+  assert.deepEqual(list.map((t) => t.name).sort(), [
+    "wit_actions", "wit_bench", "wit_briefing", "wit_budget", "wit_ci", "wit_codebase", "wit_compare", "wit_coverage", "wit_definitions", "wit_discover",
+    "wit_dora", "wit_evolution", "wit_health", "wit_improvements", "wit_inventory", "wit_item", "wit_items", "wit_live", "wit_model_feedback", "wit_model_fit",
+    "wit_overhead", "wit_overview", "wit_practices", "wit_products", "wit_project_choices", "wit_projects", "wit_prompt_feedback", "wit_prompt_judge", "wit_prompts", "wit_quality",
+    "wit_resources", "wit_router", "wit_status", "wit_targets", "wit_tasks", "wit_tests", "wit_timeline", "wit_tokens", "wit_what_changed",
+  ]);
+  assert.deepEqual(list.map((t) => t.name), TOOLS.filter((t) => t.mcp !== false).map((t) => t.name));
+  // UI-5's row names every listed tool that is not read-only.
+  const row = requirements().get("UI-5")!;
+  const writes = list.filter((t) => !t.annotations.readOnlyHint).map((t) => t.name);
+  assert.deepEqual(writes.sort(), ["wit_model_feedback", "wit_prompt_feedback", "wit_prompt_judge"]);
+  for (const name of writes) assert.ok(row.includes(`\`${name}\``), `UI-5 names ${name} as not read-only`);
+  // The README's sentence names every write tool that is never offered over MCP, and no other tool.
+  const readme = readFileSync(join(import.meta.dirname, "..", "..", "..", "README.md"), "utf8");
+  const sentence = readme.split("\n").find((l) => l.includes("They are never offered over MCP:"))!.split("They are never offered over MCP:")[1]!;
+  const hidden = TOOLS.filter((t) => t.write && t.mcp === false).map((t) => t.name);
+  assert.deepEqual([...sentence.matchAll(/`(wit_[a-z_]+)`/g)].map((m) => m[1]).sort(), hidden.sort());
 });
 
 // @req UI-5
@@ -1682,6 +1706,23 @@ test("the hook timer passes the hook's stdin, output and exit code through and l
   assert.equal(run.exit, 2);
   assert.equal(run.tool, "Bash");
   assert.equal(typeof run.ms, "number");
+  rmSync(root, { recursive: true, force: true });
+});
+
+// @req PRIV-2
+test("WIT_METRICS=off, in any case: the hook timer still runs the hook, passes its output and exit code through, and writes no line", () => {
+  const root = mkdtempSync(join(tmpdir(), "wit-timer-off-"));
+  const hook = join(root, "guard.sh");
+  writeFileSync(hook, "cat; exit 3\n");
+  const timer = join(import.meta.dirname, "..", "hooks", "wit-time.sh");
+  const env: NodeJS.ProcessEnv = { ...process.env, CLAUDE_PROJECT_DIR: root, WIT_HOME: join(root, "data") };
+  delete env.WIT_LOG_DIR;
+  const ran = (metrics: string) => {
+    const r = spawnSync("bash", [timer, "bash", hook], { input: '{"session_id":"s"}', encoding: "utf8", env: { ...env, WIT_METRICS: metrics } });
+    assert.deepEqual([r.status, r.stdout, r.stderr], [3, '{"session_id":"s"}', ""], metrics);
+    return existsSync(join(root, "data"));
+  };
+  assert.deepEqual(["off", "OFF", "on"].map(ran), [false, false, true], "a data home only once metrics are on");
   rmSync(root, { recursive: true, force: true });
 });
 

@@ -2,7 +2,7 @@
 // tools that carry each practice and what their waiting costs at your rate, the practices that need a
 // look, and the toggle panel that shows what a switch overlaps with before it changes anything.
 // Pure: wit_practices' answer (and the router's) in, HTML out.
-import { esc, fmtMoney, fmtNum } from "./format.js";
+import { countOf, esc, fmtCount, fmtMoney, fmtNum } from "./format.js";
 import { statusDot, statusMark } from "./briefing.js";
 import { PICS, picFor } from "./code/pics.js";
 
@@ -103,7 +103,7 @@ function cardsHeadline(p) {
 function toolsHeadline(p) {
   if (!p?.tools) return null;
   const warned = p.tools.tools.filter((t) => t.warn);
-  if (!warned.length) return `${p.tools.tools.length} tools, none needs a look.`;
+  if (!warned.length) return `${countOf(p.tools.tools.length, "tool")}, none needs a look.`;
   return `${warned.length} tool${warned.length === 1 ? "" : "s"} need${warned.length === 1 ? "s" : ""} a look: ${prNames(warned.slice(0, 3).map((t) => `${t.name} (${t.warn.reason})`))}.`;
 }
 function productsHeadline(d) {
@@ -153,7 +153,7 @@ export function sharedLine(p) {
 
 /** A tool as a chip: its name, numbers and, when warned, the warn mark, its reason and its next step. */
 function toolChip(t, s) {
-  const nums = [t.runs ? `${fmtNum(t.runs)} runs` : "no runs", t.p95 != null ? `p95 ${prTime(t.p95)}` : null, t.blocks ? `${fmtNum(t.blocks)} blocks` : null, t.overrides ? `${fmtNum(t.overrides)} worked around` : null, t.matched === "name" ? "matched by name" : null].filter(Boolean).join(" · ");
+  const nums = [t.runs ? fmtCount(t.runs, "run") : "no runs", t.p95 != null ? `p95 ${prTime(t.p95)}` : null, t.blocks ? fmtCount(t.blocks, "block") : null, t.overrides ? `${fmtNum(t.overrides)} worked around` : null, t.matched === "name" ? "matched by name" : null].filter(Boolean).join(" · ");
   const next = t.warn ? prNext(t, s) : "";
   return `<li class="pr-tool${t.warn ? " warn" : ""}">${t.warn ? statusDot("warn", "", true) : ""}<b>${esc(t.name)}</b> <span class="meta">${esc(nums)}</span>${t.warn ? ` <span class="pr-why">${esc(t.warn.reason)}</span>` : ""}${next}</li>`;
 }
@@ -178,7 +178,7 @@ export function cardTools(c, p, s = {}) {
   const net = k.netUsd == null ? " · no saving in dollars to net it against" : ` · net ${approxUsd(k.netUsd)}`;
   const loss = k.netUsd != null && k.netUsd < 0;
   const how = k.minutes
-    ? `<details class="pr-how"><summary>How worked out</summary><p class="note">Task time saved with it on: ${fmtNum(Math.round(k.minutes[0]))}–${fmtNum(Math.round(k.minutes[1]))} min in ${esc(win)} (the difference in task duration, Claude's wall time, over ${fmtNum(c.nWith)} tasks); midpoint ${fmtNum(Math.round((k.minutes[0] + k.minutes[1]) / 2))} min × your rate = ${esc(approxUsd(k.timeUsd))}. Task time saved × your rate assumes you wait on the task. Its tokens are apart: ${esc(fmtMoney(k.tokensUsd))} saved.</p></details>`
+    ? `<details class="pr-how"><summary>How worked out</summary><p class="note">Task time saved with it on: ${fmtNum(Math.round(k.minutes[0]))}–${fmtNum(Math.round(k.minutes[1]))} min in ${esc(win)} (the difference in task duration, Claude's wall time, over ${fmtCount(c.nWith, "task")}); midpoint ${fmtNum(Math.round((k.minutes[0] + k.minutes[1]) / 2))} min × your rate = ${esc(approxUsd(k.timeUsd))}. Task time saved × your rate assumes you wait on the task. Its tokens are apart: ${esc(fmtMoney(k.tokensUsd))} saved.</p></details>`
     : "";
   return `<div class="pr-own"><div class="eyebrow">Its own tools</div>${row}<p class="pr-cost${loss ? " warn" : ""}">${loss ? statusDot("warn", "", true) : ""}Its tools cost: ${esc(wait)}${esc(net)}${loss ? ` <span class="pr-why">Helping, but its tools cost more than it saves</span>` : ""}</p>${how}</div>`;
 }
@@ -342,7 +342,7 @@ function scopeSection(g, label, rows, ctx) {
         .join("")}</tbody></table></div>`
     : `<p class="meta">None${filtered ? " with these filters" : ""}.</p>`;
   const cards = rows.length
-    ? `<ul class="plain pr-cards" id="${listId}">${rows.map((t, i) => { const c = cand.get(prKey(t)); return `<li class="pr-tcard${t.warn ? " warn" : ""}"${i >= PR_FIRST && !all ? " hidden" : ""}><div><b>${prOpen(t)}</b> <span class="meta">${esc(`${t.kind} · ${prStatus(t, p)} · ${fmtNum(t.runs)} runs`)}</span>${t.warn ? `<p class="pr-why">${statusDot("warn", "", true)}${esc(t.warn.reason)}</p>` : ""}${c ? `<p>${prCand(c, s)}</p>` : ""}</div>${prSwitch(t, s)}</li>`; }).join("")}</ul>${rows.length > PR_FIRST ? `<button type="button" class="btn ghost pr-showall" data-act="pr-show-all" data-g="${g}" aria-expanded="${all}" aria-controls="${listId}">${all ? "Show fewer" : `Show all ${rows.length}`}</button>` : ""}`
+    ? `<ul class="plain pr-cards" id="${listId}">${rows.map((t, i) => { const c = cand.get(prKey(t)); return `<li class="pr-tcard${t.warn ? " warn" : ""}"${i >= PR_FIRST && !all ? " hidden" : ""}><div><b>${prOpen(t)}</b> <span class="meta">${esc(`${t.kind} · ${prStatus(t, p)} · ${fmtCount(t.runs, "run")}`)}</span>${t.warn ? `<p class="pr-why">${statusDot("warn", "", true)}${esc(t.warn.reason)}</p>` : ""}${c ? `<p>${prCand(c, s)}</p>` : ""}</div>${prSwitch(t, s)}</li>`; }).join("")}</ul>${rows.length > PR_FIRST ? `<button type="button" class="btn ghost pr-showall" data-act="pr-show-all" data-g="${g}" aria-expanded="${all}" aria-controls="${listId}">${all ? "Show fewer" : `Show all ${rows.length}`}</button>` : ""}`
     : "";
   return `<section class="pr-scope" data-group="${g}" aria-labelledby="pr-scope-${g}"><h2 id="pr-scope-${g}">${esc(label)} <span class="meta">${rows.length}</span></h2>${g === "home" ? `<p class="note">Set in your home folder (~/.claude): shown here, changed there.</p>` : ""}${table}${cards}</section>`;
 }
@@ -424,7 +424,7 @@ export function usageChart(p) {
   const over = Math.max(0, last - B);
   for (const o of order) o.ly -= over;
   const lx = W - R + 18;
-  const word = (t) => `${t.name} ${fmtNum(t.runs)} runs, p95 ${prMs(t.p95)}, ${USAGE_WORD[usageBand(t)]}`;
+  const word = (t) => `${t.name} ${fmtCount(t.runs, "run")}, p95 ${prMs(t.p95)}, ${USAGE_WORD[usageBand(t)]}`;
   const label = `Each tool by runs in ${prWindow(p)} (across) and p95 time (up), marked by its own state: ${pts.map(word).join("; ")}`;
   const marks = order.map((o) => `<line class="pr-lead" x1="${o.px.toFixed(1)}" y1="${o.py.toFixed(1)}" x2="${lx - 4}" y2="${o.ly.toFixed(1)}"/><g class="pr-pt"><circle cx="${o.px.toFixed(1)}" cy="${o.py.toFixed(1)}" r="8" class="pr-halo"/>${statusMark(usageBand(o.t), Math.round(o.px), Math.round(o.py))}</g><text x="${lx}" y="${(o.ly + 4).toFixed(1)}" font-size="11.5">${esc(o.t.name)}</text>`).join("");
   const axes = `<line class="pr-axis" x1="${L}" y1="${B}" x2="${W - R}" y2="${B}"/><line class="pr-axis" x1="${L}" y1="${T}" x2="${L}" y2="${B}"/><text x="${W - R}" y="${B + 26}" text-anchor="end" font-size="11">runs in ${esc(prWindow(p))} →</text><text x="${L - 6}" y="${T + 4}" text-anchor="end" font-size="11">${esc(prMs(10 ** p1))}</text><text x="${L - 6}" y="${B}" text-anchor="end" font-size="11">${esc(prMs(10 ** p0))}</text><text x="${L}" y="${B + 14}" font-size="11">1</text><text x="${W - R}" y="${B + 14}" text-anchor="end" font-size="11">${fmtNum(Math.round(10 ** r1))}</text>`;

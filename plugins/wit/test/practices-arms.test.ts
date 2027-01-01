@@ -2,10 +2,25 @@
 // was on (PRAC-29): a long session switched on today does not carry its weeks of earlier tasks into
 // the holdout, and no task is in both the holdout and the before side of the before/after.
 import assert from "node:assert/strict";
-import { test } from "node:test";
+import { mkdtempSync, realpathSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
 import { ARM_GRACE_MS, armIndex, practicesReport, solidCandidates, taskArm } from "../src/analyze/practices.ts";
 import type { PracticeSource } from "../src/hooks/practices.ts";
 import { RICH_NOW, richSeed, T0 } from "./helpers/practicesSeed.ts";
+
+// The seed writes its practice files under Wit's home: this file's own folder, whatever the run's is (PRIV-7).
+const saved = process.env.WIT_HOME;
+const tmp = realpathSync(mkdtempSync(join(tmpdir(), "wit-practice-arms-")));
+before(() => {
+  process.env.WIT_HOME = join(tmp, "home");
+});
+after(() => {
+  if (saved === undefined) delete process.env.WIT_HOME;
+  else process.env.WIT_HOME = saved;
+  rmSync(tmp, { recursive: true, force: true });
+});
 
 const DAY = 86_400_000;
 const sec = (ms: number) => Math.floor(ms / 1000);

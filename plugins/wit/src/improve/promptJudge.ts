@@ -13,8 +13,12 @@ export const RUBRIC = `You are a prompt-writing coach for Claude Code. Score the
 Reply with only one JSON object and nothing else:
 {"score": <0-100>, "strength": "<one specific thing done well>", "gap": "<the one most useful thing to add>", "rewrite": "<the prompt rewritten with the smallest change that closes the gap; keep the author's words>"}`;
 
+/** The judge's reply, allowed for in every estimate: output tokens, priced once, at the output rate. */
+export const REPLY_TOKENS = 300;
+/** Roughly the tokens sent for one judging: the rubric and the prompt at about 4 characters a token. */
+export const sentTokens = (text: string) => Math.ceil((RUBRIC.length + text.length) / 4);
 /** Roughly how many tokens one judging costs: rubric and prompt in, a short answer out. */
-export const estimateTokens = (text: string) => Math.ceil((RUBRIC.length + text.length) / 4) + 300;
+export const estimateTokens = (text: string) => sentTokens(text) + REPLY_TOKENS;
 
 /** `claude -p --model haiku` (or another model), the prompt on stdin; throws when the CLI is missing or fails. */
 export function claudeRunner(input: string, bin = process.env.WIT_CLAUDE_BIN || "claude", model = "haiku"): string {
@@ -37,9 +41,16 @@ export interface Judged {
   rewrite: string;
 }
 
-/** Judges one prompt; throws when the answer isn't the JSON the rubric asks for. */
-export function judgePrompt(text: string, intent: string): Judged {
-  const out = runner(`${RUBRIC}\n\nIntent: ${intent}\n\nPrompt:\n<<<\n${text}\n>>>`);
+/**
+ * Asks the judge about one prompt and returns what it printed, unread. It throws when the judge
+ * could not be run at all; once it returns, the model has answered and the asking has been paid for.
+ */
+export function askJudge(text: string, intent: string): string {
+  return runner(`${RUBRIC}\n\nIntent: ${intent}\n\nPrompt:\n<<<\n${text}\n>>>`);
+}
+
+/** Reads the judge's answer; throws when it isn't the JSON the rubric asks for. */
+export function parseJudged(out: string): Judged {
   const json = out.match(/\{[\s\S]*\}/)?.[0];
   let v: Record<string, unknown>;
   try {

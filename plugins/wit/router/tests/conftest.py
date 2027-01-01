@@ -23,7 +23,8 @@ def home(tmp_path, monkeypatch):
     """A throwaway HOME with the router switched on (it is off by default)."""
     monkeypatch.setenv("HOME", str(tmp_path))
     for var in ("WIT_HOME", "ROUTER_RULES", "ROUTER_TUNING", "ROUTER_MIN_CONF", "ROUTER_TIMEOUT",
-                "ROUTER_FAKE_LLM", "ROUTER_DISABLE_LLM", "ROUTER_INNER", "ANTHROPIC_API_KEY"):
+                "ROUTER_FAKE_LLM", "ROUTER_DISABLE_LLM", "ROUTER_INNER", "ANTHROPIC_API_KEY",
+                "WIT_METRICS"):
         monkeypatch.delenv(var, raising=False)
     (tmp_path / ".claude/wit/router").mkdir(parents=True)
     (tmp_path / ".claude/wit/router/enabled").write_text("")

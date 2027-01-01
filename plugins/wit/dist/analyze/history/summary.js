@@ -13,6 +13,7 @@
  */
 import { redact } from "../../collect/parse.js";
 import { productLabel } from "../../collect/products/port.js";
+import { count } from "../../core/count.js";
 import { countLabel } from "../../core/mutes.js";
 import { CYCLOMATIC_LIMIT } from "../codeAnalysis.js";
 import { pathClass } from "./path-class.js";
@@ -139,7 +140,6 @@ export function attributionOf(c                                                 
 
 const short = (sha        ) => sha.slice(0, 7);
 const nameOf = (e          ) => e.tag ?? short(e.sha);
-const plural = (n        , one        , many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 /** A list in words: "a", "a and b", "a, b and c". */
 const list = (xs                   ) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
@@ -198,8 +198,8 @@ export function headline(input                                                  
   const ends = `${nameOf(input.range.from)} → ${nameOf(input.range.to)}`;
   const d = added - fixed;
   const net = `${ends}: ${
-    d > 0 ? `${plural(d, "more flag", "more flags")} than were fixed`
-    : d < 0 ? `${plural(-d, "more flag", "more flags")} fixed than added`
+    d > 0 ? `${count(d, "more flag", "more flags")} than were fixed`
+    : d < 0 ? `${count(-d, "more flag", "more flags")} fixed than added`
     : added ? `as many flags fixed as added (${added})`
     : "no flags added or fixed"
   }`;
@@ -212,12 +212,12 @@ export function headline(input                                                  
 /** New flags per AI-marked commit against per other commit, with its base; null when either side is under MIN_BASE. */
 function rates(commits                         , findings                      )                {
   const mark = new Map(commits.map((c) => [c.sha, c.attribution.mark]));
-  const count = (m                     ) => commits.filter((c) => c.attribution.mark === m).length;
-  const [nAi, nOther, mixed] = [count("ai"), count("none"), count("mixed")];
+  const marked = (m                     ) => commits.filter((c) => c.attribution.mark === m).length;
+  const [nAi, nOther, mixed] = [marked("ai"), marked("none"), marked("mixed")];
   if (nAi < MIN_BASE || nOther < MIN_BASE) return null;
   const flags = (m                     ) => findings.filter((f) => (f.class === "introduced" || f.class === "reintroduced") && f.commit && mark.get(f.commit.sha) === m).length;
-  const apart = mixed ? `; ${plural(mixed, "mixed merge")} not compared` : "";
-  return `${rate(flags("ai") / nAi)} flags per AI-marked commit vs ${rate(flags("none") / nOther)} per other commit (${nAi} AI-marked commits and ${nOther} others${apart})`;
+  const apart = mixed ? `; ${count(mixed, "mixed merge")} not compared` : "";
+  return `${rate(flags("ai") / nAi)} flags per AI-marked commit vs ${rate(flags("none") / nOther)} per other commit (${count(nAi, "AI-marked commit")} and ${count(nOther, "other")}${apart})`;
 }
 
 // ---------------------------------------------------------------- sections
@@ -301,16 +301,16 @@ const shown =                                       (c   )    => ({ ...c, subjec
 function asOfLabel(m                 , side           )           {
   if (!m) return { value: null, label: `not measured at ${side}` };
   if (!m.before) return { value: m.value, label: `as of the report at ${side} (${short(m.sha)})` };
-  return { value: m.value, label: `as of the report at or before ${side}: from ${short(m.sha)}, ${plural(m.before, "commit")} before ${side}` };
+  return { value: m.value, label: `as of the report at or before ${side}: from ${short(m.sha)}, ${count(m.before, "commit")} before ${side}` };
 }
 function windowLabel(m                 )           {
   if (!m) return { value: null, label: "not measured" };
-  return { value: m.value, label: m.before ? `(A, B], from ${short(m.sha)}, ${plural(m.before, "commit")} before B` : `(A, B], from the report at B (${short(m.sha)})` };
+  return { value: m.value, label: m.before ? `(A, B], from ${short(m.sha)}, ${count(m.before, "commit")} before B` : `(A, B], from the report at B (${short(m.sha)})` };
 }
 
 /** A range's label: the default range's by its rule (rangeLabel), one asked for by its ends (a tag, else the short SHA). */
 export function labelOf(r                       )         {
-  if (r.rule === null) return `${nameOf(r.from)} → ${nameOf(r.to)} (${plural(r.n, "commit")})`;
+  if (r.rule === null) return `${nameOf(r.from)} → ${nameOf(r.to)} (${count(r.n, "commit")})`;
   return rangeLabel(r.rule, nameOf(r.from), nameOf(r.to), r.n);
 }
 

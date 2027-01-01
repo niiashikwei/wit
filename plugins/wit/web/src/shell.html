@@ -1227,6 +1227,8 @@ if (store.get(W.MERGE_KEY_216, null) == null) store.set(W.MERGE_KEY_216, state.m
 // ---------- formatting ----------
 // One way to write a time, the same as every view's (format.js).
 const ms = W.fmtMs;
+// Counts beside their nouns, one never plural (UI-24); named here as the timeline and chart drawings have a `W` of their own, the width.
+const { countOf, nounOf } = W;
 const num = (v) => (v == null ? "–" : v >= 1e6 ? `${(v / 1e6).toFixed(1)}M` : v >= 1e4 ? `${Math.round(v / 1000)}k` : v.toLocaleString());
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
 const ago = (t) => { const s = Math.max(0, Math.round((Date.now() - t) / 1000)); return s < 60 ? `${s} s ago` : s < 3600 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`; };
@@ -1379,7 +1381,7 @@ const DETAIL_RENDER = {
   "practices:tools": { prtools: () => W.renderPracticeTools(state.sdlc.wit_practices, practicesState()) + W.renderItems(state.sdlc.wit_practices?.items, practicesState()), modelfit: () => W.renderAgentFit(state.sdlc.wit_model_fit), trace: null },
   "practices:products": { products: () => W.renderProducts(state.sdlc.wit_products) + W.renderRanking(state.sdlc.wit_products) + W.renderChanges(state.sdlc.wit_what_changed) },
   "practices:machine": { machine: () => W.renderMachine(state.sdlc.wit_resources, { paused: !!state.machinePaused, at: live.get("wit_resources", liveArgs("wit_resources"))?.at ?? null, now: Date.now() }) },
-  coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, canReset: canChange(), now: Date.now() }) },
+  coach: { coach: () => W.renderCoach(state.sdlc.wit_prompts, { ...state.coach, aside: coachAside(), canReset: canChange(), now: Date.now() }) },
   "improvements:next": improvementsDetails,
   "improvements:trials": improvementsDetails,
   "improvements:guardrails": improvementsDetails,
@@ -1466,7 +1468,7 @@ function applyHash() {
   syncCompare();
 }
 window.addEventListener("hashchange", applyHash);
-let lastView = null, lastProject, lastTimers = null;
+let lastView = null, lastProject, lastTimers = null, lastTestsOf;
 /**
  * Shows the view from the answers already in memory, at once; the scope's answers are kept live
  * (a new range, branch, session or product reads only the inputs that changed; a new project, all).
@@ -1485,6 +1487,10 @@ function showView() {
   renderScope();
   if (lastProject !== undefined && state.project !== lastProject) live.invalidate(liveEntries()); else live.set(liveEntries());
   lastProject = state.project;
+  // The tests' counts are of the Code tab's focus: another one's are dropped, not shown under its name until its own are read (UI-34).
+  const testsOf = liveArgs("wit_tests").scope;
+  if (testsOf !== lastTestsOf) state.sdlc.wit_tests = undefined;
+  lastTestsOf = testsOf;
   if (state.view !== lastView) {
     lastView = state.view;
     live.focus(state.view);
@@ -2499,8 +2505,8 @@ function sdlcArgs(tool) {
   if (tool === "wit_status" || tool === "wit_definitions" || tool === "wit_what_changed") return {};
   if (tool === "wit_products" || tool === "wit_budget" || tool === "wit_discover") return { days: rangeDays() };
   if (tool === "wit_prompts") return { range: state.range };
-  // The answer says whether a path is a file or a folder (ARCH-9); the page names only a function's level.
-  if (tool === "wit_codebase") return { ...(W.cvLevelOf(state.focus) === "function" ? { level: "function" } : {}), focus: state.focus ?? "", range: state.range };
+  // The answer says whether a path is a file or a folder (ARCH-9); the page names only a function's level, and reads the Map in full (the desktop app's too, over MCP).
+  if (tool === "wit_codebase") return { ...(W.cvLevelOf(state.focus) === "function" ? { level: "function" } : {}), focus: state.focus ?? "", range: state.range, full: "1" };
   if (tool === "wit_model_fit" || tool === "wit_actions" || tool === "wit_router") return {};
   return { range: state.range };
 }
@@ -2690,7 +2696,7 @@ function syncCompare(force = false) {
   cmpOpen = state.compare;
   const spec = W.parseCompare(state.compare);
   const draw = () => {
-    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${rangeDays()} days</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, tools: state.cmp.tools, label: state.cmp.label, error: state.cmp.error })}`;
+    d.innerHTML = `<header><div><div class="eyebrow">Compare · last ${countOf(rangeDays(), "day")}</div><h2 id="d-title">Compare</h2></div><button class="btn" type="button" id="d-close">Close</button></header>${W.renderCompare(state.cmp.data, { spec, products: state.lensList, tools: state.cmp.tools, label: state.cmp.label, error: state.cmp.error })}`;
     $("#d-close").onclick = closeDrawer;
   };
   d.hidden = false; $("#scrim").hidden = false;
@@ -2767,6 +2773,8 @@ function overviewCoachLine() {
   if (coachLineWeek == null) { coachLineWeek = store.get("wit-coach-week", ""); if (c.recap?.weekOf) store.set("wit-coach-week", c.recap.weekOf); }
   return W.coachLine(c, coachLineWeek);
 }
+/** The files a reset left set aside, named only on the Coach of the project that was reset (COACH-7). */
+function coachAside() { const a = state.coach.aside; return a?.project === currentProject() ? a?.note : null; }
 async function coachSelect(session, at) {
   const d = await call("wit_prompts", { session, at, limit: 1, range: state.range });
   state.coach = { ...state.coach, selected: d.selected, error: null };
@@ -2800,10 +2808,13 @@ async function coachAct(act, el) {
       dlg.addEventListener("close", async () => {
         if (dlg.returnValue !== "reset") return el.focus();
         // Its own catch: this runs after coachAct's try has returned.
-        try { await act2("wit_prompts_reset", { forget: $("#reset-forget").checked }); }
+        const project = currentProject();
+        let r;
+        try { r = await act2("wit_prompts_reset", { forget: $("#reset-forget").checked }); }
         catch (e) { toast(e?.message ?? "That didn't work; try again."); return; }
-        state.coach = { selected: null, judging: false, error: null };
-        toast("Started fresh. Your next prompt starts the Coach again.");
+        // A damaged store Wit set aside may still hold prompts: said once, and kept above that project's button, as a toast goes.
+        state.coach = { selected: null, judging: false, error: null, aside: { project, note: r.note } };
+        toast(["Started fresh. Your next prompt starts the Coach again.", r.note].filter(Boolean).join(" "));
         subscribe();
       }, { once: true });
     }
@@ -3220,7 +3231,7 @@ function renderTimeline() {
   for (const b of document.querySelectorAll("#tl-ranges button")) b.setAttribute("aria-pressed", b.dataset.r === state.tlRange);
   const sel = $("#tl-session");
   const pick = d.session;
-  sel.innerHTML = d.sessions.map((s) => `<option value="${esc(s.session)}"${s.session === pick ? " selected" : ""}>${esc(shortSession(s.session))}${s.branch ? ` · ${esc(s.branch)}` : ""} · ${s.runs} runs · last ${clock(s.last_at)}</option>`).join("") || `<option>No session in this range</option>`;
+  sel.innerHTML = d.sessions.map((s) => `<option value="${esc(s.session)}"${s.session === pick ? " selected" : ""}>${esc(shortSession(s.session))}${s.branch ? ` · ${esc(s.branch)}` : ""} · ${countOf(s.runs, "run")} · last ${clock(s.last_at)}</option>`).join("") || `<option>No session in this range</option>`;
   const box = $("#tl");
   const evs = d.events;
   if (!evs.length) { box.innerHTML = `<p class="meta">Nothing recorded for this session in this range.</p>`; $("#tl-list").innerHTML = ""; return; }
@@ -3247,13 +3258,13 @@ function renderTimeline() {
   const span = t1 - t0, steps = [60e3, 5 * 60e3, 10 * 60e3, 15 * 60e3, 30 * 60e3, 3600e3, 2 * 3600e3];
   const step = steps.find((s) => span / s <= 8) ?? 4 * 3600e3;
   for (let t = Math.ceil(t0 / step) * step; t <= t1; t += step) ticks.push(t);
-  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="img" aria-label="${evs.length} runs from ${clock(t0)} to ${clock(t1)}">
+  box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="--cw:${W}px" role="img" aria-label="${countOf(evs.length, "run")} from ${clock(t0)} to ${clock(t1)}">
     ${ticks.map((t) => `<line x1="${x(t)}" x2="${x(t)}" y1="${T - 6}" y2="${H}" stroke="var(--line)"/><text x="${x(t) + 3}" y="12">${clock(t)}</text>`).join("")}
     ${used.map((i) => `<text class="lane-l" x="0" y="${laneY[i] + RH - 3}">${esc(LANES[i][2])}</text>`).join("")}
     ${placed.map((p, n) => `<rect class="ev ${tone(p.e)}" data-n="${n}" tabindex="0" x="${p.x0.toFixed(1)}" y="${laneY[p.lane] + p.row * (RH + 3)}" width="${(p.x1 - p.x0).toFixed(1)}" height="${RH}" rx="2" opacity="${p.e.kind === "hook" && p.e.outcome === "ok" ? 0.55 : 0.9}"><title>${esc(p.e.name)} · ${esc(p.e.outcome)}</title></rect>`).join("")}
   </svg>`;
   const tip = $("#tl-tip");
-  tip.textContent = `${evs.length} runs${evs.length >= 600 ? " (the newest 600)" : ""} · red: blocked, failed or changes required · amber: warned or overridden`;
+  tip.textContent = `${countOf(evs.length, "run")}${evs.length >= 600 ? " (the newest 600)" : ""} · red: blocked, failed or changes required · amber: warned or overridden`;
   const at = (el) => placed[Number(el.dataset.n)]?.e;
   box.querySelectorAll("rect.ev").forEach((r) => {
     const e = at(r);
@@ -3287,10 +3298,10 @@ function renderTokens() {
   if (!t) return;
   const T = t.totals, all = T.work.new + T.orchestration.new + T.replies.new;
   $("#tok-range").textContent = `${RANGE_LABEL[state.range]}${state.session ? ` · session ${shortSession(state.session)}` : ""}${state.branch ? ` · ${state.branch}` : ""} · new tokens, each reply counted once`;
-  const tile = (label, x, cls) => `<div class="kpi"><span>${label}</span><b>${pctOf(x.new, all)}</b><small>${num(x.new)} new · ${num(x.cached)} cached reads</small><div class="share"><i class="${cls}" style="display:block;width:${all ? (100 * x.new) / all : 0}%"></i></div></div>`;
+  const tile = (label, x, cls) => `<div class="kpi"><span>${label}</span><b>${pctOf(x.new, all)}</b><small>${num(x.new)} new · ${num(x.cached)} cached ${nounOf(x.cached, "read")}</small><div class="share"><i class="${cls}" style="display:block;width:${all ? (100 * x.new) / all : 0}%"></i></div></div>`;
   const est = (t.estimated?.hooks ?? 0) + (t.estimated?.skills ?? 0);
   $("#tok-tiles").innerHTML = tile("Work", T.work, "f-work") + tile("Orchestration", T.orchestration, "f-orch") + tile("Replies", T.replies, "f-talk") +
-    `<div class="kpi"><span>Context from hooks and skills</span><b>~${num(est)}</b><small>estimated tokens added · hooks ~${num(t.estimated?.hooks)} · skills ~${num(t.estimated?.skills)}</small></div>`;
+    `<div class="kpi"><span>Context from hooks and skills</span><b>~${num(est)}</b><small>estimated ${nounOf(est, "token")} added · hooks ~${num(t.estimated?.hooks)} · skills ~${num(t.estimated?.skills)}</small></div>`;
   const sMax = Math.max(1, ...t.sessions.map((s) => fresh(s.own) + fresh(s.agents)));
   const sl = $("#tok-sessions");
   sl.innerHTML = t.sessions.slice(0, 10).map((s, n) => {
@@ -3302,12 +3313,12 @@ function renderTokens() {
   const al = $("#tok-agents");
   al.innerHTML = t.agents.slice(0, 10).map((a, n) => {
     const own = fresh(a.own), ag = fresh(a.agents);
-    return `<li><div class="tb-top"><button class="link" type="button" data-n="${n}" title="Open this agent's runs">${esc(a.type)}</button><span class="stamp">${num(own)} own${ag ? ` + ${num(ag)} nested` : ""} · ${a.runs} runs · ${num(Math.round(own / (a.runs || 1)))}/run · ${pctOf(a.own.orchestration, own)} orch.</span></div>${tokBar(a.own, a.agents, aMax)}</li>`;
+    return `<li><div class="tb-top"><button class="link" type="button" data-n="${n}" title="Open this agent's runs">${esc(a.type)}</button><span class="stamp">${num(own)} own${ag ? ` + ${num(ag)} nested` : ""} · ${countOf(a.runs, "run")} · ${num(Math.round(own / (a.runs || 1)))}/run · ${pctOf(a.own.orchestration, own)} orch.</span></div>${tokBar(a.own, a.agents, aMax)}</li>`;
   }).join("") || `<li class="meta">No agent ran in this range.</li>`;
   al.querySelectorAll("[data-n]").forEach((b) => { b.onclick = () => openItem("agent", t.agents[Number(b.dataset.n)].type); });
-  const estList = (rows, unit) => rows.filter((r) => r.tokens).slice(0, 8).map((r) => `<li><span>${esc(r.name)}</span><span class="stamp">~${num(r.tokens)} · ${num(r[unit])} ${unit}</span></li>`).join("") || `<li class="meta">Nothing in this range.</li>`;
-  $("#tok-hooks").innerHTML = estList(t.hooks, "runs");
-  $("#tok-skills").innerHTML = estList(t.skills, "loads");
+  const estList = (rows, unit) => rows.filter((r) => r.tokens).slice(0, 8).map((r) => `<li><span>${esc(r.name)}</span><span class="stamp">~${num(r.tokens)} · ${num(r[`${unit}s`])} ${nounOf(r[`${unit}s`], unit)}</span></li>`).join("") || `<li class="meta">Nothing in this range.</li>`;
+  $("#tok-hooks").innerHTML = estList(t.hooks, "run");
+  $("#tok-skills").innerHTML = estList(t.skills, "load");
   renderTokChart(t.days);
 }
 function renderTokChart(days) {
@@ -3423,15 +3434,15 @@ async function openItem(kind, name) {
     const hmax = Math.max(1, ...x.histogram.map((h) => h.runs));
     const hist = x.histogram.map((h, i) => {
       const bh = (60 * h.runs) / hmax;
-      return `<rect x="${i * 44 + 4}" y="${70 - bh}" width="36" height="${bh}" fill="var(--${kind === "agent" ? "agent" : kind === "skill" ? "skill" : "hook"})" rx="2"><title>${h.runs} runs</title></rect>
+      return `<rect x="${i * 44 + 4}" y="${70 - bh}" width="36" height="${bh}" fill="var(--${kind === "agent" ? "agent" : kind === "skill" ? "skill" : "hook"})" rx="2"><title>${countOf(h.runs, "run")}</title></rect>
         <text x="${i * 44 + 22}" y="86" text-anchor="middle">${h.upTo == null ? "more" : "≤" + ms(h.upTo).replace(" ", "")}</text>${h.runs ? `<text x="${i * 44 + 22}" y="${66 - bh}" text-anchor="middle">${h.runs}</text>` : ""}`;
     }).join("");
     d.innerHTML = `<header><div><div class="eyebrow">${esc(kind)} · ${esc(RANGE_LABEL[state.range])}</div><h2 id="d-title">${esc(name)}</h2></div><button class="btn" type="button" id="d-close">Close</button></header>
-      <div class="stats"><div><b>${num(s.runs)}</b><span>runs</span></div><div><b>${ms(s.p50)}</b><span>p50</span></div><div><b>${ms(s.p95)}</b><span>p95</span></div><div><b>${ms(s.totalMs)}</b><span>total</span></div></div>
+      <div class="stats"><div><b>${num(s.runs)}</b><span>${nounOf(s.runs, "run")}</span></div><div><b>${ms(s.p50)}</b><span>p50</span></div><div><b>${ms(s.p95)}</b><span>p95</span></div><div><b>${ms(s.totalMs)}</b><span>total</span></div></div>
       <div class="chart" style="padding:10px"><div class="legend2">How long runs took</div><svg viewBox="0 0 ${x.histogram.length * 44 + 8} 92" style="--cw:${x.histogram.length * 44 + 8}px">${hist}</svg></div>
-      <div><h3 style="font-size:15px;margin-bottom:6px">By session</h3><div class="sessrows">${x.bySession.slice(0, 8).map((b) => `<button type="button" data-session="${esc(b.session)}"><span>${esc(shortSession(b.session))} ${b.branch ? "· " + esc(b.branch) : ""}</span><span>${b.runs} runs · ${ms(b.ms)}</span></button>`).join("") || `<p class="meta">None.</p>`}</div></div>
+      <div><h3 style="font-size:15px;margin-bottom:6px">By session</h3><div class="sessrows">${x.bySession.slice(0, 8).map((b) => `<button type="button" data-session="${esc(b.session)}"><span>${esc(shortSession(b.session))} ${b.branch ? "· " + esc(b.branch) : ""}</span><span>${countOf(b.runs, "run")} · ${ms(b.ms)}</span></button>`).join("") || `<p class="meta">None.</p>`}</div></div>
       <div><h3 style="font-size:15px;margin-bottom:6px">Recent runs, and what each was doing</h3><ul class="runs">${x.recent.map((r) => `<li>
-        <div class="top"><span>${new Date(r.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span><span>${ms(r.ms)}</span><span class="o o-${esc(r.outcome)}">${esc(r.outcome)}</span>${r.rule && r.rule !== name ? `<span>rule ${esc(r.rule)}</span>` : ""}${r.event ? `<span>${esc(r.event)}</span>` : ""}${r.verdict ? `<span>verdict ${esc(r.verdict)}</span>` : ""}${r.tokens ? `<span>${num(r.tokens)} tokens</span>` : ""}${r.branch ? `<button class="link" type="button" data-branch="${esc(r.branch)}">${esc(r.branch)}</button>` : ""}</div>
+        <div class="top"><span>${new Date(r.at).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span><span>${ms(r.ms)}</span><span class="o o-${esc(r.outcome)}">${esc(r.outcome)}</span>${r.rule && r.rule !== name ? `<span>rule ${esc(r.rule)}</span>` : ""}${r.event ? `<span>${esc(r.event)}</span>` : ""}${r.verdict ? `<span>verdict ${esc(r.verdict)}</span>` : ""}${r.tokens ? `<span>${num(r.tokens)} ${nounOf(r.tokens, "token")}</span>` : ""}${r.branch ? `<button class="link" type="button" data-branch="${esc(r.branch)}">${esc(r.branch)}</button>` : ""}</div>
         ${r.trigger ? `<code>${esc(r.trigger)}</code>` : ""}${r.output ? `<code class="said">${esc(r.output)}</code>` : ""}</li>`).join("") || `<li>No runs in this range.</li>`}</ul></div>`;
     $("#d-close").onclick = closeDrawer;
     // Its contents were drawn again: focus was on the Close button just replaced, so put it back there.

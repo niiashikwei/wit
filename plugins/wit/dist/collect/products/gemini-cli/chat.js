@@ -38,7 +38,7 @@ export function chatEvents(doc         )                {
         type: "usage",
         usage: { session, messageId: id(m.id), at, model: typeof m.model === "string" ? m.model : null, input: Math.max(0, n("input") - n("cached")) + n("tool"), output: n("output") + n("thoughts"), cacheRead: n("cached"), cacheWrite: 0, cacheWrite1h: 0, toolId: null },
       });
-      for (const c of Array.isArray(m.toolCalls) ? (m.toolCalls          ) : []) events.push(...callEvents(c, id(c.id), session, at));
+      for (const c of Array.isArray(m.toolCalls) ? m.toolCalls.filter(isRecord) : []) events.push(...callEvents(c, id(c.id), session, at));
     } else continue;
     times.push(at);
   }
@@ -47,6 +47,9 @@ export function chatEvents(doc         )                {
   events.push({ type: "session", session: { id: session, family: "gemini-cli", startedAt: Number.isNaN(startedAt) ? Math.min(...times) : startedAt, endedAt: Number.isNaN(endedAt) ? Math.max(...times) : endedAt } });
   return events;
 }
+
+/** Whether a value read from the chat is a record (a call), not text, a number, a list or nothing. */
+const isRecord = (x         )            => typeof x === "object" && x !== null && !Array.isArray(x);
 
 /** A tool call, and once it has finished, its result and what it did: the files it wrote, the tests it ran. */
 function callEvents(c      , id        , session        , at        )                {

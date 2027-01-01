@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
@@ -120,6 +120,13 @@ test("tool calls without names or inputs still become runs, and a reply without 
   const byUuid = parseTranscriptLine(line({ type: "assistant", message: { usage: { input_tokens: 1 }, content: [] } }));
   assert.equal(byUuid.usage[0]!.messageId, "u1");
   assert.equal(describeInput("Glob"), "Glob");
+});
+
+// @req ROUTE-4
+test("a prompt keeps how many of its lines held letters as it was typed, though its stored text is one line", () => {
+  const asked = (content: string) => parseTranscriptLine(line({ type: "user", message: { content } })).prompts.map((p) => [p.text, p.lines]);
+  assert.deepEqual(asked("Fix the label\r\n1. 2.\n\nThen the FOOTER\nand the rest"), [["Fix the label 1. 2. Then the FOOTER and the rest", 3]]);
+  assert.deepEqual(asked("Fix the label 1. 2. Then the FOOTER and the rest"), [["Fix the label 1. 2. Then the FOOTER and the rest", 1]]);
 });
 
 // @req DATA-1
@@ -713,6 +720,43 @@ test("refresh reads at most every couple of seconds and looks at the setup again
   p.readAt = 0;
   assert.equal(refresh(p), 1);
   assert.deepEqual(p.def.agents, ["fresh"]);
+});
+
+// @req PRIV-6
+test("over MCP a project that isn't an existing absolute folder is an error naming the rule, and opens no store", () => {
+  const { root } = repo("mcp-project");
+  const ctx = { call: (name: string, input: Record<string, unknown>) => answer(name, input, { root }) };
+  const call = (tool: string, project: string) => (handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: tool, arguments: { project } } }, ctx) as any).result;
+  const file = join(root, "a-file.txt");
+  writeFileSync(file, "x");
+  // Stores on disk for this test, so one opened for a refused project would show as a new file.
+  const stores = () => (existsSync(dataDir()) ? readdirSync(dataDir()).sort() : []);
+  delete process.env.WIT_DB;
+  // In the throwaway folder, so a relative project that did get through would resolve there and nowhere else.
+  const cwd = process.cwd();
+  process.chdir(tmp);
+  try {
+    const before = stores();
+    for (const bad of ["rel-mcp", ".", join(tmp, "no-such-folder-mcp"), file, "/\0x"]) {
+      for (const tool of ["wit_overview", "wit_inventory"]) {
+        const r = call(tool, bad);
+        assert.equal(r.isError, true, `${tool} ${bad}`);
+        assert.equal(r.content[0].text, "Invalid: The project must be an existing folder, given as an absolute path.");
+      }
+    }
+    assert.deepEqual(stores(), before, "no store was made for a refused project");
+    assert.throws(() => answer("wit_overview", { project: "rel-mcp" }, { root }), /^Error: Invalid: The project must be an existing folder/);
+  } finally {
+    process.chdir(cwd);
+    process.env.WIT_DB = ":memory:";
+  }
+  // An empty project still means the server's own, and a real folder is answered for itself.
+  assert.equal(call("wit_inventory", "").structuredContent.root, root);
+  const other = repo("mcp-project-other").root;
+  assert.equal(call("wit_inventory", other).structuredContent.root, other);
+  // The two tools that read no project answer whatever it is.
+  assert.equal(call("wit_definitions", "rel-mcp").isError, undefined);
+  assert.equal(call("wit_projects", "rel-mcp").isError, undefined);
 });
 
 // @req UI-1 UI-2 COST-2 UI-5

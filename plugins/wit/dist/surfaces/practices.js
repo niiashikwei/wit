@@ -5,6 +5,7 @@
  */
 import { mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { count } from "../core/count.js";
                                                                
 import { appendHistory, PRACTICES, practiceById, practicesDir, readState,               } from "../hooks/practices.js";
 import { isEnabled, setRouter } from "./router.js";
@@ -68,7 +69,7 @@ export function practicesSummary(r                                    )         
   const head = `${r.on} of ${r.total} practices on${r.adherence === null ? "" : `, adherence ${r.adherence}%`}, gain so far $${r.gain.usd.toFixed(2)} (each task counted once).`;
   const lines = r.cards.map((c) => {
     const verdict = c.verdict === "early" ? `too early (${c.sWithout} of ${c.neededSessions} sessions without)` : VERDICT[c.verdict];
-    const arms = c.state === "counterfactual" ? "no holdout: see `wit router` for what each prompt would have cost" : `with ${c.nWith} tasks in ${c.sWith} sessions · without ${c.nWithout} in ${c.sWithout} · ${verdict}`;
+    const arms = c.state === "counterfactual" ? "no holdout: see `wit router` for what each prompt would have cost" : `with ${count(c.nWith, "task")} in ${count(c.sWith, "session")} · without ${c.nWithout} in ${c.sWithout} · ${verdict}`;
     // A practice measured on subagent runs too: their own counts and verdict (PRAC-37).
     const r = c.runs;
     const runs = r ? ` · subagent runs: with ${r.nWith} · without ${r.nWithout}${r.prompted ? ` (${r.prompted} prompted, left out)` : ""} · ${r.verdict === "early" ? "too early" : VERDICT[r.verdict]}` : "";

@@ -6,6 +6,7 @@
  */
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { count, noun } from "../../core/count.ts";
 import { gitOut } from "../../collect/git.ts";
 import { type Listing } from "./listing.ts";
 import { matchScore } from "./judge.ts";
@@ -143,7 +144,7 @@ export const NEEDS: { id: string; detect(ctx: NeedContext): Need[] }[] = [
     detect: (ctx) =>
       ctx.reads < 50 ? [] : detectLanguages(ctx.facts).map((l) => ({
         id: `language-server:${l.id}`, label: `A ${l.label} language server`,
-        evidence: `The agent read and searched files ${fmt(ctx.reads)} times in the last ${ctx.days} days; a ${l.label} language server answers "where is this defined, and what uses it" without reading whole files.`,
+        evidence: `The agent read and searched files ${fmt(ctx.reads)} ${noun(ctx.reads, "time")} in the last ${count(ctx.days, "day")}; a ${l.label} language server answers "where is this defined, and what uses it" without reading whole files.`,
         topics: ["lsp"], terms: [["lsp", "language server"], l.lsp],
       })),
   },
@@ -151,12 +152,12 @@ export const NEEDS: { id: string; detect(ctx: NeedContext): Need[] }[] = [
     id: "tdd",
     detect: (ctx) => {
       const t = ctx.testFirst;
-      return t.value === null || t.value >= t.target ? [] : [{ id: "tdd", label: "Test-first habits", evidence: `Tests came before the code in ${pct(t.value)} of changes in the last ${ctx.days} days, against your ${pct(t.target)} target.`, topics: ["tdd"], terms: [["tdd", "test-driven", "test driven"]] }];
+      return t.value === null || t.value >= t.target ? [] : [{ id: "tdd", label: "Test-first habits", evidence: `Tests came before the code in ${pct(t.value)} of changes in the last ${count(ctx.days, "day")}, against your ${pct(t.target)} target.`, topics: ["tdd"], terms: [["tdd", "test-driven", "test driven"]] }];
     },
   },
   {
     id: "code-review",
-    detect: (ctx) => (ctx.aiCommits < 5 ? [] : [{ id: "code-review", label: "A review step", evidence: `${fmt(ctx.aiCommits)} AI-assisted commits in the last ${ctx.days} days; a review step catches problems before they land.`, topics: ["review"], terms: [["code review", "pr review", "pull request", "pull requests", "code reviewer"]] }]),
+    detect: (ctx) => (ctx.aiCommits < 5 ? [] : [{ id: "code-review", label: "A review step", evidence: `${fmt(ctx.aiCommits)} AI-assisted ${noun(ctx.aiCommits, "commit")} in the last ${count(ctx.days, "day")}; a review step catches problems before they land.`, topics: ["review"], terms: [["code review", "pr review", "pull request", "pull requests", "code reviewer"]] }]),
   },
   {
     id: "code-host",
@@ -187,7 +188,7 @@ export const NEEDS: { id: string; detect(ctx: NeedContext): Need[] }[] = [
     detect: (ctx) => {
       const c = ctx.cache;
       if (!c || c.rate >= 0.5 || c.tokens < 1_000_000) return [];
-      return [{ id: "cache", label: "A warmer prompt cache", evidence: `Only ${pct(c.rate)} of input was served from cache in the last ${ctx.days} days; uncached input costs about ten times a cache read.`, topics: ["prompt cache"], terms: [["prompt cache", "prompt caching"], ["cold", "expire", "warm", "keep", "keeps"]] }];
+      return [{ id: "cache", label: "A warmer prompt cache", evidence: `Only ${pct(c.rate)} of input was served from cache in the last ${count(ctx.days, "day")}; uncached input costs about ten times a cache read.`, topics: ["prompt cache"], terms: [["prompt cache", "prompt caching"], ["cold", "expire", "warm", "keep", "keeps"]] }];
     },
   },
   {
@@ -197,7 +198,7 @@ export const NEEDS: { id: string; detect(ctx: NeedContext): Need[] }[] = [
       if (s.tokens < HEAVY_STANDING || !s.replies) return [];
       return [{
         id: "context", label: "Leaner standing context",
-        evidence: `Your rule files put about ${fmt(s.tokens)} tokens into every session before you type, re-read on each of the ${fmt(s.replies)} replies in the last ${ctx.days} days.`,
+        evidence: `Your rule files put about ${fmt(s.tokens)} ${noun(s.tokens, "token")} into every session before you type, re-read on each of the ${fmt(s.replies)} replies in the last ${count(ctx.days, "day")}.`,
         topics: ["context"],
         // Trimming the context, not filling it: a server that pulls docs in doesn't meet it.
         terms: [["context", "context window", "tokens", "token"], ["trim", "trims", "lean", "leaner", "bloat", "reduce", "reduces", "cut", "cuts", "compress", "compression", "fewer", "smaller", "optimize", "optimizer", "wasted"]],

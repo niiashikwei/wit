@@ -52,8 +52,8 @@ test("models sit on a tier ladder, priced again on a tier of the same generation
   assert.deepEqual([cheaperAlt(OPUS), cheaperAlt("claude-haiku-4-5"), cheaperAlt(null)], [2, null, null]);
   const t = { tokensIn: 1e6, tokensOut: 1e6, tokensCached: 0 };
   assert.equal(costAt(t, 2, OPUS), costOf("claude-sonnet-5-5", t), "Opus 5.5 → Sonnet 5.5");
-  assert.equal(costAt(t, 1, "claude-opus-4-1"), costOf("claude-haiku-4-5", t), "no Haiku 4.1 listed: the family's default");
-  assert.equal(costAt(t, 3), costOf("claude-opus-5", t));
+  assert.equal(costAt(t, 1, "claude-opus-4-1"), costOf("claude-haiku-5-5", t), "no Haiku 4.1 listed: the family's latest");
+  assert.equal(costAt(t, 3), costOf("claude-opus-5-6", t));
   assert.deepEqual([modelName(OPUS), modelName("claude-haiku-4-5-20251001"), modelName("claude-sonnet-5"), modelName("gpt-x"), modelName(null)], ["Opus 5.5", "Haiku 4.5", "Sonnet 5", "gpt-x", "unknown"]);
   assert.equal(alias(1), "haiku");
   assert.deepEqual([money(0.004), money(1.5)], ["$0.004", "$1.50"]);

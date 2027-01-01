@@ -32,13 +32,13 @@ import { guard } from "./guard.js";
 import { init } from "./init.js";
 import { prePush } from "./prepush.js";
 import { serveMcp, VERSION } from "./mcp.js";
+import { count, noun } from "../core/count.js";
 import { env, listProjects, projectRoot } from "../core/paths.js";
 import { serveWeb } from "./server.js";
 import { runMore } from "./commands.js";
-import { routerSummary, setRouter } from "./router.js";
+import { routerSummary, setRouter, syncRouter } from "./router.js";
 import { practicesSummary, setAllPractices, setPractice } from "./practices.js";
 import { itemsSummary, itemsView } from "./items.js";
-import { plural } from "../analyze/architecture.js";
                                                                
                                                          
 
@@ -127,27 +127,27 @@ export function report(root        , range = "7d")         {
 /** The Code analysis section of `wit_quality` as short text: what is missing says why, never a zero. */
 export function codeSummary(c                             )         {
   const not = (reason                    ) => `not measured (${reason})`;
-  const lines = [`Code analysis (approximate): ${c.filesScanned} files scanned, ${c.filesSkipped} skipped${c.pending ? `, ${c.pending} still to scan` : ""}`];
+  const lines = [`Code analysis (approximate): ${count(c.filesScanned, "file")} scanned, ${c.filesSkipped} skipped${c.pending ? `, ${c.pending} still to scan` : ""}`];
   lines.push(`Hotspots: ${c.hotspots.length || "none"}`);
   for (const h of c.hotspots.slice(0, 5))
     lines.push(`  ${h.path}: relative churn ${+h.relativeChurn.toFixed(2)}, max cyclomatic ${h.maxCyclomatic}, coverage ${h.coverage == null ? "not measured" : pct(h.coverage)}`);
   const x = c.complexity;
   if (x.over10Share == null) lines.push(`Complexity: ${not(x.reason)}`);
   else {
-    lines.push(`Complexity: ${x.functions} functions, ${pct(x.over10Share)} over ${x.limit} · p50 ${x.p50} · p90 ${x.p90} · max ${x.max}`);
+    lines.push(`Complexity: ${count(x.functions, "function")}, ${pct(x.over10Share)} over ${x.limit} · p50 ${x.p50} · p90 ${x.p90} · max ${x.max}`);
     for (const w of x.worst.slice(0, 3)) lines.push(`  worst: ${w.path}:${w.line} ${w.name} (cyclomatic ${w.cyclomatic}, cognitive ${w.cognitive})`);
   }
   const pc = c.patchCoverage;
   lines.push(
     pc.value == null
       ? `Patch coverage: ${not(pc.reason)}`
-      : `Patch coverage: ${pct(pc.value)} of ${pc.measuredLines} changed lines measured (estimated from file-level coverage; ${pc.changedLines} lines changed)`,
+      : `Patch coverage: ${pct(pc.value)} of ${pc.measuredLines} changed lines measured (estimated from file-level coverage; ${count(pc.changedLines, "line")} changed)`,
   );
   const py = c.pyramid;
   lines.push(
     py.unitShare == null
       ? `Test pyramid: ${not(py.reason)}`
-      : `Test pyramid: ${plural(py.tests, "test")} · ${py.layers.map((l) => `${l.layer} ${pct(l.share )}`).join(" · ")} (${py.inversion ? "differs from the classic pyramid" : "classic"})`,
+      : `Test pyramid: ${count(py.tests, "test")} · ${py.layers.map((l) => `${l.layer} ${pct(l.share )}`).join(" · ")} (${py.inversion ? "differs from the classic pyramid" : "classic"})`,
   );
   for (const n of c.notes) lines.push(`- ${n}`);
   return lines.join("\n");
@@ -194,14 +194,20 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
   const root = projectRoot(
     typeof flags.project === "string" ? flags.project : (process.env.CLAUDE_PROJECT_DIR ?? process.cwd()),
   );
+  // An update reaches a router that is already installed at Wit's next start (ROUTE-9, ROUTE-12).
+  const updateRouter = () => {
+    const r = syncRouter(Date.now());
+    if (r.settings) status(`Updated the router's hook in ${r.settings} (backup: ${r.backup}).\n`);
+  };
   switch (cmd) {
     case "serve": {
+      updateRouter();
       const port = Number(flags.port ?? env("PORT") ?? 4673);
       const p = project(root);
       const t = Date.now();
       status(`Reading ${root}'s transcripts…\n`);
       const n = refresh(p, 0);
-      status(`Read ${n} lines in ${Date.now() - t} ms\n`);
+      status(`Read ${count(n, "line")} in ${Date.now() - t} ms\n`);
       // Every view of every open page reads the slow answers again and again: they are shared for 10 s and warmed (PERF-5).
       const server = await serveWeb({ root, port, cacheMs: 10_000, warm: true });
       const url = `http://localhost:${port}/`;
@@ -210,6 +216,8 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       return server;
     }
     case "mcp":
+      // Only its files: settings.json changes when you start the dashboard or run `wit router`, not with each session.
+      syncRouter(Date.now(), { entry: false });
       return serveMcp(root, input, output);
     case "report":
       return log(report(root, typeof flags.range === "string" ? flags.range : "7d"));
@@ -220,12 +228,12 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
     case "snapshot": {
       // The SessionStart hook's background job: opening the project records the toolset when it changed (INV-2).
       const p = project(root);
-      return log(`Checked the toolset of ${p.root}: ${readSnapshots(p.db).length} snapshots.`);
+      return log(`Checked the toolset of ${p.root}: ${count(readSnapshots(p.db).length, "snapshot")}.`);
     }
     case "ingest": {
       const t = Date.now();
       const n = refresh(project(root), 0);
-      return log(`Read ${n} new lines in ${Date.now() - t} ms`);
+      return log(`Read ${count(n, "new line")} in ${Date.now() - t} ms`);
     }
     case "audit":
       return log(audit(args[0] ?? root));
@@ -239,8 +247,8 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
     }
     case "prompts": {
       if (args[0] === "reset") {
-        const r = answer("wit_prompts_reset", { forget: !flags["keep-past"] }, { root })                                                      ;
-        return log(`Started fresh: deleted ${r.scores} prompt scores${r.forget ? ` and the text of ${r.texts} prompts` : ""}. Prompts from before now won't come back.`);
+        const r = answer("wit_prompts_reset", { forget: !flags["keep-past"] }, { root })                                                                     ;
+        return log(`Started fresh: deleted ${count(r.scores, "prompt score")}${r.forget ? ` and the text of ${count(r.texts, "prompt")}` : ""}. Prompts from before now won't come back.${r.note ? `\n${r.note}` : ""}`);
       }
       const c = answer("wit_prompts", {}, { root })                                                                                                      ;
       return log(`${c.sentence}\n${c.modelFit.sentence}${c.focus ? `\nThis week's focus, ${c.focus.label}: ${c.focus.tip}` : ""}`);
@@ -284,13 +292,15 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
       const p = project(root);
       refresh(p, 0);
       try {
+        // On installs it anew, and names the backup itself.
+        if (sub !== "on") updateRouter();
         if (sub === "on" || sub === "off") {
           const r = setRouter(sub === "on", Date.now());
           return log(r.enabled ? `Router on. Hook installed in ${r.settings}${r.backup ? ` (backup: ${r.backup})` : ""}.` : "Router off.");
         }
         if (sub === "tune") {
           const r = answer("wit_router_tune", {}, { root })                                                           ;
-          return log([`Confidence threshold ${r.min_conf.toFixed(2)}, ${r.examples} precedents.`, ...r.notes].join("\n"));
+          return log([`Confidence threshold ${r.min_conf.toFixed(2)}, ${count(r.examples, "precedent")}.`, ...r.notes].join("\n"));
         }
         if (sub !== "status") {
           error("Usage: wit router [status | on | off | tune]");
@@ -323,7 +333,7 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
         }
         if (sub === "score") {
           const r = answer("wit_practice_score", {}, { root })                                                               ;
-          return log(`SOLID: scored ${r.judged} tasks, skipped ${r.skipped}.${r.blocked ? ` Stopped: ${r.blocked}` : ""}`);
+          return log(`SOLID: scored ${count(r.judged, "task")}, skipped ${r.skipped}.${r.blocked ? ` Stopped: ${r.blocked}` : ""}`);
         }
         if (sub !== "status") {
           error("Usage: wit practices [status | on <id> | off <id> | score]");
@@ -354,7 +364,7 @@ export async function main(argv = process.argv.slice(2), io              = {}) {
     }
     case "projects":
       for (const p of listProjects())
-        log(`${new Date(p.lastAt).toISOString().slice(0, 10)}  ${String(p.sessions).padStart(5)} sessions  ${p.root}`);
+        log(`${new Date(p.lastAt).toISOString().slice(0, 10)}  ${String(p.sessions).padStart(5)} ${noun(p.sessions, "session").padEnd(8)}  ${p.root}`);
       return;
     case "init":
       if (flags["pre-push"]) {

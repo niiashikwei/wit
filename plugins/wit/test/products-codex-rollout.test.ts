@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { createRolloutParser } from "../src/collect/products/codex/rollout.ts";
 import type { ParsedEvent } from "../src/collect/products/port.ts";
+import { oddContent } from "./products-contract.ts";
 
 const T = "2026-07-21T09:40:00.000Z";
 const AT = Date.parse(T);
@@ -161,3 +162,65 @@ test("partial records still read: a count without a running total or a side, an 
   assert.deepEqual(odd.map((e) => e.type), ["result", "session"], "an output that isn't text settles the call, and edits nothing");
   assert.equal(of(odd, "result")[0]?.chars, 0);
 });
+
+// @req PROD-3 PROD-8
+test("Codex: a code-mode command with escapes JSON does not have is still read, never thrown on", () => {
+  const p = createRolloutParser({ session: "s1", model: null });
+  const exec = (id: string, input: string) => p.parse(line("response_item", { type: "custom_tool_call", name: "exec", call_id: id, input }));
+  const done = (id: string) => p.parse(line("response_item", { type: "custom_tool_call_output", call_id: id, output: "exit_code: 0" }));
+  // Each command as the script wrote it, and the file it writes once JavaScript has read its escapes.
+  const odd: [string, string][] = [
+    [String.raw`"git log --format=\'%h\' | tee log.txt"`, "log.txt"],
+    [String.raw`"echo \$HOME | tee home.txt"`, "home.txt"],
+    [String.raw`"tee a\x41\X41.txt"`, "aAX41.txt"],
+    ['"tee\ttab.txt"', "tab.txt"],
+    [String.raw`"tee \u{1F600}.txt"`, "\u{1F600}.txt"],
+    [String.raw`"tee \u00e9.txt"`, "é.txt"],
+    [String.raw`"tee a\u{FFFFFFF}b.txt"`, "ab.txt"],
+    [String.raw`"tee nul.txt\0"`, "nul.txt\0"],
+    [String.raw`'tee\tit\'s.txt'`, "it"],
+    ["`tee\\nnew.txt`", "new.txt"],
+  ];
+  odd.forEach(([cmd, path], i) => {
+    assert.equal(of(exec(`o${i}`, `await tools.exec_command({cmd: ${cmd}});`), "call").length, 1, cmd);
+    assert.deepEqual(of(done(`o${i}`), "edit").map((e) => e.edit.path), [path], cmd);
+  });
+  exec("t1", String.raw`await tools.exec_command({cmd: "npm test \$X"});`);
+  assert.deepEqual(of(done("t1"), "testrun").map((e) => e.run.passed), [true], "still a test run");
+});
+
+// @req PROD-3 PROD-10
+test("Codex: the model in use is what a reader remembers between reads; without it, the rollout's first", () => {
+  const p = createRolloutParser({ session: "s1", model: "gpt-5" });
+  const model = () => of(p.parse(tokens(10, { input_tokens: 8, output_tokens: 2 })), "usage")[0]!.usage.model;
+  p.parse(line("turn_context", { model: "gpt-5.2-pro" }));
+  const kept = p.state!();
+  const next = createRolloutParser({ session: "s1", model: "gpt-5" });
+  next.resume!(kept);
+  assert.equal(of(next.parse(tokens(10, { input_tokens: 8, output_tokens: 2 })), "usage")[0]!.usage.model, "gpt-5.2-pro", "taken up by the next read's reader");
+  for (const none of [null, "not json", "7", JSON.stringify({ model: 7 }), JSON.stringify({ model: null })]) {
+    p.resume!(none);
+    assert.equal(model(), "gpt-5", `nothing usable remembered (${none}): the rollout's first model`);
+  }
+});
+
+// One of each record a rollout holds. The calls are read first, so an odd output meets a call that is waiting for it.
+const CALLS = [
+  { timestamp: T, type: "response_item", payload: { type: "function_call", name: "shell", namespace: "mcp__gh__x", call_id: "c1", arguments: JSON.stringify({ cmd: ["npm", "test"] }) } },
+  { timestamp: T, type: "response_item", payload: { type: "custom_tool_call", name: "exec", call_id: "c2", input: 'await tools.exec_command({cmd: "npm test"}); tools.apply_patch("*** Begin Patch\\n*** Update File: a.ts\\n*** End Patch")' } },
+  { timestamp: T, type: "response_item", payload: { type: "custom_tool_call", name: "apply_patch", call_id: "c3", input: "*** Begin Patch\n*** Update File: a.ts\n*** End Patch" } },
+];
+const RECORDS = [
+  ...CALLS,
+  { timestamp: T, type: "turn_context", payload: { model: "gpt-5" } },
+  { timestamp: T, type: "event_msg", payload: { type: "token_count", info: { last_token_usage: { input_tokens: 10, cached_input_tokens: 2, output_tokens: 3 }, total_token_usage: { total_tokens: 13 } } } },
+  { timestamp: T, type: "response_item", payload: { type: "message", role: "user", content: [{ type: "input_text", text: "hello" }] } },
+  { timestamp: T, type: "response_item", payload: { type: "function_call_output", call_id: "c1", output: [{ type: "input_text", text: "exit_code: 0" }] } },
+  { timestamp: T, type: "response_item", payload: { type: "custom_tool_call_output", call_id: "c2", output: "Script completed" } },
+];
+// @req PROD-8 DATA-17
+test("Codex's rollout: a well-formed record with odd content is never thrown on, and never stops the read", oddContent(RECORDS, (r) => {
+  const p = createRolloutParser({ session: "s", model: null });
+  for (const c of CALLS) p.parse(JSON.stringify(c));
+  return p.parse(JSON.stringify(r));
+}, { family: "codex" }));

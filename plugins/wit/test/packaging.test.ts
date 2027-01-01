@@ -169,6 +169,18 @@ test("the statusline is set up through the launcher, and the launcher keeps LF l
   assert.match(readFileSync(join(REPO, ".gitattributes"), "utf8"), /^plugins\/wit\/bin\/wit-node text eol=lf$/m);
 });
 
+// @req PKG-16
+test("every npx command in the README that runs Wit names this repository's package, never a bare name the npm registry would resolve to another project", () => {
+  // `npx wit` asks the registry for whatever is published as "wit"; this package is installed from its repository.
+  const spec = load(REPO, "package.json").repository.url.replace(/^https:\/\/github\.com\/(.+)\.git$/, "github:$1");
+  assert.equal(spec, "github:niiashikwei/wit");
+  const lines = readFileSync(join(REPO, "README.md"), "utf8").split("\n");
+  const runs = lines.flatMap((line, i) => [...line.matchAll(/\bnpx (?:-\w+ )*([\w@:/-]+)/g)].map((m) => ({ at: `README.md:${i + 1}`, what: m[1]! })));
+  assert.ok(runs.filter((r) => r.what === spec).length >= 5, "the README's npx commands are found");
+  // The one other npx command runs Playwright, this repository's own dev dependency, in a clone (Development).
+  assert.deepEqual(runs.filter((r) => r.what !== spec && r.what !== "playwright"), []);
+});
+
 // @req HOOK-1 PKG-2
 test("the built runner answers like the sources it's built from", () => {
   const w = new Wit();

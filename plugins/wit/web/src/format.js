@@ -21,8 +21,12 @@ export function fmtNum(v) {
   return Number.isInteger(v) ? String(v) : v.toFixed(a < 10 ? 2 : 1);
 }
 
-/** A count and its noun, plural unless one, the number as fmtNum gives it: "1 commit", "2 commits", "12k lines". */
-export const fmtCount = (n, one, many = `${one}s`) => `${fmtNum(n)} ${n === 1 ? one : many}`;
+/** The noun for a count: "run" for one, else its plural. */
+export const nounOf = (n, one, many = `${one}s`) => (n === 1 ? one : many);
+/** A count and its noun, the number as it is: "1 commit", "1234 commits". */
+export const countOf = (n, one, many) => `${n} ${nounOf(n, one, many)}`;
+/** A count and its noun, the number as fmtNum gives it: "1 commit", "2 commits", "12k lines". */
+export const fmtCount = (n, one, many) => `${fmtNum(n)} ${nounOf(n, one, many)}`;
 
 /** Tokens, compact (512, 1.2k, 157k, 1.2M, 2.5B), with ≈ when estimated; a rounding never shows 1000k. */
 export function fmtTok(v, est) {

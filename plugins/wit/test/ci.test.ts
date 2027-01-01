@@ -195,6 +195,20 @@ test("items breaking the small-batch rule are held with why; the rest rank by sc
 const snap = (lines: number | null, branches: number | null, testCount: number | null) => ({ lines, branches, testCount });
 
 // @req QUAL-6
+test("a drop of exactly 0.1 points holds from every one-decimal value, and 0.2 never does", () => {
+  // The same rounding as a snapshot's percent: a share to one decimal place.
+  const pct = (t: number) => Math.round((t / 1000) * 1000) / 10;
+  const refused: number[] = [], allowed: number[] = [];
+  for (let t = 1; t <= 1000; t++) {
+    if (!coverageHolds(snap(pct(t), pct(t), 1), snap(pct(t - 1), pct(t - 1), 1)).every((r) => r.ok)) refused.push(pct(t));
+    if (t >= 2 && coverageHolds(snap(pct(t), pct(t), 1), snap(pct(t - 2), pct(t - 2), 1)).some((r) => r.ok)) allowed.push(pct(t));
+  }
+  assert.deepEqual(refused, [], "a one-step drop is within the tolerance, whatever the starting value");
+  assert.deepEqual(allowed, [], "a two-step drop never is");
+  assert.deepEqual(coverageHolds(snap(90, 90, 1), snap(89.86, 90.5, 1)).map((r) => r.ok), [false, true], "0.14 points is a drop; a rise holds");
+});
+
+// @req QUAL-6
 test("coverage may not drop over 0.1 points and tests may not be lost, from the report history", () => {
   assert.deepEqual(coverageHolds(snap(90, 80, 10), snap(89.95, 80.5, 10)).map((r) => r.ok), [true, true]);
   const r = coverageHolds(snap(90, 80, 10), snap(89.8, 79, 10));

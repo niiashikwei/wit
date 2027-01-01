@@ -8,6 +8,7 @@ import { test } from "node:test";
 import { codebaseScope, codebaseView, project, TOOLS } from "../src/surfaces/api.ts";
 import { type CodeSource, scanCode } from "../src/collect/codescan.ts";
 import { handle } from "../src/surfaces/mcp.ts";
+import { cvRenderMap } from "../web/src/code/map.js";
 import { SLOW_TOOLS, WARM_INPUTS } from "../src/surfaces/warm.ts";
 import { definition } from "../src/core/definitions.ts";
 import { normalise } from "../src/core/config.ts";
@@ -71,7 +72,7 @@ test("wit_codebase answers from the store after a scan (at most one per 15 s, sh
 // @req ARCH-9
 test("wit_codebase is read-only over MCP, names its metrics, and is kept and warmed like the other slow tools", () => {
   assert.ok(tool && !tool.write);
-  assert.deepEqual(Object.keys((tool.inputSchema as { properties: object }).properties).sort(), ["depth", "focus", "lens", "level", "project", "range"]);
+  assert.deepEqual(Object.keys((tool.inputSchema as { properties: object }).properties).sort(), ["depth", "focus", "full", "lens", "level", "project", "range"]);
   const list = handle({ jsonrpc: "2.0", id: 1, method: "tools/list" }, { call: () => null }) as { result: { tools: { name: string; description: string; annotations: { readOnlyHint: boolean } }[] } };
   const t = list.result.tools.find((x) => x.name === "wit_codebase")!;
   assert.equal(t.annotations.readOnlyHint, true);
@@ -79,7 +80,7 @@ test("wit_codebase is read-only over MCP, names its metrics, and is kept and war
   assert.match(t.description, /a function \(path#name, or path#Owner\.name for a method\)/);
   assert.match((tool.inputSchema as { properties: { focus: { description: string } } }).properties.focus.description, /path#Owner\.name/);
   assert.ok(SLOW_TOOLS.includes("wit_codebase"));
-  assert.deepEqual(WARM_INPUTS.find(([n]) => n === "wit_codebase"), ["wit_codebase", { range: "7d" }]);
+  assert.deepEqual(WARM_INPUTS.find(([n]) => n === "wit_codebase"), ["wit_codebase", { range: "7d", full: "1" }], "as the page reads it");
 });
 
 // @req ARCH-36
@@ -169,6 +170,25 @@ test("wit_codebase's Map reads HEAD's tree: the universe's files with their byte
   assert.equal(codebaseView(p, { focus: "src/a/x.ts" }, NOW, { scan: fakeScan().scan }).map, undefined, "a file has no Map");
   const empty = new Repo();
   assert.equal(codebaseView(project(empty.root, { db: ":memory:", projectsDir: tmp() }), {}, NOW, { scan: fakeScan().scan }).map, null);
+});
+
+// @req UI-32 ARCH-22
+test("over MCP's tools/call the page's own read of wit_codebase (full) draws the Map and lists the entities; without full it stays the summary", () => {
+  const r = new Repo();
+  r.commit("init", { "src/a/x.ts": "export const x = 1;\n", "src/b/y.ts": "export const y = 1;\n", "db/schema.sql": "create table t (id int);\n", "Dockerfile": "FROM node:24\n" }, NOW - DAY);
+  const p = project(r.root, { db: ":memory:", projectsDir: tmp() });
+  const ask = (args: Record<string, unknown>) => (handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "wit_codebase", arguments: args } }, { call: (_, input) => tool.run(p, input, NOW) }) as { result: { structuredContent: CodebaseAnswer } }).result.structuredContent;
+  for (const full of ["1", true]) {
+    const a = ask({ focus: "", range: "7d", full });
+    assert.deepEqual(a.map!.files.map((f) => f.path), ["Dockerfile", "db/schema.sql", "src/a/x.ts", "src/b/y.ts"]);
+    const html = cvRenderMap(a.map, { colour: "flags", focus: null, sel: null, entities: a.entities, href: () => "#code" });
+    for (const f of ["src/a/x.ts", "src/b/y.ts"]) assert.ok(html.includes(`data-path="${f}"`), f);
+    // The API, Data and Infra levels draw from these: nothing of Wit's own answer is left out.
+    const own = tool.run(p, { focus: "", range: "7d" }, NOW) as CodebaseAnswer;
+    assert.ok(a.graphs && a.entities!.some((e) => e.kind === "table") && a.entities!.some((e) => e.kind !== "table"), JSON.stringify(a.entities));
+    assert.deepEqual([a.entities, a.graphs], [own.entities, own.graphs]);
+  }
+  for (const args of [{}, { full: "0" }, { full: false }]) assert.equal(typeof ask(args).map!.files, "number", `${JSON.stringify(args)}: an agent's summary`);
 });
 
 // @req ARCH-11

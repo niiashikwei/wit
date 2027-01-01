@@ -1,6 +1,6 @@
 {
   "name": "wit",
-  "version": "2.16.0",
+  "version": "2.16.1",
   "private": true,
   "description": "Wit for Claude Code: self-tuning token optimization (hooks) and a live local dashboard of hooks, skills, agents and tokens (Node).",
   "license": "MIT",
@@ -9,11 +9,16 @@
     "wit": "plugins/wit/dist/surfaces/cli.js"
   },
   "files": [
+    "plugins/wit/.claude-plugin/plugin.json",
     "plugins/wit/dist",
     "plugins/wit/web",
     "plugins/wit/router/route-prompt.py",
     "plugins/wit/router/rules.json",
+    "plugins/wit/hooks/hooks.json",
     "plugins/wit/hooks/wit-time.sh",
+    "plugins/wit/commands",
+    "plugins/wit/skills",
+    "plugins/wit/agents",
     "README.md",
     "LICENSE"
   ],

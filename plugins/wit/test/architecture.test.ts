@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { DEFAULTS, normalise } from "../src/core/config.ts";
+import { count } from "../src/core/count.ts";
 import {
   aggregate,
   chooseDepth,
@@ -22,7 +23,6 @@ import {
   orderNodes,
   orphansOf,
   packageEntries,
-  plural,
   rankInsights,
   ruleBreaks,
   ruleIds,
@@ -285,9 +285,9 @@ test("rule breaks: every resolved import from a file matching `from` into one ma
 
 // ---------------------------------------------------------------- ARCH-8: insights
 
-// @req ARCH-8
+// @req ARCH-8 UI-24
 test("plural words for counts", () => {
-  assert.deepEqual([plural(1, "file"), plural(2, "file"), plural(0, "module")], ["1 file", "2 files", "0 modules"]);
+  assert.deepEqual([count(1, "file"), count(2, "file"), count(0, "module"), count(1, "entry", "entries"), count(2, "entry", "entries")], ["1 file", "2 files", "0 modules", "1 entry", "2 entries"]);
 });
 
 // @req ARCH-8

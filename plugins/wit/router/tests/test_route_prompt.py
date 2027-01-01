@@ -5,17 +5,36 @@ import os
 import runpy
 import subprocess
 import sys
+import time
 import types
 
 import pytest
 
-from conftest import ROUTER_PY, jl, last_log, log_text, run_hook
+from conftest import ROUTER_PY, jl, last_log, load, log_text, run_hook
 
 
 def transcript(home, model="claude-opus-5-5", text="Earlier answer.", extra=()):
     p = home / "t.jsonl"
     jl(p, [*extra, {"type": "assistant", "message": {"model": model, "content": [{"type": "text", "text": text}]}}])
     return str(p)
+
+
+# ---------------------------------------------------------------- where it keeps its files
+@pytest.mark.parametrize("wit_home,at", [
+    ("~/elsewhere", "{home}/elsewhere"),
+    ("~", "{home}"),
+    ("", "{home}/.claude/wit"),
+    ("~other/x", "~other/x"),
+    ("/abs/wit", "/abs/wit"),
+])
+def test_wit_home_is_read_as_wit_reads_it(home, monkeypatch, wit_home, at):
+    """PRIV-4: a leading ~ is the home folder and an empty WIT_HOME is unset, as Wit's hooks and dashboard read it."""
+    monkeypatch.setenv("WIT_HOME", wit_home)
+    assert load(ROUTER_PY, "route_prompt").DIR == at.format(home=home) + "/router"
+
+
+def test_wit_home_unset_is_the_default(router, home):
+    assert router.DIR == f"{home}/.claude/wit/router"
 
 
 # ---------------------------------------------------------------- helpers
@@ -206,6 +225,63 @@ def test_log_masks_secrets_before_cutting(router, home, secret):
     assert "[" in line
 
 
+# A secret at every place in a text, so each cut (the reason's 100 characters, the reply's 120, the error's 200)
+# falls inside it once: half of this one is too short to be known for a key, so it is masked before the cut or not at all.
+SECRET_AT = ["r" * (n - 1) + " sk-hunter2SECRET0123" for n in range(1, 205)]
+
+
+def errors_in(home):
+    return [json.loads(line)["error"] for line in log_text(home).splitlines() if '"error"' in line]
+
+
+def test_no_secret_in_the_classifiers_reason_reaches_the_log_or_the_session(router, home, monkeypatch, capsys):
+    """ROUTE-9: the reason is Haiku's own words about the prompt, so it can quote a secret in it."""
+    for reason in SECRET_AT:
+        monkeypatch.setenv("ROUTER_FAKE_LLM", json.dumps({"route": "haiku", "confidence": 0.95, "reason": reason}))
+        code, ctx = run_hook(router, {"prompt": "where is the retry logic for webhooks"}, monkeypatch, capsys)
+        assert "hunt" not in ctx and "hunt" not in log_text(home)
+        assert 0 < len(last_log(home)["reason"]) <= 100
+
+
+@pytest.mark.parametrize("reply", ["%s", '{"route":"main","confidence":"%s"}'])
+def test_no_secret_in_a_reply_that_cannot_be_used_reaches_the_log(router, home, monkeypatch, capsys, reply):
+    """ROUTE-9: the log's error quotes the reply, whatever stopped it."""
+    for text in SECRET_AT:
+        monkeypatch.setenv("ROUTER_FAKE_LLM", reply % text)
+        run_hook(router, {"prompt": "where is the retry logic for webhooks"}, monkeypatch, capsys)
+    errors = errors_in(home)
+    assert len(errors) == len(SECRET_AT) and all("ValueError" in e and len(e) <= 200 for e in errors)
+    assert not [e for e in errors if "hunt" in e]
+
+
+def test_no_secret_in_the_clis_error_reaches_the_log(router, home, monkeypatch, capsys):
+    """ROUTE-9: the same for what `claude -p` prints when it fails."""
+    for text in SECRET_AT:
+        monkeypatch.setattr(router.subprocess, "run",
+                            lambda cmd, **kw: types.SimpleNamespace(returncode=1, stdout="", stderr=text))
+        run_hook(router, {"prompt": "where is the retry logic for webhooks"}, monkeypatch, capsys)
+    errors = errors_in(home)
+    assert len(errors) == len(SECRET_AT) and all("RuntimeError" in e and len(e) <= 200 for e in errors)
+    assert not [e for e in errors if "hunt" in e]
+
+
+SHAPES = json.load(open(os.path.join(os.path.dirname(ROUTER_PY), "../test/fixtures/secrets.json"), encoding="utf-8"))
+
+
+@pytest.mark.parametrize("shape", SHAPES, ids=lambda s: ascii(s["text"]))
+def test_mask_hides_every_shared_secret_shape(router, shape):
+    """ROUTE-9: the table Wit's own masker runs too (test/router-mask.test.ts requires the same text from both)."""
+    masked = router.mask(shape["text"])
+    assert shape["secret"] is None or shape["secret"] not in masked
+    assert shape["secret"] is None or "[" in masked
+
+
+def test_mask_stays_fast_on_a_long_paste(router):
+    t0 = time.process_time()
+    router.mask("a" * 100_000 + " " + "-p " * 30_000)
+    assert time.process_time() - t0 < 2
+
+
 @pytest.mark.parametrize("raw", ["no json here", '{"route":"gpt"}'])
 def test_parse_rejects_bad_output(router, raw):
     with pytest.raises(ValueError):
@@ -311,6 +387,39 @@ def test_overrides(router, monkeypatch, capsys, prompt, expect):
     code, ctx = run_hook(router, {"prompt": prompt}, monkeypatch, capsys)
     assert code == 0
     assert (ctx is None) if expect is None else (expect in ctx)
+
+
+@pytest.mark.parametrize("raw", ["[]", "null", '"text"', '{"prompt": 5}', '{"prompt": ["!opus x"]}'])
+def test_stdin_of_another_shape_exits_quietly(router, home, monkeypatch, capsys, raw):
+    """ROUTE-12: what isn't a prompt is nothing to route: no traceback, no line."""
+    assert run_hook(router, raw, monkeypatch, capsys) == (0, None)
+    assert log_text(home) == ""
+
+
+@pytest.mark.parametrize("rules", [None, "{nope", "[]", '{"escalation": ""}', '{"escalation": "", "routes": {}, "overrides": []}'])
+def test_missing_or_broken_rules_exits_quietly(home, monkeypatch, capsys, rules):
+    """ROUTE-12: with its rules gone or broken the hook has nothing to decide with."""
+    if rules is not None:
+        (home / "rules.json").write_text(rules)
+    monkeypatch.setenv("ROUTER_RULES", str(home / "rules.json"))
+    assert run_hook(load(ROUTER_PY, "route_prompt"), {"prompt": "!opus redesign"}, monkeypatch, capsys) == (0, None)
+    assert log_text(home) == ""
+
+
+@pytest.mark.parametrize("off", ["off", "OFF", "Off"])
+def test_metrics_off_logs_nothing(home, monkeypatch, capsys, off):
+    """PRIV-2: WIT_METRICS=off still routes each prompt, and keeps no record of it."""
+    monkeypatch.setenv("WIT_METRICS", off)
+    code, ctx = run_hook(load(ROUTER_PY, "route_prompt"), {"prompt": "!opus redesign"}, monkeypatch, capsys)
+    assert code == 0 and "deep-reasoner" in ctx
+    assert log_text(home) == ""
+
+
+@pytest.mark.parametrize("on", ["on", "", "0"])
+def test_metrics_on_logs(home, monkeypatch, capsys, on):
+    monkeypatch.setenv("WIT_METRICS", on)
+    run_hook(load(ROUTER_PY, "route_prompt"), {"prompt": "!opus redesign"}, monkeypatch, capsys)
+    assert last_log(home)["source"] == "override"
 
 
 def test_missing_prompt_counts_as_short_followup(router, home, monkeypatch, capsys):

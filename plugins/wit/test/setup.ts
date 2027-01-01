@@ -3,11 +3,14 @@ import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { isolateGit } from "./helpers/gitIsolation.ts";
+import { SETTINGS } from "./helpers/settings.ts";
 
 // A run from a git hook or `git bisect run` must not reach the repository GIT_DIR names.
 isolateGit();
 
-if (!process.env.WIT_TEST_HOME) {
+// A home is inherited only from a test that handed it over as HOME too; a marker alone (left in a shell, or by another run) isolates nothing.
+if (!process.env.WIT_TEST_HOME || process.env.HOME !== process.env.WIT_TEST_HOME) {
+  for (const k of Object.keys(process.env)) if (SETTINGS.test(k)) delete process.env[k];
   const home = realpathSync(mkdtempSync(join(tmpdir(), "wit-test-home-")));
   process.env.WIT_TEST_HOME = home;
   process.env.HOME = home;

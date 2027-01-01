@@ -1,12 +1,12 @@
 import assert from "node:assert/strict";
 import { renderDelivery } from "../web/src/code/delivery.js";
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, globSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { bundle, inlinePage, MODULES } from "../build/inline.ts";
 import { hbars, histogram, legend, lineChart, niceMax, pyramid, ring, seriesVar, sparkline, squarify, stackedBars, treemap } from "../web/src/charts.js";
 import {
-  bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtCount, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill,
+  bandStatus, countOf, covStatus, esc, fmtAgo, fmtBytes, fmtCount, fmtDate, fmtDay, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit, pill,
 } from "../web/src/format.js";
 import {
   categoryColor, renderAI, renderChurnHotspots, renderHealth, renderQuality, renderResources, renderTests, renderTokens, TASK_PAGE,
@@ -265,6 +265,44 @@ const qualityData = (over: Record<string, unknown> = {}) => ({
 // @req UI-3
 test("a count and its noun: one is one, any other count takes the plural, the number formatted as fmtNum", () => {
   assert.deepEqual([fmtCount(1, "commit"), fmtCount(2, "commit"), fmtCount(0, "file"), fmtCount(12_000, "line"), fmtCount(1, "child", "children"), fmtCount(3, "child", "children")], ["1 commit", "2 commits", "0 files", "12k lines", "1 child", "3 children"]);
+  assert.deepEqual([countOf(1, "run"), countOf(1234, "run"), countOf(1, "process", "processes")], ["1 run", "1234 runs", "1 process"], "countOf writes the number as it is");
+});
+
+/** The nouns Wit counts, as its texts write them. */
+const COUNTED = "tasks|sessions|runs|prompts|commits|files|tests|days|hours|minutes|replies|tokens|lines|calls|projects|agents|skills|tools|imports|functions|changes|arms|rounds|flags|branches|deploys|practices|reviews|scores|blocks|loads|versions|questions|rules|items|reads|places|overrides|cycles|weeks|steps|asks|folders|hotspots|examples|reroutes|fallbacks|targets|downloads|stars|times|verdicts|chars|snapshots|precedents|listings|checks|candidates|signals|requests|processes|servers";
+/** A count (an interpolation), at most three words, then a bare plural noun. */
+const BARE = new RegExp(`\\$\\{((?:[^{}\`]|\\{[^{}]*\\})*)\\} ((?:(?!(?:of|and|or|on|in|by|it|as|before|from|imports|already|stops|an?|the|for|to|is|are|was|were|while) )[A-Za-z-]+ ){0,3}?)(?:${COUNTED})\\b(?!')`, "g");
+/** What is no count: money, a share, a rate, tokens in thousands, a name; or a fixed number. */
+const NO_COUNT = /^noun|[mM]oney|[uU]sd\(|[pP]ct|rate\(|toFixed|pyFixed|\bk\(|toLocaleString|bandLabel|alias\(|\.(name|type|description|models)$|(^|\()[A-Z][A-Z_]+\b|^\d+$/;
+/** Lines read and found right: a verb ("a.ts imports b.ts"), two counts that share a noun, a fixed wording, or a number that is never one. */
+const READ_RIGHT = [
+  "title: `${first} imports itself`", "${label(cut.from)} imports ${label(cut.to)}", "${b.from} imports ${b.spec}", "n === 2 ? \"twice\"", // architecture.ts
+  "`${c.unitsA} and ${c.unitsB} sessions", // commands.ts
+  "Math.abs(mb - ma) / DAY)} days)", // compare.ts: over 14 days
+  "CLAUDE.md is ${n} lines", "This file has ${lines} lines (guard threshold", // handlers.ts: over a limit of hundreds
+  "is a path or module of at most ${max} characters", // evolution.ts
+  "a month if your ${p.main} prompts cost", // recommend.ts: main is a product's name
+  "(s.downloadsMonthly ?? 0) >= 1000 ?", "(s.stars ?? 0) >= 100 ?", // judge.ts
+  "</a> lines ${esc(p.startLine)}", // metrics.js
+  "All ${p.cards.length} practices are on", "\"Plan first\"} asks.`", // practices.js
+  "${cvCount(map.files.length)} files are more than 3D", // map.js: over 3,000
+];
+
+// @req UI-24
+test("no count on the page, in the CLI's text, in an MCP answer or in a hook's message is written beside a bare plural noun: one reads as one", () => {
+  const dir = join(import.meta.dirname, "..");
+  const found: string[] = [];
+  for (const file of globSync(["src/{hooks,surfaces,analyze,improve}/**/*.ts", "web/src/**/*.js", "web/src/shell.html"], { cwd: dir }))
+    readFileSync(join(dir, file), "utf8").split("\n").forEach((written, i) => {
+      // A tile's markup between a count and its noun ("<b>${n}</b><span>runs") is read as the space it draws.
+      const line = written.replace(/\}(?:<\/?[a-z]+\b[^<>$]*>)+ ?(?=[a-z])/g, "} ");
+      if (/^\s*(\/\/|\/?\*)/.test(line) || READ_RIGHT.some((s) => written.includes(s))) return;
+      for (const m of line.matchAll(BARE)) {
+        // A share, "n of m runs" or "n/m runs", keeps its plural.
+        if (!NO_COUNT.test(m[1]!) && !/(\bof( the)? |\/)$/.test(line.slice(0, m.index))) found.push(`${file}:${i + 1}: ${m[0]}`);
+      }
+    });
+  assert.deepEqual(found, []);
 });
 
 // @req QUAL-2 UI-3
@@ -294,6 +332,27 @@ test("the AI effectiveness tab shows how much Claude writes, what sticks, what i
   }), undefined);
   has(none, "–");
   has(renderAI(null), "Waiting");
+});
+
+// @req PRICE-3 QUAL-2
+test("the AI tab says unpriced for the cost of an AI commit where the answer does, never $0 each", () => {
+  const eff = qualityData().efficiency as Record<string, unknown>;
+  has(renderAI(qualityData({ efficiency: { ...eff, cost: null, costPerCommit: null, unpriced: 3_000_000 } }), null), ">unpriced<");
+  has(renderAI(qualityData({ efficiency: { ...eff, unpriced: 1500 } }), null), "$3.30 each + 1.5k tokens unpriced");
+  const priced = renderAI(qualityData({ efficiency: { ...eff, unpriced: 0 } }), null);
+  has(priced, ">$3.30 each<");
+  assert.ok(!priced.includes("unpriced"));
+  // No AI commit: no figure, as before, and what was unpriced is still said beside it.
+  has(renderAI(qualityData({ efficiency: { ...eff, costPerCommit: null, unpriced: 0 } }), null), ">– each<");
+  has(renderAI(qualityData({ efficiency: { ...eff, costPerCommit: null, unpriced: 1500 } }), null), ">– each + 1.5k tokens unpriced<");
+  // What re-reading the context cost, and Wit's estimate beside what Claude Code reports, say it too.
+  const none = renderAI(qualityData({ efficiency: { ...eff, cost: null, costPerCommit: null, cacheReadCost: null, cacheReadShare: null, unpriced: 3_000_000, reported: { sessions: 1, cost: 9, estimate: null } } }), null);
+  assert.equal(none.split(">unpriced<").length - 1, 2, "the AI commit's cost and the re-reading's");
+  has(none, "$9.00", "1 session, whole life · Wit has no estimate for their main threads");
+  assert.ok(!none.includes("no cost yet"));
+  has(renderAI(qualityData({ efficiency: { ...eff, reported: { sessions: 1, cost: 9, estimate: 8 } } }), null), "Wit estimates $8.00 for their main threads");
+  // No usage at all: nothing was priced and nothing is unpriced.
+  has(renderAI(qualityData({ efficiency: { ...eff, cost: null, costPerCommit: null, cacheReadCost: null, cacheReadShare: null, unpriced: 0 } }), null), ">– each<", "no cost yet");
 });
 
 // @req COST-4

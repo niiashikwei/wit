@@ -112,7 +112,7 @@
         - text: Value a month, expected
         - code: briefing.valueUsdMonth
       - definition:
-        - paragraph: "Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum."
+        - paragraph: "Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum. Switches away from the busiest product are priced on the same prompts, so only the one worth most is counted."
         - paragraph:
           - text: "Formula:"
           - code: Σ (low + high) ÷ 2 × confidence, per month (× 4.33 weeks)
@@ -308,7 +308,7 @@
         - text: Claude cost per deploy
         - code: cost.perDeploy
       - definition:
-        - paragraph: All estimated Claude usage in the range divided by its deploys; none when there were no deploys.
+        - paragraph: The estimated cost of the priced usage in the range divided by its deploys; none when there were no deploys or nothing was priced. Tokens with no price are counted apart, never as $0.
         - paragraph:
           - text: "Formula:"
           - code: estimated cost in range ÷ deploys
@@ -1310,10 +1310,10 @@
         - text: Tool calls failing
         - code: process.toolErrorRate
       - definition:
-        - paragraph: Tool calls that returned an error, out of all tool calls.
+        - paragraph: Tool calls that returned an error, out of tool calls that finished. A call with no result yet is left out.
         - paragraph:
           - text: "Formula:"
-          - code: failed tool calls ÷ tool calls
+          - code: failed tool calls ÷ tool calls that finished
           - text: "· Source: Claude Code's session transcripts · Better: lower"
         - paragraph:
           - link "Permission denials":
@@ -1468,7 +1468,7 @@
         - text: Tokens and cost per AI commit
         - code: cost.perCommit
       - definition:
-        - paragraph: New tokens and estimated cost in the range divided by AI co-authored commits; per added line too.
+        - paragraph: New tokens and the estimated cost of the priced usage in the range divided by AI co-authored commits; per added line too. There is no cost when nothing was priced.
         - paragraph:
           - text: "Formula:"
           - code: new tokens ÷ AI commits; ÷ AI lines added
@@ -2754,10 +2754,10 @@
         - text: Tool calls that fail
         - code: compare.toolErrors
       - definition:
-        - paragraph: Each side's failed tool calls over all tool calls. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.
+        - paragraph: Each side's failed tool calls over tool calls that finished. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.
         - paragraph:
           - text: "Formula:"
-          - code: Σ failed calls ÷ Σ calls per side; B − A with a 90% interval
+          - code: Σ failed calls ÷ Σ calls that finished per side; B − A with a 90% interval
           - text: "· Source: the compare engine over this project's sessions · Better: lower"
         - paragraph:
           - link "Cost per prompt":

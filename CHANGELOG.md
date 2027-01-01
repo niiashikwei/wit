@@ -1,5 +1,73 @@
 # Changelog
 
+## 2.16.1 (2026-12-31)
+
+2.16.1 fixes defects a testing audit of 2.16.0 found, and the double-counted switch savings. It adds no screen. Some figures change because they were wrong before: each is named under "Figures that change".
+
+Below, `wit` means `npx github:niiashikwei/wit`; `/wit:dashboard` starts `wit serve`.
+
+### Security and privacy
+- **No other website can change anything through the dashboard.** A page on another site could run any of its 25 write tools with a plain GET to the short address (`/api/budget_set` instead of `/api/wit_budget_set`), past the POST, header and origin checks. One resolver now names the tool for reads and writes, so a write is taken only as a POST with `x-wit: 1` from Wit's own origin, however its address is spelled (PRIV-10).
+- **No other site can show the dashboard in a frame and borrow a click.** Every answer of the local server carries `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY` (PRIV-11).
+- **A project named over HTTP or MCP is checked before anything is opened.** A repeated `project` parameter skipped the check, and MCP had none, so a mistyped project answered zeros and left a new store behind. Over MCP a relative `project` (`.`) is now an error naming the rule (PRIV-6).
+- **The model router's log masks every secret Wit's own store does,** such as passwords, tokens and keys, in the prompt, in Haiku's reason and in errors (ROUTE-9). Lines already in the log are not masked again. To clear them, delete `router/route.jsonl` in Wit's data folder; this also clears what the router page shows as really saved, its scored reroutes, and any overrides it has not learned from yet.
+- **`WIT_METRICS=off` now covers the router and the hook timer.** The router still routes but writes no line to its log, and the timer runs the hook and writes nothing. A project keeps its own copy of the timer: run `wit init` again to update it. The README now says what is still logged with it set: the cost of what you start yourself (the judges, benchmark runs, Scan), as amounts and the project's folder, never text, so your budget still holds (PRIV-2, BUD-3).
+
+### Fixed: Wit keeps running
+- **One request could end `wit serve`** (`GET //`, a NUL byte in `project`, a project path that is too long, a store that can't be opened), and one odd line could end `wit mcp`. Each now gets an error answer, and the next request is answered (UI-36).
+- **`npx github:niiashikwei/wit` starts.** The npm package left out the plugin's manifest, so every command failed with ENOENT. It also left out Wit's own hooks, commands, skills and agents, so `wit items` listed none of them (PKG-16). The README's pre-commit guard command is `npx github:niiashikwei/wit guard`.
+- **Hooks print no `MODULE_TYPELESS_PACKAGE_JSON` warning** when a `package.json` without `"type"` lies above the plugin's folder (PKG-17).
+- **One odd line in a session file no longer stops new data for every product.** Each product is read on its own; what can't be read is skipped or tried again, and counted: `wit_products` answers it as `unread` (DATA-17, PROD-8, PROD-10).
+- **A damaged project store no longer makes every answer fail.** Wit sets the file aside as `<store>.broken`, never deleting it or replacing an earlier one, reads the transcripts into a new store, and carries over the Coach's reset point, mutes, setup snapshots and cost since start when they can still be read (DATA-19). Session data from before the oldest transcript Claude Code still keeps is not in the new store; it stays only in the file set aside. The file set aside still holds the project's stored prompts, so **Start fresh** in the Coach (and `wit prompts reset`) now names it and says that deleting it clears them (COACH-7).
+- **An older Wit no longer drops a store a newer one wrote.** It leaves the store as it is and answers with one line naming both store versions and asking you to update or restart. This starts with 2.16.1: 2.16.0 and earlier still rebuild a newer store. 2.16.1 uses the same store version as 2.16.0, so going between those two rebuilds nothing (DATA-18).
+- **A store replaced or upgraded while Wit has it open is let go of.** An older dashboard or session no longer writes to a store a newer Wit has upgraded; it asks you to update or restart (DATA-18). When another process sets a damaged store aside, or you delete a project's `.db` file, Wit moves to the store now at that path at the next question, so what you mute or reset from then on is no longer written to the old file (DATA-19). Deleting the file still deletes the mutes and the Coach's reset point it held.
+- **Three more faults no longer end the dashboard:** a damaged store met while it reports History's progress, a transcripts folder it can't list, and a request that fails after its answer began (DATA-19, UI-36).
+- **A file from Aider, Copilot, Cursor or Gemini CLI that can't be read or parsed is reported as unread** and tried again, instead of passing for an empty one (DATA-17, PROD-10).
+- **Deleting Wit's data folder no longer blocks your prompts** when the model router was set up: its hook does nothing when its files are gone (ROUTE-12). If 2.16.0 or earlier set it up, open the dashboard (`/wit:dashboard`) or run `wit router` once after updating and before you delete the folder; until then the old hook is still in place.
+- **An update reaches a router that is already installed.** Wit brings its script and rules up to date when it starts, and from 2.16.1 on an older Wit still running never puts its own back. `wit serve` and `wit router` also replace 2.16.0's hook entry in `~/.claude/settings.json`, after a backup. They never add a router you didn't install or edit a file that isn't valid JSON. An entry you edited by hand is left alone when it is the only one; where there are several for Wit's router, they become one, after the backup (ROUTE-9, ROUTE-12).
+- **In nudge mode the read guard never denies the same file twice in a session.** Hooks running at the same time no longer overwrite each other's record, and when the record can't be made the read is allowed. Only the retry of a denied read counts as overriding a nudge, so repeated full reads no longer push the tuner to loosen the guard (HOOK-3, TUNE-1).
+
+### Fixed: figures and pages
+- **The value a month counts one switch of product, not all of them.** Moving work to Codex and moving it to Gemini are priced on the same prompts, so only the switch worth most is in the total. The others keep their rank and value and say "Instead of #n, so not in the total" (OVER-1, DISC-7).
+- **Code's Map, its API, Data and Infra levels, and History draw in the Claude desktop app.** The page was given the short answer meant for an agent (UI-32, ARCH-22).
+- **Code › Tests waits for a module's own numbers** instead of showing the whole project's under the module's name while they load (UI-34).
+- **A link whose tab, metric or lens is a word such as `constructor` no longer opens a dead page:** it opens Overview, or the default View of the tab it names (UI-11).
+- **Counts read right for one** on the page, in the CLI, over MCP and in the message at session start: "1 run", not "1 runs" (UI-24).
+- **Prompts read again after a failed read are no longer marked as repeats of themselves.** Prompts already marked wrongly are not corrected (DATA-17).
+- **Masking secrets in a very long unbroken paste** takes milliseconds instead of minutes (PRIV-4).
+- **Four figures are empty, not $0, when none of the usage has a price:** cost per deploy, cost per AI commit, the cost of re-reading context, and Wit's estimate beside the cost Claude Code reports; the page says so. Some others still count it as $0 (see Known limits) (PRICE-3, FLOW-7).
+- **Each model gets its own price.** A newer minor (`claude-opus-5-7`) is priced as its family's latest listed model and marked ≈, not as an older entry. Opus 5.6, Sonnet 5.6, Fable 5.1 and Mythos 5.1 have their own list prices, and a region before `anthropic.` (such as `us.` or `apac.`) or a leading `models/`, `openai/` or `anthropic/` is dropped before a model is looked up (PRICE-1, PRICE-2).
+- **A Codex reply read in a later refresh keeps its own turn's model** (PROD-10).
+- **When a session's copy in another worktree is read in place of the first,** its replies' blocks are no longer counted twice, which skewed the split between work, orchestration and text. Tokens and cost were already counted once (DATA-7).
+- **`WIT_HOME` and `CLAUDE_CONFIG_DIR` are read the same way by every part of Wit:** a leading `~` is your home folder and an empty value counts as unset. If you set `WIT_HOME` with a literal `~`, 2.16.0's dashboard kept its data in a folder named `~` where it was started; move it if you want to keep it (PRIV-4).
+- **A target on the health scorecard grades the figure shown,** over the page's range, instead of copying its own 30-day status. The briefing says a missed target is over the last 30 days (TARGET-3).
+- **The coverage guardrail allows a drop of exactly 0.1 points** from every starting value (QUAL-6).
+- **The Coach's judge records its spend when its answer couldn't be used,** and prices its reply once; each judging was overstated by $0.0003 (BUD-2, BUD-7).
+
+### Figures that change
+- **The cost of Opus 5.6, Sonnet 5.6, Fable 5.1 and Mythos 5.1** falls, for past usage too: they were priced as Opus 5, Sonnet 5, Fable 5 and Mythos 5. Opus 5.6 is now $4 in, $20 out and $0.20 for cache reads per million tokens, not $5, $25 and $0.50; for the other three only cache reads are cheaper. Usage named with a prefix Wit did not know, such as `openai/gpt-5`, had no price and is now counted (PRICE-1). Wit's own cost since the project began is added up once a day, so days already over keep the dollars they had.
+- **Monthly spend and Cost per prompt** appear where they read "no data" because some replies had no price (TARGET-2).
+- **Tool error rate** is failed calls out of calls that finished, everywhere, so it may rise slightly; some stage grades and the health score may move (QUAL-2).
+- **A Codex session's cost** no longer depends on when it was read. Replies already stored keep the model they were given.
+- **Savings from moving work to Haiku** can rise: work on a model with no Haiku of its own generation, such as Opus 5.6, is compared with Haiku 5.5, not the dearer Haiku 4.5. A model on its own tier costs what it was billed (MODEL-2).
+- **Bash savings** change: a saving is counted only when the hint was followed, on the first run after it that limits its output. Before, the hinted run itself was compared, so ordinary variation in output size showed as savings and a followed hint counted nothing. The figure falls if hints are mostly ignored and can rise if they are followed. Savings already recorded stay in the 30-day total until they age out (SAVE-1).
+- **The router's would-have-saved figures** replay each prompt from its whole stored text, with its lines counted as you typed them. Prompts stored before 2.16.1 have no line count, and the page says how many (ROUTE-2, ROUTE-4).
+- **The value a month** falls on a project where two or more products beat the one you use most.
+
+### For contributors
+- **Wit's own tests can't reach your real Wit data through its TypeScript code:** the hooks, the server and the router's settings all refuse the real folder in a test. The router's Python script, the hook timer and the Node launcher rely on the tests' throwaway home (PRIV-7).
+- **`npm run verify` passes on a release squashed into one commit.** `seal.ts --attest <ref>` proves on the unsquashed history that every corpus was sealed before its detector and records it; 2.16.0's 24 proofs are recorded (QUAL-15).
+- The Machine page's snapshot no longer depends on how full the computer's disk is, and the CLI's compare test no longer depends on the date.
+
+### Known limits
+- Some figures still count unpriced usage as $0; PRICE-3 lists them. Haiku 5.5's higher price for prompts above 100,000 tokens isn't applied.
+- A judge call that times out or exits with an error records no spend, even if it was billed.
+- A router hook entry you changed by hand still blocks prompts if Wit's data folder is deleted, until you turn the router on again.
+- A switch of product and another token-saving change can save on the same prompts, and both are still added to the value a month.
+- Nothing on the page says yet that a store was rebuilt after damage. When the damaged file was too broken to read the Coach's reset point, prompts you had cleared that are still in Claude Code's transcripts are stored again: start fresh once more.
+- After updating, restart a dashboard left running from 2.16.0: turning the router off and on in the old page puts 2.16.0's script back and adds a second router hook beside the new one. Starting the 2.16.1 dashboard, or running `wit router`, puts it right.
+- When several sessions meet the same damaged store at the same instant, one of them can set aside another's new store. Nothing is deleted: what it held stays in a `.broken` file.
+
 ## 2.16.0 (2026-12-28)
 
 2.16.0 holds the 2.14 and 2.15 work as well as 2.16's: no 2.14.0 or 2.15.0 was tagged, and the three were joined into one release. Six unbuilt 2.15 parts moved to 2.17 (listed below); their server side ships where it was built.

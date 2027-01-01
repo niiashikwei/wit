@@ -10,6 +10,7 @@
  * Run: npm run build && npx playwright test code-tab
  */
 import assert from "node:assert/strict";
+import { expect } from "@playwright/test";
 import { INTENTS } from "../../web/src/nav.js";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { answersFor, MERGE_NOTICE, ready, settle, uiTest, viewOf, watch, type Page, type Suite } from "./fixtures.ts";
@@ -264,6 +265,31 @@ test("in every design, light and dark, the Views control's links are in the colo
     for (const c of got.links) assert.equal(c, got.want, `${paradigm} ${scheme}: a View's link is coloured as the view's links are`);
     await page.close();
   }
+});
+
+// @req UI-34
+tested("while the tests of a module just put in focus are read, Tests waits: the whole project's count is never shown under the module's name, nor the module's as the project's", async ({ S }) => {
+  const [whole, src] = answersFor(S, [["wit_tests", { grouping: "layer" }], ["wit_tests", { grouping: "layer", scope: "src" }]]) as TestsAnswer[];
+  const { page, errors } = await open(S, "#code?pic=tests&details=1", "code");
+  const here = page.locator("#v-tests .kpis .kpi b").first();
+  await expect(here).toHaveText(String(whole!.pyramid.tests), { timeout: 20_000 });
+  let answer = () => {};
+  const asked = new Promise<void>((ok) => page.route("**/api/wit_tests*", async (r) => {
+    const held = new Promise<void>((go) => (answer = go));
+    ok();
+    await held;
+    await r.continue();
+  }));
+  for (const [focus, own] of [["&focus=src", src], ["", whole]] as const) {
+    await page.evaluate((h) => { location.hash = h; }, `#code?pic=tests&details=1${focus}`);
+    if (focus) await asked;
+    await expect(page.locator("#v-tests")).toContainText("Waiting for the first numbers", { timeout: 20_000 });
+    assert.equal(await here.count(), 0, "no count until its own is read");
+    await expect.poll(async () => (answer(), await here.count()), { timeout: 20_000 }).toBe(1);
+    await expect(here).toHaveText(String(own!.pyramid.tests));
+  }
+  assert.deepEqual(errors, []);
+  await page.close();
 });
 
 // @req UI-34 QUAL-1

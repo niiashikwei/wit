@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { join } from "node:path";
 import { CodexSource } from "../src/collect/products/codex/source.ts";
 import { fixture } from "./products-helpers.ts";
-import { sourceAdapterContract } from "./products-contract.ts";
+import { sourceAdapterContract, splitRead } from "./products-contract.ts";
 
 const root = "/Users/me/projects/app";
 const T = "2026-07-21T09:40:00.000Z";
@@ -16,7 +16,7 @@ const A = "019f84e5-b710-7733-be5b-35baf355a66f", B = "019f922f-4e1f-7cf2-a9c1-7
 
 function home() {
   return fixture({
-    [`sessions/2026/07/21/rollout-2026-07-21T09-37-54-${A}.jsonl`]: rollout(meta(A, root), turn("gpt-5.6-sol"), count(15), count(30)),
+    [`sessions/2026/07/21/rollout-2026-07-21T09-37-54-${A}.jsonl`]: rollout(meta(A, root), turn("gpt-5.6-sol"), count(15), count(30), turn("gpt-5.7"), count(45)),
     [`archived_sessions/rollout-2026-07-23T23-33-21-${B}.jsonl`]: rollout(meta(B, `${root}/packages/web`), count(15)),
     [`sessions/2026/07/22/rollout-2026-07-22T10-00-00-${D}.jsonl`]: rollout(
       meta(D, root, { session_id: A, parent_thread_id: A, source: { subagent: { other: "guardian" } }, thread_source: "guardian_review" }),
@@ -54,3 +54,6 @@ test("Codex: a subagent's or reviewer's rollout counts in its parent's session, 
 });
 
 sourceAdapterContract("Codex", () => new CodexSource(root, home()), () => new CodexSource(root, fixture({})));
+
+// @req PROD-8 PROD-10
+test("Codex contract: a log read in two parts, its parser resumed, gives the same rows as one read", splitRead(() => new CodexSource(root, home())));

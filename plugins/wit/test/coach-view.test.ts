@@ -81,7 +81,8 @@ test("the details list your prompts with score dots; one opens a card with stren
   const p = card();
   const open = renderCoach({ ...d, prompts: [{ ...d.prompts[0], session: "s", at: NOW }] }, { selected: p, canReset: true, now: NOW });
   has(open, 'aria-expanded="true"', 'id="coach-card"', "Went well:", "Success check:", "<ins> Then run `&lt;test&gt;`.</ins>", "Fix the crash &lt;b&gt;", "about 512 tokens", "This tip is wrong", 'data-act="coach-reset"');
-  assert.ok(!open.includes("wit prompts reset"));
+  assert.ok(!open.includes("wit prompts reset") && !open.includes('role="note"'));
+  has(renderCoach(d, { canReset: true, aside: "Still on disk: ~/<p>.broken." }), '<p class="notice code-path" role="note">Still on disk: ~/&lt;p&gt;.broken.</p>');
   has(renderCoach(d, { selected: d.selected }), "Your prompts");
   // The judge's states, a dismissed tip, an error, a reply, a sharp prompt.
   has(coachCard(card({ judged: { score: 88, rewrite: "Better <i>", gap: "add a check" } })), "Claude's version", "Better &lt;i&gt;", "add a check");

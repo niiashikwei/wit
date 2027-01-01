@@ -21,7 +21,11 @@ export const VERSION         = JSON.parse(readFileSync(join(import.meta.dirname,
 
                                                                                                                          
 
-/** Answers one request (later, as a promise, when the tool's answer is one); notifications get no answer. */
+/**
+ * Answers one request (later, as a promise, when the tool's answer is one); notifications get no answer. What isn't a
+ * request object (null, a number, a string, a batch: this protocol has none), or has an id and a method that isn't text,
+ * gets Invalid Request, never a throw (UI-36).
+ */
 export function handle(
   msg         ,
   ctx                                                                     ,
@@ -32,7 +36,10 @@ export function handle(
     id: msg.id ?? null,
     error: { code, message },
   });
+  if (msg === null || typeof msg !== "object" || Array.isArray(msg)) return { jsonrpc: "2.0"         , id: null, error: { code: -32600, message: "Invalid Request" } };
   if (msg.id === undefined) return null;
+  // A method that isn't text names nothing to call (and one that can't be made text would throw in the answer below).
+  if (typeof msg.method !== "string") return fail(-32600, "Invalid Request");
   switch (msg.method) {
     case "initialize":
       return reply({
@@ -56,7 +63,8 @@ export function handle(
         })),
       });
     case "tools/call": {
-      const name = String(msg.params?.name ?? "");
+      // A name that isn't text names no tool: it is refused as an unknown one, never turned into text (UI-36).
+      const name = typeof msg.params?.name === "string" ? msg.params.name : "";
       const answered = (data         ) => {
         // MCP's structured result must be an object: a table (a list) goes back as text only.
         const structured =
@@ -73,8 +81,9 @@ export function handle(
         // An app-only tool (History's page and frames) is never listed for the model, but the desktop app's page asks it (UI-32).
         if (tool?.mcp === false && !tool.app) throw new Error(`${name} is not offered over MCP`);
         // A tool whose page answer is too big for MCP gives MCP its own shape of it (wit_codebase's Map summary).
-        const shaped = (raw         ) => (tool?.mcpAnswer ? tool.mcpAnswer(raw) : raw);
-        const data = ctx.call(name, msg.params?.arguments ?? {});
+        const input = msg.params?.arguments ?? {};
+        const shaped = (raw         ) => (tool?.mcpAnswer ? tool.mcpAnswer(raw, input) : raw);
+        const data = ctx.call(name, input);
         // A read that answers later (History's in-process fill) is awaited.
         return data instanceof Promise ? data.then(shaped).then(answered, failed) : answered(shaped(data));
       } catch (e) {

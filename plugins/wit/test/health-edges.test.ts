@@ -99,14 +99,25 @@ test("the score is the measured stages' average: good 1, needs a look ½, bad 0"
 });
 
 // @req TARGET-3
-test("a target with no data leaves the default grade; a percentage target reads in whole percent", () => {
-  const target = (status: "met" | "no-data", t: number) => ({ metric: { id: "tokens.cacheHitRate" }, status, label: "Input served from cache", direction: "higher" as const, unit: "pct" as const, target: t });
-  const x = blank({ tasks: { totals: { tasks: 0, corrected: 0, cacheHit: 0.9 } } });
+test("a target grades the value shown: good when met, needs a look from 0.8 of it, bad below; with no value the default threshold stays", () => {
   const db = openStore(":memory:");
-  const off = metric(health(db, "7d", NOW, { ...x, targets: [target("no-data", 0.5)] }), "tokens.cacheHitRate");
-  assert.deepEqual([off.status, off.target], ["good", "≥ 70%"]);
-  const on = metric(health(db, "7d", NOW, { ...x, targets: [target("met", 0.5)] }), "tokens.cacheHitRate");
-  assert.deepEqual([on.status, on.target], ["good", "your target: input served from cache ≥ 50%"]);
+  const cache = { metric: { id: "tokens.cacheHitRate" }, label: "Input served from cache", direction: "higher" as const, unit: "pct" as const, target: 0.5 };
+  const errors = { metric: { id: "process.toolErrorRate" }, label: "Tool calls that fail", direction: "lower" as const, unit: "pct" as const, target: 0.05 };
+  // AI rework is the other side of the survival target: 40% redone is 60% still there.
+  const survival = { metric: { id: "ai.rework", complement: true as const }, label: "AI code still there after 30 days", direction: "higher" as const, unit: "pct" as const, target: 0.5 };
+  // A target that covers no metric grades nothing.
+  const other = { metric: null, label: "Tests written before code", direction: "higher" as const, unit: "pct" as const, target: 0.8 };
+  const of = (cacheHit: number | null, toolErrorRate: number | null, rate: number | null) => {
+    const h = health(db, "7d", NOW, blank({ tasks: { totals: { tasks: 0, corrected: 0, cacheHit } }, quality: { ...blank().quality, rework: { ai: { rate } }, process: { toolErrorRate } }, targets: [other, cache, errors, survival] }));
+    return ["tokens.cacheHitRate", "process.toolErrorRate", "ai.rework"].map((id) => metric(h, id));
+  };
+  assert.deepEqual(of(0.5, 0.05, 0.5).map((m) => m.status), ["good", "good", "good"], "at the target is met");
+  assert.deepEqual(of(0.9, 0, 0).map((m) => m.status), ["good", "good", "good"]);
+  assert.deepEqual(of(0.4, 0.0625, 0.6).map((m) => m.status), ["warn", "warn", "warn"], "0.8 of the target is close");
+  assert.deepEqual(of(0.39, 0.07, 0.7).map((m) => m.status), ["bad", "bad", "bad"]);
+  assert.deepEqual(of(0.9, 0, 0).map((m) => m.target), ["your target: input served from cache ≥ 50%", "your target: tool calls that fail ≤ 5%", "your target: ai code still there after 30 days ≥ 50%"]);
+  // Nothing measured in the range: nothing to grade, and the default threshold is what the metric shows.
+  assert.deepEqual(of(null, null, null).map((m) => [m.status, m.target]), [["unknown", "≥ 70%"], ["unknown", "≤ 5%"], ["unknown", "≤ 10%"]]);
 });
 
 // ---------------------------------------------------------------- reviewed by either route (FLOW-8)

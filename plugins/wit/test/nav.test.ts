@@ -271,6 +271,16 @@ test("the Code renderers' links keep the page's scope, View and filter while the
 });
 
 // @req UI-11
+test("a link named after a built-in object member (constructor, __proto__…) opens a view the page has, and owes no notice", () => {
+  for (const name of Object.getOwnPropertyNames(Object.prototype)) {
+    assert.deepEqual(parseHash(`#${name}`), parseHash("#nope"), name);
+    for (const tab of Object.keys(LEGACY_TABS)) assert.deepEqual(parseHash(`#${tab}?metric=${name}`), { ...parseHash(`#${tab}`), metric: name }, `${tab} with metric=${name}`);
+    assert.deepEqual(parseHash(`#code?lens=${name}`), parseHash("#code"), `lens=${name}`);
+    assert.equal(toHash(parseHash(`#quality?metric=${name}`)), `#code?metric=${name}&pic=tests`);
+  }
+});
+
+// @req UI-11
 test("the scope and disclosure state round-trip through the URL hash, defaults left out", () => {
   assert.deepEqual(parseHash(""), DEFAULTS);
   assert.deepEqual(parseHash(undefined), DEFAULTS);
@@ -676,4 +686,15 @@ test("Improvements' key numbers with less to show: no briefing, no trial running
   assert.equal(count.get({}), null);
   assert.match(plain(count.driver(pyramid)), /unit 0 .*End to end 3/);
   assert.match(plain(guard.driver({ wit_briefing: { guardrails: g } })), /^✕ Broken Lines covered never drop$/);
+});
+
+// @req UI-34
+test("Tests' key numbers fall back to the scorecard's pyramid only while wit_tests has never been asked: with its answer dropped for another focus they wait, never the whole project's", () => {
+  const { wit_tests: whole, ...rest } = data() as any;
+  const unread = { ...rest, wit_health: { ...rest.wit_health, pyramid: { ...whole.pyramid, passed: 6, failed: 4 } } };
+  const shown = (d: object) => keyNumbers("code", d, defs, "tests").find((n: { id: string }) => n.id === "tests.failingShare")!;
+  assert.notEqual(shown(unread).value, null);
+  const waiting = shown({ ...unread, wit_tests: undefined });
+  assert.deepEqual([waiting.value, waiting.display], [null, "–"]);
+  assert.doesNotMatch(renderSummary("code", { ...unread, wit_tests: undefined }, defs, { pic: "tests", focus: "src" }), /failing tests needs attention/);
 });

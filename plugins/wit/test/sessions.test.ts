@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
 import { HEAVY_CONTEXT, type Inputs, rank } from "../src/improve/improvements.ts";
@@ -51,6 +51,111 @@ test("a session copied into several worktree folders is read once, from its larg
   assert.equal(lines, 4 + 1 + 2, "each line of the copies read once");
   assert.equal((db.prepare("select count(*) as n from prompts").get() as { n: number }).n, 3);
   assert.equal((db.prepare("select count(*) as n from usage").get() as { n: number }).n, 4);
+});
+
+// @req DATA-7 DATA-1
+test("a session whose larger copy appears in another worktree between refreshes is still counted once", () => {
+  const root = tmp();
+  const projects = tmp();
+  const main = join(projects, slug(root));
+  const wt = join(projects, `${slug(root)}--claude-worktrees-trunk`);
+  for (const d of [main, wt]) mkdirSync(join(d, "s1", "subagents"), { recursive: true });
+  // Each reply says something (a text block) and reads a file (work): what a second reading would add again.
+  const said = (at: number, id: string, o: object = {}) => ({
+    sessionId: "s1", timestamp: iso(at), type: "assistant", ...o,
+    message: { id, model: "claude-opus-5-5", content: [{ type: "text", text: "done" }, { type: "tool_use", id: `t-${id}`, name: "Read", input: { file_path: "a.ts" } }], usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 1000 } },
+  });
+  const turns = [1, 2, 3, 4].map((n) => said(NOW - 9000 + n * 1000, `m${n}`));
+  const agent = [1, 2, 3, 4].map((n) => said(NOW - 8500 + n * 1000, `a${n}`, { isSidechain: true }));
+  const write = (dir: string, replies: number) => {
+    writeFileSync(join(dir, "s1.jsonl"), jsonl(turns.slice(0, replies)));
+    writeFileSync(join(dir, "s1", "subagents", "agent-x.jsonl"), jsonl(agent.slice(0, replies)));
+  };
+  const counted = (db: ReturnType<typeof openStore>) => ({
+    usage: db.prepare("select message_id, agent_id, tokens_in, tokens_out, tokens_cached, work, orchestration, text from usage order by message_id").all().map((r) => ({ ...r })),
+    agents: db.prepare("select agent_id, tokens_in, tokens_out, tokens_cached, active_ms, first_at, last_at from agents").all().map((r) => ({ ...r })),
+    runs: (db.prepare("select count(*) as n from runs").get() as { n: number }).n,
+  });
+  /** The same files read once, into a store that has read nothing. */
+  const once = () => {
+    const fresh = openStore(":memory:");
+    ingest(fresh, { root, projectsDir: projects, logDirs: [] });
+    return counted(fresh);
+  };
+
+  const db = openStore(":memory:");
+  const read = () => ingest(db, { root, projectsDir: projects, logDirs: [] });
+  write(main, 2);
+  read();
+  assert.deepEqual(counted(db), once());
+  // The session moves to the worktree: its copy there holds everything, and one reply more.
+  write(wt, 3);
+  assert.equal(read(), 6, "the larger copies are read from the top");
+  assert.deepEqual(counted(db).usage.map((u) => [u.message_id, u.text, u.work]), [["a1", 1, 1], ["a2", 1, 1], ["a3", 1, 1], ["m1", 1, 1], ["m2", 1, 1], ["m3", 1, 1]], "each reply's blocks are counted once");
+  assert.deepEqual(counted(db), once(), "as if only the largest copy had ever been read");
+  assert.equal(read(), 0, "and then only what is new");
+  // It moves back: the main folder's copy grows past the worktree's.
+  write(main, 4);
+  assert.equal(read(), 8);
+  assert.deepEqual(counted(db), once(), "the switch back counts nothing twice either");
+  assert.equal((db.prepare("select count(*) as n from files").get() as { n: number }).n, 2, "only the copies read keep a position");
+});
+
+// @req DATA-7 DATA-1
+test("a session whose copy read before is gone, and another read in its place, is still counted once, and keeps every reply's tokens", () => {
+  const root = tmp();
+  const projects = tmp();
+  const main = join(projects, slug(root));
+  const wt = join(projects, `${slug(root)}--claude-worktrees-trunk`);
+  const said = (at: number, id: string, o: object = {}) => ({
+    sessionId: "s1", timestamp: iso(at), type: "assistant", ...o,
+    message: { id, model: "claude-opus-5-5", content: [{ type: "text", text: "done" }, { type: "tool_use", id: `t-${id}`, name: "Read", input: { file_path: "a.ts" } }], usage: { input_tokens: 10, output_tokens: 5, cache_read_input_tokens: 1000 } },
+  });
+  const turns = [1, 2, 3].map((n) => said(NOW - 9000 + n * 1000, `m${n}`));
+  const agent = [1, 2, 3].map((n) => said(NOW - 8500 + n * 1000, `a${n}`, { isSidechain: true }));
+  const write = (dir: string, replies: number) => {
+    mkdirSync(join(dir, "s1", "subagents"), { recursive: true });
+    writeFileSync(join(dir, "s1.jsonl"), jsonl(turns.slice(0, replies)));
+    writeFileSync(join(dir, "s1", "subagents", "agent-x.jsonl"), jsonl(agent.slice(0, replies)));
+  };
+  const counted = (db: ReturnType<typeof openStore>) => ({
+    usage: db.prepare("select message_id, agent_id, tokens_in, tokens_out, tokens_cached, work, orchestration, text from usage order by message_id").all().map((r) => ({ ...r })),
+    agents: db.prepare("select agent_id, tokens_in, tokens_out, tokens_cached, active_ms, first_at, last_at from agents").all().map((r) => ({ ...r })),
+    runs: (db.prepare("select count(*) as n from runs").get() as { n: number }).n,
+  });
+  const once = () => {
+    const fresh = openStore(":memory:");
+    ingest(fresh, { root, projectsDir: projects, logDirs: [] });
+    return counted(fresh);
+  };
+
+  // The main folder's copy is read, then removed as the session moves on in the worktree.
+  const db = openStore(":memory:");
+  const read = () => ingest(db, { root, projectsDir: projects, logDirs: [] });
+  write(main, 2);
+  read();
+  rmSync(main, { recursive: true });
+  write(wt, 3);
+  assert.equal(read(), 6, "the copy that remains is read from the top");
+  assert.deepEqual(counted(db).usage.map((u) => [u.message_id, u.text, u.work]), [["a1", 1, 1], ["a2", 1, 1], ["a3", 1, 1], ["m1", 1, 1], ["m2", 1, 1], ["m3", 1, 1]], "each reply's blocks are counted once");
+  assert.deepEqual(counted(db), once(), "as if only the copy that remains had ever been read");
+  assert.equal((db.prepare("select count(*) as n from files").get() as { n: number }).n, 2, "the copy that is gone keeps no position");
+  assert.equal(read(), 0);
+
+  // The copy that remains is the smaller one: what was read from the larger stays, and no reply's blocks are counted twice.
+  write(main, 2);
+  rmSync(wt, { recursive: true });
+  assert.equal(read(), 4);
+  const kept = counted(db);
+  assert.deepEqual(kept.usage.map((u) => [u.message_id, u.tokens_in, u.text, u.work]), [["a1", 10, 1, 1], ["a2", 10, 1, 1], ["a3", 10, 0, 0], ["m1", 10, 1, 1], ["m2", 10, 1, 1], ["m3", 10, 0, 0]], "the replies only the gone copy held keep their tokens");
+  assert.deepEqual(kept.agents.map((a) => [a.agent_id, a.tokens_in, a.tokens_out]), [["x", 30, 15]], "the agent's totals are not added to again");
+
+  // A store from before 2.16.1 can hold a position for a copy that is gone beside the one for the copy read now: that one is read on.
+  db.prepare("insert into files (path, offset, size, ino) values (?, 1, 1, 1)").run(join(wt, "s1.jsonl"));
+  db.prepare("update usage set file = ? where message_id = 'm1'").run(join(wt, "s1.jsonl"));
+  write(main, 3);
+  assert.equal(read(), 2, "only the new line of each");
+  assert.deepEqual(counted(db).usage.map((u) => [u.message_id, u.text, u.work]), [["a1", 1, 1], ["a2", 1, 1], ["a3", 1, 1], ["m1", 1, 1], ["m2", 1, 1], ["m3", 1, 1]]);
 });
 
 // @req DATA-8
@@ -119,7 +224,7 @@ test("context carried per reply is measured by session, with agents counted unde
   const q = quality(db, tmp(), "7d", NOW);
   assert.equal(q.efficiency.heavySessions.map((s) => s.session).join(), "heavy");
   assert.ok(q.efficiency.contextPerReply! > 280_000);
-  assert.ok(Math.abs(q.efficiency.cacheReadCost - rows[0]!.cacheReadCost - rows[1]!.cacheReadCost) < 1e-9);
+  assert.ok(Math.abs(q.efficiency.cacheReadCost! - rows[0]!.cacheReadCost - rows[1]!.cacheReadCost) < 1e-9);
   assert.ok(q.efficiency.cacheReadShare! > 0.5 && q.efficiency.cacheReadShare! < 1);
   assert.deepEqual([q.process.apiErrors, q.process.silentTurns, q.process.compactions, q.process.prs], [1, 1, 1, 1]);
   const empty = quality(openStore(":memory:"), tmp(), "7d", NOW);

@@ -5,12 +5,16 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { DatabaseSync } from "node:sqlite";
-import { appendFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
+import { ingest } from "../src/collect/ingest.ts";
 import { CursorSource } from "../src/collect/products/cursor/source.ts";
 import type { ParsedEvent } from "../src/collect/products/port.ts";
 import type { SnapshotSource } from "../src/collect/products/port.ts";
+import { sourceProduct } from "../src/collect/products/sink.ts";
+import { unread } from "../src/collect/unread.ts";
+import { openStore } from "../src/core/store.ts";
 import { fixture } from "./products-helpers.ts";
 import { keyValueDatabase as database } from "./products-helpers.ts";
 import { sourceAdapterContract } from "./products-contract.ts";
@@ -36,9 +40,10 @@ function cursor(globalRows: Rows = {}) {
   database(join(user, "globalStorage/state.vscdb"), "cursorDiskKV", {
     "composerData:c1": composer("c1", ["b1"]),
     "bubbleId:c1:b1": prompt("b1", "fix the login"),
-    "composerData:c2": JSON.stringify(composer("c2", ["b2", "b3"])),
+    "composerData:c2": JSON.stringify(composer("c2", ["b2", "b3", "b5"])),
     "bubbleId:c2:b2": JSON.stringify(prompt("b2", "add a test")),
     "bubbleId:c2:b3": "{not json",
+    "bubbleId:c2:b5": "42",
     "composerData:c3": composer("c3", ["b4"]),
     "bubbleId:c3:b4": prompt("b4", "someone else's project"),
     ...globalRows,
@@ -54,11 +59,11 @@ test("Cursor: one source per workspace of the project, reading its conversations
   const user = cursor();
   const sources = only(user);
   assert.deepEqual(sources.map((s) => s.path), [join(user, "workspaceStorage/aaa/state.vscdb")], "no database in ccc, and bbb is another project");
-  assert.deepEqual(texts(sources[0]!.read()), ["fix the login", "add a test"], "values stored as BLOBs or text; a broken message is skipped");
+  assert.deepEqual(texts(sources[0]!.read()), ["fix the login", "add a test"], "values stored as BLOBs or text; a broken message, or one that is no message, is skipped");
 });
 
 // @req PROD-7
-test("Cursor: a conversation changes the mark; without the global store there's nothing to read", () => {
+test("Cursor: a conversation changes the mark; without the global store there is none, so it isn't read", () => {
   const user = cursor();
   const [source] = only(user);
   const before = source!.mark();
@@ -67,7 +72,7 @@ test("Cursor: a conversation changes the mark; without the global store there's 
   const bare = fixture({ "workspaceStorage/aaa/workspace.json": folder(root) });
   database(join(bare, "workspaceStorage/aaa/state.vscdb"), "ItemTable", owns("c1"));
   assert.equal(only(bare)[0]!.mark(), null);
-  assert.deepEqual(only(bare)[0]!.read(), [], "and reading it anyway gives nothing");
+  assert.throws(() => only(bare)[0]!.read(), /unable to open/);
 });
 
 // @req PROD-7
@@ -85,13 +90,58 @@ test("Cursor: a store another process holds locked can't be read this round", ()
 });
 
 // @req PROD-7
-test("Cursor: a workspace that never chatted, or whose list is junk, gives nothing", () => {
-  for (const rows of [{}, { "composer.composerData": "{" }, { "composer.composerData": "42" }, { "composer.composerData": JSON.stringify({ allComposers: "x" }) }]) {
+test("Cursor: a workspace that never chatted, or whose list names no conversation, gives nothing", () => {
+  for (const rows of [{}, { "composer.composerData": "42" }, { "composer.composerData": JSON.stringify({ allComposers: "x" }) }]) {
     const user = cursor();
     database(join(user, "workspaceStorage/ccc/state.vscdb"), "ItemTable", rows);
     const source = only(user).find((s) => s.path.includes("/ccc/"))!;
     assert.deepEqual(source.read(), [], JSON.stringify(rows));
   }
+});
+
+// @req PROD-7
+test("Cursor: a database without Cursor's tables gives nothing", () => {
+  const user = cursor();
+  database(join(user, "workspaceStorage/aaa/state.vscdb"), "SomethingElse", {});
+  database(join(user, "workspaceStorage/ccc/state.vscdb"), "SomethingElse", {});
+  const ccc = () => only(user).find((s) => s.path.includes("/ccc/"))!.read();
+  assert.deepEqual(ccc(), [], "no list of conversations");
+  database(join(user, "workspaceStorage/ddd/state.vscdb"), "ItemTable", owns("c1"));
+  writeFileSync(join(user, "workspaceStorage/ddd/workspace.json"), JSON.stringify(folder(root)));
+  rmSync(join(user, "globalStorage/state.vscdb"));
+  database(join(user, "globalStorage/state.vscdb"), "SomethingElse", {});
+  assert.deepEqual(only(user).find((s) => s.path.includes("/ddd/"))!.read(), [], "no conversations in the global store");
+});
+
+// @req PROD-10 DATA-17
+test("Cursor: a list of conversations that isn't JSON, or a table whose columns changed, can't be read: neither is taken for a project that never chatted", () => {
+  const user = cursor();
+  database(join(user, "workspaceStorage/ccc/state.vscdb"), "ItemTable", { "composer.composerData": "{" });
+  assert.throws(() => only(user).find((s) => s.path.includes("/ccc/"))!.read(), SyntaxError);
+  const global = new DatabaseSync(join(user, "globalStorage/state.vscdb"));
+  global.exec("alter table cursorDiskKV rename column value to body");
+  global.close();
+  assert.throws(() => only(user).find((s) => s.path.includes("/aaa/"))!.read(), /no such column: value/);
+});
+
+// @req PROD-10 DATA-17
+test("Cursor: a global store that can't be read is noted and tried again on every refresh, and its conversations are stored once it can be", () => {
+  const user = cursor();
+  const global = join(user, "globalStorage/state.vscdb");
+  const whole = readFileSync(global);
+  writeFileSync(global, "not a database, just some text that is long enough to have a header's worth of bytes in it");
+  const db = openStore(":memory:");
+  const product = sourceProduct("cursor", () => new CursorSource(root, user));
+  const read = () => ingest(db, { root, projectsDir: user, logDirs: [], home: user, products: [product] });
+  const noted = [{ family: "cursor", label: "Cursor", failed: false, lines: 0, documents: 1, errors: ["Error"] }];
+  for (const again of [false, true]) {
+    assert.equal(read(), 0);
+    assert.deepEqual(unread(db), noted, String(again));
+  }
+  writeFileSync(global, whole);
+  assert.equal(read(), 1);
+  assert.deepEqual(unread(db), []);
+  assert.deepEqual(db.prepare("select text from prompts order by text").all().map((r) => r.text), ["add a test", "fix the login"]);
 });
 
 sourceAdapterContract(

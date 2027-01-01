@@ -2,13 +2,16 @@
  * The local server's project guard and the project switcher end to end (PRIV-6, UI-15): a project
  * that isn't an existing absolute folder is refused with 400 on a read, the stream and a change; an
  * empty one is the server's own; the switcher lists siblings and recent projects with home as ~,
- * checks a pasted path and moves the page; the folder dialog is a same-origin POST only.
+ * checks a pasted path and moves the page; the folder dialog is a same-origin POST only. A write tool
+ * is refused as a GET by either spelling of its address (PRIV-10), and a page on another origin
+ * cannot show the dashboard in a frame (PRIV-11).
  * Skips with a message when no Chrome is installed.
  *
  * Run: npm run build && npx playwright test req-shell-http
  */
 import assert from "node:assert/strict";
 import { mkdirSync } from "node:fs";
+import { createServer } from "node:http";
 import { join } from "node:path";
 import { projectChoices } from "../../src/collect/workspace.ts";
 import { handle } from "../../src/surfaces/mcp.ts";
@@ -49,6 +52,13 @@ test("a read, the stream and a change are refused with 400 for a relative or mis
     // The page itself is not served for a bad project either.
     assert.equal((await fetch(`${S.base}?${q(p)}`)).status, 400);
   }
+  // A repeated parameter: the one the tool would use (the last that isn't empty) is the one checked.
+  for (const repeated of [`${q(S.root)}&${q(join(S.tmp, "work", "nope"))}`, `project=&${q("work/proj")}`]) {
+    const read = await fetch(`${S.base}api/wit_overview?${repeated}`);
+    assert.equal(read.status, 400, repeated);
+    assert.deepEqual(await read.json(), BAD);
+    assert.equal((await fetch(`${S.base}api/stream?${repeated}`)).status, 400, `stream ${repeated}`);
+  }
   // Empty or missing: the server's own project, the same answer either way.
   const [own] = answersFor(S, [["wit_overview", {}]]) as { sessions: number }[];
   for (const url of [`${S.base}api/wit_overview`, `${S.base}api/wit_overview?project=`]) {
@@ -67,6 +77,50 @@ test("a read, the stream and a change are refused with 400 for a relative or mis
   const r = await fetch(`${S.base}api/wit_overview?${q(other)}`);
   assert.equal(r.status, 200);
   assert.equal(((await r.json()) as { sessions: number }).sessions, (answersFor(S, [["wit_overview", { project: other }]])[0] as { sessions: number }).sessions);
+});
+
+// @req PRIV-10
+test("a write tool is refused as a GET by either spelling of its address, from this origin or another, and nothing is changed", async ({ S }) => {
+  const set = async () => JSON.stringify(((await (await fetch(`${S.base}api/wit_budget`)).json()) as { set: unknown }).set);
+  const before = await set();
+  // Wit's budget only: a tool that, were it to run, writes one file in this server's throwaway data home.
+  for (const name of ["wit_budget_set", "budget_set"]) {
+    for (const headers of [{}, { origin: "https://evil.example" }] as Record<string, string>[]) {
+      const r = await fetch(`${S.base}api/${name}?amount=7&period=day`, { headers });
+      assert.equal(r.status, 405, name);
+      assert.deepEqual(await r.json(), { error: "POST only" });
+      assert.equal(r.headers.get("access-control-allow-origin"), null, "no CORS header");
+    }
+    // A POST without Wit's header (another site's form), and one with it from another origin.
+    assert.equal((await fetch(`${S.base}api/${name}`, { method: "POST", body: "{}" })).status, 403, name);
+    assert.equal((await fetch(`${S.base}api/${name}`, { method: "POST", headers: { "x-wit": "1", "content-type": "application/json", origin: "https://evil.example" }, body: JSON.stringify({ amount: 7, period: "day" }) })).status, 403, name);
+  }
+  assert.equal(await set(), before, "the budget is as it was");
+});
+
+// @req PRIV-11
+test("a page on another origin cannot show the dashboard in a frame", async ({ S }) => {
+  // Another site: its page holds the dashboard in one frame and a page of its own in another.
+  const other = createServer((req, res) => {
+    res.writeHead(200, { "content-type": "text/html" });
+    res.end(req.url === "/inner" ? "<!doctype html><title>inner</title><p>its own</p>" : `<!doctype html><title>other site</title><iframe src="/inner"></iframe><iframe src="${S.base}#overview"></iframe>`);
+  });
+  await new Promise<void>((ok) => other.listen(0, "127.0.0.1", ok));
+  const page = await S.browser.newPage();
+  try {
+    await page.goto(`http://127.0.0.1:${(other.address() as { port: number }).port}/`, { waitUntil: "load" });
+    const frames = page.frames().filter((f) => f !== page.mainFrame());
+    assert.equal(frames.length, 2);
+    // What each frame holds: its own page is there (frames do load), and Wit's document is in neither.
+    const held = await Promise.all(frames.map((f) => f.evaluate(() => ({ title: document.title, wit: !!document.querySelector("#proj-switch, #main") })).catch(() => ({ title: "", wit: false }))));
+    assert.ok(held.some((h) => h.title === "inner"), JSON.stringify(held));
+    assert.deepEqual(held.filter((h) => h.wit || /Wit/.test(h.title)), [], "Wit's page is in no frame");
+  } finally {
+    await page.close();
+    other.closeAllConnections();
+    other.close();
+  }
+  // The headers that say so are checked on every kind of answer in server.test.ts (PRIV-11).
 });
 
 // @req UI-15 UI-19

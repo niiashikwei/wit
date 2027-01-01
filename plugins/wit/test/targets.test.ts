@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { attainment, defaultTargetsFile, initTargets, loadProfile, type Measures, parseProfile, parseYaml, scoreTargets, TARGETS } from "../src/core/targets.ts";
+import { attainment, attainmentStatus, defaultTargetsFile, initTargets, loadProfile, type Measures, parseProfile, parseYaml, scoreTargets, TARGETS } from "../src/core/targets.ts";
 import { measures, targetsWorkedOut, targetsReport } from "../src/analyze/targets.ts";
 import { health } from "../src/analyze/health.ts";
 import { openStore } from "../src/core/store.ts";
@@ -64,6 +64,8 @@ test("each target is scored by how much of it is reached: met, close, missed or 
   assert.equal(attainment(1, 0, "higher"), 1);
   assert.equal(attainment(10, 5, "lower"), 0.5);
   assert.equal(attainment(3, 5, "lower"), 1);
+  // One reading of an attainment, for the Targets list and the scorecard alike: met at 1, close from 0.8.
+  assert.deepEqual([1, 0.99, 0.8, 0.79, 0].map(attainmentStatus), ["met", "close", "close", "missed", "missed"]);
   const r = scoreTargets(parseProfile("tdd_test_first: 0.8\ntdd_red_green: 0.6\ntests_verified: 0.9\ncache_hit: 0.8\nmonthly_spend: 40\n"), M(), M({ cacheHit: 0.5 }));
   assert.deepEqual(r.targets.map((t) => t.status), ["met", "missed", "no-data", "close", "met"]);
   assert.deepEqual([r.met, r.measured, r.total], [2, 4, 5]);
@@ -97,6 +99,39 @@ test("the measures come from the sessions, git and usage of the window; unpriced
   assert.equal(targetsReport(db, root, NOW).sentence, "1 of 1 targets met.");
 });
 
+// @req TARGET-2 PRICE-3
+test("spend counts the priced replies when some are unpriced, and is no data only when none is priced", () => {
+  const reply = (db: ReturnType<typeof openStore>, id: string, model: string, tokens: number) =>
+    db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values ('s', ?, ?, ?, ?, 0, 0)").run(id, NOW - DAY, model, tokens);
+  const of = (db: ReturnType<typeof openStore>) => measures(db, "/nowhere", NOW - 30 * DAY, NOW, []);
+  // Three priced replies and one unpriced reply of more tokens than there are replies: the priced total stands.
+  const db = openStore(":memory:");
+  db.prepare("insert into prompts (session, at, text) values ('s', ?, 'hi'), ('s', ?, 'more')").run(NOW - DAY, NOW - DAY + 1);
+  for (const id of ["a", "b", "c"]) reply(db, id, "claude-sonnet-4-5", 1000);
+  const priced = of(db).spend!;
+  assert.ok(priced > 0);
+  reply(db, "x", "mystery-model", 2100);
+  assert.deepEqual([of(db).spend, of(db).costPerPrompt], [priced, priced / 2], "the unpriced reply adds nothing and hides nothing");
+  // Only unpriced replies, one of them of no tokens: no data, never $0.
+  const none = openStore(":memory:");
+  none.prepare("insert into prompts (session, at, text) values ('s', ?, 'hi')").run(NOW - DAY);
+  reply(none, "z", "mystery-model", 0);
+  assert.deepEqual([of(none).spend, of(none).costPerPrompt], [null, null], "one unpriced reply of no tokens");
+  reply(none, "y", "mystery-model", 5);
+  assert.deepEqual([of(none).spend, of(none).costPerPrompt], [null, null]);
+  // Every mix of up to three replies, priced or not, with tokens or none: no data if and only if no reply has a price.
+  const kinds = [["claude-sonnet-4-5", 0], ["claude-sonnet-4-5", 2000], ["mystery-model", 0], ["mystery-model", 2000]] as const;
+  let mixes: (typeof kinds)[number][][] = [[]];
+  for (let size = 0; size <= 3; size++) {
+    for (const replies of mixes) {
+      const mix = openStore(":memory:");
+      replies.forEach(([model, tokens], j) => reply(mix, `m${j}`, model, tokens));
+      assert.equal(of(mix).spend === null, !replies.some(([model]) => model === "claude-sonnet-4-5"), JSON.stringify(replies));
+    }
+    mixes = mixes.flatMap((replies) => kinds.map((k) => [...replies, k]));
+  }
+});
+
 // @req TARGET-2 PROD-9
 test("the TDD targets judge each edit by its path in the project, so a test folder inside it counts as tests", () => {
   const root = tmp();
@@ -115,7 +150,7 @@ test("the TDD targets judge each edit by its path in the project, so a test fold
 });
 
 // @req TARGET-3
-test("a target grades the health metric it covers in place of the default threshold", () => {
+test("a target grades the health metric it covers in place of the default threshold, on the value the scorecard shows", () => {
   const db = openStore(":memory:");
   const x = {
     dora: { frequency: { perWeek: 0, band: null }, leadTime: { p50: null, band: null }, failureRate: { rate: null, band: null }, restore: { p50: null, band: null }, deploys: 0, ci: { passRate: null, runs: 0 } },
@@ -126,14 +161,71 @@ test("a target grades the health metric it covers in place of the default thresh
     ghOn: false,
   } as any;
   const metric = (h: any, id: string) => h.stages.flatMap((s: any) => s.metrics).find((m: any) => m.id === id);
+  const graded = (h: any) => ["tokens.cacheHitRate", "ai.rework", "process.toolErrorRate"].map((id) => metric(h, id).status);
   const before = health(db, "7d", NOW, x);
-  const r = scoreTargets(parseProfile("cache_hit: 0.3\nai_survival: 0.95\ntool_errors: 0.001\ntests_verified: 0.9\n"), M({ cacheHit: 0.3, design: { ...M().design, survivalAi: 0.9 }, toolErrorRate: 0.01 }), null);
-  const after = health(db, "7d", NOW, { ...x, targets: r.targets });
   assert.notEqual(metric(before, "tokens.cacheHitRate").status, "good");
-  assert.deepEqual([metric(after, "tokens.cacheHitRate").status, metric(after, "tokens.cacheHitRate").target], ["good", "your target: input served from cache ≥ 30%"]);
-  assert.equal(metric(after, "ai.rework").status, "warn", "90% survival against 95% is close");
-  assert.equal(metric(after, "process.toolErrorRate").status, "bad");
-  assert.match(metric(after, "process.toolErrorRate").target, /≤ 0%/);
+  const profile = parseProfile("cache_hit: 0.3\nai_survival: 0.95\ntool_errors: 0.001\ntests_verified: 0.9\n");
+  // The targets' own window (30 days) measured other figures than the page's range shows: every one met there, and every one missed.
+  const allMet = scoreTargets(profile, M({ cacheHit: 0.9, design: { ...M().design, survivalAi: 0.99 }, toolErrorRate: 0 }), null);
+  const allMissed = scoreTargets(profile, M({ cacheHit: 0.01, design: { ...M().design, survivalAi: 0.1 }, toolErrorRate: 0.9 }), null);
+  assert.deepEqual([allMet, allMissed].map((r) => r.targets.slice(0, 3).map((t) => t.status)), [["met", "met", "met"], ["missed", "missed", "missed"]]);
+  for (const r of [allMet, allMissed]) {
+    const after = health(db, "7d", NOW, { ...x, targets: r.targets });
+    assert.deepEqual(graded(after), ["good", "warn", "bad"], "30% of input from cache meets 30%; 90% survival against 95% is close; 1% of calls failing against 0.1% is missed");
+    assert.equal(metric(after, "tokens.cacheHitRate").target, "your target: input served from cache ≥ 30%");
+    assert.match(metric(after, "process.toolErrorRate").target, /≤ 0%/);
+  }
+});
+
+// @req TARGET-3
+test("a target grades the value the scorecard shows, at every range", () => {
+  const p = project(tmp(), { db: ":memory:", projectsDir: tmp() });
+  const db = p.db;
+  const call = db.prepare("insert into runs (id, kind, name, session, started_at, outcome) values (?, 'tool', 'Read', ?, ?, ?)");
+  const calls = (session: string, at: number, ok: number, failed: number) => {
+    for (let i = 0; i < ok + failed; i++) call.run(`${session}-${i}`, session, at + 2000 + i, i < ok ? "ok" : "error");
+  };
+  const reply = (session: string, at: number, tokensIn: number, cached: number) => {
+    db.prepare("insert into prompts (session, at, text) values (?, ?, 'go')").run(session, at);
+    db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values (?, ?, ?, 'claude-sonnet-4-5', ?, 10, ?)").run(session, `m-${session}`, at + 1000, tokensIn, cached);
+  };
+  const commit = (sha: string, at: number, ai: number, path: string, added: number, deleted: number) => {
+    db.prepare("insert into commits (sha, at, authored_at, ai, is_merge, added, deleted) values (?, ?, ?, ?, 0, ?, ?)").run(sha, at, at, ai, added, deleted);
+    db.prepare("insert into commit_files (sha, path, added, deleted) values (?, ?, ?, ?)").run(sha, path, added, deleted);
+  };
+  // A good week after a bad month for tool calls and AI code, and a bad week after a good month for the cache.
+  reply("week", NOW - DAY, 900, 100);
+  calls("week", NOW - DAY, 20, 0);
+  commit("w1", NOW - 2 * DAY, 1, "src/b.ts", 100, 0);
+  reply("month", NOW - 20 * DAY, 1000, 99_000);
+  calls("month", NOW - 20 * DAY, 10, 10);
+  commit("m1", NOW - 20 * DAY, 1, "src/a.ts", 100, 0);
+  commit("m2", NOW - 19 * DAY, 0, "src/a.ts", 0, 60);
+  reply("quarter", NOW - 60 * DAY, 40_000, 0);
+  calls("quarter", NOW - 60 * DAY, 150, 0);
+  commit("q1", NOW - 60 * DAY, 1, "src/c.ts", 100, 0);
+  commit("q2", NOW - 59 * DAY, 0, "src/c.ts", 0, 100);
+  // What the defaults ask: 80% of input from cache, 5% of calls failing at most, 85% of AI lines still there.
+  const goals = { "tokens.cacheHitRate": (v: number) => attainment(v, 0.8, "higher"), "process.toolErrorRate": (v: number) => attainment(v, 0.05, "lower"), "ai.rework": (v: number) => attainment(1 - v, 0.85, "higher") };
+  const band = { met: "good", close: "warn", missed: "bad" };
+  const shown: Record<string, [string, number, string][]> = {};
+  for (const range of ["7d", "30d", "90d"]) {
+    const h = TOOLS.find((t) => t.name === "wit_health")!.run(p, { range }, NOW) as { stages: { metrics: { id: string; value: number; status: string; target: string }[] }[] };
+    const metrics = h.stages.flatMap((s) => s.metrics).filter((m) => m.id in goals);
+    for (const m of metrics) {
+      assert.equal(m.status, band[attainmentStatus(goals[m.id as keyof typeof goals](m.value))], `${range} ${m.id}: ${m.value} is graded, not another window's figure`);
+      assert.match(m.target, /^your target: /);
+    }
+    shown[range] = metrics.map((m) => [m.id, Math.round(m.value * 1000) / 1000, m.status]);
+  }
+  assert.deepEqual(shown, {
+    "7d": [["ai.rework", 0, "good"], ["tokens.cacheHitRate", 0.1, "bad"], ["process.toolErrorRate", 0, "good"]],
+    "30d": [["ai.rework", 0.3, "warn"], ["tokens.cacheHitRate", 0.981, "good"], ["process.toolErrorRate", 0.25, "bad"]],
+    "90d": [["ai.rework", 0.533, "bad"], ["tokens.cacheHitRate", 0.703, "warn"], ["process.toolErrorRate", 0.053, "warn"]],
+  });
+  // The Targets list keeps its own 30 days: the same figures there as the scorecard's 30-day range.
+  const t = TOOLS.find((x) => x.name === "wit_targets")!.run(p, {}, NOW) as { targets: { id: string; status: string }[] };
+  assert.deepEqual(["cache_hit", "tool_errors"].map((id) => t.targets.find((x) => x.id === id)!.status), ["met", "missed"]);
 });
 
 // @req TARGET-4

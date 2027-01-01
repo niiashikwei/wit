@@ -16,12 +16,13 @@ test("Aider: the chat history in the project's root, read whole whenever it chan
   if (s?.kind !== "snapshot") return;
   assert.deepEqual(s.read().map((e) => e.type), ["prompt", "usage", "session"]);
   rmSync(s.path);
-  assert.deepEqual([s.mark(), s.read()], [null, []], "gone between a refresh's mark and its read");
+  assert.equal(s.mark(), null);
+  assert.throws(() => s.read(), { code: "ENOENT" }, "gone between a refresh's mark and its read");
 });
 
 sourceAdapterContract(
   "Aider",
   () => new AiderSource(fixture({ ".aider.chat.history.md": HISTORY })),
   () => new AiderSource(fixture({ "README.md": "no aider here" })),
-  () => new AiderSource(fixture({ ".aider.chat.history.md": "\u0000 not a history" })),
+  () => new AiderSource(fixture({ ".aider.chat.history.md/a-folder": "in its place" })),
 );

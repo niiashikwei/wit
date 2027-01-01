@@ -28,7 +28,7 @@ import { ciCandidates } from "../src/improve/backlog.ts";
 import { rank } from "../src/improve/improvements.ts";
 import { type BriefingInputs, briefingTruth } from "./sim/briefing-truth.ts";
 import type { Scenario } from "./sim/scenario-types.ts";
-import { briefingGoalsScenario, briefingScenario, busyInputs, defaultsInputs, goalsInputs } from "./sim/scenarios/briefing.ts";
+import { briefingGoalsScenario, briefingScenario, busyInputs, defaultsInputs, goalsInputs, switchesInputs } from "./sim/scenarios/briefing.ts";
 import { DAY, MIN, NOW } from "./sim/time.ts";
 import { failing, firstParents } from "./sim/truth.ts";
 
@@ -130,7 +130,7 @@ function sourcesOf(s: Scenario, i: BriefingInputs, now: number): { sources: Brie
 const row = (x: { id: string; tier: number; valueUsdMonth: { low: number; high: number } | null; confidence: number | null; expectedUsdMonth: number | null; band: string | null; effort: string | null; undo: string | null }) =>
   [x.id, x.tier, x.valueUsdMonth && [x.valueUsdMonth.low, x.valueUsdMonth.high], x.confidence === null ? null : Math.round(x.confidence * 100) / 100, x.expectedUsdMonth, x.band, x.effort, x.undo];
 
-for (const [name, s, inputs] of [["busy", briefingScenario, busyInputs], ["goals", briefingGoalsScenario, goalsInputs], ["defaults", briefingScenario, defaultsInputs]] as const) {
+for (const [name, s, inputs] of [["busy", briefingScenario, busyInputs], ["goals", briefingGoalsScenario, goalsInputs], ["defaults", briefingScenario, defaultsInputs], ["switches", briefingScenario, switchesInputs]] as const) {
   // @req OVER-1
   test(`on the ${name} seed, Wit's briefing gives the declared truth: order, dollars, confidence, band, effort and undo, totals, Keep, flagged and not ranked`, () => {
     const truth = briefingTruth(s, inputs, NOW);
@@ -148,6 +148,7 @@ for (const [name, s, inputs] of [["busy", briefingScenario, busyInputs], ["goals
     // Wit's critical items carry no dollars; the truth's unpriced items have no expected value either.
     assert.deepEqual(b.items.map(row), truth.items.map((x) => row(x.id.startsWith("health:") ? { ...x, id: `health:${STAGE[x.id.slice(7)]}` } : x)));
     assert.deepEqual(b.items.map((x) => x.basis?.startsWith("$") ? "tokens" : x.basis === null ? null : "time"), truth.items.map((x) => x.basis));
+    assert.deepEqual(b.items.map((x) => x.alternativeTo), truth.items.map((x) => x.insteadOf));
     assert.deepEqual(b.totals, truth.totals);
     assert.deepEqual(b.keep && [b.keep.id, b.keep.valueUsdMonth, b.keep.grade, b.keep.expectedUsdMonth], truth.keep && [truth.keep.id, truth.keep.valueUsdMonth, truth.keep.grade, truth.keep.expectedUsdMonth]);
     assert.deepEqual(b.flagged, truth.flagged);

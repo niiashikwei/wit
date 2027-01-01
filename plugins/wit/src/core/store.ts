@@ -5,10 +5,10 @@
  * old transcripts (cleanupPeriodDays), so history outlives them.
  */
 import { createHash } from "node:crypto";
-import { chmodSync, existsSync, mkdirSync } from "node:fs";
-import { dirname } from "node:path";
-import { basename } from "node:path";
-import { DatabaseSync, type StatementSync } from "node:sqlite";
+import { chmodSync, closeSync, existsSync, mkdirSync, openSync, readdirSync, readSync, statSync } from "node:fs";
+import { basename, dirname, join } from "node:path";
+import { DatabaseSync, type SQLInputValue, type StatementSync } from "node:sqlite";
+import { FILES, setAside, unreadable } from "./damaged.ts";
 
 /**
  * The KEPT days (BUD-15): Wit's reads summed by closed day (UTC), and when the project began, whether
@@ -58,6 +58,7 @@ create table if not exists prompts (
   session text not null, at integer not null, text text, product text not null default 'claude-code',
   primary key (session, at)
 );
+create table if not exists prompt_lines (session text not null, at integer not null, lines integer not null, primary key (session, at));
 create table if not exists prompt_scores (
   session text not null, at integer not null, intent text not null, score integer, skills_json text,
   strength text, gap text, rewrite text, dup integer not null default 0, judged text, judged_at integer,
@@ -219,11 +220,12 @@ ${KEPT_SCHEMA}`;
  * (the files of the side commits each landed merge brought in, its change as the linker reads it) came in 2.13
  * with no raise. code_entities (DATA-16: Now's endpoints, tables, columns and each type's role, bases and
  * members, as names, methods, templates and types, never a value; scan output, filled by codescan's
- * SCAN_VERSION 4) came in 2.14 with no raise.
+ * SCAN_VERSION 4) came in 2.14 with no raise. prompt_lines (ROUTE-4: each prompt's count of lines with letters
+ * as typed, which its stored text, one line, has lost) came in 2.16.1 with no raise.
  */
 export const VERSION = 16;
 export const TABLES = [
-  "runs", "agents", "usage", "prompts", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
+  "runs", "agents", "usage", "prompts", "prompt_lines", "prompt_scores", "events", "files", "marks", "meta", "prs", "session_titles", "session_costs", "bg", "notices", "asks", "commits",
   "commit_files", "tags", "deploys", "deploy_commits", "ci_runs", "ci_jobs", "ci_jobs_read", "incidents", "test_reports", "test_cases", "report_commits", "task_commits", "merge_files",
   "coverage_files", "resource_samples", "disk_samples", "code_files", "code_functions", "code_imports", "code_symbols",
   "code_fingerprints", "code_classes", "code_function_owners", "code_entities",
@@ -318,37 +320,168 @@ export type BeforeDrop = (db: DatabaseSync, project: string) => void;
  * days is opened (a pre-2.16 store), `beforeDrop` runs on it (the shell passes the step that sums its
  * reads into project_days by closed day, BUD-15), so nothing it counted is lost with the transcripts
  * Claude Code has since deleted. The store depends on no analysis: the step is its caller's.
+ * A store a newer Wit wrote is refused, left as it is (DATA-18); one SQLite can't read is mended
+ * (DATA-19). Any other error (busy, locked, a file that can't be opened) is thrown.
  */
 export function openStore(path: string, project = basename(path).replace(/\.db$/, ""), beforeDrop?: BeforeDrop): DatabaseSync {
   if (path !== ":memory:") privateFolder(path);
-  const db = new DatabaseSync(path);
-  // The server and a manual ingest may write at once: wait for the other rather than fail.
-  db.exec("pragma busy_timeout = 5000; pragma journal_mode = wal; pragma synchronous = normal;");
-  const { user_version } = db.prepare("pragma user_version").get() as {
-    user_version: number;
-  };
-  const has = (t: string) => db.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(t) !== undefined;
-  if (beforeDrop && has("runs") && (user_version !== VERSION || !has("project_days"))) keepBeforeDrop(db, project, beforeDrop);
-  if (user_version !== VERSION) {
-    for (const t of TABLES) db.exec(`drop table if exists ${t}`);
-    db.exec(`pragma user_version = ${VERSION}`);
+  try {
+    return openFile(path, project, beforeDrop);
+  } catch (e) {
+    if (!unreadable(e)) throw e;
+    return mendStore(path, project, beforeDrop, e);
   }
-  db.exec(SCHEMA);
+}
+
+/** Opens the file as it is, its connection closed again when that fails. */
+function openFile(path: string, project: string, beforeDrop?: BeforeDrop): DatabaseSync {
+  const db = new DatabaseSync(path);
+  try {
+    prepareStore(db, project, beforeDrop);
+  } catch (e) {
+    db.close();
+    throw e;
+  }
   // Only you read it: it holds excerpts of commands and hook output.
   if (path !== ":memory:") ownFiles(path);
   return db;
 }
 
+// The server and a manual ingest may write at once: wait for the other rather than fail.
+const WAIT = "pragma busy_timeout = 5000";
+const versionOf = (db: DatabaseSync) => (db.prepare("pragma user_version").get() as { user_version: number }).user_version;
+
+/** Throws when a newer Wit wrote the store: version changes only go up, so this one must not touch it (DATA-18). */
+function refuseNewer(version: number): void {
+  if (version > VERSION) throw new Error(`This project's store was written by a newer Wit (store version ${version}; this Wit reads up to ${VERSION}): update Wit or restart this session.`);
+}
+
+/** The same for a store already open, which a newer Wit may have upgraded since. */
+export const refuseUpgraded = (db: DatabaseSync): void => refuseNewer(versionOf(db));
+
+/** Brings an open store to this Wit's tables. */
+function prepareStore(db: DatabaseSync, project: string, beforeDrop?: BeforeDrop): void {
+  db.exec(WAIT);
+  const version = versionOf(db);
+  // Before the first pragma that writes.
+  refuseNewer(version);
+  db.exec("pragma journal_mode = wal; pragma synchronous = normal;");
+  const has = (t: string) => db.prepare("select 1 from sqlite_master where type = 'table' and name = ?").get(t) !== undefined;
+  if (beforeDrop && has("runs") && (version !== VERSION || !has("project_days"))) keepBeforeDrop(db, project, beforeDrop);
+  if (version !== VERSION) {
+    for (const t of TABLES) db.exec(`drop table if exists ${t}`);
+    db.exec(`pragma user_version = ${VERSION}`);
+  }
+  db.exec(SCHEMA);
+}
+
+/** The meta key of a mended store's note, as JSON: when and why the damaged file was set aside, its name now, and the KEPT tables it had lost. */
+export const SET_ASIDE_KEY = "store:aside";
+
+/**
+ * Opens the store at `path` after an error (`why`) said it is damaged (DATA-19): on opening it, or on
+ * meeting a damaged page later (the caller closes its own connection first). When the file there is
+ * damaged it is set aside as `*.broken`, never deleted and never over an earlier one, and a new store
+ * is made with the KEPT tables that can still be read. When it is sound (another process has mended
+ * it, or the damage was another file's) it is opened as it is. A busy store, or one a newer Wit
+ * wrote, is left where it is: that error is thrown.
+ */
+export function mendStore(path: string, project: string, beforeDrop: BeforeDrop | undefined, why: unknown): DatabaseSync {
+  const file = () => statSync(path, { throwIfNoEntry: false })?.ino;
+  const met = file();
+  // The check can take seconds: the file is moved only if it is still the one checked, not another process's new store.
+  const aside = damaged(path) && file() === met ? setAside(path, freeAside(path)) : null;
+  const db = openFile(path, project, beforeDrop);
+  if (aside) carryOver(db, aside, (why as Error).message);
+  return db;
+}
+
+/** Whether SQLite can't read the store at `path` whole. Throws when another connection is writing it or a newer Wit wrote it. */
+function damaged(path: string): boolean {
+  const db = new DatabaseSync(path);
+  let check = "";
+  try {
+    db.exec(WAIT);
+    refuseNewer(versionOf(db));
+    db.exec("begin immediate");
+    check = (db.prepare("pragma integrity_check(1)").get() as { integrity_check: string }).integrity_check;
+  } catch (e) {
+    if (!unreadable(e)) throw e;
+    refuseNewer(headerVersion(path));
+  } finally {
+    db.close();
+  }
+  return check !== "ok";
+}
+
+/** The version in the header of a database file too damaged for SQLite to give it (its user_version, at byte 60); 0 for any other file. */
+function headerVersion(path: string): number {
+  const head = Buffer.alloc(64);
+  const fd = openSync(path, "r");
+  readSync(fd, head, 0, 64, 0);
+  closeSync(fd);
+  return head.toString("latin1", 0, 16) === "SQLite format 3\0" ? head.readInt32BE(60) : 0;
+}
+
+/** The first of `<store>.broken`, `<store>.broken-2`, … that no earlier damaged store has, nor a -wal or -shm of one. */
+function freeAside(path: string): string {
+  for (let n = 1; ; n++) {
+    const aside = `${path}.broken${n === 1 ? "" : `-${n}`}`;
+    if (!FILES.some((end) => existsSync(aside + end))) return aside;
+  }
+}
+
+/** The files set aside for the store at `path` that can hold its rows: each `*.broken`, `*.broken-2`… and its -wal (a -shm holds none). */
+export function setAsideFiles(path: string): string[] {
+  const aside = `${basename(path)}.broken`;
+  return readdirSync(dirname(path)).filter((f) => f.startsWith(aside) && /^(-\d+)?(-wal)?$/.test(f.slice(aside.length))).sort().map((f) => join(dirname(path), f));
+}
+
+/** Copies the KEPT tables that can still be read from the store set aside into the new one, and notes when and why. */
+function carryOver(db: DatabaseSync, aside: string, why: string): void {
+  const old = new DatabaseSync(aside, { readOnly: true });
+  db.exec("begin immediate");
+  const lost = KEPT.filter((t) => !carried(db, old, t));
+  old.close();
+  // Without its days, a project's start must not say they are summed: they are again, from what the transcripts still hold.
+  db.exec("update project_start set closed_to = first_seen where not exists (select 1 from project_days)");
+  setMeta(db, SET_ASIDE_KEY, JSON.stringify({ at: Date.now(), why, file: basename(aside), lost }));
+  db.exec("commit");
+}
+
+/** Copies one table whole, or none of it when it can't all be read or stored. */
+function carried(db: DatabaseSync, old: DatabaseSync, table: string): boolean {
+  db.exec("savepoint carry");
+  let whole = true;
+  try {
+    for (const row of old.prepare(`select * from ${table}`).all()) {
+      const cols = Object.keys(row);
+      db.prepare(`insert or replace into ${table} (${cols.join(", ")}) values (${cols.map(() => "?").join(", ")})`).run(...(Object.values(row) as SQLInputValue[]));
+    }
+  } catch {
+    db.exec("rollback to carry");
+    whole = false;
+  }
+  db.exec("release carry");
+  return whole;
+}
+
 /**
  * The store as History's filler reads it (DATA-14): read-only, never made, migrated or written. Null
  * when there is none (or it lives in another process's memory); "mismatch" when it was written at
- * another version, which the filler takes as its cue to stop cleanly.
+ * another version, which the filler takes as its cue to stop cleanly. A damaged one is none too: the
+ * next open for an answer mends it (DATA-19).
  */
 export function openStoreReadOnly(path: string): DatabaseSync | null | "mismatch" {
   if (path === ":memory:" || !existsSync(path)) return null;
   const db = new DatabaseSync(path, { readOnly: true });
-  const { user_version } = db.prepare("pragma user_version").get() as { user_version: number };
-  if (user_version === VERSION) return db;
+  try {
+    if (versionOf(db) === VERSION) return db;
+  } catch (e) {
+    db.close();
+    if (unreadable(e)) return null;
+    throw e;
+  }
   db.close();
   return "mismatch";
 }

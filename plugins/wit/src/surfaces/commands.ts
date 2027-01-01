@@ -3,7 +3,7 @@
  * discover, scan, trial and bench in benchCommands.ts. Each prints text, exits 2 on bad usage and 1
  * on an error.
  */
-import { count } from "../improve/improvements.ts";
+import { count } from "../core/count.ts";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { witHome } from "../core/paths.ts";
@@ -46,7 +46,7 @@ export function budgetText(b: { budget: BudgetStatus | null; cost: number; days:
   const head = b.budget
     ? `${money(b.budget.spent)} of ${money(b.budget.amount)} a ${b.budget.period} spent (${pct(b.budget.share)})${b.budget.over ? ": over, benchmark runs are blocked" : b.budget.warn ? ": nearly spent" : ""}.`
     : "No budget set: `wit budget 10 month` caps what Wit itself spends.";
-  return [head, `Wit's own cost, last ${b.days} days: ${money(b.cost)}`, ...b.parts.filter((p) => p.count).map((p) => `  ${p.label}: ${p.count} · ${money(p.cost)}${p.unpriced ? ` (${p.unpriced} unpriced)` : ""}`)].join("\n");
+  return [head, `Wit's own cost, last ${count(b.days, "day")}: ${money(b.cost)}`, ...b.parts.filter((p) => p.count).map((p) => `  ${p.label}: ${p.count} · ${money(p.cost)}${p.unpriced ? ` (${p.unpriced} unpriced)` : ""}`)].join("\n");
 }
 
 export function compareText(c: any): string {
@@ -206,7 +206,7 @@ const ago = (at: number | null) => (at === null ? "never" : new Date(at).toISOSt
 
 /** Discover's report as text: the catalog's freshness, the needs, then the Recommendations in rank order. */
 export function discoverText(r: ReturnType<typeof discoverView>): string {
-  const lines = [`Catalog: ${r.catalog.listings} listings; last scan ${ago(r.catalog.fetchedAt)}${r.catalog.stale ? " (stale: `wit scan` asks the public registries)" : ""}.`];
+  const lines = [`Catalog: ${count(r.catalog.listings, "listing")}; last scan ${ago(r.catalog.fetchedAt)}${r.catalog.stale ? " (stale: `wit scan` asks the public registries)" : ""}.`];
   if (r.needs.length) lines.push("Needs:", ...r.needs.map((n) => `  ${n.label}: ${n.evidence} (${n.candidates} candidate${n.candidates === 1 ? "" : "s"})`));
   lines.push(r.recommendations.length ? "Recommendations:" : "No Recommendations yet.");
   for (const x of r.recommendations) {
@@ -223,7 +223,7 @@ export function benchText(v: ReturnType<typeof benchView>): string {
   if (!v.suite || !v.plan) return "No benchmark suite: `wit bench init` writes an example to .claude/wit/bench.json.";
   const p = v.plan;
   const lines = [
-    `From ${v.from}: ${v.suite.tasks.length} task${v.suite.tasks.length === 1 ? "" : "s"} × ${v.suite.arms.length} arms × ${v.suite.runs} runs = ${p.runs.length} runs, likely ${p.estimate === null ? "an unknown cost" : money(p.estimate)}${p.unknown && p.estimate !== null ? ` (+${p.unknown} unpriced)` : ""}.`,
+    `From ${v.from}: ${count(v.suite.tasks.length, "task")} × ${count(v.suite.arms.length, "arm")} × ${count(v.suite.runs, "run")} = ${count(p.runs.length, "run")}, likely ${p.estimate === null ? "an unknown cost" : money(p.estimate)}${p.unknown && p.estimate !== null ? ` (+${p.unknown} unpriced)` : ""}.`,
     p.blocked ? `Blocked: ${p.blocked}` : v.budget ? `Wit's budget has ${money(v.budget.left)} left.` : "No budget set: nothing caps the round but its runs.",
   ];
   for (const r of v.rounds) {

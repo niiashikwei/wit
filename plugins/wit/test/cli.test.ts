@@ -10,7 +10,7 @@ import { closeHistories } from "../src/surfaces/evolution.ts";
 import { project } from "../src/surfaces/api.ts";
 import { buildCached } from "./sim/build/scenario.ts";
 import { releases } from "./sim/scenarios/releases.ts";
-import { VERSION } from "../src/surfaces/mcp.ts";
+import { handle, type Message, serveMcp, VERSION } from "../src/surfaces/mcp.ts";
 import { slug } from "../src/core/paths.ts";
 
 const ENV = ["WIT_HOME", "WIT_DB", "WIT_PROJECT", "CLAUDE_CONFIG_DIR", "WIT_PORT", "CLAUDE_PROJECT_DIR"] as const;
@@ -151,7 +151,7 @@ test("wit ingest reads new transcripts; projects lists them, newest first", asyn
   assert.match(c.out[1]!, /^Read 0 new lines/, "a second read finds nothing new");
   const s = io();
   await main(["snapshot", "--project", root], s.io);
-  assert.match(s.out[0]!, /^Checked the toolset of .*ingested: 1 snapshots\.$/, "the SessionStart hook's job (INV-2)");
+  assert.match(s.out[0]!, /^Checked the toolset of .*ingested: 1 snapshot\.$/, "the SessionStart hook's job (INV-2)");
   // The project defaults to CLAUDE_PROJECT_DIR, else the folder it runs in.
   process.env.CLAUDE_PROJECT_DIR = root;
   await main(["ingest"], c.io);
@@ -160,7 +160,7 @@ test("wit ingest reads new transcripts; projects lists them, newest first", asyn
   const p = io();
   await main(["projects"], p.io);
   const today = new Date().toISOString().slice(0, 10);
-  assert.ok(p.out.some((l) => l === `${today}      1 sessions  ${root}`), p.out.join("\n"));
+  assert.ok(p.out.some((l) => l === `${today}      1 session   ${root}`), p.out.join("\n"));
 });
 
 // @req UI-7 UI-6
@@ -177,6 +177,14 @@ test("wit init times the project's hooks; --dry-run only says so and --undo rest
   await main(["init", "--project", root], on.io);
   assert.match(on.out[0]!, /^Copied the hook timer to .*wit-time\.sh$/);
   assert.match(readFileSync(join(root, ".claude", "settings.json"), "utf8"), /wit-time\.sh bash/);
+  // After an update: an older Wit's copy of the timer is replaced, and no hook is wrapped twice.
+  const timer = join(root, ".claude", "hooks", "wit-time.sh");
+  const shipped = readFileSync(timer, "utf8");
+  writeFileSync(timer, "# an older Wit's\n");
+  const again = io();
+  await main(["init", "--project", root], again.io);
+  assert.equal(readFileSync(timer, "utf8"), shipped);
+  assert.match(again.out[1]!, /^settings\.json: nothing to wrap/);
   const off = io();
   await main(["init", "--undo", "--project", root], off.io);
   assert.deepEqual(off.out, [
@@ -212,6 +220,71 @@ test("wit mcp answers JSON-RPC lines on the streams it's given", async () => {
   assert.deepEqual(replies[0], { jsonrpc: "2.0", id: null, error: { code: -32700, message: "Parse error" } });
   assert.equal(replies[1].id, 1);
   assert.equal(replies[1].result.structuredContent.root, root);
+});
+
+// @req UI-36
+test("a line that is JSON but not a request object gets Invalid Request, and the next request is answered", async () => {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  const called: string[] = [];
+  const rl = serveMcp("/nowhere", input, output, { call: (name) => (called.push(name), {}) });
+  const replies: unknown[] = [];
+  let buf = "";
+  output.on("data", (d) => {
+    buf += d;
+    for (let i = buf.indexOf("\n"); i !== -1; i = buf.indexOf("\n")) {
+      replies.push(JSON.parse(buf.slice(0, i)));
+      buf = buf.slice(i + 1);
+    }
+  });
+  const ping = { jsonrpc: "2.0", id: 7, method: "ping" };
+  // None is a request object: null, a number, a string, a boolean, an empty list, and a batch (the protocol has none).
+  const lines = ["null", "5", '"ping"', "true", "[]", JSON.stringify([ping])];
+  for (const l of lines) input.write(`${l}\n`);
+  input.write(`${JSON.stringify(ping)}\n`);
+  for (let i = 0; i < 100 && replies.length < lines.length + 1; i++) await new Promise((r) => setTimeout(r, 10));
+  rl.close();
+  const invalid = { jsonrpc: "2.0", id: null, error: { code: -32600, message: "Invalid Request" } };
+  assert.deepEqual(replies, [...lines.map(() => invalid), { jsonrpc: "2.0", id: 7, result: {} }]);
+  assert.deepEqual(called, [], "no tool ran");
+  // The handler itself, as its other callers reach it (the tests, the desktop app's host).
+  const ctx = { call: () => assert.fail("no tool is called") };
+  for (const not of [null, 5, "ping", [ping]]) assert.deepEqual(handle(not as unknown as Message, ctx), invalid);
+});
+
+// @req UI-36
+test("a request whose method or tool name isn't text is answered as an error, never thrown, and the next request is answered", async () => {
+  const input = new PassThrough();
+  const output = new PassThrough();
+  // The server's own call: a tool name that names no tool is refused before any store is opened.
+  const rl = serveMcp("/nowhere", input, output);
+  const replies: unknown[] = [];
+  let buf = "";
+  output.on("data", (d) => {
+    buf += d;
+    for (let i = buf.indexOf("\n"); i !== -1; i = buf.indexOf("\n")) {
+      replies.push(JSON.parse(buf.slice(0, i)));
+      buf = buf.slice(i + 1);
+    }
+  });
+  // An object that can't be turned into text: String() and a template both throw on it.
+  const untext = { toString: 1 };
+  const lines = [
+    { jsonrpc: "2.0", id: 1, method: untext },
+    { jsonrpc: "2.0", id: 2, method: 5 },
+    { jsonrpc: "2.0", id: 3 },
+    { jsonrpc: "2.0", id: 4, method: "tools/call", params: { name: untext } },
+    { jsonrpc: "2.0", id: 5, method: "tools/call", params: { name: 5 } },
+    // Not a request either way, and a notification: no answer.
+    { jsonrpc: "2.0", method: untext },
+    { jsonrpc: "2.0", id: 6, method: "ping" },
+  ];
+  for (const l of lines) input.write(`${JSON.stringify(l)}\n`);
+  for (let i = 0; i < 100 && replies.length < 6; i++) await new Promise((r) => setTimeout(r, 10));
+  rl.close();
+  const invalid = (id: number) => ({ jsonrpc: "2.0", id, error: { code: -32600, message: "Invalid Request" } });
+  const noTool = (id: number) => ({ jsonrpc: "2.0", id, result: { content: [{ type: "text", text: "No tool " }], isError: true } });
+  assert.deepEqual(replies, [invalid(1), invalid(2), invalid(3), noTool(4), noTool(5), { jsonrpc: "2.0", id: 6, result: {} }]);
 });
 
 // @req PRIV-5 UI-6 PERF-5

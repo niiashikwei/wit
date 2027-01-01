@@ -4,6 +4,7 @@
  * commits, and the collection below the floor.
  */
 import type { DatabaseSync, StatementSync } from "node:sqlite";
+import { unreadable } from "../core/damaged.ts";
 import { collectBelow } from "../core/history.ts";
 import { commitLines, getMeta, LINES_KEY } from "../core/store.ts";
 import { aiProducts } from "./git.ts";
@@ -24,17 +25,27 @@ export function markBlobs(db: DatabaseSync, ids: number[], available: "read" | "
 /** Meta key: the trees Tier 0 last listed (A, B and HEAD); a GC and a read from the start clear it, so they are listed again. */
 export const TREES = "meta_tier0_trees";
 
+/** What a read of the main store gives, nothing when it meets a damaged page: that is the store's damage, not history.db's. */
+function fromStore<T>(read: () => T): T | undefined {
+  try {
+    return read();
+  } catch (e) {
+    if (!unreadable(e)) throw e;
+    return undefined;
+  }
+}
+
 /**
  * The rows of one pass over `db`. `store` is the main store, read-only, for line counts (none when
- * there is none); `git` reads git and throws when it fails.
+ * there is none, or a page of it is damaged: its own opener mends it, DATA-19); `git` reads git and throws when it fails.
  */
 export function historyRows(db: DatabaseSync, store: DatabaseSync | null | undefined, git: (args: string[]) => string) {
   // Each statement prepared once for these rows' life (a write): Tier 0 sizes 300,000 entries at xl.
   const prepared = new Map<string, ReturnType<DatabaseSync["prepare"]>>();
   const q = (sql: string) => prepared.get(sql) ?? prepared.set(sql, db.prepare(sql)).get(sql)!;
   // Line counts from ingest's read of the same commit; zeros from a partial clone are not counts.
-  const counted = store ? getMeta(store, LINES_KEY) === null : false;
-  const lines = (sha: string) => (counted ? commitLines(store!, sha) : undefined) ?? { added: null, deleted: null };
+  const counted = store ? fromStore(() => getMeta(store, LINES_KEY) === null) : false;
+  const lines = (sha: string) => (counted ? fromStore(() => commitLines(store!, sha)) : undefined) ?? { added: null, deleted: null };
   let ids = new Map<string, number>();
   let blobIds = new Map<string, number>();
 

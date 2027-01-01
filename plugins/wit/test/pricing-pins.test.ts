@@ -13,18 +13,25 @@ const near = (actual: number, expected: number, what: string) => assert.ok(Math.
 const ANTHROPIC: [string, number, number, number][] = [
   ["claude-fable-5-2", 8, 40, 0.2],
   ["claude-mythos-5-2", 8, 40, 0.2],
+  ["claude-fable-5-1", 10, 50, 0.25],
+  ["claude-mythos-5-1", 10, 50, 0.25],
   ["claude-fable-5", 10, 50, 1],
   ["claude-mythos-5", 10, 50, 1],
+  ["claude-opus-5-6", 4, 20, 0.2],
   ["claude-opus-5-5", 4, 20, 0.2],
   ["claude-opus-5", 5, 25, 0.5],
   ["claude-opus-4-8", 5, 25, 0.5],
   ["claude-opus-4-7", 5, 25, 0.5],
   ["claude-opus-4-6", 5, 25, 0.5],
   ["claude-opus-4-5", 5, 25, 0.5],
+  ["claude-opus-4-1", 15, 75, 1.5],
   ["claude-opus-4", 15, 75, 1.5],
   ["claude-3-opus", 15, 75, 1.5],
+  ["claude-sonnet-5-6", 2, 10, 0.1],
   ["claude-sonnet-5-5", 2, 10, 0.1],
   ["claude-sonnet-5", 2, 10, 0.2],
+  ["claude-sonnet-4-6", 3, 15, 0.3],
+  ["claude-sonnet-4-5", 3, 15, 0.3],
   ["claude-sonnet-4", 3, 15, 0.3],
   ["claude-3-7-sonnet", 3, 15, 0.3],
   ["claude-3-5-sonnet", 3, 15, 0.3],
@@ -121,14 +128,46 @@ test("a synthetic reply has no price even when prices.json names one", () => {
 });
 
 // @req ACT-2
-test("with no model to match, a tier is costed on its family's default model", () => {
+test("with no model to match, a tier is costed on its family's latest listed model, the one an unlisted model is priced as", () => {
   const t = { tokensIn: 1_000_000, tokensOut: 1_000_000, tokensCached: 0 };
-  assert.equal(costAt(t, 1), costOf("claude-haiku-4-5", t));
-  assert.equal(costAt(t, 2), costOf("claude-sonnet-4", t));
-  assert.equal(costAt(t, 3), costOf("claude-opus-5", t));
-  assert.equal(costAt(t, 4), costOf("claude-fable-5", t));
-  assert.equal(costAt(t, 2), 18);
-  assert.equal(costAt(t, 4), 60);
+  ([[1, "haiku", 0.6], [2, "sonnet", 12], [3, "opus", 24], [4, "fable", 48]] as const).forEach(([tier, family, usd]) => {
+    assert.equal(costAt(t, tier), usd, family);
+    assert.equal(costAt(t, tier), costOf(`claude-${family}-99`, t), `${family}: one entry for both`);
+  });
+  assert.equal(costAt(t, 1, "claude-opus-5-6"), 0.6, "no Haiku 5.6 is listed: Haiku 5.5, as for Opus 5.5");
+});
+
+// @req PRICE-2
+test("each Claude family's entry for an unlisted model is the newest one listed, so listing a newer model moves it", () => {
+  const version = (id: string) => id.match(/-(\d+)(?:-(\d+))?$/)!.slice(1).map((n) => Number(n ?? 0));
+  for (const family of ["haiku", "sonnet", "opus", "fable"]) {
+    const newest = PRICES.map(([m]) => m).filter((m) => m.startsWith(`claude-${family}-`)).sort((a, b) => version(b)[0]! - version(a)[0]! || version(b)[1]! - version(a)[1]!)[0];
+    assert.equal(quote(`claude-${family}-99`)!.as, newest, family);
+  }
+});
+
+// @req MODEL-2 PRICE-2
+test("a model costed on its own tier costs what it was billed, listed or not", () => {
+  const t = { tokensIn: 1_000_000, tokensOut: 1_000_000, tokensCached: 500_000 };
+  for (const [model, tier] of [["claude-opus-6", 3], ["claude-opus-5-7", 3], ["claude-sonnet-6", 2], ["claude-haiku-6", 1], ["claude-fable-5-9", 4], ["claude-mythos-5-1", 4], ["claude-opus-4-1", 3]] as const)
+    assert.equal(costAt(t, tier, model), costOf(model, t), model);
+});
+
+// @req MODEL-2 PRICE-1
+test("a tier is costed on the same generation: its own minor when listed, else the generation's entry, whatever prefix the id has", () => {
+  const t = { tokensIn: 1_000_000, tokensOut: 1_000_000, tokensCached: 0 };
+  assert.equal(costAt(t, 2, "claude-opus-5-6"), 12, "Sonnet 5.6 has a price of its own");
+  // No Fable 5.6 or Sonnet 5.2 is listed: Fable 5 at $10 + $50 and Sonnet 5 at $2 + $10, not the family's approximate entry.
+  assert.equal(costAt(t, 4, "claude-opus-5-6"), 60);
+  assert.equal(costAt(t, 2, "claude-fable-5-2"), 12);
+  assert.equal(costAt(t, 2, "us.anthropic.claude-opus-5-5"), 12, "a partner cloud's prefix is dropped");
+  // A price of your own for the unlisted minor still wins.
+  usePrices([["claude-sonnet-5-2", { input: 7, output: 1, cacheRead: 0, cacheWrite: 0, cacheWrite1h: 0 }]]);
+  try {
+    assert.equal(costAt(t, 2, "claude-fable-5-2"), 8);
+  } finally {
+    usePrices();
+  }
 });
 
 // @req ACT-2

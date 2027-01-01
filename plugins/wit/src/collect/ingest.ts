@@ -13,7 +13,11 @@ import { apply, readNew, stmt } from "./write.ts";
 import { PRODUCTS } from "./products/registry.ts";
 import { resolvePlaceholders } from "./hookNames.ts";
 import { type HookSlot, inventory } from "./inventory.ts";
-import type { Product } from "./products/port.ts";
+import type { Product, ProductContext } from "./products/port.ts";
+import { unreadable } from "../core/damaged.ts";
+import { refuseUpgraded } from "../core/store.ts";
+import { forgetRecent } from "../analyze/coach.ts";
+import { LineRefused, productFailed, productRead } from "./unread.ts";
 
 export { apply, readNew, stmt } from "./write.ts";
 export { transcripts } from "./products/claude.ts";
@@ -44,7 +48,9 @@ export function ingest(db: DatabaseSync, opts: IngestOptions): number {
   // One writer at a time: the server and a manual ingest can run together.
   db.exec("begin immediate");
   try {
-    for (const p of products) lines += p.ingest(db, { root, home: home ?? "", projectsDir: opts.projectsDir });
+    // Nothing else can upgrade it from here to the commit (DATA-18).
+    refuseUpgraded(db);
+    for (const p of products) lines += readProduct(db, p, { root, home: home ?? "", projectsDir: opts.projectsDir });
     // The optional hook logs (paths.ts, logDirs), shared by every worktree.
     for (const state of opts.logDirs ?? logDirs(root)) {
       const events = join(state, "events.jsonl");
@@ -69,7 +75,34 @@ export function ingest(db: DatabaseSync, opts: IngestOptions): number {
     db.exec("commit");
   } catch (e) {
     db.exec("rollback");
+    forgetRecent(db);
     throw e;
   }
   return lines;
+}
+
+/**
+ * Reads one product inside a savepoint, so its failure is its own (DATA-17): what it wrote before it
+ * failed is undone, the failure is noted, and the products after it are still read. It is tried again
+ * on the next refresh, from where its last good read stopped. A read that met a log line it could
+ * not take is undone and done again at once, with care: that line is then skipped and counted. A
+ * damaged store fails the whole ingest, so its caller mends it (DATA-19): products read their own
+ * databases without throwing that.
+ */
+function readProduct(db: DatabaseSync, p: Product, ctx: ProductContext, careful = false): number {
+  db.exec("savepoint product");
+  try {
+    const lines = p.ingest(db, { ...ctx, careful });
+    productRead(db, p.family);
+    db.exec("release product");
+    return lines;
+  } catch (e) {
+    if (unreadable(e)) throw e;
+    db.exec("rollback to product");
+    forgetRecent(db);
+    db.exec("release product");
+    if (!careful && e instanceof LineRefused) return readProduct(db, p, ctx, true);
+    productFailed(db, p.family, e);
+    return 0;
+  }
 }

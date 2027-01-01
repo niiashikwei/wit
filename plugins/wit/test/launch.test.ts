@@ -482,6 +482,28 @@ test("the launcher keeps its pick only in a data home that exists, and in WIT_HO
   assert.deepEqual(readdirSync(odd), ["node-path"], "a pick it can't put in place: its temporary file is removed");
 });
 
+// @req PKG-15 PRIV-4
+test("to the launcher too a WIT_HOME that starts with ~ is the home folder, and an empty one is unset: its pick is kept where Wit's data is", () => {
+  const b = bare();
+  const a = counting(b, nvm(b, "24.0.0"), "a");
+  const cwd = join(b.root, "project");
+  mkdirSync(cwd);
+  mkdirSync(join(b.home, "wit data"));
+  const kept = (set: string, dir: string) => {
+    const r = spawnSync("sh", [LAUNCHER, b.script, "a b", "c"], { env: { ...b.env, WIT_HOME: set }, cwd, encoding: "utf8", timeout: 30_000 });
+    okRun(r);
+    assert.equal(readFileSync(join(dir, "node-path"), "utf8"), `${a}\n`, `WIT_HOME=${JSON.stringify(set)}`);
+    unlinkSync(join(dir, "node-path"));
+  };
+  kept("~/wit data", join(b.home, "wit data"));
+  kept("~", b.home);
+  kept("", join(b.home, ".claude", "wit"));
+  assert.deepEqual(readdirSync(cwd), [], "nothing in a folder named ~ where it was started");
+  // Only a leading ~ or ~/ is the home folder: ~name is a folder of that name, as written.
+  mkdirSync(join(cwd, "~other"));
+  kept("~other", join(cwd, "~other"));
+});
+
 // @req PKG-15
 test("Wit starts with spaces in HOME and in the plugin's folder", async () => {
   const m = machine("foreign", { home: "my home" });

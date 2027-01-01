@@ -147,7 +147,8 @@ export function dora(db              , range       , now        , cfg           
     ci: ciSummary(db, from, now),
     pipeline: localPipeline(db, from, now),
     delivery: pipelineSummary(db, from, now, days / 7),
-    cost: { total: spent, perDeploy: inRange.length ? spent / inRange.length : null },
+    // Priced usage only: with none there is no dollar figure, and the unpriced tokens are counted apart (PRICE-3).
+    cost: { total: spent.usd, perDeploy: spent.usd !== null && inRange.length ? spent.usd / inRange.length : null, unpriced: spent.unpriced },
   };
 }
 

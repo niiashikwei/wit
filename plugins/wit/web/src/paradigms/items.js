@@ -4,7 +4,7 @@
 // read; itemsOf shapes its answer. A row shows only what the view's Classic details already show
 // (test/paradigm-items.test.ts checks every cell against Classic's page). Cells are plain text:
 // the paradigm escapes them. Names here are item-prefixed: the page bundle shares one scope.
-import { fmtAgo, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
+import { countOf, fmtAgo, fmtCount, fmtDate, fmtMoney, fmtMs, fmtNum, fmtPct } from "../format.js";
 import { DEFAULTS, pageKey, toHash } from "../nav.js";
 import { ASK_LABEL, INTENT_LABEL, KIND_LABEL, TASK_PAGE } from "../views.js";
 import { cvName } from "../code/treemap.js";
@@ -108,7 +108,7 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     tool: "wit_codebase",
     title: "Import cycles",
     columns: ["Modules in the cycle", "Imports"],
-    rows: (a) => itemList(a?.cycles).map((c) => ({ id: c.members.join(","), cells: [c.members.join(" › "), `${fmtNum(c.edges)} imports`], href: itemCodeHref(c.members[0]) })),
+    rows: (a) => itemList(a?.cycles).map((c) => ({ id: c.members.join(","), cells: [c.members.join(" › "), fmtCount(c.edges, "import")], href: itemCodeHref(c.members[0]) })),
   },
   "code-breaks": {
     tool: "wit_codebase",
@@ -173,7 +173,7 @@ export const ITEM_SOURCES = Object.fromEntries(Object.entries({
     tool: "wit_discover",
     title: "Trials",
     columns: ["Trial", "Status", "Sessions"],
-    rows: (a) => itemList(a?.trials).map((t) => ({ id: String(t.id), cells: [t.name, TRIAL_STATUS[t.status][1], `${t.sessions.before} sessions before, ${t.sessions.since} since`], href: "#improvements?pic=trials" })),
+    rows: (a) => itemList(a?.trials).map((t) => ({ id: String(t.id), cells: [t.name, TRIAL_STATUS[t.status][1], `${countOf(t.sessions.before, "session")} before, ${t.sessions.since} since`], href: "#improvements?pic=trials" })),
   },
   actions: {
     tool: "wit_actions",

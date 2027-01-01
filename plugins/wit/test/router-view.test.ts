@@ -72,6 +72,12 @@ test("the Router section shows the switch, what it would have saved, the lists, 
   assert.ok(!/router-more/.test(html), "everything fits on the first page");
 });
 
+// @req ROUTE-4
+test("how it is estimated says how many prompts were replayed without their line count, when any were", () => {
+  assert.match(renderRouter(report({ withoutLines: 12 })), /Prompts read before Wit 2\.16\.1 have no line count and are replayed as one line: 12 of 40\./);
+  assert.ok(!/line count/.test(renderRouter(report({ withoutLines: 0 }))));
+});
+
 // @req ROUTE-10
 test("the estimate can be router-only, by week, and read-only when the page can't switch the router", () => {
   const html = renderRouter(report({ enabled: false }), { scenario: "a", period: "week", canToggle: false });
@@ -99,14 +105,14 @@ test("every prompt can be narrowed to a replayed route or to what would have sav
   const tie = renderRouter(report({ rows: [row(5, { saveB: 2 }), row(1, { saveB: 2 })] }), {});
   assert.ok(tie.indexOf("prompt number 1") < tie.indexOf("prompt number 5"), "the same saving: newest first");
   const route = renderRouter(report(), { route: "opus" });
-  assert.match(route, /1 prompts · biggest saving first/);
+  assert.match(route, /1 prompt · biggest saving first/);
   assert.match(route, /aria-pressed="true">Opus</);
   assert.ok(route.includes("prompt number 2") && !route.includes("prompt number 1"));
   const only = renderRouter(report(), { only: true });
-  assert.match(only, /1 prompts · biggest saving first/);
+  assert.match(only, /1 prompt · biggest saving first/);
   assert.match(only, /class="chip" data-action="router-only" aria-pressed="true"/);
   const onlyA = renderRouter(report(), { only: true, scenario: "a" });
-  assert.match(onlyA, /1 prompts · biggest saving first/, "the router-only saving: one prompt clears a cent");
+  assert.match(onlyA, /1 prompt · biggest saving first/, "the router-only saving: one prompt clears a cent");
   const none = renderRouter(report(), { route: "sonnet" });
   assert.match(none, /No prompt matches\./);
 });

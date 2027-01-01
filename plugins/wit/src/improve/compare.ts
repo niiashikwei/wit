@@ -19,6 +19,7 @@
  */
 import type { DatabaseSync } from "node:sqlite";
 import { isCodeFile, isTestFile } from "../core/code.ts";
+import { count } from "../core/count.ts";
 import { costOf, isPriced } from "../core/pricing.ts";
 
 export type Verdict = "helping" | "none" | "hurting" | "early";
@@ -345,7 +346,7 @@ function confoundersOf(A: SessionFact[], B: SessionFact[], la: string, lb: strin
     out.push(`The model mix differs: ${o.among(la)} it is ${Math.round(ta.share * 100)}% ${ta.model}, ${o.among(lb)} ${Math.round(tb.share * 100)}% ${tb.model}. The model changes cost and quality as much as anything compared here.`);
   const pa = median(A.map((s) => s.prompts)), pb = median(B.map((s) => s.prompts));
   if (pa && pb && (pa / pb > 2 || pb / pa > 2))
-    out.push(`Sessions differ in size: a typical session has ${pa} prompts ${o.among(la)} and ${pb} ${o.among(lb)}. Different kinds of work cost differently.`);
+    out.push(`Sessions differ in size: a typical session has ${count(pa, "prompt")} ${o.among(la)} and ${pb} ${o.among(lb)}. Different kinds of work cost differently.`);
   out.push(o.work);
   return out;
 }

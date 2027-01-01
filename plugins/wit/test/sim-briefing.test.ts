@@ -13,7 +13,7 @@ import {
   type BriefingInputs, briefingTruth, changedCovered, ciWindow, commitsIn, criticalPath, type CiRun, DEFAULT_RATE, deploys, effortLabel, expectedOf,
   type Item, lineRates, minutesToMonth, percentile, rangeCommits, rateOf, weekToMonth,
 } from "./sim/briefing-truth.ts";
-import { at, briefingGoalsScenario, briefingScenario, busyInputs, defaultsInputs, goalsInputs, HEAD, NEEDED_FIX } from "./sim/scenarios/briefing.ts";
+import { at, briefingGoalsScenario, briefingScenario, busyInputs, defaultsInputs, goalsInputs, HEAD, NEEDED_FIX, switchesInputs } from "./sim/scenarios/briefing.ts";
 import { DAY, HOUR, MIN, NOW } from "./sim/time.ts";
 import { failing } from "./sim/truth.ts";
 
@@ -71,6 +71,15 @@ test("the busy seed's briefing is the mockups': 2 critical in rule order, 3 pric
   assert.ok(b.items.every((x, k) => k === 0 || b.items[k - 1]!.tier <= x.tier));
   const priced = b.items.filter((x) => x.expectedUsdMonth !== null);
   assert.ok(priced.every((x, k) => k === 0 || priced[k - 1]!.expectedUsdMonth! >= x.expectedUsdMonth!));
+});
+
+// @req DEF-6 OVER-1
+test("two switches move the same prompts: both are ranked with their value, and the value a month counts the one worth most", () => {
+  const b = briefingTruth(briefingScenario, switchesInputs, NOW);
+  assert.deepEqual(b.items.filter((x) => x.expectedUsdMonth !== null).map((x) => [x.id, x.expectedUsdMonth, x.insteadOf]), [
+    ["ci-e2e", 267, null], ["slow-hook-coverage-gate.sh", 130, null], ["switch:gemini", 77, null], ["agent-model-Explore", 68, null], ["switch:codex", 64, "switch:gemini"],
+  ]);
+  assert.deepEqual([b.totals.priced, b.totals.expectedUsdMonth, b.totals.timeUsd, b.totals.tokenUsd], [5, 542, 397, 145], "465 + 77, not 64 more");
 });
 
 // @req DEF-6

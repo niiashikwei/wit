@@ -2,12 +2,13 @@
  * The dashboard's web server: the page, a JSON API over the same questions as the MCP server, and
  * a live stream that says when something new was written (Server-Sent Events, pushed as Claude
  * Code writes its transcripts, and as Wit's own spend log grows, BUD-11). It listens on 127.0.0.1 only and answers only requests addressed
- * to localhost, so other machines and other web pages can't read it.
+ * to localhost, so other machines and other web pages can't read it; a tool that changes something is taken only as the
+ * page's own POST, however its address is spelled (PRIV-10); no answer may be framed (PRIV-11); and no request ends it (UI-36).
  */
-import { existsSync, mkdirSync, readFileSync, statSync, watch, type FSWatcher } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, watch, type FSWatcher } from "node:fs";
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { isAbsolute, join } from "node:path";
-import { answer, project, refresh, refreshSdlc, TOOLS } from "./api.ts";
+import { join } from "node:path";
+import { answer, BAD_PROJECT, badProject, project, refresh, refreshSdlc, TOOLS } from "./api.ts";
 import { historySignal, onHistory } from "../collect/signal.ts";
 import { fillMode } from "../collect/fill.ts";
 import type { FillController } from "../collect/fillControl.ts";
@@ -38,9 +39,25 @@ export function inputOf(url: URL): Record<string, unknown> {
   return input;
 }
 
-/** A project asked for that isn't an existing absolute folder (PRIV-6); empty or none means the server's own. */
-export const badProject = (v: unknown) => typeof v === "string" && v !== "" && !(isAbsolute(v) && statSync(v, { throwIfNoEntry: false })?.isDirectory());
-const BAD_PROJECT = '{"error":"The project must be an existing folder, given as an absolute path."}';
+/** The 400 for a project that isn't an existing absolute folder (PRIV-6): the server's own answer, for the page and the stream as for a tool. */
+const BAD = JSON.stringify({ error: BAD_PROJECT });
+
+/**
+ * The tool a path names, by either spelling (`/api/wit_x` or `/api/x`): null when no tool has that name, undefined
+ * when the path isn't a tool's. The one resolver for reads and writes, so a write tool is guarded however it is asked for (PRIV-10).
+ */
+function toolAt(pathname: string) {
+  const m = pathname.match(/^\/api\/([a-z_]+)$/);
+  if (!m) return undefined;
+  const name = m[1]!.startsWith("wit_") ? m[1]! : `wit_${m[1]}`;
+  return TOOLS.find((t) => t.name === name) ?? null;
+}
+
+/**
+ * On every answer (PRIV-11): no page may show the dashboard in a frame, so another site cannot put it under its own
+ * page and borrow a click on Apply. Both headers, since an older browser reads only the second.
+ */
+const NO_FRAMING = { "content-security-policy": "frame-ancestors 'none'", "x-frame-options": "DENY" };
 
 /** A POST's JSON body as an object (at most 64 KB); anything else is an empty one. */
 export function readBody(req: IncomingMessage): Promise<Record<string, unknown>> {
@@ -159,12 +176,15 @@ export function serveWeb(opts: ServeOptions) {
   const watchProject = (root: string) => {
     if (watchers.has(root)) return;
     const list: FSWatcher[] = [];
-    for (const dir of [...projectDirs(root), ...logDirs(root)])
+    const tried = (look: () => void) => {
       try {
-        list.push(watch(dir, { recursive: true }, () => soon(root)));
+        look();
       } catch {
-        /* a folder that vanished: the poll below still catches up */
+        /* a folder that vanished or can't be listed: the poll below still catches up */
       }
+    };
+    for (const dirs of [projectDirs, logDirs])
+      tried(() => dirs(root).forEach((dir) => tried(() => void list.push(watch(dir, { recursive: true }, () => soon(root))))));
     watchers.set(root, list);
   };
   /**
@@ -190,11 +210,20 @@ export function serveWeb(opts: ServeOptions) {
     versions.forget(root);
   };
 
-  /** History's progress (DATA-15), sent to the pages open on `root` as `event: history`. */
+  /**
+   * History's progress (DATA-15), sent to the pages open on `root` as `event: history`. It runs on a timer
+   * of its own: a store that can't be read now (damaged, busy, a newer Wit's) skips the signal, never ends
+   * the server, and the next push or answer mends or refuses it (DATA-18, DATA-19).
+   */
   const sendHistory = (root: string) => {
     const pages = [...clients].filter((c) => c.root === root);
     if (!pages.length) return;
-    const msg = `event: history\ndata: ${JSON.stringify(historySignal(root, project(root).db))}\n\n`;
+    let msg: string;
+    try {
+      msg = `event: history\ndata: ${JSON.stringify(historySignal(root, project(root).db))}\n\n`;
+    } catch {
+      return;
+    }
     for (const c of pages) c.res.write(msg);
   };
   // This process's own changes: a head move ingest marked, each transaction of an in-process fill.
@@ -225,6 +254,7 @@ export function serveWeb(opts: ServeOptions) {
   const send = (res: ServerResponse, status: number, body: string, type = "application/json", extra: Record<string, string> = {}) => {
     res.writeHead(status, {
       ...extra,
+      ...NO_FRAMING,
       "content-type": `${type}; charset=utf-8`,
       "cache-control": "no-store",
       "x-content-type-options": "nosniff",
@@ -233,10 +263,16 @@ export function serveWeb(opts: ServeOptions) {
     res.end(body);
   };
 
-  const server = createServer((req: IncomingMessage, res: ServerResponse) => {
+  const route = (req: IncomingMessage, res: ServerResponse) => {
     const port = (server.address() as { port: number } | null)?.port ?? opts.port;
     if (!localHost(req.headers.host, port)) return send(res, 403, '{"error":"localhost only"}');
-    const url = new URL(req.url!, `http://${req.headers.host}`);
+    // A request target the URL parser refuses (`//`, `http://`) is the asker's error, never the server's end (UI-36).
+    let url: URL;
+    try {
+      url = new URL(req.url!, `http://${req.headers.host}`);
+    } catch {
+      return send(res, 400, '{"error":"bad request"}');
+    }
     // Warm-up waits while a request (not the long-lived stream) is in flight, and just after one.
     if (url.pathname !== "/api/stream") {
       active++;
@@ -246,8 +282,8 @@ export function serveWeb(opts: ServeOptions) {
       });
       lastAt = now();
     }
-    const write = TOOLS.find((t) => t.write && url.pathname === `/api/${t.name}`);
-    if (write) {
+    const tool = toolAt(url.pathname);
+    if (tool?.write) {
       // A change or token spend: only a POST from the page itself. Other sites can't add the header
       // without a CORS preflight, which this server never grants.
       if (req.method !== "POST") return send(res, 405, '{"error":"POST only"}');
@@ -257,10 +293,10 @@ export function serveWeb(opts: ServeOptions) {
       return readBody(req)
         .then((body) => {
           const input = { ...inputOf(url), ...body };
-          if (badProject(input.project)) return send(res, 400, BAD_PROJECT);
+          if (badProject(input.project)) return send(res, 400, BAD);
           // A change is never kept, and drops every kept answer: what it changed may be in them.
           cache.clear();
-          return Promise.resolve(ask(write.name, input, { root: opts.root })).then((out) => send(res, 200, JSON.stringify(out)));
+          return Promise.resolve(ask(tool.name, input, { root: opts.root })).then((out) => send(res, 200, JSON.stringify(out)));
         })
         // A change Wit refused (the file changed, a home item, a lock) is a conflict, and one asked wrongly a bad request, not a server failure.
         .catch((e) => {
@@ -269,12 +305,15 @@ export function serveWeb(opts: ServeOptions) {
         });
     }
     if (req.method !== "GET") return send(res, 405, '{"error":"GET only"}');
-    if (badProject(url.searchParams.get("project"))) return send(res, 400, BAD_PROJECT);
+    // The project checked is the one used: of a repeated parameter, the last that isn't empty (inputOf), as the tool reads it.
+    const input = inputOf(url);
+    if (badProject(input.project)) return send(res, 400, BAD);
     if (url.pathname === "/" || url.pathname === "/index.html")
       return send(res, 200, readFileSync(pagePath(), "utf8"), "text/html");
     if (url.pathname === "/api/stream") {
-      const root = project(url.searchParams.get("project") || opts.root).root;
+      const root = project((input.project as string | undefined) ?? opts.root).root;
       res.writeHead(200, {
+        ...NO_FRAMING,
         "content-type": "text/event-stream",
         "cache-control": "no-store",
         connection: "keep-alive",
@@ -290,14 +329,12 @@ export function serveWeb(opts: ServeOptions) {
       });
       return;
     }
-    const m = url.pathname.match(/^\/api\/([a-z_]+)$/);
-    if (m) {
-      const name = m[1]!.startsWith("wit_") ? m[1]! : `wit_${m[1]}`;
-      if (!TOOLS.some((t) => t.name === name)) return send(res, 404, '{"error":"no such tool"}');
+    if (tool !== undefined) {
+      if (!tool) return send(res, 404, '{"error":"no such tool"}');
+      const { name } = tool;
       // A read refused for its input (`Invalid: …`, naming what it takes) is the asker's error.
       const failed = (e: unknown) => send(res, /^Invalid: /.test((e as Error).message) ? 400 : 500, JSON.stringify({ error: (e as Error).message }));
       try {
-        const input = inputOf(url);
         // Whether a kept answer was shared (hit) or computed now (miss); nothing for a tool never kept.
         const cached: Record<string, string> = kept(name) ? { "x-wit-cache": cache.fresh(cacheKey(name, input, opts.root)) ? "hit" : "miss" } : {};
         // A read may answer later (History's in-process fill): it is awaited, as a write is.
@@ -307,6 +344,17 @@ export function serveWeb(opts: ServeOptions) {
       }
     }
     return send(res, 404, '{"error":"not found"}');
+  };
+  const server = createServer((req, res) => {
+    // The backstop (UI-36): whatever a request's handling throws before its answer began (a store that can't be
+    // opened, on the stream) is that request's 500, with the message, never the server's end. Once it has begun
+    // there is no status left to send: the answer is cut off.
+    try {
+      route(req, res);
+    } catch (e) {
+      if (res.headersSent) return void res.destroy();
+      send(res, 500, JSON.stringify({ error: (e as Error).message }));
+    }
   });
   server.on("close", () => {
     warm.stop();

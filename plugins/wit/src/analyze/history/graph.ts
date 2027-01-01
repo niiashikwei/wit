@@ -19,6 +19,7 @@
  * Union and playhead: reachability, and so what is drawn, is over every fact of the range; an edge is live when the walk
  * over the facts there at the playhead also finds it, else ghosted. Every list is sorted, so a playhead changes no order.
  */
+import { count } from "../../core/count.ts";
 
 /** A node's change at the playhead, as a file's on the Map: added or changed (solid), removed (a ghost), not yet added (dotted). */
 export type GraphChange = "added" | "modified" | "removed" | "later";
@@ -60,7 +61,6 @@ const ROLE_WORDS: Record<string, string> = { "aggregate-root": "aggregate root",
 
 const there = (x: { change?: GraphChange }) => x.change !== "removed" && x.change !== "later";
 const byPath = (a: { path: string }, b: { path: string }) => (a.path < b.path ? -1 : 1);
-const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const withChange = <T extends object>(n: T, change: GraphChange | undefined): T => (change ? { ...n, change } : n);
 
 /** Edges kept once per (from, to, rel), live when any copy is, sorted by from, to and rel. */
@@ -75,7 +75,7 @@ function edgeList(list: { from: string; to: string; rel: GraphRel; live: boolean
   return [...pairs].sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, e]) => ({ ...e, weight: 1, ...(live.has(k) ? {} : { ghost: true as const }) }));
 }
 
-const tableNode = (t: TableIn): GraphNode => withChange({ path: t.key, name: t.name, kind: "table" as const, about: `table, ${plural(t.columns, "column")}` }, t.change);
+const tableNode = (t: TableIn): GraphNode => withChange({ path: t.key, name: t.name, kind: "table" as const, about: `table, ${count(t.columns, "column")}` }, t.change);
 
 /** The ER graph: see the header. */
 function erGraph(f: GraphFacts): EntityGraph {

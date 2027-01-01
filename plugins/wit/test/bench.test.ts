@@ -206,7 +206,7 @@ test("a run's errors are kept as errors: the sandbox, the setup, an agent that w
   assert.equal((await run(fakes(), setup)).outcome, "passed");
   assert.equal((await run(fakes({ agent: { code: null, stderr: "ENOENT claude " } }))).error, "Couldn't start the agent: ENOENT claude");
   const late = await run(fakes({ agent: { code: null, timedOut: true, stdout: "" } }));
-  assert.deepEqual([late.outcome, late.error, late.cost, late.timedOut], ["passed", "Stopped after 1 minutes", null, true]);
+  assert.deepEqual([late.outcome, late.error, late.cost, late.timedOut], ["passed", "Stopped after 1 minute", null, true]);
 });
 
 // @req BENCH-5

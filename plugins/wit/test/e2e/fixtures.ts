@@ -51,22 +51,23 @@ export type SeedOptions = {
   env?: (tmp: string) => Record<string, string>;
 };
 
+/** A throwaway folder's homes: where the user's, Wit's, Claude Code's and Codex's data are kept under it. They need only the folder, so a worker has them before it seeds (PRIV-7). */
+export function homesFor(tmp: string): Record<string, string> {
+  const home = join(tmp, "home");
+  return { HOME: home, WIT_TEST_HOME: home, WIT_HOME: join(tmp, "data"), CLAUDE_CONFIG_DIR: join(tmp, "claude"), CODEX_HOME: join(home, ".codex") };
+}
+
 /**
  * The environment the server and the answers child run in (and the worker, for the tests' own reads):
  * everything in the throwaway folder, and History filled in-process to the end (WIT_HISTORY_FILL=complete).
  */
 export function envFor(tmp: string, root: string): Record<string, string> {
-  const home = join(tmp, "home");
   const env: Record<string, string> = {};
   for (const [k, v] of Object.entries(isolatedGitEnv(process.env))) if (v !== undefined && k !== "WIT_PROJECT" && k !== "NODE_OPTIONS") env[k] = v;
   return {
     ...env,
-    HOME: home,
-    WIT_TEST_HOME: home,
-    WIT_HOME: join(tmp, "data"),
+    ...homesFor(tmp),
     WIT_DB: ":memory:",
-    CLAUDE_CONFIG_DIR: join(tmp, "claude"),
-    CODEX_HOME: join(home, ".codex"),
     WIT_UPDATE_CHECK: "off",
     WIT_HISTORY_FILL: "complete",
     TZ: "UTC",
@@ -195,6 +196,19 @@ export async function serveSeed(tmp: string, seed: SeedOptions, over: Record<str
   return { root, env, child, port, fill };
 }
 
+/**
+ * A worker's seed, served, with the worker's own environment made the suite's: its throwaway homes before
+ * anything is seeded, so no seed can reach the account's own (PRIV-7), and the rest once the server is up,
+ * since the worker reads the same store for the tests' own checks (exports, files, answers).
+ */
+export async function serveWorker(tmp: string, seed: SeedOptions) {
+  Object.assign(process.env, homesFor(tmp));
+  const served = await serveSeed(tmp, seed, seed.env?.(tmp));
+  Object.assign(process.env, served.env);
+  delete process.env.WIT_PROJECT;
+  return served;
+}
+
 /** Who a test's pages are opened as: someone who has used Wit since before 2.12 and dismissed its merge notice, or someone on their first visit. */
 export type Visitor = "returning" | "first";
 /** The localStorage key holding the Code tab's merge notice (and first-visit card) dismissal. */
@@ -242,11 +256,10 @@ export function uiTest(prefix: string, seed: SeedOptions = {}, clock: ClockMode 
     }, { auto: true }],
     served: [async ({ browser }, use) => {
       if (!CHROME) return use({ tmp: "", root: "", base: "", env: {}, fill: unserved });
+      // Playwright names each worker in its environment: that is what makes the worker, and the server it starts, a test to Wit's data guard (PRIV-7).
+      if (process.env.TEST_WORKER_INDEX === undefined) throw new Error("Playwright set no TEST_WORKER_INDEX: Wit's data guard is off in this worker");
       const tmp = realpathSync(mkdtempSync(join(tmpdir(), `${prefix}-`)));
-      const { root, env, child, port, fill } = await serveSeed(tmp, seed, seed.env?.(tmp));
-      // The worker reads the same store for the tests' own checks (exports, files, answers).
-      Object.assign(process.env, env);
-      delete process.env.WIT_PROJECT;
+      const { root, env, child, port, fill } = await serveWorker(tmp, seed);
       if (shots) mkdirSync(shots, { recursive: true });
       const served = { tmp, root, base: `http://localhost:${port}/`, env, fill };
       await warm(browser, served, clock);

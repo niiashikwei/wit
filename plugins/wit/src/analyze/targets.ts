@@ -4,7 +4,7 @@
  * from usage. Spend counts priced usage only: an unpriced reply is never $0.
  */
 import type { DatabaseSync } from "node:sqlite";
-import { priceTotal } from "../core/pricing.ts";
+import { isPriced, priceTotal } from "../core/pricing.ts";
 import { storeMemo } from "../core/memo.ts";
 import { loadProfile, type Measures, scoreTargets, type TargetScore } from "../core/targets.ts";
 import { type DesignHistory, designHistory, designIn } from "./design.ts";
@@ -20,7 +20,8 @@ export function measures(db: DatabaseSync, root: string, from: number, to: numbe
   const usage = db.prepare("select model, tokens_in as tokensIn, tokens_out as tokensOut, tokens_cached as tokensCached, tokens_write as tokensWrite, tokens_write_1h as tokensWrite1h from usage where at >= ? and at <= ?").all(from, to) as unknown as { model: string | null; tokensIn: number; tokensOut: number; tokensCached: number; tokensWrite: number; tokensWrite1h: number }[];
   const input = usage.reduce((s, u) => s + u.tokensIn + u.tokensCached, 0);
   const price = priceTotal(usage);
-  const spend = usage.length > price.unpriced ? price.usd : null;
+  // No data only when no reply has a price: `price.unpriced` counts tokens, not replies, so it cannot say.
+  const spend = usage.some((u) => isPriced(u.model)) ? price.usd : null;
   const prompts = n((db.prepare("select count(*) as c from prompts where at >= ? and at <= ?").get(from, to) as { c: number }).c);
   const calls = db.prepare("select sum(case when outcome = 'error' then 1 else 0 end) as e, count(*) as c from runs where kind = 'tool' and outcome in ('ok', 'error') and started_at >= ? and started_at <= ?").get(from, to) as { e: number | null; c: number };
   return {

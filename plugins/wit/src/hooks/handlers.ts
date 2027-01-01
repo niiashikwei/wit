@@ -13,13 +13,14 @@ import {
   fmtTokens,
   h,
   home,
+  limitsOutput,
   loadState,
   loadTuning,
   log,
   recordSaving,
-  saveState,
   setSpendProject,
   type State,
+  withState,
 } from "./store.ts";
 import { notice } from "./update.ts";
 import { latestModel, lightAsk, modelHint } from "./modelHint.ts";
@@ -38,6 +39,9 @@ const guardMode = (t: Tuning) => {
   return mode.toLowerCase();
 };
 
+/** The noun for a count, one or many: core/count.ts's rule, written here as a hook imports only its own folder. */
+const noun = (n: unknown, one: string) => (num(n) === 1 ? one : `${one}s`);
+
 /** `t.get("tips", [])[:3]`: a list's first three, or a string's first three characters. */
 function firstTips(tips: unknown): unknown[] {
   if (typeof tips === "string") return [...tips].slice(0, 3);
@@ -49,12 +53,7 @@ export function session_start(inp: Input, t: Tuning) {
   const cwd = get(inp, "cwd", process.cwd());
   log({ e: "start", s: h(get(inp, "session_id", "")), p: h(cwd), src: get(inp, "source", "") });
   // The model the session starts on, for the opt-in hint (UserPromptSubmit isn't told it).
-  if (hintOn() && typeof inp.model === "string") {
-    const sid = h(get(inp, "session_id", ""));
-    const s = loadState(sid);
-    s.model = inp.model;
-    saveState(sid, s);
-  }
+  if (hintOn() && typeof inp.model === "string") withState(h(get(inp, "session_id", "")), (s) => void (s.model = inp.model));
   const lines = [
     "Token etiquette (Wit plugin):",
     "- Grep/Glob before Read; read large files with offset/limit.",
@@ -75,8 +74,8 @@ export function session_start(inp: Input, t: Tuning) {
   let msg: string | null = null;
   if (truthy(get(sv, "last_30d")))
     msg =
-      `Wit: saved ~${fmtTokens(get(sv, "last_session", 0))} tokens last session, ` +
-      `~${fmtTokens(sv.last_30d)} over the last 30 days (${pyStr(get(sv, "sessions", 0))} sessions).`;
+      `Wit: saved ~${fmtTokens(get(sv, "last_session", 0))} ${noun(get(sv, "last_session", 0), "token")} last session, ` +
+      `~${fmtTokens(sv.last_30d)} over the last 30 days (${pyStr(get(sv, "sessions", 0))} ${noun(get(sv, "sessions", 0), "session")}).`;
   // The top open Action, written by the dashboard or `wit actions` (never computed here: no store in hooks).
   let brief: string | null = null;
   try {
@@ -97,6 +96,16 @@ export function session_start(inp: Input, t: Tuning) {
 }
 
 const UNGUARDED = new Set([".ipynb", ".pdf", ".png", ".jpg", ".jpeg", ".gif", ".webp"]);
+
+/** Spends a file's one denial of the session, so it is never denied again (HOOK-3); returns its size in tokens, or undefined with none pending. */
+function spendDenial(s: State, ph: string) {
+  const full = s.denied[ph];
+  if (full != null) {
+    delete s.denied[ph];
+    (s.overridden ??= []).push(ph);
+  }
+  return full;
+}
 
 export function pre_read(inp: Input, t: Tuning) {
   const ti = get(inp, "tool_input", {}) || {};
@@ -126,18 +135,17 @@ export function pre_read(inp: Input, t: Tuning) {
     `This file has ${lines} lines (guard threshold ${maxLines}). Prefer Grep to locate the ` +
     "relevant section, then Read with offset/limit.";
   if (mode === "nudge") {
-    const s = loadState(sid);
-    if (Object.hasOwn(s.denied, ph) || (s.overridden ?? []).includes(ph)) {
+    const d = withState(sid, (s) => {
       // Escape hatch: a second full read of the same file is always allowed.
-      delete s.denied[ph];
-      (s.overridden ??= []).push(ph);
-      saveState(sid, s);
-      log({ e: "guard", s: sid, ph, r: "read", d: "override", lines });
-      return;
-    }
-    s.denied[ph] = floorDiv(size, 4);
-    saveState(sid, s);
-    log({ e: "guard", s: sid, ph, r: "read", d: "deny", lines });
+      if (spendDenial(s, ph) != null) return "override";
+      if ((s.overridden ?? []).includes(ph)) return null; // spent before: no nudge, so nothing to override
+      s.denied[ph] = floorDiv(size, 4);
+      return "deny";
+    });
+    // Null without the state too: a denial that can't be recorded would be repeated, so the read is allowed.
+    if (d === null) return;
+    log({ e: "guard", s: sid, ph, r: "read", d, lines });
+    if (d === "override") return;
     emit("PreToolUse", null, {
       permissionDecision: "deny",
       permissionDecisionReason: `${msg} If you truly need the whole file, request the same Read again and it will be allowed.`,
@@ -152,11 +160,9 @@ export function pre_bash(inp: Input, t: Tuning) {
   const cmd = get(get(inp, "tool_input", {}) || {}, "command", "");
   const fam = commandFamily(cmd);
   const noisy = t.bash.noisy_families;
-  if (isDict(noisy) && Object.hasOwn(noisy, fam) && !cmd.includes("| tail") && !cmd.includes("| head") && !cmd.includes(" -q")) {
+  if (isDict(noisy) && Object.hasOwn(noisy, fam) && !limitsOutput(cmd)) {
     const sid = h(get(inp, "session_id", ""));
-    const s = loadState(sid);
-    s.bash_warn[fam] = noisy[fam];
-    saveState(sid, s);
+    withState(sid, (s) => void (s.bash_warn[fam] = noisy[fam]));
     log({ e: "guard", s: sid, r: "bash", f: fam, d: "warn" });
     emit("PreToolUse", null, {
       additionalContext:
@@ -173,30 +179,32 @@ export function post_tool(inp: Input, _t: Tuning) {
   const sid = h(get(inp, "session_id", ""));
   const ev: Record<string, unknown> = { e: "tool", s: sid, t: name, b: size };
   const ti = get(inp, "tool_input", {}) || {};
-  let s: State | null = null;
+  const changes: ((s: State) => void)[] = [];
   if (name === "Bash") {
-    const fam = commandFamily(get(ti, "command", ""));
+    const cmd = get(ti, "command", "");
+    const fam = commandFamily(cmd);
     ev.f = fam;
-    s = loadState(sid);
-    const avg = s.bash_warn[fam];
-    delete s.bash_warn[fam];
-    // First run of a hinted family: compare to its usual size.
-    if (avg != null) recordSaving(sid, s, "bash", floorDiv(num(avg) - size, 4));
+    // Only a run that limits its output followed the hint: the hinted run itself comes here first, as it was written.
+    if (limitsOutput(cmd))
+      changes.push((s) => {
+        const avg = s.bash_warn[fam];
+        delete s.bash_warn[fam];
+        if (avg != null) recordSaving(sid, s, "bash", floorDiv(num(avg) - size, 4));
+      });
   } else if (name === "Read" && truthy(get(ti, "file_path"))) {
     const ph = h(ti.file_path);
     ev.ph = ph;
-    s = loadState(sid);
-    const full = s.denied[ph];
-    delete s.denied[ph];
-    if (full != null && (truthy(get(ti, "limit")) || truthy(get(ti, "offset"))))
-      recordSaving(sid, s, "read", num(full) - floorDiv(size, 4));
+    changes.push((s) => {
+      const full = spendDenial(s, ph);
+      if (full != null && (truthy(get(ti, "limit")) || truthy(get(ti, "offset")))) recordSaving(sid, s, "read", num(full) - floorDiv(size, 4));
+    });
   } else if ((name === "Agent" || name === "Task") && /(scout|implementer)$/.test(pyStr(get(ti, "subagent_type", "")))) {
     // Not a token saving, but work kept out of the main (pricier) context.
     log({ e: "offload", s: sid, a: String(ti.subagent_type).split(":").at(-1), b: size });
   }
   // The model the reply ran on, when Claude Code sends it: a `/model` switch shows up here first.
-  if (hintOn() && typeof inp.model === "string") ((s ??= loadState(sid)), (s.model = inp.model));
-  if (s !== null) saveState(sid, s);
+  if (hintOn() && typeof inp.model === "string") changes.push((s) => void (s.model = inp.model));
+  if (changes.length) withState(sid, (s) => changes.forEach((change) => change(s)));
   log(ev);
 }
 

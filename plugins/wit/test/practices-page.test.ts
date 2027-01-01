@@ -50,7 +50,7 @@ test("each View has its own headline: By practice the net, Tools what needs a lo
   assert.equal(practicesHeadline("cards", {}), null);
   assert.equal(practicesHeadline("tools", d), "3 tools need a look: coverage-gate (p95 41 s, over Stop's 10 s budget), practice-tests (missed 2 of 9 tasks) and scout (on Opus, mostly light work).");
   assert.equal(practicesHeadline("tools", { wit_practices: { ...P, tools: { ...tools, tools: [slow] } } }), "1 tool needs a look: coverage-gate (p95 41 s, over Stop's 10 s budget).");
-  assert.equal(practicesHeadline("tools", { wit_practices: { ...P, tools: { ...tools, tools: [tool()] } } }), "1 tools, none needs a look.");
+  assert.equal(practicesHeadline("tools", { wit_practices: { ...P, tools: { ...tools, tools: [tool()] } } }), "1 tool, none needs a look.");
   assert.equal(practicesHeadline("tools", {}), null);
   const products = (list: unknown[]) => practicesHeadline("products", { wit_products: { products: list } });
   assert.equal(products([{ label: "Claude Code", sessions: 12 }, { label: "Codex CLI", sessions: 30 }, { label: "Aider", sessions: 0 }]), "2 AI products worked here; Codex CLI the most, with 30 sessions.");

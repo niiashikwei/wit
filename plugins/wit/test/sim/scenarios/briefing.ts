@@ -228,3 +228,12 @@ export const goalsInputs: BriefingInputs = {
   health: busyInputs.health.map((h) => (h.stage === "AI efficiency" ? { ...h, band: "bad", because: "target:cache_hit" } : h)),
 };
 export const defaultsInputs: BriefingInputs = { ...busyInputs, targets: { from: "defaults", missed: [{ id: "tool_errors", title: "Tool calls that fail", band: "warn", stage: "AI efficiency" }] } };
+/** The busy seed on a project where two other products beat the busiest one: each is priced on moving the same prompts. */
+export const switchesInputs: BriefingInputs = {
+  ...busyInputs,
+  discover: [
+    ...busyInputs.discover,
+    { id: "switch:codex", kind: "switch", title: "Move more work to Codex CLI", grade: "A", tab: "Improvements", valueMonthly: 71, effort: "an hour", undo: "Go back to Claude Code" },
+    { id: "switch:gemini", kind: "switch", title: "Move more work to Gemini CLI", grade: "A", tab: "Improvements", valueMonthly: 85, effort: "an hour", undo: "Go back to Claude Code" },
+  ],
+};

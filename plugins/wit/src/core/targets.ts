@@ -47,7 +47,7 @@ export const TARGETS: TargetDef[] = [
   { id: "large_file_growth", label: "New code piling into large files", principle: "SOLID", unit: "pct", direction: "lower", defaultTarget: 0.25, defaultWeight: 2, metric: null, how: "Share of added source lines that went into files already 400+ lines long.", value: (m) => m.design.largeFileGrowth },
   { id: "new_code_in_new_files", label: "New code in new files", principle: "SOLID", unit: "pct", direction: "higher", defaultTarget: 0.3, defaultWeight: 1, metric: null, how: "Share of added source lines in files the commit created (open/closed).", value: (m) => m.design.newFileShare },
   { id: "ai_survival", label: "AI code still there after 30 days", principle: "Quality", unit: "pct", direction: "higher", defaultTarget: 0.85, defaultWeight: 2, metric: { id: "ai.rework", complement: true }, how: "Share of AI-added lines not redone within 30 days.", value: (m) => m.design.survivalAi },
-  { id: "tool_errors", label: "Tool calls that fail", principle: "Quality", unit: "pct", direction: "lower", defaultTarget: 0.05, defaultWeight: 1, metric: { id: "process.toolErrorRate" }, how: "Share of the agent's tool calls that returned an error.", value: (m) => m.toolErrorRate },
+  { id: "tool_errors", label: "Tool calls that fail", principle: "Quality", unit: "pct", direction: "lower", defaultTarget: 0.05, defaultWeight: 1, metric: { id: "process.toolErrorRate" }, how: "Of the agent's tool calls that finished, the share that returned an error.", value: (m) => m.toolErrorRate },
   { id: "cache_hit", label: "Input served from cache", principle: "Cost", unit: "pct", direction: "higher", defaultTarget: 0.8, defaultWeight: 1, metric: { id: "tokens.cacheHitRate" }, how: "Share of input tokens read from the prompt cache.", value: (m) => m.cacheHit },
   { id: "cost_per_prompt", label: "Cost per prompt", principle: "Cost", unit: "usd", direction: "lower", defaultTarget: null, defaultWeight: 1, metric: null, how: "Estimated model cost (priced usage only) divided by the prompts you typed.", value: (m) => m.costPerPrompt },
   { id: "monthly_spend", label: "Monthly spend", principle: "Cost", unit: "usd", direction: "lower", defaultTarget: null, defaultWeight: 1, metric: null, how: "Estimated model cost at list prices, scaled to 30 days.", value: (m) => (m.days && m.spend !== null ? (m.spend * 30) / m.days : null) },
@@ -198,6 +198,11 @@ export function attainment(value: number, target: number, direction: TargetDef["
   return value <= target ? 1 : target / value;
 }
 
+/** An attainment read as a status, the one reading the Targets list and the health scorecard share: met at 1, close from 0.8, missed below. */
+export function attainmentStatus(a: number): Exclude<TargetStatus, "no-data"> {
+  return a >= 1 ? "met" : a >= 0.8 ? "close" : "missed";
+}
+
 export function scoreTargets(profile: Profile, now: Measures, before: Measures | null): TargetScore {
   let weighted = 0, weights = 0;
   const targets = profile.targets.map((t): TargetResult => {
@@ -210,7 +215,7 @@ export function scoreTargets(profile: Profile, now: Measures, before: Measures |
     return {
       id: t.def.id, label: t.def.label, principle: t.def.principle, how: t.def.how, unit: t.def.unit, direction: t.def.direction, metric: t.def.metric,
       target: t.target, weight: t.weight, value, previous: before ? t.def.value(before) : null, attainment: a,
-      status: a === null ? "no-data" : a >= 1 ? "met" : a >= 0.8 ? "close" : "missed",
+      status: a === null ? "no-data" : attainmentStatus(a),
     };
   });
   return {

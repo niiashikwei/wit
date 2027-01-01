@@ -95,7 +95,7 @@ export const DEFINITIONS               = [
     },
     "briefing.valueUsdMonth": {
       name: "Value a month, expected", short: "What the priced changes are worth a month, weighted by odds.",
-      definition: "Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum.",
+      definition: "Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum. Switches away from the busiest product are priced on the same prompts, so only the one worth most is counted.",
       formula: "Σ (low + high) ÷ 2 × confidence, per month (× 4.33 weeks)", source: "wit_briefing: Improvements' rules, actions and the Catalogue's recommendations, each in its own window",
       unit: "usd", direction: "neutral", related: ["improvements.minutesPerWeek", "cost.estimated", "briefing.critical"],
     },
@@ -159,7 +159,7 @@ export const DEFINITIONS               = [
     },
     "cost.perDeploy": {
       name: "Claude cost per deploy", short: "What Claude cost for each deploy shipped.",
-      definition: "All estimated Claude usage in the range divided by its deploys; none when there were no deploys.",
+      definition: "The estimated cost of the priced usage in the range divided by its deploys; none when there were no deploys or nothing was priced. Tokens with no price are counted apart, never as $0.",
       formula: "estimated cost in range ÷ deploys", source: `${TRANSCRIPTS} and ${GIT}`,
       unit: "usd", direction: "lower", related: ["cost.estimated", "dora.deployFrequency"],
     },
@@ -543,8 +543,8 @@ export const DEFINITIONS               = [
     },
     "process.toolErrorRate": {
       name: "Tool calls failing", short: "Share of edits, commands and reads that errored.",
-      definition: "Tool calls that returned an error, out of all tool calls.",
-      formula: "failed tool calls ÷ tool calls", source: TRANSCRIPTS,
+      definition: "Tool calls that returned an error, out of tool calls that finished. A call with no result yet is left out.",
+      formula: "failed tool calls ÷ tool calls that finished", source: TRANSCRIPTS,
       unit: "percent", direction: "lower", bands: { good: 0.05, ok: 0.1 }, related: ["process.denials", "context.size"],
     },
   }),
@@ -605,7 +605,7 @@ export const DEFINITIONS               = [
     },
     "cost.perCommit": {
       name: "Tokens and cost per AI commit", short: "Fresh tokens (and cost) behind each AI co-authored commit.",
-      definition: "New tokens and estimated cost in the range divided by AI co-authored commits; per added line too.",
+      definition: "New tokens and the estimated cost of the priced usage in the range divided by AI co-authored commits; per added line too. There is no cost when nothing was priced.",
       formula: "new tokens ÷ AI commits; ÷ AI lines added", source: `${TRANSCRIPTS} and ${GIT}`,
       unit: "tokens", direction: "lower", related: ["ai.commitShare", "cost.estimated"],
     },
@@ -1133,8 +1133,8 @@ export const DEFINITIONS               = [
     },
     "compare.toolErrors": {
       name: "Tool calls that fail", short: "Share of tool calls that errored, compared.",
-      definition: "Each side's failed tool calls over all tool calls. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.",
-      formula: "Σ failed calls ÷ Σ calls per side; B − A with a 90% interval", source: "the compare engine over this project's sessions",
+      definition: "Each side's failed tool calls over tool calls that finished. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.",
+      formula: "Σ failed calls ÷ Σ calls that finished per side; B − A with a 90% interval", source: "the compare engine over this project's sessions",
       unit: "percent", direction: "lower", related: ["compare.costPerPrompt"],
     },
   }),

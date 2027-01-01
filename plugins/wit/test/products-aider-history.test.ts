@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { historyEvents } from "../src/collect/products/aider/history.ts";
 import type { ParsedEvent } from "../src/collect/products/port.ts";
+import { oddContent } from "./products-contract.ts";
 
 const of = <K extends ParsedEvent["type"]>(events: ParsedEvent[], type: K) => events.filter((e): e is Extract<ParsedEvent, { type: K }> => e.type === type);
 const START = new Date("2026-07-21T10:26:01").getTime();
@@ -103,3 +104,8 @@ test("lines before any session, an unreadable start, and junk give nothing", () 
   const [u] = of(historyEvents("# aider chat started at 2026-07-21 10:26:01\n> Tokens: 3k sent, 7 received.\n"), "usage");
   assert.equal(u?.usage.model, null, "no model line yet");
 });
+
+// Aider's records are its history's lines: the history above, and one of lines Aider would not write.
+const ODD_LINES = ["# aider chat started at 2026-07-21 10:26:01", "> Model: /", "####", "#### /run", "> Tokens: . sent, . cache write, .k cache hit, .M received.", "> Tokens: 99999999999999999999999999M sent, 1.2.3 received.", "> Applied edit to  ", "> Commit 1a2b3c4", "# aider chat started at 9999-99-99 99:99:99", "> Applied edit to \u0000"];
+// @req PROD-8 DATA-17
+test("Aider's history: lines of odd content among its own are never thrown on, and never stop the read", oddContent([HISTORY.split("\n"), ODD_LINES], (lines: unknown[]) => historyEvents(Array.from(lines, String).join("\n")), { family: "aider", cases: 500 }));

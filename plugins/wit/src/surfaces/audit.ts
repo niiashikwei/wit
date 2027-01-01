@@ -8,6 +8,7 @@
  */
 import { lstatSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { basename, join, relative, resolve } from "node:path";
+import { count } from "../core/count.ts";
 import { floorDiv, get, isDict, lines, num, pyIndent, pyLen, pyRepr, pyRound, pyStr, pyText, pyType } from "../hooks/compat.ts";
 import { home } from "../hooks/store.ts";
 
@@ -89,14 +90,14 @@ function auditMemory(root: string, out: Finding[]) {
         finding(
           t + imported > 6000 ? "high" : "medium",
           "memory",
-          `${rel}: ${nLines} lines, ~${t} tokens (+~${imported} via @imports) loaded every session`,
+          `${rel}: ${count(nLines, "line")}, ~${count(t, "token")} (+~${imported} via @imports) loaded every session`,
           t + imported,
           "Keep only rules Claude needs every session; move reference material to linked docs read on demand.",
         ),
       );
     const codeBlocks = floorDiv((text.match(/^```/gm) ?? []).length, 2);
     if (codeBlocks > 5)
-      out.push(finding("low", "memory", `${rel} has ${codeBlocks} code blocks`, 0, "Point to example files instead of inlining code."));
+      out.push(finding("low", "memory", `${rel} has ${count(codeBlocks, "code block")}`, 0, "Point to example files instead of inlining code."));
   }
 }
 
@@ -128,7 +129,7 @@ function auditMcp(root: string, out: Finding[]) {
       finding(
         "medium",
         "mcp",
-        `${servers.size} MCP servers configured for this project: ${pyRepr([...servers].sort())}`,
+        `${count(servers.size, "MCP server")} configured for this project: ${pyRepr([...servers].sort())}`,
         servers.size * 1500,
         "Disable servers this project doesn't use; tool schemas cost tokens unless tool search defers them.",
       ),
@@ -152,11 +153,11 @@ function auditClaudeDir(root: string, out: Finding[]) {
         const m = text.match(/^description:\s*(.+)$/m);
         if (m && pyLen(m[1]!) > 400)
           out.push(
-            finding("low", kind, `${rel}: description is ${pyLen(m[1]!)} chars (always in context)`, tokens(m[1]!), "Tighten to 1-2 sentences of trigger conditions."),
+            finding("low", kind, `${rel}: description is ${count(pyLen(m[1]!), "char")} (always in context)`, tokens(m[1]!), "Tighten to 1-2 sentences of trigger conditions."),
           );
         const newlines = text.split("\n").length - 1;
         if (kind === "skills" && fn === "SKILL.md" && newlines > 500)
-          out.push(finding("low", kind, `${rel}: ${newlines} lines`, 0, "Move reference sections into separate files the skill reads on demand."));
+          out.push(finding("low", kind, `${rel}: ${count(newlines, "line")}`, 0, "Move reference sections into separate files the skill reads on demand."));
         if (kind === "agents" && !/^model:/m.test(text))
           out.push(
             finding(

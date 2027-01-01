@@ -126,7 +126,7 @@ test("the text says what is missing, and why, rather than printing zeros", () =>
     "Code analysis (approximate): 0 files scanned, 0 skipped",
     "Hotspots: 1",
     "  a.ts: relative churn 1.5, max cyclomatic 12, coverage not measured",
-    "Complexity: 1 functions, 100% over 10 · p50 12 · p90 12 · max 12",
+    "Complexity: 1 function, 100% over 10 · p50 12 · p90 12 · max 12",
     "  worst: a.ts:3 f (cyclomatic 12, cognitive 4)",
     "Patch coverage: not measured (no source lines added in the range)",
     "Test pyramid: 4 tests · unit 25% · integration 0% · e2e 75% (differs from the classic pyramid)",

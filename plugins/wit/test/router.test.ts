@@ -73,6 +73,16 @@ test("the regex rules: the first matching rule wins, and none means the main mod
   assert.equal(ruleRoute("rotate the production credentials", rules).why, "risky or irreversible change");
 });
 
+// @req ROUTE-4
+test("the rules use a stored prompt's line count when one is kept", () => {
+  const stored = `please tidy these three ${"word ".repeat(32)}`.trim();
+  assert.deepEqual([ruleRoute(stored, rules, 3).route, ruleRoute(stored, rules, 3).rule], ["opus", "4c"]);
+  assert.equal(ruleRoute(stored, rules).route, "main", "no count: the text's own one line");
+  assert.equal(replay(stored, rules, 3).route, "opus");
+  assert.equal(ruleRoute(stored.replaceAll(" word word", "\nword word"), rules, 1).route, "main", "the count wins over the text");
+  assert.equal(replay("thanks", rules, 9).source, "followup");
+});
+
 // @req ROUTE-2 ROUTE-4
 test("a replay uses the free layer first, then the regex rules, never Haiku", () => {
   assert.deepEqual(replay("!haiku find it", rules), { source: "override", route: "haiku", why: "" });
@@ -135,6 +145,17 @@ test("a prompt is priced on a route: the first two main turns stay, the rest mov
   assert.ok(Math.abs(costOnRoute(withAgent, "main", "a") - withAgent.cost) < 1e-9, "agents that ran keep their cost");
   const unpriced = task({ model: null });
   assert.equal(costOnRoute(unpriced, "haiku", "a"), unpriced.cost, "no priced main model: the real cost");
+});
+
+// @req ROUTE-4
+test("the report replays each prompt from its whole stored text and line count, shows the task's excerpt, and says how many had no count", () => {
+  const long = `${"word ".repeat(60)}and find the root cause`;
+  const tasks = [task({ id: "a", at: 1, prompt: "word…" }), task({ id: "b", at: 2, prompt: "tidy…" }), task({ id: "c", at: 3, prompt: "explain how closures work" })];
+  const asked = new Map([["a", { text: long, lines: 1 }], ["b", { text: `tidy ${"word ".repeat(35)}`, lines: 3 }], ["c", { text: "explain how closures work", lines: null }]]);
+  const r = routerReport({ tasks, decisions: [], rules, tuning: DEFAULT_TUNING, enabled: false, now: NOW, asked });
+  assert.deepEqual(r.rows.sort((x, y) => x.at - y.at).map((x) => [x.text, x.route]), [["word…", "opus"], ["tidy…", "opus"], ["explain how closures work", "main"]]);
+  assert.equal(r.withoutLines, 1);
+  assert.equal(routerReport({ tasks, decisions: [], rules, tuning: DEFAULT_TUNING, enabled: false, now: NOW }).withoutLines, 3, "nothing stored beside them");
 });
 
 // @req ROUTE-4 ROUTE-5

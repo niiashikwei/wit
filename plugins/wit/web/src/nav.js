@@ -2,7 +2,7 @@
 // and the Glossary, each read in four levels (headline, key numbers, "Why?", details). Pure functions
 // only (data and the metric registry in, HTML or plain values out), so all of it is unit-tested.
 import { hbars, histogram, ring, stackedBars } from "./charts.js";
-import { bandOf, esc, fmtAgo, fmtClock, fmtCount, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, pill, fmtBytes } from "./format.js";
+import { bandOf, countOf, esc, fmtAgo, fmtClock, fmtCount, fmtMoney, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtTok, fmtUnit, nounOf, pill, fmtBytes } from "./format.js";
 import { budgetCard, discoverExtra, lensNote, productLabel, targetsDriver, targetsLead, targetsShow, valueText } from "./lens.js";
 import { cvFocusOf, cvKey, cvMutedCount, cvNoScan, cvViews, renderCodeView } from "./code/view.js";
 import { catalogueHeadline, catalogueTop, guardAt, guardHeadline, improvementsExtra, nextHeadline, nextRows, trialsHeadline, impDecided, improvementsTop, trialDay, trialSessions, improvementsHeadline } from "./improvements.js";
@@ -10,7 +10,7 @@ import { approxUsd, gainDriver, gainSub, practicesExtra, practicesHeadline, prac
 import { mergeNotice } from "./code/notices.js";
 import { deliveryAlert, deliveryHeadline, deploySub, deploySubWarn, renderDelivery } from "./code/delivery.js";
 import { removedNotice } from "./paradigms/removed.js";
-import { briefAskBlock, briefBody, briefClearList, briefCriticalSub, briefFlaggedCount, briefFlaggedSub, briefHeadline, briefHealthHref, briefHealthSub, briefSince, briefSinceLine, briefValueSub } from "./briefing.js";
+import { briefAskBlock, briefBody, briefClearList, briefCounted, briefCriticalSub, briefFlaggedCount, briefFlaggedSub, briefHeadline, briefHealthHref, briefHealthSub, briefSince, briefSinceLine, briefValueSub } from "./briefing.js";
 import { cvName } from "./code/treemap.js";
 import { COLOUR_DEFAULT, COLOURS, MAP_ONLY, PIC_DEFAULT, PICS, picFor, picsOf, MAP_FAMILIES } from "./code/pics.js";
 import { METRIC_PICS } from "./code/metric-pics.js";
@@ -122,6 +122,8 @@ function hxTimeOf(q) {
   const [from, to] = [hxRefOf(q.get("from")), hxRefOf(q.get("to"))];
   return { from, to, at: from || to ? hxRefOf(q.get("at")) : null };
 }
+/** What a table holds under a key from a link, else null: never a built-in object member (constructor, __proto__). */
+const own = (table, key) => (Object.hasOwn(table, key ?? "") ? table[key] : null);
 /** Page state from a URL hash: `#code?pic=delivery&range=30d&metric=ci.criticalPath&details=1`. */
 export function parseHash(hash) {
   const raw = String(hash ?? "").replace(/^#/, "");
@@ -130,12 +132,13 @@ export function parseHash(hash) {
   const q = new URLSearchParams(query);
   const range = q.get("range");
   const metric = q.get("metric") || null;
-  const legacy = VIEW_KEYS.includes(head) ? null : LEGACY_TABS[head] ?? null;
+  const legacy = VIEW_KEYS.includes(head) ? null : own(LEGACY_TABS, head);
   // A legacy link that names a metric Quality held opens that metric's home (UI-34).
-  const home = legacy?.notice && METRIC_HOMES[metric] ? { view: METRIC_HOMES[metric], pic: picOf(metric) } : legacy;
+  const metricHome = legacy?.notice ? own(METRIC_HOMES, metric) : null;
+  const home = metricHome ? { view: metricHome, pic: picOf(metric) } : legacy;
   const view = legacy ? home.view : VIEW_KEYS.includes(head) ? head : DEFAULTS.view;
   // The Code tab's View: the link's pic, else an old lens= read once by the migration table, else the old tab's, else where its metric lives.
-  const lens = view === "code" ? LENS_MOVES[q.get("lens")] ?? null : null;
+  const lens = view === "code" ? own(LENS_MOVES, q.get("lens")) : null;
   const named = picsOf(view)?.some((p) => p.key === q.get("pic")) ? q.get("pic") : null;
   const colour = COLOURS.includes(q.get("colour")) ? q.get("colour") : lens?.colour ?? COLOUR_DEFAULT;
   return {
@@ -260,7 +263,9 @@ export const fmtMetric = (def, v) => (fmtBy[def?.unit] ?? fmtNum)(v);
 const bars = (rows, fmt = fmtNum) => (rows.length ? hbars(rows.map((r) => ({ ...r, sub: r.sub ? `${fmt(r.value)} · ${r.sub}` : fmt(r.value) })), { colorIndex: 0, fmt }) : "");
 
 const sum = (xs) => xs.reduce((a, b) => a + b, 0);
-const pyr = (d) => d.wit_tests?.pyramid ?? d.wit_health?.pyramid ?? null;
+// The scorecard's pyramid stands in only until wit_tests is first asked (the key absent). The shell sets the key to
+// undefined, never deletes it, when it drops another focus's answer (UI-34): then the numbers wait.
+const pyr = (d) => ("wit_tests" in d ? d.wit_tests : d.wit_health)?.pyramid ?? null;
 const kids = (d) => pyr(d)?.children ?? [];
 /** Failures among the tests that ran (passed or failed): never-run and skipped tests say nothing yet, as in the scorecard. */
 const failingShare = (p) => (p && p.passed + p.failed ? p.failed / (p.passed + p.failed) : null);
@@ -275,7 +280,7 @@ const CV_NO_SCAN = "No code scan yet: Wit reads the tracked source in the backgr
 /** Coverage of lines, on Code › Tests and Improvements › Guardrails. */
 const COVERAGE_LINES = { id: "coverage.lines", get: (d) => pyr(d)?.coverage?.lines ?? null, driver: (d) => bars(kids(d).filter((c) => c.coverage).map((c) => ({ label: c.label ?? c.key, value: c.coverage.lines })), fmtPct), empty: "No coverage report found. Write lcov (e.g. coverage/lcov.info) from your test run." };
 /** Improvements' key numbers that more than one View shows. */
-const TRIALS_OPEN = { id: "trials.open", get: (d) => (d.wit_discover ? d.wit_discover.trials.filter((t) => t.status !== "ended").length : null), driver: (d) => listOf((d.wit_discover?.trials ?? []).filter((t) => t.status !== "ended").map((t) => `${esc(t.name)} <span class="meta">${esc(t.status)} · ${t.sessions.before} sessions before, ${t.sessions.since} since</span>`), "No trial is running. Start one from a recommendation.") };
+const TRIALS_OPEN = { id: "trials.open", get: (d) => (d.wit_discover ? d.wit_discover.trials.filter((t) => t.status !== "ended").length : null), driver: (d) => listOf((d.wit_discover?.trials ?? []).filter((t) => t.status !== "ended").map((t) => `${esc(t.name)} <span class="meta">${esc(t.status)} · ${countOf(t.sessions.before, "session")} before, ${t.sessions.since} since</span>`), "No trial is running. Start one from a recommendation.") };
 /** Holding: the briefing's guardrails at the latest report, its Why? each rule by name. */
 const GUARD_OK = { id: "guardrails.ok", get: (d) => d.wit_briefing?.guardrails?.ok ?? d.wit_improvements?.guardrails.ok, show: (d) => { const g = d.wit_briefing?.guardrails; return g ? (g.ok ? "Holding" : "Broken") : fmtMetric({ unit: "status" }, d.wit_improvements?.guardrails.ok); }, sub: (d) => { const g = d.wit_briefing?.guardrails; return g ? `${g.results.filter((r) => r.ok).length} of ${g.results.length} at ${guardAt(g)}` : ""; }, driver: (d) => guardRules(d.wit_briefing?.guardrails) };
 /** Each guardrail by name with what it found, from the briefing. */
@@ -304,7 +309,7 @@ function minutesSub(b) {
 /** Catalogue's Needs subtitle: the needs found and how many are in trial. */
 const needsSub = (needs) => (needs.length ? `${needs.length} need${needs.length === 1 ? "" : "s"} found · ${needs.filter((n) => n.trial != null).length} in trial` : "no gaps found");
 /** Overview's value a month, which Improvements › Next shows too. */
-const BRIEF_VALUE = { id: "briefing.valueUsdMonth", get: (d) => d.wit_briefing?.totals.expectedUsdMonth, show: (d) => (d.wit_briefing ? `≈$${Math.round(d.wit_briefing.totals.expectedUsdMonth).toLocaleString("en-US")}` : "–"), sub: (d) => (d.wit_briefing ? briefValueSub(d.wit_briefing) : null), driver: (d) => briefDrivers(d.wit_briefing, (x) => x.tier === 2 && !x.unpriced && x.expectedUsdMonth != null, "Nothing is priced yet.") };
+const BRIEF_VALUE = { id: "briefing.valueUsdMonth", get: (d) => d.wit_briefing?.totals.expectedUsdMonth, show: (d) => (d.wit_briefing ? `≈$${Math.round(d.wit_briefing.totals.expectedUsdMonth).toLocaleString("en-US")}` : "–"), sub: (d) => (d.wit_briefing ? briefValueSub(d.wit_briefing) : null), driver: (d) => briefDrivers(d.wit_briefing, (x) => briefCounted(x), "Nothing is priced yet.") };
 /** A briefing key number's drivers: its items, each linked to where it is on Overview. */
 const briefDrivers = (b, keep, none) => (b ? listOf(b.items.filter(keep).map((x) => `<a href="${esc(toHash({ view: "overview", item: x.id }))}">#${x.rank}</a> ${esc(x.title)}`), none) : "");
 /** @type {Record<string, any>} Each view's key numbers (Code's and Improvements' by View). */
@@ -317,9 +322,9 @@ export const KEY_NUMBERS = {
     { id: "health.score", get: (d) => d.wit_health?.score, sub: (d) => briefHealthSub(d.wit_health, d.wit_briefing), subHref: (d) => briefHealthHref(d.wit_health, d.wit_briefing), driver: (d) => (d.wit_health ? `<div class="why-ring">${ring(d.wit_health.score, { label: "SDLC health" })}${bars(d.wit_health.stages.map((s) => ({ label: s.label, value: s.status === "good" ? 1 : s.status === "warn" ? 0.5 : s.status === "bad" ? 0.05 : 0 })), (v) => (v >= 1 ? "good" : v >= 0.5 ? "needs a look" : v > 0 ? "bad" : "no data"))}</div>` : "") },
   ],
   cost: [
-    { id: "cost.estimated", get: (d) => d.wit_tasks?.totals.cost, show: (d) => fmtMoneyApprox(d.wit_tasks?.totals.cost, d.wit_tasks?.totals.approx), series: (d) => d.wit_tasks?.days.map((x) => sum(Object.entries(x).filter(([k]) => k !== "day").map(([, v]) => v))), driver: (d) => bars((d.wit_tasks?.byCategory ?? []).map((c) => ({ label: c.category, value: c.cost, sub: `${fmtNum(c.tasks)} tasks` })), fmtMoney), empty: "No Claude Code replies in this range yet; tokens come from the session transcripts." },
+    { id: "cost.estimated", get: (d) => d.wit_tasks?.totals.cost, show: (d) => fmtMoneyApprox(d.wit_tasks?.totals.cost, d.wit_tasks?.totals.approx), series: (d) => d.wit_tasks?.days.map((x) => sum(Object.entries(x).filter(([k]) => k !== "day").map(([, v]) => v))), driver: (d) => bars((d.wit_tasks?.byCategory ?? []).map((c) => ({ label: c.category, value: c.cost, sub: fmtCount(c.tasks, "task") })), fmtMoney), empty: "No Claude Code replies in this range yet; tokens come from the session transcripts." },
     { id: "tokens.cacheHitRate", get: (d) => d.wit_tasks?.totals.cacheHit, driver: (d) => (d.wit_tasks ? bars([{ label: "Read from cache", value: d.wit_tasks.totals.tokensCached }, { label: "New input and output", value: d.wit_tasks.totals.tokensNew }], fmtNum) : "") },
-    { id: "cost.perTask", get: (d) => d.wit_tasks?.totals.costPerTask, show: (d) => fmtMoneyApprox(d.wit_tasks?.totals.costPerTask, d.wit_tasks?.totals.approx), driver: (d) => bars((d.wit_tasks?.byModel ?? []).map((m) => ({ label: m.model, value: m.cost, sub: `${fmtNum(m.tokensNew)} new tokens` })), fmtMoney) },
+    { id: "cost.perTask", get: (d) => d.wit_tasks?.totals.costPerTask, show: (d) => fmtMoneyApprox(d.wit_tasks?.totals.costPerTask, d.wit_tasks?.totals.approx), driver: (d) => bars((d.wit_tasks?.byModel ?? []).map((m) => ({ label: m.model, value: m.cost, sub: fmtCount(m.tokensNew, "new token") })), fmtMoney) },
     { id: "model.avoidable", get: (d) => d.wit_tasks?.totals.avoidable, driver: (d) => overList(d.wit_tasks?.overpowered ?? []), empty: "No overpowered prompts in this range: every prompt ran on a model suited to it." },
   ],
   // Improvements' four Views (2.16): Next's minutes and value are the briefing's changes', the Catalogue's value its top priced change (never a Keep).
@@ -349,7 +354,7 @@ export const KEY_NUMBERS = {
     { id: "discover.value", name: "Catalogue's value", get: (d) => catalogueTop(d.wit_discover)?.value.monthly ?? null, show: (d) => { const r = catalogueTop(d.wit_discover); return r ? valueText(r).replace(/ a month.*$/, "/mo") : "Not priced"; }, sub: (d) => catalogueTop(d.wit_discover)?.title ?? "none of its changes has a value yet", driver: (d) => bars((d.wit_discover?.recommendations ?? []).filter((r) => r.value.monthly != null).slice(0, 6).map((r) => ({ label: r.title, value: r.value.monthly, sub: `${valueText(r)} · ${r.evidence.grade} evidence` })), fmtMoney), empty: "No recommendation has a value yet: one needs a measured difference or a need with an estimate." },
     // Discover finds only needs that are gaps, so none is counted met; one is in trial while a trial of one of its candidates is open.
     { id: "discover.needs", get: (d) => d.wit_discover?.needs.length, sub: (d) => (d.wit_discover ? needsSub(d.wit_discover.needs) : null), driver: (d) => listOf((d.wit_discover?.needs ?? []).map((n) => `${esc(n.label)} <span class="meta">${esc(`${n.evidence} · ${n.candidates} listing${n.candidates === 1 ? "" : "s"} fit${n.trial != null ? " · in trial" : ""}`)}</span>`), "No gaps found.") },
-    { id: "discover.lastScan", get: (d) => { const at = d.wit_discover?.catalog.fetchedAt; return at ? (Date.now() - at) / 3_600_000 : null; }, show: (d) => { const at = d.wit_discover?.catalog.fetchedAt; return at ? fmtAgo(at) : "Never"; }, sub: (d) => { const c = d.wit_discover?.catalog; return c?.fetchedAt ? `${fmtNum(c.listings)} candidates` : "scan the registries"; }, driver: (d) => { const c = d.wit_discover?.catalog; return c?.fetchedAt ? `<p>${esc(`Scanned ${fmtAgo(c.fetchedAt)}: ${fmtNum(c.listings)} candidates${c.stale ? ", now stale" : ""}.`)}</p>` : ""; }, empty: "The registries haven't been scanned yet: Scan the registries… reads them." },
+    { id: "discover.lastScan", get: (d) => { const at = d.wit_discover?.catalog.fetchedAt; return at ? (Date.now() - at) / 3_600_000 : null; }, show: (d) => { const at = d.wit_discover?.catalog.fetchedAt; return at ? fmtAgo(at) : "Never"; }, sub: (d) => { const c = d.wit_discover?.catalog; return c?.fetchedAt ? fmtCount(c.listings, "candidate") : "scan the registries"; }, driver: (d) => { const c = d.wit_discover?.catalog; return c?.fetchedAt ? `<p>${esc(`Scanned ${fmtAgo(c.fetchedAt)}: ${fmtCount(c.listings, "candidate")}${c.stale ? ", now stale" : ""}.`)}</p>` : ""; }, empty: "The registries haven't been scanned yet: Scan the registries… reads them." },
     { id: "discover.recommendations", get: (d) => d.wit_discover?.recommendations.length, driver: (d) => bars(Object.entries(countBy(d.wit_discover?.recommendations ?? [], (r) => REC_WORD[r.kind])).map(([label, value]) => ({ label, value })), fmtNum), empty: "No recommendations yet: they come from this project's sessions and, after a scan, the registries." },
     ],
   },
@@ -363,7 +368,7 @@ export const KEY_NUMBERS = {
   practices: {
     cards: [
       { id: "practices.on", get: (d) => d.wit_practices?.on, show: (d) => (d.wit_practices ? `${d.wit_practices.on} of ${d.wit_practices.total}` : "–"), driver: (d) => listOf((d.wit_practices?.cards ?? []).filter((c) => c.on).map((c) => esc(c.label))) },
-      { id: "practices.adherence", get: (d) => (d.wit_practices?.adherence == null ? null : d.wit_practices.adherence / 100), driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.on && c.unit === "%" && c.with != null).map((c) => ({ label: c.label, value: c.with, sub: `${c.nWith} tasks with it` }))) },
+      { id: "practices.adherence", get: (d) => (d.wit_practices?.adherence == null ? null : d.wit_practices.adherence / 100), driver: (d) => bars((d.wit_practices?.cards ?? []).filter((c) => c.on && c.unit === "%" && c.with != null).map((c) => ({ label: c.label, value: c.with, sub: `${countOf(c.nWith, "task")} with it` }))) },
       { id: "practices.gain", name: (d) => gainName(d.wit_practices), get: (d) => d.wit_practices?.tools?.net.netUsd ?? null, show: (d) => (d.wit_practices?.tools ? approxUsd(d.wit_practices.tools.net.netUsd) : "–"), sub: (d) => (d.wit_practices?.tools ? gainSub(d.wit_practices, d.wit_router) : null), driver: (d) => gainDriver(d.wit_practices), empty: "No practice has a proven difference yet; each needs 8 sessions and 10 tasks with it and as many without (1 session in 5 runs without it on purpose)." },
       { id: "router.wouldSave", get: (d) => d.wit_router?.would.b.week, driver: (d) => (d.wit_router ? `<p class="meta">Router + Sonnet over the last 7 days. Switch it and see every prompt in the Router card below.</p>` : "") },
     ],
@@ -382,14 +387,14 @@ export const KEY_NUMBERS = {
       { id: "resources.cpu", get: (d) => (d.wit_resources?.now ? Object.values(d.wit_resources.now).reduce((t, n) => t + (n?.cpu ?? 0), 0) / 100 : null), driver: (d) => scopeBars(d.wit_resources, "cpu", (v) => `${Math.round(v)}%`) },
       { id: "resources.memory", get: (d) => (d.wit_resources?.now ? Object.values(d.wit_resources.now).reduce((s, n) => s + (n?.rss ?? 0), 0) : null), driver: (d) => scopeBars(d.wit_resources, "rss", fmtBytes) },
       { id: "resources.freeDisk", get: (d) => { const m = d.wit_resources?.machine; return m?.diskFree != null && m.diskTotal ? m.diskFree / m.diskTotal : null; }, driver: (d) => bars(Object.entries(d.wit_resources?.disk?.latest ?? {}).filter(([, v]) => v > 0).map(([label, value]) => ({ label, value })), fmtBytes) },
-      { id: "commands.testTime", get: (d) => d.wit_resources?.commands?.test.p50 ?? null, sub: (d) => (d.wit_resources?.commands ? `${fmtNum(d.wit_resources.commands.test.runs)} runs, ${fmtNum(d.wit_resources.commands.test.failed)} failed` : null), driver: (d) => (d.wit_resources?.commands ? bars([{ label: "Test commands", value: d.wit_resources.commands.test.p50 ?? 0 }, { label: "Build commands", value: d.wit_resources.commands.build.p50 ?? 0 }], fmtMs) : "") },
+      { id: "commands.testTime", get: (d) => d.wit_resources?.commands?.test.p50 ?? null, sub: (d) => (d.wit_resources?.commands ? `${fmtCount(d.wit_resources.commands.test.runs, "run")}, ${fmtNum(d.wit_resources.commands.test.failed)} failed` : null), driver: (d) => (d.wit_resources?.commands ? bars([{ label: "Test commands", value: d.wit_resources.commands.test.p50 ?? 0 }, { label: "Build commands", value: d.wit_resources.commands.build.p50 ?? 0 }], fmtMs) : "") },
     ],
   },
   // The Code tab: its Map, Dependencies and Matrix share the structure's four; Tests keeps what the Quality tab led with; Delivery Flow's.
   code: {
     map: [
       { id: "code.hotspots", get: (d) => cvKey(d.wit_codebase, "hotspots"), driver: (d) => cvScanned(d) ? bars(d.wit_codebase.modules.filter((m) => m.hotspots).map((m) => ({ label: cvName(m), value: m.hotspots })), fmtNum) : "", empty: CV_NO_SCAN },
-      { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), show: (d) => cvMutedCount(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(`${fmtNum(c.edges)} imports`)}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
+      { id: "arch.cycles", get: (d) => cvKey(d.wit_codebase, "cycles"), show: (d) => cvMutedCount(d.wit_codebase, "cycles"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.cycles.map((c) => `${esc(c.members.join(" → "))} <span class="meta">${esc(fmtCount(c.edges, "import"))}</span>`), "No import cycles.") : "", empty: CV_NO_SCAN },
       { id: "arch.ruleBreaks", get: (d) => cvKey(d.wit_codebase, "ruleBreaks"), show: (d) => cvMutedCount(d.wit_codebase, "ruleBreaks"), driver: (d) => cvScanned(d) ? listOf(d.wit_codebase.ruleBreaks.map((b) => `<code>${esc(`${b.from}:${b.line}`)}</code> imports <code>${esc(b.spec)}</code> <span class="meta">${esc(b.rule)}</span>`), "No rule breaks. Rules come from architecture.rules in .claude/wit.json; with none set, nothing is checked.") : "", empty: CV_NO_SCAN },
       { id: "code.changeRisk", get: (d) => (cvScanned(d) ? d.wit_codebase.metrics?.changeRisk.share ?? null : null), driver: (d) => (cvScanned(d) && d.wit_codebase.metrics ? listOf(d.wit_codebase.metrics.changeRisk.worst.map((f) => `<code>${esc(`${f.path}:${f.line}`)}</code> ${esc(f.fn)} <span class="meta">${esc(`CRAP ${f.score}`)}</span>`), "No function is risky to change.") : ""), empty: CV_NO_SCAN },
     ],
@@ -674,7 +679,7 @@ function woLead(o) {
   const big = `Since ${woDate(s.from)} (${o.first?.partial ? "the oldest transcript kept" : `${name}'s first session`}): ${woApprox(s)}${fmtMoney(s.usd)}`;
   const sub = [
     `${fmtMoney(s.counted)} counted from Claude Code's usage + ≈${fmtMoney(s.estUsd)} estimated`,
-    `${fmtTok(s.tokens, s.estimated)} tokens`,
+    `${fmtTok(s.tokens, s.estimated)} ${nounOf(s.tokens, "token")}`,
     u.count ? `up to ≈${fmtMoney(s.ifAll)} if all ${fmtMoney(u.usd)} of older untagged spend was ${name}'s` : "",
     s.unpriced ? `${s.unpriced} with no price for their model, counted in tokens only` : "",
   ].filter(Boolean).join(" · ");

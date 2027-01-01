@@ -3,7 +3,7 @@
 // Guardrails the rules once at the latest report's commit with Held back, Catalogue needs, scan and benchmarks.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { DATA, DEFS, NOW } from "./helpers/paradigmFixture.ts";
+import { DATA, DEFS, NOW, switchedBriefing } from "./helpers/paradigmFixture.ts";
 import {
   catalogueHeadline, catalogueTop, catalogueView, guardAt, guardHeadline, guardView, IMP_VIEWS, impNav, improvementsExtra, improvementsTop, nextCritical, nextFlagged, nextHeadline, nextKinds, nextKeep, nextRow,
   nextRows, nextView, trialsHeadline, trialsView,
@@ -104,6 +104,17 @@ test("Next's headline: after the critical items, the first priced change with it
   unpriced.items = unpriced.items.filter((x: any) => x.tier === 2 && x.unpriced);
   assert.equal(nextHeadline(unpriced), "3 changes, none priced yet: start with “Try the context7 MCP”.");
   assert.equal(nextHeadline({ ...clone(), items: [] }), "Nothing to change next: the briefing has no change ranked.");
+});
+
+// @req DISC-7 OVER-1
+test("a switch instead of another keeps its rank and value and says it isn't in the total; the headline's worth is the briefing's own total and says how many it counts", () => {
+  const b = switchedBriefing();
+  const html = nextView({ ...DATA, wit_briefing: b }, ctx());
+  const li = (id: string) => html.slice(html.indexOf(`<li id="next-${id}"`)).split("</li>")[0]!;
+  has(li("switch:codex"), '<span class="nx-rank" aria-hidden="true">7</span>', "<dt>Expected a month</dt><dd>≈$63. Instead of #5, so not in the total</dd>", "<dt>Worth if it works</dt><dd>$70</dd>");
+  has(li("switch:gemini"), "<dt>Expected a month</dt><dd>≈$72</dd>");
+  assert.equal(html.split("not in the total").length, 2, "only the one that isn't counted says so");
+  assert.equal(nextHeadline(b), `After the 2 critical items, start with “Shorten the e2e stage of CI” (≈$267/month expected, if you wait on each run); 8 changes, 4 of the 5 priced worth ≈$${b.totals.expectedUsdMonth}/month expected (only one switch counts).`);
 });
 
 // @req DISC-7 UI-35 IMPR-10

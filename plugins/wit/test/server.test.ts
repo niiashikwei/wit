@@ -1,15 +1,20 @@
 import assert from "node:assert/strict";
-import { appendFileSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
-import { request, type Server } from "node:http";
+import fs, { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { request, type Server, ServerResponse } from "node:http";
+import { syncBuiltinESMExports } from "node:module";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
+import { answer, BAD_PROJECT, project } from "../src/surfaces/api.ts";
 import { pagePath, serveWeb } from "../src/surfaces/server.ts";
-import { slug } from "../src/core/paths.ts";
+import { logDir, slug } from "../src/core/paths.ts";
 import { settled } from "../src/collect/ensure.ts";
 import { fillController } from "../src/collect/fillControl.ts";
 import { emitHistory } from "../src/collect/signal.ts";
 import { historyPath, openHistory } from "../src/core/history.ts";
+import { openStore, raiseOverlay, VERSION } from "../src/core/store.ts";
+import { spoilPage } from "./helpers/damage.ts";
 import { waitFor } from "./hooks-helpers.ts";
 import { Repo } from "./sdlc-helpers.ts";
 
@@ -70,16 +75,20 @@ function repo(name: string) {
 const portOf = (s: Server) => (s.address() as { port: number }).port;
 
 /** A request with a Host header of our choosing (fetch sets its own). */
-function get(port: number, path: string, host: string) {
-  return new Promise<{ status: number; body: string }>((ok, fail) => {
-    const req = request({ host: "127.0.0.1", port, path, headers: { host } }, (res) => {
+const get = (port: number, path: string, host: string) => raw(port, path, { headers: { host } });
+
+/** One request exactly as written (fetch tidies a path and sets its own headers): any method, target, headers and body. */
+function raw(port: number, path: string, o: { method?: string; headers?: Record<string, string>; body?: string } = {}) {
+  return new Promise<{ status: number; body: string; headers: Record<string, unknown> }>((ok, fail) => {
+    const req = request({ host: "127.0.0.1", port, path, method: o.method ?? "GET", headers: { host: `127.0.0.1:${port}`, ...o.headers }, timeout: 5000 }, (res) => {
       let body = "";
       res.setEncoding("utf8");
       res.on("data", (c) => (body += c));
-      res.on("end", () => ok({ status: res.statusCode!, body }));
+      res.on("end", () => ok({ status: res.statusCode!, body, headers: res.headers }));
     });
+    req.on("timeout", () => req.destroy(new Error(`no answer to ${o.method ?? "GET"} ${path}`)));
     req.on("error", fail);
-    req.end();
+    req.end(o.body);
   });
 }
 
@@ -306,13 +315,15 @@ test("a line appended to Wit's spend log (a hook injection, a judge) pushes a ch
 // @req DATA-1 PRIV-5
 test("a project that can't be read answers 500, and its stream stays quiet instead of failing", async () => {
   const c = repo("broken");
-  // A transcript folder that vanished: watching it fails, and so does reading it.
+  // A transcript folder that vanished: watching it fails. Reading it fails Claude Code's read alone,
+  // which is noted (DATA-17); a hook log that is a folder fails the project's.
   symlinkSync(join(tmp, "gone"), join(projects, `${slug(c.root)}-gone`));
+  mkdirSync(join(logDir(c.root), "events.jsonl", "x"), { recursive: true });
   const s = await serveWeb({ root: c.root, port: 0, pollMs: 50 });
   const port = portOf(s);
   const r = await fetch(`http://127.0.0.1:${port}/api/overview`);
   assert.equal(r.status, 500);
-  assert.match((await r.json()).error, /ENOENT/);
+  assert.match((await r.json()).error, /EISDIR/);
   const live = await stream(port);
   await live.until(/event: hello/);
   await wait(200); // a few polls, each failing to read
@@ -362,6 +373,61 @@ test("changes (judge, feedback, reset) are taken only as a same-origin POST with
   await stop(s);
 });
 
+// @req PRIV-10
+test("no write tool runs unless it is a POST with Wit's header from Wit's own origin, by either spelling of its address", async () => {
+  const { root } = repo("writeguard");
+  const { TOOLS } = await import("../src/surfaces/api.ts");
+  // A recording stub: no real tool runs here (a folder dialog, a scan, a judge), only its name is kept.
+  const calls: string[] = [];
+  const s = await serveWeb({ root, port: 0, answer: (tool) => (calls.push(tool), { ran: tool }) });
+  const port = portOf(s);
+  const writes = TOOLS.filter((t) => t.write).map((t) => t.name);
+  assert.ok(writes.length >= 25, `every write tool is tried (${writes.length})`);
+  const json = { "content-type": "application/json" };
+  const wit = { ...json, "x-wit": "1" };
+  try {
+    for (const name of writes) {
+      const short = name.slice("wit_".length);
+      for (const path of [`/api/${name}`, `/api/${short}`]) {
+        const tries: [string, number, Parameters<typeof raw>[2]][] = [
+          ["GET", 405, {}],
+          ["GET from another site", 405, { headers: { origin: "https://evil.example" } }],
+          ["HEAD", 405, { method: "HEAD" }],
+          ["PUT", 405, { method: "PUT", headers: wit, body: "{}" }],
+          ["DELETE", 405, { method: "DELETE", headers: wit }],
+          ["OPTIONS", 405, { method: "OPTIONS", headers: { origin: "https://evil.example", "access-control-request-method": "POST", "access-control-request-headers": "x-wit" } }],
+          ["POST without the header", 403, { method: "POST", headers: json, body: "{}" }],
+          ["POST with another header value", 403, { method: "POST", headers: { ...json, "x-wit": "2" }, body: "{}" }],
+          ["POST from another site", 403, { method: "POST", headers: { ...wit, origin: "https://evil.example" }, body: "{}" }],
+          ["POST from a null origin", 403, { method: "POST", headers: { ...wit, origin: "null" }, body: "{}" }],
+          ["POST from another local port", 403, { method: "POST", headers: { ...wit, origin: `http://localhost:${port + 1}` }, body: "{}" }],
+        ];
+        for (const [what, status, o] of tries) {
+          const r = await raw(port, `${path}?id=x&on=true`, o);
+          assert.equal(r.status, status, `${what} ${path}`);
+          assert.equal(r.headers["access-control-allow-origin"], undefined, `${what} ${path}: no CORS header`);
+        }
+      }
+      // Other ways to write the short address, each a plain GET: a dot segment, a backslash, the absolute form.
+      for (const path of [`/api/./${short}`, `/api/y/../${short}`, `/api\\${short}`, `http://evil.example/api/${short}`]) {
+        const r = await raw(port, path);
+        assert.equal(r.status, 405, `GET ${path}`);
+        assert.equal(r.headers["access-control-allow-origin"], undefined, `GET ${path}: no CORS header`);
+      }
+      assert.deepEqual(calls, [], `${name} never ran`);
+      // The one request that is taken: a POST with the header from Wit's own origin (or none, a local process), by either spelling.
+      for (const path of [`/api/${name}`, `/api/${short}`]) {
+        const ok = await raw(port, path, { method: "POST", headers: { ...wit, origin: `http://localhost:${port}` }, body: "{}" });
+        assert.deepEqual([ok.status, JSON.parse(ok.body)], [200, { ran: name }], `POST ${path}`);
+        assert.equal(ok.headers["access-control-allow-origin"], undefined);
+      }
+      assert.deepEqual(calls.splice(0), [name, name], `${name} ran once for each spelling`);
+    }
+  } finally {
+    await stop(s);
+  }
+});
+
 // @req PRIV-6
 test("a project that isn't an existing absolute folder answers 400, for reads, the stream and changes alike", async () => {
   const { root } = repo("pguard");
@@ -381,6 +447,206 @@ test("a project that isn't an existing absolute folder answers 400, for reads, t
   assert.equal((await fetch(`http://127.0.0.1:${port}/api/overview?project=${encodeURIComponent(root)}`)).status, 200);
   assert.equal((await fetch(`http://127.0.0.1:${port}/api/overview?project=`)).status, 200, "empty means the server's own project");
   await stop(s);
+});
+
+// @req PRIV-6
+test("a project the system won't even look up (a path too long, a folder that can't be entered) answers 400 as any other that isn't there, over HTTP and MCP", async (t) => {
+  const { root } = repo("plookup");
+  const shut = join(root, "shut");
+  mkdirSync(join(shut, "inside"), { recursive: true });
+  chmodSync(shut, 0);
+  const s = await serveWeb({ root, port: 0 });
+  t.after(async () => {
+    chmodSync(shut, 0o700);
+    await stop(s);
+  });
+  for (const bad of [`/${"a".repeat(5000)}`, join(shut, "inside")]) {
+    const r = await raw(portOf(s), `/api/overview?project=${encodeURIComponent(bad)}`);
+    assert.deepEqual([r.status, JSON.parse(r.body)], [400, { error: BAD_PROJECT }], bad.slice(0, 80));
+    assert.throws(() => answer("wit_overview", { project: bad }, { root }), { message: `Invalid: ${BAD_PROJECT}` });
+  }
+});
+
+// @req PRIV-6
+test("a repeated project parameter is checked as the one that is used: the last one that isn't empty, on a read and on the stream", async () => {
+  const { root } = repo("prepeat");
+  const other = bare("prepeat-other");
+  const calls: [string, unknown][] = [];
+  const s = await serveWeb({ root, port: 0, answer: (tool, input) => (calls.push([tool, input?.project]), { ok: true }) });
+  const port = portOf(s);
+  const q = (...projects: string[]) => `?${projects.map((p) => `project=${encodeURIComponent(p)}`).join("&")}`;
+  const missing = join(tmp, "prepeat-missing");
+  try {
+    for (const bad of [q(root, missing), q("", "relative/dir"), q(other, "", missing, "")]) {
+      // The two tools that read no project are refused here too (over MCP they answer whatever it is).
+      for (const path of ["/api/overview", "/api/stream", "/", "/api/wit_definitions", "/api/projects"]) {
+        const r = await raw(port, path + bad);
+        assert.deepEqual([r.status, JSON.parse(r.body)], [400, { error: "The project must be an existing folder, given as an absolute path." }], path + bad);
+      }
+    }
+    assert.deepEqual(calls, [], "no refused request reached a tool");
+    // The other way round, the last one is a real folder: it is the one answered, by the tool and by the stream.
+    assert.equal((await raw(port, `/api/overview${q(missing, other)}`)).status, 200);
+    assert.deepEqual(calls, [["wit_overview", other]]);
+    const live = await stream(port, q(missing, other, ""));
+    assert.match(await live.until(/event: hello\n.*\n/), new RegExp(`data: ${JSON.stringify({ root: other }).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}`));
+    await live.close();
+  } finally {
+    await stop(s);
+  }
+});
+
+// @req UI-36
+test("no request ends the server: a target it can't read and a project with a NUL byte get 400, and the next request is answered", async () => {
+  const { root } = repo("unreadable");
+  const calls: string[] = [];
+  const s = await serveWeb({ root, port: 0, answer: (tool) => (calls.push(tool), { ok: true }) });
+  const port = portOf(s);
+  const next = async (after: string) => assert.equal((await raw(port, "/api/wit_status")).status, 200, `the request after ${after} is answered`);
+  try {
+    // Request targets the URL parser refuses: a browser sends the first for <img src="http://localhost:4673//">.
+    for (const target of ["//", "/\\\\", "http://"]) {
+      const r = await raw(port, target);
+      assert.deepEqual([r.status, JSON.parse(r.body)], [400, { error: "bad request" }], target);
+      await next(target);
+    }
+    // A NUL byte in the project: on a read, on the stream and in a change's body.
+    const nul = "/api/overview?project=%2F%00x";
+    for (const r of [
+      await raw(port, nul),
+      await raw(port, "/api/stream?project=%2F%00x"),
+      await raw(port, "/api/wit_prompts_reset", { method: "POST", headers: { "x-wit": "1", "content-type": "application/json" }, body: JSON.stringify({ project: "/\0x" }) }),
+    ]) {
+      assert.equal(r.status, 400);
+      assert.match(JSON.parse(r.body).error, /an existing folder/);
+      await next("a NUL byte in the project");
+    }
+    assert.deepEqual(calls, Array(6).fill("wit_status"), "none of the refused requests reached a tool");
+  } finally {
+    await stop(s);
+  }
+});
+
+// @req UI-36 DATA-18
+test("a project whose store can't be opened: the stream answers 500 and the next request is answered", async () => {
+  const root = bare("nostore");
+  // A newer Wit's store: refused, never mended (DATA-18).
+  const file = join(tmp, "newer.db");
+  const newer = new DatabaseSync(file);
+  newer.exec(`create table meta (key text primary key, value text); pragma user_version = ${VERSION + 1}`);
+  newer.close();
+  const s = await serveWeb({ root, port: 0, answer: () => ({ ok: true }) });
+  const port = portOf(s);
+  process.env.WIT_DB = file;
+  try {
+    const r = await raw(port, "/api/stream");
+    assert.equal(r.status, 500);
+    assert.match(JSON.parse(r.body).error, /newer Wit/);
+    assert.equal((await raw(port, "/api/wit_status")).status, 200);
+  } finally {
+    process.env.WIT_DB = ":memory:";
+    await stop(s);
+  }
+});
+
+// @req UI-36
+test("a transcripts folder that can't be listed: the stream opens all the same, can be closed, and the next request is answered", async (t) => {
+  const { root } = repo("unlisted");
+  const s = await serveWeb({ root, port: 0, answer: () => ({ ok: true }) });
+  t.after(async () => {
+    chmodSync(projects, 0o700);
+    await stop(s);
+  });
+  chmodSync(projects, 0);
+  for (const time of ["first", "second"]) {
+    const live = await stream(portOf(s));
+    await live.until(/event: hello/);
+    await live.close();
+    assert.equal((await raw(portOf(s), "/api/wit_status")).status, 200, time);
+  }
+});
+
+// @req UI-36 DATA-1
+test("a transcripts folder that can't be watched doesn't stop the project's others being watched", async (t) => {
+  const { root, file } = repo("unwatched");
+  const shut = join(projects, slug(root)), open = `${shut}-worktree`;
+  mkdirSync(open);
+  const real = fs.watch;
+  const changed: Record<string, () => void> = {};
+  const fake = t.mock.method(fs, "watch", ((dir: string, ...rest: any[]) => {
+    if (dir === shut) throw new Error("ENOENT: it vanished");
+    if (dir === open) changed[dir] = rest.at(-1);
+    return (real as any)(dir, ...rest);
+  }) as typeof fs.watch);
+  syncBuiltinESMExports();
+  const s = await serveWeb({ root, port: 0, debounceMs: 10, pollMs: 600_000, beatMs: 60_000 });
+  t.after(async () => {
+    fake.mock.restore();
+    syncBuiltinESMExports();
+    await stop(s);
+  });
+  const live = await stream(portOf(s));
+  await live.until(/event: hello/);
+  assert.deepEqual(Object.keys(changed), [open]);
+  appendFileSync(file, line("s1", 5, { type: "user", message: { content: "more" } }));
+  changed[open]!();
+  await live.until(/event: changed/);
+  await live.close();
+});
+
+// @req UI-36
+test("a request that fails after its answer began is cut off, and the next request is answered", async (t) => {
+  const { root } = repo("cut-off");
+  const s = await serveWeb({ root, port: 0, answer: () => ({ ok: true }) });
+  t.after(() => stop(s));
+  const write = ServerResponse.prototype.write;
+  t.mock.method(ServerResponse.prototype, "write", function (this: ServerResponse, ...args: Parameters<typeof write>) {
+    if (/event: hello/.test(args[0])) throw new Error("the stream broke");
+    return write.apply(this, args);
+  });
+  await assert.rejects(raw(portOf(s), "/api/stream"), { code: "ECONNRESET" });
+  assert.equal((await raw(portOf(s), "/api/wit_status")).status, 200);
+});
+
+// @req PRIV-11
+test("no answer can be framed: the page, every JSON answer (a refusal and a failure too) and the event stream carry frame-ancestors 'none' and X-Frame-Options: DENY", async () => {
+  const { root } = repo("unframed");
+  const answers: Record<string, () => unknown> = { wit_status: () => ({ ok: true }), wit_prompts_reset: () => ({ ok: true }), wit_inventory: () => { throw new Error("boom"); } };
+  const s = await serveWeb({ root, port: 0, answer: (tool) => answers[tool]!() });
+  const port = portOf(s);
+  const wit = { "x-wit": "1", "content-type": "application/json" };
+  // Every kind of answer the server gives, by its status.
+  const asked: [string, number, Parameters<typeof raw>[2]?][] = [
+    ["/", 200],
+    ["/index.html", 200],
+    ["/api/wit_status", 200],
+    ["/api/wit_prompts_reset", 200, { method: "POST", headers: wit, body: "{}" }],
+    ["//", 400],
+    [`/api/wit_status?project=${encodeURIComponent(join(tmp, "unframed-missing"))}`, 400],
+    ["/api/wit_status", 403, { headers: { host: `evil.example:${port}` } }],
+    ["/api/wit_prompts_reset", 403, { method: "POST", body: "{}" }],
+    ["/api/nope", 404],
+    ["/elsewhere", 404],
+    ["/api/wit_prompts_reset", 405],
+    ["/api/wit_status", 405, { method: "POST" }],
+    ["/api/wit_inventory", 500],
+  ];
+  try {
+    for (const [path, status, o] of asked) {
+      const r = await raw(port, path, o);
+      const what = `${o?.method ?? "GET"} ${path} (${status})`;
+      assert.equal(r.status, status, what);
+      assert.equal(r.headers["content-security-policy"], "frame-ancestors 'none'", what);
+      assert.equal(r.headers["x-frame-options"], "DENY", what);
+    }
+    // The stream writes its own head: it carries them too.
+    const ctl = new AbortController();
+    const live = await fetch(`http://127.0.0.1:${port}/api/stream`, { signal: ctl.signal });
+    assert.deepEqual([live.status, live.headers.get("content-type"), live.headers.get("content-security-policy"), live.headers.get("x-frame-options")], [200, "text/event-stream", "frame-ancestors 'none'", "DENY"]);
+    ctl.abort();
+  } finally {
+    await stop(s);
+  }
 });
 
 /** A manual timer queue over a fake clock, for the server's warm-up. */
@@ -732,6 +998,43 @@ test("a filler in another process is heard through history.db's data_version, ch
   other.db.prepare("insert into history_requests (kind, payload, at) values ('intent', null, 1)").run();
   await page.until(/event: history\ndata: \{"filled":0,"total":0,/);
   other.db.close();
+});
+
+// @req DATA-19 DATA-15
+test("a damaged store met while telling the page of History's progress ends nothing: that signal is skipped, the next answer mends the store, and the signals go on", async (t) => {
+  const saved = process.env.WIT_DB;
+  const file = (process.env.WIT_DB = join(tmp, "spoiled", "wit.db"));
+  t.after(() => void (process.env.WIT_DB = saved));
+  const { root } = repo("history-spoiled");
+  const filler = openHistory(root, { path: historyPath(root)!, filler: true });
+  const write = () => filler.db.prepare("insert into history_requests (kind, payload, at) values ('intent', null, 1)").run();
+  const s = await serveWeb({ root, port: 0, pollMs: 60_000, beatMs: 60_000, historyPollMs: 20 });
+  const page = await stream(portOf(s));
+  t.after(async () => {
+    await page.close();
+    await stop(s);
+    filler.db.close();
+  });
+  const heard = () => page.text().match(/event: history/g)?.length ?? 0;
+  await page.until(/event: hello/);
+  await wait(200);
+  write();
+  await page.until(/event: history/);
+  // Spoiled under the server's feet; opened again, so that no page of it is still held in memory.
+  const p = project(root);
+  raiseOverlay(p.db);
+  p.db.close();
+  spoilPage(file, "meta");
+  p.db = openStore(file);
+  for (let i = 0; i < 3; i++) {
+    write();
+    await wait(100);
+  }
+  assert.equal(heard(), 1);
+  assert.equal((await raw(portOf(s), "/api/overview")).status, 200);
+  assert.ok(existsSync(`${file}.broken`), "mended by the answer");
+  write();
+  await page.until(/event: history[^]*event: history/);
 });
 
 // @req DATA-15

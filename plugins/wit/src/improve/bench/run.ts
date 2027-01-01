@@ -8,6 +8,7 @@
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { type BudgetStatus, fits, recordSpend } from "../../core/budget.ts";
+import { count } from "../../core/count.ts";
 import { slug, witHome } from "../../core/paths.ts";
 import { compareUnits, compareValues, type Comparison } from "../compare.ts";
 import type { AgentRunner } from "./runners.ts";
@@ -131,7 +132,7 @@ async function runOne(round: Round, rep: number, task: BenchTask, arm: BenchArm,
     const check = await shell(d.proc, task.check, { cwd: box.dir, timeoutMs });
     const diff = await d.sandbox.diff(box.dir, box.base);
     const report = runner.report(agent.stdout);
-    return { ...base, ...diff, ...report, ms: agent.ms, timedOut: agent.timedOut, outcome: check.code === 0 ? "passed" : "failed", error: agent.timedOut ? `Stopped after ${task.timeoutMinutes} minutes` : null };
+    return { ...base, ...diff, ...report, ms: agent.ms, timedOut: agent.timedOut, outcome: check.code === 0 ? "passed" : "failed", error: agent.timedOut ? `Stopped after ${count(task.timeoutMinutes, "minute")}` : null };
   } finally {
     if (!d.keep) d.sandbox.remove(box.dir);
   }

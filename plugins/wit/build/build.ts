@@ -1,7 +1,7 @@
 /**
  * Builds dist/: each src/**\/*.ts with its types stripped (Node's own stripper, no bundler), imports
- * renamed to .js, the domain folders kept. dist/ is committed so `npx github:niiashikwei/wit` runs
- * without a build: Node won't strip types inside node_modules.
+ * renamed to .js, the domain folders kept, and a package.json that says they are ES modules. dist/ is
+ * committed so `npx github:niiashikwei/wit` runs without a build: Node won't strip types inside node_modules.
  */
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync, chmodSync } from "node:fs";
 import { stripTypeScriptTypes } from "node:module";
@@ -24,6 +24,9 @@ for (const f of readdirSync(src, { recursive: true, encoding: "utf8" }).filter((
   if (f === join("surfaces", "cli.ts")) chmodSync(dest, 0o755);
   n++;
 }
+// dist/ is a module package of its own: an installed plugin has no package.json of Wit's above it, and Node would
+// otherwise take the module type from whatever package.json lies above the plugin cache (PKG-17).
+writeFileSync(join(out, "package.json"), `${JSON.stringify({ type: "module" })}\n`);
 console.log(`Built ${n} files into dist/`);
 
 // The page: web/src/shell.html with the dashboard's modules inlined as one script, so the page

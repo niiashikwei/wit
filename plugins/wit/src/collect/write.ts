@@ -178,6 +178,7 @@ export function apply(db: DatabaseSync, p: Parsed, agentId?: string, file?: stri
     stmt(db, "insert or ignore into marks (session, at, type) values (?, ?, ?)").run(m.session, m.at, m.type);
   for (const q of p.prompts) {
     savePrompt(db, q.session, q.at, q.text, product);
+    if (q.lines !== undefined) stmt(db, "insert or ignore into prompt_lines (session, at, lines) values (?, ?, ?)").run(q.session, q.at, q.lines);
     stmt(db, 
       `update runs set duration_ms = ? - started_at where kind = 'skill' and session = ? and duration_ms is null and started_at < ?`,
     ).run(q.at, q.session, q.at);

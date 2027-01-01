@@ -24,6 +24,16 @@ export const CLI = at("surfaces/cli.ts");
 export const DIST_HOOK = join(PLUGIN, "dist", "hooks", "run.js");
 export const DIST_TUNER = join(PLUGIN, "dist", "hooks", "tuner.js");
 
+/**
+ * Each command line a `/wit:*` command or a skill gives Claude that starts a built script through the Node launcher:
+ * the whole line up to its arguments, the flags it passes Node, the script under dist/ and the arguments that are
+ * plain words (`report`, `bench plan`, `auto on`) or `--dry-run`.
+ */
+export function launcherLines(text: string): { line: string; flags: string; script: string; args: string }[] {
+  const line = /sh "\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/wit-node"((?: --[\w=-]+)*) "\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/([\w/]+\.js)"(?: ([a-z]+(?: (?:init|plan|on))?|--dry-run))?/g;
+  return [...text.matchAll(line)].map((m) => ({ line: m[0], flags: m[1]!.trim(), script: m[2]!, args: m[3] ?? "" }));
+}
+
 const made: string[] = [];
 process.on("exit", () => {
   for (const d of made) rmSync(d, { recursive: true, force: true });

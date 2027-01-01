@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { test } from "node:test";
 import { agentDefs } from "../src/collect/agentDefs.ts";
 import { inventory } from "../src/collect/inventory.ts";
-import { parseTranscriptLine, type Parsed } from "../src/collect/parse.ts";
+import { parseEventLine, parseHookRunLine, parseTranscriptLine, type Parsed } from "../src/collect/parse.ts";
 import { ingestReports } from "../src/collect/testreports.ts";
 import { apply } from "../src/collect/write.ts";
 import { DEFAULTS } from "../src/core/config.ts";
@@ -45,6 +45,31 @@ test("hook settings of the wrong shape are skipped, and a hook with no command o
   assert.deepEqual(inv.hookOrder.Stop ?? [], []);
   assert.deepEqual(inv.hookOrder.PreToolUse ?? [], []);
   assert.deepEqual(inv.hookOrder.PostToolUse!.map((s) => s.name), ["other hook", "prompt hook"]);
+});
+
+// @req DATA-1 PROD-8
+test("a hook record whose command or output is not text is named by its event, never thrown on", () => {
+  for (const command of [42, ["a.sh"], { text: null }]) {
+    const r = parseTranscriptLine(attach({ type: "hook_success", hookName: "PreToolUse:Bash", command, exitCode: 0 })).runs[0]!;
+    assert.equal(r.name, "PreToolUse:Bash", JSON.stringify(command));
+  }
+  for (const stderr of [42, ["[b.sh]: failed"], { text: null }]) {
+    const r = parseTranscriptLine(attach({ type: "hook_non_blocking_error", hookName: "PostToolUse:Edit", stderr, exitCode: 1 })).runs[0]!;
+    assert.equal(r.name, "PostToolUse:Edit", JSON.stringify(stderr));
+  }
+});
+
+// @req DATA-2 PROD-8
+test("a hook log line whose branch, rule or call id is not text is read without it, as a line that can be stored", () => {
+  const at = "2026-12-01T10:00:00.000Z";
+  for (const odd of [{}, ["main"], 7, true]) {
+    assert.equal(parseEventLine(JSON.stringify({ ts: at, hook: "branch-guard", type: "block", branch: odd }))!.branch, null, JSON.stringify(odd));
+    const r = parseHookRunLine(JSON.stringify({ ts: at, script: "guard.sh", ms: 5, event: "PreToolUse", session: "s1", tool_use_id: odd, rule: odd }))!;
+    assert.deepEqual([r.toolUseId, r.rule, r.id], [null, null, `hook:s1:PreToolUse:guard.sh:${Date.parse(at)}`], JSON.stringify(odd));
+  }
+  assert.equal(parseEventLine(JSON.stringify({ ts: at, hook: "branch-guard", type: "block", branch: "main" }))!.branch, "main");
+  const r = parseHookRunLine(JSON.stringify({ ts: at, script: "guard.sh", ms: 5, event: "PreToolUse", session: "s1", tool_use_id: "t1", rule: "branch-guard" }))!;
+  assert.deepEqual([r.toolUseId, r.rule, r.id], ["t1", "branch-guard", "hook:t1:PreToolUse:guard.sh"]);
 });
 
 // @req DATA-2

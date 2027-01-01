@@ -13,7 +13,7 @@ import { join } from "node:path";
 import { expect } from "@playwright/test";
 import { PARADIGMS } from "../../web/src/paradigms/index.js";
 import { VIEWS as VIEW_DEFS } from "../../web/src/nav.js";
-import { fmtMs } from "../../web/src/format.js";
+import { countOf, fmtMs } from "../../web/src/format.js";
 import { answersFor, axe, openPage, ready, settle, uiTest, watch, type Page, type Suite } from "./fixtures.ts";
 import { HOOK_MS, STOP_PROMPT, uiSeed } from "./req-shell-ui-seed.ts";
 
@@ -322,7 +322,7 @@ test("a Practices › Tools run-by-run row opens its item's drawer, by click or 
     [x.summary.runs.toLocaleString("en-US"), "runs"], [fmtMs(x.summary.p50), "p50"], [fmtMs(x.summary.p95), "p95"], [fmtMs(x.summary.totalMs), "total"],
   ]);
   // One bar per bucket, titled with its runs; together they hold every timed run.
-  assert.deepEqual(await page.$$eval("#drawer .chart rect title", (t) => t.map((x) => x.textContent)), x.histogram.map((h) => `${h.runs} runs`));
+  assert.deepEqual(await page.$$eval("#drawer .chart rect title", (t) => t.map((x) => x.textContent)), x.histogram.map((h) => countOf(h.runs, "run")));
   assert.equal(await page.$$eval("#drawer .runs li", (l) => l.length), Math.max(1, x.recent.length));
   assert.equal(await page.$$eval("#drawer [data-session]", (b) => b.length), Math.min(8, x.bySession.length));
   // Esc closes it and gives focus back to the row.

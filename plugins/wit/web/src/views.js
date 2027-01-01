@@ -5,7 +5,7 @@ import { hbars, histogram, legend, lineChart, pyramid, ring, sparkline, stackedB
 import { byId, fmtMetric, playbook, skillBars, toHash } from "./nav.js";
 import { cardTools, sharedLine, togglePanel, turnOthersOn } from "./practices.js";
 import {
-  BAND_LABEL, bandStatus, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney,
+  BAND_LABEL, bandStatus, countOf, covStatus, esc, fmtAgo, fmtBytes, fmtClock, fmtDate, fmtDay, fmtMoney,
   fmtCount, fmtMoneyApprox, fmtMs, fmtNum, fmtPct, fmtSpan, fmtUnit, fmtUntil, pill,
 } from "./format.js";
 
@@ -54,7 +54,7 @@ export function renderHealth(d) {
   </div>
   <div class="stages">${stages}</div>
   <div class="kpis">
-    ${tile("Tasks", fmtNum(d.tokens.tasks), `${fmtNum(d.tokens.perTask)} new tokens each`)}
+    ${tile("Tasks", fmtNum(d.tokens.tasks), `${fmtCount(d.tokens.perTask, "new token")} each`)}
     ${tile("Estimated cost", fmtMoneyApprox(d.tokens.cost, d.tokens.approx), `${fmtMoneyApprox(d.tokens.costPerTask, d.tokens.approx)} a task`)}
     ${tile("Cache hit rate", fmtPct(d.tokens.cacheHit), "of input read from cache", d.tokens.cacheHit == null ? null : d.tokens.cacheHit >= 0.7 ? "good" : "warn")}
     ${tile("AI co-authored commits", fmtPct(d.ai.share), fmtCount(d.ai.commits, "commit"))}
@@ -109,7 +109,7 @@ export function renderTests(d, state = {}) {
   else if (level === "test")
     body = `<div class="ltbl"><table><thead><tr><th>Test</th><th>Line</th><th>Result</th><th class="num">Time</th><th>Tags</th></tr></thead><tbody>${kids.map((c) => `<tr><td>${esc(c.label)}${c.leaf.flaky ? ' <span class="tag t-warn">flaky</span>' : ""}</td><td class="mono">${c.leaf.line || "–"}</td><td>${c.leaf.status ? pill(c.leaf.status === "passed" ? "good" : c.leaf.status === "failed" ? "bad" : "unknown", c.leaf.status) : pill("unknown", "not run")}</td><td class="num">${esc(fmtMs(c.leaf.durationMs))}</td><td>${c.leaf.tags.map((t) => `<span class="tag">${esc(t)}</span>`).join(" ")}</td></tr>`).join("")}</tbody></table></div>`;
   else
-    body = `${kids.length > 1 ? `<div class="chart">${treemap(kids.filter((c) => c.tests).slice(0, 60).map((c) => ({ key: pathOf(c.key), label: c.label, value: c.tests, status: nodeStatus(c), sub: `${c.tests} tests · ${c.coverage ? fmtPct(c.coverage.lines) : "no cov."}`, tip: `${c.label}: ${c.tests} tests, ${covText(c)}` })), { label: `Tests by ${level}` })}</div>` : ""}
+    body = `${kids.length > 1 ? `<div class="chart">${treemap(kids.filter((c) => c.tests).slice(0, 60).map((c) => ({ key: pathOf(c.key), label: c.label, value: c.tests, status: nodeStatus(c), sub: `${countOf(c.tests, "test")} · ${c.coverage ? fmtPct(c.coverage.lines) : "no cov."}`, tip: `${c.label}: ${countOf(c.tests, "test")}, ${covText(c)}` })), { label: `Tests by ${level}` })}</div>` : ""}
     <div class="ltbl"><table><thead><tr><th>${esc(level)}</th><th class="num">Tests</th><th class="num">Passed</th><th class="num">Failed</th><th class="num">Not run</th><th class="num">Flaky</th><th>Coverage</th><th class="num">Time</th></tr></thead><tbody>${kids.map((c) => `<tr data-action="drill" data-path="${esc(pathOf(c.key))}" tabindex="0"><td>${esc(c.label)}</td><td class="num">${c.tests}</td><td class="num">${c.passed}</td><td class="num">${c.failed}</td><td class="num">${c.notRun}</td><td class="num">${c.flaky}</td><td>${esc(covText(c))}</td><td class="num">${esc(fmtMs(c.durationMs))}</td></tr>`).join("")}</tbody></table></div>`;
   const hist = d.history;
   const cov = hist.coverage.map((c) => ({ at: c.at, v: c.lines ?? 0 }));
@@ -136,7 +136,7 @@ export function renderTests(d, state = {}) {
     ${section("Slowest", "Slowest tests", d.slowest.length ? hbars(d.slowest.map((t) => ({ label: t.name, value: t.durationMs, sub: fmtMs(t.durationMs) }))) : empty("Needs JUnit results with times."))}
     ${section("Unstable", "Failing and flaky", d.failing.length + d.flaky.length ? `<ul class="plain">${[...d.failing.map((t) => `<li>${pill("bad", "failing")} ${esc(t.name)} <span class="meta">${esc(t.file)}</span></li>`), ...d.flaky.map((t) => `<li>${pill("warn", "flaky")} ${esc(t.name)} <span class="meta">${esc(t.file)}</span></li>`)].join("")}</ul>` : empty("None in the latest results."))}
   </div>
-  ${section("Sources", "Reports read", d.reports.length ? `<ul class="plain">${d.reports.map((r) => `<li><code>${esc(r.path)}</code> <span class="meta">${esc(r.framework)} · ${r.versions} versions · ${esc(fmtAgo(r.at))}${r.layer ? ` · ${esc(r.layer)} layer` : ""}</span></li>`).join("")}</ul>` : "", 'Tests are found in the source and joined with JUnit XML results; coverage comes from lcov, Cobertura, JaCoCo, coverage.py JSON, Istanbul JSON or Go profiles your test runs write. Layers come from folder and file conventions, or <code>"layers"</code> in <code>.claude/wit.json</code>.')}`;
+  ${section("Sources", "Reports read", d.reports.length ? `<ul class="plain">${d.reports.map((r) => `<li><code>${esc(r.path)}</code> <span class="meta">${esc(r.framework)} · ${countOf(r.versions, "version")} · ${esc(fmtAgo(r.at))}${r.layer ? ` · ${esc(r.layer)} layer` : ""}</span></li>`).join("")}</ul>` : "", 'Tests are found in the source and joined with JUnit XML results; coverage comes from lcov, Cobertura, JaCoCo, coverage.py JSON, Istanbul JSON or Go profiles your test runs write. Layers come from folder and file conventions, or <code>"layers"</code> in <code>.claude/wit.json</code>.')}`;
 }
 
 // ---------- Tokens & cost ----------
@@ -154,11 +154,11 @@ export function renderTokens(d, state = {}) {
   const rows = d.list
     .slice(0, shown)
     .map(
-      (x) => `<tr><td>${esc(new Date(x.at).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</td><td><span class="tag" style="border-left:3px solid ${categoryColor(x.category)}">${esc(x.category)}</span></td><td class="prompt"><details><summary>${esc(x.prompt)}</summary><div class="meta">${esc(`${x.toolCalls} tool calls (${x.toolErrors} failed) · ${x.agents} agents · skills: ${x.skills.join(", ") || "none"} · ${Object.entries(x.models).map(([m, v]) => `${m} ${fmtNum(v)}`).join(", ")}`)}</div>${x.files.length ? `<div class="meta">Edited: ${x.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</div>` : ""}</details>${x.corrected ? ' <span class="tag t-warn">corrected next</span>' : ""}</td><td>${x.fit && x.fit.verdict !== "unknown" ? `<span title="${esc(x.fit.why)}">${pill(VERDICT_STATUS[x.fit.verdict], x.fit.verdictLabel)}</span>` : '<span class="meta">–</span>'}</td><td class="num">${fmtNum(x.tokensNew)}</td><td class="num">${fmtNum(x.tokensCached)}</td><td class="num">${x.priced === false ? "unpriced" : fmtMoney(x.cost)}</td><td class="num">${fmtMs(x.durationMs)}</td></tr>`,
+      (x) => `<tr><td>${esc(new Date(x.at).toLocaleString([], { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" }))}</td><td><span class="tag" style="border-left:3px solid ${categoryColor(x.category)}">${esc(x.category)}</span></td><td class="prompt"><details><summary>${esc(x.prompt)}</summary><div class="meta">${esc(`${countOf(x.toolCalls, "tool call")} (${x.toolErrors} failed) · ${countOf(x.agents, "agent")} · skills: ${x.skills.join(", ") || "none"} · ${Object.entries(x.models).map(([m, v]) => `${m} ${fmtNum(v)}`).join(", ")}`)}</div>${x.files.length ? `<div class="meta">Edited: ${x.files.map((f) => `<code>${esc(f)}</code>`).join(" ")}</div>` : ""}</details>${x.corrected ? ' <span class="tag t-warn">corrected next</span>' : ""}</td><td>${x.fit && x.fit.verdict !== "unknown" ? `<span title="${esc(x.fit.why)}">${pill(VERDICT_STATUS[x.fit.verdict], x.fit.verdictLabel)}</span>` : '<span class="meta">–</span>'}</td><td class="num">${fmtNum(x.tokensNew)}</td><td class="num">${fmtNum(x.tokensCached)}</td><td class="num">${x.priced === false ? "unpriced" : fmtMoney(x.cost)}</td><td class="num">${fmtMs(x.durationMs)}</td></tr>`,
     )
     .join("");
   return `<div class="kpis">
-    ${tile("New tokens", fmtNum(t.tokensNew), `${fmtNum(t.tasks)} tasks`)}
+    ${tile("New tokens", fmtNum(t.tokensNew), fmtCount(t.tasks, "task"))}
     ${tile("Cached reads", fmtNum(t.tokensCached), `${fmtPct(t.cacheHit)} of input from cache`)}
     ${tile("Estimated cost", fmtMoneyApprox(t.cost, t.approx), "list prices, an estimate")}
     ${tile("Per task", fmtNum(t.perTask), `${fmtMoneyApprox(t.costPerTask, t.approx)} each`)}
@@ -166,11 +166,11 @@ export function renderTokens(d, state = {}) {
   </div>
   ${section("New tokens per day, by task category", "Where the tokens go", cats.length ? `${legend(cats.map((c) => ({ label: c, color: categoryColor(c) })))}<div class="chart">${stackedBars(days, cats, { label: "New tokens per day by category", color: categoryColor })}</div>` : empty("No tasks in this range."))}
   <div class="grid2">
-    ${section("Tokens and cost by task category", "By category", hbars(d.byCategory.map((c) => ({ label: c.category, value: c.tokensNew, sub: `${fmtNum(c.tokensNew)} · ${c.priced === false ? "unpriced" : fmtMoney(c.cost)} · ${c.tasks} tasks · ${fmtNum(c.tokensNew / c.tasks)} each`, color: categoryColor(c.category), action: "category", path: c.category }))))}
+    ${section("Tokens and cost by task category", "By category", hbars(d.byCategory.map((c) => ({ label: c.category, value: c.tokensNew, sub: `${fmtNum(c.tokensNew)} · ${c.priced === false ? "unpriced" : fmtMoney(c.cost)} · ${countOf(c.tasks, "task")} · ${fmtNum(c.tokensNew / c.tasks)} each`, color: categoryColor(c.category), action: "category", path: c.category }))))}
     ${section("Every reply in range · right-sized: with overpowered work on the suggested model", "By model", hbars(d.byModel.map((m, i) => ({ label: m.model, value: m.tokensNew, sub: `${fmtNum(m.tokensNew)} · ${m.priced === false ? "unpriced" : `${m.approx ? "≈" : ""}${fmtMoney(m.cost)}`}${m.rightSized != null && m.rightSized < m.cost - 0.005 ? ` · right-sized ${fmtMoney(m.rightSized)}` : ""}`, color: `var(--s${(i % 8) + 1})` }))))}
   </div>
   ${(d.byBranch ?? []).length ? section("Every reply records its git branch: feature work costed whole, across prompts, sessions and agents", "By branch", `<div class="ltbl"><table><thead><tr><th>Branch</th><th class="num">Cost</th><th class="num">New tokens</th><th class="num">Cached reads</th><th class="num">Replies</th><th class="num">Sessions</th><th>Last active</th></tr></thead><tbody>${d.byBranch.map((b) => `<tr><td class="mono">${b.branch ? esc(b.branch) : '<span class="meta">no branch</span>'}</td><td class="num">${fmtMoney(b.cost)}</td><td class="num">${fmtNum(b.tokensNew)}</td><td class="num">${fmtNum(b.tokensCached)}</td><td class="num">${fmtNum(b.replies)}</td><td class="num">${b.sessions}</td><td>${esc(fmtDate(b.lastAt))}</td></tr>`).join("")}</tbody></table></div>`) : ""}
-  ${section(`${d.count} tasks${state.category ? ` in ${state.category}` : ""} · a task is one prompt and everything it set off`, "Tasks", `<div class="bar"><div class="seg" role="group" aria-label="Sort tasks by">${sortBtn("tokens", "Tokens")}${sortBtn("cost", "Cost")}${sortBtn("duration", "Time")}${sortBtn("recent", "Newest")}</div>${state.category ? `<div class="scope"><button type="button" data-action="category" data-path="">${esc(state.category)}</button></div>` : ""}</div>${d.list.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Category</th><th>Prompt</th><th>Model fit</th><th class="num">New</th><th class="num">Cached</th><th class="num">Cost</th><th class="num">Time</th></tr></thead><tbody>${rows}</tbody></table></div>${more > 0 ? `<p><button type="button" class="btn" data-action="more-tasks">Show ${Math.min(more, TASK_PAGE)} more (${more} not shown)</button></p>` : ""}` : empty("No tasks.")}`)}`;
+  ${section(`${countOf(d.count, "task")}${state.category ? ` in ${state.category}` : ""} · a task is one prompt and everything it set off`, "Tasks", `<div class="bar"><div class="seg" role="group" aria-label="Sort tasks by">${sortBtn("tokens", "Tokens")}${sortBtn("cost", "Cost")}${sortBtn("duration", "Time")}${sortBtn("recent", "Newest")}</div>${state.category ? `<div class="scope"><button type="button" data-action="category" data-path="">${esc(state.category)}</button></div>` : ""}</div>${d.list.length ? `<div class="ltbl"><table><thead><tr><th>When</th><th>Category</th><th>Prompt</th><th>Model fit</th><th class="num">New</th><th class="num">Cached</th><th class="num">Cost</th><th class="num">Time</th></tr></thead><tbody>${rows}</tbody></table></div>${more > 0 ? `<p><button type="button" class="btn" data-action="more-tasks">Show ${Math.min(more, TASK_PAGE)} more (${more} not shown)</button></p>` : ""}` : empty("No tasks.")}`)}`;
 }
 
 // ---------- AI effectiveness ----------
@@ -181,10 +181,10 @@ function renderFlow(q) {
   const rv = q.reviewers ?? [];
   if (!w || !o) return "";
   const tiles = `<div class="kpis">
-    ${tile("Sessions waited on you", w.answered ? fmtMs(w.totalMs) : "–", `${w.blocking} questions, plans and go-aheads that stopped work`, w.slow >= 3 ? "warn" : null)}
+    ${tile("Sessions waited on you", w.answered ? fmtMs(w.totalMs) : "–", `${countOf(w.blocking, "question, plan or go-ahead", "questions, plans and go-aheads")} that stopped work`, w.slow >= 3 ? "warn" : null)}
     ${tile("Usual time to answer", fmtMs(w.p50), w.p90 == null ? "" : `slowest tenth over ${fmtMs(w.p90)}`, w.p90 == null ? null : w.p90 <= 15 * 60_000 ? "good" : "warn")}
     ${tile("Main session's share", fmtPct(o.mainShare), `${fmtMoney(o.main)} main · ${fmtMoney(o.agents)} agents`, o.mainShare == null || o.agents === 0 ? null : o.mainShare <= 0.6 ? "good" : "warn")}
-    ${tile("Reviewers' catch rate", fmtPct(catchRate(rv)), `${rv.reduce((n, r) => n + r.changes, 0)} change requests in ${rv.reduce((n, r) => n + r.approved + r.changes, 0)} verdicts`)}
+    ${tile("Reviewers' catch rate", fmtPct(catchRate(rv)), `${countOf(rv.reduce((n, r) => n + r.changes, 0), "change request")} in ${countOf(rv.reduce((n, r) => n + r.approved + r.changes, 0), "verdict")}`)}
   </div>`;
   const sessions = o.sessions.length
     ? `<div class="ltbl"><table><thead><tr><th>Session</th><th class="num">Main</th><th class="num">Agents</th><th class="num">Main's share</th></tr></thead><tbody>${o.sessions.map((s) => `<tr><td>${esc(s.title ?? s.session.slice(0, 8))}</td><td class="num">${fmtMoney(s.main)}</td><td class="num">${fmtMoney(s.agents)}</td><td class="num">${fmtPct(s.mainShare)}</td></tr>`).join("")}</tbody></table></div>`
@@ -213,11 +213,11 @@ export function renderLevers(l) {
   const hot = l.hooks.filter((h) => h.hot);
   const tiles = `<div class="kpis">
     ${tile("Context over 200k", fmtMoney(c.overCap), `${fmtPct(c.overCapShare)} of the main sessions' bill · ${fmtPct(c.heavyShare)} of replies`, c.overCapShare <= 0.15 ? "good" : c.overCapShare <= 0.35 ? "warn" : "bad")}
-    ${tile("Watching CI and PRs", fmtMoney(ci.cost), `${fmtNum(ci.calls)} checks from the main session · ${fmtMoney(ci.perCall)} each`, ci.cost <= 5 ? "good" : ci.cost <= 50 ? "warn" : "bad")}
+    ${tile("Watching CI and PRs", fmtMoney(ci.cost), `${fmtCount(ci.calls, "check")} from the main session · ${fmtMoney(ci.perCall)} each`, ci.cost <= 5 ? "good" : ci.cost <= 50 ? "warn" : "bad")}
     ${tile("Hooks on every call", fmtMs(hot.reduce((s, h) => s + h.lostMs, 0)), hot.length ? `added by ${hot.map((h) => h.name).join(", ")}` : "no slow hook runs on every call", hot.length ? "warn" : "good")}
   </div>`;
-  const bands = hbars(c.bands.filter((b) => b.replies).map((b) => ({ label: `${bandLabel(b)} tokens`, value: b.cost, sub: `${fmtMoney(b.cost)} · ${fmtNum(b.replies)} replies` })), { fmt: fmtMoney, colorIndex: 0 });
-  const kinds = ci.kinds.length ? `<h3 class="sub">Checks on CI and PRs, by kind</h3>${hbars(ci.kinds.map((k) => ({ label: k.kind, value: k.cost, sub: `${fmtMoney(k.cost)} · ${fmtNum(k.calls)} checks` })), { fmt: fmtMoney, colorIndex: 2 })}` : "";
+  const bands = hbars(c.bands.filter((b) => b.replies).map((b) => ({ label: `${bandLabel(b)} tokens`, value: b.cost, sub: `${fmtMoney(b.cost)} · ${fmtCount(b.replies, "reply", "replies")}` })), { fmt: fmtMoney, colorIndex: 0 });
+  const kinds = ci.kinds.length ? `<h3 class="sub">Checks on CI and PRs, by kind</h3>${hbars(ci.kinds.map((k) => ({ label: k.kind, value: k.cost, sub: `${fmtMoney(k.cost)} · ${fmtCount(k.calls, "check")}` })), { fmt: fmtMoney, colorIndex: 2 })}` : "";
   const hooks = l.hooks.length ? `<h3 class="sub">Hooks that run most, by time added</h3><div class="ltbl"><table><thead><tr><th>Hook</th><th>Event</th><th class="num">Runs</th><th class="num">p50</th><th class="num">Added in all</th></tr></thead><tbody>${l.hooks.map((h) => `<tr><td>${esc(h.name)}${h.hot ? " · every call" : ""}</td><td>${esc(h.event ?? "–")}</td><td class="num">${fmtNum(h.runs)}</td><td class="num">${fmtMs(h.p50)}</td><td class="num">${fmtMs(h.lostMs)}</td></tr>`).join("")}</tbody></table></div>` : "";
   return section(
     "What would cut the bill and the waiting",
@@ -231,32 +231,33 @@ export function renderAI(q, tasks) {
   if (!q) return empty("Waiting for the first numbers…");
   const r = q.rework;
   const e = q.efficiency;
+  const unpriced = e.cost == null && e.unpriced > 0; // only unpriced usage: said, never $0 (PRICE-3)
   const p = q.process;
   const weeks = q.weeks.map((w) => ({ label: fmtDay(fmtDate(w.week)), values: { ai: w.aiCommits, other: w.commits - w.aiCommits } }));
   // undefined: the task report has not answered yet (its table waits); null: there is none.
   const cats = (tasks?.byCategory ?? []).filter((c) => c.tasks);
   return `<div class="kpis">
-    ${tile("AI co-authored commits", fmtPct(q.ai.share), `${q.ai.commits} of ${count(q.commits, "commit")} · ${fmtPct(q.ai.lineShare)} of lines`)}
+    ${tile("AI co-authored commits", fmtPct(q.ai.share), `${q.ai.commits} of ${countOf(q.commits, "commit")} · ${fmtPct(q.ai.lineShare)} of lines`)}
     ${tile("AI lines redone in 14 days", fmtPct(r.ai.rate, 1), r.human.rate != null ? `others: ${fmtPct(r.human.rate, 1)}` : `${fmtNum(r.ai.reworked)} of ${fmtNum(r.ai.added)} lines`, r.ai.rate == null ? null : r.ai.rate <= 0.1 ? "good" : r.ai.rate <= 0.2 ? "warn" : "bad")}
-    ${tile("Tokens per AI commit", fmtNum(e.tokensPerCommit), `${fmtMoney(e.costPerCommit)} each`)}
+    ${tile("Tokens per AI commit", fmtNum(e.tokensPerCommit), unpriced ? "unpriced" : `${fmtMoney(e.costPerCommit)} each${e.unpriced ? ` + ${fmtCount(e.unpriced, "token")} unpriced` : ""}`)}
     ${tile("Tokens per AI line", fmtNum(e.tokensPerLine), "new tokens ÷ lines added")}
     ${tile("Cache hit rate", fmtPct(e.cacheHit), "higher is cheaper", e.cacheHit == null ? null : e.cacheHit >= 0.7 ? "good" : "warn")}
   </div>
   <div class="kpis">
     ${tile("Context per reply", e.contextPerReply == null ? "–" : fmtNum(e.contextPerReply), "tokens re-read on every reply", e.contextPerReply == null ? null : e.contextPerReply <= 150_000 ? "good" : e.contextPerReply <= 300_000 ? "warn" : "bad")}
-    ${tile("Re-reading context", fmtMoney(e.cacheReadCost), e.cacheReadShare == null ? "no cost yet" : `${fmtPct(e.cacheReadShare)} of the bill`, e.cacheReadShare == null ? null : e.cacheReadShare <= 0.5 ? "good" : "warn")}
-    ${tile("Compactions", fmtNum(p.compactions), `in ${p.sessions} sessions · they shrink the context`)}
-    ${e.reported ? tile("Cost Claude Code reports", fmtMoney(e.reported.cost), `${e.reported.sessions} session${e.reported.sessions === 1 ? "" : "s"}, whole life · Wit estimates ${fmtMoney(e.reported.estimate)} for their main threads`) : ""}
+    ${tile("Re-reading context", fmtMoney(e.cacheReadCost), unpriced ? "unpriced" : e.cacheReadShare == null ? "no cost yet" : `${fmtPct(e.cacheReadShare)} of the bill`, e.cacheReadShare == null ? null : e.cacheReadShare <= 0.5 ? "good" : "warn")}
+    ${tile("Compactions", fmtNum(p.compactions), `in ${countOf(p.sessions, "session")} · they shrink the context`)}
+    ${e.reported ? tile("Cost Claude Code reports", fmtMoney(e.reported.cost), `${e.reported.sessions} session${e.reported.sessions === 1 ? "" : "s"}, whole life · ${e.reported.estimate == null ? "Wit has no estimate" : `Wit estimates ${fmtMoney(e.reported.estimate)}`} for their main threads`) : ""}
     ${tile("API errors", fmtNum(p.apiErrors), "calls retried: the session stalled", p.apiErrors ? "warn" : null)}
     ${tile("Gone quiet", fmtNum(p.silentTurns), "turns Claude worked without a word", p.silentTurns ? "warn" : null)}
   </div>
   <div class="kpis">
-    ${tile("Corrections", fmtPct(p.correctionRate), `${p.corrections ?? 0} prompts pushed back`, p.correctionRate == null ? null : p.correctionRate <= 0.1 ? "good" : "warn")}
+    ${tile("Corrections", fmtPct(p.correctionRate), `${countOf(p.corrections ?? 0, "prompt")} pushed back`, p.correctionRate == null ? null : p.correctionRate <= 0.1 ? "good" : "warn")}
     ${tile("Interrupts", fmtNum(p.interrupts), "you stopped Claude mid-task")}
     ${tile("Permission denials", fmtNum(p.denials), "tool calls you turned down")}
     ${tile("Hooks hold each prompt", p.hookWaitPerPrompt == null ? "–" : fmtMs(p.hookWaitPerPrompt), `${fmtMs(p.hookWaitMs)} waiting in all: before prompts, tool calls and turn ends`, p.hookWaitPerPrompt == null ? null : p.hookWaitPerPrompt <= 10_000 ? "good" : p.hookWaitPerPrompt <= 30_000 ? "warn" : "bad")}
     ${tile("Pull requests", fmtNum(p.prs), "opened or worked on in sessions")}
-    ${tile("Tool calls failing", fmtPct(p.toolErrorRate, 1), `${fmtNum(p.toolCalls)} calls`, p.toolErrorRate == null ? null : p.toolErrorRate <= 0.05 ? "good" : "warn")}
+    ${tile("Tool calls failing", fmtPct(p.toolErrorRate, 1), fmtCount(p.toolCalls, "call"), p.toolErrorRate == null ? null : p.toolErrorRate <= 0.05 ? "good" : "warn")}
   </div>
   ${renderFlow(q)}
   ${renderLevers(q.levers)}
@@ -301,7 +302,7 @@ export function renderStatus(d, now = d?.now ?? Date.now()) {
   ${section("Work running on its own, with when it should finish", "Running now", d.inFlight.length
     ? `<div class="ltbl"><table><thead><tr><th>What</th><th>Kind</th><th>Session</th><th>Started</th><th>Should finish</th></tr></thead><tbody>${d.inFlight.map((f) => {
         const e = finish(f, now);
-        return `<tr><td>${esc(f.label ?? "–")}${f.detail ? `<div class="meta">${esc(f.detail)}</div>` : ""}</td><td><span class="tag">${esc(KIND_LABEL[f.kind] ?? f.kind)}</span></td><td>${f.session ? who(f) : '<span class="meta">GitHub</span>'}</td><td>${esc(fmtAgo(f.startedAt, now))}</td><td>${e.status ? pill(e.status, e.text) : `<span class="meta">${esc(e.text)}</span>`}${e.bar}${f.samples ? `<div class="meta">from ${f.samples} earlier runs</div>` : ""}</td></tr>`;
+        return `<tr><td>${esc(f.label ?? "–")}${f.detail ? `<div class="meta">${esc(f.detail)}</div>` : ""}</td><td><span class="tag">${esc(KIND_LABEL[f.kind] ?? f.kind)}</span></td><td>${f.session ? who(f) : '<span class="meta">GitHub</span>'}</td><td>${esc(fmtAgo(f.startedAt, now))}</td><td>${e.status ? pill(e.status, e.text) : `<span class="meta">${esc(e.text)}</span>`}${e.bar}${f.samples ? `<div class="meta">from ${countOf(f.samples, "earlier run")}</div>` : ""}</td></tr>`;
       }).join("")}</tbody></table></div>`
     : empty("Nothing is running in the background."), `Finish times are the usual time for the same kind of work: the median of earlier runs, and the 90th percentile as the point it counts as overdue.${d.unreported ? ` ${d.unreported} older background ${d.unreported === 1 ? "job" : "jobs"} started in the last day never reported back (the app may have been quit) and ${d.unreported === 1 ? "is" : "are"} not listed.` : ""}`)}
   ${section("Active in the last day", "Sessions", d.sessions.length
@@ -332,7 +333,7 @@ export function renderQuality(q) {
   const c = q.changedCoverage;
   return `<div class="kpis">
     ${tile("Changed code covered", fmtPct(c.lines), `${c.measured} of ${c.files} changed files measured`, covStatus(c.lines))}
-    ${tile("Test lines per code line", t.all.ratio == null ? "–" : t.all.ratio.toFixed(2), `${fmtNum(t.all.test)} test · ${fmtNum(t.all.src)} code lines added`, t.all.ratio == null ? null : t.all.ratio >= 0.5 ? "good" : t.all.ratio >= 0.25 ? "warn" : "bad")}
+    ${tile("Test lines per code line", t.all.ratio == null ? "–" : t.all.ratio.toFixed(2), `${fmtNum(t.all.test)} test · ${fmtCount(t.all.src, "code line")} added`, t.all.ratio == null ? null : t.all.ratio >= 0.5 ? "good" : t.all.ratio >= 0.25 ? "warn" : "bad")}
     ${tile("…in AI commits", t.ai.ratio == null ? "–" : t.ai.ratio.toFixed(2), `${fmtNum(t.ai.test)} test · ${fmtNum(t.ai.src)} code`)}
   </div>
   ${section("Changed in this range, least covered first", "Coverage of changed code", c.lowest.length ? hbars(c.lowest.map((l) => ({ label: l.path, value: l.lines, sub: `${fmtPct(l.lines)} of ${fmtNum(l.linesTotal)} lines`, color: l.lines >= 0.8 ? "var(--ok)" : l.lines >= 0.6 ? "var(--part)" : "var(--miss)" })), { fmt: fmtPct }) : empty("Needs a coverage report that includes the files that changed."))}`;
@@ -387,7 +388,7 @@ function codeTiles(c, defs) {
   const layers = codeList(p.layers).map((l) => `<div class="code-layer"><div class="code-layer-n">${esc(codeLayer(l.layer))}</div>${codeBar("tests", l.share)}${codeBar("run time", l.runtimeShare)}${codeBar("covered lines", l.coverageShare)}</div>`).join("");
   const pyBody = `<small>${esc(shape)}${p.shape ? " A description, not a grade: no shape is proven better." : ""}</small>${layers ? `<div class="code-layers">${layers}</div>` : ""}<small>${esc(sure)}</small>`;
   const pc = c.patchCoverage ?? {};
-  const pcText = pc.value == null ? esc(pc.reason ?? CODE_NM) : `of ${esc(fmtNum(pc.measuredLines))} changed lines measured (${esc(fmtNum(pc.changedLines))} changed, in ${esc(fmtNum(pc.files))} files), estimated from per-file coverage`;
+  const pcText = pc.value == null ? esc(pc.reason ?? CODE_NM) : `of ${esc(fmtNum(pc.measuredLines))} changed lines measured (${esc(fmtNum(pc.changedLines))} changed, in ${esc(fmtCount(pc.files, "file"))}), estimated from per-file coverage`;
   const measured = hot.filter((h) => h.coverage != null && Number.isFinite(h.coverage));
   // Weighted by each file's code lines (the scan only keeps files with some).
   const onHot = !hot.length ? "no hotspots in this range" : !measured.length ? CODE_NM : `${fmtPct(measured.reduce((s, h) => s + h.coverage * h.nloc, 0) / measured.reduce((s, h) => s + h.nloc, 0))} of their lines covered (${measured.length} of ${hot.length} measured)`;
@@ -423,7 +424,7 @@ export function renderCodeAnalysis(code, ctx = {}) {
   if (code === null) return `${open}<h2 id="code-analysis-h">Code analysis</h2><div class="notice"><p>This Wit server does not send code analysis yet: update Wit to see hotspots, complexity and the test pyramid here.</p></div></section>`;
   const now = ctx.now ?? Date.now();
   const fresh = code.scannedAt == null && !code.filesScanned;
-  const when = fresh ? "" : ` Scanned ${fmtAgo(code.scannedAt, now)} · ${fmtNum(code.filesScanned)} files scanned${code.filesSkipped ? ` · ${fmtNum(code.filesSkipped)} skipped` : ""}.`;
+  const when = fresh ? "" : ` Scanned ${fmtAgo(code.scannedAt, now)} · ${fmtCount(code.filesScanned, "file")} scanned${code.filesSkipped ? ` · ${fmtNum(code.filesSkipped)} skipped` : ""}.`;
   const pending = code.pending ? `<p class="note code-pending"${st}>Still scanning: ${esc(fmtNum(code.pending))} ${codePlural(code.pending, "file", "files")} pending. The figures fill in on the next refresh.</p>` : "";
   const notes = codeList(code.notes);
   return `${open}<div class="eyebrow">Where is the code risky, and are the tests where they need to be?</div>
@@ -453,10 +454,10 @@ export function renderResources(d) {
   const latest = d.disk.latest;
   const diskRows = Object.entries(latest).filter(([, v]) => v > 0).sort((a, b) => b[1] - a[1]);
   const cmd = d.commands;
-  const cmdTile = (label, k) => tile(label, fmtMs(k.p50), `${k.runs} runs · ${k.failed} failed · p95 ${fmtMs(k.p95)} · ${fmtMs(k.totalMs)} in all`, k.runs && k.failed / k.runs > 0.5 ? "warn" : null);
-  return `<p class="note">Sampled ${esc(fmtAgo(d.sampledAt))}. CPU is percent of one core (so it can pass 100% on several); the machine line is load across all ${m.cores ?? "?"} cores.</p>
+  const cmdTile = (label, k) => tile(label, fmtMs(k.p50), `${countOf(k.runs, "run")} · ${k.failed} failed · p95 ${fmtMs(k.p95)} · ${fmtMs(k.totalMs)} in all`, k.runs && k.failed / k.runs > 0.5 ? "warn" : null);
+  return `<p class="note">Sampled ${esc(fmtAgo(d.sampledAt))}. CPU is percent of one core (so it can pass 100% on several); the machine line is load across all ${countOf(m.cores ?? "?", "core")}.</p>
   <div class="kpis">
-    ${SCOPE_ORDER.map((s) => tile(SCOPE_LABEL[s], now[s] ? fmtBytes(now[s].rss) : "–", now[s] ? `${now[s].cpu.toFixed(1)}% CPU · ${now[s].procs} processes · peak ${fmtBytes(d.peak[s])}` : "not running")).join("")}
+    ${SCOPE_ORDER.map((s) => tile(SCOPE_LABEL[s], now[s] ? fmtBytes(now[s].rss) : "–", now[s] ? `${now[s].cpu.toFixed(1)}% CPU · ${countOf(now[s].procs, "process", "processes")} · peak ${fmtBytes(d.peak[s])}` : "not running")).join("")}
     ${tile("Machine", m.now ? `${Math.round(m.now.cpu)}% load` : "–", m.now && m.memTotal ? `${fmtBytes(m.now.rss)} of ${fmtBytes(m.memTotal)} memory` : "")}
     ${tile("Free disk", fmtBytes(m.diskFree), m.diskTotal ? `of ${fmtBytes(m.diskTotal)}` : "", m.diskFree != null && m.diskTotal ? (m.diskFree / m.diskTotal < 0.1 ? "bad" : m.diskFree / m.diskTotal < 0.2 ? "warn" : null) : null)}
   </div>
@@ -514,10 +515,10 @@ export function modelRow(f) {
 export function whyCostRow(w) {
   if (!w) return "";
   const parts = [
-    `${fmtNum(w.replies)} repl${w.replies === 1 ? "y" : "ies"}${w.rereadPerReply != null ? `, each re-reading about ${fmtNum(w.rereadPerReply)} tokens of conversation` : ""}`,
-    `${fmtNum(w.cacheRead)} tokens read from cache · ${fmtNum(w.fresh)} new input · ${fmtNum(w.output)} output`,
-    ...w.subagents.map((a) => `Subagent ${a.type}: ${fmtNum(a.tokens)} tokens`),
-    ...w.largestOutputs.map((o) => `${o.name} returned about ${fmtNum(Math.round(o.chars / 4))} tokens`),
+    `${fmtNum(w.replies)} repl${w.replies === 1 ? "y" : "ies"}${w.rereadPerReply != null ? `, each re-reading about ${fmtCount(w.rereadPerReply, "token")} of conversation` : ""}`,
+    `${fmtCount(w.cacheRead, "token")} read from cache · ${fmtNum(w.fresh)} new input · ${fmtNum(w.output)} output`,
+    ...w.subagents.map((a) => `Subagent ${a.type}: ${fmtCount(a.tokens, "token")}`),
+    ...w.largestOutputs.map((o) => `${o.name} returned about ${fmtCount(Math.round(o.chars / 4), "token")}`),
   ];
   return `<div class="why-cost"><h4>Why it cost ${w.cost == null ? "what it did" : esc(fmtMoney(w.cost))}</h4><ul class="plain">${parts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></div>`;
 }
@@ -525,7 +526,7 @@ export function whyCostRow(w) {
 /** Up to three habits to try, each a before→after from your own prompts and, when clear, what it was worth. */
 export function suggestionList(list) {
   if (!list?.length) return "";
-  return `<ol class="plain">${list.map((f) => `<li><b>${esc(f.label)}</b>: ${esc(f.tip)}${f.example ? `<p class="rw">${esc(f.example.before)}${f.example.added ? `<ins>${esc(f.example.added)}</ins>` : ""}</p>` : ""}${f.worth ? `<p class="meta">Your prompts that did this cost ${esc(fmtMoney(f.worth.did))} a turn against ${esc(fmtMoney(f.worth.didnt))} (${esc(fmtNum(f.worth.prompts))} prompts).</p>` : ""}</li>`).join("")}</ol>`;
+  return `<ol class="plain">${list.map((f) => `<li><b>${esc(f.label)}</b>: ${esc(f.tip)}${f.example ? `<p class="rw">${esc(f.example.before)}${f.example.added ? `<ins>${esc(f.example.added)}</ins>` : ""}</p>` : ""}${f.worth ? `<p class="meta">Your prompts that did this cost ${esc(fmtMoney(f.worth.did))} a turn against ${esc(fmtMoney(f.worth.didnt))} (${esc(fmtCount(f.worth.prompts, "prompt"))}).</p>` : ""}</li>`).join("")}</ol>`;
 }
 
 /** The prompts' cost header: how many, the median and the top tenth, from priced turns only. */
@@ -552,7 +553,7 @@ export function coachCard(p, ui = {}) {
     ? `<p class="meta" role="status">Asking Claude…</p>`
     : j
       ? `<div class="judged"><h4>Claude's version <span class="meta">(${esc(j.score)} of 100, Haiku)</span></h4><p class="rw">${esc(j.rewrite)}</p>${j.gap ? `<p class="meta">${esc(j.gap)}</p>` : ""}</div>`
-      : `<button type="button" class="btn" data-act="coach-judge" data-session="${esc(p.session)}" data-at="${esc(p.at)}">Show a better version (Claude, about ${esc(fmtNum(p.judgeTokens))} tokens)</button>`;
+      : `<button type="button" class="btn" data-act="coach-judge" data-session="${esc(p.session)}" data-at="${esc(p.at)}">Show a better version (Claude, about ${esc(fmtCount(p.judgeTokens, "token"))})</button>`;
   return `<article class="ccard" aria-labelledby="cc-h" tabindex="-1" id="coach-card">
     <header><h3 id="cc-h">${scoreDot(p.score, p.band)} ${esc(INTENT_LABEL[p.intent])} prompt <span class="meta">${esc(fmtDate(p.at))}</span></h3><button type="button" class="btn ghost" data-act="coach-close">Close</button></header>
     <p class="rw-src">${esc(p.text)}</p>
@@ -589,7 +590,7 @@ export function renderCoach(d, ui = {}) {
   ${section(`Week of ${d.recap.weekOf}`, "Weekly recap", recap)}
   ${d.modelFit?.playbook?.length ? section("From your own prompts in the last 14 days", "Which model for what", playbook(d.modelFit), "Questions rarely need more than Haiku; fixes in a file or two suit Sonnet; cross-file work and hard problems are where Opus pays. A cheaper model is never suggested for a kind of task where your cheaper runs were corrected.") : ""}
   ${section("Newest first · open one for its coaching", "Your prompts", promptCostLine(d.cost) + costSizeLine(d.cost, d.costSizes) + list)}
-  ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${fresh}`)}`;
+  ${section("Your data, your call", "Start fresh", `<p class="note">Deletes this project's prompt scores and the stored text of every prompt so far. Prompts from before the reset won't come back, even when Wit rebuilds its store. Nothing else (tokens, tasks, costs) changes.${d.resetAt ? ` Last started fresh ${esc(fmtDate(d.resetAt))}.` : ""}</p>${ui.aside ? `<p class="notice code-path" role="note">${esc(ui.aside)}</p>` : ""}${fresh}`)}`;
 }
 
 // ---------- Router ----------
@@ -636,9 +637,9 @@ export function renderRouter(d, state = {}) {
       : "Open the dashboard with wit serve to switch it, or run wit router on or wit router off."
   }</span></div>`;
   const tiles = `<div class="kpis">
-    ${tile("Would have saved", fmtMoney(Math.max(0, would.all)), `${fmtPct(d.spend ? Math.max(0, would.all) / d.spend : null)} of ${fmtMoney(d.spend)} across ${fmtNum(d.prompts)} prompts`)}
+    ${tile("Would have saved", fmtMoney(Math.max(0, would.all)), `${fmtPct(d.spend ? Math.max(0, would.all) / d.spend : null)} of ${fmtMoney(d.spend)} across ${fmtCount(d.prompts, "prompt")}`)}
     ${tile("Last 7 days", fmtMoney(Math.max(0, would.week)), "what it would have saved this week")}
-    ${tile("Really saved", fmtMoney(Math.max(0, d.real.saved)), `${d.real.rerouted} reroutes the router made`)}
+    ${tile("Really saved", fmtMoney(Math.max(0, d.real.saved)), `${countOf(d.real.rerouted, "reroute")} the router made`)}
     ${tile("Reroute score", q.avg == null ? "–" : `${q.avg}/100`, `${q.good} good · ${q.mixed} mixed · ${q.poor} poor`, q.avg == null ? null : q.avg >= 80 ? "good" : q.avg >= 50 ? "warn" : "bad")}
   </div>`;
   const buckets = routerBuckets(d.days, sc, period);
@@ -646,7 +647,7 @@ export function renderRouter(d, state = {}) {
     ? `<div class="chart">${stackedBars(buckets.map((b) => ({ label: b.label, values: { saved: Math.max(0, b.saved) } })), ["saved"], { label: `Would have saved per ${period}`, fmt: fmtMoney, keyLabel: () => "would have saved" })}</div>`
     : empty("No prompts yet.");
   const mix = Object.entries(d.mix).map(([r, n]) => `${fmtNum(n)} ${routeName(r)}`).join(" · ");
-  const how = `<details><summary class="meta">How this is estimated</summary><p class="note">Every past prompt is run through today's free rules and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. "Router + Sonnet" also prices anything stronger than Sonnet as Sonnet. It assumes every hint is followed, and Haiku's classifier is not replayed (the regex rules stand in), so treat it as an estimate. Replayed routes: ${esc(mix)}. List prices, not your bill.</p></details>`;
+  const how = `<details><summary class="meta">How this is estimated</summary><p class="note">Every past prompt is run through today's free rules and priced on the route they pick. A delegated prompt keeps its first two main turns on the main model and prices the rest of its main thread at the target model; agents that really ran keep their cost. "Router + Sonnet" also prices anything stronger than Sonnet as Sonnet. It assumes every hint is followed, and Haiku's classifier is not replayed (the regex rules stand in), so treat it as an estimate. Replayed routes: ${esc(mix)}.${d.withoutLines ? ` Prompts read before Wit 2.16.1 have no line count and are replayed as one line: ${fmtNum(d.withoutLines)} of ${fmtNum(d.prompts)}.` : ""} List prices, not your bill.</p></details>`;
   const lever = (l) => `<li><b>${esc(l.title)}</b> <span class="meta">${l.value == null ? esc(l.unit) : `${fmtMoney(l.value)} ${esc(l.unit)}`} · about ${esc(String(l.minutes))} min</span><br><span class="meta">${esc(l.why)}</span></li>`;
   const doing = (l) => `<li>${pill(l.status === "active" ? "good" : "warn", l.status)} <b>${esc(l.title)}</b><br><span class="meta">${esc(l.why)}</span></li>`;
   const lists = `<div class="grid2">
@@ -671,7 +672,7 @@ export function renderRouter(d, state = {}) {
   ${section("Router only: the session stays on its model · Router + Sonnet: it runs on Sonnet", "What it would have saved", `<div class="bar">${seg("router-scenario", sc, { label: "Estimate for", list: [["a", "Router only"], ["b", "Router + Sonnet"]] })}${seg("router-period", period, { label: "Group by", list: [["day", "Day"], ["week", "Week"]] })}</div>${chart}${how}`)}
   ${lists}
   ${section("Newest first · each scored by what happened next", "Where the router sent your prompts", record)}
-  ${section(`${list.length} prompts · biggest saving first`, "Every prompt, and what it would have cost", every)}`;
+  ${section(`${countOf(list.length, "prompt")} · biggest saving first`, "Every prompt, and what it would have cost", every)}`;
 }
 
 // ---------- Practices (PRAC-8, PRAC-10, PRAC-19) ----------
@@ -693,9 +694,6 @@ export const rangeTime = ([lo, hi]) => {
   return `about ${a === b ? a : `${a}–${b}`} ${unit}`;
 };
 const VERDICT = { helping: ["good", "Helping"], hurting: ["bad", "Hurting"], none: ["warn", "No clear difference"] };
-
-/** A count and its noun, plural unless one: "1 session", "3 sessions". */
-const count = (n, noun) => `${n} ${noun}${n === 1 ? "" : "s"}`;
 
 /** What a too-early holdout is short of, first the sessions without it (the scarce arm), or null when nothing is short by count. */
 function practiceShort(c) {
@@ -739,11 +737,11 @@ const verdictWord = (v) => (v === "early" ? "Too early" : VERDICT[v][1]);
  * already asked for it), or a note that it is sessions only (PRAC-34, PRAC-37).
  */
 function practiceArms(c) {
-  const sessions = `${count(c.nWith, "task")} in ${count(c.sWith, "session")} with · ${count(c.nWithout, "task")} in ${count(c.sWithout, "session")} without${c.on ? "" : " · paused: last measured numbers"}`;
+  const sessions = `${countOf(c.nWith, "task")} in ${countOf(c.sWith, "session")} with · ${countOf(c.nWithout, "task")} in ${countOf(c.sWithout, "session")} without${c.on ? "" : " · paused: last measured numbers"}`;
   if (c.runs) {
     const r = c.runs;
     const left = r.prompted ? ` ${r.prompted} left out of without: their delegation prompt already asked for it.` : "";
-    const mixed = c.mixed ? `. ${count(c.mixed, "task")} left out of your sessions: each delegated a subagent run on the other arm, so its work was done both with the rule and without it.` : "";
+    const mixed = c.mixed ? `. ${countOf(c.mixed, "task")} left out of your sessions: each delegated a subagent run on the other arm, so its work was done both with the rule and without it.` : "";
     return `<p class="note pr-arms">Your sessions: ${sessions} · ${verdictWord(c.verdict)}${mixed}</p><p class="note pr-runs">Subagent runs: ${r.nWith} with · ${r.nWithout} without · ${verdictWord(r.verdict)}.${left}</p>`;
   }
   const only = c.sessionOnly ? `<p class="note pr-runs">Measured on your sessions only: this practice is about how the main thread works with its subagents, so a subagent run is not a unit.</p>` : "";
@@ -758,13 +756,13 @@ const practiceOverlap = (c) =>
 function practiceWhy(c) {
   if (c.state === "off") return `<p class="note pr-why">Off. Switch it on to start measuring: 1 session in ${c.holdoutEvery} will run without it on purpose, to compare against.</p>`;
   const arms = `${practiceArms(c)}${practiceOverlap(c)}`;
-  if (c.verdict !== "early") return `${arms}<p class="note pr-why">Judged session by session: ${count(c.sWith, "session")} with it, ${c.sWithout} without.</p>`;
+  if (c.verdict !== "early") return `${arms}<p class="note pr-why">Judged session by session: ${countOf(c.sWith, "session")} with it, ${c.sWithout} without.</p>`;
   const needs = (practiceShort(c) ?? []).map(([have, need, what]) => `Needs ${need} ${what.replace(/ (with|without)$/, " $1 it")}; you have ${have}.`);
   if (c.verdictBy === "runs") {
     const still = needs.length ? `: ${needs[0][0].toLowerCase()}${needs[0].slice(1)}` : ".";
-    return `${arms}<p class="note pr-why">${esc(`Judged run by run: ${count(c.runs.nWith, "subagent run")} with it, ${c.runs.nWithout} without. Your sessions are still too early${still}`)}</p>`;
+    return `${arms}<p class="note pr-why">${esc(`Judged run by run: ${countOf(c.runs.nWith, "subagent run")} with it, ${c.runs.nWithout} without. Your sessions are still too early${still}`)}</p>`;
   }
-  const why = [...needs, `1 session in ${c.holdoutEvery} runs without it on purpose.`, `A typical effect (20 points) needs about ${c.typicalSessions} sessions without it.`];
+  const why = [...needs, `1 session in ${countOf(c.holdoutEvery, "run")} without it on purpose.`, `A typical effect (20 points) needs about ${countOf(c.typicalSessions, "session")} without it.`];
   return `${arms}<p class="note pr-why">${esc(why.join(" "))}</p>`;
 }
 
@@ -773,7 +771,7 @@ function practiceHistory(c) {
   const h = c.history;
   if (!h) return "";
   const v = h.verdict === "early" ? pill("unknown", "Too early since you switched it on") : pill(...[VERDICT[h.verdict][0], `${VERDICT[h.verdict][1]} since you switched it on`]);
-  const side = (label, val, n, s) => `${label}: <b>${esc(fmtPractice(val, c.unit))}</b> (${count(n, "task")}, ${count(s, "session")})`;
+  const side = (label, val, n, s) => `${label}: <b>${esc(fmtPractice(val, c.unit))}</b> (${countOf(n, "task")}, ${countOf(s, "session")})`;
   const agree = h.verdict === "early" || c.verdict === "early" ? "" : h.disagrees ? ` It disagrees with the holdout: the holdout's verdict (${esc(VERDICT[c.verdict][1])}) stands.` : " It agrees with the holdout.";
   return `<div class="pr-history"><div class="eyebrow">Since you switched it on (${esc(fmtDate(h.at))}) · weaker evidence than the holdout</div><p class="note">${v} ${side("Before", h.before, h.nBefore, h.sBefore)} · ${side("since", h.since, h.nSince, h.sSince)}.${agree}</p><p class="note">${esc(h.confounders.join(" "))}</p></div>`;
 }
@@ -799,7 +797,7 @@ function practiceProxies(c) {
     `${pct(p.largeFileGrowth)} into files already 400+ lines`,
     `Not redone within 30 days: AI ${pct(p.survivalAi)}, others ${pct(p.survivalOther)}`,
   ];
-  return `<div class="pr-proxies"><div class="eyebrow">From git, last 30 days (${esc(count(p.commits, "commit"))})</div><p class="note">${esc(parts.join(" · "))}</p></div>`;
+  return `<div class="pr-proxies"><div class="eyebrow">From git, last 30 days (${esc(countOf(p.commits, "commit"))})</div><p class="note">${esc(parts.join(" · "))}</p></div>`;
 }
 
 /** What the unit means where it isn't obvious: parallel's % is a share of time, and lower is better. */
@@ -876,7 +874,7 @@ function practiceGist(c, state) {
   if (c.needsScore) return `<span class="pr-g"><span>Not scored yet</span></span>`;
   if (c.state === "before-after")
     return `${practiceVerdict(c)}<span class="pr-g"><span>Before</span> <b>${esc(fmtPractice(c.history.before, c.unit))}</b> <span>vs since</span> <b>${esc(fmtPractice(c.history.since, c.unit))}</b></span><span class="pr-g"><span>weaker evidence</span></span>`;
-  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${count(c.sWith, "session")} with · ${c.sWithout} without</span></span>`;
+  const sofar = c.gain ? `<span class="pr-g"><span>Saved so far</span> <b>${esc(rangeUsd(c.gain.usd))}</b></span>` : `<span class="pr-g"><span>${countOf(c.sWith, "session")} with · ${c.sWithout} without</span></span>`;
   return `${practiceVerdict(c)}<span class="pr-g"><span>With</span> <b>${esc(fmtPractice(c.with, c.unit))}</b> <span>vs without</span> <b>${esc(fmtPractice(c.without, c.unit))}</b></span>${sofar}`;
 }
 

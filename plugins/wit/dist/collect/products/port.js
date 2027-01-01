@@ -28,6 +28,11 @@ export const productLabel = (family        )         => PRODUCT_LABEL[family    
                
                                                                  
                        
+     
+                                                                                               
+                                                                   
+     
+                    
  
 
 /** One AI coding product: reads what it recorded since the last read into the store. */
@@ -83,9 +88,17 @@ export const productLabel = (family        )         => PRODUCT_LABEL[family    
 
                              
                                      
+     
+                                                                                                   
+                                                                                                    
+                                                                                                
+     
+                   
+                                                                                                                       
+                                      
  
 
-/** An append-only log a product writes, with the parser for its lines: read on from where the last read stopped. */
+/** An append-only log a product writes, with the parser for its lines: read on from where the last read stopped, the parser resumed. */
                              
                  
                
@@ -98,7 +111,7 @@ export const productLabel = (family        )         => PRODUCT_LABEL[family    
                
                                                                                                   
                         
-                                                                                                          
+                                                                                                                                                           
                         
  
 

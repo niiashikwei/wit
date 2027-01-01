@@ -7,7 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 
 import { basename, join } from "node:path";
 import { test } from "node:test";
 import { slug } from "../src/core/paths.ts";
-import { CLI, PLUGIN, Wit } from "./hooks-helpers.ts";
+import { CLI, launcherLines, PLUGIN, Wit } from "./hooks-helpers.ts";
 
 const PROMPT = "SECRET-PROMPT-TEXT fix the parser test";
 const VERSION: string = JSON.parse(readFileSync(join(PLUGIN, ".claude-plugin", "plugin.json"), "utf8")).version;
@@ -51,11 +51,25 @@ test("wit --version, the help's first line and the MCP server's reported version
   assert.equal(JSON.parse(r.stdout.split("\n")[0]!).result.serverInfo.version, VERSION);
 });
 
+// @req ROUTE-9 ROUTE-12
+test("wit mcp, which starts with each session, brings an installed router's files up to its own and leaves settings.json alone", () => {
+  const { w, cli } = seeded();
+  const at = (f: string) => join(w.home, "router", f);
+  assert.equal(cli("router", "on").status, 0);
+  writeFileSync(at("route-prompt.py"), "# an older one\n");
+  const settings = join(w.env.CLAUDE_CONFIG_DIR!, "settings.json");
+  const entry = JSON.stringify({ hooks: { UserPromptSubmit: [{ hooks: [{ type: "command", command: `python3 "${at("route-prompt.py")}"` }] }] } });
+  writeFileSync(settings, entry);
+  assert.equal(ok(cli("mcp"), "mcp"), "");
+  for (const f of ["route-prompt.py", "rules.json"]) assert.equal(readFileSync(at(f), "utf8"), readFileSync(join(PLUGIN, "router", f), "utf8"), f);
+  assert.equal(readFileSync(settings, "utf8"), entry);
+});
+
 // @req PKG-14 PKG-6 PKG-15
 test("every /wit: command, skill and the MCP server start cli.js through the Node launcher with Node's experimental warning off, and each command run as written answers with nothing on stderr", () => {
   const { w } = seeded();
   const where = [...readdirSync(join(PLUGIN, "commands")).map((f) => join(PLUGIN, "commands", f)), ...readdirSync(join(PLUGIN, "skills")).map((d) => join(PLUGIN, "skills", d, "SKILL.md")), join(PLUGIN, ".mcp.json")].filter(existsSync);
-  const lines = where.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/sh "\$\{CLAUDE_PLUGIN_ROOT\}\/bin\/wit-node"((?: --[\w=-]+)*) "\$\{CLAUDE_PLUGIN_ROOT\}\/dist\/surfaces\/cli\.js" ?([a-z]*(?: (?:init|plan))?)/g)].map((m) => ({ f: basename(f), flags: m[1]!.trim(), cmd: m[2]! })));
+  const lines = where.flatMap((f) => launcherLines(readFileSync(f, "utf8")).filter((l) => l.script === "surfaces/cli.js").map((l) => ({ f: basename(f), flags: l.flags, cmd: l.args })));
   const mcp = JSON.parse(readFileSync(join(PLUGIN, ".mcp.json"), "utf8")).mcpServers.wit.args as string[];
   assert.deepEqual(mcp.slice(0, 3), ["${CLAUDE_PLUGIN_ROOT}/bin/wit-node", "--recheck", "--disable-warning=ExperimentalWarning"], ".mcp.json");
   assert.ok(lines.length >= 10, String(lines.length));

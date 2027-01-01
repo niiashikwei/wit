@@ -218,8 +218,8 @@ test("benchmarks: the plan, its likely cost against the budget, a confirm that n
   const cmp = (verdict: string, label: string) => ({ verdict, label });
   const b = (plan: Record<string, unknown>, budget: unknown = null, rounds: unknown[] = []) => ({ suite, plan: { runs: [1, 2, 3, 4], done: 0, estimate: null, unknown: 4, blocked: null, ...plan }, budget, rounds });
   const fresh = renderBench(b({}), { canChange: true });
-  has(fresh, "4 runs to go (1 tasks × 2 arms × 2 each)", "Cost not known yet", "No budget set", 'data-act="bench-open"', "Run the benchmark…", "fresh git clone");
-  has(renderBench(b({ estimate: 3, unknown: 1 }, { amount: 20, left: 12, period: "month" }), { canChange: true, running: true }), "About $3.00, plus 1 runs with no estimate", "$12.00 left of Wit's $20.00 a month", "Running…", "disabled");
+  has(fresh, "4 runs to go (1 task × 2 arms × 2 each)", "Cost not known yet", "No budget set", 'data-act="bench-open"', "Run the benchmark…", "fresh git clone");
+  has(renderBench(b({ estimate: 3, unknown: 1 }, { amount: 20, left: 12, period: "month" }), { canChange: true, running: true }), "About $3.00, plus 1 run with no estimate", "$12.00 left of Wit's $20.00 a month", "Running…", "disabled");
   has(renderBench(b({ estimate: 3, unknown: 0 }, { amount: 20, left: -1, period: "month" })), "About $3.00.", "$0 left", "wit bench run --yes");
   has(renderBench(b({ blocked: "Wit's budget has nothing left." })), "Blocked", "nothing left");
   has(renderBench(b({ runs: [] }), { canChange: true }), "wit bench run --yes");

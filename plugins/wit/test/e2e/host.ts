@@ -1,24 +1,37 @@
-// The page as a desktop-app (claude.ai) host page in the browser specs (UI-32): window.claude.use gives MCP, here
-// over Wit's own /api, and sampling. Like the MCP server (mcp.ts's tools/call), the shim refuses every tool that is
-// neither offered over MCP nor app-visible (HOST_REFUSED, held to the registry by test/host-shim.test.ts), so a page
-// that asks for one in the desktop app fails here as it would there. Each call is kept with its input and the page's
-// time (window.__inputs: [tool, input, Date.now()]).
+// The page as a desktop-app (claude.ai) host page in the browser specs (UI-32): window.claude.use gives MCP and
+// sampling. Each tools/call is answered by the MCP server's own handle() (mcp.ts), so a tool it refuses fails here and
+// an answer it reshapes arrives reshaped; what handle() calls is read from the spec's server by the page itself, so a
+// test sees and routes those reads. Each call is kept with its input and the page's time (window.__inputs:
+// [tool, input, Date.now()]).
 import type { Page } from "@playwright/test";
+import { TOOLS } from "../../src/surfaces/api.ts";
+import { handle } from "../../src/surfaces/mcp.ts";
 
-/** The tools MCP's tools/call refuses (mcp: false and not app): the writes, which go as a POST, the authors tool and Replay TDD's (PRAC-31). */
-export const HOST_REFUSED = [
-  "wit_action_apply", "wit_action_dismiss", "wit_action_undo", "wit_bench_run", "wit_budget_set", "wit_evolution_authors", "wit_item_toggle",
-  "wit_mute", "wit_pick_folder", "wit_practice_score", "wit_practice_toggle", "wit_practices_all", "wit_prompts_reset", "wit_rate_set", "wit_replay_cancel",
-  "wit_replay_run", "wit_replay_status", "wit_router_toggle", "wit_router_tune", "wit_scan", "wit_targets_init", "wit_trial_end",
-  "wit_trial_start", "wit_unmute",
-];
+/** A tool's answer from the spec's server, asked for in the page: a write (the Coach's feedback) goes as the POST that server takes. */
+const answerIn = (page: Page, tool: string, input: Record<string, unknown>) =>
+  page.evaluate(async ([name, args, write]) => {
+    const qs = new URLSearchParams();
+    for (const [a, b] of Object.entries(args)) if (b != null && b !== "") qs.set(a, String(b));
+    const r = write
+      ? await fetch(`/api/${name}`, { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(args) })
+      : await fetch(`/api/${name}?${qs}`);
+    const body = await r.json();
+    if (!r.ok) throw new Error(body.error);
+    return body as unknown;
+  }, [tool, input, !!TOOLS.find((t) => t.name === tool)?.write] as const);
 
-/** The writes MCP does take (the Coach's feedback): Wit's own server takes them only as a POST. */
-const POSTED = ["wit_prompt_feedback", "wit_model_feedback"];
+type CallResult = { result: { content: { text: string }[]; structuredContent?: unknown; isError?: true } };
+/** What the page gets for a tools/call: the structured answer, a list (which MCP sends as text only) read from its text, or why it failed. */
+async function callTool(page: Page, name: string, input: Record<string, unknown>) {
+  const { result } = (await handle({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name, arguments: input } }, { call: (n, args) => answerIn(page, n, args) })) as CallResult;
+  const text = result.content[0]!.text;
+  return result.isError ? { error: text } : { payload: result.structuredContent ?? JSON.parse(text) };
+}
 
-/** Makes the page a desktop-app host page: window.claude.use gives MCP (over Wit's own /api) and sampling. */
+/** Makes the page a desktop-app host page: window.claude.use gives MCP and sampling. */
 export async function asHost(page: Page, o: { approval?: boolean; mcp?: boolean; sample?: boolean; fail?: string } = {}) {
-  await page.addInitScript(([opts, refused, posted]) => {
+  await page.exposeFunction("__mcp", (tool: string, input: Record<string, unknown>) => callTool(page, tool, input));
+  await page.addInitScript((opts) => {
     const w = window as any;
     w.__asked = [];
     w.__inputs = [];
@@ -34,16 +47,9 @@ export async function asHost(page: Page, o: { approval?: boolean; mcp?: boolean;
               w.__inputs.push([tool, input, Date.now()]);
               if (opts.fail) throw { code: opts.fail };
               if (!w.__approved) throw { code: "approval_required" };
-              if (refused.includes(tool)) throw { code: "tool_error", message: `${tool} is not offered over MCP` };
-              const write = posted.includes(tool);
-              const qs = new URLSearchParams();
-              for (const [a, b] of Object.entries(input ?? {})) if (b != null && b !== "") qs.set(a, String(b));
-              const r = write
-                ? await fetch(`/api/${tool}`, { method: "POST", headers: { "content-type": "application/json", "x-wit": "1" }, body: JSON.stringify(input) })
-                : await fetch(`/api/${tool}?${qs}`);
-              const body = await r.json();
-              if (!r.ok) throw { code: "tool_error", message: body.error };
-              return { payload: body };
+              const out = await w.__mcp(tool, input ?? {});
+              if (out.error) throw { code: "tool_error", message: out.error };
+              return out;
             },
           };
         }
@@ -59,5 +65,5 @@ export async function asHost(page: Page, o: { approval?: boolean; mcp?: boolean;
         return null;
       },
     };
-  }, [o, HOST_REFUSED, POSTED] as const);
+  }, o);
 }

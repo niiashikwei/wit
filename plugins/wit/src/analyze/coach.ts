@@ -12,7 +12,7 @@ import { type Cuts, DEFAULT_CUTS, DEMANDS, type Demand, type Fit, fitAll, fitVie
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { relPath } from "../core/paths.ts";
-import { estimateTokens, judgePrompt, type Judged } from "../improve/promptJudge.ts";
+import { askJudge, estimateTokens, parseJudged, REPLY_TOKENS, sentTokens, type Judged } from "../improve/promptJudge.ts";
 import { COST_SIZES, sizeCounts, taskSize } from "./costSize.ts";
 import { type Range, since } from "./metrics.ts";
 import type { Task } from "./tasks.ts";
@@ -77,6 +77,10 @@ function recentShingles(db: DatabaseSync): Set<string>[] {
     recentCache.set(db, (r = rows.map((x) => shingles(x.text))));
   }
   return r;
+}
+/** Forgets those word sets, for a caller that has undone what it stored: they are read from the store again. */
+export function forgetRecent(db: DatabaseSync): void {
+  recentCache.delete(db);
 }
 
 interface Row { session: string; at: number; intent: Intent; skills_json: string; dup: number; judged: string | null; judged_at: number | null; text: string | null }
@@ -447,10 +451,14 @@ export function judge(db: DatabaseSync, session: string, at: number, now: number
     { intent: string; judged: string | null; judged_at: number | null; text: string | null } | undefined;
   if (!r?.text) throw new Error("No such prompt (it may have been reset).");
   if (r.judged && now - r.judged_at! < DAY) return { cached: true, at: r.judged_at!, ...(JSON.parse(r.judged) as Judged) };
-  const j = judgePrompt(r.text, r.intent);
-  // Wit's own spend (BUD-2): an estimate at Haiku's list price, as the judge's cost was shown.
-  // Its tokens (BUD-7) are the same estimate: the rubric and prompt at about 4 characters a token, plus the reply.
-  recordSpend({ at: now, part: "judge", usd: costOf("claude-haiku-4-5", { tokensIn: estimateTokens(r.text), tokensOut: 300, tokensCached: 0 }), count: 1, tokens: estimateTokens(r.text), est: true, ...(project ? { project } : {}) });
+  // A judge that could not be run throws here, before anything is spent or recorded.
+  const out = askJudge(r.text, r.intent);
+  // Wit's own spend (BUD-2): an estimate at Haiku's list price, as the judge's cost was shown, recorded
+  // as soon as the model has answered, whether or not the answer can be used. Its tokens (BUD-7) are the
+  // same estimate: the rubric and prompt at about 4 characters a token in, plus the reply's allowance out.
+  recordSpend({ at: now, part: "judge", usd: costOf("claude-haiku-4-5", { tokensIn: sentTokens(r.text), tokensOut: REPLY_TOKENS, tokensCached: 0 }), count: 1, tokens: estimateTokens(r.text), est: true, ...(project ? { project } : {}) });
+  // An answer that can't be used throws here and is not cached: "try again" asks, and records, again.
+  const j = parseJudged(out);
   db.prepare("update prompt_scores set judged = ?, judged_at = ? where session = ? and at = ?").run(JSON.stringify(j), now, session, at);
   return { cached: false, at: now, ...j };
 }
@@ -479,7 +487,7 @@ export function feedback(db: DatabaseSync, session: string, at: number, skill: s
  */
 export function resetPrompts(db: DatabaseSync, now: number, opts: { forget?: boolean } = {}) {
   const forget = opts.forget !== false;
-  recentCache.delete(db);
+  forgetRecent(db);
   const scores = Number(db.prepare("delete from prompt_scores").run().changes);
   const texts = forget ? Number(db.prepare("update prompts set text = null where at <= ? and text is not null").run(now).changes) : 0;
   // Applied actions keep their backups: undo must still work after a fresh start.

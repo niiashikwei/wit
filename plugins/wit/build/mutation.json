@@ -14,15 +14,15 @@
   ],
   "equivalent": [
     {
-      "id": "src/hooks/store.ts:81:36 0o600 → 385",
+      "id": "src/hooks/store.ts:119:36 0o600 → 385",
       "reason": "chmodSync(path, 0o600) on the next line sets the salt file's mode whatever writeFileSync used; the test checks the file ends up 0600"
     },
     {
-      "id": "src/hooks/store.ts:225:20 > → >=",
+      "id": "src/hooks/store.ts:301:20 > → >=",
       "reason": "with one word, words[1] is undefined and SUBCOMMANDS.has(undefined) is false, so the result is the same"
     },
     {
-      "id": "src/hooks/practices.ts:254:20 && → ||",
+      "id": "src/hooks/practices.ts:252:20 && → ||",
       "reason": "the guard only spares the SubagentStart hook a read of arms.jsonl: appendArms itself writes nothing when there are no practices or metrics are off, so with || the hook reads the file and records the same"
     },
     {
@@ -34,23 +34,23 @@
       "reason": "worst(): two statuses at the same ORDER index are the same string, so returning s or w is the same"
     },
     {
-      "id": "src/improve/compare.ts:250:162 0 → 1",
+      "id": "src/improve/compare.ts:251:162 0 → 1",
       "reason": "an unpriced session's costPerPrompt unit has den 0, and bootstrap drops every den <= 0 unit before reading num"
     },
     {
-      "id": "src/improve/compare.ts:251:159 0 → 1",
+      "id": "src/improve/compare.ts:252:159 0 → 1",
       "reason": "the same for tokensPerPrompt on a session with no replies"
     },
     {
-      "id": "src/improve/compare.ts:342:55 > → >=",
+      "id": "src/improve/compare.ts:343:55 > → >=",
       "reason": "only reached when |mb - ma| > 14 days, so mb never equals ma there"
     },
     {
-      "id": "src/core/pricing.ts:251:111 0 → 1",
+      "id": "src/core/pricing.ts:287:111 0 → 1",
       "reason": "savingRange with no context: cache writes are capped by tokensIn, which is 0 there, so a 1 for tokensWrite is capped back to 0"
     },
     {
-      "id": "src/core/pricing.ts:251:142 0 → 1",
+      "id": "src/core/pricing.ts:287:142 0 → 1",
       "reason": "the same for tokensWrite1h"
     },
     {

@@ -111,6 +111,7 @@ test("complexity: share over 10, p50, p90 and max over the scanned functions (te
   ]);
   assert.deepEqual([c.filesScanned, c.filesSkipped, c.pending, c.scannedAt], [3, 0, 3, NOW - DAY]);
   assert.ok(c.notes.some((n) => /3 files are still to scan/.test(n)));
+  assert.ok(new Seed().file("src/a.ts", 10, [3]).scanned(1).run().notes.some((n) => /^1 file is still to scan/.test(n)), "one is one");
   // Scanned, but no functions: a reason, not zeros.
   const e = new Seed().file("src/x.ts", 3, []).scanned().run();
   assert.equal(e.complexity.reason, "no functions found in the scanned code");

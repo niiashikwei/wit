@@ -26,7 +26,7 @@ const blank = (over: Partial<HealthInputs> = {}): HealthInputs => ({
 // @req TARGET-3
 test("a target in a unit other than percent shows its raw number in the label", () => {
   const db = openStore(":memory:");
-  const target = { metric: { id: "tokens.cacheHitRate" }, status: "met" as const, label: "Input served from cache", direction: "lower" as const, unit: "count" as const, target: 42 };
+  const target = { metric: { id: "tokens.cacheHitRate" }, label: "Input served from cache", direction: "lower" as const, unit: "count" as const, target: 42 };
   const x = blank({ tasks: { totals: { tasks: 0, corrected: 0, cacheHit: 0.9 } }, targets: [target] });
   const m = health(db, "7d", NOW, x).stages.flatMap((s) => s.metrics).find((mm) => mm.id === "tokens.cacheHitRate")!;
   assert.equal(m.target, "your target: input served from cache ≤ 42");

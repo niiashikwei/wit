@@ -31,16 +31,16 @@ after(() => {
   rmSync(tmp, { recursive: true, force: true });
 });
 
-/** A store with sessions in two products, a session per day. */
-function seeded(root: string) {
+/** A store with sessions in two products, a session per day over the 12 days before `now`. */
+function seeded(root: string, now = NOW) {
   const p = project(root, { db: ":memory:", projectsDir: join(tmp, "none") });
   const use = p.db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached, product) values (?, ?, ?, 'claude-sonnet-4-5', ?, 100, 0, ?)");
   const prompt = p.db.prepare("insert into prompts (session, at, text, product) values (?, ?, 'do it', ?)");
   for (let i = 0; i < 12; i++)
     for (const product of ["claude-code", "codex"]) {
       const s = `${product}-${i}`;
-      use.run(s, `${s}-m`, NOW - (i + 1) * DAY, product === "codex" ? 500 : 5000, product);
-      prompt.run(s, NOW - (i + 1) * DAY, product);
+      use.run(s, `${s}-m`, now - (i + 1) * DAY, product === "codex" ? 500 : 5000, product);
+      prompt.run(s, now - (i + 1) * DAY, product);
     }
   return p;
 }
@@ -205,7 +205,9 @@ test("prompt text is left out unless asked for", async () => {
 test("the CLI's targets, budget, compare and export commands", async () => {
   const root = join(tmp, "cli");
   mkdirSync(root, { recursive: true });
-  seeded(root);
+  // The CLI reads the clock, so its sessions are seeded before today: seeded before NOW, they leave the default 30 days once NOW is a month old.
+  const today = Date.now();
+  seeded(root, today);
   const out: string[] = [], err: string[] = [], codes: number[] = [];
   const io = { log: (l: string) => void out.push(l), error: (l: string) => void err.push(l), exit: (c: number) => void codes.push(c), status: () => {} };
   const run = (...a: string[]) => main([...a, "--project", root], io);
@@ -231,7 +233,7 @@ test("the CLI's targets, budget, compare and export commands", async () => {
   assert.match(out.pop()!, /^No budget set/);
   await run("compare");
   assert.match(out.pop()!, /^Codex CLI against Claude Code: |^Claude Code against Codex CLI: /);
-  await run("compare", "--at", new Date(NOW - 6 * DAY).toISOString().slice(0, 10), "--days", "60");
+  await run("compare", "--at", new Date(today - 6 * DAY).toISOString().slice(0, 10), "--days", "60");
   assert.match(out.pop()!, /^Since /);
   const file = join(tmp, "snap.html");
   await run("export", "--out", file);

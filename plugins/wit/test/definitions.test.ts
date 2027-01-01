@@ -131,6 +131,23 @@ test("every metric a tool declares is in its answer and defined", () => {
   assert.deepEqual([bandOf.restore(1000), bandOf.restore(2 * 3_600_000), bandOf.restore(2 * 86_400_000), bandOf.restore(30 * 86_400_000), bandOf.restore(null)], ["elite", "high", "medium", "low", null]);
 });
 
+// @req PRICE-3 DEF-3
+test("with only unpriced usage, cost per deploy and per AI commit are empty in their tools' answers, never 0, and their definitions say priced usage", () => {
+  const r = mkdtempSync(join(tmpdir(), "wit-def-"));
+  execFileSync("git", ["init", "-q", r]);
+  const p = project(r, { db: ":memory:", projectsDir: mkdtempSync(join(tmpdir(), "wit-defp-")) });
+  const now = Date.now(), day = now - 86_400_000;
+  p.db.prepare("insert into usage (session, message_id, at, model, tokens_in, tokens_out, tokens_cached) values ('s', 'm1', ?, 'mystery-model', 2000000, 900000, 100000)").run(day);
+  p.db.prepare("insert into commits (sha, at, authored_at, landed, is_merge, subject, ai, added) values ('l1', ?, ?, 1, 0, 'fix', 1, 10)").run(day, day);
+  p.db.prepare("insert into deploys (id, at, source, sha, status) values ('git:l1', ?, 'git', 'l1', 'success')").run(day);
+  const run = (name: string) => TOOLS.find((t) => t.name === name)!.run(p, {}, now) as Record<string, any>;
+  const d = run("wit_dora");
+  assert.deepEqual([d.deploys, d.cost], [1, { total: null, perDeploy: null, unpriced: 3_000_000 }]);
+  const e = run("wit_quality").efficiency;
+  assert.deepEqual([e.cost, e.costPerCommit, e.unpriced, e.tokensPerCommit], [null, null, 3_000_000, 2_900_000]);
+  for (const id of ["cost.perDeploy", "cost.perCommit"]) assert.match(definition(id)!.definition, /priced usage/, id);
+});
+
 // @req DEF-4
 test("wit_definitions returns the registry, one metric, or one view; MCP descriptions name metric ids", () => {
   assert.equal((answer("wit_definitions") as { definitions: unknown[] }).definitions.length, DEFINITIONS.length);

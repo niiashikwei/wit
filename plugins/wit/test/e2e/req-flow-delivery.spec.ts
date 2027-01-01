@@ -12,7 +12,7 @@
 import assert from "node:assert/strict";
 import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit } from "../../web/src/format.js";
+import { countOf, fmtMoney, fmtMs, fmtNum, fmtPct, fmtUnit } from "../../web/src/format.js";
 import { answersFor, openPage, ready, settle, uiTest, type Page, type Suite } from "./fixtures.ts";
 import { commit, HOUR, MIN, NOW, projectDir, reviewRun, Session, shaOf, writeSession } from "./req-flow-seed.ts";
 
@@ -211,7 +211,7 @@ test("each review agent's runs, change requests, catch rate and cost, the overal
   const { page, errors } = await openPage(S, "#cost?details=1");
   await page.waitForSelector("#v-ai .kpi");
   const k = (await kpis(page, "#v-ai"))["Reviewers' catch rate"]!;
-  assert.deepEqual([k.value, k.sub], [fmtPct(1 / 13), "1 change requests in 13 verdicts"]);
+  assert.deepEqual([k.value, k.sub], [fmtPct(1 / 13), "1 change request in 13 verdicts"]);
   const rows = await tableRows(page, "#v-ai", "Reviewers");
   assert.deepEqual(rows, rv.map((r) => [r.name, String(r.runs), String(r.changes), fmtPct(r.catchRate), fmtMoney(r.cost)]));
   // Hovering the cost shows what each change request cost.
@@ -259,7 +259,7 @@ test("Cost's AI effectiveness: AI co-authored share of commits and lines, redone
     ["Tokens per AI line", fmtNum(q.efficiency.tokensPerLine), "new tokens ÷ lines added"],
     ["Cache hit rate", fmtPct(q.efficiency.cacheHit), "higher is cheaper"],
     ["Compactions", "1", `in ${q.process.sessions} sessions · they shrink the context`],
-    ["Corrections", fmtPct(q.process.correctionRate), `${q.process.corrections ?? 0} prompts pushed back`],
+    ["Corrections", fmtPct(q.process.correctionRate), countOf(q.process.corrections ?? 0, "prompt") + " pushed back"],
     ["Interrupts", "1", "you stopped Claude mid-task"],
     ["Permission denials", "1", "tool calls you turned down"],
     ["Tool calls failing", fmtPct(q.process.toolErrorRate, 1), `${fmtNum(q.process.toolCalls)} calls`],

@@ -2,7 +2,7 @@
 // for each arm, the All switch, broken state, write errors, the latency budget, the hook's
 // registration, and the reviewers' PRACTICE-VERDICT line (PRAC-3, PRAC-4, PRAC-5, PRAC-6, PRAC-14).
 import assert from "node:assert/strict";
-import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -11,7 +11,7 @@ import { reviewers } from "../src/analyze/flow.ts";
 import { agentVerdict, practiceVerdictOf } from "../src/collect/parse.ts";
 import { openStore } from "../src/core/store.ts";
 import { armOf, HOLDOUT_EVERY, PRACTICES, practiceRules, practicesDir, readArms } from "../src/hooks/practices.ts";
-import { stateDir } from "../src/hooks/store.ts";
+import { h, loadState, stateDir, withState } from "../src/hooks/store.ts";
 import { setAllPractices, setPractice } from "../src/surfaces/practices.ts";
 import { PLUGIN, Wit } from "./hooks-helpers.ts";
 
@@ -190,4 +190,22 @@ test("a session's arm is recorded once, even when its own state was lost between
   practiceRules(s);
   assert.deepEqual(readArms().filter((a) => a.s === s).map((a) => a.id).sort(), ["plan", "research", "tdd"]);
   assert.equal(readFileSync(join(practicesDir(), "arms.jsonl"), "utf8").trim().split("\n").length, 3);
+});
+
+// @req PRAC-5 HOOK-3
+test("while another hook holds the session's state the prompt still gets its rules, and that hook's change is not lost", () => {
+  fresh();
+  stateOf(["tdd"]);
+  const s = sessionIn("with", ["tdd"]);
+  withState(h(s), (state) => void (state.denied.f = 9));
+  const held = join(stateDir(), `${h(s)}.lock`);
+  writeFileSync(held, "");
+  utimesSync(held, Date.now() / 1000 + 3600, Date.now() / 1000 + 3600); // held however slow this machine is
+  const rules = practiceRules(s);
+  assert.match(rules!, /Wit practices/);
+  assert.deepEqual(loadState(h(s)), { denied: { f: 9 }, bash_warn: {}, saved: 0 }, "nothing written without the lock");
+  rmSync(held);
+  assert.equal(practiceRules(s), rules);
+  assert.deepEqual(loadState(h(s)), { denied: { f: 9 }, bash_warn: {}, saved: 0, arms: { tdd: "with" } });
+  assert.deepEqual(readArms().map((a) => a.id), ["tdd"], "recorded once");
 });

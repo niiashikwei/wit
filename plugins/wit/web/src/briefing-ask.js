@@ -5,7 +5,7 @@
 // answers) is briefing.js' briefAskBlock.
 import { esc } from "./format.js";
 import { toHash } from "./nav.js";
-import { BRIEF_TRY, briefAssume, briefHref, briefItem, briefItemHref, briefNoPrice, briefPageLabel, briefPriced, briefRef, briefUsd, briefValueSub } from "./briefing.js";
+import { BRIEF_TRY, briefAssume, briefCounted, briefHref, briefInstead, briefItem, briefItemHref, briefNoPrice, briefPageLabel, briefPriced, briefRef, briefUsd, briefValueSub } from "./briefing.js";
 
 const BRIEF_STOP = new Set("a an the is are was were be am i me my we our us you your it its this that there here of to in on at for and or but with by from as about do does did can could should would will what whats which who how when where why please tell show give now so just any all".split(" "));
 /** A question as plain lower-case words: apostrophes and punctuation dropped. */
@@ -36,8 +36,9 @@ function briefAskFix(b) {
   return briefA(`The biggest win is ${briefNum(win)} “${esc(win.title)}”: ≈${briefUsd(win.expectedUsdMonth)} a month expected${esc(briefAssume(win))}.`, `${first}<p>${esc(win.act.how)}. <a href="${esc(briefHref(win.page))}">Open ${esc(briefPageLabel(win.page))}</a></p>`);
 }
 function briefAskWorth(b) {
-  const n = b.items.filter(briefPriced).length;
-  return briefA(`≈${briefUsd(b.totals.expectedUsdMonth)} a month expected from ${n} priced ${n === 1 ? "change" : "changes"}: ${esc(briefValueSub(b))}.`, "<p>Each is its value × how sure. Critical items and the Keep are in no sum.</p>");
+  const n = b.items.filter(briefCounted).length;
+  const instead = b.items.filter((x) => x.alternativeTo).map((x) => `<p>${briefNum(x)}: ${esc(briefInstead(x, b))}.</p>`).join("");
+  return briefA(`≈${briefUsd(b.totals.expectedUsdMonth)} a month expected from ${n} priced ${n === 1 ? "change" : "changes"}: ${esc(briefValueSub(b))}.`, `<p>Each is its value × how sure. Critical items and the Keep are in no sum.</p>${instead}`);
 }
 function briefAskFlagged(b) {
   const xs = b.flagged.map((id) => briefItem(b, id)).filter(Boolean);

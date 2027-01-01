@@ -48,6 +48,22 @@ async function hostPage(S: { base: string; browser: { newPage: () => Promise<Pag
 }
 const asked = (page: Page) => page.evaluate(() => (window as any).__inputs as [string, Record<string, unknown>][]);
 
+// @req UI-32 ARCH-9 ARCH-36
+test("in the desktop app Code › Map draws the project's files and the API level opens, from the answers MCP gives, with no Mute", async ({ S }) => {
+  for (const [hash, shows, text] of [["#code", '#sum-code .hx-map a.hx-cell[data-path="src/api/a.ts"]', "a.ts"], ["#code?focus=api%3A", "#sum-code #cv-pic-h", "Endpoints"]] as const) {
+    const page = await S.browser.newPage();
+    const w = watch(page);
+    await asHost(page);
+    await page.goto(S.base + hash, { waitUntil: "domcontentloaded" });
+    await ready(page, "code");
+    await page.waitForSelector(shows, { state: "attached" });
+    assert.equal(await page.$eval(shows, (e) => e.textContent), text, hash);
+    assert.equal(await page.locator(".hm-mute").count(), 0, "nothing can be changed here");
+    assert.deepEqual(w.errors, [], hash);
+    await page.close();
+  }
+});
+
 // @req UI-32 ARCH-25 PRAC-31
 test("in the desktop app History is read over MCP through the app-only _page and _frames, with no stream: the summary fills in, marks are \"AI (<product>)\" or \"no AI mark\" with no author named, no Mute or Replay is drawn, and a link to HEAD names its commit", async ({ S }) => {
   const { page, errors, requests } = await hostPage(S, "#code?focus=src%2Fapi&from=v1.0.0&to=HEAD&sel=src%2Fapi%2Fa.ts");

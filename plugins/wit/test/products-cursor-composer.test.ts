@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { composerEvents } from "../src/collect/products/cursor/composer.ts";
 import type { ParsedEvent } from "../src/collect/products/port.ts";
+import { oddContent } from "./products-contract.ts";
 
 const of = <K extends ParsedEvent["type"]>(events: ParsedEvent[], type: K) => events.filter((e): e is Extract<ParsedEvent, { type: K }> => e.type === type);
 const C = "c0ffee00-1111-2222-3333-444455556666";
@@ -94,3 +95,10 @@ test("a message that's missing, or a conversation without an id, a time or messa
   assert.deepEqual(composerEvents({ composerId: C, conversation: [user("b1", "hi")] }, () => undefined), [], "no time to place it at");
   for (const junk of [null, 7, {}, { composerId: 5 }, { composerId: C, createdAt: T0 }]) assert.deepEqual(composerEvents(junk, () => undefined), []);
 });
+
+// A conversation with odd content, and then each of its messages with odd content.
+const ODD = composer([user("b1", "hi", { createdAt: T0 }), ai("b2", { createdAt: T1, tokenCount: { inputTokens: 3, outputTokens: 4 }, modelInfo: { modelName: "gpt-5" }, toolFormerData: tool("run_terminal_cmd", { command: "npm test" }, "completed", { output: "ok", exitCodeV2: 0 }) })]);
+// @req PROD-8 DATA-17
+test("Cursor's conversation: a well-formed one with odd content is never thrown on, and never stops the read", oddContent([ODD.composer, { composerId: C, createdAt: T0, conversation: [...ODD.bubbles.values()] }], (c) => composerEvents(c, (id) => ODD.bubbles.get(id)), { family: "cursor" }));
+// @req PROD-8 DATA-17
+test("Cursor's message: a well-formed one with odd content is never thrown on, and never stops the read", oddContent([...ODD.bubbles.values()], (b) => composerEvents(ODD.composer, (id) => (id === b.bubbleId ? b : ODD.bubbles.get(id))), { family: "cursor" }));

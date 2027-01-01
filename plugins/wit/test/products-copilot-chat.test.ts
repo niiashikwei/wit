@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chatEvents } from "../src/collect/products/copilot/chat.ts";
 import type { ParsedEvent } from "../src/collect/products/port.ts";
+import { oddContent } from "./products-contract.ts";
 
 const of = <K extends ParsedEvent["type"]>(events: ParsedEvent[], type: K) => events.filter((e): e is Extract<ParsedEvent, { type: K }> => e.type === type);
 const S = "4d28ebb7-67c4-438b-ae44-e33b36b1617c";
@@ -61,3 +62,6 @@ test("a request without a time, or with no text, is skipped; a session with noth
   assert.deepEqual(of(odd, "prompt").length, 2);
   assert.deepEqual(of(odd, "session").map((s) => [s.session.startedAt, s.session.endedAt]), [[T0, T0]], "falls back to the requests' times");
 });
+
+// @req PROD-8 DATA-17
+test("Copilot's chat: a well-formed session with odd content is never thrown on, and never stops the read", oddContent([session([request("hi", [tool("copilot_readFile", { invocationMessage: { value: "x" } }), tool("mcp_github_get_issue"), edit("/p/a.ts")], { result: { metadata: { toolCallRounds: [{ toolCalls: [{ id: "t", name: "x", arguments: "{}" }] }], promptTokens: 3, outputTokens: 4 }, timings: { totalElapsed: 5 } } })])], chatEvents, { family: "copilot" }));

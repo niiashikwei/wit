@@ -13,7 +13,7 @@ import assert from "node:assert/strict";
 import { expect } from "@playwright/test";
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { axe, media, NOW, openPage, shots, uiTest, type OpenOptions, type Page, type Suite } from "./fixtures.ts";
+import { axe, media, NOW, openPage, ready, shots, uiTest, watch, type OpenOptions, type Page, type Suite } from "./fixtures.ts";
 
 // A benchmark suite (the Bench confirm), a busier newer project the picker must not open on, and a
 // Codex session for the product lens.
@@ -86,6 +86,19 @@ test("with nothing saved, the one project control names the project the server r
   assert.equal(await page.$("#project"), null, "one control: no second picker");
   assert.deepEqual(errors, []);
   await page.close();
+});
+
+// @req UI-11
+test("a link named after a built-in object member opens Overview, or its old tab's View, with no error", async ({ S }) => {
+  for (const [hash, view, address] of [["#constructor", "overview", "#constructor"], ["#quality?metric=constructor", "code", "#code?metric=constructor&pic=tests"]] as const) {
+    const page = await S.browser.newPage();
+    const { errors } = watch(page);
+    await page.goto(S.base + hash, { waitUntil: "domcontentloaded" });
+    await ready(page, view);
+    assert.equal(await page.evaluate(() => location.hash), address);
+    assert.deepEqual(errors, [], hash);
+    await page.close();
+  }
 });
 
 // @req UI-13

@@ -16,7 +16,7 @@ const CODEX = "product:codex";
 export interface RolloutOptions {
   /** The session the rollout counts in: its own, or its parent's for a subagent. */
   session: string;
-  /** The model in use where reading starts (a refresh may start mid-turn). */
+  /** The rollout's first model: the one in use where reading starts when no earlier read remembered another. */
   model: string | null;
   /** For a subagent: the tool its tokens are charged to. Its user messages are its parent's instructions, not prompts. */
   agentToolId?: string;
@@ -107,6 +107,12 @@ export function createRolloutParser(opts: RolloutOptions): LineParser {
       const events = record(d.type, d.payload, at);
       return events.length ? [...events, { type: "session", session: { id: session, family: "codex", startedAt: at, endedAt: at } }] : [];
     },
+    // The model in use is all a later read needs: the calls awaiting their output only feed edits and test runs, which the store doesn't keep.
+    state: () => JSON.stringify({ model }),
+    resume(state: string | null) {
+      const kept = parse(state)?.model;
+      model = typeof kept === "string" ? kept : opts.model;
+    },
   };
 }
 
@@ -123,9 +129,21 @@ function failed(text: string): boolean {
   return code !== null && code[1] !== "0";
 }
 
-/** A JavaScript string literal's value: double-quoted ones are JSON; others lose their quotes and escapes. */
+/** What a JavaScript escape of one letter stands for; any other escaped character stands for itself. */
+const ESCAPES: Record<string, string> = { n: "\n", t: "\t", r: "\r", b: "\b", f: "\f", v: "\v", 0: "\0" };
+
+/**
+ * A JavaScript string literal's value, whatever its quotes, with its escapes read as JavaScript reads
+ * them (\n, \x41, \u00e9, \u{1F600}; \' and \$ are ' and $). Never JSON: a script's literal may hold
+ * escapes and raw control characters JSON has none of. A code point past the last one is dropped.
+ */
 function literal(quoted: string): string {
-  return quoted.startsWith('"') ? JSON.parse(quoted) : quoted.slice(1, -1).replace(/\\(.)/g, "$1");
+  return quoted.slice(1, -1).replace(/\\(?:u\{([0-9a-fA-F]+)\}|u([0-9a-fA-F]{4})|x([0-9a-fA-F]{2})|(.))/g, (_, braced, u, x, c) => {
+    const hex = braced ?? u ?? x;
+    if (hex === undefined) return ESCAPES[c] ?? c;
+    const point = parseInt(hex, 16);
+    return point > 0x10ffff ? "" : String.fromCodePoint(point);
+  });
 }
 
 function parse(text: unknown): Json | null {

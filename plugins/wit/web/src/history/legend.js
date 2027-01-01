@@ -3,7 +3,7 @@
 // accessible names all read it, so what the legend shows is what a cell is drawn with and what its name says.
 // Also: a file's severity from its flags, its tone under each Colour by, and its name. Pure. Names carry an hx
 // prefix: the page bundle shares one scope.
-import { fmtNum, fmtPct } from "../format.js";
+import { fmtCount, fmtNum, fmtPct } from "../format.js";
 import { PRODUCT_ORDER, productLabel } from "../lens.js";
 
 /** Severity's words, calm to severe. */
@@ -141,7 +141,7 @@ export const HX_COLOURS = {
     tone: (f) => (f.complexity == null ? "hx-none" : `hx-s${[5, 10, 20, 40].filter((t) => f.complexity > t).length}`),
     value: (f) => (f.complexity == null ? "max complexity not measured" : `${hxMax(f)}complexity ${fmtNum(f.complexity)}`),
   },
-  churn: { ramp: ["Least", "Some", "More", "Much", "Most"], word: "churn", tone: (f, all) => `hx-s${hxShare(f.churn, Math.max(0, ...all.map((x) => x.churn)))}`, value: (f) => `churn ${fmtNum(f.churn)} lines` },
+  churn: { ramp: ["Least", "Some", "More", "Much", "Most"], word: "churn", tone: (f, all) => `hx-s${hxShare(f.churn, Math.max(0, ...all.map((x) => x.churn)))}`, value: (f) => `churn ${fmtCount(f.churn, "line")}` },
   coverage: {
     ramp: ["90% or more", "80 to 89%", "60 to 79%", "40 to 59%", "Under 40%"], word: "coverage",
     tone: (f) => (f.coverage == null ? "hx-none" : `hx-s${[0.9, 0.8, 0.6, 0.4].filter((t) => f.coverage < t).length}`),
@@ -150,7 +150,7 @@ export const HX_COLOURS = {
   size: {
     ramp: ["Smallest", "Small", "Medium", "Large", "Largest"], word: "size",
     tone: (f, all) => (f.nloc == null ? "hx-none" : `hx-s${hxShare(f.nloc, Math.max(0, ...all.map((x) => x.nloc ?? 0)))}`),
-    value: (f) => (f.nloc == null ? "size not measured" : `${fmtNum(f.nloc)} code lines`),
+    value: (f) => (f.nloc == null ? "size not measured" : fmtCount(f.nloc, "code line")),
   },
   who: {
     ramp: null, word: "who wrote it",

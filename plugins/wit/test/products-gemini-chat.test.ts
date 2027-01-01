@@ -3,6 +3,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { chatEvents } from "../src/collect/products/gemini-cli/chat.ts";
 import type { ParsedEvent } from "../src/collect/products/port.ts";
+import { oddContent } from "./products-contract.ts";
 
 const T0 = "2026-07-21T09:40:00.000Z", T1 = "2026-07-21T09:41:00.000Z", T2 = "2026-07-21T09:45:00.000Z";
 const S = "5a1f0c3e-2b7d-4e55-9a3c-1f2e3d4c5b6a";
@@ -106,6 +107,13 @@ test("the session runs from the chat's start to its last update; info and error 
   assert.equal(events.length, 2);
 });
 
+// @req PROD-4 PROD-8
+test("a reply whose tool calls hold something that is not a call still gives its tokens and its other calls", () => {
+  const e = chatEvents(chat([gemini({ tokens: { input: 10, output: 2 }, toolCalls: [null, 7, "x", undefined, [], tool("c1", "read_file", {}, "success", "ok")] })]));
+  assert.deepEqual(of(e, "usage").map((u) => u.usage.input), [10]);
+  assert.deepEqual(of(e, "call").map((c) => c.call.id), [`gemini:${S}:c1`]);
+});
+
 // @req PROD-4
 test("junk gives nothing", () => {
   for (const junk of [null, 42, "x", [], {}, { sessionId: S }, { sessionId: S, messages: "x" }, chat([null, 7, { type: "user" }, user("hi", { timestamp: "never" })])]) {
@@ -114,3 +122,6 @@ test("junk gives nothing", () => {
   const noTimes = chatEvents(chat([user("hi")], { startTime: undefined, lastUpdated: "bad" }));
   assert.deepEqual(of(noTimes, "session").map((s) => [s.session.startedAt, s.session.endedAt]), [[Date.parse(T0), Date.parse(T0)]], "falls back to the messages' times");
 });
+
+// @req PROD-8 DATA-17
+test("Gemini CLI's chat: a well-formed chat with odd content is never thrown on, and never stops the read", oddContent([chat([user([{ text: "hi" }]), gemini({ tokens: { input: 10, output: 2, cached: 1, thoughts: 1, tool: 0 }, toolCalls: [tool("c", "run_shell_command", { command: "npm test" }, "success", reply({ output: "Exit Code: 0" }), { displayName: "Shell" }), tool("w", "write_file", { file_path: "a.ts" }, "success", "ok")] })])], chatEvents, { family: "gemini-cli" }));

@@ -17,7 +17,7 @@ import { join } from "node:path";
 import type { APIRequestContext } from "@playwright/test";
 import { slug } from "../../src/core/paths.ts";
 import { WARM_DELAY_MS, WARM_INPUTS } from "../../src/surfaces/warm.ts";
-import { uiTest, type Suite } from "./fixtures.ts";
+import { openPage, uiTest, type Suite } from "./fixtures.ts";
 
 const test = uiTest("wit-req-cache");
 const WINDOW_MS = 10_000;
@@ -94,7 +94,11 @@ test("the same tool, project and input share one answer for 10 s (miss, then hit
 });
 
 // @req PERF-5
-test("the first request is answered at once, not after warm-up; a second after start the default scope's slow answers are warmed and shared", async ({ S, request }) => {
+test("the first request is answered at once, not after warm-up; a second after start the default scope's slow answers are warmed and shared, the Code tab's own read among them", async ({ S, request }) => {
+  // The Code tab's read of its structure, as the page sends it (from the suite's own server).
+  const { page, requests } = await openPage(S, "#code");
+  const code = requests.find((u) => u.includes("/api/wit_codebase"))!.slice(S.base.length);
+  await page.close();
   const srv = await serveCached(S);
   try {
     // The very first request, before warm-up's delay: computed for it (a miss), not left waiting for a warm-up round.
@@ -109,6 +113,7 @@ test("the first request is answered at once, not after warm-up; a second after s
     // Quiet for the delay and a step (requests in flight hold warm-up back), then one look.
     await new Promise((r) => setTimeout(r, WARM_DELAY_MS + 3_000));
     assert.equal((await read(request, srv.base, path2)).cache, "hit", `${tool2} was warmed`);
+    assert.equal((await read(request, srv.base, code)).cache, "hit", `${code} was warmed`);
   } finally {
     srv.stop();
   }

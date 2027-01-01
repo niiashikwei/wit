@@ -6,7 +6,7 @@
 // "approximate" badge, the scan's age, files skipped, files still pending, and no scan at all.
 // Pure: wit_codebase's answer (src/analyze/codebaseTypes.ts CodebaseAnswer) and the page's focus,
 // View, colour and links in, HTML out. Names carry a cv prefix: the page bundle shares one scope.
-import { esc, fmtAgo, fmtNum, fmtPct, pill } from "../format.js";
+import { esc, fmtAgo, fmtCount, fmtNum, fmtPct, pill } from "../format.js";
 import { CV_GRAPHS, cvRenderDepMap } from "./depmap.js";
 import { COLOUR_DEFAULT, COLOUR_LABELS, COLOURS, PIC_DEFAULT, PICS } from "./pics.js";
 import { cvMapTable, cvRenderEntities, cvRenderMap, cvRenderSymbols } from "./map.js";
@@ -348,7 +348,7 @@ function cvModule(a, ctx) {
   const maxC = parts.map((n) => n.maxCyclomatic).filter((v) => v != null);
   const facts = cvFacts([
     ["Files", fmtNum(total("files"))], ["Code lines", fmtNum(total("nloc"))], ["Functions", fmtNum(total("functions"))], ["Declared symbols", fmtNum(total("symbols"))],
-    ["Highest complexity", maxC.length ? fmtNum(Math.max(...maxC)) : "–"], ["Churn", `${fmtNum(total("churn"))} lines`], ["Coverage", fmtPct(cov)], ["Hotspots", fmtNum(total("hotspots"))],
+    ["Highest complexity", maxC.length ? fmtNum(Math.max(...maxC)) : "–"], ["Churn", fmtCount(total("churn"), "line")], ["Coverage", fmtPct(cov)], ["Hotspots", fmtNum(total("hotspots"))],
     ["Instability", fanIn + fanOut ? `${(fanOut / (fanIn + fanOut)).toFixed(2)} (${fanOut} out, ${fanIn} in)` : "– (no imports across its edge)"],
   ]);
   const depList = (list, none) => (list.length ? `<ul class="plain">${list.map(([p, w]) => `<li>${cvLink(ctx.href, p, p)} <span class="meta">${esc(cvPlural(w, "import", "imports"))}</span></li>`).join("")}</ul>` : `<p class="meta">${esc(none)}</p>`);
@@ -359,7 +359,7 @@ function cvModule(a, ctx) {
 function cvFile(a, ctx) {
   const f = a.file;
   if (!f) return '<p class="meta">This file is not in the scan.</p>';
-  const facts = cvFacts([["Language", f.language ?? "not recognised"], ["Code lines", fmtNum(f.nloc)], ["Churn", `${fmtNum(f.churn)} lines`], ["Coverage", f.coverage == null ? "not measured" : fmtPct(f.coverage)], ["Hotspot", f.hotspot ? "yes: changes often and holds complex code" : "no"], ["Claude read it", cvPlural(f.claude.reads, "time", "times")], ["Claude edited it", cvPlural(f.claude.edits, "time", "times")]]);
+  const facts = cvFacts([["Language", f.language ?? "not recognised"], ["Code lines", fmtNum(f.nloc)], ["Churn", fmtCount(f.churn, "line")], ["Coverage", f.coverage == null ? "not measured" : fmtPct(f.coverage)], ["Hotspot", f.hotspot ? "yes: changes often and holds complex code" : "no"], ["Claude read it", cvPlural(f.claude.reads, "time", "times")], ["Claude edited it", cvPlural(f.claude.edits, "time", "times")]]);
   const imports = cvTable("What this file imports", [["Import"], ["Resolves to"], ["Line", 1]], f.imports.map((i) => `<tr><td><code>${esc(i.spec)}</code></td><td>${i.external ? `package <code>${esc(i.target)}</code>` : cvLink(ctx.href, i.target, i.target)}</td><td class="num">${esc(i.line)}</td></tr>`), "It imports nothing.");
   const importers = cvTable("Files that import this file", [["File"], ["Line", 1]], f.importers.map((i) => `<tr><td>${cvLink(ctx.href, i.path, i.path)}</td><td class="num">${esc(i.line)}</td></tr>`), "Nothing imports it.");
   const symbols = cvTable("Symbols this file declares", [["Name"], ["Kind"], ["Line", 1], ["Exported"]], f.symbols.map((s) => `<tr><td><code>${esc(s.name)}</code></td><td>${esc(s.kind)}</td><td class="num">${esc(s.line)}</td><td>${s.exported ? "yes" : "no"}</td></tr>`), "No type-like symbols declared.");

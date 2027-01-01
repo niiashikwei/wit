@@ -9,6 +9,7 @@ import { witReads } from "../analyze/witReads.js";
 import { initTargets } from "../core/targets.js";
 import { detectProducts } from "../collect/inventory.js";
 import { productLabel } from "../collect/products/port.js";
+import { unread } from "../collect/unread.js";
 import { pastedPath, pickFolder, projectChoices } from "../collect/workspace.js";
 import { byProduct, mostUsed } from "../analyze/products.js";
 import { whatChanged } from "../analyze/timeline.js";
@@ -58,10 +59,10 @@ export function compareView(p         , input                         , now     
 export const MORE_TOOLS         = [
   {
     name: "wit_products",
-    description: "Each AI coding product used or set up in this project (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor…): sessions, prompts, replies, tokens and honest cost (≈ when approximate, unpriced tokens apart, never $0) over the range, and where each is set up; plus one ranking of everything used across products (built-in tools, MCP servers, skills, agents, hooks) by uses.",
+    description: "Each AI coding product used or set up in this project (Claude Code, Codex, Gemini CLI, Aider, Copilot, Cursor…): sessions, prompts, replies, tokens and honest cost (≈ when approximate, unpriced tokens apart, never $0) over the range, and where each is set up; plus one ranking of everything used across products (built-in tools, MCP servers, skills, agents, hooks) by uses, and what Wit could not read (unread: per product, whether its last read failed whole, log lines skipped, documents unread and the kinds of error).",
     inputSchema: { type: "object", properties: { days, project } },
     metrics: { "products": "products.used", "products[].cost": "products.cost", "ranking[].uses": "products.uses" },
-    run: (p, input, now) => ({ days: daysOf(input), products: byProduct(p.db, now - daysOf(input) * DAY, now), found: detectProducts(p.root), ranking: mostUsed(p.db, now - daysOf(input) * DAY, now) }),
+    run: (p, input, now) => ({ days: daysOf(input), products: byProduct(p.db, now - daysOf(input) * DAY, now), found: detectProducts(p.root), ranking: mostUsed(p.db, now - daysOf(input) * DAY, now), unread: unread(p.db) }),
   },
   {
     name: "wit_what_changed",

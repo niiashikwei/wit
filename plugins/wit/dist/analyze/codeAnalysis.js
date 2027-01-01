@@ -33,6 +33,7 @@
  * }
  */
                                                 
+import { count } from "../core/count.js";
 import { getMeta, LINES_KEY } from "../core/store.js";
 import { changedSources } from "./quality.js";
 import { latestCoverage,            } from "./pyramid.js";
@@ -131,7 +132,7 @@ export function hotspotsOf(sources                     , fns      , rows        
     })
     .sort((a, b) => b.score - a.score || a.path.localeCompare(b.path));
   if (ranked.length && !all.length) notes.push(`No changed file is both in the top tenth for relative churn and over the complexity limit of ${CYCLOMATIC_LIMIT}.`);
-  if (all.length > MAX_HOTSPOTS) notes.push(`${all.length} hotspots; the ${MAX_HOTSPOTS} with the highest score are listed.`);
+  if (all.length > MAX_HOTSPOTS) notes.push(`${count(all.length, "hotspot")}; the ${MAX_HOTSPOTS} with the highest score are listed.`);
   return all.slice(0, MAX_HOTSPOTS);
 }
 
@@ -181,7 +182,7 @@ export const pyramidOf = (p                     ) => (p ? pyramidSummary(p) : NO
 /** Notes on the scan itself: not run yet, or files still to do. */
 export function scanNotes(scan             , notes          ) {
   if (!scan) notes.push("The code has not been scanned yet.");
-  else if (scan.pending) notes.push(`${scan.pending} files are still to scan; the figures fill in on the next refresh.`);
+  else if (scan.pending) notes.push(`${count(scan.pending, "file")} ${scan.pending === 1 ? "is" : "are"} still to scan; the figures fill in on the next refresh.`);
 }
 
 /** The Code analysis section: see the header for the payload. */

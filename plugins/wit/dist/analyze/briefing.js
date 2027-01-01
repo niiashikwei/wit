@@ -11,6 +11,8 @@
  *   days, actions 14, Discover 30), a range's midpoint × how sure, a grade as A 0.9 · B 0.7 · C 0.4 ·
  *   D 0.2, a missing confidence as 0.5. The unpriced come last, by band and then how sure, and are
  *   in no sum. Keep is apart: already earning, not a change.
+ * - Switches exclude each other: each is priced on moving the busiest product's prompts (DISC-10), which
+ *   can move only once. The one worth most is in the totals; each other keeps its rank and value and names it.
  * - One item, one row: an improvement Discover wraps as a removal is shown once, as the Drop; a model
  *   fit pattern is the row of the action that says it wraps it.
  * The constants are DEF-8's.
@@ -19,6 +21,7 @@ import { EFFORTS, TRIAL_DAYS } from "../improve/discover/judge.js";
 import { RULE_NAMES } from "../improve/guardrails.js";
 import { RISK_LIMIT } from "./code/risk.js";
 import { redact } from "../collect/parse.js";
+import { count } from "../core/count.js";
 
 /** Weeks in a month, for a value a week or minutes a week (DEF-8). */
 export const WEEKS_PER_MONTH = 4.33;
@@ -130,6 +133,8 @@ const DAY = 86_400_000;
                                                           
                         
                       
+                                                                                                                        
+                               
                                                                                                           
                
                                                                                  
@@ -162,7 +167,7 @@ const DAY = 86_400_000;
                                                                                                                                                 
                                                                                                                                                
                 
-                                                                                                        
+                                                                                                                                                                                              
                                                                                                                                                                                       
                                                                                                                
                         
@@ -194,7 +199,6 @@ export const weekToMonth = (usd        ) => Math.round(usd * WEEKS_PER_MONTH);
 export const expectedOf = (v                               , confidence        ) => Math.round(((v.low + v.high) / 2) * confidence);
 
 const cut = (s        , n = TEXT_MAX) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
-const plural = (n        , one        , many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 const sha7 = (s        ) => s.slice(0, 7);
 const pct = (x        ) => `${Math.round(x * 100)}%`;
 /** A span as a person says it: 14 min, 3 h, 2.6 h, 2 days. */
@@ -202,7 +206,7 @@ export function span(ms        )         {
   const min = Math.round(ms / 60_000);
   if (min < 60) return `${min} min`;
   const h = ms / 3_600_000;
-  return h < 48 ? `${Math.round(h * 10) / 10} h` : `${Math.round(h / 24)} days`;
+  return h < 48 ? `${Math.round(h * 10) / 10} h` : count(Math.round(h / 24), "day");
 }
 const list = (xs          ) => (xs.length > 1 ? `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}` : xs[0] );
 
@@ -239,7 +243,7 @@ const DISCOVER = { days: 30 };
 
 // ---------------------------------------------------------------- the items
 
-                                                                                                                                                                 
+                                                                                                                                                                                   
                                  
 /** What every source's drafts read: the sources, the rate, the time, and the items the sources before it gave. */
                                                                              
@@ -268,7 +272,7 @@ function mainDrafts({ s, now }     )         {
   const failing = (s.ciMain ?? []).filter((c) => c.failing);
   const out = failing.map((c) => {
     const sha = sha7(c.sha );
-    const why = [`Since ${sha}${c.stage ? ` (the ${c.stage} stage)` : ""}`, ...(c.tests ? [`${plural(c.tests, "test")} fail locally at ${sha}`] : []), ...(c.behind ? [`${plural(c.behind, "commit")} ${c.behind === 1 ? "waits" : "wait"} behind it`] : [])];
+    const why = [`Since ${sha}${c.stage ? ` (the ${c.stage} stage)` : ""}`, ...(c.tests ? [`${count(c.tests, "test")} ${c.tests === 1 ? "fails" : "fail"} locally at ${sha}`] : []), ...(c.behind ? [`${count(c.behind, "commit")} ${c.behind === 1 ? "waits" : "wait"} behind it`] : [])];
     return critical("ci-main", "ci", {
       id: `ci-main:${c.workflow}`, title: `${c.workflow} on main fails${c.jobs.length ? `: the ${list(c.jobs)} ${c.jobs.length === 1 ? "job" : "jobs"}` : ""}`, why: `${why.join("; ")}.`,
       impact: `Main has failed CI for ${span(now - c.since )}; a release now would ship a failing build (inferred, not measured).`,
@@ -277,7 +281,7 @@ function mainDrafts({ s, now }     )         {
   });
   if (!failing.length && s.tests && s.tests.failed > 0 && s.tests.sha !== null)
     out.push(critical("ci-main", "tests", {
-      id: "tests-main", title: "Tests fail on main", why: `${plural(s.tests.failed, "test")} fail locally at ${sha7(s.tests.sha)}.`,
+      id: "tests-main", title: "Tests fail on main", why: `${count(s.tests.failed, "test")} ${s.tests.failed === 1 ? "fails" : "fail"} locally at ${sha7(s.tests.sha)}.`,
       impact: "Main's tests fail; a release now would ship them failing (inferred, not measured).",
       evidence: at(page("code", "tests")), open: { tool: "wit_tests", args: {} }, page: page("code", "tests", "tests.failingShare"), act: { by: "agent", how: "Make the failing tests pass" },
     }));
@@ -295,7 +299,7 @@ function guardrailDrafts({ s }     )         {
     const atHead = mine[0] .sha === undefined || (sha !== null && sha === head);
     const where = atHead ? `at HEAD${sha ? ` (${sha7(sha)})` : ""}` : sha ? `at ${sha7(sha)}, the newest report's commit, not HEAD` : "in the newest reports, at a commit not known";
     return critical("guardrail", "guardrails", {
-      id: `guardrail:${rule}`, title: `A guardrail is broken${atHead ? " at HEAD" : ""}: ${rule}`, why: `${plural(mine.length, "problem")} ${where}.`,
+      id: `guardrail:${rule}`, title: `A guardrail is broken${atHead ? " at HEAD" : ""}: ${rule}`, why: `${count(mine.length, "problem")} ${where}.`,
       impact: `The change weakens the safety net (${rule}).`,
       evidence: at(page("improvements", "guardrails")), open: { tool: "wit_improvements", args: {} }, page: page("improvements", "guardrails", "guardrails.ok", rule), act: { by: "agent", how: "Put back what the change weakened" },
     });
@@ -311,11 +315,11 @@ function targetDrafts({ s }     )         {
     const where = stagePage(stages.find((st) => st.metrics.some((m) => m.id === t.metric?.id))?.key ?? "");
     const show = (v        ) => (t.unit === "pct" ? pct(v) : String(Math.round(v * 100) / 100));
     const x = {
-      id: `target:${t.id}`, title: `Missed target: ${t.label}`, why: `${t.value === null ? "–" : show(t.value)} against your target ${show(t.target)}.`,
+      id: `target:${t.id}`, title: `Missed target: ${t.label}`, why: `${t.value === null ? "–" : show(t.value)} against your target ${show(t.target)}, over the last 30 days.`,
       evidence: at(where), open: { tool: "wit_targets", args: {} }, page: { ...where, metric: t.metric?.id ?? null, item: t.id },
     };
     return s.targets .from !== null
-      ? critical("target", "targets", { ...x, impact: "Your own target is missed; it marks its stage bad.", act: { by: "you", how: "Work toward it, or change it in .claude/wit/goals.yml" } })
+      ? critical("target", "targets", { ...x, impact: "Your own target is missed.", act: { by: "you", how: "Work toward it, or change it in .claude/wit/goals.yml" } })
       : flag("targets", "warn", "Missed target", x);
   });
 }
@@ -447,12 +451,12 @@ function codeDrafts({ s }     )         {
   }
   if (s.code?.ruleBreaks)
     out.push(flag("code", "bad", "Architecture", {
-      id: "arch.ruleBreaks", title: plural(s.code.ruleBreaks, "layering rule break"), why: "An import crosses a layer your rules in .claude/wit.json forbid.",
+      id: "arch.ruleBreaks", title: count(s.code.ruleBreaks, "layering rule break"), why: "An import crosses a layer your rules in .claude/wit.json forbid.",
       evidence: at(page("code", "map")), open: { tool: "wit_codebase", args: {} }, page: page("code", "map", "arch.ruleBreaks"),
     }));
   if (s.code?.cycles)
     out.push(flag("code", "warn", "Architecture", {
-      id: "arch.cycles", title: plural(s.code.cycles, "import cycle"), why: "Modules that import each other can't change or be tested alone.",
+      id: "arch.cycles", title: count(s.code.cycles, "import cycle"), why: "Modules that import each other can't change or be tested alone.",
       evidence: at(page("code", "map")), open: { tool: "wit_codebase", args: {} }, page: page("code", "map", "arch.cycles"),
     }));
   return out;
@@ -491,7 +495,9 @@ export function briefingOf(s                 , rates       , now        )       
   const priced = unique.filter((d) => d.tier === 2 && !d.unpriced).sort((a, b) => b.expectedUsdMonth  - a.expectedUsdMonth  || a.id.localeCompare(b.id));
   const unpriced = unique.filter((d) => d.unpriced).sort((a, b) =>
     bandRank(a.band) - bandRank(b.band) || (b.confidence ?? UNKNOWN_CONFIDENCE) - (a.confidence ?? UNKNOWN_CONFIDENCE) || SOURCES.indexOf(a.source) - SOURCES.indexOf(b.source) || a.order - b.order);
-  const ranked = [...tier1, ...priced, ...unpriced].map((d, k) => ({ ...d, rank: k + 1 }));
+  // The switch worth most counts; each other one would move the same prompts.
+  const [counts, ...instead] = priced.filter((d) => d.kind === DISCOVER_KIND.switch);
+  const ranked = [...tier1, ...priced, ...unpriced].map((d, k) => ({ ...d, rank: k + 1, alternativeTo: instead.includes(d) ? counts .id : null }));
 
   const sum = (xs         ) => xs.reduce((n, x) => n + x.expectedUsdMonth , 0);
   // Cost rising names the model-fit action that already carries the saving rather than adding its figure.
@@ -540,7 +546,7 @@ export function briefingOf(s                 , rates       , now        )       
     return { id: r.id, title: cut(r.title), valueUsdMonth: r.value.monthly, grade: r.evidence.grade, expectedUsdMonth: r.value.monthly === null ? null : Math.round(r.value.monthly * g) };
   }).sort((a, b) => (b.expectedUsdMonth ?? -1) - (a.expectedUsdMonth ?? -1));
 
-  const pricedRanked = ranked.filter((x) => x.tier === 2 && !x.unpriced);
+  const counted = priced.filter((d) => !instead.includes(d));
   const timed = ranked.filter((x) => x.minutesPerWeek !== null);
   return {
     v: 1,
@@ -552,8 +558,8 @@ export function briefingOf(s                 , rates       , now        )       
     guardrails: guardrailsOf(s),
     order: "tier 1 by rule, then expected $/month, then the unpriced by band and how sure",
     totals: {
-      critical: tier1.length, priced: priced.length, expectedUsdMonth: sum(priced),
-      timeUsd: sum(pricedRanked.filter((x) => x.paidIn === "time")), tokenUsd: sum(pricedRanked.filter((x) => x.paidIn === "tokens")), unpriced: unpriced.length,
+      critical: tier1.length, priced: priced.length, expectedUsdMonth: sum(counted),
+      timeUsd: sum(counted.filter((x) => x.paidIn === "time")), tokenUsd: sum(counted.filter((x) => x.paidIn === "tokens")), unpriced: unpriced.length,
       minutesPerWeek: timed.reduce((n, x) => n + x.minutesPerWeek , 0), expectedMinutesPerWeek: Math.round(timed.reduce((n, x) => n + minutesExpected(x), 0)),
     },
     changeKinds: CHANGE_KINDS,
@@ -591,7 +597,8 @@ function stagesOf(s                 , items                )                  {
   return (s.health?.stages ?? []).filter((st) => st.status === "bad" || st.status === "warn").map((st) => {
     const has = (metric        ) => st.metrics.some((m) => m.id === metric);
     const own = items.find((x) => x.id === `health:${st.key}`);
-    const target = missed.find((t) => t.metric && has(t.metric.id) && items.some((x) => x.id === `target:${t.id}`));
+    // Targets have their own 30 days: one missed there explains the stage only if its metric, over this range, is what grades it.
+    const target = missed.find((t) => st.metrics.some((m) => m.id === t.metric?.id && m.status === st.status) && items.some((x) => x.id === `target:${t.id}`));
     const rule = EXPLAINS.find((e) => has(e.metric) && items.some((x) => e.id(x.id)));
     const [item, why] = own ? [own.id, null] : rule ? [items.find((x) => rule.id(x.id)) .id, rule.why] : target ? [`target:${target.id}`, "missed target"] : [null, null];
     return { key: st.key, status: st.status, page: stagePage(st.key), item, why };

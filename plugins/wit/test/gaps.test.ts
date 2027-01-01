@@ -73,8 +73,8 @@ test("a denied read followed by another full read, or by an offset alone, is jud
   w.read(w.big);
   w.post("Read", { file_path: w.big }, "y"); // the full file after all: nothing saved
   assert.equal(w.events().filter((e) => e.e === "saved").length, 0);
-  w.read(w.big);
-  w.post("Read", { file_path: w.big, offset: 100 }, "y".repeat(400)); // a range by offset only
+  w.read(w.big, "s2"); // another session: a file is denied once in each (HOOK-3)
+  w.post("Read", { file_path: w.big, offset: 100 }, "y".repeat(400), "s2"); // a range by offset only
   const saved = w.events().filter((e) => e.e === "saved");
   assert.equal(saved.length, 1);
   assert.equal(saved[0]!.tok, Math.floor(statSync(w.big).size / 4) - 100);

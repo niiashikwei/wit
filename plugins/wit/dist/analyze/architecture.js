@@ -13,6 +13,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
                                                 
 import { globRe,                } from "../core/config.js";
+import { count } from "../core/count.js";
                                                                                                                                                                                                    
 import { COMPLEX, codeMetrics, flaggedFn } from "./codeMetrics.js";
 import { LARGE_FILE } from "./design.js";
@@ -343,7 +344,6 @@ export function ruleBreaks(imports             , rules             )            
 
 // ---------------------------------------------------------------- ARCH-8: insights
 
-export const plural = (n        , word        ) => `${n} ${word}${n === 1 ? "" : "s"}`;
 const SEVERITY = { bad: 0, warn: 1, info: 2 };
                                                 
 
@@ -393,7 +393,7 @@ function cycleInsight(c       , cut                 )                           
   return {
     ...base,
     title: `${names(labels, 3, 2)} import one another`,
-    evidence: `${names(labels, 5)}${root ? ` in ${root}` : ""} import one another (${plural(c.edges, "link")} between them).${breakAt}`,
+    evidence: `${names(labels, 5)}${root ? ` in ${root}` : ""} import one another (${count(c.edges, "link")} between them).${breakAt}`,
     members: c.members.map((path, i) => ({ path, label: labels[i]  })),
   };
 }
@@ -404,7 +404,7 @@ function fewerCycles(ranked           )            {
   if (cycles.length <= MAX_CYCLES) return ranked;
   const hidden = new Set(cycles.slice(MAX_CYCLES));
   const out = ranked.filter((i) => !hidden.has(i));
-  const more          = { kind: "more-cycles", severity: "info", title: `and ${plural(hidden.size, "more import cycle")}`, evidence: "Every cycle is listed under Import cycles.", focus: cycles[0] .focus, metric: "arch.cycles", anchor: "cv-cyc-h" };
+  const more          = { kind: "more-cycles", severity: "info", title: `and ${count(hidden.size, "more import cycle")}`, evidence: "Every cycle is listed under Import cycles.", focus: cycles[0] .focus, metric: "arch.cycles", anchor: "cv-cyc-h" };
   out.splice(out.indexOf(cycles[MAX_CYCLES - 1] ) + 1, 0, more);
   return out;
 }
@@ -430,17 +430,17 @@ export function insightsOf(x              )            {
   for (const [rule, bs] of byRule) {
     const b = bs[0] ;
     const more = bs.length > 1 ? `; and ${bs.length - 1} more` : "";
-    add(bs.length, { kind: "rule", severity: "bad", title: `Rule broken ${plural(bs.length, "time")}: ${rule}`, evidence: `${b.from} imports ${b.spec} (line ${b.line}), reaching ${b.to}${more}.`, focus: b.from, metric: "arch.ruleBreaks" });
+    add(bs.length, { kind: "rule", severity: "bad", title: `Rule broken ${count(bs.length, "time")}: ${rule}`, evidence: `${b.from} imports ${b.spec} (line ${b.line}), reaching ${b.to}${more}.`, focus: b.from, metric: "arch.ruleBreaks" });
   }
   for (const h of x.hubs) {
     const fan = h.fanIn + h.fanOut;
     const untested = h.coverage !== null && h.coverage < UNTESTED;
-    if (untested) add(fan, { kind: "untested-hub", severity: "warn", title: `Hub with little test coverage: ${h.path}`, evidence: `${plural(h.fanIn, "file")} import it and it imports ${h.fanOut}; ${Math.round(h.coverage  * 100)}% of its lines are covered.`, focus: h.path, metric: "arch.hubs" });
-    if (h.hotspot !== null) add(h.hotspot, { kind: "hotspot-in-hub", severity: "warn", title: `Hotspot inside a hub: ${h.path}`, evidence: `It changes often and has complex code (hotspot score ${h.hotspot.toFixed(1)}), and ${plural(h.fanIn, "file")} import it.`, focus: h.path, metric: "code.hotspots" });
-    if (!untested && h.hotspot === null) add(fan, { kind: "hub", severity: "info", title: `Hub: ${h.path}`, evidence: `${plural(h.fanIn, "file")} import it and it imports ${h.fanOut}.`, focus: h.path, metric: "arch.hubs" });
+    if (untested) add(fan, { kind: "untested-hub", severity: "warn", title: `Hub with little test coverage: ${h.path}`, evidence: `${count(h.fanIn, "file")} import it and it imports ${h.fanOut}; ${Math.round(h.coverage  * 100)}% of its lines are covered.`, focus: h.path, metric: "arch.hubs" });
+    if (h.hotspot !== null) add(h.hotspot, { kind: "hotspot-in-hub", severity: "warn", title: `Hotspot inside a hub: ${h.path}`, evidence: `It changes often and has complex code (hotspot score ${h.hotspot.toFixed(1)}), and ${count(h.fanIn, "file")} import it.`, focus: h.path, metric: "code.hotspots" });
+    if (!untested && h.hotspot === null) add(fan, { kind: "hub", severity: "info", title: `Hub: ${h.path}`, evidence: `${count(h.fanIn, "file")} import it and it imports ${h.fanOut}.`, focus: h.path, metric: "arch.hubs" });
   }
-  for (const o of x.orphans) add(o.nloc, { kind: "orphan", severity: "info", title: `Nothing imports ${o.path}`, evidence: `${plural(o.nloc, "line")}, not an entry point: unused, or loaded in a way the scan can't see.`, focus: o.path, metric: "arch.orphans" });
-  for (const e of x.externals.slice(0, TOP_EXTERNALS)) add(e.files, { kind: "external", severity: "info", title: `Most used package: ${e.name}`, evidence: `${plural(e.files, "file")} import it.`, focus: e.name, metric: "arch.externals" });
+  for (const o of x.orphans) add(o.nloc, { kind: "orphan", severity: "info", title: `Nothing imports ${o.path}`, evidence: `${count(o.nloc, "line")}, not an entry point: unused, or loaded in a way the scan can't see.`, focus: o.path, metric: "arch.orphans" });
+  for (const e of x.externals.slice(0, TOP_EXTERNALS)) add(e.files, { kind: "external", severity: "info", title: `Most used package: ${e.name}`, evidence: `${count(e.files, "file")} import it.`, focus: e.name, metric: "arch.externals" });
   for (const d of x.design ?? []) add(1, { kind: DESIGN[d.family].kind, severity: "warn", title: `${DESIGN[d.family].title}: ${d.key}`, evidence: `${d.evidence}.`, focus: d.path, metric: "code.designBreaks" });
   return fewerCycles(rankInsights(out, Infinity)).slice(0, MAX_INSIGHTS);
 }

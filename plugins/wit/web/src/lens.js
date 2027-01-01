@@ -2,7 +2,7 @@
 // trials, benchmarks, the Compare drawer, Wit's own budget, products and their ranking, "What
 // changed" and the project switcher. Pure functions (tool data in, HTML out), unit-tested like the
 // rest; the page wires their data-act buttons.
-import { esc, fmtAgo, fmtDate, fmtMoney, fmtNum, fmtPct, fmtSpan, pill, scopeLabel } from "./format.js";
+import { countOf, esc, fmtAgo, fmtCount, fmtDate, fmtMoney, fmtNum, fmtPct, fmtSpan, pill, scopeLabel } from "./format.js";
 
 // ---------- products: identity and the lens ----------
 /** Every product in a fixed order: its identity colour is its slot, never its rank (validated CVD-safe). */
@@ -40,7 +40,7 @@ export function lensNote(view, product) {
 /** A cost told honestly: ≈ when part was priced by family, "unpriced" when nothing had a price, never $0 for unknown. */
 export function honestCost(p) {
   if (p.cost == null) return p.tokens == null ? "tokens not recorded" : "unpriced";
-  return `${p.approx ? "≈" : ""}${fmtMoney(p.cost)}${p.unpriced ? ` + ${fmtNum(p.unpriced)} tokens unpriced` : ""}`;
+  return `${p.approx ? "≈" : ""}${fmtMoney(p.cost)}${p.unpriced ? ` + ${fmtCount(p.unpriced, "token")} unpriced` : ""}`;
 }
 
 const box = (title, how) => `<div class="empty" role="status"><b>${esc(title)}</b><p>${how}</p></div>`;
@@ -54,8 +54,8 @@ export function renderProducts(d) {
   if (!d) return wait;
   const rows = d.products.map((p) => `<tr><th scope="row">${swatch(p.family)}${esc(p.label)}</th><td class="num">${fmtNum(p.sessions)}</td><td class="num">${fmtNum(p.prompts)}</td><td class="num">${p.tokens == null ? "not recorded" : fmtNum(p.tokens)}</td><td class="num">${esc(honestCost(p))}</td></tr>`).join("");
   const active = new Set(d.products.filter((p) => p.sessions > 0).map((p) => p.family));
-  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${esc(scopeLabel(f.scope))}${active.has(f.family) ? "" : " · set up, no sessions yet"}${f.standingTokens ? ` · about ${fmtNum(f.standingTokens)} tokens of rules in every session` : ""}</span></li>`).join("");
-  return sec("prod-h", "AI products", `${rows ? table("Each AI product's activity", ["Product", "#Sessions", "#Prompts", "#Tokens", "#Cost"], rows) : box("No AI product worked here in this range", "Sessions from Claude Code, Codex, Gemini CLI, Aider, Copilot and Cursor show up as soon as they run in this project.")}${found ? `<h3 class="sub">Set up here</h3><ul class="plain">${found}</ul>` : ""}`, `Last ${esc(d.days)} days. ≈ marks a cost partly priced by model family; unpriced tokens are never counted as $0.`);
+  const found = d.found.map((f) => `<li>${swatch(f.family)}<b>${esc(f.label)}</b> <span class="meta">${esc(scopeLabel(f.scope))}${active.has(f.family) ? "" : " · set up, no sessions yet"}${f.standingTokens ? ` · about ${fmtCount(f.standingTokens, "token")} of rules in every session` : ""}</span></li>`).join("");
+  return sec("prod-h", "AI products", `${rows ? table("Each AI product's activity", ["Product", "#Sessions", "#Prompts", "#Tokens", "#Cost"], rows) : box("No AI product worked here in this range", "Sessions from Claude Code, Codex, Gemini CLI, Aider, Copilot and Cursor show up as soon as they run in this project.")}${found ? `<h3 class="sub">Set up here</h3><ul class="plain">${found}</ul>` : ""}`, `Last ${esc(countOf(d.days, "day"))}. ≈ marks a cost partly priced by model family; unpriced tokens are never counted as $0.`);
 }
 
 const USED_KIND = { tool: "Built-in tool", mcp: "MCP server", skill: "Skill", agent: "Agent", hook: "Hook" };
@@ -71,7 +71,7 @@ const CHANGE_WORD = { added: "Added", updated: "Updated", removed: "Removed", "f
 export function renderChanges(d, limit = 30) {
   if (!d) return "";
   const items = d.events.slice(0, limit).map((e) => `<li><span class="tag">${esc(CHANGE_WORD[e.kind] ?? e.kind)}</span> <b>${esc(e.label)}</b>${e.detail ? ` <span class="meta">${esc(e.detail)}</span>` : ""} <span class="meta">${esc(fmtDate(e.at))}</span> <button type="button" class="link" data-act="compare-at" data-at="${esc(e.at)}" data-label="${esc(`${CHANGE_WORD[e.kind] ?? e.kind} ${e.label}`)}">Before/after</button></li>`).join("");
-  return sec("chg-h", "What changed", items ? `<ol class="plain changes">${items}</ol>${d.total > limit ? `<p class="meta">${d.total - limit} older changes not shown.</p>` : ""}` : box("No changes recorded yet", "Wit notes the toolset each time it reads the project; additions, updates and removals appear from the second look on."), "Installs, updates, removals, first uses, the tuner's changes and practices switched on, newest first.");
+  return sec("chg-h", "What changed", items ? `<ol class="plain changes">${items}</ol>${d.total > limit ? `<p class="meta">${countOf(d.total - limit, "older change")} not shown.</p>` : ""}` : box("No changes recorded yet", "Wit notes the toolset each time it reads the project; additions, updates and removals appear from the second look on."), "Installs, updates, removals, first uses, the tuner's changes and practices switched on, newest first.");
 }
 
 // ---------- Targets (Overview) ----------
@@ -99,7 +99,7 @@ export function budgetCard(b, ui = {}) {
   const form = ui.canChange
     ? `<div class="bud-form"><label>Budget, dollars <input type="number" id="bud-amt" min="0" step="1" inputmode="decimal" value="${esc(st?.amount ?? "")}"></label><label>Per <select id="bud-per">${Object.keys(PERIOD_WORD).map((p) => `<option value="${p}"${(st?.period ?? "month") === p ? " selected" : ""}>${p}</option>`).join("")}</select></label><button type="button" class="btn" data-act="budget-set">Set budget</button>${st ? `<button type="button" class="btn ghost" data-act="budget-clear">Clear</button>` : ""}</div>`
     : `<p class="meta">Set one with <code>wit budget 10 month</code>.</p>`;
-  return `<section class="budget" aria-labelledby="bud-h"><h2 id="bud-h">Wit's own spend</h2><p class="meta">Last ${esc(b.days)} days: ${esc(fmtMoney(b.cost))}</p>${parts ? `<ul class="plain">${parts}</ul>` : ""}${state}${form}</section>`;
+  return `<section class="budget" aria-labelledby="bud-h"><h2 id="bud-h">Wit's own spend</h2><p class="meta">Last ${esc(countOf(b.days, "day"))}: ${esc(fmtMoney(b.cost))}</p>${parts ? `<ul class="plain">${parts}</ul>` : ""}${state}${form}</section>`;
 }
 
 // ---------- Discover ----------
@@ -157,8 +157,8 @@ export const SCAN_HOSTS = ["registry.modelcontextprotocol.io", "registry.npmjs.o
 /** Where the catalog stands, and the Scan button (Wit's own page only). */
 export function scanPanel(cat, ui = {}) {
   const when = cat.fetchedAt
-    ? `Catalog: ${fmtNum(cat.listings)} listings, scanned ${fmtAgo(cat.fetchedAt, ui.now)}${cat.stale ? " (older than 7 days)" : ""}.`
-    : `Catalog: ${fmtNum(cat.listings)} listings from this machine only. Nothing has been asked of the registries yet.`;
+    ? `Catalog: ${fmtCount(cat.listings, "listing")}, scanned ${fmtAgo(cat.fetchedAt, ui.now)}${cat.stale ? " (older than 7 days)" : ""}.`
+    : `Catalog: ${fmtCount(cat.listings, "listing")} from this machine only. Nothing has been asked of the registries yet.`;
   const btn = ui.canChange
     ? `<button type="button" class="btn" data-act="scan-open" aria-haspopup="dialog"${ui.scanning ? " disabled" : ""}>${ui.scanning ? "Scanning…" : "Scan the registries…"}</button>`
     : `<span class="meta">Run <code>wit scan</code> to ask the registries.</span>`;
@@ -180,7 +180,7 @@ export function renderTrials(list, ui = {}) {
     const v = t.verdict ? `<p>${pill(ADVICE[t.verdict.advice], `${t.verdict.advice[0].toUpperCase()}${t.verdict.advice.slice(1)}`)} ${esc(t.verdict.headline)}</p><p class="meta">Confounders: ${esc(PERIOD_CONFOUNDER)}</p>` : "";
     const end = t.status !== "ended" && ui.canChange ? `<div class="dc-acts"><button type="button" class="btn" data-act="trial-end" data-id="${esc(t.id)}" data-decision="keep">Keep it</button><button type="button" class="btn ghost" data-act="trial-end" data-id="${esc(t.id)}" data-decision="revert">Revert</button></div>` : "";
     const ended = t.decision ? ` · you chose to ${esc(t.decision)}` : "";
-    return `<li class="trial"><div><b>${esc(t.name)}</b> ${pill(...TRIAL_STATUS[t.status])}</div><p class="meta">Started ${esc(fmtDate(t.startedAt))}${t.arrived ? ` · arrived ${esc(fmtDate(t.arrived.at))}` : ""} · ${t.sessions.before} sessions before, ${t.sessions.since} since${ended}</p>${v}${end}</li>`;
+    return `<li class="trial"><div><b>${esc(t.name)}</b> ${pill(...TRIAL_STATUS[t.status])}</div><p class="meta">Started ${esc(fmtDate(t.startedAt))}${t.arrived ? ` · arrived ${esc(fmtDate(t.arrived.at))}` : ""} · ${countOf(t.sessions.before, "session")} before, ${t.sessions.since} since${ended}</p>${v}${end}</li>`;
   }).join("");
   return sec("tri-h", "Trials", `<ul class="plain trials">${items}</ul>`);
 }
@@ -197,23 +197,23 @@ export function renderBench(b, ui = {}) {
   if (b === undefined) return sec("bench-h", "Benchmarks", `<p class="meta">Benchmarks run from Wit's own page (<code>wit serve</code>) or <code>wit bench run</code>.</p>`);
   if (!b.suite) return sec("bench-h", "Benchmarks", box("No benchmark suite", "<code>wit bench init</code> writes an example to <code>.claude/wit/bench.json</code>: tasks (a prompt and a check command) and arms (a product, model or files) to run each with."));
   const p = b.plan;
-  const est = p.estimate == null ? "Cost not known yet: no earlier runs to go by." : `About ${fmtMoney(p.estimate)}${p.unknown ? `, plus ${p.unknown} runs with no estimate` : ""}.`;
+  const est = p.estimate == null ? "Cost not known yet: no earlier runs to go by." : `About ${fmtMoney(p.estimate)}${p.unknown ? `, plus ${countOf(p.unknown, "run")} with no estimate` : ""}.`;
   const budget = b.budget ? `${fmtMoney(Math.max(0, b.budget.left))} left of Wit's ${fmtMoney(b.budget.amount)} a ${b.budget.period}.` : "No budget set for Wit's own spend.";
   const btn = p.blocked
     ? `<p>${pill("bad", "Blocked")} ${esc(p.blocked)}</p>`
     : p.runs.length && ui.canChange
       ? `<button type="button" class="btn" data-act="bench-open" aria-haspopup="dialog"${ui.running ? " disabled" : ""}>${ui.running ? "Running…" : "Run the benchmark…"}</button>`
       : `<p class="meta">Run it with <code>wit bench run --yes</code>.</p>`;
-  const rounds = b.rounds.map((r) => `<li id="bench-round-${esc(r.id)}" tabindex="-1"><b>Round ${esc(r.id)}</b> <span class="meta">${esc(fmtDate(r.startedAt))} · ${esc(r.status)} · ${r.runs} runs${r.note ? ` · ${esc(r.note)}` : ""}</span>${table(`Round ${r.id} by arm`, ["Arm", "#Passed", "Pass rate", "Cost", "Time"], r.results.map((a) => `<tr><th scope="row">${esc(a.arm)}</th><td class="num">${a.passed} of ${a.runs}</td><td>${verdictPill(a.passRate)}</td><td>${verdictPill(a.cost)}</td><td>${verdictPill(a.minutes)}</td></tr>`).join(""))}</li>`).join("");
+  const rounds = b.rounds.map((r) => `<li id="bench-round-${esc(r.id)}" tabindex="-1"><b>Round ${esc(r.id)}</b> <span class="meta">${esc(fmtDate(r.startedAt))} · ${esc(r.status)} · ${countOf(r.runs, "run")}${r.note ? ` · ${esc(r.note)}` : ""}</span>${table(`Round ${r.id} by arm`, ["Arm", "#Passed", "Pass rate", "Cost", "Time"], r.results.map((a) => `<tr><th scope="row">${esc(a.arm)}</th><td class="num">${a.passed} of ${a.runs}</td><td>${verdictPill(a.passRate)}</td><td>${verdictPill(a.cost)}</td><td>${verdictPill(a.minutes)}</td></tr>`).join(""))}</li>`).join("");
   // Not a key number (a View has four): the section leads with the last round, and Bench → goes to its results below.
   const last = b.rounds.at(-1);
   const lead = last ? `<p class="bench-last">Last round: ${esc(fmtDate(last.startedAt))}, ${esc(last.results.map((a) => a.arm).join(" against "))} (<a href="#improvements?pic=catalogue" data-act="bench-round" data-round="${esc(last.id)}">Bench →</a>)</p>` : "";
-  return sec("bench-h", "Benchmarks", `${lead}<p class="note">Each run is a fresh git clone in Wit's data folder, never your project. Every arm is compared with the first, run by run.</p><p>${p.runs.length} runs to go (${b.suite.tasks.length} tasks × ${b.suite.arms.length} arms × ${b.suite.runs} each). ${esc(est)} ${esc(budget)}</p>${btn}${rounds ? `<ol class="plain rounds">${rounds}</ol>` : ""}`);
+  return sec("bench-h", "Benchmarks", `${lead}<p class="note">Each run is a fresh git clone in Wit's data folder, never your project. Every arm is compared with the first, run by run.</p><p>${countOf(p.runs.length, "run")} to go (${countOf(b.suite.tasks.length, "task")} × ${countOf(b.suite.arms.length, "arm")} × ${b.suite.runs} each). ${esc(est)} ${esc(budget)}</p>${btn}${rounds ? `<ol class="plain rounds">${rounds}</ol>` : ""}`);
 }
 /** The benchmark confirm: what --yes would start and spend. */
 export function benchConfirm(b) {
   const p = b.plan;
-  return `<h2 id="bench-dlg-h">Run ${p.runs.length} benchmark runs?</h2><p id="bench-dlg-d">Each starts a real agent session in a clone under Wit's data folder and spends tokens: ${p.estimate == null ? "the cost isn't known yet" : `about ${esc(fmtMoney(p.estimate))}`}. It stops before a run the budget can't cover. This is the same as <code>wit bench run --yes</code>.</p>`;
+  return `<h2 id="bench-dlg-h">Run ${countOf(p.runs.length, "benchmark run")}?</h2><p id="bench-dlg-d">Each starts a real agent session in a clone under Wit's data folder and spends tokens: ${p.estimate == null ? "the cost isn't known yet" : `about ${esc(fmtMoney(p.estimate))}`}. It stops before a run the budget can't cover. This is the same as <code>wit bench run --yes</code>.</p>`;
 }
 
 // ---------- Compare ----------
@@ -300,7 +300,7 @@ const signed = (fmt, v) => (v > 0 ? `+${fmt(v)}` : v < 0 ? `−${fmt(-v)}` : fmt
 /** One sentence for a comparison, honest about "too early" and mixed results. */
 export function compareSentence(c) {
   if (!c.metrics) return c.note ?? "Nothing to compare yet.";
-  if (c.verdict === "early") return `Too early to say: ${c.unitsA} sessions in ${c.labelA} and ${c.unitsB} in ${c.labelB}; each needs at least 5 for an interval.`;
+  if (c.verdict === "early") return `Too early to say: ${countOf(c.unitsA, "session")} in ${c.labelA} and ${c.unitsB} in ${c.labelB}; each needs at least 5 for an interval.`;
   if (c.mixed) return `Mixed: ${c.labelB} does better on ${c.gains.join(", ").toLowerCase()} but worse on ${c.losses.join(", ").toLowerCase()} than ${c.labelA}.`;
   if (c.verdict === "none") return `No clear difference between ${c.labelA} and ${c.labelB} yet.`;
   return `${c.labelB} does ${c.verdict === "helping" ? "better" : "worse"} than ${c.labelA} on ${(c.verdict === "helping" ? c.gains : c.losses).join(", ").toLowerCase()}.`;

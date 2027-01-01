@@ -17,7 +17,7 @@
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { home, h, loadState, log, recording, saveState } from "./store.ts";
+import { home, h, loadState, log, recording, withState } from "./store.ts";
 
 export type Group = "Cost" | "Testing" | "Design" | "Requirements" | "Process";
 export type Arm = "with" | "without";
@@ -207,18 +207,16 @@ export function practiceRules(session: string): string | null {
   const on = PRACTICES.filter((p) => p.rule && state[p.id]?.on === true);
   if (!on.length) return null;
   const sid = h(session);
-  const s = loadState(sid);
   // The session's own state may be gone (cleared, or another process): an arm already in arms.jsonl
   // stands, so it is never recorded twice (PRAC-30).
-  const { arms, missing, fresh } = sessionArms(session, (s.arms ?? {}) as Record<string, Arm>, on);
+  const { arms, missing, fresh } = sessionArms(session, (loadState(sid).arms ?? {}) as Record<string, Arm>, on);
   const lines = on.filter((p) => arms[p.id] === "with").map((p) => `- ${p.rule}`);
   // Recording the arms, and that the rules went out, must never cost the prompt its rules.
   try {
     if (missing.length) {
       // With metrics off the arm still decides the rules, but no record of it is kept.
       appendArms(session, fresh, arms);
-      s.arms = arms;
-      saveState(sid, s);
+      withState(sid, (now) => void (now.arms = arms));
     }
   } catch {
     /* not recorded: the arm is a hash, so the next prompt records the same one */

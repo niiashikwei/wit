@@ -4,6 +4,7 @@
  * with risk 0 for configuration, 0.5 for restructuring a workflow, 1 for changing test code, and
  * the small-batch rule: one hypothesis, one target metric, about 200 changed lines or fewer.
  */
+import { count } from "../core/count.ts";
 import type { Bottleneck } from "../analyze/ci.ts";
 import type { Improvement } from "./improvements.ts";
 
@@ -36,7 +37,7 @@ export function techniqueConfidence(successes: number, failures: number): number
 /** Small-batch rule: what stops an item being ranked, if anything. */
 export function checkSmallBatch(o: { changedLines: number; hypothesis: string; targetMetric: string }): string[] {
   const problems: string[] = [];
-  if (o.changedLines > MAX_CHANGED_LINES) problems.push(`estimated ${o.changedLines} changed lines exceeds ${MAX_CHANGED_LINES}; split it`);
+  if (o.changedLines > MAX_CHANGED_LINES) problems.push(`estimated ${count(o.changedLines, "changed line")} exceeds ${MAX_CHANGED_LINES}; split it`);
   if (!o.hypothesis.trim()) problems.push("missing hypothesis");
   if (!o.targetMetric.trim()) problems.push("missing target metric");
   return problems;

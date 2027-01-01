@@ -170,7 +170,7 @@ test("the compact answer: the top 10 flags by rank with their fids, +N more fetc
   // HEAD on a branch past B₀: the headline says its commits aren't counted.
   const ahead = compactOf({ ...FRAME, head: { ...FRAME.head, branch: "feat", aheadOfMain: 2 } }, RANGE, s, PICK, tags);
   assert.match(ahead.headline!, /\. 2 commits on feat are not counted; see wit_codebase$/);
-  assert.match(compactOf({ ...FRAME, head: { ...FRAME.head, branch: null, aheadOfMain: 1 } }, RANGE, s, PICK, tags).headline!, /1 commit on HEAD are not counted/);
+  assert.match(compactOf({ ...FRAME, head: { ...FRAME.head, branch: null, aheadOfMain: 1 } }, RANGE, s, PICK, tags).headline!, /1 commit on HEAD is not counted/);
   // Before the fold reaches B: the sections holding the fold's state flags are unknown, every section's events too, no headline, no flags.
   // Tests holds events alone, so its A → B counts are Tier 0's; API's, Data's and Infra's entities are the fold's (2.14, 2.15).
   const t0 = compactOf({ ...FRAME, ready: false, readiness: "tier0", retry_after_s: 2 }, RANGE, s, PICK, tags);

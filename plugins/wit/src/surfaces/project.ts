@@ -28,6 +28,8 @@ export interface Project {
   foundAt: number;
   /** The store's file, for its size; null in memory. */
   dbFile: string | null;
+  /** Which file that was when it was opened (its inode), to know another put in its place; unset in memory. */
+  dbInode?: number;
   /** How `gh` is run (tests pass a fake). */
   gh?: Runner;
   /** How git is run for the SDLC read and the Map's tree (tests pass one that fails or counts); the shared runner when unset. */
@@ -55,8 +57,11 @@ export interface Tool {
   write?: boolean;
   /** Left out of the MCP server (deleting history is for you to do, from the page or the CLI). */
   mcp?: false;
-  /** The answer as MCP sends it, when an agent needs less than the page (wit_codebase's Map as a summary, PERF-8). */
-  mcpAnswer?: (answer: any) => unknown;
+  /**
+   * The answer as MCP sends it to a call's input, when an agent needs less than the page (wit_codebase's Map as a
+   * summary, PERF-8): the desktop app's page, which reads over MCP too, asks for it in full (UI-32).
+   */
+  mcpAnswer?: (answer: any, input?: Record<string, unknown>) => unknown;
   /** Served to the page alone (History's page and frames): lazy, listed in nav.js's LAZY_TOOLS, never listed over MCP, but answered on MCP's tools/call for the desktop app's page (UI-32). */
   app?: true;
 }

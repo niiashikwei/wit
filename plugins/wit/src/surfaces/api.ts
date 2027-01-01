@@ -3,8 +3,8 @@
  * store up to date (at most every couple of seconds), then answers. Read-only.
  */
 import { headTree } from "../collect/headtree.ts";
-import { existsSync } from "node:fs";
-import { resolve } from "node:path";
+import { existsSync, statSync } from "node:fs";
+import { isAbsolute, resolve } from "node:path";
 import { ingest } from "../collect/ingest.ts";
 import { detectProducts, inventory } from "../collect/inventory.ts";
 import { recordSnapshot, toolset } from "../collect/snapshots.ts";
@@ -23,7 +23,8 @@ import {
   toolsTable,
 } from "../analyze/metrics.ts";
 import { dbPath, listProjects, mainCheckout, projectRoot, slug } from "../core/paths.ts";
-import { getMeta, openStore, OVERLAY_SEQ } from "../core/store.ts";
+import { unreadable } from "../core/damaged.ts";
+import { getMeta, mendStore, openStore, OVERLAY_SEQ, refuseUpgraded } from "../core/store.ts";
 import { keepBeforeDrop } from "./budget.ts";
 import { loadConfig } from "../core/config.ts";
 import { deployFor, ingestGit, readRefs } from "../collect/git.ts";
@@ -52,8 +53,7 @@ import { guardrails } from "../improve/guardrails.ts";
 import { experiment, hoursSaved } from "../improve/experiments.ts";
 import { loadTuning } from "../hooks/store.ts";
 import { definitionsView } from "../core/definitions.ts";
-import { coached, coachReport, feedback, getState, judge, modelCuts, modelFeedback, resetPrompts, rewriteContext, setState } from "../analyze/coach.ts";
-import { buildTasks } from "../analyze/tasks.ts";
+import { coached, coachReport, feedback, getState, judge, modelCuts, modelFeedback, rewriteContext, setState } from "../analyze/coach.ts";
 import { agentDefs } from "../collect/agentDefs.ts";
 import { type Action, type ActionState, briefLine, buildActions, dismiss, doNext, emptyState, standingCheck } from "../improve/actions.ts";
 import { applyAction, hash, undoAction } from "./apply.ts";
@@ -66,6 +66,7 @@ import { verifiedTasks } from "../analyze/practices.ts";
 import { judgeSolid } from "../improve/solidJudge.ts";
 import { setAllPractices, setPractice } from "./practices.ts";
 import { toggleItem } from "./items.ts";
+import { startFresh } from "./promptsReset.ts";
 import { practicesPage } from "./practicesPage.ts";
 import { MORE_TOOLS } from "./tools.ts";
 import { EVOLUTION_TOOLS } from "./evolution.ts";
@@ -75,7 +76,7 @@ import { discoverTools, discoverView } from "./discover.ts";
 import { briefingOf, compactBriefing } from "../analyze/briefing.ts";
 import { ciMain, headGuardrails, readRates, reportGuardrails, spendWindows, testsOnMain } from "./briefing.ts";
 import { keptTargets } from "../analyze/targets.ts";
-import { isEnabled, readDecisions, readRules, readTuning, setRouter, writeTuning } from "./router.ts";
+import { isEnabled, routerInput, setRouter, writeTuning } from "./router.ts";
 import { idleProducts, improvements, judgedTasks, modelFit } from "./improvements.ts";
 import { PROJECT_PROP, productInput, type Project, type Tool } from "./project.ts";
 
@@ -94,6 +95,21 @@ export function scopeOf(input: Record<string, unknown> = {}): Scope {
   return { range, session: text(input.session), branch: text(input.branch), ...(product ? { product } : {}) };
 }
 
+/**
+ * A project asked for that isn't an existing absolute folder (PRIV-6), a NUL byte in it included (no path holds one);
+ * empty or none means the asker's own. The one check for the local server and for MCP: no store is opened for a refused one.
+ */
+export const badProject = (v: unknown) => typeof v === "string" && v !== "" && !(isAbsolute(v) && isFolder(v));
+/** Whether a folder is there; a path the system won't look up (too long, a NUL byte, in a folder that can't be entered) is none. */
+function isFolder(path: string): boolean {
+  try {
+    return statSync(path).isDirectory();
+  } catch {
+    return false;
+  }
+}
+export const BAD_PROJECT = "The project must be an existing folder, given as an absolute path.";
+
 const open = new Map<string, Project>();
 
 /** The project at `root` (opened once and kept), or the default one. */
@@ -105,7 +121,8 @@ export function project(root?: string | null, opts: { db?: string; projectsDir?:
   const asked = resolve(root ?? projectRoot());
   const r = checkouts.get(asked) ?? checkouts.set(asked, mainCheckout(asked)).get(asked)!;
   let p = open.get(r);
-  if (!p) {
+  if (p) current(p);
+  else {
     const file = opts.db ?? dbPath(r);
     p = {
       root: r,
@@ -119,11 +136,61 @@ export function project(root?: string | null, opts: { db?: string; projectsDir?:
       found: null,
       foundAt: 0,
       dbFile: file === ":memory:" ? null : file,
+      dbInode: inodeOf(file),
     };
     open.set(r, p);
-    recordToolset(p, p.defAt);
+    const opened = p;
+    mending(opened, () => recordToolset(opened, opened.defAt));
   }
   return p;
+}
+
+const inodeOf = (file: string) => statSync(file, { throwIfNoEntry: false })?.ino;
+
+/**
+ * Makes sure an open project's store is still the one at its path and still this Wit's to write, before
+ * each question: another process may have set it aside and made a new one, or it was deleted (the project
+ * then goes on with what is at the path, DATA-19), or a newer Wit may have upgraded it (refused, DATA-18).
+ */
+function current(p: Project): void {
+  const file = p.dbFile;
+  if (file && inodeOf(file) !== p.dbInode) reopen(p, file, () => openStore(file, slug(p.root), keepBeforeDrop));
+  mending(p, () => refuseUpgraded(p.db));
+}
+
+/** Puts another store (the one now at `file`) in place of the project's, everything due to be read again. One that can't be opened now leaves the project to be opened afresh by the next question. */
+function reopen(p: Project, file: string, store: () => Project["db"]): void {
+  p.db.close();
+  try {
+    p.db = store();
+  } catch (failed) {
+    open.delete(p.root);
+    throw failed;
+  }
+  p.dbInode = inodeOf(file);
+  p.defAt = p.readAt = p.sdlcAt = 0;
+  p.codeScanAt = undefined;
+}
+
+/**
+ * Runs a read of the project, now or as a promise, and once more when it meets a damaged database:
+ * the store is mended first (DATA-19), and everything is due to be read again. A store that can't be
+ * mended now (it is busy, or a newer Wit's) leaves the project to be opened afresh by the next question.
+ * `retry` is the second read, when more than `read` must be read into the new store.
+ */
+function mending<T>(p: Project, read: () => T, retry = read): T {
+  const again = (e: unknown): T => {
+    const file = p.dbFile;
+    if (!file || !unreadable(e)) throw e;
+    reopen(p, file, () => mendStore(file, slug(p.root), keepBeforeDrop, e));
+    return retry();
+  };
+  try {
+    const out = read();
+    return out instanceof Promise ? (out.catch(again) as T) : out;
+  } catch (e) {
+    return again(e);
+  }
 }
 
 /** Notes the toolset in the store when it changed since the last look (the timeline's source); says whether it did. */
@@ -131,8 +198,10 @@ function recordToolset(p: Project, at: number): boolean {
   return recordSnapshot(p.db, at, toolset(p.def, detectProducts(p.root)));
 }
 
-/** Reads what's new, unless that was done in the last `minMs`. Returns the lines read. */
-export function refresh(p: Project, minMs = 2000): number {
+/** Reads what's new, unless that was done in the last `minMs`, mending a damaged store it meets. Returns the lines read. */
+export const refresh = (p: Project, minMs = 2000): number => mending(p, () => readAll(p, minMs));
+
+function readAll(p: Project, minMs: number): number {
   const now = Date.now();
   if (now - p.defAt > 60_000) {
     p.def = inventory(p.root);
@@ -159,9 +228,13 @@ function told<T>(p: Project, read: () => T): T {
 
 /**
  * Reads the SDLC sources: git history, test and coverage reports, and GitHub when opted in. At
- * most every 15 seconds (GitHub every 10 minutes); returns how many records it read.
+ * most every 15 seconds (GitHub every 10 minutes); returns how many records it read. A damaged store
+ * it meets is mended, and the transcripts read into the new one first: its caller may have read them already.
  */
-export function refreshSdlc(p: Project, now = Date.now(), minMs = 15_000): number {
+export const refreshSdlc = (p: Project, now = Date.now(), minMs = 15_000): number =>
+  mending(p, () => readSdlc(p, now, minMs), () => (readAll(p, 0), readSdlc(p, now, minMs)));
+
+function readSdlc(p: Project, now: number, minMs: number): number {
   if (now - p.sdlcAt < minMs) return 0;
   p.sdlcAt = now;
   // Tags are read once here, then shared by the deploy rule and git ingest.
@@ -465,6 +538,8 @@ const scopeProps = {
   project: PROJECT_PROP,
 };
 
+/** Whether the asker wants the dashboard's whole answer, not the one cut down for an agent over MCP (a link's query gives "1"). */
+const inFull = (input: Record<string, unknown>) => input.full === true || input.full === "1";
 const kindOf = (v: unknown): Kind => (KINDS.includes(v as Kind) ? (v as Kind) : "hook");
 
 export const TOOLS: Tool[] = [
@@ -494,7 +569,7 @@ export const TOOLS: Tool[] = [
       "Start here: what matters most right now across every tab, and what it's worth, as one ranking. Critical items first by five rules in order (a session waiting on you, failing on main, a guardrail broken at HEAD, a missed target from your goals file, a bad health stage), each with its impact; then changes by expected dollars a month (value × how sure, each source in its own window, your time at your rate, $100/h by default); then what can't be priced, by band. Each item names where its evidence is, the Wit tool to open for it (open), who acts and how, its effort and undo. Keep is apart and in no sum. At most 8 KB: the first 5 items in full.",
     metrics: { "totals.critical": "briefing.critical", "flagged": "briefing.flagged", "totals.expectedUsdMonth": "briefing.valueUsdMonth" },
     inputSchema: { type: "object", properties: { range: scopeProps.range, project: scopeProps.project, full: { type: ["boolean", "string"], description: "true (or \"1\") for every item in full, past the 8 KB cut: the dashboard's read" } } },
-    run: (p, input, now) => (input.full === true || input.full === "1" ? briefingFull(p, input, now) : compactBriefing(briefingFull(p, input, now))),
+    run: (p, input, now) => (inFull(input) ? briefingFull(p, input, now) : compactBriefing(briefingFull(p, input, now))),
   },
   {
     name: "wit_overview",
@@ -667,7 +742,7 @@ export const TOOLS: Tool[] = [
     name: "wit_codebase",
     metrics: { "key.modules": "arch.modules", "key.cycles": "arch.cycles", "key.ruleBreaks": "arch.ruleBreaks", "key.hotspots": "code.hotspots", "modules[].instability": "arch.instability", "metrics.complexity": "code.complexity", "metrics.cognitive": "code.cognitive", "metrics.nesting": "code.nesting", "metrics.maintainability": "code.maintainability", "metrics.duplication.share": "code.duplication", "metrics.size.nloc": "code.size", "metrics.coverageLines": "coverage.lines", "metrics.coverageBranches": "coverage.branches", "metrics.churnPerWeek": "code.churn", "metrics.instability": "arch.instability", "metrics.coupling.median": "arch.coupling", "metrics.changeRisk.share": "code.changeRisk", "key.hubs": "arch.hubs", "key.orphans": "arch.orphans", "key.designBreaks": "code.designBreaks", "external[].files": "arch.externals", "metrics.testedness": "tests.testedness", "metrics.cohesion.share": "code.cohesion" },
     description:
-      "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages; at the system and a folder, the Map's files: HEAD's code and config files (SQL, Dockerfiles, workflows and the like) with their blob bytes, module, the scan's figures, the AI product of the newest commit that changed each, and its flags by family (single responsibility, likely; coupling and layering, import cycles, complexity and change risk, hotspot, observed); over MCP the Map is a summary: how many files, how many flagged, each family's count and the 50 files with the most observed flags. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name, or path#Owner.name for a method), with its file as the file level gives it. A path is a file when the scan has that file, else a folder. An unknown focus answers an empty level with a note.",
+      "The codebase's structure from Wit's code scan (approximate: imports read from tokens; dynamic loading, reflection and dependency injection aren't seen): at the system level the modules (folders at a depth giving 4 to 15) with files, size, complexity, churn, coverage, hotspots, fan-in, fan-out and instability; the dependency edges weighted by imports; import cycles; breaks of the layering rules in .claude/wit.json; ranked insights (cycles, rule breaks, untested hubs, hotspots in hubs, hubs, orphans, top packages); and external packages; at the system and a folder, the Map's files: HEAD's code and config files (SQL, Dockerfiles, workflows and the like) with their blob bytes, module, the scan's figures, the AI product of the newest commit that changed each, and its flags by family (single responsibility, likely; coupling and layering, import cycles, complexity and change risk, hotspot, observed); over MCP the Map is a summary: how many files, how many flagged, each family's count and the 50 files with the most observed flags (and the entities are counted by kind), unless full is given. Give a focus to open a folder (its parts), a file (imports and importers with lines, symbols, functions, churn, coverage, Claude's reads and edits) or a function (path#name, or path#Owner.name for a method), with its file as the file level gives it. A path is a file when the scan has that file, else a folder. An unknown focus answers an empty level with a note.",
     inputSchema: {
       type: "object",
       properties: {
@@ -677,10 +752,11 @@ export const TOOLS: Tool[] = [
         depth: { type: "number", description: "The module folder depth (1–20); default .claude/wit.json's architecture.depth, else chosen from the tree." },
         range: scopeProps.range,
         project: scopeProps.project,
+        full: { type: ["boolean", "string"], description: "true (or \"1\") for every file of the Map, the entities and their graphs over MCP too: the dashboard's read" },
       },
     },
     run: (p, input, now) => codebaseView(p, input, now),
-    mcpAnswer: codebaseForMcp,
+    mcpAnswer: (a, input = {}) => (inFull(input) ? a : codebaseForMcp(a)),
   },
   {
     name: "wit_status",
@@ -776,7 +852,7 @@ export const TOOLS: Tool[] = [
     description:
       "The model router (opt-in): what every past prompt would have cost had today's router handled it (router only, or with the session on Sonnet), what routing really saved, each real reroute scored by what happened next, what the router is learning, and what to do next ranked by value per minute. Read-only; turning the router on or off is only from the dashboard or `wit router`.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
-    run: (p, _input, now) => routerReport({ tasks: buildTasks(p.db, { range: "all" }, now), decisions: readDecisions(), rules: readRules(), tuning: readTuning(), enabled: isEnabled(), now }),
+    run: (p, _input, now) => routerReport(routerInput(p.db, now)),
   },
   {
     name: "wit_router_toggle",
@@ -793,7 +869,7 @@ export const TOOLS: Tool[] = [
     description: "Lets the router learn from your overrides and from poorly scored reroutes: updates its precedents and confidence threshold.",
     inputSchema: { type: "object", properties: { project: scopeProps.project } },
     run: (p, _input, now) => {
-      const r = routerReport({ tasks: buildTasks(p.db, { range: "all" }, now), decisions: readDecisions(), rules: readRules(), tuning: readTuning(), enabled: isEnabled(), now });
+      const r = routerReport(routerInput(p.db, now));
       writeTuning(r.tuning, r.tuning.notes, now);
       return { min_conf: r.tuning.min_conf, examples: r.tuning.examples.length, notes: r.tuning.notes };
     },
@@ -900,12 +976,12 @@ export const TOOLS: Tool[] = [
     name: "wit_prompts_reset",
     write: true,
     mcp: false,
-    description: "Starts the Coach fresh for this project: deletes every prompt score, the Coach's tuning and (unless forget is false) the stored text of every prompt so far. Can't be undone.",
+    description: "Starts the Coach fresh for this project: deletes every prompt score, the Coach's tuning and (unless forget is false) the stored text of every prompt so far; files of a damaged store that Wit set aside may still hold some, and the answer names them (setAside, note). Can't be undone.",
     inputSchema: {
       type: "object",
       properties: { forget: { type: "boolean", description: "Also forget past prompts' text; default true." }, project: scopeProps.project },
     },
-    run: (p, input, now) => resetPrompts(p.db, now, { forget: input.forget !== false && input.forget !== "false" }),
+    run: (p, input, now) => startFresh(p, now, input.forget !== false && input.forget !== "false"),
   },
   {
     name: "wit_definitions",
@@ -948,8 +1024,14 @@ export function answer(
   const root = typeof input.project === "string" && input.project ? input.project : opts.root;
   if (name === "wit_definitions") return tool.run(null as never, input, Date.now());
   if (name === "wit_projects") return tool.run(null as never, input, Date.now());
+  // Every other tool reads a project: one that isn't an existing absolute folder is refused before a store is opened for it.
+  if (badProject(input.project)) throw new Error(`Invalid: ${BAD_PROJECT}`);
   const p = project(root);
-  refresh(p);
-  refreshSdlc(p, opts.sdlcNow, opts.sdlcMinMs);
-  return tool.run(p, input, opts.now ?? Date.now());
+  const ask = () => {
+    refresh(p);
+    refreshSdlc(p, opts.sdlcNow, opts.sdlcMinMs);
+    return tool.run(p, input, opts.now ?? Date.now());
+  };
+  // A change is never run twice: the next read that meets the damage mends the store.
+  return tool.write ? ask() : mending(p, ask);
 }

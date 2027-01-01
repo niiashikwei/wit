@@ -4,6 +4,7 @@
  * files, no clock, so the tests can feed it lines.
  */
 import { formatPlaceholder } from "./hookPlaceholder.ts";
+import { letteredLines } from "../core/promptText.ts";
 import { askedFor } from "../hooks/practices.ts";
 
 export type Kind = "hook" | "tool" | "skill" | "agent" | "hint";
@@ -82,8 +83,8 @@ export interface Result {
 export interface Parsed {
   runs: Run[];
   results: Result[];
-  /** A person's prompt: it ends the turn before it. */
-  prompts: { session: string; at: number; text: string }[];
+  /** A person's prompt: it ends the turn before it. `lines`: its lines with letters as typed, which the stored text (one line) loses (ROUTE-4). */
+  prompts: { session: string; at: number; text: string; lines?: number }[];
   /** A model reply's tokens and this line's blocks. */
   usage: Usage[];
   /** A subagent's last words, for its verdict. */
@@ -127,13 +128,14 @@ export function redact(text: unknown, max = EXCERPT): string | null {
     // Authorization headers; after "token" only a long value, so "the token budget" stays.
     .replace(/\b(bearer|basic)\s+[\w.~+/=-]{6,}/gi, "$1 [masked]")
     .replace(/\b(token)\s+[\w.~+/=-]{20,}/gi, "$1 [masked]")
-    // name="a quoted value", whole, spaces and all; then name=value, name: value, "name": value.
+    // name="a quoted value", whole, spaces and all; then name=value, name: value, "name": value. Nothing matches
+    // what leads up to the name (`my_` in `my_key=`): doing so made a long unbroken paste take minutes.
     .replace(
-      /([\w-]*(?:key|token|secret|password|passwd|pwd|pass|auth|credential)s?)(["']?\s*[:=]\s*)(["'])(?:(?!\3).)*\3/gi,
+      /((?:key|token|secret|password|passwd|pwd|pass|auth|credential)s?)(["']?\s*[:=]\s*)(["'])(?:(?!\3).)*\3/gi,
       "$1$2$3[masked]$3",
     )
     .replace(
-      /([\w-]*(?:key|token|secret|password|passwd|pwd|pass|auth|credential)s?)(["']?\s*[:=]\s*["']?)(?!\[masked\])[^\s"',}&]+/gi,
+      /((?:key|token|secret|password|passwd|pwd|pass|auth|credential)s?)(["']?\s*[:=]\s*["']?)(?!\[masked\])[^\s"',}&]+/gi,
       "$1$2[masked]",
     )
     // Flags: --password x, --token=x, --value=x; curl -u user:password; mysql -ppassword.
@@ -156,9 +158,9 @@ export function redact(text: unknown, max = EXCERPT): string | null {
 export const PROMPT_MAX = 8192;
 export const redactFull = (text: unknown): string | null => redact(text, PROMPT_MAX);
 
-/** `bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/after-edit.sh` → `after-edit`. */
-export function hookScript(command: string | undefined, fallback: string): string {
-  return command?.match(/([\w.-]+)\.(sh|ts|js|mjs|cjs|py|rb)\b/)?.[1] ?? fallback;
+/** `bash "$CLAUDE_PROJECT_DIR"/.claude/hooks/after-edit.sh` → `after-edit`. A command that isn't text (it comes straight from a record) names nothing. */
+export function hookScript(command: unknown, fallback: string): string {
+  return (typeof command === "string" ? command.match(/([\w.-]+)\.(sh|ts|js|mjs|cjs|py|rb)\b/)?.[1] : undefined) ?? fallback;
 }
 
 /** A shell command's start: an interpreter, a path or a variable. */
@@ -425,7 +427,7 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
       typeof a.blockingError?.blockingError === "string"
         ? a.blockingError.blockingError.length
         : String(a.stdout ?? "").length + String(a.stderr ?? "").length;
-    const command: string | undefined = a.command ?? said?.match(/^\[([^\]]+)\]/)?.[1];
+    const command: unknown = a.command ?? (typeof said === "string" ? said.match(/^\[([^\]]+)\]/)?.[1] : undefined);
     const name = hookScript(command, event);
     const placeholder = formatPlaceholder(a.command, a.timeoutMs);
     const outcome: Outcome =
@@ -549,7 +551,7 @@ export function parseTranscriptLine(line: string, opts: { agent?: string } = {})
     // A person's prompt: no tool result, no harness notice, not a skill's own text, not the summary
     // a compaction writes to carry the session on.
     if (!opts.agent && !results.length && !row.isMeta && !row.isCompactSummary && text && !/^<[\w-]+/.test(text)) {
-      out.prompts.push({ session, at, text: redactFull(text)! });
+      out.prompts.push({ session, at, text: redactFull(text)!, lines: letteredLines(text) });
       if (/^\[Request interrupted/.test(text)) out.marks!.push({ session, at, type: "interrupt" });
     }
   }
@@ -570,6 +572,9 @@ export interface HookEvent {
   detail: string | null;
 }
 
+/** A value from a hook log's line when it is text, else nothing: a line's values come straight from JSON, and only text can be stored where text is meant. */
+const textOrNull = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
+
 export function parseEventLine(line: string): HookEvent | null {
   try {
     const e = JSON.parse(line);
@@ -579,7 +584,7 @@ export function parseEventLine(line: string): HookEvent | null {
       ts,
       hook: String(e.hook),
       type: String(e.type),
-      branch: e.branch || null,
+      branch: textOrNull(e.branch),
       detail: redact(e.detail),
     };
   } catch {
@@ -640,9 +645,10 @@ export function parseHookRunLine(line: string): Run | null {
   if (!Number.isFinite(at) || !r.script || typeof r.ms !== "number") return null;
   const event = r.event ? (r.tool ? `${r.event}:${r.tool}` : String(r.event)) : "hook";
   const exit = Number(r.exit ?? 0);
+  const call = textOrNull(r.tool_use_id);
   return {
-    id: r.tool_use_id
-      ? `hook:${r.tool_use_id}:${event}:${r.script}`
+    id: call
+      ? `hook:${call}:${event}:${r.script}`
       : `hook:${r.session ?? "-"}:${event}:${r.script}:${at}`,
     kind: "hook",
     name: String(r.script),
@@ -653,10 +659,10 @@ export function parseHookRunLine(line: string): Run | null {
     startedAt: at - r.ms,
     durationMs: r.ms,
     outcome: exit === 0 ? "ok" : exit === 2 ? "block" : "error",
-    toolUseId: r.tool_use_id ?? null,
+    toolUseId: call,
     trigger: null,
     output: null,
-    rule: r.rule || null,
+    rule: textOrNull(r.rule),
     source: "timing",
   };
 }

@@ -48,6 +48,22 @@ export const CODE = {
 };
 DATA.wit_quality = { ...DATA.wit_quality, code: CODE };
 
+/**
+ * wit_briefing's answer with two switches among the changes: Gemini's (expected $72) counted, Codex's
+ * ($63) instead of it, so in no total: $465 + $72 = $537, from 4 of the 5 priced.
+ */
+export function switchedBriefing(): Record<string, any> {
+  const b = JSON.parse(JSON.stringify(DATA.wit_briefing));
+  const at = b.items.findIndex((x: any) => x.id === "agent-model-x");
+  const sw = (id: string, label: string, worth: number, expected: number, alternativeTo: string | null) => ({
+    ...b.items[at], id: `switch:${id}`, title: `Move more work to ${label}`, kind: "Switch", source: "discover", valueUsdMonth: { low: worth, high: worth }, confidence: 0.9, confidenceSource: "grade", expectedUsdMonth: expected, alternativeTo,
+  });
+  b.items.splice(at, 1, sw("gemini", "Gemini CLI", 80, 72, null), b.items[at], sw("codex", "Codex CLI", 70, 63, "switch:gemini"));
+  b.items = b.items.map((x: any, k: number) => ({ ...x, rank: k + 1 }));
+  b.totals = { ...b.totals, priced: 5, expectedUsdMonth: 537, tokenUsd: 140 };
+  return b;
+}
+
 /** A module as wit_codebase lists it (src/analyze/codebaseTypes.ts ModuleNode). */
 const mod = (path: string, o: Record<string, unknown> = {}) => ({ path, name: path.split("/").pop() || path, files: 4, nloc: 400, functions: 30, symbols: 6, maxCyclomatic: 8, churn: 120, coverage: 0.8, hotspots: 0, fanIn: 1, fanOut: 1, instability: 0.5, children: [], ...o });
 const scanned = { files: 180, skipped: 4, at: NOW - 5 * 60_000, pending: 0 };

@@ -13,7 +13,7 @@ import { expect } from "@playwright/test";
 import { statSync } from "node:fs";
 import { join } from "node:path";
 import { costOf, priceOf } from "../../src/core/pricing.ts";
-import { fmtMoney, fmtNum, fmtPct } from "../../web/src/format.js";
+import { countOf, fmtMoney, fmtNum, fmtPct } from "../../web/src/format.js";
 import { honestCost } from "../../web/src/lens.js";
 import { apiQuiet, settle, uiTest } from "./fixtures.ts";
 import { answers, barsOf, kpi, rowsOf, sectionOf, squash, view } from "./req-cost-helpers.ts";
@@ -55,7 +55,7 @@ test("Cost details: each task's category, tokens, cost, time and correction, tot
   assert.ok(Math.abs(refund.cost - (main + agents)) < 1e-6, `refund ${refund.cost} vs ${main + agents}`);
   // By category: tokens, cost, tasks and tokens each, for every category, status and approve among them.
   const cats = await barsOf(sectionOf(det, "By category"));
-  assert.deepEqual(cats, t.byCategory.map((c) => [c.category, `${fmtNum(c.tokensNew)} · ${fmtMoney(c.cost)} · ${c.tasks} tasks · ${fmtNum(c.tokensNew / c.tasks)} each`]));
+  assert.deepEqual(cats, t.byCategory.map((c) => [c.category, `${fmtNum(c.tokensNew)} · ${fmtMoney(c.cost)} · ${countOf(c.tasks, "task")} · ${fmtNum(c.tokensNew / c.tasks)} each`]));
   assert.ok(cats.some(([c]) => c === "status") && cats.some(([c]) => c === "approve"));
   // By model: every model in range with its tokens.
   const models = await barsOf(sectionOf(det, "By model"));
@@ -82,7 +82,7 @@ test("Cost details: each task's category, tokens, cost, time and correction, tot
   // Narrowing to a category, then back.
   await sectionOf(det, "By category").locator(".hb-row[data-path=status]").click();
   await apiQuiet(o);
-  await expect(tasks.locator(".eyebrow")).toHaveText(/^1 tasks in status/);
+  await expect(tasks.locator(".eyebrow")).toHaveText(/^1 task in status/);
   assert.deepEqual((await rowsOf(tasks.locator("table"))).map((r) => [r[1], r[2]]), [["status", "where are we on the release?"]]);
   await tasks.locator(".scope button").click();
   await page.waitForFunction((n) => document.querySelectorAll("#det-cost .prompt").length === n, Math.min(25, t.count));
@@ -285,7 +285,7 @@ test("Practices › Tools: tokens split into work, orchestration and replies; by
   assert.deepEqual(t.hooks.map((h) => [h.name, h.tokens]), [["lint", HOOK_CHARS / 4]]);
   const skillSize = statSync(join(S.root, ".claude", "skills", "ship", "SKILL.md")).size;
   assert.deepEqual(t.skills.map((s) => [s.name, s.tokens]), [["ship", Math.round((t.skills[0]!.loads * skillSize) / 4)]]);
-  assert.match(squash(await page.locator("#h-tok").locator("xpath=..").innerText()), /Context added by hooks estimate · output ÷ 4 lint ~200 · 1 runs/);
+  assert.match(squash(await page.locator("#h-tok").locator("xpath=..").innerText()), /Context added by hooks estimate · output ÷ 4 lint ~200 · 1 run\b/);
   assert.match(squash(await page.locator("#tok-skills").innerText()), new RegExp(`ship ~${t.estimated.skills.toLocaleString("en-US")} · ${t.skills[0]!.loads} loads`));
   // By session: pay1's own tokens apart from its agents'.
   const pay1 = t.sessions.find((s) => s.session === "pay1")!;
@@ -296,7 +296,7 @@ test("Practices › Tools: tokens split into work, orchestration and replies; by
   // By agent type: the searcher with the helper it started nested under it, and the helper on its own.
   const searcher = t.agents.find((a) => a.type === "searcher")!;
   assert.equal(fresh(searcher.agents), fresh(t.agents.find((a) => a.type === "helper")!.own));
-  assert.match(squash(await page.locator("#tok-agents li", { hasText: "searcher" }).innerText()), new RegExp(`^searcher ${fresh(searcher.own).toLocaleString("en-US")} own \\+ ${fresh(searcher.agents).toLocaleString("en-US")} nested · 1 runs`));
+  assert.match(squash(await page.locator("#tok-agents li", { hasText: "searcher" }).innerText()), new RegExp(`^searcher ${fresh(searcher.own).toLocaleString("en-US")} own \\+ ${fresh(searcher.agents).toLocaleString("en-US")} nested · 1 run ·`));
   // Per day: the chart splits each day into the three.
   assert.equal(await page.locator("#tok-chart svg").getAttribute("aria-label"), "New tokens per day, split into work, orchestration and replies");
   // Clicking a session narrows the page to it.

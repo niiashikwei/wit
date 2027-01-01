@@ -21,7 +21,7 @@
       - /url: "#practices?paradigm=matrix&pic=machine"
   - paragraph: Is this machine keeping up?
   - paragraph: This machine is at #% load, #% of its disk free; tests take – at the median.
-  - paragraph: # signals · # bad
+  - paragraph: # signals · (tally)
   - group "Choose your depth":
     - 'button "Blue pill Up: Mainframe"'
     - 'button "Red pill Deeper: Source"'
@@ -52,7 +52,7 @@
       - button "Memory in use #"
       - button "What is Memory in use?": ⓘ
     - listitem:
-      - button "Free disk #% Bad"
+      - button "Free disk #% (graded)"
       - button "What is Free disk?": ⓘ
     - listitem:
       - button "Test command time – No data yet"
@@ -62,6 +62,6 @@
     - list:
       - listitem: CPU use #% Not judged
       - listitem: Memory in use # Not judged
-      - listitem: Free disk #% Bad
+      - listitem: Free disk #% (graded)
       - listitem: Test command time – Not judged
       - listitem: Read the code for the full detail.

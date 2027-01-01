@@ -17,7 +17,7 @@
 // Every picture is aria-hidden with a text equivalent beside it (cards, lists, the table); a verdict is
 // always a glyph and a word, never a colour alone. The page bundle shares one scope, and
 // build/inline.ts lists one file per paradigm: every top-level name here starts with `matrix` or `MATRIX_`.
-import { esc } from "../format.js";
+import { countOf, esc } from "../format.js";
 import { briefFor, briefTabParts } from "../briefing.js";
 import { byId, fmtMetric, numberTile, pageKey, VIEWS } from "../nav.js";
 import { PICS } from "../code/pics.js";
@@ -568,7 +568,7 @@ export function matrixAnomalies(view, m) {
 const MATRIX_TALLY = { bad: "bad", warn: (n) => (n === 1 ? "needs a look" : "need a look"), good: "good" };
 function matrixTally(nums) {
   const parts = tallyOf(nums.map((k) => k.verdict), MATRIX_TALLY).map(([, t]) => t);
-  return `<p class="mx-tally">${nums.length} signals${parts.map((x) => ` · ${x}`).join("")}</p>`;
+  return `<p class="mx-tally">${countOf(nums.length, "signal")}${parts.map((x) => ` · ${x}`).join("")}</p>`;
 }
 
 /** The key numbers as numbered cards (the columns' text equivalent, and the Why? and ⓘ controls); each carries its value for the decode. */

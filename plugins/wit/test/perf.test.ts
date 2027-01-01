@@ -206,6 +206,12 @@ test("hook latency p95 stays within budget", { skip }, (t) => {
   for (const [name, payload] of Object.entries(payloads(w))) {
     judge(t, name, measure(w, name, DIST_HOOK, [name.split(" ")[0]!], JSON.stringify(payload)), BUDGET);
   }
+  // The answers that change the session's state under its lock (HOOK-3).
+  w.env.WIT_GUARD = "nudge";
+  const nudge = "pre_read (3k-line file, nudge)";
+  judge(t, nudge, measure(w, nudge, DIST_HOOK, ["pre_read"], JSON.stringify({ session_id: "s", tool_input: { file_path: w.big } })), BUDGET);
+  const quiet = "post_tool (a run that limits output)";
+  judge(t, quiet, measure(w, quiet, DIST_HOOK, ["post_tool"], JSON.stringify({ session_id: "s", tool_name: "Bash", tool_input: { command: "pytest -q" }, tool_response: "ok" })), BUDGET);
 });
 
 // @req PERF-2 PKG-15

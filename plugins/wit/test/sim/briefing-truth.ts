@@ -101,6 +101,8 @@ export type Item = {
   valueUsdMonth: { low: number; high: number } | null; confidence: number | null; expectedUsdMonth: number | null;
   /** Whose money a priced item is: your time or tokens. */
   basis: "time" | "tokens" | null; band: Band | null; unpriced: boolean; effort: string | null; undo: string | null;
+  /** The switch this one would replace: the same prompts can move to one product only. */
+  insteadOf: string | null;
 };
 
 /** The p-th percentile as Wit defines one (nearest rank, the lower of two middle values for p50). */
@@ -160,7 +162,7 @@ export const expectedOf = (v: { low: number; high: number }, confidence: number)
 export function briefingTruth(s: Scenario, i: BriefingInputs, now: number) {
   const rate = rateOf(i).usdPerHour;
   const items: Item[] = [];
-  const blank = { valueUsdMonth: null, confidence: null, expectedUsdMonth: null, basis: null, band: null, unpriced: false, effort: null, undo: null } as const;
+  const blank = { valueUsdMonth: null, confidence: null, expectedUsdMonth: null, basis: null, band: null, unpriced: false, effort: null, undo: null, insteadOf: null } as const;
   // Tier 1, in rule order.
   for (const w of i.waiting) items.push({ ...blank, id: w.id, tier: 1, rule: "waiting", source: "status" });
   const mainRuns = i.ci.filter((r) => r.event === "push" && r.branch === "main").sort((a, b) => a.at - b.at);
@@ -221,6 +223,12 @@ export function briefingTruth(s: Scenario, i: BriefingInputs, now: number) {
   const bandRank = (x: Item) => (x.band === "bad" ? 0 : x.band === "warn" ? 1 : 2);
   priced.sort((a, b) => b.expectedUsdMonth! - a.expectedUsdMonth! || a.id.localeCompare(b.id));
   unpriced.sort((a, b) => bandRank(a) - bandRank(b) || (b.confidence ?? UNKNOWN) - (a.confidence ?? UNKNOWN) || order(a) - order(b));
+  // Your prompts can move to one product: of the switches with a value, the largest expected one (the first by name when equal) is what you could gain.
+  const moves = priced.filter((x) => x.id.startsWith("switch:"));
+  const gain = Math.max(...moves.map((x) => x.expectedUsdMonth!));
+  const move = moves.filter((x) => x.expectedUsdMonth === gain).map((x) => x.id).sort()[0];
+  for (const x of moves) if (x.id !== move) x.insteadOf = move!;
+  const gained = priced.filter((x) => !x.insteadOf);
   const all = [...items, ...priced, ...unpriced];
   const sum = (xs: Item[]) => xs.reduce((n, x) => n + x.expectedUsdMonth!, 0);
   const keep = i.discover.filter((r) => r.kind === "keep").map((r) => ({ id: r.id, valueUsdMonth: r.valueMonthly, grade: r.grade, expectedUsdMonth: Math.round(r.valueMonthly! * GRADE[r.grade]) }))[0] ?? null;
@@ -232,7 +240,7 @@ export function briefingTruth(s: Scenario, i: BriefingInputs, now: number) {
   }).slice(0, 3).map((x) => x.id);
   return {
     items: all,
-    totals: { critical: items.length, priced: priced.length, expectedUsdMonth: sum(priced), timeUsd: sum(priced.filter((x) => x.basis === "time")), tokenUsd: sum(priced.filter((x) => x.basis === "tokens")), unpriced: unpriced.length, minutesPerWeek: minutes.reduce((n, m) => n + m, 0), expectedMinutesPerWeek: Math.round(minutes.reduce((n, m) => n + m * UNKNOWN, 0)) },
+    totals: { critical: items.length, priced: priced.length, expectedUsdMonth: sum(gained), timeUsd: sum(gained.filter((x) => x.basis === "time")), tokenUsd: sum(gained.filter((x) => x.basis === "tokens")), unpriced: unpriced.length, minutesPerWeek: minutes.reduce((n, m) => n + m, 0), expectedMinutesPerWeek: Math.round(minutes.reduce((n, m) => n + m * UNKNOWN, 0)) },
     keep,
     flagged,
     /** What the tabs flag but can't rank: a running trial, by its day. */

@@ -234,12 +234,12 @@ test("a benchmark round starts only with yes and within the budget; its results 
   assert.deepEqual([again.id, again.runs.length], [r.id, 2]);
   const v = tool("wit_bench").run(p, {}, NOW) as ReturnType<typeof benchView>;
   assert.deepEqual([v.from, v.rounds.length, v.plan!.estimate], [join(".claude", "wit", "bench.json"), 1, 0.02]);
-  assert.match(benchText(v), /^From \.claude\/wit\/bench\.json: 1 task × 2 arms × 1 runs = 2 runs, likely \$0\.02\.\nNo budget set[^]*Round 1 \(done, 2 runs\)\n  a: 0\/2 passed \(baseline\)|  a: \d\/\d passed \(baseline\)\n  b: \d\/\d passed · pass rate/);
+  assert.match(benchText(v), /^From \.claude\/wit\/bench\.json: 1 task × 2 arms × 1 run = 2 runs, likely \$0\.02\.\nNo budget set[^]*Round 1 \(done, 2 runs\)\n  a: 0\/2 passed \(baseline\)|  a: \d\/\d passed \(baseline\)\n  b: \d\/\d passed · pass rate/);
   setBudget({ amount: 5, period: "week" });
   assert.match(benchText(benchView(p, NOW)), /Wit's budget has \$\d+\.\d\d left\./);
   setBudget(null);
   const odd = { ...v, plan: { ...v.plan!, estimate: 1, unknown: 2, blocked: "no" }, suite: { ...v.suite!, tasks: [...v.suite!.tasks, v.suite!.tasks[0]!] }, rounds: [{ ...v.rounds[0]!, note: "Stopped." }] };
-  assert.match(benchText(odd), /2 tasks × 2 arms × 1 runs = 2 runs, likely \$1\.00 \(\+2 unpriced\)\.\nBlocked: no\nRound 1 \(done, 2 runs\): Stopped\./);
+  assert.match(benchText(odd), /2 tasks × 2 arms × 1 run = 2 runs, likely \$1\.00 \(\+2 unpriced\)\.\nBlocked: no\nRound 1 \(done, 2 runs\): Stopped\./);
   assert.match(benchText({ ...odd, plan: { ...odd.plan, estimate: null } }), /likely an unknown cost\./);
   setBenchRunner();
 });

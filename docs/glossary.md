@@ -63,7 +63,7 @@ Unpriced items banded warn or bad: below the cards, or among them. Items the bri
 
 ### Value a month, expected (`briefing.valueUsdMonth`)
 
-What the priced changes are worth a month, weighted by odds. Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum.
+What the priced changes are worth a month, weighted by odds. Each priced change's worth a month (minutes a week × 4.33 ÷ 60 × your hourly rate, $100/h by default, or tokens' dollars a week × 4.33) times how sure it is: the item's own odds, else its evidence grade (A 0.9 · B 0.7 · C 0.4 · D 0.2), else 0.5 when the odds are unknown. Critical items and the Keep are in no sum. Switches away from the busiest product are priced on the same prompts, so only the one worth most is counted.
 
 - **Formula:** Σ (low + high) ÷ 2 × confidence, per month (× 4.33 weeks)
 - **Source:** wit_briefing: Improvements' rules, actions and the Catalogue's recommendations, each in its own window
@@ -197,7 +197,7 @@ Number of deploys in the range. How many deploys the configured deploy rule foun
 
 ### Claude cost per deploy (`cost.perDeploy`)
 
-What Claude cost for each deploy shipped. All estimated Claude usage in the range divided by its deploys; none when there were no deploys.
+What Claude cost for each deploy shipped. The estimated cost of the priced usage in the range divided by its deploys; none when there were no deploys or nothing was priced. Tokens with no price are counted apart, never as $0.
 
 - **Formula:** estimated cost in range ÷ deploys
 - **Source:** Claude Code's session transcripts and the project's git history
@@ -870,9 +870,9 @@ Tool calls you turned down. Tool calls Claude asked to make that you refused at 
 
 ### Tool calls failing (`process.toolErrorRate`)
 
-Share of edits, commands and reads that errored. Tool calls that returned an error, out of all tool calls.
+Share of edits, commands and reads that errored. Tool calls that returned an error, out of tool calls that finished. A call with no result yet is left out.
 
-- **Formula:** failed tool calls ÷ tool calls
+- **Formula:** failed tool calls ÷ tool calls that finished
 - **Source:** Claude Code's session transcripts
 - **Unit:** percent · **Better:** lower
 - **Bands:** good ≤ 5%, needs a look ≤ 10%, else bad
@@ -980,7 +980,7 @@ Estimated cost per git branch, across sessions. Each reply records its git branc
 
 ### Tokens and cost per AI commit (`cost.perCommit`)
 
-Fresh tokens (and cost) behind each AI co-authored commit. New tokens and estimated cost in the range divided by AI co-authored commits; per added line too.
+Fresh tokens (and cost) behind each AI co-authored commit. New tokens and the estimated cost of the priced usage in the range divided by AI co-authored commits; per added line too. There is no cost when nothing was priced.
 
 - **Formula:** new tokens ÷ AI commits; ÷ AI lines added
 - **Source:** Claude Code's session transcripts and the project's git history
@@ -1877,9 +1877,9 @@ Share of input read from cache, compared. Each side's cached input over all inpu
 
 ### Tool calls that fail (`compare.toolErrors`)
 
-Share of tool calls that errored, compared. Each side's failed tool calls over all tool calls. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.
+Share of tool calls that errored, compared. Each side's failed tool calls over tool calls that finished. As a rate, a difference counts only when it is at least 2 points and its 90% interval clears zero.
 
-- **Formula:** Σ failed calls ÷ Σ calls per side; B − A with a 90% interval
+- **Formula:** Σ failed calls ÷ Σ calls that finished per side; B − A with a 90% interval
 - **Source:** the compare engine over this project's sessions
 - **Unit:** percent · **Better:** lower
 - **Bands:** –

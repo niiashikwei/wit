@@ -17,29 +17,36 @@ Order:
 Every decision is appended to <wit home>/router/route.jsonl. Tuning (learned precedents and the
 confidence threshold) is read from <wit home>/router/tuning.json, written by `wit router tune`.
 Env knobs: ROUTER_DISABLE_LLM=1 (rules only), ROUTER_MIN_CONF (overrides tuning), ROUTER_TIMEOUT
-(seconds, default 10), ROUTER_FAKE_LLM='<json>' (testing), WIT_HOME.
+(seconds, default 10), ROUTER_FAKE_LLM='<json>' (testing), WIT_HOME, WIT_METRICS=off (route, log nothing).
 """
 import json, os, re, subprocess, sys, time, urllib.request
 from datetime import datetime
 
 HOME = os.path.expanduser("~")
-WIT_HOME = os.environ.get("WIT_HOME", f"{HOME}/.claude/wit")
+# Wit's home as Wit itself reads it (PRIV-4): WIT_HOME, a leading ~ the home folder and empty the same as unset.
+WIT_HOME = os.environ.get("WIT_HOME") or "~/.claude/wit"
+WIT_HOME = HOME + WIT_HOME[1:] if WIT_HOME == "~" or WIT_HOME.startswith("~/") else WIT_HOME
 DIR = f"{WIT_HOME}/router"
 LOG_JSONL = f"{DIR}/route.jsonl"
 ENABLED = f"{DIR}/enabled"          # presence switches the router on; absent means it does nothing
+RECORDING = os.environ.get("WIT_METRICS", "on").lower() != "off"   # PRIV-2, as src/hooks/store.ts reads it
 TUNING = os.environ.get("ROUTER_TUNING", f"{DIR}/tuning.json")
 RULES_FILE = os.environ.get("ROUTER_RULES", os.path.join(os.path.dirname(os.path.abspath(__file__)), "rules.json"))
 TIMEOUT = float(os.environ.get("ROUTER_TIMEOUT", "10"))
 HAIKU_ID = "claude-haiku-5-5"
 TIERS = ("haiku", "sonnet", "opus", "fable")
 
-R = json.load(open(RULES_FILE))
-ESC = R["escalation"]
-ROUTES = R["routes"]
-OVERRIDES = {k: tuple(v) for k, v in R["overrides"].items()}
-FOLLOWUP = re.compile(R["followup"])
-TEMPLATE = re.compile(R["template"])
-RULE_LIST = R["rules"]
+try:
+    with open(RULES_FILE, encoding="utf-8") as rules_file:
+        R = json.load(rules_file)
+    ESC = R["escalation"]
+    ROUTES = R["routes"]
+    OVERRIDES = {k: tuple(v) for k, v in R["overrides"].items()}
+    FOLLOWUP = re.compile(R["followup"])
+    TEMPLATE = re.compile(R["template"])
+    RULE_LIST = R["rules"]
+except (OSError, ValueError, KeyError, TypeError, AttributeError):  # missing or broken: main() then does nothing (ROUTE-12)
+    R = None
 
 SYSTEM = """You route coding-assistant requests to the cheapest model that will still do them right the first time.
 The main session runs {main}. Routes:
@@ -83,26 +90,67 @@ def system_prompt(main_family, examples):
     return s
 
 
+# The masks of redact() (src/collect/parse.ts), in its order: change both together. One table of secret shapes
+# (test/fixtures/secrets.json) runs through both and must give the same text (ROUTE-9). JavaScript's classes are
+# spelled out: \w and \b are ASCII there, and its \s is this set. \s stands only inside [] below, so the set
+# can take its place.
+SPACE = r"\t-\r \xa0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000\ufeff"
+
+
+def js(pattern, flags=0):
+    return re.compile(pattern.replace(r"\s", SPACE), flags | re.A)
+
+
+NAME = r"(?:key|token|secret|password|passwd|pwd|pass|auth|credential)s?"
+GLUED = r"""-p(?:'[^']*'|"[^"]*"|[^\s]+)"""
 MASKS = [
-    (re.compile(r"\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,}"), "[jwt]"),
-    (re.compile(r"\b(?:sk|pk|rk|sb|ghp|gho|github_pat|xox[abp])[_-][\w-]{12,}", re.I), "[key]"),
-    (re.compile(r"\bAKIA[0-9A-Z]{16}\b"), "[key]"),
-    (re.compile(r"://[^:/\s@]+:[^@\s]+@"), "://[user]:[masked]@"),
-    (re.compile(r"\b(bearer|basic)\s+[\w.~+/=-]{6,}", re.I), r"\1 [masked]"),
-    (re.compile(r"([\w-]*(?:key|token|secret|password|passwd|pwd|auth|credential)s?[\"']?\s*[:=]\s*[\"']?)[^\s\"',}&]+", re.I), r"\1[masked]"),
+    (js(r"\beyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]{5,}"), "[jwt]"),
+    (js(r"\b(?:sk|pk|rk|sb|ghp|gho|github_pat|xox[abp])[_-][\w-]{12,}", re.I), "[key]"),
+    (js(r"\bAKIA[0-9A-Z]{16}\b"), "[key]"),
+    (js(r"\bAIza[\w-]{30,}"), "[key]"),
+    (js(r"://[^:/\s@]+:[^@\s]+@"), "://[user]:[masked]@"),
+    (js(r"\b(bearer|basic)[\s]+[\w.~+/=-]{6,}", re.I), r"\1 [masked]"),
+    (js(r"\b(token)[\s]+[\w.~+/=-]{20,}", re.I), r"\1 [masked]"),
+    (js(rf"({NAME}[\"']?[\s]*[:=][\s]*)([\"'])(?:(?!\2)[^\n\r\u2028\u2029])*\2", re.I), r"\1\2[masked]\2"),
+    (js(rf"({NAME}[\"']?[\s]*[:=][\s]*[\"']?)(?!\[masked\])[^\s\"',}}&]+", re.I), r"\1[masked]"),
+    (js(r"--(password|passwd|token|secret|key|value)([= ])[^\s]+", re.I), r"--\1\2[masked]"),
+    (js(r"(^|[\s])-u[\s]+[^\s:]+:[^\s]+"), r"\1-u [user]:[masked]"),
 ]
+SSHPASS = js(rf"(\bsshpass[\s]+){GLUED}", re.I)
+SPACES = js(r"[\s]+")
+GLUED_P = js(GLUED, re.I)
+# What redact() looks for behind a mysql-style -p; Python's re can't look behind by a varying length, so the text
+# just before each flag is matched on its own. BEHIND_MAX: the longest command, 200 characters, a space, one before.
+MYSQL = js(r"\b(?:mysql|mysqldump|mysqladmin|mysqlimport|mysqlshow|mysqlcheck|mariadb(?:-dump|-admin)?)\b[^|;&\n]{0,200}[\s]\Z", re.I)
+BEHIND_MAX = 215
+
+
+def mask_mysql(text):
+    """The passwords glued to a mysql-style command's -p, each judged on the text as it was."""
+    out, done, at = [], 0, 0
+    while True:
+        m = GLUED_P.search(text, at)
+        if not m:
+            return "".join(out) + text[done:]
+        at = m.start() + 1
+        if MYSQL.search(text[max(0, m.start() - BEHIND_MAX):m.start()]):
+            out.append(text[done:m.start()] + "-p[masked]")
+            done = at = m.end()
 
 
 def mask(text):
-    """Secret-like strings out, as Wit does for every stored prompt (PRIV-4): masked before the cut."""
+    """Secret-like strings out and whitespace collapsed, as Wit does for every stored prompt (PRIV-4): before any cut."""
     for rx, to in MASKS:
         text = rx.sub(to, text)
-    return text
+    return SPACES.sub(" ", SSHPASS.sub(r"\1-p[masked]", mask_mysql(text))).strip(" ")
 
 
 def log(source, route, prompt, **extra):
+    """One line of the log. Any free text in `extra` (Haiku's reason, an error) comes masked, before it was cut."""
+    if not RECORDING:
+        return
     os.makedirs(DIR, exist_ok=True)
-    snippet = mask(prompt)[:80].replace("\n", " ").replace("\t", " ")
+    snippet = mask(prompt)[:80]
     with open(LOG_JSONL, "a") as f:
         f.write(json.dumps({"ts": datetime.now().isoformat(timespec="seconds"), "source": source,
                             "route": route, "prompt": snippet, **extra}) + "\n")
@@ -167,7 +215,7 @@ def ask_haiku(prompt, context, system):
         capture_output=True, text=True, timeout=TIMEOUT, cwd=HOME,
         env={**os.environ, "ROUTER_INNER": "1"})
     if out.returncode != 0:
-        raise RuntimeError((out.stderr or out.stdout).strip()[:200])
+        raise RuntimeError(mask(out.stderr or out.stdout)[:200])
     return out.stdout
 
 
@@ -176,8 +224,8 @@ def parse(raw):
     d = json.loads(m.group(0)) if m else {}
     route = str(d.get("route", "")).lower()
     if route not in ("main", "haiku", "sonnet", "opus"):
-        raise ValueError(f"bad classifier output: {raw[:120]!r}")
-    return route, float(d.get("confidence", 0)), str(d.get("reason", ""))[:100]
+        raise ValueError(f"bad classifier output: {mask(raw)[:120]!r}")
+    return route, float(d.get("confidence", 0)), mask(str(d.get("reason", "")))[:100]
 
 
 def clause_matches(c, p, raw, words, lines):
@@ -231,12 +279,15 @@ def main():
         sys.exit(0)
     if not os.path.exists(ENABLED):             # opt-in: off until turned on, so do nothing and log nothing
         sys.exit(0)
-    raw_input = sys.stdin.read()
+    if R is None:                               # no rules to route by
+        sys.exit(0)
     try:
-        data = json.loads(raw_input)
+        data = json.loads(sys.stdin.read())
     except ValueError:
         sys.exit(0)
-    prompt = data.get("prompt") or ""
+    prompt = (data.get("prompt") or "") if isinstance(data, dict) else None
+    if not isinstance(prompt, str):             # not a prompt hook's input: nothing to route
+        sys.exit(0)
     sid = data.get("session_id")
 
     early = pre_route(prompt)
@@ -253,7 +304,7 @@ def main():
     try:
         route, conf, reason = parse(ask_haiku(prompt, context, system_prompt(main_family, examples)))
     except Exception as e:
-        fallback(prompt, f"{type(e).__name__}: {e}"[:200], main_family, sid)
+        fallback(prompt, mask(f"{type(e).__name__}: {e}")[:200], main_family, sid)
     ms = int((time.time() - t0) * 1000)
     info = dict(confidence=conf, reason=reason, ms=ms, session=sid, main=main_family)
     if route == "main" or conf < min_conf or route == main_family:

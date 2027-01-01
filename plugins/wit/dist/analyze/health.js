@@ -3,7 +3,7 @@
  * operate, AI efficiency) is good, needs a look, or bad, with the numbers and thresholds that
  * decided it. A stage with no data says how to turn it on, rather than guessing.
  */
-                                                       
+import { attainment, attainmentStatus,                   } from "../core/targets.js";
                                                 
                                       
 import { since,            } from "./metrics.js";
@@ -45,6 +45,9 @@ export function worst(ms          )         {
   const known = ms.filter((m) => m.graded !== false).map((m) => m.status).filter((s) => s !== "unknown");
   return known.length ? known.reduce((w, s) => (ORDER.indexOf(s) < ORDER.indexOf(w) ? s : w)) : "unknown";
 }
+
+/** How a target's status reads on the scorecard. */
+const TARGET_GRADE = { met: "good", close: "warn", missed: "bad" }         ;
 
 /** A squash-merged pull request: GitHub ends its subject with the PR number. */
 const PR_SUBJECT = /\(#\d+\)\s*$/;
@@ -127,8 +130,8 @@ export function landings(db              , from        ) {
                                                                                                                            
                                                                        
                 
-                                                                              
-                                                                                                  
+                                                                                                                                               
+                                                                                       
  
 
 export function health(db              , range       , now        , x              ) {
@@ -217,11 +220,13 @@ export function health(db              , range       , now        , x           
       hint: null, status: "unknown",
     },
   ];
-  // Your targets (TARGET-3) grade the metrics they cover, in place of the default thresholds.
+  // Your targets (TARGET-3) grade the metrics they cover, in place of the default thresholds: the value shown, over
+  // this range, not the status the target has over its own window. With no value here, the default stays.
   for (const t of x.targets ?? []) {
-    if (!t.metric || t.status === "no-data") continue;
+    if (!t.metric) continue;
     for (const mm of stages.flatMap((s) => s.metrics).filter((mm) => mm.id === t.metric .id)) {
-      mm.status = t.status === "met" ? "good" : t.status === "close" ? "warn" : "bad";
+      if (typeof mm.value !== "number") continue;
+      mm.status = TARGET_GRADE[attainmentStatus(attainment(t.metric.complement ? 1 - mm.value : mm.value, t.target, t.direction))];
       mm.target = `your target: ${t.label.toLowerCase()} ${t.direction === "higher" ? "≥" : "≤"} ${t.unit === "pct" ? `${Math.round(t.target * 100)}%` : t.target}`;
     }
   }

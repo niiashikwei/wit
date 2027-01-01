@@ -128,6 +128,19 @@ test("mutes comes in with no version raise and is kept: a 2.12 store gains it em
   again.close();
 });
 
+// @req QUAL-10 ROUTE-4
+test("prompt_lines comes in with no version raise: a 2.16.0 store gains it empty and keeps its prompts", () => {
+  assert.equal(VERSION, 16);
+  assert.ok(TABLES.includes("prompt_lines"), "read again from the transcripts on a version bump");
+  const path = join(mkdtempSync(join(tmpdir(), "wit-tables-")), "s.db");
+  const old = openStore(path);
+  old.exec("drop table prompt_lines; insert into prompts (session, at, text) values ('s', 1, 'fix it')");
+  old.close();
+  const db = openStore(path);
+  assert.deepEqual((db.prepare("select (select count(*) from prompt_lines) as lines, (select count(*) from prompts) as prompts").all()).map((r) => ({ ...r })), [{ lines: 0, prompts: 1 }]);
+  db.close();
+});
+
 // @req QUAL-10 DATA-16
 test("code_entities comes in with no version raise: a 2.13 store without it gains it empty, keeps every row it had, and the code scan fills it once (SCAN_VERSION 4)", () => {
   assert.equal(VERSION, 16, "2.14's table adds no raise");

@@ -1,14 +1,15 @@
 // The Prompt Coach over the store: ingest scoring and backfill, the report, the judge, feedback and starting fresh (COACH-2–COACH-10).
 import assert from "node:assert/strict";
-import { chmodSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
+import { homedir, tmpdir } from "node:os";
+import { basename, join } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
 import { after, before, test } from "node:test";
 import { CALIBRATION, coached, coachReport, feedback, getState, judge, resetPoint, resetPrompts, savePrompt, sentence } from "../src/analyze/coach.ts";
 import { ingest } from "../src/collect/ingest.ts";
 import { openStore } from "../src/core/store.ts";
-import { claudeRunner, estimateTokens, judgePrompt, setJudgeRunner } from "../src/improve/promptJudge.ts";
+import { askJudge, claudeRunner, estimateTokens, parseJudged, REPLY_TOKENS, RUBRIC, sentTokens, setJudgeRunner } from "../src/improve/promptJudge.ts";
+import { costOf } from "../src/core/pricing.ts";
 import { answer, project, TOOLS } from "../src/surfaces/api.ts";
 import { main } from "../src/surfaces/cli.ts";
 import { slug } from "../src/core/paths.ts";
@@ -187,6 +188,7 @@ test("the judge runs only when asked, through claude -p with Haiku, and is cache
   assert.equal(calls, 2);
   assert.equal(coachReport(db, NOW, { session: "s", at: NOW - 1000 }).selected!.judged!.rewrite, "Add a CSV export… Run npm test.");
   assert.throws(() => judge(db, "s", 1, NOW), /No such prompt/);
+  const judgePrompt = (text: string, intent: string) => parseJudged(askJudge(text, intent));
   setJudgeRunner(() => "no json here");
   assert.throws(() => judgePrompt("x", "fix"), /didn't answer with JSON/);
   setJudgeRunner(() => '{"score": "high"}');
@@ -214,6 +216,54 @@ test("the judge runs only when asked, through claude -p with Haiku, and is cache
   setJudgeRunner();
   assert.throws(() => judgePrompt("x", "fix"), /incomplete/, "the default runner is the CLI");
   delete process.env.WIT_CLAUDE_BIN;
+});
+
+// @req COACH-8 BUD-2
+test("an answer the judge cannot use is still recorded as spend, and a judge that never ran is not", () => {
+  const db = store();
+  savePrompt(db, "s", NOW - 1000, MID(2));
+  const lines = () => readSpend().filter((x) => x.part === "judge");
+  const had = lines().length;
+  const judged = () => (db.prepare("select judged from prompt_scores where session = 's' and at = ?").get(NOW - 1000) as { judged: string | null }).judged;
+  // The model answered, in prose: billed, so recorded, though there is nothing to show or cache.
+  setJudgeRunner(() => "no json here");
+  assert.throws(() => judge(db, "s", NOW - 1000, NOW + 5, "proj"), /didn't answer with JSON/);
+  assert.deepEqual(lines().slice(had).map((x) => [x.at, x.count, x.tokens, x.est, x.project]), [[NOW + 5, 1, estimateTokens(MID(2)), true, "proj"]]);
+  assert.ok(lines().at(-1)!.usd! > 0);
+  assert.equal(judged(), null, "an answer that can't be used is not cached: trying again asks again");
+  // It answered with JSON that has no rewrite: recorded too.
+  setJudgeRunner(() => '{"score": "high"}');
+  assert.throws(() => judge(db, "s", NOW - 1000, NOW + 6), /incomplete/);
+  assert.deepEqual(lines().slice(had).map((x) => x.at), [NOW + 5, NOW + 6]);
+  // The CLI could not be run (missing, signed out, timed out): no answer, and nothing recorded.
+  setJudgeRunner(() => {
+    throw new Error("Couldn't run claude: spawnSync claude ENOENT");
+  });
+  assert.throws(() => judge(db, "s", NOW - 1000, NOW + 7), /Couldn't run claude/);
+  assert.equal(lines().length, had + 2, "a judge that never ran spent nothing");
+  // A usable answer after the failures: one more line, and it is cached.
+  setJudgeRunner(() => '{"score": 70, "rewrite": "better"}');
+  assert.equal(judge(db, "s", NOW - 1000, NOW + 8).rewrite, "better");
+  assert.equal(lines().length, had + 3);
+  assert.equal(JSON.parse(judged()!).rewrite, "better");
+});
+
+// @req BUD-2 BUD-7
+test("the judge's dollars are the text sent at the input price plus the reply's allowance at the output price, each counted once", () => {
+  const db = store();
+  const text = MID(3);
+  savePrompt(db, "s", NOW - 1000, text);
+  setJudgeRunner(() => '{"score": 70, "rewrite": "better"}');
+  judge(db, "s", NOW - 1000, NOW + 9);
+  const line = readSpend().filter((x) => x.part === "judge").at(-1)!;
+  assert.equal(line.at, NOW + 9);
+  assert.equal(REPLY_TOKENS, 300);
+  assert.equal(sentTokens(text), Math.ceil((RUBRIC.length + text.length) / 4), "the rubric and the prompt at about 4 characters a token");
+  assert.equal(estimateTokens(text), sentTokens(text) + REPLY_TOKENS, "the tokens shown before judging are the text sent plus the reply's allowance");
+  assert.equal(line.tokens, estimateTokens(text));
+  // Haiku 4.5 at list price: $1 a million in, $5 a million out. The allowance is output only.
+  assert.equal(line.usd, (sentTokens(text) * 1 + REPLY_TOKENS * 5) / 1e6);
+  assert.equal(line.usd, costOf("claude-haiku-4-5", { tokensIn: estimateTokens(text) - 300, tokensOut: 300, tokensCached: 0 }));
 });
 
 // @req COACH-9
@@ -322,6 +372,33 @@ test("wit_prompts and the CLI show the Coach; reset works from the CLI and isn't
   assert.equal(j.rewrite, "better");
   assert.equal(readSpend().filter((x) => x.part === "judge").at(-1)!.project, slug(root), "the tool tags the judge's spend with its project (BUD-16)");
   setJudgeRunner();
+});
+
+// @req COACH-7 DATA-19
+test("a reset that deletes prompt text names each damaged store Wit set aside, which may still hold prompts, and deletes none; one that keeps the text, or with none set aside, says nothing of them", async () => {
+  const { root, projects } = projectWith([MID(1)], Date.now() - 3600_000);
+  const home = mkdtempSync(join(homedir(), "aside-"));
+  const db = join(home, "p.db");
+  const p = project(root, { db, projectsDir: projects });
+  const out: string[] = [];
+  const io = { log: (l: string) => out.push(l), error: (l: string) => out.push(l), status: () => {} };
+  const reset = async (...flags: string[]) => (await main(["prompts", "reset", ...flags, "--project", root], io), out.at(-1)!);
+  const ask = (input = {}) => TOOLS.find((t) => t.name === "wit_prompts_reset")!.run(p, input, NOW) as Record<string, unknown>;
+  const plain = /^Started fresh: deleted \d+ prompt scores?(?: and the text of \d+ prompts?)?\. Prompts from before now won't come back\.$/;
+  assert.match(await reset(), plain, "nothing set aside");
+  assert.deepEqual(Object.keys(ask()), ["resetAt", "forget", "scores", "texts"]);
+  writeFileSync(`${db}.broken`, "old");
+  const shown = `~/${basename(home)}/p.db.broken`;
+  const one = `Still on disk: ${shown}. Wit set this file aside when the store was damaged, and it may still hold prompts; deleting it clears them.`;
+  const [first, second] = (await reset()).split("\n");
+  assert.match(first!, plain);
+  assert.equal(second, one);
+  assert.deepEqual([ask().setAside, ask().note], [[shown], one]);
+  writeFileSync(`${db}.broken-2`, "older");
+  assert.equal(ask().note, `Still on disk: ${shown}, ${shown}-2. Wit set these files aside when the store was damaged, and they may still hold prompts; deleting them clears them.`);
+  assert.match(await reset("--keep-past"), plain, "the text is kept: nothing was promised");
+  assert.deepEqual(Object.keys(ask({ forget: false })), ["resetAt", "forget", "scores", "texts"]);
+  assert.deepEqual([existsSync(`${db}.broken`), existsSync(`${db}.broken-2`)], [true, true], "Wit deletes neither");
 });
 
 // @req COACH-2

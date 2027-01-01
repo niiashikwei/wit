@@ -17,7 +17,7 @@ import { SAM_BRIEF } from "../web/src/paradigms/samsara.js";
 import { paradigmOf, presentView } from "../web/src/paradigms/index.js";
 import { viewModel } from "../web/src/paradigms/model.js";
 import { headline, keyNumbers, numberTile, parseHash, renderSummary, summaryParts, toHash, VIEWS } from "../web/src/nav.js";
-import { DATA, DEFS, NOW } from "./helpers/paradigmFixture.ts";
+import { DATA, DEFS, NOW, switchedBriefing } from "./helpers/paradigmFixture.ts";
 
 const B = DATA.wit_briefing;
 const clone = () => JSON.parse(JSON.stringify(B));
@@ -282,6 +282,28 @@ test("the key numbers' subtitles: the critical items by rule, the flagged by tab
   assert.equal(briefHealthHref(undefined, B), null);
   assert.equal(briefHealthSub({ score: 100, stages: [{ key: "plan", label: "Plan", status: "good" }] }, B), "Every stage good");
   assert.equal(briefHealthSub(undefined, B), null);
+});
+
+// @req OVER-1 DEF-8
+test("of two switches the page counts the one the briefing counts: the subtitle, Why? and the Ask agree with the total, and the other's card and row say it isn't in it", () => {
+  const b = switchedBriefing();
+  const [gemini, codex] = ["switch:gemini", "switch:codex"].map((id) => b.items.find((x: any) => x.id === id));
+  // How sure is the counted ones': Explore's 72%, not a switch left out.
+  codex.confidence = 0.2;
+  assert.equal(briefValueSub(b), "$397 of your time ($267 if you wait on CI; odds unknown) + $140 of tokens (72% sure)");
+  const note = "Instead of #5, so not in the total";
+  has(briefCard(codex, 6, b, ctx()), "≈$63</span> a month, expected · tokens", `<p class="bv-sub">${note}</p>`);
+  assert.doesNotMatch(briefCard(gemini, 4, b, ctx()), /not in the total/);
+  const all = briefAll(b, ctx());
+  has(all.slice(all.indexOf('id="brief-switch:codex"')).split("</tr>")[0], `≈$63<div class="meta">worth $70 if it works · 20% sure</div><div class="meta">${note}</div>`);
+  assert.equal(all.split(note).length, 2, "that row alone");
+  const why = renderSummary("overview", { ...DATA, wit_briefing: b }, DEFS, { metric: "briefing.valueUsdMonth" });
+  const chart = why.slice(why.indexOf('<div class="why-chart">')).split("</div>")[0]!;
+  has(chart, "#5</a> Move more work to Gemini CLI");
+  assert.doesNotMatch(chart, /Codex CLI/, "what makes the number leaves out what isn't in it");
+  const worth = briefAsk("what is it worth?", b, DEFS)!.answer;
+  has(worth, "≈$537 a month expected from 4 priced changes: $397 of your time", "#7</a>: Instead of #5, so not in the total.");
+  assert.doesNotMatch(briefAsk("what is it worth?", B, DEFS)!.answer, /Instead of/);
 });
 
 // @req OVER-1 ACT-12 DEF-8

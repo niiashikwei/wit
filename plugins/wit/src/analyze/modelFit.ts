@@ -7,6 +7,7 @@
  * on a stronger model). Agents are judged on their own work. A downgrade is never suggested for a
  * kind of task where your own cheaper runs were corrected.
  */
+import { count } from "../core/count.ts";
 import { costAt, modelName, savingRange, type Tier, TIER_NAME, tierOf } from "../core/pricing.ts";
 import { type Intent, intentOf, nearDuplicate, shingles } from "./prompts.ts";
 import type { Spend, SubTask, Task } from "./tasks.ts";
@@ -77,9 +78,9 @@ export function demandOf(s: Signals, cuts: Cuts = DEFAULT_CUTS): { demand: Deman
   if (s.files) ((points += s.files >= 6 ? 3 : s.files >= 3 ? 2 : 1), why.push(`${s.files} file${s.files === 1 ? "" : "s"}`));
   if (s.toolCalls >= 5) points += s.toolCalls >= 60 ? 3 : s.toolCalls >= 20 ? 2 : 1;
   why.push(`${s.toolCalls} tool call${s.toolCalls === 1 ? "" : "s"}`);
-  if (s.dirs >= 3) ((points += 1), why.push(`${s.dirs} folders`));
-  if (s.toolErrors >= 3) ((points += 1), why.push(`${s.toolErrors} failed calls`));
-  if (s.tests >= 3) ((points += 1), why.push(`${s.tests} test runs`));
+  if (s.dirs >= 3) ((points += 1), why.push(count(s.dirs, "folder")));
+  if (s.toolErrors >= 3) ((points += 1), why.push(count(s.toolErrors, "failed call")));
+  if (s.tests >= 3) ((points += 1), why.push(count(s.tests, "test run")));
   if (s.agents) ((points += 1), why.push(`${s.agents} agent${s.agents === 1 ? "" : "s"}`));
   if (s.tokensOut > 20_000) points += s.tokensOut > 60_000 ? 2 : 1;
   const demand: Demand = points <= cuts.light ? "light" : points <= cuts.moderate ? "moderate" : points <= cuts.heavy ? "heavy" : "deep";
@@ -139,7 +140,7 @@ export function judge(x: FitInput): Fit {
   const { demand, why: signs } = demandOf(x, x.cuts);
   const tier = tierOf(x.model);
   const { lo, hi, rec } = FITS[demand];
-  const evidence = [...(x.corrected ? ["corrected next"] : []), ...(x.toolErrors >= 3 ? [`${x.toolErrors} failed tool calls`] : []), ...(x.redone ? ["redone on a stronger model"] : [])];
+  const evidence = [...(x.corrected ? ["corrected next"] : []), ...(x.toolErrors >= 3 ? [count(x.toolErrors, "failed tool call")] : []), ...(x.redone ? ["redone on a stronger model"] : [])];
   const base = { model: x.model, modelLabel: modelName(x.model), tier, effort: x.effort, fast: x.fast, demand, cost: x.spend.cost, evidence, held: false };
   const summary = `${DEMAND_LABEL[demand]} task (${signs.join(", ")})`;
   const highEffort = x.effort != null && /^(high|xhigh|max)$/.test(x.effort);

@@ -13,7 +13,8 @@
 # shim (asdf, mise, nodenv, Volta) or a link (fnm's, nvm's current, Homebrew's) is never remembered:
 # a shim picks its Node per folder, and a link can later point at another Node.
 #
-# The pick is kept in Wit's data home (${WIT_HOME:-$HOME/.claude/wit}/node-path), with the pick's
+# The pick is kept in Wit's data home (node-path in $WIT_HOME, a leading ~ the home folder and empty
+# the same as unset, as Wit itself reads it, PRIV-4; else in ~/.claude/wit), with the pick's
 # own modification time, so a later start runs no check at all, only this shell's builtins, until
 # that Node is gone or its time differs (it was replaced, by a newer or an older file: then it is
 # checked again), or a WIT_NODE that chose it and was its file then (a link, or a path through a
@@ -34,7 +35,9 @@
 # fails or prints no number, nothing is kept or trusted. POSIX sh only (macOS /bin/sh, dash): no
 # bashisms.
 
-home=${WIT_HOME:-$HOME/.claude/wit}
+home=$WIT_HOME
+[ -n "$home" ] || home='~/.claude/wit'
+case $home in '~' | '~/'*) home=$HOME${home#?} ;; esac
 memo=$home/node-path
 rejected=$home/node-rejected
 failed=$home/node-failed

@@ -3,7 +3,7 @@
 // Trials the trials with the comparison so far; Guardrails the rules once, at the latest report's commit,
 // with Held back; Catalogue what the project needs, the scan and the benchmarks.
 import { esc, fmtNum, fmtPct, fmtMoney, pill } from "./format.js";
-import { briefAssume, briefHref, briefItemHref, briefKeep, briefNoPrice, briefPageLabel, briefPriced, briefSure, briefUsd } from "./briefing.js";
+import { briefAssume, briefCounted, briefHref, briefInstead, briefItemHref, briefKeep, briefNoPrice, briefPageLabel, briefPriced, briefSure, briefUsd } from "./briefing.js";
 import { decisionCard, PERIOD_CONFOUNDER, renderBench, renderNeeds, renderTrials, scanPanel, valueText } from "./lens.js";
 import { actionButton, skeleton } from "./nav.js";
 import { PICS, picFor } from "./code/pics.js";
@@ -28,7 +28,7 @@ export function nextKinds(rows, kinds = []) {
 }
 const impPlural = (n, one, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
 
-/** Next's headline: after the critical items, the first priced change with its assumption; the changes and what the priced ones are worth. */
+/** Next's headline: after the critical items, the first priced change with its assumption; the changes and what the priced ones are worth, as the briefing counts them (one switch). */
 export function nextHeadline(b) {
   const rows = nextRows(b);
   if (!rows.length) return "Nothing to change next: the briefing has no change ranked.";
@@ -37,8 +37,9 @@ export function nextHeadline(b) {
   if (!priced.length) return `${impPlural(rows.length, "change")}, none priced yet: start with “${rows[0].title}”.`;
   const first = priced[0];
   const lead = `${crit ? `After the ${impPlural(crit, "critical item")}, start` : "Start"} with “${first.title}” (≈${briefUsd(first.expectedUsdMonth)}/month expected${briefAssume(first)})`;
-  const worth = priced.reduce((s, x) => s + x.expectedUsdMonth, 0);
-  return `${lead}; ${impPlural(rows.length, "change")}, the ${priced.length} priced worth ≈${briefUsd(worth)}/month expected.`;
+  const counted = priced.filter(briefCounted);
+  const worth = `priced worth ≈${briefUsd(counted.reduce((s, x) => s + x.expectedUsdMonth, 0))}/month expected`;
+  return `${lead}; ${impPlural(rows.length, "change")}, ${counted.length === priced.length ? `the ${priced.length} ${worth}` : `${counted.length} of the ${priced.length} ${worth} (only one switch counts)`}.`;
 }
 
 /** The critical items pinned above the list, as not changes, in briefing order, each with its page. */
@@ -68,12 +69,12 @@ export function nextKeep(b) {
 }
 
 const nxDl = (dt, dd) => `<div><dt>${esc(dt)}</dt><dd>${esc(dd)}</dd></div>`;
-/** A row's figures: Expected a month · Worth if it works · Sure · Effort · undo; an unpriced row says why. */
-function nxFigures(x) {
+/** A row's figures: Expected a month · Worth if it works · Sure · Effort · undo; an unpriced row says why, and a switch instead of another (`instead`) that it isn't in the total. */
+function nxFigures(x, instead) {
   const priced = briefPriced(x);
   const range = priced ? (x.valueUsdMonth.low === x.valueUsdMonth.high ? briefUsd(x.valueUsdMonth.low) : `${briefUsd(x.valueUsdMonth.low)}–${briefUsd(x.valueUsdMonth.high)} (unweighted)`) : "–";
   const sure = x.confidence == null ? "–" : briefSure(x);
-  return `<dl class="nx-dl">${nxDl("Expected a month", priced ? `≈${briefUsd(x.expectedUsdMonth)}${briefAssume(x)}` : briefNoPrice(x))}${nxDl("Worth if it works", range)}${nxDl("Sure", sure)}${nxDl("Effort · undo", [x.effort, x.undo].filter(Boolean).join(" · ") || "–")}</dl>`;
+  return `<dl class="nx-dl">${nxDl("Expected a month", priced ? `≈${briefUsd(x.expectedUsdMonth)}${briefAssume(x)}${instead && `. ${instead}`}` : briefNoPrice(x))}${nxDl("Worth if it works", range)}${nxDl("Sure", sure)}${nxDl("Effort · undo", [x.effort, x.undo].filter(Boolean).join(" · ") || "–")}</dl>`;
 }
 
 /** What a row opens to: Discover's decision card for a recommendation, else its evidence and how to do and undo it. */
@@ -84,7 +85,7 @@ function nxMore(x, recs, ctx) {
 }
 
 /** One row: its rank (the briefing's), kind, title, evidence link, figures, Apply… where it applies, and Details opening it in place; a link naming it focuses it (tabindex -1). */
-export function nextRow(x, ctx, recs, actions) {
+export function nextRow(x, ctx, recs, actions, instead = "") {
   const open = ctx.open.includes(x.id);
   const hidden = ctx.kind && ctx.kind !== x.kind;
   const by = `aria-describedby="nh-${esc(x.id)}"`;
@@ -94,7 +95,7 @@ export function nextRow(x, ctx, recs, actions) {
     <div class="nx-top"><span class="nx-rank" aria-hidden="true">${x.rank}</span><span class="nx-kind">${esc(x.kind)}</span></div>
     <h3 id="nh-${esc(x.id)}"><span class="sr">${x.rank}. </span>${esc(x.title)}</h3>
     <p class="meta nx-ev">evidence: <a href="${esc(briefHref(x.evidence.page))}">${esc(briefPageLabel(x.evidence.page))}</a></p>
-    ${nxFigures(x)}
+    ${nxFigures(x, instead)}
     <p class="nx-acts">${apply}<button type="button" class="nx-open" data-act="next-open" data-id="${esc(x.id)}" aria-expanded="${open}" aria-controls="nx-${esc(x.id)}" ${by}>Details</button></p>
     <div class="nx-more" id="nx-${esc(x.id)}"${open ? "" : " hidden"}>${open ? nxMore(x, recs, ctx) : ""}</div>
   </li>`;
@@ -119,7 +120,7 @@ export function nextView(data, ctx) {
   const rows = all.filter((x) => !dismissed.includes(x.id));
   const hidden = all.length - rows.length;
   const undo = hidden ? `<button type="button" class="link" data-act="rec-undismiss">Show ${hidden} dismissed</button>` : "";
-  const list = `<h2 class="sr" id="next-h">Every next step, ranked</h2><ol role="list" id="next-list" aria-labelledby="next-h">${rows.map((x) => nextRow(x, ctx, recs, data.wit_actions?.actions ?? [])).join("")}</ol>`;
+  const list = `<h2 class="sr" id="next-h">Every next step, ranked</h2><ol role="list" id="next-list" aria-labelledby="next-h">${rows.map((x) => nextRow(x, ctx, recs, data.wit_actions?.actions ?? [], briefInstead(x, b))).join("")}</ol>`;
   return `${nextCritical(b)}${nextFlagged(b, all)}${nxKindFilter(rows, ctx.kind, b.changeKinds)}${list}${undo}${nxRate(b.rate)}${nextKeep(b)}`;
 }
 /** What turns minutes into dollars, and where to set it: in full, and short on a phone. */
